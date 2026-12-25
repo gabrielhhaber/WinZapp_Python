@@ -342,6 +342,8 @@ CORREÇÕES
 - Notificações: a notificação de uma conversa agora some assim que ela é lida, mesmo no celular ou em outro aparelho, e quando a mensagem mostrada é apagada. Cada conversa tem a sua notificação, inclusive depois de reiniciar o WinZapp, e uma resposta é lida como "Fulano respondeu a você: texto" (PR 1370, de tareh7z).
 - Neonize: depois de a sessão ser reiniciada, a conexão podia cair sozinha alguns minutos depois, e o WinZapp voltava a atualizar as conversas a cada poucos minutos. A sessão nova não é mais derrubada pela que foi encerrada.
 - Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZapp instalava uma atualização, porque a instalação e o aviso de atualização instalada ao sair usavam scripts ocultos do PowerShell. Agora os dois são feitos por um pequeno programa do próprio WinZapp, sem PowerShell.
+- Notificações: o limite de notificações por segundo agora vale para cada conversa, e grupos e conversas particulares são contados à parte: quando muitas conversas recebem uma mensagem ao mesmo tempo, as primeiras mantêm o som e as demais recebem a notificação sem som, e um grupo muito ativo não silencia mais uma mensagem particular.
+- Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próprio som e a fala, e a notificação em si fica por conta do Windows, que a mostra ou a guarda na central de notificações.
 
 V3.0.1.0
 

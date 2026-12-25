@@ -8,6 +8,7 @@ import shutil
 import sys
 import time
 import tempfile
+import threading
 import zipfile
 import wx
 
@@ -96,6 +97,64 @@ except Exception as _e:
 
 
 class SoundSystem:
+    #: The stream of the last sound replayed after a failure (see Sound.play()).
+    #: At most one is held, and whoever takes it out of this slot owns it and is
+    #: the only one to free it: a new one, a device change, the end of the
+    #: sound and shutdown all go through _take_retry_stream().
+    _retry_stream = None
+    #: Guards only the swap of the slot (never held across a BASS call), so the
+    #: GUI thread and the shutdown thread cannot both take the same stream.
+    _retry_lock = threading.Lock()
+
+    def _take_retry_stream(self, replacement=None, only_if=None):
+        """Put *replacement* in the slot and hand back what was in it, or None
+        when *only_if* is given and is no longer the held stream."""
+        with self._retry_lock:
+            held = self._retry_stream
+            if only_if is not None and held is not only_if:
+                return None
+            self._retry_stream = replacement
+        return held
+
+    def hold_retry_stream(self, retry) -> None:
+        """Keep *retry* alive while it plays (sound_lib frees a channel when its
+        object is collected) and let go of the one before it."""
+        self._free_once(self._take_retry_stream(retry))
+
+    def release_retry_stream(self) -> None:
+        self._free_once(self._take_retry_stream())
+
+    def release_finished_retry_stream(self) -> None:
+        """Free the held stream once its sound has ended; asked at the next
+        sound, so a finished stream never outlives the next playback."""
+        held = self._retry_stream
+        if held is None:
+            return
+        try:
+            if held.is_playing:
+                return
+        except Exception:
+            pass                            # its handle is gone: nothing to wait for
+        self._free_once(self._take_retry_stream(only_if=held))
+
+    @staticmethod
+    def _free_once(stream_to_free) -> None:
+        """Free a stream its caller owns. sound_lib's Channel.__del__ frees the
+        handle again when the object is collected, so the handle is zeroed
+        afterwards: the second call then fails on handle 0 and cannot free a
+        stream BASS has given the same number since."""
+        if stream_to_free is None:
+            return
+        try:
+            stream_to_free.free()
+        except Exception as exc:    # its handle died with a reinitialised device
+            logging.debug("[sound_system] replacement stream already gone: %s", exc)
+        finally:
+            try:
+                stream_to_free.handle = 0
+            except Exception:
+                pass
+
     def __init__(self, main_window, sound_dir):
         self.enabled = False
         self.main_window = main_window
@@ -506,6 +565,7 @@ class SoundSystem:
             # unplugged, its index still cached — fails the health check and
             # falls through to the reinit, which is the whole point.
             return True
+        self.release_retry_stream()     # BASS_Free() ends every stream, this one too
         try:
             self.output.free()
         except Exception as exc:
@@ -1137,7 +1197,7 @@ def import_soundpack(source_path, sounds_root: str):
 
 class NullSound:
     """Returned when a sound file can't be loaded — all methods are no-ops."""
-    def play(self): pass
+    def play(self): return None
     def stop(self): pass
 
 
@@ -1160,6 +1220,8 @@ class Sound(stream.FileStream):
         super().__init__(*args, file=self.file, **kwargs)
 
     def play(self):
+        """Start the sound. True when the audio engine accepted it, False when
+        it did not (or the event is switched off); BASS confirms nothing more."""
         # Guarded, and it has to be: this is a BASS_ChannelStop on a handle
         # that may have been freed underneath us — the single commonest way
         # this whole class fails. Outside the try it escaped `play()` entirely,
@@ -1176,6 +1238,10 @@ class Sound(stream.FileStream):
         # a failure worth propagating — the caller asked for a sound, and the
         # try below is what knows how to deliver one.
         try:
+            self.sound_system.release_finished_retry_stream()
+        except Exception as exc:
+            logging.debug("[sound_system] finished replacement stream: %s", exc)
+        try:
             super().stop()
         except Exception as exc:
             logging.debug("[sound_system] stop() before play: %s", exc)
@@ -1187,7 +1253,7 @@ class Sound(stream.FileStream):
             events = self.sound_system.main_window.settings.get("sound_events", {})
             pack_events = events.get(self.pack_id, {})
             if not sound_event_enabled(pack_events.get(self.event_key), self.event_key):
-                return
+                return False
         try:
             # Route this effect channel to the pinned effects output device
             # (None = play on the current process device, legacy behaviour).
@@ -1210,9 +1276,12 @@ class Sound(stream.FileStream):
             # play, which is exactly the "sounds like only one message
             # arrived" bug this was reported as.
             super().play(restart=True)
-        except Exception:
+            return True
+        except Exception as exc:
+            logging.warning("[sound_system] PLAY_FAILED %s (event %s)",
+                            type(exc).__name__, self.event_key or "-")
             if not getattr(self, "allow_device_recovery", True):
-                return  # A request-owned stream must remain stoppable by its owner.
+                return False  # A request-owned stream must remain stoppable by its owner.
             # The configured output device may have gone away mid-session
             # (unplugged, disabled) after having worked fine earlier — fall
             # back to the system default. Retrying super().play() on `self`
@@ -1225,11 +1294,33 @@ class Sound(stream.FileStream):
             # Sound Events sound via main_window.load_sounds(), so future
             # calls to those (e.g. self.main_window.startup_sound) recover
             # on their own without going through this fallback again.
-            if self.sound_system.handle_playback_failure():
-                try:
-                    stream.FileStream(file=self.file).play()
-                except Exception:
-                    pass
+            # Inside the recovery's cooldown the device was just rebuilt by an
+            # earlier failure: this stream is dead with the old one, but a new
+            # one is not, so it is opened either way instead of losing the sound.
+            recovered = self.sound_system.handle_playback_failure()
+            try:
+                retry = stream.FileStream(file=self.file)
+            except Exception as retry_exc:
+                logging.warning("[sound_system] PLAY_RETRY_FAILED %s (device recovered: %s)",
+                                type(retry_exc).__name__, recovered)
+                return False
+            try:
+                retry.play()
+            except Exception as retry_exc:
+                SoundSystem._free_once(retry)       # opened but never played: ours to free
+                logging.warning("[sound_system] PLAY_RETRY_FAILED %s (device recovered: %s)",
+                                type(retry_exc).__name__, recovered)
+                return False
+            # sound_lib frees a channel when its object is collected, which
+            # would cut the sound off at once: hold it until the next retry.
+            try:
+                self.sound_system.hold_retry_stream(retry)
+            except Exception as hold_exc:
+                logging.debug("[sound_system] could not hold the replacement stream: %s", hold_exc)
+            logging.info("[sound_system] sound replayed on a new stream (device recovered: %s)",
+                         recovered)
+            return True
+        return False
 
 
 def load_sound(sound_system, file, event_key=None, pack_id=None, looping=False,

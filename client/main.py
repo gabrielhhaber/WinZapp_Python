@@ -189,6 +189,7 @@ from main_window.default_audio_devices import DefaultAudioDevicesMixin
 from main_window.edit_alerts import EditAlertsMixin
 from main_window.identity import IdentityMixin
 from main_window.message_events import MessageEventsMixin
+from main_window.incoming_notification import IncomingNotificationMixin
 from main_window.meta_ai_replies import MetaAiRepliesMixin
 from main_window.sent_stamp import SentStampMixin
 from main_window.wpp_server import WppServerMixin
@@ -283,6 +284,7 @@ class MainWindow(
     DefaultAudioDevicesMixin,
     IdentityMixin,
     MessageEventsMixin,
+    IncomingNotificationMixin,
     MetaAiRepliesMixin,
     SentStampMixin,
     EditAlertsMixin,

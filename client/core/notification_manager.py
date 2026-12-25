@@ -38,6 +38,7 @@ import ctypes
 import logging
 import os
 import queue
+from collections import OrderedDict
 import sys
 import threading
 import time
@@ -48,6 +49,11 @@ from core.i18n import I18n
 from core.mention_all import says_everyone
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
 from core.stickers import kind_key
+from core.notification_decision import (
+    DISPATCHED, DO_NOT_DISTURB, NO_TOASTER, SILENT_EVENT, SOUND_REQUESTED, SOUND_SKIPPED,
+    READ_BEFORE_SHOWN, SILENCED_WHILE_QUEUED, SPEECH_OFF, SPEECH_REQUESTED, SPEECH_SKIPPED,
+    SOUND_FAILED, SUPPRESSED, TOAST_FAILED, correlation_id, log_decision,
+)
 from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
@@ -822,14 +828,17 @@ def announce_background_message(main_window, i18n, title: str, body: str) -> Non
     # conversation still speaks under DND.
     from core.quiet_hours import is_quiet_hours_active
     if is_quiet_hours_active():
+        log_decision(SPEECH_SKIPPED, "-", DO_NOT_DISTURB)
         return
     try:
         speech = getattr(main_window, "settings", {}).get("speech_content", {})
         if not speech.get("speak_other_conv_messages", True):
+            log_decision(SPEECH_SKIPPED, "-", SPEECH_OFF)
             return
         spoken = spoken_new_message(i18n, title)
         if body:
             spoken += f": {body}"
+        log_decision(SPEECH_REQUESTED, "-")
         wx.CallAfter(main_window.output, spoken)
     except Exception as e:
         print(f"[NotificationManager] fallback announcement failed: {e}")
@@ -952,7 +961,7 @@ class NotificationManager:
     # slow for reasons outside this app's control — the Windows notification
     # platform itself can stall for seconds under load), and the second sat
     # queued behind it the whole time instead of super­seding it — the exact
-    # opposite of the "newest wins" behaviour this coalescing exists for.
+    # opposite of the "newest of a chat wins" behaviour this coalescing exists for.
     # This settle window is deliberately short: it only has to outlast the
     # gap between two calls to send() that both trace back to the same live
     # event burst, not create a perceptible delay for a single message.
@@ -1015,32 +1024,47 @@ class NotificationManager:
                 except Exception:
                     logging.exception("[NotificationManager] a notification request failed")
                 continue
-            self._skip_jids = set()
-            item, dropped = self._coalesce_pending(item)
-            if item is None:
-                break
-            if self._chat_key(item[2]) in self._skip_jids:
-                # Its chat was read while it waited in the queue.
-                continue
-            if (item[0] is not None and self._is_message_item(item)
-                    and not self._ledger.is_active(self._chat_key(item[2]))):
-                # A message notification (no sound event of its own): its chat
-                # was read, here or on another device, before it was shown.
-                # Reactions and edits are about something else and stay.
-                continue
-            if dropped:
-                print(f"[NotificationManager] coalesced {dropped} queued toast(s)")
-            title, body, remote_jid, msg_key, queued_at, *sound_events = item
-            waited = time.monotonic() - queued_at
-            started = time.monotonic()
-            self._dispatch(title, body, remote_jid, msg_key,
-                           sound_event=sound_events[0] if sound_events else None)
-            logging.info(
-                "[notif-timing] %s: %.0fms queued + %.0fms dispatch = %.0fms "
-                "from send() to on screen.",
-                remote_jid, waited * 1000, (time.monotonic() - started) * 1000,
-                (time.monotonic() - queued_at) * 1000,
-            )
+            try:
+                if NotificationManager._handle_item(self, item):
+                    break
+            except Exception:
+                # One notification that cannot be built must not end the only
+                # thread that shows and sounds every later one.
+                logging.exception("[NotificationManager] a notification failed")
+
+    def _handle_item(self, item) -> bool:
+        """Show or drop one queued notification. True when the worker must stop."""
+        self._skip_jids = set()
+        item, dropped = self._coalesce_pending(item)
+        if item is None:
+            return True
+        tid = correlation_id(item[3])
+        if self._chat_key(item[2]) in self._skip_jids:
+            # Its chat was read while it waited in the queue.
+            log_decision(SUPPRESSED, tid, READ_BEFORE_SHOWN)
+            return False
+        if (item[0] is not None and self._is_message_item(item)
+                and not self._ledger.is_active(self._chat_key(item[2]))):
+            # A message notification (no sound event of its own): its chat
+            # was read, here or on another device, before it was shown.
+            # Reactions and edits are about something else and stay.
+            log_decision(SUPPRESSED, tid, READ_BEFORE_SHOWN)
+            return False
+        if dropped:
+            # Only the newest of a burst is shown, and it carries the one sound.
+            logging.info("[notif] coalesced %d queued notification(s) into the newest", dropped)
+        title, body, remote_jid, msg_key, queued_at, *sound_events = item
+        waited = time.monotonic() - queued_at
+        started = time.monotonic()
+        outcome = self._dispatch(title, body, remote_jid, msg_key,
+                                 sound_event=sound_events[0] if sound_events else None)
+        logging.info(
+            "[notif-timing] id=%s: %.0fms queued + %.0fms dispatch = %.0fms "
+            "from send() to the end of the dispatch (%s).",
+            tid, waited * 1000, (time.monotonic() - started) * 1000,
+            (time.monotonic() - queued_at) * 1000, outcome,
+        )
+        return False
 
     @staticmethod
     def _is_message_item(item) -> bool:
@@ -1050,7 +1074,9 @@ class NotificationManager:
 
     def _coalesce_pending(self, item):
         """Collapse everything already queued (plus anything that arrives in
-        the next _COALESCE_SETTLE_SECONDS) down to the newest notification.
+        the next _COALESCE_SETTLE_SECONDS) down to the newest notification of
+        each chat; the first one in order of arrival is returned and the
+        others are queued again.
 
         If more notifications piled up while the toaster was busy (a reconnect
         delivering a burst of messages, say), only the most recent one is worth
@@ -1069,40 +1095,76 @@ class NotificationManager:
         was found in the queue.
         """
         dropped = 0
-        while True:
-            try:
-                newer = self._queue.get_nowait()
-            except queue.Empty:
-                break
-            if newer is None:
-                # Shutdown signal arrived mid-burst: honour it.
-                return None, dropped
-            if isinstance(newer, _ClearRequest):
-                self._note_clear(item, newer)
-                continue
-            item = newer
-            # A toast queued after the read is a genuinely new message.
-            getattr(self, "_skip_jids", set()).discard(self._chat_key(item[2]))
-            dropped += 1
+        # Only a newer notification of the SAME chat supersedes one. A message
+        # of another chat is a different thing the user has not heard about, so
+        # its notification waits its turn, in order of arrival, instead of being
+        # thrown away with its sound; the queue is bounded by the burst limiter
+        # in front of it.
+        pending = OrderedDict([(self._chat_key(item[2]), item)])
 
-        deadline = time.monotonic() + self._COALESCE_SETTLE_SECONDS
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                return item, dropped
-            try:
-                newer = self._queue.get(timeout=remaining)
-            except queue.Empty:
-                return item, dropped
-            if newer is None:
-                return None, dropped
-            if isinstance(newer, _ClearRequest):
-                self._note_clear(item, newer)
-                continue
-            item = newer
+        def take(newer):
+            nonlocal dropped
+            key = self._chat_key(newer[2])
+            if key in pending:
+                del pending[key]
+                dropped += 1
+            pending[key] = newer
             # A toast queued after the read is a genuinely new message.
-            getattr(self, "_skip_jids", set()).discard(self._chat_key(item[2]))
-            dropped += 1
+            getattr(self, "_skip_jids", set()).discard(key)
+
+        def clear(request):
+            """A chat was read: its waiting message notification is not shown.
+            (The last one left is dropped by _handle_item through _skip_jids.)"""
+            self._note_clear(next(reversed(pending.values())), request)
+            if request.everything or request.sweep is not None or request.update is not None:
+                return
+            key = self._chat_key(request.jid)
+            if key in pending and len(pending) > 1 and self._is_message_item(pending[key]):
+                del pending[key]
+
+        def finish():
+            first = next(iter(pending))
+            current = pending.pop(first)
+            for later in pending.values():     # still waiting, oldest first
+                self._queue.put(later)
+            return current, dropped
+
+        try:
+            while True:
+                try:
+                    newer = self._queue.get_nowait()
+                except queue.Empty:
+                    break
+                if newer is None:
+                    # Shutdown signal arrived mid-burst: honour it.
+                    return None, dropped
+                if isinstance(newer, _ClearRequest):
+                    clear(newer)
+                    continue
+                take(newer)
+
+            # More than one chat is waiting: no need to wait for more.
+            deadline = time.monotonic() + (
+                0 if len(pending) > 1 else self._COALESCE_SETTLE_SECONDS)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return finish()
+                try:
+                    newer = self._queue.get(timeout=remaining)
+                except queue.Empty:
+                    return finish()
+                if newer is None:
+                    return None, dropped
+                if isinstance(newer, _ClearRequest):
+                    clear(newer)
+                    continue
+                take(newer)
+        except Exception:
+            # Nothing waiting may be lost to an error here: give it all back.
+            for later in pending.values():
+                self._queue.put(later)
+            raise
 
     @staticmethod
     def _outer_exe_path() -> str:
@@ -1423,34 +1485,37 @@ class NotificationManager:
 
     def _dispatch(self, title: str, body: str, remote_jid: str, msg_key: dict = None,
                   *, sound_event: str = None):
-        # Do Not Disturb suppresses the whole background notification — banner,
-        # sound and spoken announcement alike. Gating only the sound left the
-        # banner popping up during a Do Not Disturb the user had deliberately
-        # turned on, which is the one thing that setting exists to stop.
-        #
-        # Returning here rather than further down is what makes that true of
-        # all three: _announce_unshown() below speaks whenever no banner was
-        # produced, so an early return that skipped only show_toast() would
-        # have traded the banner for speech instead of silence.
+        # Do Not Disturb: WinZapp's own channels, the sound and the spoken
+        # line, stay silent. The banner is handed to Windows all the same, which
+        # decides what to show and keeps the notification in the notification
+        # centre (Priority only, Alarms only and the rules of Focus assist are
+        # Windows' to apply, not ours to guess). A misread of an undocumented
+        # signal therefore costs a sound, never the whole notification.
         from core.quiet_hours import is_quiet_hours_active
-        if is_quiet_hours_active():
-            logging.info(
-                "[notify] %s suppressed entirely — Windows is in a "
-                "do-not-disturb state.", remote_jid,
-            )
-            return
+        tid = correlation_id(msg_key)
+        dnd = is_quiet_hours_active()
+        if dnd:
+            log_decision(SUPPRESSED, tid, DO_NOT_DISTURB, channel="sound_and_speech")
 
         main_window = getattr(self, "main_window", None)
         if (sound_event in (REACTION_SOUND_EVENT, EDIT_SOUND_EVENT)
                 and reaction_silenced_now(main_window, remote_jid)):
             # Preferences or the vault can change while the reaction is queued.
-            return
-        sound_args = (remote_jid,) if sound_event is None else (remote_jid, sound_event)
+            log_decision(SUPPRESSED, tid, SILENCED_WHILE_QUEUED)
+            return "silenced"
+        # The sound is its own channel: asked for before anything the banner
+        # needs (a chat lookup, the translations, the toast itself), so a
+        # banner that cannot be built, or no toast system at all, never takes
+        # it down with it. _play_sound() runs on the main thread.
+        if not dnd:
+            try:
+                wx.CallAfter(self._play_sound, remote_jid, sound_event, tid)
+            except Exception as exc:   # the app is shutting down: no main loop to ask
+                log_decision(SOUND_FAILED, tid, type(exc).__name__)
         if title is None:
             # send_sound_only(): the "sound only" notification level. No
             # banner, so nothing for _announce_unshown() to stand in for.
-            wx.CallAfter(self._play_sound, *sound_args)
-            return
+            return "sound_only"
 
         get_chat = getattr(main_window, "get_chat", None)
         if callable(get_chat):
@@ -1471,13 +1536,10 @@ class NotificationManager:
             # _setup_toaster() exhausted every AUMID candidate (or
             # windows_toasts is not importable at all): there will be no
             # banner for the screen reader to read, so announce it ourselves.
-            # A reaction keeps its own sound here: speech alone would not
-            # tell it apart from an ordinary message.
-            if sound_event in (REACTION_SOUND_EVENT, EDIT_SOUND_EVENT):
-                wx.CallAfter(self._play_sound, *sound_args)
-            if sound_event != SILENT_SOUND_EVENT:
+            log_decision(TOAST_FAILED, tid, NO_TOASTER)
+            if sound_event != SILENT_SOUND_EVENT and not dnd:
                 self._announce_unshown(title, body)
-            return
+            return "no_toaster"
         try:
             from windows_toasts import (
                 Toast, ToastInputTextBox, ToastButton, ToastAudio, ToastDuration,
@@ -1505,17 +1567,10 @@ class NotificationManager:
                     and not chat.get("_unread_count_unsynced")):
                 unread_suffix = format_toast_unread_suffix(effective_unread_count(chat), self.i18n)
 
-            # Fire the custom sound BEFORE any of the WinRT/COM work below
-            # (clearing the previous toast, show_toast() itself). Both of
-            # those are genuine round-trips into the Windows notification
-            # platform with their own, mostly-uncontrollable rendering
-            # latency (Action Center staging, banner animation) — queuing the
-            # sound after them used to add that latency on top of whatever
-            # the audio engine itself needs, widening the gap users noticed
-            # between hearing the notification and seeing the banner. Not
-            # perfect — Windows' own toast pipeline still isn't instant — but
-            # this removes the part of the delay that was our own doing.
-            wx.CallAfter(self._play_sound, *sound_args)
+            # (The sound was asked for above, before any of the WinRT/COM work
+            # below: those round-trips have their own rendering latency, and
+            # queuing the sound after them added it to the gap users noticed
+            # between hearing the notification and seeing the banner.)
 
             # Clear whatever WinZapp notification is currently on screen (or
             # waiting to be shown) before posting the new one.  This is what
@@ -1649,14 +1704,17 @@ class NotificationManager:
             if unread_suffix and chat is not None:
                 self._ledger.note_shown_unread(
                     self._chat_key(remote_jid), effective_unread_count(chat), suffix_field)
+            log_decision(DISPATCHED, tid, route="toast")
+            return "toast_shown"
 
         except Exception as e:
             # Anything raised here happened at or before show_toast() (only
             # two plain assignments follow it), so no banner reached the
             # screen — fall back to speaking it.
-            print(f"[NotificationManager] send_worker error: {e}")
-            if sound_event != SILENT_SOUND_EVENT:
+            log_decision(TOAST_FAILED, tid, type(e).__name__)
+            if sound_event != SILENT_SOUND_EVENT and not dnd:
                 self._announce_unshown(title, body)
+            return "toast_failed"
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -1799,14 +1857,25 @@ class NotificationManager:
 
     # ── Callbacks (called on wx main thread via CallAfter) ────────────────────
 
-    def _play_sound(self, remote_jid: str = "", sound_event: str = None):
-        # WinZapp plays this itself, outside the Windows toast audio pipeline,
-        # so nothing else honours Do Not Disturb for it. Single decision point
-        # for the sound half of a background notification — see
-        # announce_background_message() for the spoken half.
-        from core.quiet_hours import is_quiet_hours_active
-        if is_quiet_hours_active() or sound_event == SILENT_SOUND_EVENT:
+    def _play_sound(self, remote_jid: str = "", sound_event: str = None, tid: str = "-"):
+        """The sound half of a background notification, on the main thread.
+
+        WinZapp plays it itself, outside the Windows toast audio pipeline.
+        Whether Windows' Do Not Disturb silences it was answered once, by
+        _dispatch(), before this was queued; it is not asked again here or in
+        play_background_notification_sound().
+        """
+        try:
+            NotificationManager._play_sound_now(self, remote_jid, sound_event, tid)
+        except Exception as exc:   # e.g. the window is already being destroyed
+            log_decision(SOUND_FAILED, tid, type(exc).__name__)
+
+    def _play_sound_now(self, remote_jid, sound_event, tid):
+        if sound_event == SILENT_SOUND_EVENT:
+            log_decision(SOUND_SKIPPED, tid, SILENT_EVENT)
             return
+        log_decision(SOUND_REQUESTED, tid, level=logging.DEBUG,
+                     kind=sound_event or "message")
         if sound_event == REACTION_SOUND_EVENT:
             self.main_window.reaction_received_sound.play()
             return
@@ -1816,7 +1885,8 @@ class NotificationManager:
                 play(remote_jid)
             return
         if hasattr(self.main_window, "play_background_notification_sound"):
-            self.main_window.play_background_notification_sound(remote_jid)
+            self.main_window.play_background_notification_sound(
+                remote_jid, respect_quiet_hours=False, tid=tid)
         elif hasattr(self.main_window, "message_background_sound"):
             self.main_window.message_background_sound.play()
 

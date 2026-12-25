@@ -18,7 +18,7 @@ from core.chat_row_text import name_with_unread, unread_position
 from main_window.typing_feedback import observe_typing_batch
 from main_window.group_activity import announce_group_activity, group_entries, multiple_enabled
 from core.group_activity import group_activity_text
-from core.conversation_view import conversation_in_view
+from core.conversation_view import conversation_in_view, window_is_active_and_running
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import sync_pinned_order
 from main_window.backlog_flood import defer_list_update
@@ -623,13 +623,7 @@ class ChatEventsMixin:
                 # Typing/recording indicators are only meaningful while the user
                 # is actually looking at WinZapp — a conversation left open when
                 # the window was minimized to the tray must not keep announcing.
-                window_active = (
-                    not getattr(self, "_shutting_down", False)
-                    and not getattr(self, "_window_hidden", False)
-                    and self.IsShown()
-                    and not self.IsIconized()
-                    and self.IsActive()
-                )
+                window_active = window_is_active_and_running(self)
                 logging.info("[on_presence_update] announce_enabled=%s, is_active_chat=%s, window_active=%s, in_view=%s",
                              announce_enabled, active_match, window_active, in_view)
                 if announce_enabled and active_match and window_active and in_view:

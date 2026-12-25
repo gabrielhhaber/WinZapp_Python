@@ -160,13 +160,13 @@ def test_reaction_dispatch_plays_once_and_never_uses_message_tone(sound_only, ha
 
 
 @pytest.mark.parametrize("sound_only", [True, False])
-def test_do_not_disturb_suppresses_reaction_sound_banner_and_speech(monkeypatch, sound_only):
+def test_do_not_disturb_silences_the_reaction_sound_and_speech_and_leaves_the_banner_to_windows(monkeypatch, sound_only):
     monkeypatch.setattr("core.quiet_hours.is_quiet_hours_active", lambda: True)
     toaster = _Toaster()
     stub = manager(toaster)
     stub._dispatch(None if sound_only else "Name", "Reaction", JID, sound_event="reaction_received")
     stub.main_window.reaction_received_sound.play.assert_not_called()
-    assert toaster.shown == []
+    assert len(toaster.shown) == (0 if sound_only else 1)    # Windows decides what shows
     assert stub.main_window.spoken == []
 
 
@@ -185,7 +185,7 @@ def test_chat_silenced_while_queued_stays_silent(check, sound_only):
 def test_normal_message_keeps_its_conversation_tone():
     stub = manager()
     stub._play_sound(JID)
-    stub.main_window.play_background_notification_sound.assert_called_once_with(JID)
+    stub.main_window.play_background_notification_sound.assert_called_once_with(JID, respect_quiet_hours=False, tid="-")
     stub.main_window.reaction_received_sound.play.assert_not_called()
 
 

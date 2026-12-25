@@ -20,6 +20,7 @@ import core.quiet_hours as quiet_hours
 from core import virtual_buffer_speech as vbs
 from core.notification_manager import notification_content_level
 from core.notification_burst import log_background_skip, notification_allowed
+from core.notification_decision import BURST_LIMIT, DO_NOT_DISTURB, correlation_id
 
 
 class VirtualBufferSpeechMixin:
@@ -30,19 +31,20 @@ class VirtualBufferSpeechMixin:
         is handled; "toast" when it was spoken and a silent toast is wanted."""
         if not self._virtual_buffer_enabled():
             return None
+        tid = correlation_id(msg.get("key"))
         # Do Not Disturb silences a message here as it does a toast.
         if quiet_hours.is_quiet_hours_active():
-            log_background_skip("do not disturb")
+            log_background_skip(DO_NOT_DISTURB, tid)
             return "done"
         accessibility = self.settings.get("accessibility", {})
         mode = vbs.speech_mode(accessibility)
         if not vbs.mode_allows(mode, remote_jid.endswith("@g.us"),
                                lambda: self._is_reply_or_mention_of_me(msg, remote_jid)):
-            log_background_skip(f"virtual buffer speech mode {mode}")
+            log_background_skip(f"VIRTUAL_BUFFER_MODE_{str(mode).upper()}", tid)
             return "done"
         # Same burst limit as everywhere: sound, speech and toast alike.
-        if not notification_allowed(self):
-            log_background_skip("burst limit")
+        if not notification_allowed(self, remote_jid):
+            log_background_skip(BURST_LIMIT, tid)
             return "done"
         level = notification_content_level(self.settings)
         self._sound_and_speak_incoming(

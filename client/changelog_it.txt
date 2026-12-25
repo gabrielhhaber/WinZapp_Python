@@ -342,6 +342,8 @@ CORREZIONI
 - Notifiche: la notifica di una chat ora scompare appena la chat viene letta, anche sul telefono o su un altro dispositivo, e quando il messaggio mostrato viene eliminato. Ogni chat ha la propria notifica, anche dopo il riavvio di WinZapp, e una risposta viene letta come "Nome ti ha risposto: testo" (PR 1370, di tareh7z).
 - Neonize: dopo il riavvio della sessione, la connessione poteva cadere da sola qualche minuto dopo e WinZapp continuava ad aggiornare le chat ogni pochi minuti. La nuova sessione non viene più chiusa da quella terminata.
 - Aggiornamenti: Windows Defender poteva segnalare un trojan mentre WinZapp installava un aggiornamento, perché l'installazione e l'avviso di aggiornamento installato all'uscita usavano script nascosti di PowerShell. Ora entrambi sono svolti da un piccolo programma di WinZapp, senza PowerShell.
+- Notifiche: il limite di notifiche al secondo ora vale per ogni chat, e gruppi e chat private sono contati a parte: quando molte chat ricevono un messaggio nello stesso momento, le prime mantengono il suono e le altre ricevono la notifica senza suono, e un gruppo molto attivo non silenzia più un messaggio privato.
+- Notifiche: con Non disturbare di Windows attivo, WinZapp silenzia solo il proprio suono e la lettura vocale, e la notifica in sé è lasciata a Windows, che la mostra o la conserva nel centro notifiche.
 
 V3.0.1.0
 

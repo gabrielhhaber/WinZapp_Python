@@ -55,6 +55,9 @@ from core.audio_devices import (
 )
 from traceback import format_exc
 from core.quiet_hours import is_quiet_hours_active
+from core.notification_decision import (
+    DO_NOT_DISTURB, NO_SOUND_FILE, SOUND_FAILED, SOUND_SKIPPED, SOUND_STARTED, log_decision,
+)
 
 
 class SettingsMixin:
@@ -1766,21 +1769,26 @@ class SettingsMixin:
         return self._resolve_message_background_path()
 
     def play_background_notification_sound(self, remote_jid: str,
-                                           respect_quiet_hours: bool = True):
+                                           respect_quiet_hours: bool = True,
+                                           tid: str = "-"):
         """Play the resolved background/toast notification sound for `remote_jid`.
 
-        Skipped while Windows is in a state where it would itself suppress a
-        toast's sound (Focus Assist, fullscreen app, presentation mode) —
-        see core/quiet_hours.py for why this needs its own check: this sound
-        is played directly through BASS, entirely outside the WinRT toast
-        pipeline Windows actually gates on Focus Assist. The foreground
-        message sound choice passes respect_quiet_hours=False: the window is in
-        front, so there is no toast for Windows to silence.
+        With respect_quiet_hours (the default) it is skipped while Windows is in
+        a state where it would itself suppress a toast's sound (Focus Assist,
+        fullscreen app, presentation mode) — see core/quiet_hours.py for why
+        this needs its own check: the sound is played directly through BASS,
+        entirely outside the WinRT toast pipeline Windows gates on Focus Assist.
+        NotificationManager decides that once for a whole notification and
+        passes False; so does the foreground message sound choice, where the
+        window is in front and there is no toast for Windows to silence.
         """
         if respect_quiet_hours and is_quiet_hours_active():
+            log_decision(SOUND_SKIPPED, tid, DO_NOT_DISTURB)
             return
         path = self._resolve_background_sound_path(remote_jid)
         if not path:
+            # The event is switched off, or no file is chosen: on purpose.
+            log_decision(SOUND_SKIPPED, tid, NO_SOUND_FILE)
             return
         cache = self._notification_sound_cache
         snd = cache.get(path)
@@ -1790,7 +1798,13 @@ class SettingsMixin:
             except Exception:
                 snd = self.message_background_sound
             cache[path] = snd
-        snd.play()
+        # play() returns whether the audio engine accepted the stream, which is
+        # all BASS tells: "started" is not a confirmation that anything was heard.
+        started = snd.play()
+        if started is False:
+            log_decision(SOUND_FAILED, tid, "PLAY_REFUSED")
+        else:
+            log_decision(SOUND_STARTED, tid)
 
     def play_startup_sound(self):
         """Play startup sound exactly once per application run."""

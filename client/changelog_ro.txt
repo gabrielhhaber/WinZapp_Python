@@ -342,6 +342,8 @@ CORECTĂRI
 - Notificări: notificarea unei conversații dispare acum imediat ce este citită, chiar și pe telefon sau pe alt dispozitiv, și când mesajul afișat este șters. Fiecare conversație are propria notificare, și după repornirea WinZapp, iar un răspuns se citește ca "Nume v-a răspuns: text" (PR 1370, de la tareh7z).
 - Neonize: după repornirea sesiunii, conexiunea putea să cadă singură câteva minute mai târziu, iar WinZapp reîmprospăta conversațiile la fiecare câteva minute. Sesiunea nouă nu mai este închisă de cea care s-a încheiat.
 - Actualizări: Windows Defender putea semnala un troian în timp ce WinZapp instala o actualizare, deoarece instalarea și anunțul despre actualizarea instalată la ieșire foloseau scripturi PowerShell ascunse. Acum amândouă sunt făcute de un mic program al WinZapp, fără PowerShell.
+- Notificări: limita de notificări pe secundă se aplică acum fiecărei conversații, iar grupurile și conversațiile private sunt numărate separat: când multe conversații primesc un mesaj în același timp, primele păstrează sunetul, iar celelalte primesc notificarea fără sunet, iar un grup foarte activ nu mai reduce la tăcere un mesaj privat.
+- Notificări: cu Nu deranja din Windows activat, WinZapp reduce la tăcere doar propriul sunet și vorbirea, iar notificarea în sine rămâne în grija Windows, care o afișează sau o păstrează în centrul de notificări.
 
 V3.0.1.0
 

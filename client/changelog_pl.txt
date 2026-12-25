@@ -342,6 +342,8 @@ POPRAWKI
 - Powiadomienia: powiadomienie czatu znika teraz, gdy tylko czat zostanie przeczytany, także na telefonie lub innym urządzeniu, oraz gdy pokazana wiadomość zostanie usunięta. Każdy czat ma własne powiadomienie, również po ponownym uruchomieniu WinZapp, a odpowiedź jest czytana jako "Odpowiedź od Gustavo do Ciebie: tekst" (PR 1370, tareh7z).
 - Neonize: po ponownym uruchomieniu sesji połączenie mogło samo zerwać się kilka minut później, a WinZapp co kilka minut ponownie odświeżał czaty. Nowa sesja nie jest już zamykana przez tę, która została zakończona.
 - Aktualizacje: Windows Defender mógł zgłaszać trojana podczas instalowania aktualizacji przez WinZapp, ponieważ instalacja i powiadomienie o aktualizacji zainstalowanej przy zamykaniu korzystały z ukrytych skryptów PowerShell. Teraz oba zadania wykonuje mały program samego WinZapp, bez PowerShell.
+- Powiadomienia: limit powiadomień na sekundę obowiązuje teraz osobno dla każdego czatu, a grupy i czaty prywatne są liczone osobno: gdy wiele czatów dostaje wiadomość w tym samym momencie, pierwsze zachowują dźwięk, a pozostałe dostają powiadomienie bez dźwięku, a bardzo aktywna grupa nie wycisza już wiadomości prywatnej.
+- Powiadomienia: gdy w systemie Windows włączone jest Nie przeszkadzać, WinZapp wycisza tylko własny dźwięk i mowę, a samo powiadomienie zostaje w gestii systemu Windows, który je pokazuje albo zachowuje w centrum powiadomień.
 
 V3.0.1.0
 

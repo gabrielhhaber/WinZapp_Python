@@ -14264,10 +14264,12 @@ msgstr "Mensagem de voz"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "notification_burst_limit_label"
-msgid "Ma&ximum notifications per second when many messages arrive at once:"
+msgid ""
+"Ma&ximum notifications per second from one chat when many messages arrive at"
+" once:"
 msgstr ""
-"Má&ximo de notificações por segundo quando muitas mensagens chegam de uma "
-"vez:"
+"Má&ximo de notificações por segundo de uma mesma conversa quando muitas "
+"mensagens chegam de uma só vez:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "notification_content_full"

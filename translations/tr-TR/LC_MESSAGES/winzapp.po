@@ -14149,9 +14149,12 @@ msgstr "Sesli mesaj"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "notification_burst_limit_label"
-msgid "Ma&ximum notifications per second when many messages arrive at once:"
+msgid ""
+"Ma&ximum notifications per second from one chat when many messages arrive at"
+" once:"
 msgstr ""
-"Çok sayıda mesaj aynı anda geldiğinde saniyedeki en &fazla bildirim sayısı:"
+"Çok sayıda mesaj aynı anda geldiğinde tek bir sohbetten saniyedeki en &fazla"
+" bildirim sayısı:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "notification_content_full"

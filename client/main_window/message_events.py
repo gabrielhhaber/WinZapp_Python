@@ -12,8 +12,6 @@ from core import deleted_chats, old_sticker_packs, ui_latency
 from main_window.identity import write_off_ui_thread
 from core.own_sent_ids import OwnSentIds
 from core.revoked_record import is_revoked_record
-from core.away_mode import away_enabled, away_minutes, should_mark_open_chat_read, stay_online_enabled
-from core.system_idle import system_idle_seconds
 from main_window.typing_feedback import dismiss_typing_message
 from core.jid_device import strip_device_suffix
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
@@ -23,6 +21,7 @@ from core.phone_variants import brazilian_variant_chat_jid
 from core.message_stars import apply_remote_star, merge_star_state
 from core.conversation_view import (
     archived_chat_stays_silent, archived_panel_is_shown, conversation_in_view,
+    open_chat_matches, window_is_active,
 )
 from core.quote_recovery import (
     RECOVERED_FROM_QUOTE,
@@ -48,7 +47,10 @@ from core.message_edit import (
     is_edit_event,
 )
 from core.reply_failure import clear_reply_draft
-from core.notification_burst import log_background_skip, notification_allowed
+from core.notification_decision import (
+    DECIDED_FLAG, NOT_LIVE_YET, SUPPRESSED, alert_silence, correlation_id, log_decision, redelivery_is_news,
+)
+from main_window.incoming_notification import IncomingNotificationMixin
 from main_window.backlog_flood import defer_list_update, note_incoming_message
 from core.call_log import (
     call_log_supersedes,
@@ -709,6 +711,7 @@ class MessageEventsMixin:
         # the complete current chat/message state regardless, so nothing
         # arriving this early is ever actually lost.
         if not self._live_events_ready():
+            log_decision(SUPPRESSED, correlation_id(msg.get("key")), NOT_LIVE_YET)
             return
         key        = msg.get("key", {})
         retire_cross_self_aliases(self, key.get("remoteJid"), key.get("remoteJidAlt"), key.get("participant"))
@@ -1112,6 +1115,17 @@ class MessageEventsMixin:
                         hand_over = getattr(self, "_auto_process_caught_up", None)
                         if callable(hand_over) and not from_me:
                             hand_over(remote_jid, [existing])
+                        # Nor was its sound owed any less: a message the sync
+                        # stored first is still news, and the only place that
+                        # decides is the one the live path uses.
+                        if (not from_me and not late and is_countable_message(msg)
+                                and redelivery_is_news(existing, msg, time.time())):
+                            ui, idle, away = IncomingNotificationMixin._attention_state(self)
+                            if IncomingNotificationMixin._notify_incoming(
+                                    self, msg, remote_jid, chat, ui=ui, idle=idle,
+                                    away=away, arrived_at=arrived_at, source="sync"):
+                                existing[DECIDED_FLAG] = True
+                                self._schedule_save(dirty_jid=remote_jid)
                         return  # already stored (edited in place if content changed)
                     # A sync stored WhatsApp Web's placeholder for this id and
                     # this is its decrypted copy (see _resolved_placeholder_is_fresh).
@@ -1145,6 +1159,10 @@ class MessageEventsMixin:
 
         # Slim any bloated quoted-message payload before persisting.
         prune_message_record(msg)
+        if not from_me:
+            # Stored with the live event, so the decision below is taken for it
+            # and a replay after a restart can tell (redelivery_is_news()).
+            msg[DECIDED_FLAG] = True
         records.append(msg)
         # An unflagged or delayed socket event may predate the cached tail.
         # Restore chronology BEFORE evicting the oldest resident rows, or an
@@ -1187,15 +1205,7 @@ class MessageEventsMixin:
         # System events never count as unread — see is_countable_message().
         incoming = not from_me and is_countable_message(msg)
         if incoming:
-            ui = getattr(self, "settings", {}).get("user_interface", {})
-            idle = system_idle_seconds() if stay_online_enabled(ui) else None
-            if idle is not None:
-                # Read receipts require recent input, even if presence stays
-                # online during playback or the WinZapp Away switch is off.
-                away = idle >= away_minutes(ui) * 60
-            else:
-                # Without system idle data, keep the usual open-chat rules.
-                away = getattr(self, "is_user_away", lambda: False)()
+            ui, idle, away = IncomingNotificationMixin._attention_state(self)
             _cp   = getattr(self, "conversations_panel", None)
             _open = (
                 conversation_in_view(_cp)
@@ -1296,218 +1306,13 @@ class MessageEventsMixin:
         if callable(maybe_translate) and msg.get("messageType") in ("conversation", "extendedTextMessage"):
             wx.CallAfter(maybe_translate, remote_jid, msg)
 
-        # Guard: do not play sound or show notification for messages older than 60 seconds
-        ts = msg.get("messageTimestamp")
-        if ts:
-            try:
-                conn_time = getattr(self.ws, "_connect_time", time.time()) if self.ws else time.time()
-                cutoff = conn_time - 60
-                if int(ts) < cutoff:
-                    return
-            except (TypeError, ValueError):
-                pass
-
-        # A reply to one of my own messages or an explicit @-mention always
-        # breaks through a muted chat's suppression, everywhere (background
-        # toast or foreground sound/speech) — the user still needs to know
-        # about those regardless of the mute. Ignoring the mute entirely for
-        # everything else is either always-on ("keep_muted_chats_silent_
-        # when_open", default True — the original behavior) or only lifted
-        # while that exact chat is the one currently open and the window is
-        # focused (setting off) — see the two mute checks below.
-        muted = self.is_chat_muted(remote_jid)
-        locked = self.is_chat_locked(remote_jid)
-        # A locked chat may also retain WhatsApp's archive flag, but the vault
-        # has its own privacy-preserving notification policy and takes
-        # precedence over archived-chat silence.
-        archived = self.is_chat_archived(remote_jid) and not locked
-        priority = muted and self._is_reply_or_mention_of_me(msg, remote_jid)
-        # Check if the WinZapp window is currently active/focused
-        window_active = (
-            not getattr(self, "_window_hidden", False)
-            and self.IsShown()
-            and not self.IsIconized()
-            and self.IsActive()
-        )
-
-        always_silent = muted and not priority and self.settings.get("general", {}).get(
-            "keep_muted_chats_silent_when_open", True
-        )
-        is_current_conv = self._is_open_conversation(remote_jid)
-        # Read before notification filters. The read command clears old toasts
-        # on the UI thread and already sends its network request in the background.
-        if idle is not None:
-            mark_read = not away
-        else:
-            tracking = away_enabled(ui)
-            if always_silent and not tracking:
-                return
-            mark_read = is_current_conv and should_mark_open_chat_read(
-                enabled=tracking, away=away, window_active=window_active,
-                focused_seconds=time.time() - getattr(self, "_last_activation_time", 0),
-            )
-        if mark_read:
-            self.mark_conversation_as_read(remote_jid, True)
-
-        if always_silent:
-            return
-
-        from core.notification_manager import (
-            SILENT_SOUND_EVENT, format_notification_body,
-            format_locked_notification,
-        )
-
-        body  = format_notification_body(msg, self, self.i18n)
-
-        if window_active:
-            # Muted + not the open conversation: stay silent even with the
-            # window active (the "keep silent when open" setting only ever
-            # exempts the chat that is actually open right now) — unless
-            # it's a reply/mention, which always gets through.
-            if muted and not priority and not is_current_conv:
-                return
-
-            # Archived + not the open conversation: stay silent even with the
-            # window active — unless the archived list is what is on screen,
-            # where it is announced like any other chat in the foreground.
-            if archived and archived_chat_stays_silent(
-                    is_current_conv, archived_panel_is_shown(self)):
-                return
-
-            # A burst of messages arriving at once sounds and speaks for its
-            # first few only (core/notification_burst.py).
-            quiet = not notification_allowed(self)
-            if quiet and not is_current_conv:
-                return
-
-            if is_current_conv:
-                # Scenario 1: message in the ACTIVE conversation. Neither the
-                # sound nor the speech is the background toast this function's
-                # general.notifications_enabled setting is meant to gate.
-                if not quiet:
-                    self._sound_and_speak_incoming(
-                        msg, remote_jid, chat, body, locked=False,
-                        is_current_conv=True, speak=self.output)
-            else:
-                # Scenario 2: message in a DIFFERENT conversation (window
-                # active), or in a locked chat that is not the open one.
-                self._sound_and_speak_incoming(
-                    msg, remote_jid, chat, body, locked=locked,
-                    is_current_conv=False, speak=self.output)
-            return  # never send system toast when window is active
-
-        # Window is not focused: a muted chat is never "open" from here, so
-        # this is where "keep silent when open" (setting off) actually stops
-        # exempting it — the chat being open only ever matters while the
-        # window is active. A reply/mention still gets through, same as above.
-        if muted and not priority:
-            log_background_skip("muted chat")
-            return
-
-        # An archived chat in the background never sends a toast or sound/speech.
-        if archived:
-            log_background_skip("archived chat")
-            return
-
-        # The virtual buffer speaks and sounds it itself, in the speech mode
-        # the user picked, and shows a toast only when asked to: None while
-        # it is off (main_window/virtual_buffer_speech.py).
-        buffer_incoming = getattr(self, "_virtual_buffer_incoming", None)
-        buffer_answer = (buffer_incoming(msg, remote_jid, chat, body, locked)
-                         if buffer_incoming is not None else None)
-        if buffer_answer == "done":
-            return
-        buffer_spoke = buffer_answer == "toast"
-
-        # Send system toast notification. general.notifications_enabled is
-        # the ONLY thing this controls — it used to gate the whole function
-        # above this point too, silently killing the foreground sounds/
-        # announcements above (and, when a burst of messages included one in
-        # a muted/archived chat before this point, nothing else) whenever the
-        # user turned it off.
-        if not self.settings.get("general", {}).get("notifications_enabled", True):
-            log_background_skip("background notifications are off in Settings")
-            return
-        # Same burst limit as the foreground: sound, speech and toast alike.
-        # The virtual buffer has counted this message already.
-        if not buffer_spoke and not notification_allowed(self):
-            log_background_skip("burst limit")
-            return
-        from core.notification_manager import (
-            background_message_content, notification_content_level,
-        )
-        # How much the notification says (issue #258). A locked chat keeps its
-        # own private wording at every level but "sound only".
-        level = notification_content_level(self.settings)
-        if level == "sound":
-            if hasattr(self, "notification_manager") and not buffer_spoke:
-                self.notification_manager.send_sound_only(remote_jid)
-            return
-        if locked:
-            title, body = format_locked_notification(
-                effective_unread_count(chat), self.i18n, self.app_name
-            )
-        else:
-            # Only "full" carries the text; a reply is one sentence with it.
-            title, body = background_message_content(
-                level, msg, self, self.i18n, body)
-
-        # The toast is the ONLY announcement a backgrounded message gets.
-        # Speaking it through AO2 here as well used to make every background
-        # message arrive twice: once as "Nova mensagem de X: ..." straight
-        # from accessible_output2, and again as the screen reader read the
-        # toast banner Windows had just put on screen. That AO2 call was
-        # added when the banner could silently never render at all (an
-        # unregistered AUMID in dev mode — see _setup_toaster()); now that
-        # the toast reliably shows in both source and frozen builds, the
-        # unconditional announcement is pure duplication.
-        #
-        # The safety net stays, just moved to where the outcome is actually
-        # known: NotificationManager._dispatch() speaks the message itself
-        # when — and only when — it produced no banner, and
-        # should_speak_background_message() covers the cases where no toast
-        # is even attempted — otherwise a user with toasts off would be left
-        # with nothing but the sound cue.
-        from core.notification_manager import (
-            announce_background_message, should_speak_background_message,
-        )
-
-        if should_speak_background_message(
-            self.settings, hasattr(self, "notification_manager")
-        ):
-            # No toast at all (tray icon off). The virtual buffer has spoken
-            # already; otherwise this line is the only announcement. Spoken
-            # as "New message from <name>" already, so at "name" the neutral
-            # line would only repeat it.
-            if not buffer_spoke:
-                spoken_body = "" if (level == "name" and not locked) else body
-                announce_background_message(self, self.i18n, title, spoken_body)
-            return
-
-        # The unread suffix is deliberately NOT baked in here — see
-        # NotificationManager._dispatch(), which appends it fresh right
-        # before the toast is actually shown. A burst of messages queues
-        # one notification per message, but _coalesce_pending() only
-        # ever displays the newest one; that toast's body (formatted
-        # here, at enqueue time) could still be showing the unreadCount
-        # from the FIRST message of the burst — e.g. "1" — while several
-        # more arrived (and incremented the real count) before the
-        # worker thread got around to actually dispatching it. Reported
-        # live as the toast's "✉️ N não lidas" line reading much lower
-        # than what Alt+3 announced moments later in the same chat.
-        if arrived_at is not None:
-            # Everything WinZapp does between the socket event and handing the
-            # toast to Windows. Anything beyond this is the OS notification
-            # pipeline and the screen reader's own queue, which is exactly the
-            # split the "demora 3 segundos pra ler" report needed and nobody
-            # could make: no timestamp existed anywhere on this path.
-            logging.info(
-                "[notif-timing] %s: %.0fms from arrival to enqueue.",
-                remote_jid, (time.monotonic() - arrived_at) * 1000,
-            )
-        self.notification_manager.send(
-            title, body, remote_jid, msg_key=msg.get("key"),
-            sound_event=SILENT_SOUND_EVENT if buffer_spoke else None)
+        if not IncomingNotificationMixin._notify_incoming(
+                self, msg, remote_jid, chat, ui=ui, idle=idle, away=away,
+                arrived_at=arrived_at):
+            # The decision failed before anything was announced and took its
+            # mark back: keep the stored record in step, so a redelivery can
+            # still announce the message.
+            self._schedule_save(dirty_jid=remote_jid)
 
     def _is_open_conversation(self, remote_jid: str) -> bool:
         """Whether *remote_jid* is the chat open on screen. A conversation
@@ -1518,13 +1323,7 @@ class MessageEventsMixin:
         is_pending = getattr(self, "_virtual_buffer_is_pending", None)
         if is_pending is not None and self._virtual_buffer_pending_chat() is not None:
             return is_pending(remote_jid)
-        cp = getattr(self, "conversations_panel", None)
-        if not conversation_in_view(cp):
-            return False
-        if hasattr(cp, "_matches_open_conversation"):
-            return cp._matches_open_conversation(remote_jid)
-        current_jid = cp.conversation.get("remoteJid", "")
-        return bool(current_jid) and current_jid == remote_jid
+        return open_chat_matches(getattr(self, "conversations_panel", None), remote_jid)
 
     def _sound_and_speak_incoming(self, msg: dict, remote_jid: str, chat, body: str,
                                   *, locked: bool, is_current_conv: bool, speak,
@@ -2068,11 +1867,6 @@ class MessageEventsMixin:
             )
             archived = self.is_chat_archived(remote_jid) and not locked
 
-            if muted and self.settings.get("general", {}).get(
-                "keep_muted_chats_silent_when_open", True
-            ):
-                return
-
             from core.notification_manager import format_notification_title
 
             orig_text = self._reacted_message_preview(remote_jid, target_key.get("id", ""))
@@ -2082,40 +1876,26 @@ class MessageEventsMixin:
                 body = self.i18n.t("notif_reaction").format(emoji=emoji)
             title = format_notification_title(msg, self, self.i18n)
 
-            window_active = (
-                not getattr(self, "_window_hidden", False)
-                and self.IsShown()
-                and not self.IsIconized()
-                and self.IsActive()
-            )
+            window_active = window_is_active(self)
+            is_current_conv = window_active and open_chat_matches(
+                getattr(self, "conversations_panel", None), remote_jid)
+            # Reactions do not increment the unread-message count, so a
+            # count-only locked-chat notification would be misleading and the
+            # normal title/body would leak the sender and the reacted text: a
+            # locked chat is announced only when it is already open.
+            reason = alert_silence(
+                window_active=window_active, muted=muted, locked=locked,
+                archived=bool(archived), is_current_chat=is_current_conv,
+                archived_stays_silent=bool(archived) and archived_chat_stays_silent(
+                    is_current_conv, archived_panel_is_shown(self)),
+                keep_muted_silent=self.settings.get("general", {}).get(
+                    "keep_muted_chats_silent_when_open", True))
+            if reason:
+                log_decision(SUPPRESSED, correlation_id(key), reason, kind="reaction")
+                return
             if window_active:
-                cp = getattr(self, "conversations_panel", None)
-                in_view = conversation_in_view(cp)
-                current_jid = (
-                    cp.conversation.get("remoteJid", "") if in_view else ""
-                )
-                is_current_conv = (
-                    cp._matches_open_conversation(remote_jid)
-                    if in_view and hasattr(cp, "_matches_open_conversation")
-                    else (current_jid == remote_jid and bool(current_jid))
-                )
-                if muted and not is_current_conv:
-                    return
-                if archived and archived_chat_stays_silent(
-                        is_current_conv, archived_panel_is_shown(self)):
-                    return
-                # Reactions do not increment the unread-message count. A
-                # count-only locked-chat notification would therefore be
-                # misleading, while speaking the normal title/body would leak
-                # the sender and reacted text. Only announce it when that
-                # locked conversation is already open after PIN entry.
-                if locked and not is_current_conv:
-                    return
                 self.reaction_received_sound.play()
                 self.output(f"{title}: {body}")
-                return
-
-            if muted or archived or locked:
                 return
             # general.notifications_enabled only ever gates the background
             # toast below — see the matching comment in on_new_message().
