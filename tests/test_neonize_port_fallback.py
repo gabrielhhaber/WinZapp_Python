@@ -9,6 +9,8 @@ free port, and everything that talks to it follows.
 import os
 from types import SimpleNamespace
 
+import pytest
+
 from core import connection_engine as engines
 from core import neonize_bridge_process as nb
 from main_window import neonize_bridge as mixin_module
@@ -31,7 +33,8 @@ class _Machine:
                 stream.write("mine")
         #: port -> pid of the bridge listening there
         self.listeners = dict(listeners or {})
-        self.alive, self.spawned, self.refused = set(), [], set()
+        self.alive, self.spawned, self.answers = set(), [], {}
+        self.on_lock, self.shutdowns, self.killed = None, [], []
         self.spawn_exits = False
 
     def running_bridge(self, pid, port):
@@ -51,17 +54,36 @@ class _Machine:
             code = 1 if self.spawn_exits else None
             return SimpleNamespace(pid=900, returncode=code, poll=lambda: code)
 
+        machine = self
+
+        class Lock:
+            def __init__(self, run):
+                pass
+
+            def __enter__(self):
+                if machine.on_lock:            # the holder finishes while we wait
+                    machine.on_lock()
+
+            def __exit__(self, *exc):
+                return False
+
+        def shutdown(port, secret):
+            self.shutdowns.append(port)
+            self.alive.clear()
+            return True
+
         clock = iter(range(0, 10_000))
         return nb.NeonizeBridge(
             self.bridge, port, is_open=lambda p: p in self.listeners,
             alive=lambda pid: pid in self.alive, created=lambda pid: f"t{pid}",
-            rotate=lambda path: False, start_process=start_process, kill=lambda pid: None,
+            rotate=lambda path: False, start_process=start_process, kill=self.killed.append,
+            lock=Lock,
             sleep=lambda s: None, clock=lambda: next(clock), my_pid=my_pid,
             identity=lambda p: {"protocol_version": 1, "pid": self.listeners.get(p, 0),
                                 "ppid": 1, "installation_id": ""},
-            shutdown=lambda p, s: False, node_listeners=lambda p: [],
+            shutdown=shutdown, node_listeners=lambda p: [],
             node_users=lambda pid: [], is_free=lambda p: p not in self.listeners,
-            refused=lambda p, secret: p in self.refused)
+            accepted=lambda p, secret: self.answers.get(p, True))
 
 
 def test_another_installs_bridge_on_the_port_moves_ours_to_the_next_one(tmp_path):
@@ -115,7 +137,7 @@ def test_a_stranger_that_refuses_our_secret_is_not_taken_for_our_bridge(tmp_path
     """A second install that ran once has a secret of its own: the other
     install's bridge on 6300 has the right shape but answers 401 to it."""
     machine = _Machine(tmp_path, listeners={6300: 555}, secret=True)
-    machine.refused.add(6300)
+    machine.answers[6300] = False
     handle = machine.handle()
     assert handle.start() is True and handle.port == 6301
 
@@ -132,8 +154,37 @@ def test_a_failed_start_on_the_free_port_reports_the_taken_one(tmp_path):
     machine.spawn_exits = True
     handle = machine.handle()
     assert handle.start() is False
-    assert handle.port == 6300 and handle.failure == nb.FAIL_PORT_BUSY
+    assert handle.port == 6300 and handle.failure == ""   # not the port's fault
     assert machine.spawned == [6301]                      # one try, not fifty
+
+
+def test_a_bridge_that_gives_no_answer_about_the_secret_is_left_alone(tmp_path):
+    machine = _Machine(tmp_path, listeners={6300: 555}, secret=True)
+    machine.answers[6300] = None
+    handle = machine.handle()
+    assert handle.start() is False
+    assert machine.spawned == []          # no second bridge on what may be our data
+
+
+@pytest.mark.parametrize("default_port_still_taken", [True, False])
+def test_an_account_waits_for_the_bridge_another_one_is_starting(tmp_path,
+                                                                 default_port_still_taken):
+    """bridge.pid and bridge.port are written, the port is not open yet."""
+    machine = _Machine(tmp_path, listeners={6300: 555} if default_port_still_taken else {})
+    machine.running_bridge(900, 6301)
+    machine.on_lock = lambda: machine.listeners.update({6301: 900})
+    handle = machine.handle(my_pid=101)
+    assert handle.start() is True
+    assert handle.port == 6301 and machine.spawned == []
+
+
+def test_the_last_one_out_asks_the_bridge_where_it_is(tmp_path):
+    """A handle left on the old port must not send the shutdown there and then
+    kill the bridge."""
+    machine = _Machine(tmp_path, listeners={6300: 555}, secret=True)
+    machine.running_bridge(900, 6301)
+    assert machine.handle(port=6300).stop() is True
+    assert machine.shutdowns == [6301] and machine.killed == []
 
 
 def test_the_running_port_is_the_recorded_one_only_while_our_bridge_lives(tmp_path, monkeypatch):
@@ -155,6 +206,11 @@ def _window(saved=6300, wpp_port=6300, ws=None):
     return window
 
 
+def test_a_move_from_a_port_nobody_chose_is_silent(monkeypatch):
+    """A bridge already moved to 6301 that has to move again."""
+    assert _follow(_window(saved=6301, wpp_port=6301), 6302, 6301, monkeypatch) == []
+
+
 def _follow(window, port, moved_from, monkeypatch):
     notices = []
     monkeypatch.setattr(mixin_module, "port_notice",
@@ -173,6 +229,7 @@ def test_the_client_uses_and_saves_the_bridges_port(monkeypatch):
 
 def test_a_chosen_port_that_was_taken_is_said(monkeypatch):
     window = _window(saved=7100, wpp_port=7100)
+    window.settings["connection"]["neonize_port"] = 7100
     assert _follow(window, 7101, 7100, monkeypatch) == [
         ("wpp_fixed_port_busy_message", {"port": 7100})]
 

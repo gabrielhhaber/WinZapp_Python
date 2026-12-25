@@ -58,7 +58,8 @@ def _handle(bridge, *, port_open=False, alive=lambda pid: False, spawned=None,
         alive=alive, created=created, rotate=rotate, start_process=start_process, kill=killed.append,
         sleep=lambda s: None, clock=lambda: next(clock), my_pid=my_pid,
         identity=identity or _bridge_says(), shutdown=shutdown,
-        node_listeners=node_listeners, node_users=node_users, is_free=lambda port: True)
+        node_listeners=node_listeners, node_users=node_users, is_free=lambda port: True,
+        accepted=lambda port, secret: True)
 
 
 def test_the_command_uses_the_bridge_virtualenv_and_the_fixed_port(tmp_path):
@@ -280,7 +281,7 @@ def test_two_clients_starting_together_spawn_one_bridge(tmp_path):
             bridge, 6300, is_open=lambda port: state["open"], alive=lambda p: False,
             created=lambda p: "t", rotate=lambda p: False, start_process=start_process,
             kill=lambda p: None, sleep=lambda s: time.sleep(0.01), my_pid=pid,
-            identity=_bridge_says())
+            identity=_bridge_says(), accepted=lambda port, secret: True)
         results.append(handle.start())
 
     results = []

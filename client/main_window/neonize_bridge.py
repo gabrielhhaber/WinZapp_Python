@@ -55,10 +55,15 @@ class NeonizeBridgeMixin:
         """The local API stopped answering on the Neonize engine: if the bridge
         is gone (it can be killed by a previous run that was still leaving when
         this one accepted it, or crash), start it again, off the calling thread."""
-        from core.neonize_bridge_process import NeonizeBridge, port_open
+        from core.neonize_bridge_process import NeonizeBridge, port_open, running_port
+
+        def _answers(port):
+            # an open port is not enough: the bridge may have moved and another
+            # program taken the old one
+            return port_open(port) and running_port(port) == port
 
         port = getattr(self, "wpp_port", 0)
-        if not should_revive_bridge(self._uses_neonize(), port_open(port),
+        if not should_revive_bridge(self._uses_neonize(), _answers(port),
                                     getattr(self, "_neonize_reviving", False),
                                     getattr(self, "_neonize_revive_at", None), time.monotonic(),
                                     leaving=self._leaving(),
@@ -69,7 +74,7 @@ class NeonizeBridgeMixin:
         self._neonize_revive_attempts = getattr(self, "_neonize_revive_attempts", 0) + 1
 
         def _still_due():
-            return self._uses_neonize() and not self._leaving() and not port_open(port)
+            return self._uses_neonize() and not self._leaving() and not _answers(port)
 
         def _run():
             try:
@@ -113,7 +118,8 @@ class NeonizeBridgeMixin:
             except Exception:
                 logging.exception("MainWindow: saving the bridge's port failed (non-fatal)")
         # A default port that moved is nothing to act on; a chosen one is.
-        if bridge.moved_from and bridge.moved_from != engines.NEONIZE_PORT:
+        if (bridge.moved_from != engines.NEONIZE_PORT
+                and bridge.moved_from == engines.neonize_port(self.settings)):
             port_notice(self, "wpp_fixed_port_busy_message", port=bridge.moved_from)
         if moved and getattr(self, "ws", None) is not None:
             threading.Thread(target=self.connect_websocket, daemon=True,

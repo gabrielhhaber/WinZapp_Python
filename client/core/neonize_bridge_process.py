@@ -286,18 +286,21 @@ def port_free(port: int, host: str = "127.0.0.1") -> bool:
         return False
 
 
-def secret_refused(port: int, secret: str, timeout: float = IDENTITY_TIMEOUT) -> bool:
-    """Whether the bridge on ``port`` says ``secret`` is not its own. No answer
-    is not a refusal. Loopback, no proxies; the secret is never logged."""
+def secret_accepted(port: int, secret: str, timeout: float = IDENTITY_TIMEOUT):
+    """Whether the bridge on ``port`` takes ``secret`` as its own: True, False
+    (it refused it) or None (no clear answer). Loopback, no proxies; the secret
+    is never logged."""
     import requests
     try:
         with requests.Session() as session:
             session.trust_env = False
             response = session.get(f"http://127.0.0.1:{port}/api/{secret}/show-all-sessions",
                                    timeout=timeout)
-            return response.status_code in (401, 403)
+            if response.status_code == 200:
+                return True
+            return False if response.status_code in (401, 403) else None
     except Exception:
-        return False
+        return None
 
 
 def _is_number(value) -> bool:
@@ -513,7 +516,7 @@ class NeonizeBridge:
                  start_process=spawn, kill=kill_tree, sleep=time.sleep, clock=time.monotonic, my_pid=None,
                  lock=neonize_bridge_lock, identity=fetch_identity, shutdown=request_shutdown,
                  node_listeners=own_node_listeners, node_users=other_node_users,
-                 confirm_open=None, is_free=port_free, refused=secret_refused):
+                 confirm_open=None, is_free=port_free, accepted=secret_accepted):
         self.bridge = bridge or bridge_dir()
         self._node_listeners, self._node_users = node_listeners, node_users
         self._shutdown = shutdown
@@ -527,7 +530,7 @@ class NeonizeBridge:
         self._sleep, self._clock = sleep, clock
         self._lock = lock
         self._identity = identity
-        self._is_free, self._refused = is_free, refused
+        self._is_free, self._accepted = is_free, accepted
         #: The port start() gave up on when it started the bridge on another one.
         self.moved_from = 0
         self.pid = my_pid or os.getpid()
@@ -605,7 +608,14 @@ class NeonizeBridge:
             and not is_bridge_identity(answer))
         if identity_matches(answer, expected_pid) and not self._last_answer_was_a_node:
             secret = read_secret(self.bridge) if expected_pid <= 0 else ""
-            if expected_pid <= 0 and (not secret or self._refused(self.port, secret)):
+            accepted = self._accepted(self.port, secret) if secret else False
+            if expected_pid <= 0 and accepted is None:
+                # It may be ours, busy: neither use it nor start another bridge
+                # on the same data. The next attempt asks again.
+                log.error("port %s: the bridge there did not say whether it is this "
+                          "install's", self.port)
+                return False
+            if expected_pid <= 0 and not accepted:
                 # A bridge of the right shape that this install never started and
                 # whose secret it does not hold: another WinZapp install's (two
                 # folders sharing the port). Using it would answer 401 to everything.
@@ -676,7 +686,21 @@ class NeonizeBridge:
     def _join_running(self) -> bool:
         """Use this install's bridge where it already is, when that is not
         ``self.port``: it moved off a taken port, or the fixed port in Settings >
-        Advanced changed while another account kept it up."""
+        Advanced changed while another account kept it up. One recorded there
+        that does not answer yet is being started by another account, which
+        holds the start lock until it does: wait for it."""
+        if self._join_now():
+            return True
+        if not self._expected_bridge_pid() or _read_port_file(self._port_file) == self.port:
+            return False
+        try:
+            with self._lock(run_dir(self.bridge)):
+                return self._join_now()
+        except LockTimeout:
+            log.error("neonize bridge start: another client held the start lock too long")
+            return False
+
+    def _join_now(self) -> bool:
         if not self._expected_bridge_pid():
             return False
         wanted, running = self.port, _read_port_file(self._port_file)
@@ -692,13 +716,13 @@ class NeonizeBridge:
         """``self.port`` is taken by something else: start the bridge on the next
         free one. Never while a bridge of this install is alive, which would put
         two bridges on the same data."""
-        if cmd is None or self._expected_bridge_pid():
+        if cmd is None:
             return False
         taken = self.port
         os.makedirs(data_dir(self.bridge), exist_ok=True)
         try:
             with self._lock(run_dir(self.bridge)):
-                if self._join_running():       # another account moved it first
+                if self._join_now():           # another account moved it first
                     self.failure = ""
                     return True
                 if self._expected_bridge_pid():
@@ -714,7 +738,9 @@ class NeonizeBridge:
                     if self._spawn_and_wait(command(self.bridge, port)):
                         self.moved_from = taken
                         return True
-                    break
+                    # it did not come up: that, not the taken port, is the problem
+                    self.port, self.failure = taken, ""
+                    return False
         except LockTimeout:
             log.error("neonize bridge start: another client held the start lock too long")
         self.port, self.failure = taken, FAIL_PORT_BUSY
@@ -934,7 +960,9 @@ class NeonizeBridge:
         middle of a write can leave the encryption state behind what the other
         side saw. True when the process is gone within SHUTDOWN_GRACE seconds."""
         secret = read_secret(self.bridge)
-        if not secret or not self._shutdown(self.port, secret):
+        # where the bridge is, which this handle may not know (its start failed,
+        # or another account moved the bridge since)
+        if not secret or not self._shutdown(_read_port_file(self._port_file), secret):
             return False
         deadline = self._clock() + SHUTDOWN_GRACE
         while self._clock() < deadline:
