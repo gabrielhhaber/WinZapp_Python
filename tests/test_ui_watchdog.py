@@ -66,13 +66,23 @@ def _stop(stub, thread_grace=0.3):
 
 
 class TestUiWatchdog:
-    def test_a_responsive_loop_logs_no_stall(self, fake_main_loop, caplog):
+    def test_a_responsive_loop_logs_no_stall(self, monkeypatch, caplog):
+        """Every ping is answered inside CallAfter itself, so no scheduling
+        delay on a loaded CI runner can count as a stall."""
         caplog.set_level(logging.WARNING)
         s = _Stub()
+        pings = []
+        answered = threading.Event()
+
+        def _answer_at_once(fn, *a, **kw):
+            fn(*a, **kw)
+            pings.append(fn)
+            if len(pings) >= 3:
+                answered.set()
+
+        monkeypatch.setattr("main.wx.CallAfter", _answer_at_once)
         s.start_ui_watchdog()
-        for _ in range(10):          # keep answering the pings
-            time.sleep(0.02)
-            fake_main_loop()
+        assert answered.wait(5), "the watchdog stopped pinging"
         _stop(s)
 
         assert not [r for r in caplog.records if "ui-watchdog" in r.getMessage()]
