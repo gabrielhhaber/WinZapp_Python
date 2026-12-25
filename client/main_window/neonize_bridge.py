@@ -85,6 +85,8 @@ class NeonizeBridgeMixin:
                         return
                     if started:
                         self.neonize_bridge = bridge
+                        if bridge.port != port:
+                            wx.CallAfter(self._follow_bridge_port, bridge)
                         self._use_neonize_bridge_secret()
                         logging.info("MainWindow: the neonize bridge was gone and is running again")
                     else:
@@ -96,6 +98,26 @@ class NeonizeBridgeMixin:
                 self._neonize_reviving = False
 
         threading.Thread(target=_run, name="neonize-bridge-revive", daemon=True).start()
+
+    def _follow_bridge_port(self, bridge):
+        """Talk to *bridge* where it is: not on the configured port when that
+        one was taken. Saved as this account's connection port, which a settings
+        reload reads back."""
+        moved = bridge.port != self.wpp_port
+        self.wpp_port = bridge.port
+        connection = self.settings.setdefault("connection", {})
+        if connection.get("wpp_port") != bridge.port:
+            connection["wpp_port"] = bridge.port
+            try:
+                self.save_settings()
+            except Exception:
+                logging.exception("MainWindow: saving the bridge's port failed (non-fatal)")
+        # A default port that moved is nothing to act on; a chosen one is.
+        if bridge.moved_from and bridge.moved_from != engines.NEONIZE_PORT:
+            port_notice(self, "wpp_fixed_port_busy_message", port=bridge.moved_from)
+        if moved and getattr(self, "ws", None) is not None:
+            threading.Thread(target=self.connect_websocket, daemon=True,
+                             name="bridge-port-connect_websocket").start()
 
     def _warn_bridge_port_problem(self, bridge) -> bool:
         """When *bridge* (a NeonizeBridge whose start() returned False) failed
@@ -127,7 +149,8 @@ class NeonizeBridgeMixin:
         way it does when the custom server is down."""
         if not self._uses_neonize():
             return
-        from core.neonize_bridge_process import NeonizeBridge, port_open_quick
+        from core.neonize_bridge_process import (NeonizeBridge, port_open_quick,
+                                                 recorded_bridge_pid)
         try:
             # a previous run that never closed explains a port still taken
             from app_paths import log_path
@@ -142,7 +165,8 @@ class NeonizeBridgeMixin:
         # used to write one. _stop_wpp_server() releases it at shutdown.
         self._register_node_lease()
         self.neonize_bridge = NeonizeBridge(port=self.wpp_port)
-        if not getattr(self, "background_mode", False) and not port_open_quick(self.wpp_port):
+        if (not getattr(self, "background_mode", False)
+                and not (port_open_quick(self.wpp_port) and recorded_bridge_pid())):
             # Starting a bridge takes up to a minute on this thread (the window
             # is not up yet): say so, like the WPPConnect start does.
             self.output(self.i18n.t("starting_api"), interrupt=True)
@@ -157,6 +181,7 @@ class NeonizeBridgeMixin:
         # instead of leaving it running with connected sessions and no client.
         atexit.register(self._stop_neonize_bridge, force=True)
         if ok:
+            self._follow_bridge_port(self.neonize_bridge)
             logging.info("MainWindow: neonize bridge ready on port %s", self.wpp_port)
             self._use_neonize_bridge_secret()
             self._finish_pending_deletions_on_bridge()
