@@ -247,7 +247,7 @@ def test_the_typed_post_event_reaches_the_same_path(monkeypatch, tmp_path):
     class Client:
         def event(self, cls):
             def register(fn):
-                handlers[cls.__name__] = fn
+                handlers[cls] = fn
                 return fn
             return register
 
@@ -259,7 +259,7 @@ def test_the_typed_post_event_reaches_the_same_path(monkeypatch, tmp_path):
     sm.register_events(Client(), s)
     due = int(time.time()) + 3600
     s.db.scheduled_put("rk", CHAT, "M1", "oi", due)
-    handlers["ScheduledMessagePostEv"](None, N(RevealKeyID="rk", Status="SUCCESS"))
+    handlers[nev.ScheduledMessagePostEv](None, N(RevealKeyID="rk", Status="SUCCESS"))
     assert emitted and emitted[0][1]["response"]["body"] == "oi"
     assert s.db.scheduled_list(CHAT) == []
 
