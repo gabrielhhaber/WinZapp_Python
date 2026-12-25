@@ -90,7 +90,7 @@ def test_a_follower_pressing_pin_hears_why_and_nothing_changes():
     assert "pinInChat" not in msg
 
 
-def test_a_channel_update_goes_out_as_plain_text_to_the_channel(monkeypatch):
+def test_a_channel_update_goes_out_with_its_link_card_to_the_channel(monkeypatch):
     from tests.test_reply_with_mention_keeps_quote import _OK, QUOTED, _Response, _Stub, _answer
     calls = _answer(monkeypatch, _Response(201, _OK))
     _Stub().send_text_message(CHANNEL, "Novidade", quoted=QUOTED,
@@ -100,6 +100,7 @@ def test_a_channel_update_goes_out_as_plain_text_to_the_channel(monkeypatch):
     assert route == "send-message"
     assert payload["phone"] == [CHANNEL] and payload["isNewsletter"] is True
     assert "messageId" not in payload and "mentioned" not in payload
+    assert payload["options"]["linkPreview"]["title"] == "x"
 
 
 class SendPanel(Panel):

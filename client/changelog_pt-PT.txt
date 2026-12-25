@@ -343,6 +343,7 @@ CORREÇÕES
 - Neonize: depois de a sessão ser reiniciada, a ligação podia cair sozinha alguns minutos depois, e o WinZapp voltava a atualizar as conversas a cada poucos minutos. A nova sessão já não é derrubada pela que foi encerrada.
 - Atualizações: o Windows Defender podia acusar um cavalo de Troia enquanto o WinZapp instalava uma atualização, porque a instalação e o aviso de atualização instalada ao sair usavam scripts ocultos do PowerShell. Agora os dois são feitos por um pequeno programa do próprio WinZapp, sem PowerShell.
 - Chamadas de grupo (Neonize, issue 1378): quando o WhatsApp convidava para uma chamada de grupo sem indicar o grupo, ela tocava como uma chamada particular de quem a iniciou. Agora, assim que o WinZapp descobre o grupo, o aviso e a janela da chamada passam a mostrar e a anunciar o nome dele.
+- Canais: ao colar ou escrever uma ligação numa atualização de um canal que administra, o WinZapp gera agora a pré-visualização da ligação, como nas conversas, com o botão "Remover pré-visualização do link".
 
 V3.0.1.0
 
