@@ -27554,6 +27554,11 @@ msgstr ""
 "Segurança, Microfone."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
+msgctxt "voice_recording_silent"
+msgid "The recorded audio has no sound. Check your microphone."
+msgstr "O áudio gravado está sem som. Verifique o microfone."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
 #: client/ui/conversation_panel/voice_recording.py
 msgctxt "voice_recording_unavailable"
 msgid ""

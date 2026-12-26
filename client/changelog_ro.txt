@@ -185,6 +185,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Mesaje vocale fără sunet: când o înregistrare nu captează niciun sunet, WinZapp anunță acum că sunetul înregistrat este mut, în conversații și în stare, ca să verificați microfonul. Dacă reducerea zgomotului șterge tot sunetul unei înregistrări care avea audio, se consideră o reducere eșuată (mesajul se trimite fără ea sau rămâne în așteptare, după alegerea dvs.). Jurnalul notează acum și microfonul folosit și volumul înregistrat.
 - Securitate: cu WPPConnect, fotografiile, videoclipurile, fișierele audio și celelalte fișiere primite sunt descărcate acum numai de pe serverele WhatsApp. Înainte, un mesaj pregătit special putea face WinZapp să se conecteze la o adresă aleasă de expeditor.
 - Apeluri (Neonize): închiderea WinZapp sau deconectarea contului în timpul unui apel încheie acum mai întâi apelul. Înainte, cealaltă persoană putea rămâne într-un apel mut până când WhatsApp îl încheia. Deconectarea contului, cu oricare dintre motoare, închide și fereastra apelului și microfonul, iar un apel care încă sună aici încetează să mai sune.
 - Redirecționare: o conversație selectată înainte de căutare primește acum mesajul chiar dacă rezultatele căutării o ascund. Înainte era lăsată deoparte fără niciun avertisment. WinZapp spune numele conversațiilor selectate pe care căutarea nu le afișează.

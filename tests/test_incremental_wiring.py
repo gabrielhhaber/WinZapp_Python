@@ -767,6 +767,98 @@ def test_send_basic_only_note_goes_straight_to_gate(send_env, monkeypatch):
     assert controller.acquire_slot("other", {"cancel": False})
 
 
+@pytest.mark.parametrize("raw,said,sent_raw", [
+    (b"\x00\x10\x00\xf0" * 240, "noise_reduction_failed", True),   # erased by the model
+    (b"\x00\x00" * 480, "voice_recording_silent", False),             # nothing captured
+])
+def test_send_never_lets_a_silent_note_out_unnoticed(send_env, monkeypatch,
+                                                    raw, said, sent_raw):
+    import core.neural_noise_reduction as nnr
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    controller = IncrementalDenoiseController()
+    mw = _FakeSendMW(controller)
+    mw.settings["general"]["voice_nr_moment"] = "send"
+    mw.output = lambda *a, **k: None
+    panel = _SendPanel(mw, [raw], None)
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    assert mw.message_queue.event.wait(10)
+    pm = mw.message_queue.enqueued[0]
+    assert _wav_payload(pm.audio_path) == (raw if sent_raw else b"\x00" * len(raw))
+    assert [args[0] for fn, args, _ in WX_CALLS if fn is mw.output] == [said]
+
+
+def test_send_keeps_pending_a_note_the_model_erased(send_env, monkeypatch):
+    import core.neural_noise_reduction as nnr
+    from core import noise_model
+    monkeypatch.setattr(noise_model, "is_installed", lambda: True)
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    controller = IncrementalDenoiseController()
+    mw = _FakeSendMW(controller)
+    mw.settings["general"].update(voice_nr_moment="send",
+                                  voice_nr_on_failure="keep_pending")
+    kept = threading.Event()
+    panel = _SendPanel(mw, [b"\x00\x10\x00\xf0" * 240], None)
+    panel._nr_finish_kept_pending = lambda *a: kept.set()
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    deadline = time.monotonic() + 10
+    while not WX_CALLS and time.monotonic() < deadline:
+        time.sleep(0.01)
+    for fn, args, kwargs in list(WX_CALLS):
+        fn(*args, **kwargs)
+    assert kept.is_set()
+    assert mw.message_queue.enqueued == []
+
+
+def test_send_redoes_an_incremental_pass_that_left_no_sound(send_env, monkeypatch):
+    import core.neural_noise_reduction as nnr
+    raw = b"\x00\x10\x00\xf0" * 240
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (data, "neural"))
+    controller = IncrementalDenoiseController()
+    spool = str(send_env / "spool.pcm")
+    open(spool, "wb").write(b"\x00" * len(raw))
+
+    class _Worker:
+        def finish(self):
+            return spool, "neural"
+
+        def abort(self):
+            pass
+
+    session = _send_session(controller, [raw], worker=_Worker(), spool=spool,
+                            stream=_FakeStream())
+    mw = _FakeSendMW(controller)
+    panel = _SendPanel(mw, [raw], session)
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    assert mw.message_queue.event.wait(10)
+    assert _wav_payload(mw.message_queue.enqueued[0].audio_path) == raw
+
+
+def test_a_retry_that_erases_the_note_keeps_it_pending(monkeypatch):
+    import core.neural_noise_reduction as nnr
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    announced = threading.Event()
+    calls = []
+    panel = types.SimpleNamespace(
+        main_window=types.SimpleNamespace(_incremental_controller=None, settings={}),
+        _nr_attempt_tokens={},
+        _nr_begin_action=lambda msg, jid: ("m1", "token"),
+        _read_nr_pending=lambda msg, path: (b"\x00\x10\x00\xf0" * 240, 48000, 1, 1),
+        _nr_pending_announce=lambda *a: (calls.append(a[-1]), announced.set()),
+        _stage_wav_temp=lambda *a: pytest.fail("a silent note was staged"),
+        _nr_pending_row_alive=lambda local_id: True)
+    vr.VoiceRecordingMixin._retry_nr_pending(
+        panel, {"key": {"id": "m1"}}, "peer@s.whatsapp.net", "kept")
+    assert announced.wait(10)
+    assert calls == ["noise_reduction_kept_pending"]
+
+
 def test_send_waits_for_confirmed_close_and_includes_late_callback(send_env, monkeypatch):
     import core.neural_noise_reduction as nnr
     monkeypatch.setattr(nnr, "reduce_voice_noise",

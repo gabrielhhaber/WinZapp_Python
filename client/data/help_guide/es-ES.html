@@ -710,6 +710,7 @@
   <li>Con Neonize, el mensaje de voz también se entrega a los contactos de Android.</li>
   <li>Si la biblioteca de tipos de archivo del equipo (libmagic) no carga, Neonize reconoce el tipo por el propio archivo y el mensaje de voz se envía con normalidad.</li>
   <li>Los mensajes de voz en mono se graban a 64 kbps de forma predeterminada y los de estéreo a 128 kbps. En Ajustes &gt; Audio, "Tasa de bits de los mensajes de voz (kbps)" (mono) y "Tasa de bits de los mensajes de voz en estéreo (kbps)" permiten elegir de 32 a 256 kbps. Una grabación demasiado larga para caber en el límite de 16 MB de WhatsApp para audio con esa tasa se envía con la tasa de bits más alta que cabe, así que nunca se rechaza por su tamaño.</li>
+  <li>Si la grabación no capta ningún sonido, WinZapp avisa de que el audio grabado no tiene sonido: comprueba el micrófono. Si la reducción de ruido borra todo el sonido de una grabación que tenía audio, cuenta como un fallo de la reducción (el mensaje se envía sin ella o queda pendiente, según lo que hayas elegido).</li>
 </ul>
 
 <h3>Dictar en el mensaje</h3>
@@ -1693,6 +1694,7 @@
 <p>El árabe ya está disponible en Ajustes &gt; General > Idioma, con textos en árabe en el instalador y desinstalador de Windows.</p>
 <p class="lead">Cada alpha nueva que trae funciones se añade a la guía. Esta lista muestra hasta qué alpha está completa la guía y qué se añadió en cada ronda.</p>
 <table class="field-table">
+  <tr><td class="field-name">Aún no publicada</td><td>Mensajes de voz sin sonido: cuando una grabación no capta ningún audio, WinZapp ahora avisa de que el audio grabado no tiene sonido, en los chats y en los estados, para que compruebes el micrófono. Si la reducción de ruido borra todo el sonido de una grabación que tenía audio, cuenta como un fallo de la reducción (el mensaje se envía sin ella o queda pendiente, según lo que hayas elegido). El registro también indica el micrófono usado y el volumen grabado.</td></tr>
   <tr><td class="field-name">Aún no publicada</td><td>Emparejamiento por número (Neonize): cuando el teléfono pide un código nuevo durante el emparejamiento, WinZapp muestra el código nuevo en la ventana, con el sonido y el aviso del lector de pantalla. Antes, el código antiguo seguía en pantalla, pero ya no servía.</td></tr>
   <tr><td class="field-name">Aún no publicada</td><td>Listas de difusión (Neonize): un mensaje que un contacto enviaba por una lista de difusión aparecía en una conversación aparte, con su nombre de perfil en lugar del nombre guardado en tus contactos, y no se podía responder en ella. Ahora el mensaje entra en tu conversación con el contacto. Una conversación aparte ya creada sigue en la lista y se puede eliminar.</td></tr>
   <tr><td class="field-name">Aún no publicada</td><td>Seguridad: con WPPConnect, las fotos, los vídeos, los audios y los demás archivos recibidos se descargan ahora solo de los servidores del propio WhatsApp. Antes, un mensaje preparado a propósito podía hacer que WinZapp se conectara a una dirección elegida por quien lo enviaba.</td></tr>

@@ -29,6 +29,8 @@ from core.voice_stereo import (
     STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
     stereo_voice_bitrate_kbps,
 )
+from core.voice_level import (
+    is_silent, pcm_peak, reduction_erased)
 from core.voice_recording_mode import (
     voice_recording_mode, recording_output_channels, prepare_voice_pcm,
 )
@@ -42,6 +44,7 @@ from app_paths import data_path
 from core.utils import decrypt_bytes, encrypt
 from ui.conversation_panel.media_paths import nr_pending_resend_path
 from core.audio_devices import (
+    describe_input_device,
     fallback_input_device_indices,
     find_input_device_index,
     recording_configs_for,
@@ -337,6 +340,8 @@ class VoiceRecordingMixin:
                         stream_callback=_callback,
                     )
                     s.start_stream()
+                    logging.info("[audio] recording from %s at %s Hz, %s channel(s)",
+                                 describe_input_device(pa, device_index), rate, ch)
                     return s, rate, ch
                 except Exception:
                     continue
@@ -1533,7 +1538,10 @@ class VoiceRecordingMixin:
                 engine = None
                 try:
                     from core.neural_noise_reduction import reduce_voice_noise
+                    before_peak = pcm_peak((data,))
                     data, engine = reduce_voice_noise(data, rate, channels)
+                    if reduction_erased(before_peak, pcm_peak((data,))):
+                        engine = None   # nothing left: the note stays kept
                 except Exception as exc:
                     logging.info("[noise_reduction] kept-pending retry reduction "
                                  "failed again: %s", exc)
@@ -1802,6 +1810,14 @@ class VoiceRecordingMixin:
             # offline path unchanged.
             incremental_cleaned = False
             audio_data = None
+            # A voice message with no sound looks sent like any other: measure
+            # it and say so (core/voice_level.py).
+            recorded_peak = pcm_peak(frames)
+
+            def _say(key):
+                announce = getattr(mw, "output", None)
+                if announce is not None:
+                    wx.CallAfter(announce, mw.i18n.t(key))
             controller = getattr(mw, "_incremental_controller", None)
 
             def _forget_incremental():
@@ -2309,6 +2325,12 @@ class VoiceRecordingMixin:
                                 pass
                             if controller is not None:
                                 controller.release_slot(local_id)
+            if incremental_cleaned and reduction_erased(
+                    recorded_peak, pcm_peak((audio_data,))):
+                # Same as a failed finish(): redo it from the raw audio.
+                logging.warning("[noise_reduction] the incremental pass left no sound")
+                incremental_cleaned = False
+                audio_data = None
             if audio_data is None:
                 # Join raw PCM frames.
                 audio_data = b"".join(frames)
@@ -2399,6 +2421,7 @@ class VoiceRecordingMixin:
                                  "session may still hold its model or another "
                                  "note owns the slot); no second ONNX pass")
                 else:
+                    unreduced = audio_data
                     try:
                         audio_data, _nr_engine = self._reduce_for_send(
                             mw, audio_data, actual_rate, channels,
@@ -2408,6 +2431,13 @@ class VoiceRecordingMixin:
                         if offline_reserved:
                             controller.release_offline(local_id)
                 logging.info("[VOICE_TIMING] Noise reduction finished (engine: %s)", _nr_engine)
+                if _nr_engine is not None and reduction_erased(
+                        recorded_peak, pcm_peak((audio_data,))):
+                    # A failed reduction, so "keep pending" still applies.
+                    logging.warning("[noise_reduction] %s left no sound", _nr_engine)
+                    audio_data, _nr_engine = unreduced, None
+                    if not want_pending:
+                        _say("noise_reduction_failed")
                 if raw_unprocessed is not None and _nr_engine != "neural":
                     # Fourth option: BOTH neural processings failed (the
                     # incremental one did not clean this note and the
@@ -2505,6 +2535,12 @@ class VoiceRecordingMixin:
 
                     wx.CallAfter(_mark_kept_pending)
                     return
+
+            sent_peak = pcm_peak((audio_data,))
+            logging.info("[voice] level: recorded peak %d, sent peak %d",
+                         recorded_peak, sent_peak)
+            if is_silent(sent_peak):
+                _say("voice_recording_silent")
 
             # 2. Write WAV temp file (used for ffmpeg conversion, backup, and retry fallback).
             tmp = None

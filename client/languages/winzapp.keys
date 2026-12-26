@@ -4253,6 +4253,7 @@
   "voice_recording_channels_stereo": "Stereo (when available)",
   "voice_recording_device_failed": "Could not open the microphone. Check that it is connected and that WinZapp is allowed to use it in Windows privacy settings.",
   "voice_recording_device_failed_macos": "Could not open the microphone. Check that it is connected and that WinZapp is allowed to use it in System Settings, under Privacy and Security, Microphone.",
+  "voice_recording_silent": "The recorded audio has no sound. Check your microphone.",
   "voice_recording_unavailable": "Voice recording is unavailable on this Python install (audio library not found).",
   "voice_translate_transcribing": "Transcribing voice message before translating...",
   "wa_chats_section_label": "Chats",
