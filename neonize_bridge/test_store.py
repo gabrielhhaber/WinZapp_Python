@@ -495,3 +495,16 @@ def test_deleting_an_unread_message_lowers_the_unread_count(tmp_path, deleted, l
     for _ in range(2):                   # a second delivery takes nothing more
         assert a.revocation("c", notice)
     assert a.unread("c") == left
+
+
+def test_deleting_a_message_keeps_a_manual_unread_mark(tmp_path):
+    a = Store(str(tmp_path / "x.db"))
+    w = _msg("m1", 101)
+    w.update(fromMe=False, type="chat")
+    a.message("c", w)
+    a.on_arrival("c", 101, False)
+    a.chat("c", marked_unread=1)
+    notice = _msg("notice", 102)
+    notice.update(type="revoked", protocolMessageKey={"id": "m1"})
+    assert a.revocation("c", notice)
+    assert a.unread("c") == 1

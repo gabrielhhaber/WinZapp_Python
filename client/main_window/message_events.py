@@ -141,6 +141,8 @@ class MessageEventsMixin:
         if not chat:
             return
         before = int(chat.get("unreadCount") or 0)
+        if before <= 1 and chat.get("_marked_unread"):
+            return
         records = ((chat.get("messages") or {}).get("messages") or {}).get("records") or []
         after = unread_after_revoke(records, message, before)
         if after == before:
@@ -1241,6 +1243,8 @@ class MessageEventsMixin:
                 and not away
             )
             if not (_open and _visible):
+                if not chat.get("unreadCount"):
+                    chat.pop("_marked_unread", None)    # read since it was marked
                 chat["unreadCount"] = int(chat.get("unreadCount") or 0) + 1
                 # Track how many messages have genuinely arrived since the
                 # last local mark-as-read, so on_chat_unread_update() can

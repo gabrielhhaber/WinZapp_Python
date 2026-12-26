@@ -6,6 +6,8 @@ chat's count stayed at 1, the divider skips deleted messages, and so it walked
 back to the previous received one.
 """
 
+from types import SimpleNamespace
+
 import wx
 
 from core.unread_types import first_unread_index, unread_after_revoke
@@ -75,6 +77,56 @@ def test_the_live_revoke_lowers_the_chat_count_and_the_arrival_counter():
     assert window.chats[CHAT]["unreadCount"] == 0
     assert window._new_since_read[CHAT] == 0
     assert window.saved == [CHAT]
+
+
+def test_a_chat_marked_unread_by_hand_keeps_its_mark():
+    window = _Window(1)
+    window.chats[CHAT]["_marked_unread"] = True
+    records = window.chats[CHAT]["messages"]["messages"]["records"]
+    window._uncount_revoked_unread(CHAT, records[2])
+    assert window.chats[CHAT]["unreadCount"] == 1
+
+
+class _Events(_Window):
+    """The live revoke, from the event that carries it."""
+    _apply_remote_revoke = MainWindow._apply_remote_revoke
+    # Its own tests cover the other stored copies and the notification.
+    def _revoke_stored_copies(self, *args):
+        pass
+
+    def __init__(self):
+        super().__init__(2)
+        self._normalize_jid = lambda jid: jid
+        self.chats[CHAT]["messages"]["messages"]["records"].append(_msg("last", 4))
+        self._msg_bg_executor = SimpleNamespace(submit=lambda fn: None)
+        self.db = None
+        self._lid_to_phone = {}
+        self._phone_to_lid = {}
+
+    def _schedule_set_chats(self):
+        pass
+
+
+def test_the_revoke_event_uncounts_once_however_often_it_arrives(monkeypatch):
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a: fn(*a))
+    window = _Events()
+    existing = window.chats[CHAT]["messages"]["messages"]["records"][2]
+    deletion = _msg("gone", 5, kind="protocolMessage")
+    deletion["message"] = {"protocolMessage": {"type": 3}}
+    for _ in range(2):
+        assert window._apply_remote_revoke(existing, deletion, CHAT)
+    assert window.chats[CHAT]["unreadCount"] == 1
+
+
+def test_the_open_conversation_is_told_about_the_deleted_message():
+    calls = []
+    panel = SimpleNamespace(
+        _stop_playback_for_removed_messages=lambda ids: None,
+        _focused_msg_id=lambda: None,
+        _repaint_message_rows=lambda ids: True,
+        _uncount_revoked_below_separator=calls.append)
+    ConversationsPanel.on_message_revoked(panel, "gone")
+    assert calls == ["gone"]
 
 
 class _List:
