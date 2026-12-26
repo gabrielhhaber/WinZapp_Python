@@ -184,6 +184,8 @@ NOVINKY
 - Kopírování zpráv: po zkopírování několika vybraných textových zpráv WinZapp nyní oznámí, kolik jich bylo zkopírováno.
 - Informace o chatu (issue 258): karta "Přehled" chatu s osobou nyní uvádí také uživatelské jméno, modrý odznak ověřeného účtu a u firmy její kategorii, popis, otevírací dobu, adresu, e-mail, webové stránky a odkdy je na WhatsAppu. Oznámí, když je zapnuté pokročilé soukromí chatu, i ve skupinách, a když firma ke správě chatu používá společnost Meta nebo jiné společnosti.
 - Informace o chatu (issue 258): dvě nová tlačítka v chatu s osobou. "Bezpečnostní kód..." ukáže 60 číslic k porovnání s telefonem dané osoby a umožní je zkopírovat. "Nahlásit kontakt..." po potvrzení odešle WhatsAppu posledních 5 zpráv přijatých v chatu a může kontakt také zablokovat.
+- Štítky členů ve skupinách: okno "Informace o skupině" nyní za jménem říká štítek každého účastníka, tedy krátký text, který o sobě ve skupině napsal. Tlačítko "Můj štítek v této skupině…" na kartě Účastníci nastaví, změní nebo odstraní ten váš; je také v kontextové nabídce vašeho vlastního řádku. Funguje s oběma enginy. S enginem Neonize zná účet připojený před touto verzí jen štítky změněné od této chvíle.
+- Export chatu: nová položka "Exportovat chat…" v kontextové nabídce chatu nebo skupiny uloží zprávy do textového souboru, celý chat nebo jen zvolené období. Soubor lze do WinZappu importovat zpět. Stejně jako ve WhatsAppu jsou fotky, videa a hlasové zprávy jen zmíněny, zprávy k jednorázovému zobrazení a mizející zprávy se vynechají a chat se zapnutým pokročilým soukromím exportovat nelze.
 
 OPRAVY
 
@@ -368,6 +370,7 @@ OPRAVY
 - Smazané zprávy: zpráva smazaná ve chvíli, kdy ji WinZapp ještě ukládal nebo načítal zprávy chatu, se už znovu neobjeví.
 - Přeposílání: soubor přeposlaný s popiskem se už neoznámí jako přeposlaný, když se ho nepodařilo odeslat.
 - Přečtené chaty (Neonize): přečtení chatu ve WinZapp se nyní dostane do telefonu i tehdy, když je v něm poslední oznámení skupiny, a chat přečtený na telefonu už nezůstává nepřečtený, když ho WhatsApp uvádí pod jinou adresou.
+- Aktualizace: aktualizace přerušená v polovině nebo s používaným souborem už nenechá WinZapp se soubory dvou verzí, kvůli kterým se při spuštění zavřel s chybou "The _imaging extension was built for another version of Pillow or PIL". Když novou verzi nelze umístit, vrátí se předchozí, a už smíchaná instalace to nyní oznámí a vysvětlí, jak ji opravit.
 
 V3.0.1.0
 

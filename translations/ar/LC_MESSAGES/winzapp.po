@@ -5652,6 +5652,132 @@ msgid "Messages and calls are end-to-end encrypted."
 msgstr "الرسائل والمكالمات مشفرة من طرف إلى طرف."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_all"
+msgid "&All messages"
+msgstr "&كل الرسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_button"
+msgid "&Export…"
+msgstr "&تصدير…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_date_invalid"
+msgid "Type both dates like {date}, the first one not after the last."
+msgstr "اكتب التاريخين بالشكل {date}، على ألا يكون الأول بعد الأخير."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_done"
+msgid "Chat exported. Number of messages: {count}."
+msgstr "تم تصدير الدردشة. عدد الرسائل: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_empty"
+msgid "There are no messages to export, so no file was saved."
+msgstr "لا توجد رسائل لتصديرها، لذلك لم يُحفظ أي ملف."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_failed"
+msgid "The chat could not be exported, and no file was saved."
+msgstr "تعذر تصدير الدردشة ولم يُحفظ أي ملف."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_file_name"
+msgid "WhatsApp chat with {name}"
+msgstr "دردشة واتساب مع {name}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_from"
+msgid "&From date:"
+msgstr "&من:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+#, python-brace-format
+msgctxt "chat_export_header"
+msgid ""
+"WhatsApp chat: {name}. Exported by {app_name} with the messages that were on"
+" the computer. Dates are day/month/year."
+msgstr ""
+"دردشة واتساب: {name}. صدّرها {app_name} بالرسائل التي كانت على الكمبيوتر. "
+"التواريخ: يوم/شهر/سنة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_intro"
+msgid ""
+"Saves the messages of this chat that are on this computer to a text file. "
+"Photos, videos, voice messages and documents are only mentioned in it, and "
+"view once and disappearing messages stay out. Whoever opens the file can "
+"read the chat."
+msgstr ""
+"يحفظ رسائل هذه الدردشة الموجودة على هذا الكمبيوتر في ملف نصي. تُذكر الصور "
+"ومقاطع الفيديو والرسائل الصوتية والمستندات بالاسم فقط، ولا تُضاف رسائل العرض"
+" لمرة واحدة ولا رسائل الاختفاء. يمكن لمن يفتح الملف قراءة الدردشة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+msgctxt "chat_export_menu"
+msgid "Export chat…"
+msgstr "تصدير الدردشة…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_period"
+msgid "Only a &period"
+msgstr "&فترة محددة فقط"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_private"
+msgid ""
+"Advanced chat privacy is on in this chat, and WhatsApp does not allow "
+"exporting it."
+msgstr ""
+"خصوصية الدردشة المتقدمة مفعّلة في هذه الدردشة، ولا يسمح واتساب بتصديرها."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_progress"
+msgid "Messages exported so far: {count}"
+msgstr "الرسائل المصدرة حتى الآن: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_running"
+msgid "Exporting the chat…"
+msgstr "جارٍ تصدير الدردشة…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_temporary"
+msgid "Disappearing messages left out: {count}."
+msgstr "رسائل الاختفاء التي لم تُضف: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_title"
+msgid "Export chat"
+msgstr "تصدير الدردشة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_to"
+msgid "&To date:"
+msgstr "&إلى:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_unchecked"
+msgid ""
+"WinZapp could not check with WhatsApp whether this chat may be exported. "
+"Check the connection and try again."
+msgstr ""
+"تعذر على WinZapp التحقق من واتساب مما إذا كان يمكن تصدير هذه الدردشة. تحقق "
+"من الاتصال وحاول مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_wildcard"
+msgid "Text file"
+msgstr "ملف نصي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
 msgctxt "chat_is_empty"
 msgid "This chat is empty."
@@ -12401,6 +12527,80 @@ msgstr "عارض الوسائط"
 msgctxt "media_viewer_volume"
 msgid "Volume"
 msgstr "الصوت"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_button"
+msgid "My &tag in this group…"
+msgstr "و&سمي في هذه المجموعة…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "member_tag_clause"
+msgid "tag: {tag}"
+msgstr "الوسم: {tag}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_failed"
+msgid "The tag could not be changed. Try again later."
+msgstr "تعذر تغيير الوسم. حاول مرة أخرى لاحقًا."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_invalid"
+msgid ""
+"WhatsApp does not accept this tag. Use 2 to 30 characters, without emojis or"
+" symbols."
+msgstr ""
+"لا يقبل واتساب هذا الوسم. استخدم من 2 إلى 30 حرفًا دون رموز تعبيرية أو رموز."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_not_in_group"
+msgid "You are no longer in this group, so you cannot change your tag."
+msgstr "لم تعد في هذه المجموعة، لذلك لا يمكنك تغيير وسمك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_prompt"
+msgid ""
+"A short text beside your name in this group, such as your role. Everyone in "
+"the group can see it, and so can whoever joins later. Type 2 to 30 "
+"characters, without emojis or symbols, or leave it empty to remove the tag:"
+msgstr ""
+"نص قصير بجانب اسمك في هذه المجموعة، مثل دورك فيها. يمكن لكل من في المجموعة "
+"رؤيته، وكذلك من ينضم لاحقًا. اكتب من 2 إلى 30 حرفًا دون رموز تعبيرية أو "
+"رموز، أو اتركه فارغًا لإزالة الوسم:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_removed"
+msgid "Tag removed."
+msgstr "تمت إزالة الوسم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saved"
+msgid "Tag saved."
+msgstr "تم حفظ الوسم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saving"
+msgid "Saving the tag…"
+msgstr "جارٍ حفظ الوسم…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_title"
+msgid "My member tag"
+msgstr "وسم العضو الخاص بي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unchanged"
+msgid "The tag was not changed."
+msgstr "لم يتغير الوسم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the change. The tag may have been changed all the "
+"same; open this window again to check."
+msgstr ""
+"لم يؤكد واتساب التغيير. ربما تغير الوسم رغم ذلك؛ افتح هذه النافذة مرة أخرى "
+"للتحقق."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
@@ -25926,6 +26126,7 @@ msgstr "واجه {app_name} خطأً غير متوقع ولم يمكن إكما�
 #: client/main_window/chat_list.py client/main_window/chats_store.py
 #: client/main_window/groups.py client/main_window/shortcuts.py
 #: client/status_tab/status_rules.py client/ui/contacts_panel.py
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/conversation_panel/message_rendering.py
@@ -26058,6 +26259,7 @@ msgid "Unstar"
 msgstr "إزالة النجمة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "unsupported_message"
 msgid "Incompatible message"

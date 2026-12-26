@@ -151,10 +151,11 @@ def test_a_group_s_overview_ends_with_its_advanced_privacy(details, told):
 
 
 @pytest.mark.parametrize("info, filled", [
-    ({"subject": "G"}, {"subject": "G", "details": {"advancedPrivacy": True}}), ({}, {})])
+    ({"subject": "G"}, {"subject": "G", "details": {"advancedPrivacy": True}, "memberTags": {"tags": []}}), ({}, {})])
 def test_a_group_s_window_gets_them_with_its_information(monkeypatch, info, filled):
     from ui.dialogs import conversation_data_dialog as module
     monkeypatch.setattr(module, "fetch_contact_details", lambda _mw, _jid: {"advancedPrivacy": True})
+    monkeypatch.setattr(module, "fetch_member_tags", lambda _mw, _jid: {"tags": []})
     monkeypatch.setattr(module.wx, "CallAfter", lambda func, *args: func(*args))
     shown = []
     stub = SimpleNamespace(

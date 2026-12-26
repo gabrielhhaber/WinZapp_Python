@@ -184,6 +184,8 @@ NOWOŚCI
 - Kopiowanie wiadomości: po skopiowaniu kilku zaznaczonych wiadomości tekstowych WinZapp ogłasza teraz, ile ich skopiowano.
 - Informacje o czacie (issue 258): karta "Przegląd" czatu z osobą podaje teraz także nazwę użytkownika, niebieską odznakę zweryfikowanego konta, a w przypadku firmy jej kategorię, opis, godziny otwarcia, adres, e-mail, strony internetowe i od kiedy jest w WhatsApp. Informuje, gdy zaawansowana prywatność czatu jest włączona, także w grupach, oraz gdy firma korzysta z Meta lub innych firm do zarządzania czatem.
 - Informacje o czacie (issue 258): dwa nowe przyciski w czacie z osobą. "Kod bezpieczeństwa..." pokazuje 60 cyfr do porównania z telefonem tej osoby i pozwala je skopiować. "Zgłoś kontakt..." po potwierdzeniu wysyła do WhatsApp 5 ostatnich wiadomości otrzymanych w czacie i może też zablokować kontakt.
+- Tagi członków w grupach: okno "Informacje o grupie" podaje teraz po nazwie tag każdego członka, czyli krótki tekst, który dana osoba pisze o sobie w grupie. Przycisk "Mój tag w tej grupie…" na karcie Członkowie ustawia, zmienia lub usuwa Twój tag; jest też w menu kontekstowym Twojego własnego wiersza. Działa z oboma silnikami. W Neonize konto połączone przed tą wersją zna tylko tagi zmienione od teraz.
+- Eksport czatu: nowa pozycja "Eksportuj czat…" w menu kontekstowym czatu lub grupy zapisuje wiadomości w pliku tekstowym, cały czat albo tylko wybrany okres. Plik można z powrotem zaimportować do WinZappa. Tak jak w WhatsApp zdjęcia, filmy i wiadomości głosowe są tylko wspomniane, wiadomości do jednorazowego wyświetlenia i znikające są pomijane, a czatu z włączoną zaawansowaną prywatnością nie można wyeksportować.
 
 POPRAWKI
 
@@ -368,6 +370,7 @@ POPRAWKI
 - Usunięte wiadomości: wiadomość usunięta, gdy WinZapp jeszcze ją zapisywał lub pobierał wiadomości czatu, już nie wraca.
 - Przekazywanie: plik przekazany z podpisem nie jest już ogłaszany jako przekazany, gdy nie udało się go wysłać.
 - Przeczytane czaty (Neonize): przeczytanie czatu w WinZapp dociera teraz do telefonu także wtedy, gdy ostatnią rzeczą w czacie jest powiadomienie grupy, a czat przeczytany na telefonie nie pozostaje już nieprzeczytany, gdy WhatsApp podaje go pod innym adresem.
+- Aktualizacja: aktualizacja przerwana w połowie lub trafiająca na plik w użyciu nie zostawia już WinZappa z plikami dwóch wersji, przez co zamykał się przy uruchamianiu z błędem "The _imaging extension was built for another version of Pillow or PIL". Jeśli nowej wersji nie da się wstawić, wraca poprzednia, a instalacja, która już jest pomieszana, teraz o tym informuje i wyjaśnia, jak ją naprawić.
 
 V3.0.1.0
 

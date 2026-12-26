@@ -414,6 +414,7 @@
 <table class="field-table">
   <tr><th>Öğe</th><th>Kısayol</th></tr>
   <tr><td>Sohbet bilgisi</td><td class="field-name">Ctrl+Shift+D</td></tr>
+  <tr><td>Sohbeti dışa aktar</td><td></td></tr>
   <tr><td>Sabitle / sabitlemeyi kaldır</td><td class="field-name">Ctrl+P</td></tr>
   <tr><td>Sessize al / sessizden çıkar</td><td class="field-name">Alt+Shift+S</td></tr>
   <tr><td>Okundu / okunmadı olarak işaretle</td><td class="field-name">Ctrl+Shift+M</td></tr>
@@ -431,6 +432,9 @@
   <div class="callout-title">ℹ️ Kısayollar değiştirilebilir</div>
   Bu kılavuzdaki tüm kısayollar fabrika ayarlarıdır. Bunları Ayarlar &gt; Arayüz &gt; Klavye kısayolları içinde değiştirebilirsiniz. Tam ve her zaman güncel liste Klavye kısayolları bölümünde ve F1'dedir.
 </div>
+
+<h3>Sohbeti dışa aktarma</h3>
+<p>Bir sohbetin veya grubun bağlam menüsündeki "Sohbeti dışa aktar…", mesajları bir metin dosyasına kaydeder. Tüm mesajları veya ilk ve son tarihiyle yalnızca bir dönemi seçin, Dışa aktar düğmesine basın ve kaydedilecek yeri seçin. WinZapp dosyaya kaç mesaj girdiğini söyler; İptal veya Esc, dosya bırakmadan dışa aktarmayı durdurur. Yalnızca bu bilgisayardaki mesajlar kaydedilir; fotoğraflar, videolar, sesli mesajlar ve belgeler yalnızca belirtilir, bir kez görüntülenebilen ve kaybolan mesajlar alınmaz. Gelişmiş sohbet gizliliği açıksa WhatsApp dışa aktarmaya izin vermez. Dosya "Yerel sohbetleri içe aktar..." ile geri alınabilir. Dosyayı açan herkes sohbeti okuyabilir, bu yüzden güvenli bir yerde saklayın.</p>
 
 <h3>Temizleme ve silme</h3>
 <ul>
@@ -950,6 +954,7 @@
 </ul>
 <p>Sohbet bilgisi: bir kişiyle olan sohbetin "Genel bakış" sekmesi kullanıcı adını, mavi doğrulama rozetini ve işletmeler için kategoriyi, açıklamayı, çalışma saatlerini, adresi, e-postayı, web sitelerini ve ne zamandan beri WhatsApp'ta olduğunu söyler. Gelişmiş sohbet gizliliğinin açık olduğunu, gruplarda da, ve işletmenin sohbeti yönetmek için Meta'yı veya başka şirketleri kullandığını belirtir.</p>
 <p>Sohbet bilgisi: bir kişiyle olan sohbette iki düğme daha vardır. "Güvenlik kodu..." o kişinin telefonuyla karşılaştırılacak 60 rakamı gösterir ve kopyalayabilir. "Kişiyi şikayet et..." size sorduktan sonra sohbette alınan son 5 mesajı WhatsApp'a gönderir ve isterseniz kişiyi engeller.</p>
+<p>Üye etiketi: her katılımcının satırı, adından sonra o kişinin grupta kendisi hakkında yazdığı etiketi söyler, örneğin görevini. Katılımcılar sekmesindeki "Bu gruptaki etiketim…" düğmesi sizinki için bir alan açar: emoji ve simge olmadan 2 ile 30 karakter arası; kaldırmak için boş bırakın. Etiketinizi gruptaki herkes, sonradan katılanlar da görür. Aynı komut kendi satırınızın bağlam menüsündedir ve kimse başkasının etiketini değiştiremez.</p>
 
 <h3>Grup oluşturma ve davetler</h3>
 <p>"Yeni sohbet" içinde bir ad ve katılımcılar girerek grup oluşturun. <strong>Gruba davet</strong> bölümünde davet bağlantısı ve QR kodu görüntülenebilir, kopyalanabilir ("Bağlantıyı kopyala"), kaydedilebilir ("QR kodunu kaydet...") ve onayla sıfırlanabilir ("Davet bağlantısını sıfırla..."). <strong>Bağlantıyla gruba katıl</strong> bölümünde bağlantıyı yapıştırın (<code>?mode=...</code> ile bitenler dahil), "Grubu önizle" ile grubu görün ve "Gruba katıl veya onay iste" seçin. Onay bekleyen ve doğrulanmamış katılma sonuçları ayrı ayrı bildirilir.</p>
@@ -1688,6 +1693,7 @@
   <tr><td>"Daha eski mesajları görmek için telefonunuzdaki WhatsApp'ı kullanın"</td><td>Bu mesajlar yalnızca telefonda bulunur.</td></tr>
   <tr><td>WPPConnect kurulurken veya güncellenirken bir hata görünüyor</td><td>Hata, okumak ve kopyalamak için salt okunur bir metin alanında gelir; sorunu bildirirken gönderin.</td></tr>
   <tr><td>Yerel yazıya döküm çalışmıyor</td><td>Ayarlar &gt; Yerel yazıya döküm içinde bir modelin indirilmiş ve hazır olduğunu doğrulayın. Döküm hazır olmadığında WinZapp nedenini söyler.</td></tr>
+  <tr><td>WinZapp bir güncellemeden sonra açılmıyor ve kurulumun eksik olduğunu söylüyor ya da "The _imaging extension was built for another version of Pillow or PIL" hatasını gösteriyor</td><td>Güncelleme yarıda kesilmiş. WinZappInstaller.exe dosyasını indirin ve önceki klasöre kurun; hesaplarınız ve mesajlarınız korunur.</td></tr>
 </table>
 
   </section>
@@ -2148,6 +2154,9 @@
   <tr><td class="field-name">3.1.0.0</td><td>Silinen mesajlar: WinZapp hâlâ kaydederken veya sohbetin mesajlarını alırken silinen bir mesaj artık yeniden görünmüyor.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>İletme: açıklamasıyla iletilen bir dosya, gönderilemediğinde artık iletildi olarak duyurulmuyor.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Okunan sohbetler (Neonize): bir sohbeti WinZapp'ta okumak, sohbetteki son şey bir grup bildirimi olduğunda da artık telefona ulaşıyor; telefonda okunan bir sohbet de WhatsApp onu başka bir adresle belirttiğinde artık okunmamış kalmıyor.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Gruplarda üye etiketleri: "Grup bilgisi" penceresi artık her katılımcının etiketini, yani kişinin grupta kendisi hakkında yazdığı kısa metni, adından sonra söylüyor. Katılımcılar sekmesindeki "Bu gruptaki etiketim…" düğmesi sizinkini belirler, değiştirir veya kaldırır; kendi satırınızın bağlam menüsünde de vardır. İki motorla da çalışır. Neonize'da bu sürümden önce bağlanan bir hesap yalnızca bundan sonra değişen etiketleri bilir.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Sohbeti dışa aktarma: bir sohbetin veya grubun bağlam menüsündeki yeni "Sohbeti dışa aktar…" öğesi mesajları bir metin dosyasına kaydeder; sohbetin tamamını veya yalnızca bir dönemi. Dosya WinZapp'a geri aktarılabilir. WhatsApp'ta olduğu gibi fotoğraflar, videolar ve sesli mesajlar yalnızca belirtilir, bir kez görüntülenebilen ve kaybolan mesajlar alınmaz ve gelişmiş sohbet gizliliği açık olan bir sohbet dışa aktarılamaz.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Güncelleme: yarıda kesilen veya kullanımdaki bir dosyaya denk gelen bir güncelleme artık WinZapp'ı iki sürümün dosyalarıyla bırakmıyor; bu, açılışta "The _imaging extension was built for another version of Pillow or PIL" hatasıyla kapanmasına yol açıyordu. Yeni sürüm yerine konamazsa önceki sürüm geri gelir; dosyaları zaten karışmış bir kurulum da artık bunu söylüyor ve nasıl onarılacağını açıklıyor.</td></tr>
 </table>
 
   </section>

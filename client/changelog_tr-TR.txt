@@ -184,6 +184,8 @@ YENİLİKLER
 - Mesajları kopyalama: seçili birkaç metin mesajını kopyaladığınızda WinZapp artık kaç mesajın kopyalandığını duyuruyor.
 - Sohbet bilgisi (issue 258): bir kişiyle olan sohbetin "Genel bakış" sekmesi artık kullanıcı adını, mavi doğrulama rozetini ve işletmeler için kategoriyi, açıklamayı, çalışma saatlerini, adresi, e-postayı, web sitelerini ve ne zamandan beri WhatsApp'ta olduğunu da söylüyor. Gelişmiş sohbet gizliliğinin açık olduğunu, gruplarda da, ve işletmenin sohbeti yönetmek için Meta'yı veya başka şirketleri kullandığını belirtiyor.
 - Sohbet bilgisi (issue 258): bir kişiyle olan sohbette iki yeni düğme var. "Güvenlik kodu..." o kişinin telefonuyla karşılaştırılacak 60 rakamı gösterir ve kopyalayabilir. "Kişiyi şikayet et..." size sorduktan sonra sohbette alınan son 5 mesajı WhatsApp'a gönderir ve isterseniz kişiyi engeller.
+- Gruplarda üye etiketleri: "Grup bilgisi" penceresi artık her katılımcının etiketini, yani kişinin grupta kendisi hakkında yazdığı kısa metni, adından sonra söylüyor. Katılımcılar sekmesindeki "Bu gruptaki etiketim…" düğmesi sizinkini belirler, değiştirir veya kaldırır; kendi satırınızın bağlam menüsünde de vardır. İki motorla da çalışır. Neonize'da bu sürümden önce bağlanan bir hesap yalnızca bundan sonra değişen etiketleri bilir.
+- Sohbeti dışa aktarma: bir sohbetin veya grubun bağlam menüsündeki yeni "Sohbeti dışa aktar…" öğesi mesajları bir metin dosyasına kaydeder; sohbetin tamamını veya yalnızca bir dönemi. Dosya WinZapp'a geri aktarılabilir. WhatsApp'ta olduğu gibi fotoğraflar, videolar ve sesli mesajlar yalnızca belirtilir, bir kez görüntülenebilen ve kaybolan mesajlar alınmaz ve gelişmiş sohbet gizliliği açık olan bir sohbet dışa aktarılamaz.
 
 DÜZELTMELER
 
@@ -368,6 +370,7 @@ DÜZELTMELER
 - Silinen mesajlar: WinZapp hâlâ kaydederken veya sohbetin mesajlarını alırken silinen bir mesaj artık yeniden görünmüyor.
 - İletme: açıklamasıyla iletilen bir dosya, gönderilemediğinde artık iletildi olarak duyurulmuyor.
 - Okunan sohbetler (Neonize): bir sohbeti WinZapp'ta okumak, sohbetteki son şey bir grup bildirimi olduğunda da artık telefona ulaşıyor; telefonda okunan bir sohbet de WhatsApp onu başka bir adresle belirttiğinde artık okunmamış kalmıyor.
+- Güncelleme: yarıda kesilen veya kullanımdaki bir dosyaya denk gelen bir güncelleme artık WinZapp'ı iki sürümün dosyalarıyla bırakmıyor; bu, açılışta "The _imaging extension was built for another version of Pillow or PIL" hatasıyla kapanmasına yol açıyordu. Yeni sürüm yerine konamazsa önceki sürüm geri gelir; dosyaları zaten karışmış bir kurulum da artık bunu söylüyor ve nasıl onarılacağını açıklıyor.
 
 V3.0.1.0
 

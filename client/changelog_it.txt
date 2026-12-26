@@ -184,6 +184,8 @@ NOVITÀ
 - Copia dei messaggi: dopo aver copiato più messaggi di testo selezionati, WinZapp ora annuncia quanti ne sono stati copiati.
 - Informazioni chat (issue 258): la scheda "Panoramica" della chat con una persona ora indica anche il nome utente, il badge blu di account verificato e, per un'azienda, categoria, descrizione, orari di apertura, indirizzo, email, siti web e da quando è su WhatsApp. Indica quando è attiva la privacy avanzata della chat, anche nei gruppi, e quando l'azienda usa Meta o altre aziende per gestire la chat.
 - Informazioni chat (issue 258): due nuovi pulsanti nella chat con una persona. "Codice di sicurezza..." mostra le 60 cifre da confrontare con il telefono di quella persona e permette di copiarle. "Segnala contatto..." invia a WhatsApp gli ultimi 5 messaggi ricevuti nella chat, dopo averti chiesto conferma, e può anche bloccare il contatto.
+- Etichette membro nei gruppi: la finestra "Info sul gruppo" ora dice, dopo il nome, l'etichetta di ogni partecipante, cioè il breve testo che la persona scrive su di sé nel gruppo. Il pulsante "La mia etichetta in questo gruppo…", nella scheda Partecipanti, imposta, cambia o rimuove la tua; è anche nel menu contestuale della tua riga. Funziona con entrambi i motori. Con Neonize, un account collegato prima di questa versione conosce solo le etichette modificate da ora in poi.
+- Esportare una chat: la nuova voce "Esporta chat…" nel menu contestuale di una chat o di un gruppo salva i messaggi in un file di testo, tutta la chat o solo un periodo. Il file può essere importato di nuovo in WinZapp. Come su WhatsApp, foto, video e messaggi vocali sono solo indicati, i messaggi visualizzabili una volta e quelli effimeri restano fuori e una chat con la privacy avanzata attiva non può essere esportata.
 
 CORREZIONI
 
@@ -368,6 +370,7 @@ CORREZIONI
 - Messaggi eliminati: un messaggio eliminato mentre WinZapp lo stava ancora salvando, o stava recuperando i messaggi della chat, non ricompare più.
 - Inoltro: un file inoltrato con la sua didascalia non viene più annunciato come inoltrato quando non è stato possibile inviarlo.
 - Chat lette (Neonize): la lettura di una chat in WinZapp ora arriva al telefono anche quando l'ultima cosa nella chat è un avviso del gruppo, e una chat letta sul telefono non resta più non letta quando WhatsApp la identifica con un altro indirizzo.
+- Aggiornamento: un aggiornamento interrotto a metà, o con un file in uso, non lascia più WinZapp con file di due versioni, cosa che lo faceva chiudere all'avvio con l'errore "The _imaging extension was built for another version of Pillow or PIL". Se la nuova versione non può essere messa al suo posto torna la precedente, e un'installazione già mescolata ora lo dice e spiega come ripararla.
 
 V3.0.1.0
 

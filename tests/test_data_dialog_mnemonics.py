@@ -74,6 +74,9 @@ PERSON_OVERVIEW_KEYS = (
     "security_code_button",
     "contact_report_button",
 )
+#: The Participants page of a group's window, a page of its own like the
+#: Starred messages one.
+PARTICIPANTS_TAB_KEYS = ("back_btn", "group_data_add_member_btn", "member_tag_button")
 #: The question before a report: its checkbox and two buttons.
 REPORT_KEYS = ("contact_report_block", "contact_report_confirm", "cancel")
 SECURITY_CODE_KEYS = ("security_code_copy", "close")
@@ -96,7 +99,7 @@ JOIN_KEYS = (
 
 
 ALL_SCREENS = [DATA_DIALOG_KEYS, PERSON_OVERVIEW_KEYS, REPORT_KEYS, SECURITY_CODE_KEYS,
-               STARRED_TAB_KEYS, INVITATION_KEYS, JOIN_KEYS]
+               STARRED_TAB_KEYS, PARTICIPANTS_TAB_KEYS, INVITATION_KEYS, JOIN_KEYS]
 
 
 @pytest.fixture(params=registered_locale_codes())

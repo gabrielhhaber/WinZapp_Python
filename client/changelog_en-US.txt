@@ -184,6 +184,8 @@ WHAT'S NEW
 - Copying messages: after you copy several selected text messages, WinZapp now announces how many were copied.
 - Chat info (issue 258): the "Overview" tab of a person's chat now also says the username, the blue verified badge and, for a business, its category, description, opening hours, address, email, websites and since when it is on WhatsApp. It says when advanced chat privacy is on, in groups too, and when the business uses Meta or other companies to manage the chat.
 - Chat info (issue 258): two new buttons in a person's chat. "Security code..." shows the 60 digits to compare with that person's phone, and can copy them. "Report contact..." sends the last 5 messages received in the chat to WhatsApp, after asking you, and can also block the contact.
+- Member tags in groups: the "Group info" window now says each participant's tag, the short text a person writes about themselves in the group, after their name. The button "My tag in this group…", in the Participants tab, sets, changes or removes yours; it is also in the context menu of your own row. It works with both engines. With Neonize, an account connected before this version only knows the tags changed from now on.
+- Export a chat: the new item "Export chat…" in the context menu of a conversation or group saves its messages as a text file, the whole chat or only a period. The file can be imported back into WinZapp. As on WhatsApp, photos, videos and voice messages are only mentioned, view once and disappearing messages stay out, and a chat with advanced chat privacy on cannot be exported.
 
 FIXES
 
@@ -368,6 +370,7 @@ FIXES
 - Deleted messages: a message deleted while WinZapp was still saving it, or fetching the chat's messages, no longer comes back.
 - Forwarding: a file forwarded with its caption is no longer announced as forwarded when it could not be sent.
 - Read chats (Neonize): reading a chat in WinZapp now also reaches the phone when the last thing in it is a group notice, and a chat read on the phone no longer stays unread when WhatsApp names it by another address.
+- Updating: an update interrupted halfway, or with a file in use, no longer leaves WinZapp with files of two versions, which made it close at startup with the error "The _imaging extension was built for another version of Pillow or PIL". The previous version comes back if the new one cannot be put in place, and an installation that is already mixed now says so and explains how to repair it.
 
 V3.0.1.0
 

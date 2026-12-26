@@ -414,6 +414,7 @@
 <table class="field-table">
   <tr><th>Položka</th><th>Zkratka</th></tr>
   <tr><td>Informace o chatu</td><td class="field-name">Ctrl+Shift+D</td></tr>
+  <tr><td>Exportovat chat</td><td></td></tr>
   <tr><td>Připnout / odepnout</td><td class="field-name">Ctrl+P</td></tr>
   <tr><td>Ztlumit / zrušit ztlumení</td><td class="field-name">Alt+Shift+S</td></tr>
   <tr><td>Označit jako přečtené / nepřečtené</td><td class="field-name">Ctrl+Shift+M</td></tr>
@@ -431,6 +432,9 @@
   <div class="callout-title">ℹ️ Zkratky lze změnit</div>
   Všechny zkratky v této příručce jsou výchozí. Můžete je změnit v Nastavení &gt; Rozhraní &gt; Klávesové zkratky. Úplný a vždy aktuální seznam je v sekci Klávesové zkratky a na F1.
 </div>
+
+<h3>Export chatu</h3>
+<p>"Exportovat chat…" v kontextové nabídce chatu nebo skupiny uloží zprávy do textového souboru. Vyberte všechny zprávy, nebo jen období s prvním a posledním datem, stiskněte Exportovat a zvolte, kam soubor uložit. WinZapp řekne, kolik zpráv v souboru je, a Zrušit nebo Esc export zastaví a žádný soubor nezůstane. Ukládají se jen zprávy, které jsou v tomto počítači; fotky, videa, hlasové zprávy a dokumenty jsou jen zmíněny a zprávy k jednorázovému zobrazení a mizející zprávy se vynechají. Je-li zapnuté pokročilé soukromí chatu, WhatsApp export nedovolí. Soubor lze vrátit přes "Importovat místní chaty...". Kdo soubor otevře, může si chat přečíst, proto ho uložte na bezpečné místo.</p>
 
 <h3>Vymazání a smazání</h3>
 <ul>
@@ -951,6 +955,7 @@
 </ul>
 <p>Informace o chatu: karta "Přehled" chatu s osobou uvádí uživatelské jméno, modrý odznak ověřeného účtu a u firmy její kategorii, popis, otevírací dobu, adresu, e-mail, webové stránky a odkdy je na WhatsAppu. Oznámí, když je zapnuté pokročilé soukromí chatu, i ve skupinách, a když firma ke správě chatu používá společnost Meta nebo jiné společnosti.</p>
 <p>Informace o chatu: chat s osobou má ještě dvě tlačítka. "Bezpečnostní kód..." ukáže 60 číslic k porovnání s telefonem dané osoby a umožní je zkopírovat. "Nahlásit kontakt..." po potvrzení odešle WhatsAppu posledních 5 zpráv přijatých v chatu a může kontakt také zablokovat.</p>
+<p>Štítek člena: řádek každého účastníka říká za jménem štítek, který o sobě ve skupině napsal, například svou roli. Tlačítko "Můj štítek v této skupině…" na kartě Účastníci otevře pole pro ten váš, 2 až 30 znaků bez emodži a symbolů; prázdné pole ho odstraní. Váš štítek vidí všichni ve skupině i ti, kdo se připojí později. Stejný příkaz je v kontextové nabídce vašeho vlastního řádku a cizí štítek nemůže změnit nikdo.</p>
 
 <h3>Vytvoření skupiny a pozvánky</h3>
 <p>V "Nový chat" vytvořte skupinu zadáním názvu a účastníků. V <strong>Invitation to the group</strong> lze zobrazit odkaz pozvánky a QR kód, zkopírovat ("Kopírovat odkaz"), uložit ("Uložit QR kód...") a po potvrzení resetovat ("Resetovat odkaz pozvánky..."). V <strong>Join group by link</strong> vložte odkaz (i ty, které končí na <code>?mode=...</code>), prohlédněte si "Náhled skupiny" a zvolte "Připojit se ke skupině nebo požádat o schválení". Výsledky čekajícího schválení a nepotvrzeného připojení se hlásí zvlášť.</p>
@@ -1689,6 +1694,7 @@
   <tr><td>"Starší zprávy zobrazíte ve WhatsAppu v telefonu."</td><td>Tyto zprávy existují jen v telefonu.</td></tr>
   <tr><td>Při instalaci nebo aktualizaci WPPConnect se zobrazí chyba</td><td>Chyba se zobrazí v textovém poli jen pro čtení, abyste ji mohli přečíst a zkopírovat; pošlete ji při hlášení problému.</td></tr>
   <tr><td>Místní přepis nefunguje</td><td>V Nastavení &gt; Místní přepis zkontrolujte, že je model stažený a připravený. WinZapp řekne proč, když přepis není připravený.</td></tr>
+  <tr><td>WinZapp se po aktualizaci neotevře a hlásí neúplnou instalaci, nebo ukáže chybu "The _imaging extension was built for another version of Pillow or PIL"</td><td>Aktualizace se přerušila v polovině. Stáhněte WinZappInstaller.exe a nainstalujte ho do stejné složky jako předtím; vaše účty a zprávy zůstanou zachovány.</td></tr>
 </table>
 
   </section>
@@ -2148,6 +2154,9 @@
   <tr><td class="field-name">3.1.0.0</td><td>Smazané zprávy: zpráva smazaná ve chvíli, kdy ji WinZapp ještě ukládal nebo načítal zprávy chatu, se už znovu neobjeví.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Přeposílání: soubor přeposlaný s popiskem se už neoznámí jako přeposlaný, když se ho nepodařilo odeslat.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Přečtené chaty (Neonize): přečtení chatu ve WinZapp se nyní dostane do telefonu i tehdy, když je v něm poslední oznámení skupiny, a chat přečtený na telefonu už nezůstává nepřečtený, když ho WhatsApp uvádí pod jinou adresou.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Štítky členů ve skupinách: okno "Informace o skupině" nyní za jménem říká štítek každého účastníka, tedy krátký text, který o sobě ve skupině napsal. Tlačítko "Můj štítek v této skupině…" na kartě Účastníci nastaví, změní nebo odstraní ten váš; je také v kontextové nabídce vašeho vlastního řádku. Funguje s oběma enginy. S enginem Neonize zná účet připojený před touto verzí jen štítky změněné od této chvíle.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Export chatu: nová položka "Exportovat chat…" v kontextové nabídce chatu nebo skupiny uloží zprávy do textového souboru, celý chat nebo jen zvolené období. Soubor lze do WinZappu importovat zpět. Stejně jako ve WhatsAppu jsou fotky, videa a hlasové zprávy jen zmíněny, zprávy k jednorázovému zobrazení a mizející zprávy se vynechají a chat se zapnutým pokročilým soukromím exportovat nelze.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Aktualizace: aktualizace přerušená v polovině nebo s používaným souborem už nenechá WinZapp se soubory dvou verzí, kvůli kterým se při spuštění zavřel s chybou "The _imaging extension was built for another version of Pillow or PIL". Když novou verzi nelze umístit, vrátí se předchozí, a už smíchaná instalace to nyní oznámí a vysvětlí, jak ji opravit.</td></tr>
 </table>
 
   </section>

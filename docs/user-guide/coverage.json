@@ -140,6 +140,8 @@
     "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
     "ed6448214cf6": "Dados da conversa (issue 258): a aba \"Visão geral\" da conversa com uma pessoa ag",
     "2ab9eeecbd97": "Dados da conversa (issue 258): dois botões novos na conversa com uma pessoa. \"Có",
+    "5f91c3d88a0a": "Etiquetas de membro nos grupos: a janela \"Dados do grupo\" agora diz a etiqueta d",
+    "80ca4d7ae07b": "Exportar conversa: o novo item \"Exportar conversa…\" do menu de contexto de uma c",
     "b54d349bc119": "Mensagens de voz sem som: quando a gravação não capta nenhum áudio, o WinZapp ag",
     "4b63eddc30ae": "Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos a",
     "68f919dc5e7a": "Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação ",
@@ -296,6 +298,7 @@
     "47a9d265c203": "Copiar: a chave Pix, o link de convite de um grupo, a tradução, a resposta da IA",
     "3ea6224ded53": "Mensagens apagadas: uma mensagem apagada enquanto o WinZapp ainda a salvava, ou ",
     "b1697c3cab32": "Encaminhar: um arquivo encaminhado com a legenda não é mais anunciado como encam",
-    "af7754000844": "Conversas lidas (Neonize): ler uma conversa no WinZapp agora também chega ao cel"
+    "af7754000844": "Conversas lidas (Neonize): ler uma conversa no WinZapp agora também chega ao cel",
+    "2fd92ee84b5a": "Atualização: uma atualização interrompida no meio, ou com um arquivo em uso, não"
   }
 }

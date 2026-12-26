@@ -5712,6 +5712,134 @@ msgid "Messages and calls are end-to-end encrypted."
 msgstr "Zprávy a hovory jsou koncově šifrované."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_all"
+msgid "&All messages"
+msgstr "Všechny zp&rávy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_button"
+msgid "&Export…"
+msgstr "&Exportovat…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_date_invalid"
+msgid "Type both dates like {date}, the first one not after the last."
+msgstr "Napište obě data jako {date}, první nesmí být po posledním."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_done"
+msgid "Chat exported. Number of messages: {count}."
+msgstr "Chat exportován. Počet zpráv: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_empty"
+msgid "There are no messages to export, so no file was saved."
+msgstr "Nejsou žádné zprávy k exportu, takže se neuložil žádný soubor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_failed"
+msgid "The chat could not be exported, and no file was saved."
+msgstr "Chat se nepodařilo exportovat a neuložil se žádný soubor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_file_name"
+msgid "WhatsApp chat with {name}"
+msgstr "Chat WhatsApp – {name}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_from"
+msgid "&From date:"
+msgstr "&Od:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+#, python-brace-format
+msgctxt "chat_export_header"
+msgid ""
+"WhatsApp chat: {name}. Exported by {app_name} with the messages that were on"
+" the computer. Dates are day/month/year."
+msgstr ""
+"Chat WhatsApp: {name}. Exportoval {app_name} se zprávami, které byly v "
+"počítači. Data jsou den/měsíc/rok."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_intro"
+msgid ""
+"Saves the messages of this chat that are on this computer to a text file. "
+"Photos, videos, voice messages and documents are only mentioned in it, and "
+"view once and disappearing messages stay out. Whoever opens the file can "
+"read the chat."
+msgstr ""
+"Uloží do textového souboru zprávy tohoto chatu, které jsou v tomto počítači."
+" Fotky, videa, hlasové zprávy a dokumenty jsou jen zmíněny a zprávy k "
+"jednorázovému zobrazení a mizející zprávy se vynechají. Kdo soubor otevře, "
+"může si chat přečíst."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+msgctxt "chat_export_menu"
+msgid "Export chat…"
+msgstr "Exportovat chat…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_period"
+msgid "Only a &period"
+msgstr "Jen zvolené o&bdobí"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_private"
+msgid ""
+"Advanced chat privacy is on in this chat, and WhatsApp does not allow "
+"exporting it."
+msgstr ""
+"V tomto chatu je zapnuté pokročilé soukromí a WhatsApp nedovoluje ho "
+"exportovat."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_progress"
+msgid "Messages exported so far: {count}"
+msgstr "Dosud exportované zprávy: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_running"
+msgid "Exporting the chat…"
+msgstr "Exportuje se chat…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_temporary"
+msgid "Disappearing messages left out: {count}."
+msgstr "Vynechané mizející zprávy: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_title"
+msgid "Export chat"
+msgstr "Exportovat chat"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_to"
+msgid "&To date:"
+msgstr "&Do:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_unchecked"
+msgid ""
+"WinZapp could not check with WhatsApp whether this chat may be exported. "
+"Check the connection and try again."
+msgstr ""
+"WinZapp nemohl u WhatsAppu ověřit, zda lze tento chat exportovat. "
+"Zkontrolujte připojení a zkuste to znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_wildcard"
+msgid "Text file"
+msgstr "Textový soubor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
 msgctxt "chat_is_empty"
 msgid "This chat is empty."
@@ -12512,6 +12640,81 @@ msgstr "Prohlížeč médií"
 msgctxt "media_viewer_volume"
 msgid "Volume"
 msgstr "Hlasitost"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_button"
+msgid "My &tag in this group…"
+msgstr "Můj š&títek v této skupině…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "member_tag_clause"
+msgid "tag: {tag}"
+msgstr "štítek: {tag}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_failed"
+msgid "The tag could not be changed. Try again later."
+msgstr "Štítek se nepodařilo změnit. Zkuste to znovu později."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_invalid"
+msgid ""
+"WhatsApp does not accept this tag. Use 2 to 30 characters, without emojis or"
+" symbols."
+msgstr ""
+"WhatsApp tento štítek nepřijímá. Použijte 2 až 30 znaků bez emodži a "
+"symbolů."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_not_in_group"
+msgid "You are no longer in this group, so you cannot change your tag."
+msgstr "Už nejste v této skupině, takže svůj štítek nemůžete změnit."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_prompt"
+msgid ""
+"A short text beside your name in this group, such as your role. Everyone in "
+"the group can see it, and so can whoever joins later. Type 2 to 30 "
+"characters, without emojis or symbols, or leave it empty to remove the tag:"
+msgstr ""
+"Krátký text vedle vašeho jména v této skupině, například vaše role. Vidí ho "
+"všichni ve skupině i ti, kdo se připojí později. Napište 2 až 30 znaků bez "
+"emodži a symbolů, nebo nechte prázdné a štítek se odstraní:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_removed"
+msgid "Tag removed."
+msgstr "Štítek odstraněn."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saved"
+msgid "Tag saved."
+msgstr "Štítek uložen."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saving"
+msgid "Saving the tag…"
+msgstr "Ukládání štítku…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_title"
+msgid "My member tag"
+msgstr "Můj štítek člena"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unchanged"
+msgid "The tag was not changed."
+msgstr "Štítek se nezměnil."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the change. The tag may have been changed all the "
+"same; open this window again to check."
+msgstr ""
+"WhatsApp změnu nepotvrdil. Štítek se přesto mohl změnit; otevřete toto okno "
+"znovu a zkontrolujte to."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
@@ -26154,6 +26357,7 @@ msgstr "{app_name} narazil na neočekávanou chybu a nemohl dokončit operaci."
 #: client/main_window/chat_list.py client/main_window/chats_store.py
 #: client/main_window/groups.py client/main_window/shortcuts.py
 #: client/status_tab/status_rules.py client/ui/contacts_panel.py
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/conversation_panel/message_rendering.py
@@ -26286,6 +26490,7 @@ msgid "Unstar"
 msgstr "Odebrat hvězdičku"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "unsupported_message"
 msgid "Incompatible message"

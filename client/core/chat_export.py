@@ -1,0 +1,186 @@
+"""Exporting a chat to a text file, as WhatsApp's "Export chat": the rules and
+the writing, with no window (ui/conversation_panel/chat_export.py gives the
+names and texts, ui/dialogs/chat_export_dialog.py asks what to export).
+
+Everything comes from the local database, so it is the same on both engines.
+The file is written a page at a time, so a chat of any size takes the same
+memory, and under a temporary name beside the chosen one: the chosen file
+only appears, or is replaced, once the whole chat is in it.
+
+The lines are the ones of WhatsApp's own export on Android, with the date
+always day/month/year, because core/local_history_import/txt_export_reader.py
+reads them back. As on WhatsApp Web, view once and disappearing messages stay
+out of the file, and a chat with advanced privacy on is not exported at all.
+Nothing here logs a name, an address or a text.
+"""
+import datetime
+import heapq
+import os
+import re
+import tempfile
+from typing import NamedTuple
+
+from core.ai_media.config import _view_once
+from core.chat_settings import disappearing_duration
+from core.expired_group_messages import seconds
+from core.external_open import safe_file_name
+from core.message_time import message_seconds
+from core.transcription.stored import is_unsent
+
+PAGE_SIZE = 500
+#: Messages between two calls of the progress function.
+PROGRESS_STEP = 5000
+_STAMP = "%d/%m/%Y, %H:%M"
+
+#: Records that are not a message of the chat, or whose content is not here.
+_NOT_EXPORTED = frozenset({
+    "reactionMessage", "pollUpdateMessage", "protocolMessage", "ciphertext",
+})
+
+
+class ExportStopped(Exception):
+    """The user closed the window, or the chat may no longer be shown."""
+
+
+class ExportResult(NamedTuple):
+    #: Messages in the file.
+    written: int
+    #: Disappearing messages left out of it.
+    temporary: int
+
+
+def offered_for(jid: str) -> bool:
+    """A conversation or a group; WhatsApp exports neither channels nor statuses."""
+    return str(jid or "").endswith(("@s.whatsapp.net", "@c.us", "@lid", "@g.us"))
+
+
+def privacy_problem(details, is_group: bool) -> str:
+    """Why the chat cannot be exported, as the key of what to say, or "".
+
+    *details* is the contact-details answer. None for the setting means "not
+    known": in a group the engine asked and got no answer, and with a person it
+    only says that no message ever brought the setting."""
+    if not details:
+        return "chat_export_unchecked"
+    setting = details.get("advancedPrivacy")
+    if setting is True:
+        return "chat_export_private"
+    if setting is None and is_group:
+        return "chat_export_unchecked"
+    return ""
+
+
+def period(first: str, last: str, date_format: str):
+    """(start, end) in seconds of the two typed days, both included, or None
+    when one does not read or they are in the wrong order."""
+    try:
+        start = datetime.datetime.strptime(str(first).strip(), date_format)
+        end = datetime.datetime.strptime(str(last).strip(), date_format)
+        if start > end:
+            return None
+        # A calendar day later, not 24 hours: a day of a clock change is not that long.
+        return int(start.timestamp()), int((end + datetime.timedelta(days=1)).timestamp())
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def temporary_since(chat):
+    """From when on this chat's messages disappear, or None when its timer is
+    off. 0 (all of them) when the timer is on and its start is not known: the
+    doubt keeps a message out of the file, never in it."""
+    if not disappearing_duration(chat):
+        return None
+    return max(0, seconds(chat.get("ephemeralSettingTimestamp")))
+
+
+def is_exported(message) -> bool:
+    """Whether a stored record is a message the file may hold."""
+    if not isinstance(message, dict):
+        return False
+    kind = str(message.get("messageType") or "")
+    return (kind not in _NOT_EXPORTED
+            # Kept on the phone (core/view_once.py), or still in its wrapper.
+            and not kind.startswith("viewOnce")
+            and not _view_once(message)
+            and not message.get("_send_failed")
+            and not message.get("_cancelled_awaiting_id")
+            and not is_unsent(message))
+
+
+def _rows_of(read_page, decode, hidden, jid, start, end):
+    """Every record kept under one address, oldest first, as (time, id, message)."""
+    after = (start, "")
+    while True:
+        page = read_page(jid, after, end, PAGE_SIZE)
+        for stamp, message_id, stored in page:
+            message = decode(stored)
+            # Asked here, with the page just read: what was waiting to be
+            # deleted then may be gone from the queue by the next page.
+            if message and not hidden(jid, message):
+                yield stamp, message_id, message
+        if len(page) < PAGE_SIZE:
+            return
+        after = page[-1][:2]
+
+
+def stored_messages(read_page, decode, hidden, jids, start=0, end=None):
+    """The chat's records in order, once each, from every address it is kept
+    under. *read_page(jid, after, end, limit)* gives (time, id, stored) rows."""
+    rows = [_rows_of(read_page, decode, hidden, jid, start, end) for jid in jids]
+    last = None
+    for stamp, message_id, message in heapq.merge(*rows, key=lambda row: row[:2]):
+        if (stamp, message_id) != last:
+            last = (stamp, message_id)
+            yield message
+
+
+def export_line(message, sender: str, text: str) -> str:
+    """One message as WhatsApp writes it. Without a *sender* it is a notice of
+    the chat, which has none."""
+    moment = datetime.datetime.fromtimestamp(message_seconds(message) or 0)
+    # The colon ends the name for whoever reads the file back.
+    name = " ".join(re.sub(r"[:\s]+", " ", sender or "").split())
+    return f"{moment.strftime(_STAMP)} - {f'{name}: ' if name else ''}{text}"
+
+
+def file_name(title: str) -> str:
+    """*title* as the name of the text file (a "/" in it is not a folder)."""
+    return safe_file_name(re.sub(r"[/\\]+", "-", title) + ".txt", "chat.txt")
+
+
+def write_export(path, header, messages, line_of, *, temporary_from=None,
+                 stopped=lambda: False, progress=lambda count: None) -> ExportResult:
+    """Write the chat to *path*. *line_of(message)* gives a message's line, ""
+    for one with nothing to write. Raises ExportStopped once *stopped()*, and
+    whatever the disk or the database raises; neither leaves a file behind, nor
+    changes one that was already there. No file is made for an empty chat."""
+    folder, name = os.path.split(os.path.abspath(path))
+    handle, partial = tempfile.mkstemp(".part", f"{name}.", folder)
+    written = temporary = 0
+    # utf-8-sig: without the mark some Windows programs take it for the old code page.
+    try:
+        with open(handle, "w", encoding="utf-8-sig") as output:
+            output.write(f"{header}\n")
+            for message in messages:
+                if stopped():
+                    raise ExportStopped
+                if not is_exported(message):
+                    continue
+                if temporary_from is not None and (message_seconds(message) or 0) >= temporary_from:
+                    temporary += 1
+                    continue
+                line = line_of(message)
+                if not line:
+                    continue
+                output.write(f"{line}\n")
+                written += 1
+                if written % PROGRESS_STEP == 0:
+                    progress(written)
+        if stopped():
+            raise ExportStopped
+        if written:
+            os.replace(partial, path)
+    finally:
+        if os.path.exists(partial):
+            os.remove(partial)
+    return ExportResult(written, temporary)

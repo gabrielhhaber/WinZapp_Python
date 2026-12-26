@@ -414,6 +414,7 @@
 <table class="field-table">
   <tr><th>Elemento</th><th>Atajo</th></tr>
   <tr><td>Datos del chat</td><td class="field-name">Ctrl+Shift+D</td></tr>
+  <tr><td>Exportar chat</td><td></td></tr>
   <tr><td>Fijar / desfijar</td><td class="field-name">Ctrl+P</td></tr>
   <tr><td>Silenciar / dejar de silenciar</td><td class="field-name">Alt+Shift+S</td></tr>
   <tr><td>Marcar como leído / no leído</td><td class="field-name">Ctrl+Shift+M</td></tr>
@@ -431,6 +432,9 @@
   <div class="callout-title">ℹ️ Los atajos se pueden cambiar</div>
   Todos los atajos de esta guía son los de fábrica. Puedes cambiarlos en Configuración &gt; Interfaz &gt; Atajos de teclado. La lista completa y siempre actualizada está en la sección Atajos de teclado y en F1.
 </div>
+
+<h3>Exportar un chat</h3>
+<p>"Exportar chat…", en el menú contextual de un chat o grupo, guarda sus mensajes en un archivo de texto. Elige todos los mensajes o solo un período, con la primera y la última fecha, pulsa Exportar y elige dónde guardar. WinZapp dice cuántos mensajes entraron en el archivo, y Cancelar o Esc detiene la exportación sin dejar ningún archivo. Solo entran los mensajes que están en este ordenador; las fotos, los vídeos, los mensajes de voz y los documentos solo se mencionan, y los mensajes de visualización única y temporales quedan fuera. Con la privacidad avanzada del chat activada, WhatsApp no permite exportarlo. El archivo se puede recuperar con "Importar chats locales...". Quien abra el archivo podrá leer el chat, así que guárdalo en un lugar seguro.</p>
 
 <h3>Vaciar y eliminar</h3>
 <ul>
@@ -951,6 +955,7 @@
 </ul>
 <p>Datos del chat: la pestaña "Resumen" del chat con una persona indica el nombre de usuario, la insignia azul de cuenta verificada y, si es una empresa, su categoría, descripción, horario, dirección, correo electrónico, sitios web y desde cuándo está en WhatsApp. Indica cuándo está activada la privacidad avanzada del chat, también en los grupos, y cuándo la empresa usa Meta u otras empresas para gestionar el chat.</p>
 <p>Datos del chat: el chat con una persona tiene dos botones más. "Código de seguridad..." muestra los 60 números para compararlos con el teléfono de esa persona y permite copiarlos. "Reportar contacto..." envía a WhatsApp los últimos 5 mensajes recibidos en el chat, después de preguntarte, y también puede bloquear el contacto.</p>
+<p>Etiqueta de miembro: la fila de cada participante dice, después del nombre, la etiqueta que esa persona escribió sobre sí misma en el grupo, como su función. El botón "Mi etiqueta en este grupo…", en la pestaña Participantes, abre un campo para la tuya, de 2 a 30 caracteres y sin emojis ni símbolos; déjalo vacío para quitarla. Todos en el grupo ven tu etiqueta, también quien entre después. El mismo comando está en el menú contextual de tu propia fila, y nadie puede cambiar la etiqueta de otra persona.</p>
 
 <h3>Crear un grupo e invitaciones</h3>
 <p>En "Nuevo chat", crea un grupo indicando un nombre y los participantes. En <strong>Invitación al grupo</strong> se puede ver el enlace de invitación y el código QR, copiarlos ("Copiar enlace"), guardarlos ("Guardar código QR...") y restablecerlos con confirmación ("Restablecer enlace de invitación..."). En <strong>Unirse a un grupo por enlace</strong>, pega el enlace (también los que terminan en <code>?mode=...</code>), mira la "Vista previa del grupo" y elige "Unirse al grupo o solicitar aprobación". Los resultados de aprobación pendiente y de unión sin confirmar se informan por separado.</p>
@@ -1689,6 +1694,7 @@
   <tr><td>"Usa WhatsApp en tu teléfono para ver los mensajes más antiguos"</td><td>Esos mensajes existen solo en el teléfono.</td></tr>
   <tr><td>Aparece un error al instalar o actualizar WPPConnect</td><td>El error viene en un campo de texto de solo lectura, para leerlo y copiarlo; envíalo al informar del problema.</td></tr>
   <tr><td>La transcripción local no funciona</td><td>En Configuración &gt; Transcripción local, confirma que hay un modelo descargado y listo. WinZapp dice el motivo cuando la transcripción no está lista.</td></tr>
+  <tr><td>WinZapp no se abre después de una actualización y dice que la instalación está incompleta, o muestra el error "The _imaging extension was built for another version of Pillow or PIL"</td><td>La actualización se interrumpió a medias. Descarga WinZappInstaller.exe e instálalo en la misma carpeta de antes; tus cuentas y mensajes se conservan.</td></tr>
 </table>
 
   </section>
@@ -2149,6 +2155,9 @@
   <tr><td class="field-name">3.1.0.0</td><td>Mensajes eliminados: un mensaje eliminado mientras WinZapp todavía lo guardaba, o buscaba los mensajes del chat, ya no vuelve a aparecer.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Reenviar: un archivo reenviado con su descripción ya no se anuncia como reenviado cuando no se pudo enviar.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Chats leídos (Neonize): leer un chat en WinZapp ahora también llega al teléfono cuando lo último en él es un aviso del grupo, y un chat leído en el teléfono ya no sigue como no leído cuando WhatsApp lo identifica con otra dirección.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Etiquetas de miembro en los grupos: la ventana "Datos del grupo" ahora dice la etiqueta de cada participante, el texto corto que la persona escribe sobre sí misma en el grupo, después del nombre. El botón "Mi etiqueta en este grupo…", en la pestaña Participantes, pone, cambia o quita la tuya; también está en el menú contextual de tu propia fila. Funciona con los dos motores. Con Neonize, una cuenta conectada antes de esta versión solo conoce las etiquetas que cambien a partir de ahora.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Exportar un chat: el nuevo elemento "Exportar chat…" del menú contextual de un chat o grupo guarda sus mensajes en un archivo de texto, el chat entero o solo un período. El archivo se puede volver a importar en WinZapp. Como en WhatsApp, las fotos, los vídeos y los mensajes de voz solo se mencionan, los mensajes de visualización única y temporales quedan fuera y un chat con la privacidad avanzada activada no se puede exportar.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Actualización: una actualización interrumpida a medias, o con un archivo en uso, ya no deja WinZapp con archivos de dos versiones, lo que lo cerraba al abrir con el error "The _imaging extension was built for another version of Pillow or PIL". La versión anterior vuelve si la nueva no se puede colocar en su sitio, y una instalación que ya está mezclada ahora lo avisa y explica cómo repararla.</td></tr>
 </table>
 
   </section>

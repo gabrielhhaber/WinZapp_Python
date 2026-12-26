@@ -51,7 +51,7 @@ class TestParticipantContextMenu:
         assert "self._user_is_admin" in src
 
     def test_offers_remove_and_a_promote_or_demote_toggle(self):
-        src = inspect.getsource(ConversationDataDialog._on_participant_context_menu)
+        src = inspect.getsource(ConversationDataDialog._append_admin_items)
         assert "remove_member" in src
         assert "promote_to_admin" in src
         assert "demote_from_admin" in src
@@ -90,6 +90,7 @@ class TestGroupPermissionRefresh:
             _overview_ctrl=Mock(),_part_list=part,_apply_subject_to_title=Mock(),
             _participant_row=lambda jid,flag:('Member','','Member',jid),
             _mw=SimpleNamespace(my_jid=identity,my_lid='',_phone_digits_equivalent=lambda a,b:a==b),
+            _keep_member_tags=Mock(),_show_member_tag_button=Mock(),
             _invitation_btn=Mock(),_requests_btn=Mock(),_add_members_btn=Mock(),_add_members_btn_overview=Mock(),_edit_name_btn=Mock(),_edit_desc_btn=Mock())
         # Refresh twice: the second response must revoke previously shown rights.
         for flag,restriction,member_mode in [(True,False,'all_member_add'),(admin,restrict,mode)]:

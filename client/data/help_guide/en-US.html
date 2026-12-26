@@ -414,6 +414,7 @@
 <table class="field-table">
   <tr><th>Item</th><th>Shortcut</th></tr>
   <tr><td>Chat info</td><td class="field-name">Ctrl+Shift+D</td></tr>
+  <tr><td>Export chat</td><td></td></tr>
   <tr><td>Pin / unpin</td><td class="field-name">Ctrl+P</td></tr>
   <tr><td>Mute / unmute</td><td class="field-name">Alt+Shift+S</td></tr>
   <tr><td>Mark as read / unread</td><td class="field-name">Ctrl+Shift+M</td></tr>
@@ -431,6 +432,9 @@
   <div class="callout-title">ℹ️ Shortcuts can be changed</div>
   All shortcuts in this guide are the factory ones. You can change them in Settings &gt; Interface &gt; Keyboard shortcuts. The complete, always current list is in the Keyboard shortcuts section and on F1.
 </div>
+
+<h3>Export a chat</h3>
+<p>"Export chat…", in the context menu of a conversation or group, saves its messages as a text file. Choose all messages or only a period, with the first and last dates, press Export and choose where to save. WinZapp says how many messages went into the file, and Cancel or Esc stops the export without leaving a file. Only the messages that are on this computer are saved; photos, videos, voice messages and documents are only mentioned, and view once and disappearing messages stay out. If advanced chat privacy is on, WhatsApp does not allow exporting. The file can be brought back with "Import local conversations...". Whoever opens the file can read the chat, so keep it in a safe place.</p>
 
 <h3>Clear and delete</h3>
 <ul>
@@ -951,6 +955,7 @@
 </ul>
 <p>Chat info: the "Overview" tab of a person's chat says the username, the blue verified badge and, for a business, its category, description, opening hours, address, email, websites and since when it is on WhatsApp. It says when advanced chat privacy is on, in groups too, and when the business uses Meta or other companies to manage the chat.</p>
 <p>Chat info: a person's chat has two more buttons. "Security code..." shows the 60 digits to compare with that person's phone, and can copy them. "Report contact..." sends the last 5 messages received in the chat to WhatsApp, after asking you, and can also block the contact.</p>
+<p>Member tag: the row of each participant says, after the name, the tag that person wrote about themselves in the group, such as their role. The button "My tag in this group…", in the Participants tab, opens a field for yours, with 2 to 30 characters and no emojis or symbols; leave it empty to remove it. Everyone in the group sees your tag, and so does whoever joins later. The same command is in the context menu of your own row, and nobody can change someone else's tag.</p>
 
 <h3>Create a group and invitations</h3>
 <p>In "New chat", create a group by entering a name and participants. In <strong>Invitation to the group</strong>, the invitation link and the QR code can be viewed, copied ("Copy link"), saved ("Save QR code...") and reset with confirmation ("Reset invitation link..."). In <strong>Join group by link</strong>, paste the link (including those that end in <code>?mode=...</code>), see the "Preview group" and choose "Join group or request approval". The results of pending approval and of unconfirmed joining are reported separately.</p>
@@ -1689,6 +1694,7 @@
   <tr><td>"Use WhatsApp on your phone to see older messages"</td><td>Those messages exist only on the phone.</td></tr>
   <tr><td>An error appears when installing or updating WPPConnect</td><td>The error comes in a read-only text field, to read and copy; send it when reporting the problem.</td></tr>
   <tr><td>Local transcription does not work</td><td>In Settings &gt; Local Transcription, confirm that a model is downloaded and ready. WinZapp says why when transcription is not ready.</td></tr>
+  <tr><td>WinZapp does not open after an update and says that the installation is incomplete, or shows the error "The _imaging extension was built for another version of Pillow or PIL"</td><td>The update was interrupted halfway. Download WinZappInstaller.exe and install it in the same folder as before; your accounts and messages are kept.</td></tr>
 </table>
 
   </section>
@@ -2149,6 +2155,9 @@
   <tr><td class="field-name">3.1.0.0</td><td>Deleted messages: a message deleted while WinZapp was still saving it, or fetching the chat's messages, no longer comes back.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Forwarding: a file forwarded with its caption is no longer announced as forwarded when it could not be sent.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Read chats (Neonize): reading a chat in WinZapp now also reaches the phone when the last thing in it is a group notice, and a chat read on the phone no longer stays unread when WhatsApp names it by another address.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Member tags in groups: the "Group info" window now says each participant's tag, the short text a person writes about themselves in the group, after their name. The button "My tag in this group…", in the Participants tab, sets, changes or removes yours; it is also in the context menu of your own row. It works with both engines. With Neonize, an account connected before this version only knows the tags changed from now on.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Export a chat: the new item "Export chat…" in the context menu of a conversation or group saves its messages as a text file, the whole chat or only a period. The file can be imported back into WinZapp. As on WhatsApp, photos, videos and voice messages are only mentioned, view once and disappearing messages stay out, and a chat with advanced chat privacy on cannot be exported.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Updating: an update interrupted halfway, or with a file in use, no longer leaves WinZapp with files of two versions, which made it close at startup with the error "The _imaging extension was built for another version of Pillow or PIL". The previous version comes back if the new one cannot be put in place, and an installation that is already mixed now says so and explains how to repair it.</td></tr>
 </table>
 
   </section>
