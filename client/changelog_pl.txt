@@ -370,7 +370,7 @@ POPRAWKI
 - Usunięte wiadomości: wiadomość usunięta, gdy WinZapp jeszcze ją zapisywał lub pobierał wiadomości czatu, już nie wraca.
 - Przekazywanie: plik przekazany z podpisem nie jest już ogłaszany jako przekazany, gdy nie udało się go wysłać.
 - Przeczytane czaty (Neonize): przeczytanie czatu w WinZapp dociera teraz do telefonu także wtedy, gdy ostatnią rzeczą w czacie jest powiadomienie grupy, a czat przeczytany na telefonie nie pozostaje już nieprzeczytany, gdy WhatsApp podaje go pod innym adresem.
-- Aktualizacja: aktualizacja przerwana w połowie lub trafiająca na plik w użyciu nie zostawia już WinZappa z plikami dwóch wersji, przez co zamykał się przy uruchamianiu z błędem "The _imaging extension was built for another version of Pillow or PIL". Jeśli nowej wersji nie da się wstawić, wraca poprzednia, a instalacja, która już jest pomieszana, teraz o tym informuje i wyjaśnia, jak ją naprawić.
+- Aktualizacja: aktualizacja przerwana w połowie lub trafiająca na plik w użyciu nie zostawia już WinZappa z plikami dwóch wersji, przez co zamykał się przy uruchamianiu z błędem "The _imaging extension was built for another version of Pillow or PIL". Jeśli nowej wersji nie da się wstawić, wraca poprzednia, a jeśli pliki programu mimo to się pomieszają, WinZapp informuje o tym przy uruchamianiu i wyjaśnia, jak je naprawić.
 
 V3.0.1.0
 

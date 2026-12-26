@@ -12493,11 +12493,14 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/install_consistency.py
+#, python-brace-format
 msgctxt "mixed_install_message"
 msgid ""
 "WinZapp cannot open because its program files come from two different versions. This happens when an update is interrupted.\n"
 "\n"
-"To repair it, download WinZappInstaller.exe and install it in the same folder as before. Your accounts and messages are kept.\n"
+"To repair it, download WinZappInstaller.exe and install it in this folder:\n"
+"{folder}\n"
+"Your accounts and messages are kept.\n"
 "\n"
 "Open the download page now?"
 msgstr ""
@@ -25133,6 +25136,14 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_no"
 msgid "&No"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
+#, python-brace-format
+msgctxt "update_no_space"
+msgid ""
+"There is not enough free space on {drive} to install the update. At least "
+"{needed} MB must be free."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py

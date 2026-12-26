@@ -10,6 +10,7 @@ a console that has no window.
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -53,20 +54,47 @@ def _open(path, share):
     return lambda: k.CloseHandle(wintypes.HANDLE(handle))
 
 
-def _run(tmp_path, source, install):
+def _run(tmp_path, source, install, on_wait=None):
+    """Run the update. *on_wait(n)* is called in place of its n-th 5 s wait,
+    with the script stopped there."""
     script = updater._build_installer_script(
-        str(source), str(install), str(install / "WinZapp.exe"), str(tmp_path / "install.log"),
+        str(source), str(install), str(install / "WinZapp.exe"), str(install.parent / "install.log"),
         str(install / "update_failed.marker"), pid=2 ** 31 - 1, api_port=6300, relaunch_app=False)
-    # The waits are for programs that let go of a file; nothing does here.
-    kept = [line for line in script.split("\n")
-            if not line.strip().startswith(("timeout /t", "tasklist /M"))]
+    # The waits are for programs that let go of a file.
+    waiting, go_on = tmp_path / "waiting", tmp_path / "go_on"
+    hook = tmp_path / "wait.bat"
+    hook.write_text(f'@echo off\necho.> "{waiting}"\n:W\nif not exist "{go_on}" goto W\n'
+                    f'del "{go_on}"\n', encoding="ascii", newline="\r\n")
+    kept = []
+    for line in script.split("\n"):
+        if line.strip().startswith("timeout /t 5") and on_wait:
+            line = f'call "{hook}"'
+        elif line.strip().startswith(("timeout /t", "tasklist /M")):
+            continue
+        kept.append(line)
     bat = tmp_path / "update.bat"
-    bat.write_text("\n".join(kept).replace("/R:12 /W:5", "/R:1 /W:0"), encoding="ascii", newline="\r\n")
-    subprocess.run(["cmd.exe", "/c", str(bat)], creationflags=0x08000000,
-                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=60)
+    bat.write_text("\n".join(kept), encoding="ascii", newline="\r\n")
+    process = subprocess.Popen(["cmd.exe", "/c", str(bat)], creationflags=0x08000000,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+    try:
+        waits, limit = 0, time.monotonic() + 90
+        while process.poll() is None:
+            assert time.monotonic() < limit, "the script does not end"
+            if waiting.exists() and not go_on.exists():
+                try:
+                    waiting.unlink()
+                except PermissionError:
+                    continue   # the hook is still writing it
+                waits += 1
+                on_wait(waits)
+                go_on.write_text("")
+            time.sleep(0.01)
+    finally:
+        process.kill()
+        process.wait()
     # Not the exit code: a script that deleted itself always ends with 1.
-    return "xcopy OK" in (tmp_path / "install.log").read_text(errors="replace")
+    return "xcopy OK" in (install.parent / "install.log").read_text(errors="replace")
 
 
 @pytest.fixture
@@ -115,6 +143,86 @@ def test_a_core_in_use_is_put_back_whole(tmp_path, trees, busy):
     after = _read(install)
     assert {after[name] for name in CORE} == {"old"}
     assert _leftovers(install) == []
+
+
+TRIES = update_core_swap.TRIES
+
+
+@windows_only
+def test_the_way_back_is_tried_as_often_as_the_swap(tmp_path, trees):
+    """WinZapp.exe refuses the swap after _internal was already replaced, and
+    then the new _internal refuses to leave: one try left the old exe over it."""
+    source, install = trees
+    held = [_open(install / "WinZapp.exe", share=1)]
+
+    def on_wait(n):
+        if n == 1:
+            held.append(_open(install / "_internal" / "base.zip", share=1))
+        elif n == TRIES + 1:   # the way back has failed twice by now
+            held.pop()()
+    try:
+        assert not _run(tmp_path, source, install, on_wait)
+    finally:
+        for release in held:
+            release()
+    after = _read(install)
+    assert {after[name] for name in CORE} == {"old"}
+    assert _leftovers(install) == []
+
+
+@windows_only
+def test_what_completes_a_pair_is_kept_when_the_way_back_fails(tmp_path, trees):
+    source, install = trees
+    held = [_open(install / "WinZapp.exe", share=1)]
+
+    def on_wait(n):
+        if n == 1:
+            held.append(_open(install / "_internal" / "base.zip", share=1))
+    try:
+        assert not _run(tmp_path, source, install, on_wait)
+    finally:
+        for release in held:
+            release()
+    old, = install.glob("_internal.old*")
+    assert (old / "PIL" / "_imaging.pyd").read_text() == "old"
+    assert (install / "WinZapp.exe.new").exists()
+    assert "could not be put back" in (install.parent / "install.log").read_text(errors="replace")
+    # Trying the update again repairs it.
+    assert _run(tmp_path, source, install)
+    assert set(_read(install).values()) == {"new"} and _leftovers(install) == []
+
+
+@windows_only
+def test_a_file_busy_for_a_moment_does_not_end_the_update(tmp_path, trees):
+    source, install = trees
+    _tree(install / "_internal.new", "half", ("base.zip",))
+    held = [_open(install / "_internal.new" / "base.zip", share=1)]
+    waits = []
+
+    def on_wait(n):
+        waits.append(n)
+        if held:
+            held.pop()()
+    assert _run(tmp_path, source, install, on_wait)
+    assert waits and set(_read(install).values()) == {"new"}
+
+
+@windows_only
+def test_a_path_with_a_caret_is_updated(tmp_path):
+    """Delayed expansion drops the ^ of a path that shares its line with a "!"."""
+    base = tmp_path / "a^b (c)"
+    source = _tree(base / "ext" / "WinZapp", "new")
+    install = _tree(base / "in^stall", "old")
+    assert _run(tmp_path, source, install)
+    assert set(_read(install).values()) == {"new"} and _leftovers(install) == []
+
+
+def test_robocopy_never_waits_by_itself():
+    """Its /R is per file: on a full disk, a minute for each one of _internal,
+    past the 30 minutes the waiter outside gives the script."""
+    script = update_core_swap.stage_lines("source", "install", "log")
+    line, = [line for line in script.split("\n") if line.startswith("robocopy")]
+    assert "/R:0" in line
 
 
 @windows_only

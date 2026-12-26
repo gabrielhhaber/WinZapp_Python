@@ -370,7 +370,7 @@ OPRAVY
 - Smazané zprávy: zpráva smazaná ve chvíli, kdy ji WinZapp ještě ukládal nebo načítal zprávy chatu, se už znovu neobjeví.
 - Přeposílání: soubor přeposlaný s popiskem se už neoznámí jako přeposlaný, když se ho nepodařilo odeslat.
 - Přečtené chaty (Neonize): přečtení chatu ve WinZapp se nyní dostane do telefonu i tehdy, když je v něm poslední oznámení skupiny, a chat přečtený na telefonu už nezůstává nepřečtený, když ho WhatsApp uvádí pod jinou adresou.
-- Aktualizace: aktualizace přerušená v polovině nebo s používaným souborem už nenechá WinZapp se soubory dvou verzí, kvůli kterým se při spuštění zavřel s chybou "The _imaging extension was built for another version of Pillow or PIL". Když novou verzi nelze umístit, vrátí se předchozí, a už smíchaná instalace to nyní oznámí a vysvětlí, jak ji opravit.
+- Aktualizace: aktualizace přerušená v polovině nebo s používaným souborem už nenechá WinZapp se soubory dvou verzí, kvůli kterým se při spuštění zavřel s chybou "The _imaging extension was built for another version of Pillow or PIL". Když novou verzi nelze umístit, vrátí se předchozí, a pokud se soubory přesto smíchají, WinZapp to při spuštění oznámí a vysvětlí, jak je opravit.
 
 V3.0.1.0
 

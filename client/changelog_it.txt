@@ -370,7 +370,7 @@ CORREZIONI
 - Messaggi eliminati: un messaggio eliminato mentre WinZapp lo stava ancora salvando, o stava recuperando i messaggi della chat, non ricompare più.
 - Inoltro: un file inoltrato con la sua didascalia non viene più annunciato come inoltrato quando non è stato possibile inviarlo.
 - Chat lette (Neonize): la lettura di una chat in WinZapp ora arriva al telefono anche quando l'ultima cosa nella chat è un avviso del gruppo, e una chat letta sul telefono non resta più non letta quando WhatsApp la identifica con un altro indirizzo.
-- Aggiornamento: un aggiornamento interrotto a metà, o con un file in uso, non lascia più WinZapp con file di due versioni, cosa che lo faceva chiudere all'avvio con l'errore "The _imaging extension was built for another version of Pillow or PIL". Se la nuova versione non può essere messa al suo posto torna la precedente, e un'installazione già mescolata ora lo dice e spiega come ripararla.
+- Aggiornamento: un aggiornamento interrotto a metà, o con un file in uso, non lascia più WinZapp con file di due versioni, cosa che lo faceva chiudere all'avvio con l'errore "The _imaging extension was built for another version of Pillow or PIL". Se la nuova versione non può essere messa al suo posto torna la precedente, e, se i file finiscono comunque mescolati, WinZapp lo dice all'avvio e spiega come ripararli.
 
 V3.0.1.0
 

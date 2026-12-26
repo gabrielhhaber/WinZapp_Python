@@ -39,8 +39,10 @@ from update_reconfirm import ReconfirmMixin
 from update_background import BackgroundDownloadMixin, background_downloads_enabled
 from update_on_exit import UpdateOnExitMixin, update_on_exit_enabled
 from update_replace import ReplaceReadyUpdateMixin, is_replacement
-from update_package import discard_package, download_update_package, extraction_root
+from update_package import discard_package, download_update_package, extraction_root, payload_dir
+from core.media_save import drive_label
 from core.update_handoff import InstallHandoff
+from core.update_space import megabytes_short_of
 from update_progress import UpdateProgressLifecycle, update_control_if_alive
 from ui.modal_utils import end_modal_if_running
 from update_node_kill import bridge_stop_lines, node_kill_lines, own_node_pids
@@ -978,10 +980,7 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
     "No") still reported the update as successful and closed the app, even
     though the batch script never ran and nothing was actually installed.
     """
-    source_dir = extracted_dir
-    winzapp_sub = os.path.join(extracted_dir, "WinZapp")
-    if os.path.isdir(winzapp_sub):
-        source_dir = winzapp_sub
+    source_dir = payload_dir(extracted_dir)
     _keep_newer_installed_server(source_dir, install_dir)
     sounds_to_delete = _stage_sound_selection(source_dir, install_dir)
 
@@ -1332,6 +1331,14 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                 logging.error("Auto-updater: %s is in neither the install nor the "
                               "package; not installing", GUARD_EXE)
                 self._error_msg = self._main_window.i18n.t("update_coordination_failed")
+                result = wx.ID_ABORT
+                return
+
+            needed_mb = megabytes_short_of(payload_dir(extract_dir), install_dir)
+            if needed_mb:
+                logging.error("Auto-updater: not enough free space to install (%d MB needed)", needed_mb)
+                self._error_msg = self._main_window.i18n.t("update_no_space").format(
+                    drive=drive_label(install_dir), needed=needed_mb)
                 result = wx.ID_ABORT
                 return
 

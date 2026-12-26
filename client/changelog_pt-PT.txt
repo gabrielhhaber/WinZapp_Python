@@ -370,7 +370,7 @@ CORREÇÕES
 - Mensagens apagadas: uma mensagem apagada enquanto o WinZapp ainda a guardava, ou obtinha as mensagens da conversa, já não volta a aparecer.
 - Reencaminhar: um ficheiro reencaminhado com a legenda já não é anunciado como reencaminhado quando não pôde ser enviado.
 - Conversas lidas (Neonize): ler uma conversa no WinZapp passa a chegar também ao telemóvel quando a última coisa nela é um aviso do grupo, e uma conversa lida no telemóvel já não continua como não lida quando o WhatsApp a identifica por outro endereço.
-- Atualização: uma atualização interrompida a meio, ou com um ficheiro em uso, já não deixa o WinZapp com ficheiros de duas versões, o que o fazia fechar ao abrir com o erro "The _imaging extension was built for another version of Pillow or PIL". A versão anterior volta se a nova não puder ser colocada no lugar, e uma instalação já misturada avisa agora disso e explica como reparar.
+- Atualização: uma atualização interrompida a meio, ou com um ficheiro em uso, já não deixa o WinZapp com ficheiros de duas versões, o que o fazia fechar ao abrir com o erro "The _imaging extension was built for another version of Pillow or PIL". A versão anterior volta se a nova não puder ser colocada no lugar, e, se mesmo assim os ficheiros ficarem misturados, o WinZapp avisa ao abrir e explica como reparar.
 
 V3.0.1.0
 

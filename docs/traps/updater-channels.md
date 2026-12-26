@@ -60,12 +60,21 @@ built for another version of Pillow or PIL"; xcopy writes the root's files first
 and `_internal` last, so the busy `lib\bass.dll` of #1282 left exactly that).
 `core/update_core_swap.py` stages the new pair beside the old one, holds it out
 of xcopy's source, and renames both in only after the other files were copied;
-a swap that cannot finish puts the old pair back. A staging failure wrote
-nothing and reports `unchanged`. `tests/test_update_core_swap.py` runs the real
-script in a windowless cmd. Installations already mixed, or updated by an older
-updater, are met by `core/install_consistency.py`: build.py stamps WinZapp.exe
-and `_internal` alike, and main.py compares the stamps before its first
-third-party import and explains the repair instead of crashing.
+a swap that cannot finish puts the old pair back, with as many tries as the swap
+had, and deletes nothing while a part of the old pair still has its other name.
+A staging failure wrote nothing and reports `unchanged`. The retries are the
+script's, bounded: robocopy's own (`/R`) are per file, a minute for each on a
+full disk, past the waiter's limit. `core/update_space.py` refuses an update that
+does not fit before any account is asked to close. A command of the
+script never has a path and a `!` in its arguments: delayed expansion drops the
+path's `^` (a redirection to the log is expanded on its own, so it may).
+`tests/test_update_core_swap.py` runs the real script in a windowless cmd.
+An older updater can still mix the pair while it installs a version from here on:
+`core/install_consistency.py` meets that. build.py stamps WinZapp.exe and
+`_internal` alike, and main.py compares the stamps before its first third-party
+import and explains the repair instead of crashing. An installation whose
+WinZapp.exe is older than the stamps has no such check and still shows the
+technical error; the guide's troubleshooting row covers it.
 `core/update_recovery.py`
 permits the guarded waiter to relaunch only after `success` or the explicit
 pre-copy `unchanged` result. The batch sets its copy-start flag immediately

@@ -370,7 +370,7 @@ DÜZELTMELER
 - Silinen mesajlar: WinZapp hâlâ kaydederken veya sohbetin mesajlarını alırken silinen bir mesaj artık yeniden görünmüyor.
 - İletme: açıklamasıyla iletilen bir dosya, gönderilemediğinde artık iletildi olarak duyurulmuyor.
 - Okunan sohbetler (Neonize): bir sohbeti WinZapp'ta okumak, sohbetteki son şey bir grup bildirimi olduğunda da artık telefona ulaşıyor; telefonda okunan bir sohbet de WhatsApp onu başka bir adresle belirttiğinde artık okunmamış kalmıyor.
-- Güncelleme: yarıda kesilen veya kullanımdaki bir dosyaya denk gelen bir güncelleme artık WinZapp'ı iki sürümün dosyalarıyla bırakmıyor; bu, açılışta "The _imaging extension was built for another version of Pillow or PIL" hatasıyla kapanmasına yol açıyordu. Yeni sürüm yerine konamazsa önceki sürüm geri gelir; dosyaları zaten karışmış bir kurulum da artık bunu söylüyor ve nasıl onarılacağını açıklıyor.
+- Güncelleme: yarıda kesilen veya kullanımdaki bir dosyaya denk gelen bir güncelleme artık WinZapp'ı iki sürümün dosyalarıyla bırakmıyor; bu, açılışta "The _imaging extension was built for another version of Pillow or PIL" hatasıyla kapanmasına yol açıyordu. Yeni sürüm yerine konamazsa önceki sürüm geri gelir; dosyalar yine de karışırsa WinZapp açılışta bunu söyler ve nasıl onarılacağını açıklar.
 
 V3.0.1.0
 

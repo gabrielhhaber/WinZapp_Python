@@ -370,7 +370,7 @@ FIXES
 - Deleted messages: a message deleted while WinZapp was still saving it, or fetching the chat's messages, no longer comes back.
 - Forwarding: a file forwarded with its caption is no longer announced as forwarded when it could not be sent.
 - Read chats (Neonize): reading a chat in WinZapp now also reaches the phone when the last thing in it is a group notice, and a chat read on the phone no longer stays unread when WhatsApp names it by another address.
-- Updating: an update interrupted halfway, or with a file in use, no longer leaves WinZapp with files of two versions, which made it close at startup with the error "The _imaging extension was built for another version of Pillow or PIL". The previous version comes back if the new one cannot be put in place, and an installation that is already mixed now says so and explains how to repair it.
+- Updating: an update interrupted halfway, or with a file in use, no longer leaves WinZapp with files of two versions, which made it close at startup with the error "The _imaging extension was built for another version of Pillow or PIL". The previous version comes back if the new one cannot be put in place, and if the program files do end up mixed, WinZapp says so when it opens and explains how to repair them.
 
 V3.0.1.0
 

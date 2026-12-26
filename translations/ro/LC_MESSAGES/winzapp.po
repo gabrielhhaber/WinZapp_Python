@@ -13398,17 +13398,22 @@ msgstr "minute"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/install_consistency.py
+#, python-brace-format
 msgctxt "mixed_install_message"
 msgid ""
 "WinZapp cannot open because its program files come from two different versions. This happens when an update is interrupted.\n"
 "\n"
-"To repair it, download WinZappInstaller.exe and install it in the same folder as before. Your accounts and messages are kept.\n"
+"To repair it, download WinZappInstaller.exe and install it in this folder:\n"
+"{folder}\n"
+"Your accounts and messages are kept.\n"
 "\n"
 "Open the download page now?"
 msgstr ""
 "WinZapp nu poate fi deschis deoarece fișierele programului provin din două versiuni diferite. Acest lucru se întâmplă când o actualizare este întreruptă.\n"
 "\n"
-"Pentru reparare, descarcă WinZappInstaller.exe și instalează-l în același dosar ca înainte. Conturile și mesajele tale se păstrează.\n"
+"Pentru reparare, descarcă WinZappInstaller.exe și instalează-l în acest dosar:\n"
+"{folder}\n"
+"Conturile și mesajele tale se păstrează.\n"
 "\n"
 "Deschizi acum pagina de descărcare?"
 
@@ -27080,6 +27085,16 @@ msgstr "Se instalează actualizarea..."
 msgctxt "update_no"
 msgid "&No"
 msgstr "&Nu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
+#, python-brace-format
+msgctxt "update_no_space"
+msgid ""
+"There is not enough free space on {drive} to install the update. At least "
+"{needed} MB must be free."
+msgstr ""
+"Nu există suficient spațiu liber pe {drive} pentru a instala actualizarea. "
+"Spațiu liber necesar: cel puțin {needed} MB."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_no_zip_asset"
