@@ -1,0 +1,1014 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 05:37:16 -0300
+Subject: [PATCH] Keep the search for a group call's media from leaving the
+ call worse off
+
+Found reviewing the search that follows a move to a silent relay.
+
+- A search that finds nothing goes back to the relay the allocation gives
+  first: silence may only mean that the others are muted, and the call was
+  left on the lowest ranked one.
+- Nothing is searched while nobody else is connected.
+- A newer allocation that still lists the relay in use moves nothing, and it
+  ended the search: it goes on with the new allocation's relays. A first dial
+  that fails no longer makes the call forget that it was receiving.
+- The search waits for more than the replaced relay's last packets, which
+  read as media on the new one.
+- A channel that dies while the search dials (up to 12 s) spent its three
+  attempts finding the move busy, and the call ended. It waits for its turn,
+  and does nothing when that move already replaced the dead channel.
+- A dial given up on closes its socket. The DTLS handshake with a relay that
+  never answers had no deadline and kept its goroutines for good.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ engine_media.go             |  95 +++++++---------
+ relay/relay.go              |  20 ++++
+ relay/relay_connect_test.go | 103 ++++++++++++++++++
+ relay_failover.go           |  56 +---------
+ relay_failover_test.go      |  35 ------
+ relay_reconnect.go          |  24 ++++-
+ relay_reconnect_test.go     |  40 ++++++-
+ relay_search.go             | 210 ++++++++++++++++++++++++++++++++++++
+ relay_search_test.go        | 167 ++++++++++++++++++++++++++++
+ relay_switch.go             |   5 +
+ 10 files changed, 602 insertions(+), 153 deletions(-)
+ create mode 100644 relay/relay_connect_test.go
+ create mode 100644 relay_search.go
+ create mode 100644 relay_search_test.go
+
+diff --git a/engine_media.go b/engine_media.go
+index d6da5fa..d688def 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -134,26 +134,17 @@ func (e *engine) connectAndAllocateEndpoint(ctx context.Context, rd *relayData,
+ 		"ipv4": ep.addresses[0].ipv4, "port": ep.addresses[0].port, "token_id": ep.tokenID,
+ 	})
+ 
+-	type result struct {
+-		ch  *relay.RelayMediaChannel
+-		err error
+-	}
+-	done := make(chan result, 1)
+-	go func() {
+-		ch, err := relay.ConnectRelayMedia(addr, relay.WithLogger(log))
+-		done <- result{ch, err}
+-	}()
+-	var ch *relay.RelayMediaChannel
+-	select {
+-	case r := <-done:
+-		if r.err != nil {
+-			return nil, nil, fmt.Errorf("relay connect: %w", r.err)
+-		}
+-		ch = r.ch
+-	case <-time.After(12 * time.Second):
+-		return nil, nil, fmt.Errorf("relay connect timed out (DTLS didn't complete)")
+-	case <-ctx.Done():
++	dialCtx, cancelDial := context.WithTimeout(ctx, 12*time.Second)
++	ch, err := relay.ConnectRelayMediaContext(dialCtx, addr, relay.WithLogger(log))
++	cancelDial()
++	switch {
++	case err == nil:
++	case ctx.Err() != nil:
+ 		return nil, nil, ctx.Err()
++	case dialCtx.Err() == context.DeadlineExceeded:
++		return nil, nil, fmt.Errorf("relay connect timed out (DTLS didn't complete)")
++	default:
++		return nil, nil, fmt.Errorf("relay connect: %w", err)
+ 	}
+ 	log.Info().Str("relay_name", ep.relayName).Msg("relay DataChannel open")
+ 
+@@ -569,6 +560,30 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			Msg("moved group media to a relay of the new allocation")
+ 		return true
+ 	}
++	mediaSearch := &groupRelaySearch{
++		callID: callID, selfID: audioReceivers.selfID, inbound: inbound, log: log,
++		settle: relaySearchSettle, step: time.Second,
++		counts:    traffic.counts,
++		receiving: func() bool { return traffic.receivedWithin(relayMoveRetry) },
++		active:    activeRelay.Load,
++		roster: func() *groupCallUpdate {
++			e.mu.Lock()
++			defer e.mu.Unlock()
++			current := e.calls[callID]
++			if current == nil || current.groupUpdate == nil || current.groupUpdate.Relay == nil {
++				return nil
++			}
++			cloned := cloneGroupCallUpdate(*current.groupUpdate)
++			return &cloned
++		},
++		move: func(update groupCallUpdate, next *relayData) bool {
++			if !movingRelay.CompareAndSwap(false, true) {
++				return false
++			}
++			defer movingRelay.Store(false)
++			return moveGroupRelayTo(update, next)
++		},
++	}
+ 	moveGroupRelay := func(update groupCallUpdate) bool {
+ 		defer movingRelay.Store(false)
+ 		nextRelay, moveErr := groupRelayData(update, inbound)
+@@ -576,46 +591,12 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			log.Warn().Err(moveErr).Str("call_id", callID).Msg("group allocation has no usable relay to move to")
+ 			return false
+ 		}
+-		wasReceiving := traffic.receivedWithin(relayMoveRetry)
++		searching := mediaSearch.begin()
+ 		if !moveGroupRelayTo(update, nextRelay) {
+ 			return false
+ 		}
+-		if wasReceiving {
+-			movedTo := activeRelay.Load()
+-			// The roster as it is now, or nil once another allocation came: the
+-			// relays being tried are no longer the call's.
+-			latest := func() *groupCallUpdate {
+-				e.mu.Lock()
+-				defer e.mu.Unlock()
+-				c := e.calls[callID]
+-				if c == nil || c.groupUpdate == nil || c.groupUpdate.Relay == nil ||
+-					c.groupUpdate.Relay.TransactionID != update.Relay.TransactionID {
+-					return nil
+-				}
+-				cloned := cloneGroupCallUpdate(*c.groupUpdate)
+-				return &cloned
+-			}
+-			go recoverGroupMedia(ctx, relayFailoverCandidates(nextRelay, inbound), relayRetireDelay, time.Second,
+-				traffic.counts,
+-				func() bool { return activeRelay.Load() == movedTo && latest() != nil },
+-				func(ep *relayEndpoint) bool {
+-					if !movingRelay.CompareAndSwap(false, true) {
+-						return false
+-					}
+-					defer movingRelay.Store(false)
+-					roster := latest()
+-					if roster == nil {
+-						return false
+-					}
+-					log.Warn().Str("call_id", callID).Str("to", ep.relayName).
+-						Msg("no media since the group call moved relay; trying the next one of the allocation")
+-					next := onlyRelay(nextRelay, ep)
+-					if !moveGroupRelayTo(*roster, next) {
+-						return false
+-					}
+-					movedTo = next
+-					return true
+-				})
++		if searching {
++			go mediaSearch.run(ctx, update, nextRelay)
+ 		}
+ 		return true
+ 	}
+@@ -1053,7 +1034,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			// the others. Open a new channel on the allocation in force, as a
+ 			// move to a new relay does, before the silence watchdog hangs up.
+ 			if relayRecoveries < relayReconnectMaxRuns && groupMode.Load() && ctx.Err() == nil &&
+-				e.reconnectGroupRelay(ctx, callID, &movingRelay, moveGroupRelay) {
++				e.reconnectGroupRelay(ctx, callID, &movingRelay, activeRelay.Load, moveGroupRelay) {
+ 				relayRecoveries++
+ 				log.Warn().Err(err).Str("call_id", callID).Int("recovery", relayRecoveries).
+ 					Msg("group relay channel failed; media moved to a new channel")
+diff --git a/relay/relay.go b/relay/relay.go
+index 0e07142..20e3ede 100644
+--- a/relay/relay.go
++++ b/relay/relay.go
+@@ -1,6 +1,7 @@
+ package relay
+ 
+ import (
++	"context"
+ 	"fmt"
+ 	"net"
+ 
+@@ -127,6 +128,13 @@ func (c *RelayMediaChannel) Recv(buf []byte) (int, error) {
+ // relay endpoint. Self-signed cert; server-cert verification skipped (media auth is
+ // HBH SRTP, not DTLS). No vector — validated only against a live relay.
+ func ConnectRelayMedia(relayAddr *net.UDPAddr, opts ...Option) (*RelayMediaChannel, error) {
++	return ConnectRelayMediaContext(context.Background(), relayAddr, opts...)
++}
++
++// ConnectRelayMediaContext is ConnectRelayMedia given up when ctx ends. None of
++// the layers has a deadline of its own, and a relay that never answers kept the
++// socket and its goroutines for good; closing the socket ends them all.
++func ConnectRelayMediaContext(ctx context.Context, relayAddr *net.UDPAddr, opts ...Option) (*RelayMediaChannel, error) {
+ 	// NOT VALIDATED: no vector exists for the live transport; exercised only against a real relay.
+ 	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/41095d4e6ba4610e054e9ede3af1d5e88a83faee/src/voip/transport.rs#L136-L195
+ 	cfg := resolveConfig(opts)
+@@ -138,6 +146,9 @@ func ConnectRelayMedia(relayAddr *net.UDPAddr, opts ...Option) (*RelayMediaChann
+ 		for i := len(cleanup) - 1; i >= 0; i-- {
+ 			_ = cleanup[i]()
+ 		}
++		if ctx.Err() != nil {
++			err = fmt.Errorf("%w (%w)", ctx.Err(), err)
++		}
+ 		lg.Debug().Err(err).Msg("relay media connect failed")
+ 		return nil, &CallTransportError{Op: "connect", Err: err}
+ 	}
+@@ -149,6 +160,8 @@ func ConnectRelayMedia(relayAddr *net.UDPAddr, opts ...Option) (*RelayMediaChann
+ 		return nil, &CallTransportError{Op: "connect", Err: fmt.Errorf("bind udp: %w", err)}
+ 	}
+ 	cleanup = append(cleanup, udp.Close)
++	stopWatching := context.AfterFunc(ctx, func() { _ = udp.Close() })
++	defer stopWatching()
+ 	lg.Debug().Str("local_addr", udp.LocalAddr().String()).Msg("relay udp socket bound")
+ 
+ 	// 2. DTLS client (self-signed cert; skip server-cert verification).
+@@ -164,6 +177,9 @@ func ConnectRelayMedia(relayAddr *net.UDPAddr, opts ...Option) (*RelayMediaChann
+ 		return fail(fmt.Errorf("dtls handshake: %w", err))
+ 	}
+ 	cleanup = append(cleanup, dtlsConn.Close)
++	if err = dtlsConn.HandshakeContext(ctx); err != nil {
++		return fail(fmt.Errorf("dtls handshake: %w", err))
++	}
+ 	lg.Debug().Msg("relay dtls handshake complete")
+ 
+ 	// 3. SCTP association over the DTLS conn.
+@@ -184,6 +200,10 @@ func ConnectRelayMedia(relayAddr *net.UDPAddr, opts ...Option) (*RelayMediaChann
+ 	if err != nil {
+ 		return fail(fmt.Errorf("datachannel dial: %w", err))
+ 	}
++	if !stopWatching() {
++		cleanup = append(cleanup, dc.Close)
++		return fail(fmt.Errorf("given up while opening"))
++	}
+ 	lg.Debug().Str("label", DataChannelLabel).Msg("relay datachannel open")
+ 
+ 	return &RelayMediaChannel{udp: udp, dtlsConn: dtlsConn, assoc: assoc, dc: dc, log: lg}, nil
+diff --git a/relay/relay_connect_test.go b/relay/relay_connect_test.go
+new file mode 100644
+index 0000000..b7eccbf
+--- /dev/null
++++ b/relay/relay_connect_test.go
+@@ -0,0 +1,103 @@
++package relay
++
++import (
++	"context"
++	"errors"
++	"net"
++	"runtime"
++	"testing"
++	"time"
++
++	"github.com/pion/datachannel"
++	"github.com/pion/dtls/v3"
++	"github.com/pion/dtls/v3/pkg/crypto/selfsign"
++	"github.com/pion/logging"
++	"github.com/pion/sctp"
++)
++
++// A relay that never answers must not keep the socket and the handshake alive
++// once the caller gave up.
++func TestAGivenUpConnectLeavesNothingBehind(t *testing.T) {
++	silent, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer silent.Close()
++	before := runtime.NumGoroutine()
++	for i := 0; i < 5; i++ {
++		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
++		start := time.Now()
++		ch, err := ConnectRelayMediaContext(ctx, silent.LocalAddr().(*net.UDPAddr))
++		cancel()
++		if ch != nil || !errors.Is(err, context.DeadlineExceeded) {
++			t.Fatalf("ch=%v err=%v", ch, err)
++		}
++		if took := time.Since(start); took > 3*time.Second {
++			t.Fatalf("gave up only after %v", took)
++		}
++	}
++	deadline := time.Now().Add(5 * time.Second)
++	for runtime.NumGoroutine() > before && time.Now().Before(deadline) {
++		time.Sleep(20 * time.Millisecond)
++	}
++	if after := runtime.NumGoroutine(); after > before {
++		t.Fatalf("goroutines %d -> %d", before, after)
++	}
++}
++
++// An open channel no longer depends on the context it was opened with.
++func TestAnOpenRelayChannelOutlivesItsConnectContext(t *testing.T) {
++	cert, err := selfsign.GenerateSelfSigned()
++	if err != nil {
++		t.Fatal(err)
++	}
++	listener, err := dtls.ListenWithOptions("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}, dtls.WithCertificates(cert))
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer listener.Close()
++	served := make(chan error, 1)
++	go func() {
++		served <- func() error {
++			conn, err := listener.Accept()
++			if err != nil {
++				return err
++			}
++			assoc, err := sctp.ServerWithOptions(sctp.WithNetConn(conn), sctp.WithName("relay"))
++			if err != nil {
++				return err
++			}
++			dc, err := datachannel.Dial(assoc, 0, &datachannel.Config{
++				Negotiated: true, Label: DataChannelLabel, LoggerFactory: logging.NewDefaultLoggerFactory()})
++			if err != nil {
++				return err
++			}
++			buf := make([]byte, 1500)
++			n, err := dc.Read(buf)
++			if err != nil {
++				return err
++			}
++			_, err = dc.Write(buf[:n])
++			return err
++		}()
++	}()
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	ch, err := ConnectRelayMediaContext(ctx, listener.Addr().(*net.UDPAddr))
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer ch.Close()
++	cancel()
++	time.Sleep(50 * time.Millisecond)
++	if _, err = ch.Send([]byte("media")); err != nil {
++		t.Fatal(err)
++	}
++	if err = <-served; err != nil {
++		t.Fatal(err)
++	}
++	buf := make([]byte, 1500)
++	if n, err := ch.Recv(buf); err != nil || string(buf[:n]) != "media" {
++		t.Fatalf("%q, %v", buf[:n], err)
++	}
++}
+diff --git a/relay_failover.go b/relay_failover.go
+index c6e63b1..3458232 100644
+--- a/relay_failover.go
++++ b/relay_failover.go
+@@ -1,9 +1,6 @@
+ package meowcaller
+ 
+-import (
+-	"context"
+-	"time"
+-)
++import "time"
+ 
+ // A relay can answer the allocate and the keepalive (STUN) for a whole call and
+ // still never bridge the peer's media: reported live, with the two sides of a
+@@ -121,54 +118,3 @@ func onlyRelay(rd *relayData, ep *relayEndpoint) *relayData {
+ 	single.endpoints = []relayEndpoint{*ep}
+ 	return &single
+ }
+-
+-// recoverGroupMedia follows a group call that has just moved to a relay of a
+-// new allocation. Reported live: a member left, the media moved, the new relay
+-// answered every allocate and keepalive and forwarded nothing more, while the
+-// microphone kept being sent; the call stayed open and mute until the user hung
+-// up. When media was arriving before the move and none does after it, the
+-// other relays of the same allocation are tried in turn, once each.
+-//
+-// It never ends the call: silence may only mean that the ones left are muted.
+-// It stops when media arrives, when current says that another allocation took
+-// over, or after the last relay. settle is waited first, while the replaced
+-// relay may still deliver; now and move are the call's.
+-func recoverGroupMedia(
+-	ctx context.Context,
+-	candidates []*relayEndpoint,
+-	settle, step time.Duration,
+-	now func() relayTrafficCounts,
+-	current func() bool,
+-	move func(*relayEndpoint) bool,
+-) {
+-	if len(candidates) == 0 {
+-		return
+-	}
+-	select {
+-	case <-ctx.Done():
+-		return
+-	case <-time.After(settle):
+-	}
+-	failover := newRelayFailover(candidates)
+-	baseline := now()
+-	ticker := time.NewTicker(step)
+-	defer ticker.Stop()
+-	for {
+-		select {
+-		case <-ctx.Done():
+-			return
+-		case <-ticker.C:
+-		}
+-		if !current() {
+-			return
+-		}
+-		// A tick counts as a second whatever step is: the tests run it fast.
+-		action, ep := failover.tick(now().since(baseline), true, time.Second)
+-		switch action {
+-		case relayFailoverDone, relayFailoverGiveUp:
+-			return
+-		case relayFailoverMove:
+-			move(ep)
+-		}
+-	}
+-}
+diff --git a/relay_failover_test.go b/relay_failover_test.go
+index f4e2913..0f9d112 100644
+--- a/relay_failover_test.go
++++ b/relay_failover_test.go
+@@ -1,8 +1,6 @@
+ package meowcaller
+ 
+ import (
+-	"context"
+-	"sync/atomic"
+ 	"testing"
+ 	"time"
+ )
+@@ -122,39 +120,6 @@ func TestRelayMediaExpectedWaitsForTheAnswerOnBothDirections(t *testing.T) {
+ 	}
+ }
+ 
+-// The relay a group call moved to forwards nothing: the others are tried once
+-// each, and the call is never ended by it.
+-func TestGroupMediaIsLookedForOnTheOtherRelays(t *testing.T) {
+-	candidates := relayFailoverCandidates(failoverRelayData(), true)
+-	still := func() bool { return true }
+-	var rtp atomic.Uint64
+-	rtp.Store(500) // what came before the move does not count
+-	counts := func() relayTrafficCounts { return relayTrafficCounts{rtp: rtp.Load()} }
+-
+-	var moves []string
+-	recoverGroupMedia(context.Background(), candidates, 0, time.Millisecond, counts, still,
+-		func(ep *relayEndpoint) bool { moves = append(moves, ep.relayName); return true })
+-	if len(moves) != 2 || moves[0] != "poa1c01" || moves[1] != "gru2c02" {
+-		t.Fatalf("moves = %v", moves)
+-	}
+-
+-	moves = nil
+-	recoverGroupMedia(context.Background(), candidates, 0, time.Millisecond, counts, still,
+-		func(ep *relayEndpoint) bool { moves = append(moves, ep.relayName); rtp.Add(1); return true })
+-	if len(moves) != 1 {
+-		t.Fatalf("kept moving after media came back: %v", moves)
+-	}
+-
+-	recoverGroupMedia(context.Background(), candidates, 0, time.Millisecond, counts,
+-		func() bool { return false },
+-		func(*relayEndpoint) bool { t.Fatal("moved a call that has another allocation"); return false })
+-
+-	ctx, cancel := context.WithCancel(context.Background())
+-	cancel()
+-	recoverGroupMedia(ctx, candidates, time.Hour, time.Millisecond, counts, still,
+-		func(*relayEndpoint) bool { t.Fatal("moved a call that ended"); return false })
+-}
+-
+ func TestOnlyRelayKeepsTheCallOnTheRelayTried(t *testing.T) {
+ 	rd := failoverRelayData()
+ 	single := onlyRelay(rd, &rd.endpoints[2])
+diff --git a/relay_reconnect.go b/relay_reconnect.go
+index 106f894..64d7d57 100644
+--- a/relay_reconnect.go
++++ b/relay_reconnect.go
+@@ -13,6 +13,8 @@ const (
+ 	// relayReconnectMaxRuns bounds consecutive failures that each reconnected but
+ 	// then failed again without a packet in between.
+ 	relayReconnectMaxRuns = 5
++	// relayReconnectBusyWait is how often a move already under way is looked at.
++	relayReconnectBusyWait = 100 * time.Millisecond
+ )
+ 
+ // relayReconnectDelay is the wait before retry number attempt (0 is the first
+@@ -27,12 +29,19 @@ func relayReconnectDelay(attempt int) time.Duration {
+ // reconnectGroupRelay opens a new relay channel for a group call whose current
+ // one died, on the allocation now in force, through move (the move to a new
+ // relay). It reports whether media is flowing on a new channel again.
++//
++// Another move may be dialing when the channel dies, for up to the 12 s a dial
++// lasts. It is waited for without spending an attempt: the attempts together
++// are shorter than that, and running out of them ends the call. When it
++// succeeded, active has changed and there is nothing left to reconnect.
+ func (e *engine) reconnectGroupRelay(
+ 	ctx context.Context,
+ 	callID string,
+ 	moving *atomic.Bool,
++	active func() *relayData,
+ 	move func(groupCallUpdate) bool,
+ ) bool {
++	failed := active()
+ 	for attempt := 0; attempt < relayReconnectAttempts; attempt++ {
+ 		if wait := relayReconnectDelay(attempt); wait > 0 {
+ 			select {
+@@ -41,9 +50,20 @@ func (e *engine) reconnectGroupRelay(
+ 			case <-time.After(wait):
+ 			}
+ 		}
++		for !moving.CompareAndSwap(false, true) {
++			if !waitFor(ctx, relayReconnectBusyWait) {
++				return false
++			}
++		}
++		// The turn is ours: move gives it back, every other way out does here.
+ 		if ctx.Err() != nil {
++			moving.Store(false)
+ 			return false
+ 		}
++		if active() != failed {
++			moving.Store(false)
++			return true
++		}
+ 		e.mu.Lock()
+ 		current := e.calls[callID]
+ 		var update *groupCallUpdate
+@@ -53,11 +73,9 @@ func (e *engine) reconnectGroupRelay(
+ 		}
+ 		e.mu.Unlock()
+ 		if update == nil {
++			moving.Store(false)
+ 			return false
+ 		}
+-		if !moving.CompareAndSwap(false, true) {
+-			continue // a move to a new allocation is already under way
+-		}
+ 		if move(*update) {
+ 			return true
+ 		}
+diff --git a/relay_reconnect_test.go b/relay_reconnect_test.go
+index 170ee01..4f8df5b 100644
+--- a/relay_reconnect_test.go
++++ b/relay_reconnect_test.go
+@@ -20,11 +20,13 @@ func groupEngineWithRelay(callID string) *engine {
+ 	return e
+ }
+ 
++func sameRelay() *relayData { return nil }
++
+ func TestReconnectGroupRelayStopsAtTheFirstSuccess(t *testing.T) {
+ 	e := groupEngineWithRelay("c")
+ 	var moving atomic.Bool
+ 	tries := 0
+-	ok := e.reconnectGroupRelay(context.Background(), "c", &moving, func(groupCallUpdate) bool {
++	ok := e.reconnectGroupRelay(context.Background(), "c", &moving, sameRelay, func(groupCallUpdate) bool {
+ 		tries++
+ 		moving.Store(false)
+ 		return true
+@@ -37,7 +39,7 @@ func TestReconnectGroupRelayStopsAtTheFirstSuccess(t *testing.T) {
+ func TestReconnectGroupRelayGivesUpWithoutAnAllocation(t *testing.T) {
+ 	e := &engine{calls: map[string]*engineCall{"c": {group: true}}}
+ 	var moving atomic.Bool
+-	if e.reconnectGroupRelay(context.Background(), "c", &moving, func(groupCallUpdate) bool { return true }) {
++	if e.reconnectGroupRelay(context.Background(), "c", &moving, sameRelay, func(groupCallUpdate) bool { return true }) {
+ 		t.Fatal("reconnected with no allocation")
+ 	}
+ }
+@@ -47,7 +49,7 @@ func TestReconnectGroupRelayStopsWhenTheCallEnds(t *testing.T) {
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	cancel()
+ 	var moving atomic.Bool
+-	if e.reconnectGroupRelay(ctx, "c", &moving, func(groupCallUpdate) bool { return true }) {
++	if e.reconnectGroupRelay(ctx, "c", &moving, sameRelay, func(groupCallUpdate) bool { return true }) {
+ 		t.Fatal("reconnected after the call ended")
+ 	}
+ }
+@@ -66,3 +68,35 @@ func TestSwitchableRelayResumesOnTheNewChannelAfterTheCurrentOneDied(t *testing.
+ 		t.Fatalf("media did not resume on the new channel: %q, %v", p, err)
+ 	}
+ }
++
++// A search for the media dials for up to 12 s, longer than the three attempts
++// together: they are not spent on it.
++func TestReconnectGroupRelayWaitsForAMoveUnderWay(t *testing.T) {
++	for _, moved := range []bool{false, true} {
++		e := groupEngineWithRelay("c")
++		var moving atomic.Bool
++		var active atomic.Pointer[relayData]
++		active.Store(&relayData{})
++		moving.Store(true)
++		time.AfterFunc(300*time.Millisecond, func() {
++			if moved {
++				active.Store(&relayData{})
++			}
++			moving.Store(false)
++		})
++		tries := 0
++		start := time.Now()
++		ok := e.reconnectGroupRelay(context.Background(), "c", &moving, active.Load, func(groupCallUpdate) bool {
++			defer moving.Store(false)
++			tries++
++			return true
++		})
++		want := 1
++		if moved {
++			want = 0 // the other move replaced the dead channel
++		}
++		if !ok || tries != want || moving.Load() || time.Since(start) >= relayReconnectDelay(1) {
++			t.Fatalf("moved=%v ok=%v tries=%d moving=%v after %v", moved, ok, tries, moving.Load(), time.Since(start))
++		}
++	}
++}
+diff --git a/relay_search.go b/relay_search.go
+new file mode 100644
+index 0000000..492f4d9
+--- /dev/null
++++ b/relay_search.go
+@@ -0,0 +1,210 @@
++package meowcaller
++
++import (
++	"context"
++	"sync/atomic"
++	"time"
++
++	"github.com/rs/zerolog"
++)
++
++// groupRelaySearch follows a group call that has just moved to a relay of a
++// new allocation. Reported live: a member left, the media moved, the new relay
++// answered every allocate and keepalive and forwarded nothing more, while the
++// microphone kept being sent; the call stayed open and mute until the user hung
++// up. When media was arriving before the move and none does after it, the
++// other relays of the same allocation are tried in turn, once each.
++//
++// It never ends the call: silence may only mean that the ones left are muted.
++// That is also why the media goes back to the relay the allocation gives first
++// when no other one delivered anything: the search must not leave the call on
++// the worst of them. Nothing is tried while nobody else is connected.
++type groupRelaySearch struct {
++	callID  string
++	selfID  string
++	inbound bool
++	log     zerolog.Logger
++
++	// settle is waited first, while the replaced relay may still deliver.
++	settle time.Duration
++	// step is how often the traffic is looked at; every look counts as a second,
++	// so that the tests run it fast.
++	step time.Duration
++
++	counts    func() relayTrafficCounts
++	receiving func() bool
++	// roster is the call as it is now, nil once it has no allocation or ended.
++	roster func() *groupCallUpdate
++	// active is the relay the media runs on; every move stores a new one.
++	active func() *relayData
++	// move takes the media to the single endpoint of its argument.
++	move func(groupCallUpdate, *relayData) bool
++
++	// owed is that media was arriving when a move was first needed, and none has
++	// come since: a dial takes longer than receiving looks back, and the search
++	// must not be lost when the first one fails or another allocation comes.
++	owed atomic.Bool
++}
++
++// begin is called when a move is about to be made. It is whether the media has
++// to be looked for after it.
++func (s *groupRelaySearch) begin() bool {
++	if s.receiving() {
++		s.owed.Store(true)
++	}
++	return s.owed.Load()
++}
++
++type relaySearchEnd int
++
++const (
++	relaySearchFound    relaySearchEnd = iota // media arrived
++	relaySearchNothing                        // every relay was tried
++	relaySearchReplaced                       // another allocation is in force
++	relaySearchStopped                        // the call ended or something else moved it
++)
++
++// run looks for the media from the relay a move has just reached.
++func (s *groupRelaySearch) run(ctx context.Context, update groupCallUpdate, onto *relayData) {
++	if !waitFor(ctx, s.settle) {
++		return
++	}
++	for {
++		allocation, err := groupRelayData(update, s.inbound)
++		if err != nil {
++			return
++		}
++		var end relaySearchEnd
++		end, onto = s.round(ctx, update.Relay.TransactionID, allocation, onto)
++		switch end {
++		case relaySearchFound, relaySearchNothing:
++			s.owed.Store(false)
++			return
++		case relaySearchStopped:
++			return // still owed: whatever moved the media looks for it
++		}
++		latest := s.roster()
++		if latest == nil || !relayListed(latest, relayNameOf(onto, s.inbound)) {
++			return // the relay in use is gone from it: the keepalive moves the media
++		}
++		update = *latest
++	}
++}
++
++// round tries the relays of one allocation, and returns how it ended and the
++// relay the media is on.
++func (s *groupRelaySearch) round(ctx context.Context, transaction uint32, allocation, onto *relayData) (relaySearchEnd, *relayData) {
++	home := getMediaRelayEndpoint(allocation, s.inbound)
++	failover := newRelayFailover(relaysBesides(allocation, relayNameOf(onto, s.inbound), s.inbound))
++	baseline := s.counts()
++	for {
++		if !waitFor(ctx, s.step) {
++			return relaySearchStopped, onto
++		}
++		roster, end := s.check(transaction, onto)
++		if roster == nil {
++			return end, onto
++		}
++		expected := len(connectedRemoteParticipantPIDs(*roster, s.selfID)) > 0
++		action, ep := failover.tick(s.counts().since(baseline), expected, time.Second)
++		switch action {
++		case relayFailoverDone:
++			return relaySearchFound, onto
++		case relayFailoverMove:
++			s.log.Warn().Str("call_id", s.callID).Str("to", ep.relayName).
++				Msg("no media since the group call moved relay; trying the next one of the allocation")
++			if next := onlyRelay(allocation, ep); s.move(*roster, next) {
++				onto = next
++			}
++		case relayFailoverGiveUp:
++			return s.goHome(ctx, transaction, allocation, home, onto)
++		}
++	}
++}
++
++// goHome takes the media back to the relay the allocation gives first.
++func (s *groupRelaySearch) goHome(ctx context.Context, transaction uint32, allocation *relayData, home *relayEndpoint, onto *relayData) (relaySearchEnd, *relayData) {
++	if home.relayName == relayNameOf(onto, s.inbound) {
++		return relaySearchNothing, onto
++	}
++	for attempt := 0; attempt < relayReconnectAttempts; attempt++ {
++		if !waitFor(ctx, time.Duration(relayReconnectDelay(attempt)/time.Second)*s.step) {
++			return relaySearchStopped, onto
++		}
++		roster, end := s.check(transaction, onto)
++		if roster == nil {
++			return end, onto
++		}
++		s.log.Info().Str("call_id", s.callID).Str("to", home.relayName).
++			Msg("no relay of the group allocation delivered media; going back to its first one")
++		if next := onlyRelay(allocation, home); s.move(*roster, next) {
++			return relaySearchNothing, next
++		}
++	}
++	return relaySearchNothing, onto
++}
++
++// check is the roster while the search still stands, or nil and why it does not.
++func (s *groupRelaySearch) check(transaction uint32, onto *relayData) (*groupCallUpdate, relaySearchEnd) {
++	if s.active() != onto {
++		return nil, relaySearchStopped
++	}
++	roster := s.roster()
++	if roster == nil {
++		return nil, relaySearchStopped
++	}
++	if roster.Relay.TransactionID != transaction {
++		return nil, relaySearchReplaced
++	}
++	return roster, 0
++}
++
++// relaysBesides is the relays of an allocation to try, best first, without the
++// one in use.
++func relaysBesides(allocation *relayData, inUse string, inbound bool) []*relayEndpoint {
++	all := relayFailoverCandidates(allocation, inbound)
++	if chosen := getMediaRelayEndpoint(allocation, inbound); chosen != nil {
++		all = append([]*relayEndpoint{chosen}, all...)
++	}
++	var out []*relayEndpoint
++	for _, ep := range all {
++		if ep.relayName != inUse {
++			out = append(out, ep)
++		}
++	}
++	return out
++}
++
++func relayNameOf(rd *relayData, inbound bool) string {
++	if ep := getMediaRelayEndpoint(rd, inbound); ep != nil {
++		return ep.relayName
++	}
++	return ""
++}
++
++func relayListed(update *groupCallUpdate, name string) bool {
++	for _, ep := range update.Relay.Endpoints {
++		if ep.RelayName == name {
++			return true
++		}
++	}
++	return false
++}
++
++// waitFor is whether d passed before ctx ended.
++func waitFor(ctx context.Context, d time.Duration) bool {
++	if ctx.Err() != nil {
++		return false
++	}
++	if d <= 0 {
++		return true
++	}
++	timer := time.NewTimer(d)
++	defer timer.Stop()
++	select {
++	case <-ctx.Done():
++		return false
++	case <-timer.C:
++		return true
++	}
++}
+diff --git a/relay_search_test.go b/relay_search_test.go
+new file mode 100644
+index 0000000..b13a5f0
+--- /dev/null
++++ b/relay_search_test.go
+@@ -0,0 +1,167 @@
++package meowcaller
++
++import (
++	"context"
++	"reflect"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/rs/zerolog"
++)
++
++// searchCall is a group call whose media is being looked for. onMove runs on
++// each move, after it is recorded.
++type searchCall struct {
++	search *groupRelaySearch
++	update atomic.Pointer[groupCallUpdate]
++	active atomic.Pointer[relayData]
++	rtp    atomic.Uint64
++	moves  []string
++	onMove func(name string) bool
++}
++
++func searchUpdate(transaction uint32, relays ...string) *groupCallUpdate {
++	update := &groupCallUpdate{Relay: &groupCallRelay{TransactionID: transaction, Tokens: [][]byte{{1}}},
++		Participants: []groupCallParticipant{{State: "connected", Devices: []groupCallDevice{
++			{JID: mediaTestJID("200", 2), PID: 7, HasPID: true}}}}}
++	for i, name := range relays {
++		// the first is the one an incoming call chooses
++		update.Relay.Endpoints = append(update.Relay.Endpoints, groupCallRelayEndpoint{
++			RelayName: name, IPv4: "192.0.2.1", Port: 3480, IsFNA: i == 0, AuthTokenID: 1})
++	}
++	return update
++}
++
++func newSearchCall(update *groupCallUpdate) (*searchCall, *relayData) {
++	c := &searchCall{onMove: func(string) bool { return true }}
++	c.update.Store(update)
++	c.rtp.Store(500) // what came before the move does not count
++	onto, _ := groupRelayData(*update, true)
++	c.active.Store(onto)
++	c.search = &groupRelaySearch{
++		callID: "c", selfID: "self", inbound: true, log: zerolog.Nop(), step: 200 * time.Microsecond,
++		counts:    func() relayTrafficCounts { return relayTrafficCounts{rtp: c.rtp.Load()} },
++		receiving: func() bool { return true },
++		roster:    c.update.Load,
++		active:    c.active.Load,
++		move: func(_ groupCallUpdate, next *relayData) bool {
++			name := relayNameOf(next, true)
++			c.moves = append(c.moves, name)
++			if !c.onMove(name) {
++				return false
++			}
++			c.active.Store(next)
++			return true
++		},
++	}
++	return c, onto
++}
++
++func (c *searchCall) run(t *testing.T, onto *relayData, want ...string) {
++	t.Helper()
++	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
++	defer cancel()
++	if !c.search.begin() {
++		t.Fatal("media that was arriving is not looked for")
++	}
++	c.search.run(ctx, *c.update.Load(), onto)
++	if ctx.Err() != nil {
++		t.Fatal("the search did not end")
++	}
++	if !reflect.DeepEqual(c.moves, want) {
++		t.Fatalf("moves = %v, want %v", c.moves, want)
++	}
++}
++
++func TestGroupMediaIsLookedForOnTheOtherRelaysAndGoesBackToTheFirst(t *testing.T) {
++	c, onto := newSearchCall(searchUpdate(1, "first", "second", "third"))
++	c.run(t, onto, "second", "third", "first")
++	if c.search.owed.Load() {
++		t.Fatal("the search is over and still owed")
++	}
++}
++
++func TestGroupMediaGoingBackToTheFirstRelayIsTriedAgain(t *testing.T) {
++	c, onto := newSearchCall(searchUpdate(1, "first", "second"))
++	refused := false
++	c.onMove = func(name string) bool {
++		if name == "first" && !refused {
++			refused = true
++			return false
++		}
++		return true
++	}
++	c.run(t, onto, "second", "first", "first")
++}
++
++func TestGroupMediaStaysOnTheRelayThatDeliversIt(t *testing.T) {
++	c, onto := newSearchCall(searchUpdate(1, "first", "second", "third"))
++	c.onMove = func(string) bool { c.rtp.Add(1); return true }
++	c.run(t, onto, "second")
++}
++
++func TestGroupMediaIsNotLookedForWhileNobodyElseIsConnected(t *testing.T) {
++	alone := searchUpdate(1, "first", "second")
++	alone.Participants[0].State = "disconnected"
++	c, onto := newSearchCall(alone)
++	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
++	defer cancel()
++	c.search.run(ctx, *alone, onto)
++	if len(c.moves) != 0 {
++		t.Fatalf("moved an empty call: %v", c.moves)
++	}
++}
++
++// Another allocation that still lists the relay in use moves nothing by itself:
++// the search goes on with its relays.
++func TestGroupMediaSearchGoesOnWithANewerAllocation(t *testing.T) {
++	c, onto := newSearchCall(searchUpdate(1, "first", "second", "third"))
++	c.onMove = func(name string) bool {
++		if name == "second" {
++			c.update.Store(searchUpdate(2, "fourth", "second"))
++		}
++		return true
++	}
++	c.run(t, onto, "second", "fourth")
++}
++
++func TestGroupMediaSearchIsLeftToTheMoveOfAnAllocationWithoutTheRelay(t *testing.T) {
++	c, onto := newSearchCall(searchUpdate(1, "first", "second"))
++	c.onMove = func(string) bool { c.update.Store(searchUpdate(2, "fourth")); return true }
++	c.run(t, onto, "second")
++	// The media stopped long before: the keepalive's move still has to look.
++	c.search.receiving = func() bool { return false }
++	if !c.search.begin() {
++		t.Fatal("the search was forgotten")
++	}
++}
++
++func TestGroupMediaSearchStopsWhenSomethingElseMovesTheCallOrItEnds(t *testing.T) {
++	c, onto := newSearchCall(searchUpdate(1, "first", "second"))
++	c.active.Store(&relayData{})
++	c.run(t, onto)
++
++	c, onto = newSearchCall(searchUpdate(1, "first", "second"))
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	c.search.settle = time.Hour
++	c.search.run(ctx, *c.update.Load(), onto)
++	if len(c.moves) != 0 {
++		t.Fatalf("moved a call that ended: %v", c.moves)
++	}
++}
++
++func TestMediaThatWasNotArrivingIsNotLookedFor(t *testing.T) {
++	c, _ := newSearchCall(searchUpdate(1, "first", "second"))
++	c.search.receiving = func() bool { return false }
++	if c.search.begin() {
++		t.Fatal("a call that was already quiet is searched")
++	}
++}
++
++func TestTheSearchWaitsForMoreThanTheReplacedRelay(t *testing.T) {
++	if relaySearchSettle <= relayRetireDelay {
++		t.Fatal("a last packet of the replaced relay would read as media on the new one")
++	}
++}
+diff --git a/relay_switch.go b/relay_switch.go
+index 6c04b60..ac9c816 100644
+--- a/relay_switch.go
++++ b/relay_switch.go
+@@ -18,6 +18,11 @@ type relayConn interface {
+ // media moved to another one, so packets already in flight are still played.
+ const relayRetireDelay = 5 * time.Second
+ 
++// relaySearchSettle is how long the search for a group call's media waits after
++// a move before it counts what arrives. It is more than relayRetireDelay: one
++// last packet of the replaced relay would read as media on the new one.
++const relaySearchSettle = relayRetireDelay + 2*time.Second
++
+ // relayMoveRetry spaces the attempts to move to a new allocation's relay when
+ // one fails, so a relay that cannot be reached is not dialed every second.
+ const relayMoveRetry = 10 * time.Second

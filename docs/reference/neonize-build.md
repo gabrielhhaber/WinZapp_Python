@@ -219,6 +219,22 @@ What the patches carry today:
   silence with 16 kHz PCM (the default), are decoded. `silent` in the receive
   summary counts frames with no sound at all: close to `frames` while people
   speak means the wrong codec. Covered by Go tests, not seen live yet.
+- **meowcaller 0049**: what the search of 0047 left the call with. When no relay
+  delivers media it goes back to the one the allocation gives first (silence may
+  only mean that the others are muted); nothing is searched while nobody else is
+  connected; a newer allocation that still lists the relay in use, or a first
+  dial that fails, no longer ends it. A channel that dies while the search is
+  dialing waits for that move instead of spending its three attempts, which
+  ended the call, and a dial given up on closes its socket (the DTLS handshake
+  had no deadline and leaked its goroutines). `relay_search.go`.
+- **meowcaller 0050**: a sender already heard changes codec when its own packets
+  do, not at the announcement: MLow read as Opus is noise at full scale, and one
+  that had changed before the announcement was started over, which the playout
+  drops as old audio for up to 1.7 s. After an announcement two packets are
+  enough; against it, still six. Packets that may be MLow are silent while Opus
+  is in use. Our reception reports no longer compare times of two clocks, and
+  settings of a group update that cannot be read are logged (`group update
+  carries call settings that cannot be read`).
 - **meowcaller 0045**: a voice group call switches to video the way WhatsApp
   Web does: `<video state=3 dec=H264 voip_settings=video
   device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect
