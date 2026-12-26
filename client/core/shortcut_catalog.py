@@ -273,6 +273,18 @@ SHORTCUTS = (
              description_key='shortcut_action_unarchive_selected_chats'),
     Shortcut('archived.ID_BULK_READ_CHATS', 'archived', 'ID_BULK_READ_CHATS', 'shortcut_bulk_read_chats_label', 7, 82, 0),
     Shortcut('archived.ID_BULK_UNREAD_CHATS', 'archived', 'ID_BULK_UNREAD_CHATS', 'shortcut_bulk_unread_chats_label', 7, 85, 0),
+    # Conversation filters, shared with the main list: the same id as the
+    # 'chats' originals, so one preference drives both tables and a filter
+    # shortcut reassigned in Settings (or its factory key) works from the
+    # archived list too. The archived list used to have no route for them at
+    # all — its table and its key handler never asked about the 'chats'
+    # scope — so every filter key silently did nothing there. Same label
+    # keys as the originals, so no new translation is needed.
+    Shortcut('chats.ID_FILTER_FOCUS', 'archived', 'ID_FILTER_FOCUS', 'shortcut_alt_shift_f_filter_label', 5, 70, 0),
+    Shortcut('chats.ID_FILTER_ALL', 'archived', 'ID_FILTER_ALL', 'shortcut_filter_all_label', 5, 65, 0),
+    Shortcut('chats.ID_FILTER_UNREAD', 'archived', 'ID_FILTER_UNREAD', 'shortcut_filter_unread_label', 5, 85, 0),
+    Shortcut('chats.ID_FILTER_GROUPS', 'archived', 'ID_FILTER_GROUPS', 'shortcut_filter_groups_label', 5, 71, 0),
+    Shortcut('chats.ID_FILTER_INDIVIDUAL', 'archived', 'ID_FILTER_INDIVIDUAL', 'shortcut_filter_individual_label', 5, 73, 0),
     Shortcut('navigation.messages', 'locked', 'ID_ALT_MESSAGES', 'messages', 1, '@messages', 0,
              description_key='shortcut_action_messages'),
     Shortcut('locked.ID_BULK_UNLOCK_CHATS', 'locked', 'ID_BULK_UNLOCK_CHATS', 'unlock_selected_chats', 7, 84, 0,
