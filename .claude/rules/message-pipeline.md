@@ -2,6 +2,9 @@
 paths:
   - "client/core/websocket_client.py"
   - "client/core/message_queue.py"
+  - "client/core/message_ids.py"
+  - "client/core/message_time.py"
+  - "client/core/quoted_fields.py"
   - "client/core/database.py"
   - "client/core/database_bridge.py"
   - "client/main_window/message_events.py"

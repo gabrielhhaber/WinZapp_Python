@@ -33,8 +33,10 @@ Read-only unless the user asked for the action.
 ## One rule, one place
 
 Follow `docs/development/reuse-and-single-source-of-truth.md` (imported by
-`CLAUDE.md`). Search for an existing implementation of what you are about to
-write, by behaviour and by the user's words. Put a business rule in one pure
+`CLAUDE.md`). Look in the index of shared code
+(`docs/development/shared-code.md`), then search for an existing implementation of
+what you are about to write, by behaviour and by the user's words. When you
+centralise something others will look for, add its row to the index. Put a business rule in one pure
 function and let every menu, shortcut, list mode and window call it. When you fix
 a bug, check every other entry point of the same behaviour; when you
 centralise, delete the old copies in the same change.

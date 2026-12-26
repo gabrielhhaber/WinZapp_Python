@@ -1,0 +1,62 @@
+# Shared code: look here before writing a helper
+
+The small rules that several modules need, and the one place each lives. The
+list is not complete: search as well
+([reuse standard](reuse-and-single-source-of-truth.md), section 1). Add a row when
+you centralise something others will look for, and keep the row and the module's
+docstring in step. `tests/test_shared_code_index.py` fails when a module or name
+listed here no longer exists.
+
+## Client rules (no window)
+
+| You need | Use |
+| --- | --- |
+| Seconds from a WhatsApp timestamp (it may be in milliseconds), or a message record's time | `client/core/message_time.py`: `in_seconds`, `timestamp_seconds`, `message_timestamp`, `message_seconds` |
+| The bare id inside `true_<chat>_<id>` | `client/core/message_ids.py`: `bare_id` |
+| A mention's `@<digits>` shown as a name | `client/core/mention_text.py`: `replace_mention` |
+| What a quoted WPPConnect message fills in | `client/core/quoted_fields.py`: `fill_quote` |
+| The name on a contact card | `client/core/vcard_payload.py`: `card_name` |
+| A JID without its `:device` part | `client/core/jid_device.py`: `strip_device_suffix` |
+| The digits of a group participant, and whether it is the user | `client/main_window/identity_rules.py`: `participant_digits`, `group_participant_is_me` |
+| Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
+| Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
+| What the settings silence while recording | `client/core/recording_silence.py`: `silences_all_speech`, `suppresses_button_focus` |
+| Address and header of an account's route on the local server | `client/core/api_client.py`: `account_endpoint` |
+| What group and channel invitations share | `client/core/invite_fields.py`: `wid_text`, `expiration_field`, `content_of`, `with_caption` |
+| Comparing account folders, reading their JSON | `client/core/account_folders.py`: `same_dir`, `read_json` |
+| The cross-process JSON records of the Node and update locks | `client/core/atomic_json.py`: `replace_json` |
+| Search-and-replace patches of installed code | `client/core/source_patches.py`: `apply_pairs` |
+| A patch of the wa-js bundle | `client/core/wppconnect_wa_js_patch.py`: `apply_to_bundle` |
+| The read-only databases of the history import | `client/core/local_history_import/source_db.py`: `open_readonly`, `source_stats`, `any_match` |
+
+Several modules keep a similar function that differs on purpose: calls carry
+microseconds, presence and the edit window keep the fraction of a second, the
+other atomic writers differ in what they do on failure. Read the docstring
+before merging one of those into a module above.
+
+## Windows
+
+| You need | Use |
+| --- | --- |
+| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text` |
+| A yes/no question where No is the default | `client/ui/dialogs/confirm_dialog.py`: `confirm` |
+| A question with a "do not ask again" box | `client/ui/dialogs/checkbox_confirm.py` |
+| A list with ticked rows the user orders | `client/ui/dialogs/checked_order_list.py`: `CheckedOrderListMixin` |
+| A panel whose choices are kept on WhatsApp | `client/ui/dialogs/whatsapp_panel.py`: `WhatsAppPanelMixin` |
+| An AI answer window | `client/ui/dialogs/ai_result_window.py`: `AIResultWindowMixin`, `client/ui/dialogs/ai_result_dialog.py`: `attempts_text` |
+| An AI provider window: models, probe | `client/ui/dialogs/ai_provider_models.py`: `ModelSelectionMixin` |
+| Refusing a second background download | `client/ui/dialogs/noise_model_section.py`: `refused_while_downloading` |
+| The selected chat of any chat list | `client/ui/conversation_panel/chat_list_selection.py`: `ChatListSelectionMixin` |
+
+## Neonize bridge
+
+| You need | Use |
+| --- | --- |
+| A protobuf JID as text, or whether a field is set | `neonize_bridge/proto_access.py`: `jid_text`, `has_field` |
+| Running a blocking call off the event loop | `neonize_bridge/loop_threads.py`: `in_thread` |
+| The name in a contact record | `neonize_bridge/contact_names.py`: `known_name` |
+| A request's body | `neonize_bridge/inputs.py`: `body_of`, `json_object` (only the second lets a body over the limit answer 413) |
+| An error answer, or whether the session is connected | `neonize_bridge/responses.py`: `error`, `connected` |
+| Whether the DLL has a raw query, and whether it can run now | `neonize_bridge/raw_queries.py`: `build_has`, `ready` |
+| The account's own addresses | `neonize_bridge/groups.py`: `account_users` |
+| Whether the commerce queries can run | `neonize_bridge/commerce_common.py`: `require_ready` |

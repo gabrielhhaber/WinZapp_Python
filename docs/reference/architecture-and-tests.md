@@ -21,6 +21,7 @@ relevant trap before changing its implementation or regression tests.
 | Account and install coordination | `client/accounts.py`, `app_settings.py`, `coord_locks.py`, `node_coord.py`, `update_coord.py` | account, shared-settings, leases and updater tests |
 | Node server customizations | `client/api_patches/`, `client/core/wppconnect_*_patch.py`, `setup_api.py` | patch, Node VM, restore-list and drift tests |
 | Translation sources and packaged resources | `translations/`, `winzapp_tools/translations.py`, `client/core/translation_catalog.py` | gettext, language synchronization and key-reference tests |
+| Small rules and window parts several modules use | [shared code index](../development/shared-code.md) | `test_shared_code_index.py` and one test per module |
 | Packaging and release integrity | `build.py`, `winzapp_tools/build_env.py`, `.github/workflows/`, `installer/` | build, dependency pin, signing, workflow and installer tests |
 | Mac-only adaptations | `macos/winzapp_mac/` | Windows-side Mac contract/provenance tests; native Mac checks run on macOS |
 
