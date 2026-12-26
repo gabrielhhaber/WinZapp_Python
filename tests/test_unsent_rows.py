@@ -152,14 +152,15 @@ async def test_a_late_echo_takes_away_a_copy_already_stored(in_memory_db, echo_f
     from core.message_insert import forget_local_id
     left = {**_row("L"), "_local_id": "other"}      # as an old version wrote it
     await in_memory_db.insert_message(JID_A, left)
-    jobs, calls = [], []
+    jobs, calls, gone = [], [], []
     window = SimpleNamespace(
         _phone_to_lid={JID_A: "1@lid"},
         _msg_bg_executor=SimpleNamespace(submit=jobs.append),
-        db=SimpleNamespace(update_message_id=lambda *a: calls.append(a)))
+        db=SimpleNamespace(update_message_id=lambda *a: calls.append(a),
+                           delete_message=lambda *a: gone.append(a)))
     forget_local_id(window, JID_A, "L", "3EB0")
     jobs[0]()
-    assert sorted(calls) == sorted([(JID_A, "L", "3EB0"), ("1@lid", "L", "3EB0")])
+    assert calls == [(JID_A, "L", "3EB0")] and gone == [("1@lid", "L")]
     echo = {**_stored("3EB0", 100)}
     if echo_first:
         await in_memory_db.insert_message(JID_A, echo)

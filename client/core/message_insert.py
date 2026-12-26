@@ -62,7 +62,10 @@ def forget_local_id(window, jid, local_id, message_id):
     """GUI thread: *message_id* is the message queued as *local_id*. A row stored
     under the local id (older versions wrote them, core/unsent_rows.py)
     becomes it, or goes when it is stored already: left there, a delivered
-    message showed twice, once as unsent. Right in either order with its insert."""
+    message showed twice, once as unsent. Right in either order with its insert.
+
+    Under the chat's other address it can only go: the message is stored under
+    *jid*, and a rename there would leave the unsent content under its id."""
     if not local_id or not message_id or local_id == message_id:
         return
     jids = chat_aliases(window, jid)
@@ -70,7 +73,10 @@ def forget_local_id(window, jid, local_id, message_id):
     def write():
         for form in jids:
             try:
-                window.db.update_message_id(form, local_id, message_id)
+                if form == jid:
+                    window.db.update_message_id(form, local_id, message_id)
+                else:
+                    window.db.delete_message(form, local_id)
             except Exception as exc:
                 logging.warning("[send] could not drop a stored local id (%s)", type(exc).__name__)
 
