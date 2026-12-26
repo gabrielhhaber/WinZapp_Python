@@ -7,6 +7,8 @@ import sqlite3
 import threading
 import time
 
+import unread_rule
+
 
 def _is_channel(jid):
     """A channel (newsletter) is not a conversation: the store keeps nothing of it,
@@ -316,11 +318,37 @@ class Store:
         """A 'delete for everyone' notice: the original becomes deleted. Returns
         False, storing nothing, when neither the original nor the chat is known,
         so a stray notice never makes up a conversation (issue #762)."""
-        found = self.change_message(wpp["protocolMessageKey"]["id"], type="revoked", body="")
-        if not found and not self.has_chat(chat):
-            return False
-        self.message(chat, wpp)
+        target = wpp["protocolMessageKey"]["id"]
+        with self.batch():      # the count and the deletion commit together
+            self._uncount_unread(chat, target)  # while it still has its own type
+            found = self.change_message(target, type="revoked", body="")
+            if not found and not self.has_chat(chat):
+                return False
+            self.message(chat, wpp)
         return True
+
+    def _uncount_unread(self, chat, msg_id):
+        """A message about to be deleted for everyone leaves its chat's unread
+        count, when it is one of the unread: fewer counted messages than the
+        count arrived after it (client/core/unread_types.py has the same rule).
+        A chat marked unread by hand keeps its mark.
+        Called with the lock held."""
+        r = self._conn.execute(
+            "SELECT m.chat, m.ts, m.rowid AS n, m.data, c.unread, "
+            "c.marked_unread FROM msgs m JOIN chats c ON c.jid=m.chat "
+            "WHERE m.id=? ORDER BY m.chat=? DESC", (msg_id, chat)).fetchone()
+        if r is None or not r["unread"] or (r["marked_unread"] and r["unread"] <= 1) or not unread_rule.counted(json.loads(r["data"])):
+            return
+        later = self._conn.execute(
+            "SELECT data FROM msgs WHERE chat=? AND (ts, rowid) > (?, ?)",
+            (r["chat"], r["ts"], r["n"]))
+        newer = 0
+        for row in later:
+            newer += unread_rule.counted(json.loads(row["data"]))
+            if newer >= r["unread"]:
+                return
+        self._conn.execute("UPDATE chats SET unread=unread-1 WHERE jid=?", (r["chat"],))
+        self._commit()
 
     def _commit(self):
         """Commits now, or at the end of the batch() this thread has open.

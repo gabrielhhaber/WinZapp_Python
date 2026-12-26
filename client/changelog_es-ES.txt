@@ -352,6 +352,7 @@ CORRECCIONES
 - Notificaciones: un mensaje que la sincronización guardaba un instante antes de que llegara en directo no sonaba ni notificaba. Ahora se avisa como los demás, una sola vez (PR 1380, de tareh7z).
 - Transcripción (issue 1386): en equipos con tarjeta NVIDIA, la tarjeta ya no se queda encendida, con los ventiladores girando, hasta que cierras WinZapp. La comprobación de la tarjeta que se hace antes de transcribir ahora se ejecuta en un proceso aparte que termina enseguida. Lo mismo vale para el modelo de faster-whisper o de traducción local que usa la tarjeta: ahora se ejecuta en un proceso aparte y la tarjeta vuelve a suspenderse cuando el modelo se libera (tras unos minutos sin uso; con la opción de mantener el modelo cargado activada, el de transcripción sigue en la tarjeta).
 - Llamadas (issue 1378): el registro de WinZapp ahora anota qué pidió colgar una llamada (botón, atajo, tecla global o cerrar la ventana), para investigar llamadas que parecen cortarse solas.
+- Separador de no leídos: cuando alguien elimina para todos un mensaje que aún no habías leído, deja de contar como no leído. Antes, el chat seguía con 1 mensaje no leído y el separador aparecía antes de un mensaje que ya habías leído.
 
 V3.0.1.0
 

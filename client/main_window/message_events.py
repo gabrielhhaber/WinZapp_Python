@@ -59,6 +59,7 @@ from core.call_log import (
 from core.remote_deletions import message_timestamp_seconds
 from core.reaction_echo import stored_reaction_chat
 from core.revoked_copies import mark_copies_revoked
+from core.unread_types import unread_after_revoke
 from core.utils import (
     effective_unread_count,
     is_message_forwarded,
@@ -101,6 +102,8 @@ class MessageEventsMixin:
             return True  # already applied (e.g. re-delivered echo) — nothing to do
 
         msg_id = existing.get("key", {}).get("id", "")
+        # Before the record turns into the deletion, which is never counted.
+        self._uncount_revoked_unread(remote_jid, existing)
         existing["message"]     = incoming.get("message")
         existing["messageType"] = "protocolMessage"
         existing.pop("_edited", None)
@@ -130,6 +133,25 @@ class MessageEventsMixin:
             wx.CallAfter(self.conversations_panel.on_message_revoked, msg_id)
         self._schedule_set_chats()
         return True
+
+    def _uncount_revoked_unread(self, remote_jid: str, message: dict) -> None:
+        """Take a message about to be deleted out of the chat's unread count
+        (core/unread_types.unread_after_revoke())."""
+        chat = (getattr(self, "chats", None) or {}).get(remote_jid)
+        if not chat:
+            return
+        before = int(chat.get("unreadCount") or 0)
+        if before <= 1 and chat.get("_marked_unread"):
+            return
+        records = ((chat.get("messages") or {}).get("messages") or {}).get("records") or []
+        after = unread_after_revoke(records, message, before)
+        if after == before:
+            return
+        chat["unreadCount"] = after
+        arrivals = getattr(self, "_new_since_read", None)
+        if arrivals and arrivals.get(remote_jid):
+            arrivals[remote_jid] -= 1
+        self._schedule_save(dirty_jid=remote_jid)
 
     def _revoke_stored_copies(self, remote_jid: str, msg_id: str, message) -> None:
         """Every other stored copy of the revoked message becomes the
@@ -1221,6 +1243,8 @@ class MessageEventsMixin:
                 and not away
             )
             if not (_open and _visible):
+                if not chat.get("unreadCount"):
+                    chat.pop("_marked_unread", None)    # read since it was marked
                 chat["unreadCount"] = int(chat.get("unreadCount") or 0) + 1
                 # Track how many messages have genuinely arrived since the
                 # last local mark-as-read, so on_chat_unread_update() can

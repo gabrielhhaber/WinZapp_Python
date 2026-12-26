@@ -352,6 +352,7 @@ POPRAWKI
 - Powiadomienia: wiadomość, którą synchronizacja zapisała tuż przed jej nadejściem na żywo, nie odtwarzała dźwięku ani nie dawała powiadomienia. Teraz jest zgłaszana jak inne, tylko raz (PR 1380, autor: tareh7z).
 - Transkrypcja (issue 1386): na komputerach z kartą NVIDIA karta nie pozostaje już włączona, z pracującymi wentylatorami, aż do zamknięcia WinZappa. Sprawdzanie karty wykonywane przed transkrypcją działa teraz w osobnym procesie, który zaraz potem się kończy. To samo dotyczy modelu faster-whisper lub lokalnego modelu tłumaczenia używającego karty: działa on teraz w osobnym procesie, a karta usypia, gdy model zostaje zwolniony (po kilku minutach bezczynności; przy włączonym utrzymywaniu modelu w pamięci model transkrypcji zostaje na karcie).
 - Połączenia (issue 1378): dziennik WinZapp zapisuje teraz, co zażądało rozłączenia (przycisk, skrót, klawisz globalny lub zamknięcie okna), aby można było zbadać połączenia, które wyglądają na samoczynnie zerwane.
+- Separator nieprzeczytanych: gdy ktoś usuwa u wszystkich wiadomość, której jeszcze nie przeczytano, przestaje ona liczyć się jako nieprzeczytana. Wcześniej czat nadal miał 1 nieprzeczytaną wiadomość, a separator pojawiał się przed wiadomością już przeczytaną.
 
 V3.0.1.0
 

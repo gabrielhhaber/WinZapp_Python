@@ -1445,6 +1445,7 @@ class _RevokeStub:
         pass
 
     _apply_remote_revoke = MainWindow._apply_remote_revoke
+    _uncount_revoked_unread = MainWindow._uncount_revoked_unread
 
 
 def _revoke(existing):

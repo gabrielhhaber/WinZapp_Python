@@ -1,4 +1,5 @@
 from store import Store
+import pytest
 import sqlite3
 
 
@@ -479,3 +480,31 @@ def test_a_nested_batch_commits_with_the_outer_one(tmp_path):
     finally:
         reader.close()
         store.close()
+
+
+@pytest.mark.parametrize("deleted, left", [("m3", 0), ("m1", 1)])
+def test_deleting_an_unread_message_lowers_the_unread_count(tmp_path, deleted, left):
+    a = Store(str(tmp_path / "x.db"))
+    for n, mine in ((1, False), (2, True), (3, False)):
+        w = _msg(f"m{n}", 100 + n)
+        w.update(fromMe=mine, type="chat")
+        a.message("c", w)
+    a.on_arrival("c", 103, False)        # one unread: m3
+    notice = _msg("notice", 104)
+    notice.update(type="revoked", protocolMessageKey={"id": deleted})
+    for _ in range(2):                   # a second delivery takes nothing more
+        assert a.revocation("c", notice)
+    assert a.unread("c") == left
+
+
+def test_deleting_a_message_keeps_a_manual_unread_mark(tmp_path):
+    a = Store(str(tmp_path / "x.db"))
+    w = _msg("m1", 101)
+    w.update(fromMe=False, type="chat")
+    a.message("c", w)
+    a.on_arrival("c", 101, False)
+    a.chat("c", marked_unread=1)
+    notice = _msg("notice", 102)
+    notice.update(type="revoked", protocolMessageKey={"id": "m1"})
+    assert a.revocation("c", notice)
+    assert a.unread("c") == 1

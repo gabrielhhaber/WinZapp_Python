@@ -352,6 +352,7 @@ CORREÇÕES
 - Notificações: uma mensagem que a sincronização guardava um instante antes de ela chegar em direto não tocava som nem notificava. Agora é avisada como as outras, uma única vez (PR 1380, de tareh7z).
 - Transcrição (issue 1386): em computadores com placa NVIDIA, a placa já não fica ligada, com as ventoinhas a rodar, até fechar o WinZapp. A verificação da placa feita antes de transcrever corre agora num processo separado que termina logo a seguir. O mesmo se aplica ao modelo do faster-whisper ou de tradução local que usa a placa: corre agora num processo separado, e a placa volta a suspender-se quando o modelo é libertado (após alguns minutos sem uso; com a opção de manter o modelo carregado ligada, o da transcrição continua na placa).
 - Chamadas (issue 1378): o registo do WinZapp passa a indicar o que pediu para desligar uma chamada (botão, atalho, tecla global ou fechar a janela), para investigar chamadas que parecem cair sozinhas.
+- Separador de mensagens por ler: quando alguém elimina para todos uma mensagem que ainda não tinha lido, ela deixa de contar como por ler. Antes, a conversa continuava com 1 mensagem por ler e o separador aparecia antes de uma mensagem que já tinha lido.
 
 V3.0.1.0
 
