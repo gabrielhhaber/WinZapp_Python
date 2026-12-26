@@ -329,6 +329,29 @@ def _make_progress_emitter(progress_cb):
     return _emit
 
 
+def _collect_known_names(names: dict[str, str], existing_chat_names, contacts,
+                         known_chats, merged_lids, lid_index) -> None:
+    """Fill *names* with what WinZapp already calls a chat and, after it, with
+    what the backup's address book does."""
+    if isinstance(existing_chat_names, dict):
+        for raw_jid, raw_name in existing_chat_names.items():
+            resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
+            if not resolved:
+                continue
+            is_grp = resolved.endswith("@g.us")
+            cleaned = clean_imported_name(raw_name, is_group=is_grp)
+            if cleaned and "@" not in cleaned:
+                names.setdefault(resolved, cleaned)
+
+    for contact in contacts:
+        resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
+        if not resolved or resolved.endswith("@g.us"):
+            continue
+        cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
+        if cleaned and "@" not in cleaned:
+            names.setdefault(resolved, cleaned)
+
+
 def list_source_chats(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -374,23 +397,7 @@ def list_source_chats(
         merged_lids.update(source_lids)
         lid_index = LidIndex(merged_lids)
 
-        if isinstance(existing_chat_names, dict):
-            for raw_jid, raw_name in existing_chat_names.items():
-                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
-                if not resolved:
-                    continue
-                is_grp = resolved.endswith("@g.us")
-                cleaned = clean_imported_name(raw_name, is_group=is_grp)
-                if cleaned and "@" not in cleaned:
-                    names.setdefault(resolved, cleaned)
-
-        for contact in contacts:
-            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
-            if not resolved or resolved.endswith("@g.us"):
-                continue
-            cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
-            if cleaned and "@" not in cleaned:
-                names.setdefault(resolved, cleaned)
+        _collect_known_names(names, existing_chat_names, contacts, known_chats, merged_lids, lid_index)
 
         for chat, cnt, max_ts in chat_stats:
             if cancel_check is not None and cancel_check():
@@ -423,23 +430,7 @@ def list_source_chats(
         merged_lids.update(source_lids)
         lid_index = LidIndex(merged_lids)
 
-        if isinstance(existing_chat_names, dict):
-            for raw_jid, raw_name in existing_chat_names.items():
-                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
-                if not resolved:
-                    continue
-                is_grp = resolved.endswith("@g.us")
-                cleaned = clean_imported_name(raw_name, is_group=is_grp)
-                if cleaned and "@" not in cleaned:
-                    names.setdefault(resolved, cleaned)
-
-        for contact in contacts:
-            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
-            if not resolved or resolved.endswith("@g.us"):
-                continue
-            cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
-            if cleaned and "@" not in cleaned:
-                names.setdefault(resolved, cleaned)
+        _collect_known_names(names, existing_chat_names, contacts, known_chats, merged_lids, lid_index)
 
         for chat in chats:
             resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids, lid_index)

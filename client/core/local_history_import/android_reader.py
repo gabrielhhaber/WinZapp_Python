@@ -9,7 +9,6 @@ import sqlite3
 import tempfile
 import threading
 import time
-import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.android_crypt15 import SQLITE_MAGIC, decrypt_crypt15
@@ -41,6 +40,7 @@ from core.local_history_import.models import (
     MEDIA_DIRECTION_SENT,
     SOURCE_ANDROID_BACKUP,
 )
+from core.local_history_import.source_db import any_match, open_readonly, source_stats
 
 # Android message_type mapping (modern & legacy WhatsApp values)
 _ANDROID_TYPES = {
@@ -63,30 +63,6 @@ _MEDIA_KIND_TO_ANDROID_TYPES = {
     "document": (9,),
     "sticker": (20,),
 }
-
-
-def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
-    abs_path = os.path.abspath(path).replace("\\", "/")
-    encoded = urllib.parse.quote(abs_path, safe="/:")
-    conn: sqlite3.Connection | None = None
-    for params in ("mode=ro", "mode=ro&immutable=1"):
-        try:
-            conn = sqlite3.connect(f"file:{encoded}?{params}", uri=True)
-            break
-        except sqlite3.Error:
-            continue
-    if conn is None:
-        conn = sqlite3.connect(path)
-    for pragma in (
-        "PRAGMA temp_store = MEMORY",
-        "PRAGMA cache_size = -65536",
-        "PRAGMA mmap_size = 268435456",
-    ):
-        try:
-            conn.execute(pragma)
-        except sqlite3.Error:
-            pass
-    return conn
 
 
 def _is_sqlite_file(path: str) -> bool:
@@ -351,21 +327,9 @@ def _read_modern_android(
     )
 
     def _load_source_stats() -> tuple[int, int, int]:
-        agg_where = f"WHERE {type_clause}" if type_clause else ""
-        if "timestamp" in msg_cols:
-            agg_sql = (
-                "SELECT COUNT(*), "
-                "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
-                "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
-                f"FROM message {agg_where}"
-            )
-        else:
-            agg_sql = f"SELECT COUNT(*), NULL, NULL FROM message {agg_where}"
-        agg_row = conn.execute(agg_sql).fetchone()
-        return (
-            int(agg_row[0] or 0) if agg_row else 0,
-            normalize_timestamp(agg_row[1]) if agg_row else 0,
-            normalize_timestamp(agg_row[2]) if agg_row else 0,
+        return source_stats(
+            conn, "message", "timestamp" if "timestamp" in msg_cols else "",
+            type_clause, normalize_timestamp,
         )
 
     date_clauses, date_params = _android_date_sql_clauses(
@@ -385,9 +349,7 @@ def _read_modern_android(
     def _check_period_has_matches() -> bool | None:
         if not has_date_filter:
             return None
-        p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
-        hit = conn.execute(f"SELECT 1 FROM message m {p_where} LIMIT 1", base_params).fetchone()
-        return hit is not None
+        return any_match(conn, "message m", base_clauses, base_params)
 
     where_clauses = list(base_clauses)
     params = list(base_params)
@@ -674,21 +636,9 @@ def _read_legacy_android(
     )
 
     def _load_source_stats() -> tuple[int, int, int]:
-        agg_where = f"WHERE {type_clause}" if type_clause else ""
-        if "timestamp" in cols:
-            agg_sql = (
-                "SELECT COUNT(*), "
-                "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
-                "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
-                f"FROM messages {agg_where}"
-            )
-        else:
-            agg_sql = f"SELECT COUNT(*), NULL, NULL FROM messages {agg_where}"
-        agg_row = conn.execute(agg_sql).fetchone()
-        return (
-            int(agg_row[0] or 0) if agg_row else 0,
-            normalize_timestamp(agg_row[1]) if agg_row else 0,
-            normalize_timestamp(agg_row[2]) if agg_row else 0,
+        return source_stats(
+            conn, "messages", "timestamp" if "timestamp" in cols else "",
+            type_clause, normalize_timestamp,
         )
 
     date_clauses, date_params = _android_date_sql_clauses(
@@ -708,9 +658,7 @@ def _read_legacy_android(
     def _check_period_has_matches() -> bool | None:
         if not has_date_filter:
             return None
-        p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
-        hit = conn.execute(f"SELECT 1 FROM messages {p_where} LIMIT 1", base_params).fetchone()
-        return hit is not None
+        return any_match(conn, "messages", base_clauses, base_params)
 
     where_clauses = list(base_clauses)
     params = list(base_params)
@@ -939,7 +887,7 @@ def open_android_source(
             raise
 
     try:
-        conn = _open_sqlite_readonly(db_path)
+        conn = open_readonly(db_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         if tempdir is not None:
@@ -1023,7 +971,7 @@ def summarize_android_chats(
         progress_cb(40)
 
     try:
-        conn = _open_sqlite_readonly(db_path)
+        conn = open_readonly(db_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
@@ -1204,7 +1152,7 @@ def summarize_android_preview(
         progress_cb(35)
 
     try:
-        conn = _open_sqlite_readonly(db_path)
+        conn = open_readonly(db_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
@@ -1277,21 +1225,9 @@ def summarize_android_preview(
             )
 
             def _load_modern_source_stats() -> tuple[int, int, int]:
-                agg_where = f"WHERE {type_clause}" if type_clause else ""
-                if "timestamp" in msg_cols:
-                    agg_sql = (
-                        "SELECT COUNT(*), "
-                        "MIN(CASE WHEN timestamp > 0 THEN timestamp END), "
-                        "MAX(CASE WHEN timestamp > 0 THEN timestamp END) "
-                        f"FROM message {agg_where}"
-                    )
-                else:
-                    agg_sql = f"SELECT COUNT(*), NULL, NULL FROM message {agg_where}"
-                agg_row = conn.execute(agg_sql).fetchone()
-                return (
-                    int(agg_row[0] or 0) if agg_row else 0,
-                    normalize_timestamp(agg_row[1]) if agg_row else 0,
-                    normalize_timestamp(agg_row[2]) if agg_row else 0,
+                return source_stats(
+                    conn, "message", "timestamp" if "timestamp" in msg_cols else "",
+                    type_clause, normalize_timestamp,
                 )
 
             date_clauses, date_params = _android_date_sql_clauses(
@@ -1307,9 +1243,7 @@ def summarize_android_preview(
             def _check_modern_period() -> int:
                 if not has_date_filter:
                     return 0
-                p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
-                hit = conn.execute(f"SELECT 1 FROM message m {p_where} LIMIT 1", base_params).fetchone()
-                return 1 if hit is not None else 0
+                return 1 if any_match(conn, "message m", base_clauses, base_params) else 0
 
             where_clauses = list(base_clauses)
             params = list(base_params)

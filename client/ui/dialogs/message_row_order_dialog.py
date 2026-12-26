@@ -9,6 +9,7 @@ reader announces its new place. A read-only line shows an example row.
 import wx
 
 from ui.conversation_panel import row_order as ro
+from core.list_order import moved
 from core.type_ahead_controls import TypeAheadListBox
 
 _LABEL_KEYS = {
@@ -22,17 +23,6 @@ _LABEL_KEYS = {
 
 def field_label(i18n, field: str) -> str:
     return i18n.t(_LABEL_KEYS[field])
-
-
-def moved(order, index: int, step: int):
-    """*order* with the part at *index* moved by *step* (-1 up, +1 down), and
-    the part's new index. Unchanged at either end."""
-    target = index + step
-    if not 0 <= index < len(order) or not 0 <= target < len(order):
-        return list(order), index
-    items = list(order)
-    items[index], items[target] = items[target], items[index]
-    return items, target
 
 
 def example_row(i18n, order) -> str:

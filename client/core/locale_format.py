@@ -237,3 +237,8 @@ def preview_time_text(seconds, i18n, today=None) -> str:
     if moment.date() == (today or date.today()):
         return moment.strftime(get_time_format(i18n.t("time_fmt")))
     return moment.strftime(get_datetime_format(i18n.t("datetime_fmt")))
+
+
+def speed_text(speed: float, i18n) -> str:
+    """A playback speed as a locale-sensitive label ("1,5×")."""
+    return f"{speed:.1f}".replace(".", i18n.t("decimal_separator")) + "×"

@@ -2,6 +2,8 @@
 
 import re
 
+from core.message_ids import bare_id
+
 #: wa-js's refusal of a file over WhatsApp's upload limit, as WPPConnect
 #: embeds it in the send result: "File size 30.26 MB exceeds the upload limit
 #: of 16 MB for audio files" (wa-js formatFileSize, units of 1024).
@@ -88,8 +90,7 @@ def accepted_message_id(body) -> str:
     message_id = str(raw_id or "").strip()
     if not message_id:
         raise SendContractError("success response has no message id")
-    parts = message_id.split("_")
-    return parts[2] if len(parts) > 2 else parts[-1]
+    return bare_id(message_id)
 
 
 def size_limit_mb(exc) -> str:

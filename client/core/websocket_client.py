@@ -50,7 +50,9 @@ from core.vcard_payload import contact_message_payload
 from core.wpp_message_time import GUESSED_TIMESTAMP, wpp_message_seconds, wpp_time_is_real
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE, is_view_once_unavailable
 from core import old_sticker_packs
+from core.message_ids import bare_id
 from core.message_time import in_seconds
+from core.quoted_fields import fill_quote
 from core.utils import CONTEXT_SUB_KEYS, looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
 
 # ── Message delivery status ──────────────────────────────────────────────────
@@ -2609,7 +2611,7 @@ class WebSocketClient:
                 parts = str(serialized).split("_")
                 from_me = parts[0] == "true"
                 chat = self._clean_jid(parts[1]) if len(parts) > 1 else ""
-                clean_id = parts[2] if len(parts) > 2 else (parts[-1] if parts else "")
+                clean_id = bare_id(str(serialized))
                 participant = self._clean_jid(parts[3]) if len(parts) > 3 else ""
                 return from_me, chat, clean_id, participant
 
@@ -2930,7 +2932,7 @@ class WebSocketClient:
                 return
             msg_id = data.get("id", {}).get("_serialized") if isinstance(data.get("id"), dict) else data.get("id")
             parts = msg_id.split("_") if msg_id else []
-            clean_id = parts[2] if len(parts) > 2 else (parts[-1] if parts else msg_id)
+            clean_id = bare_id(msg_id) if msg_id else msg_id
             if not clean_id:
                 logging.warning("[WebSocketClient] on_wpp_ack: ack %r with no usable message id "
                                 "(raw id=%r) — dropping", wpp_ack, data.get("id"))
@@ -2976,7 +2978,7 @@ class WebSocketClient:
             msg_id = ""
 
         parts = msg_id.split("_") if msg_id else []
-        clean_id = parts[2] if len(parts) > 2 else (parts[-1] if parts else msg_id)
+        clean_id = bare_id(msg_id) if msg_id else msg_id
 
         from_jid = wpp_msg.get("from", "")
         to_jid = wpp_msg.get("to", "")
@@ -3565,8 +3567,7 @@ class WebSocketClient:
             has_quote = True
             clean_quoted_id = quoted_stanza_id
             if isinstance(clean_quoted_id, str) and "_" in clean_quoted_id:
-                parts = clean_quoted_id.split("_")
-                clean_quoted_id = parts[2] if len(parts) > 2 else parts[-1]
+                clean_quoted_id = bare_id(clean_quoted_id)
 
         if quoted_participant:
             has_quote = True
@@ -3575,69 +3576,19 @@ class WebSocketClient:
         # 2. Extract content from quotedMsg (dictionary or string)
         if isinstance(quoted_msg, dict):
             has_quote = True
-            if not quoted_body:
-                quoted_body = (
-                    quoted_msg.get("body")
-                    or quoted_msg.get("caption")
-                    or quoted_msg.get("conversation")
-                    or (quoted_msg.get("extendedTextMessage") or {}).get("text")
-                    or ""
-                )
-            
-            # Fallbacks if top-level fields were missing
-            if not clean_quoted_id:
-                quoted_id = quoted_msg.get("id")
-                if isinstance(quoted_id, dict):
-                    quoted_id = quoted_id.get("_serialized", "")
-                if quoted_id:
-                    parts = quoted_id.split("_")
-                    clean_quoted_id = parts[2] if len(parts) > 2 else parts[-1]
-            
-            if not participant_jid:
-                author = quoted_msg.get("author") or (quoted_msg.get("sender") or {}).get("id") or ""
-                if author:
-                    # author (and .sender.id) can be a raw WPPConnect Wid
-                    # object ({"server":..., "user":..., "_serialized":...})
-                    # rather than a plain string — the sibling quotedMsgObj
-                    # branch below already accounts for this via _clean_jid();
-                    # calling .replace() directly here raised AttributeError,
-                    # which _normalize_wpp_message's only caller swallows with
-                    # a bare `except Exception: print(...)` — silently
-                    # dropping the entire live message, not just its quote.
-                    participant_jid = self._clean_jid(author)
+            clean_quoted_id, participant_jid, quoted_body = fill_quote(
+                quoted_msg, clean_quoted_id, participant_jid, quoted_body, self._clean_jid)
 
         elif isinstance(quoted_msg, str) and quoted_msg:
             has_quote = True
             if not clean_quoted_id:
-                clean_quoted_id = quoted_msg
-                if "_" in clean_quoted_id:
-                    parts = clean_quoted_id.split("_")
-                    clean_quoted_id = parts[2] if len(parts) > 2 else parts[-1]
+                clean_quoted_id = bare_id(quoted_msg)
 
         # 3. Extract content from quotedMsgObj (alternative dictionary)
         if isinstance(quoted_msg_obj, dict):
             has_quote = True
-            if not quoted_body:
-                quoted_body = (
-                    quoted_msg_obj.get("body")
-                    or quoted_msg_obj.get("caption")
-                    or quoted_msg_obj.get("conversation")
-                    or (quoted_msg_obj.get("extendedTextMessage") or {}).get("text")
-                    or ""
-                )
-            
-            if not clean_quoted_id:
-                quoted_id = quoted_msg_obj.get("id")
-                if isinstance(quoted_id, dict):
-                    quoted_id = quoted_id.get("_serialized", "")
-                if quoted_id:
-                    parts = quoted_id.split("_")
-                    clean_quoted_id = parts[2] if len(parts) > 2 else parts[-1]
-            
-            if not participant_jid:
-                author = quoted_msg_obj.get("author") or (quoted_msg_obj.get("sender") or {}).get("id") or ""
-                if author:
-                    participant_jid = self._clean_jid(author)
+            clean_quoted_id, participant_jid, quoted_body = fill_quote(
+                quoted_msg_obj, clean_quoted_id, participant_jid, quoted_body, self._clean_jid)
 
         wpp_mentioned = wpp_msg.get("mentionedJidList") or []
         mentioned_jids = [

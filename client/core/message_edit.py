@@ -48,6 +48,7 @@ import time
 
 from urllib3.exceptions import NewConnectionError
 
+from core.message_ids import bare_id
 from core.reply_failure import is_missing_quote_failure
 from core.utils import is_message_forwarded
 
@@ -331,8 +332,7 @@ def clean_message_id(raw) -> str:
         raw = raw.get("_serialized") or raw.get("id") or ""
     if not isinstance(raw, str) or not raw:
         return ""
-    parts = raw.split("_")
-    return parts[2] if len(parts) > 2 else parts[-1]
+    return bare_id(raw)
 
 
 def is_edit_event(msg: dict) -> bool:

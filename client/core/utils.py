@@ -6,6 +6,7 @@ import copy
 import unicodedata
 from cryptography.fernet import Fernet
 from core import chunked_fernet
+from core.message_ids import bare_id
 from core.reaction_shortcuts import DEFAULT_QUICK_REACTIONS
 
 
@@ -927,10 +928,7 @@ def media_cache_id(msg) -> str:
     if not isinstance(msg, dict):
         return ""
     mid = (msg.get("key") or {}).get("id", "") or ""
-    if "_" in mid:
-        parts = mid.split("_")
-        return parts[2] if len(parts) > 2 else parts[-1]
-    return mid
+    return bare_id(mid)
 
 
 def filter_group_media_by_download(records, media_filter, downloaded_ids) -> list:
