@@ -91,6 +91,10 @@ CALL_OUTPUT_UNDERRUN_LOG_EVERY = 50
 CALL_OUTPUT_NEONIZE_PREBUFFER_MS = 120
 CALL_OUTPUT_NEONIZE_TARGET_MAX_MS = 240
 CALL_OUTPUT_NEONIZE_MAX_BUFFER_MS = 360
+# Translated speech is kept this far ahead of the device. It comes seconds
+# after the original anyway, so a deep reservoir costs nothing anyone notices,
+# and the depths above, chosen for a conversation, let a busy window cut words.
+CALL_OUTPUT_TRANSLATION_RESERVE_MS = 240
 
 
 @dataclass(frozen=True)
@@ -216,6 +220,7 @@ class _OutputJitterBuffer:
         # The rate everything below is currently scaled to, so configure() can
         # tell a real device change from a reopen of the same device.
         self._rate = 0
+        self._least_capacity_ms = 0
         self.configure(rate)
 
     def configure(self, rate: int) -> None:
@@ -243,7 +248,7 @@ class _OutputJitterBuffer:
             )
             self._decay_samples = max(1, rate * CALL_OUTPUT_TARGET_DECAY_MS // 1000)
             self._max_samples = max(
-                self._prebuffer_samples, rate * capacity // 1000
+                self._prebuffer_samples, rate * max(capacity, self._least_capacity_ms) // 1000
             )
             self._fade_samples = max(1, rate * CALL_OUTPUT_FADE_MS // 1000)
             # Precomputed so a fade costs no allocation in the common case;
@@ -282,6 +287,20 @@ class _OutputJitterBuffer:
             # sample count is exact and is what the thresholds are written in.
             self._samples_since_underrun = 0
             self._clean_samples = 0
+
+    def set_least_capacity(self, milliseconds: int) -> None:
+        """Hold at least this much before dropping; 0 restores the profile."""
+        with self._lock:
+            self._least_capacity_ms = milliseconds
+            capacity = output_buffer_profile(self._neonize)[2]
+            self._max_samples = max(
+                self._prebuffer_samples, self._rate * max(capacity, milliseconds) // 1000)
+
+    def room(self, milliseconds: int) -> float:
+        """Seconds missing to *milliseconds*, or to the refill target if deeper."""
+        wanted = max(self._rate * milliseconds // 1000,
+                     self._target_samples + self._rate * CALL_FRAME_MS // 1000)
+        return max(0, wanted - self._size) / self._rate
 
     @property
     def buffered_samples(self) -> int:
@@ -519,7 +538,7 @@ class CallAudioSession:
                 return False
             incoming = LiveTranslationDirection(
                 key, my_language, OUTPUT_RATE, on_state, play=self._play_translated_call_audio,
-                duck=duck)
+                room=self._translated_audio_room, duck=duck)
             directions = [incoming]
             if peer_language:
                 outgoing = LiveTranslationDirection(key, peer_language, CALL_SAMPLE_RATE, on_state)
@@ -531,11 +550,14 @@ class CallAudioSession:
                 fallback()
 
             self._outgoing_voice.reset()
+            # Room for the reserve and for the frames on their way to it.
+            self._output_buffer.set_least_capacity(CALL_OUTPUT_TRANSLATION_RESERVE_MS + 120)
             try:
                 for direction in directions:
                     direction.start()
             except RuntimeError:
                 self._live_translation = ()
+                self._output_buffer.set_least_capacity(0)
                 for direction in directions:
                     direction.stop()
                 raise
@@ -546,6 +568,7 @@ class CallAudioSession:
             if not self._live_translation:
                 return False
             directions, self._live_translation = self._live_translation, ()
+            self._output_buffer.set_least_capacity(0)
             for direction in directions:
                 direction.stop()
             return True
@@ -554,6 +577,13 @@ class CallAudioSession:
         with self._translation_lock:
             if direction in self._live_translation and not self._stop_event.is_set():
                 self._put_drop_oldest(self._output_queue, PlaybackPCM(pcm, rate, self._media_epoch))
+
+    def _translated_audio_room(self):
+        """Seconds of translated audio the speaker can take now."""
+        if self._output_stream is None:
+            return 0.0
+        waiting = self._output_queue.qsize() * CALL_FRAME_MS / 1000
+        return self._output_buffer.room(CALL_OUTPUT_TRANSLATION_RESERVE_MS) - waiting
 
     @property
     def desktop_audio(self):

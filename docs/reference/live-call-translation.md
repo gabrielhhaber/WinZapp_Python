@@ -47,6 +47,20 @@ once after a stall. `TranslationPlayout`:
   is a full buffer but not a delay, and hurrying it opens a gap;
 - drops speech only past 15 s.
 
+## The speaker sets the pace
+
+What the user hears goes through the call's own reservoir in front of the
+device. `_play_audio` keeps it `CALL_OUTPUT_TRANSLATION_RESERVE_MS` (240 ms)
+full, silence included, and pushes only what the device has played. It used to
+push 20 ms of audio every 20 ms by its own clock into the 60 ms (WPPConnect) or
+120 ms (Neonize) a conversation uses: any longer hold of the interpreter lock
+ran the device dry in the middle of a word, and the refill added 60 to 240 ms of
+silence. The other person never heard that: there the microphone sets the pace
+and WhatsApp's own jitter buffer follows. A real call showed exactly this split,
+clear on their side and choppy on the user's.
+
+The original voice under the translation starts with 80 ms for the same reason.
+
 ## Replacing a session
 
 Gemini closes a connection every few minutes (`goAway`). For up to 3 s
@@ -70,6 +84,14 @@ comes on top and is not the app's to remove.
 | User: jitter with 0.4-1.3 s stalls, silence inside phrases in 70 s | 0.9 s | 0.7 s |
 | User: an 8 s stall, then everything at once | 4 s behind for good, words lost | nothing lost, 1.2 s behind after 40 s |
 
+Real threads and clock, Windows' 15.6 ms timer, both sessions, a busy window
+(holds of 20-130 ms), an interpreter that answers steadily; gaps in 42 s:
+
+| | before | after |
+|---|---|---|
+| WPPConnect profile | 5 | 0 |
+| Neonize profile | 3 | 0 |
+
 A stall longer than the reserve is still heard: no buffer hides a second of
 missing network without adding a second of delay to the whole call.
 
@@ -78,4 +100,6 @@ missing network without adding a second of delay to the whole call.
 Every 30 s each direction logs `[call translation] incoming|outgoing: buffered
 peak gaps hurried dropped`. A user who hears a delay or gaps while `buffered` is
 low and `gaps` stays still is hearing the model or the network, not this buffer.
+`[call_audio] remote audio starved underruns=` counts the times the device ran
+dry after it.
 No speech, language or key is logged.

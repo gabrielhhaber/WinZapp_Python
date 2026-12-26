@@ -35,6 +35,23 @@ def message(pcm):
         "mimeType": "audio/pcm;rate=24000", "data": base64.b64encode(pcm).decode("ascii")}}]}}}
 
 
+class Speaker:
+    """A device that has room for a frame each time it is asked."""
+
+    def __init__(self):
+        self.frames, self.rates = [], set()
+
+    def play(self, _, pcm, rate):
+        self.frames.append(pcm)
+        self.rates.add(rate)
+
+    def room(self):
+        return 0.02
+
+    def heard(self):
+        return b"".join(self.frames).replace(b"\0\0", b"")
+
+
 async def until(condition, seconds=1):
     async with asyncio.timeout(seconds):
         while not condition():
@@ -47,7 +64,7 @@ async def setup_as_seen_by_google(socket):
 
 async def test_goaway_reuses_latest_resumable_handle_with_the_same_language():
     sockets = asyncio.Queue()
-    audio = asyncio.Queue()
+    speaker = Speaker()
 
     @asynccontextmanager
     async def connect(uri, **kwargs):
@@ -58,7 +75,7 @@ async def test_goaway_reuses_latest_resumable_handle_with_the_same_language():
     published = asyncio.Queue()
     direction = LiveTranslationDirection(
         "fake", "ar", OUTPUT_RATE, lambda _, state: published.put_nowait(state),
-        play=lambda _, pcm, rate: audio.put_nowait((pcm, rate)), connector=connect)
+        play=speaker.play, room=speaker.room, connector=connect)
     task = asyncio.create_task(direction._reconnect())
     try:
         first = await asyncio.wait_for(sockets.get(), 1)
@@ -76,12 +93,10 @@ async def test_goaway_reuses_latest_resumable_handle_with_the_same_language():
         assert sent["mimeType"] == "audio/pcm;rate=16000"
         assert base64.b64decode(sent["data"]) == pcm
 
-        translated = b"\x33\x00" * (OUTPUT_RATE // 50)
+        translated = b"\x33\x33" * (OUTPUT_RATE // 50)
         first.messages.put_nowait(message(translated))
-        played, rate = await asyncio.wait_for(audio.get(), 1)
-        # The first 5 ms of speech are faded in.
-        fade = OUTPUT_RATE // 200 * 2
-        assert (played[fade:], rate) == (translated[fade:], OUTPUT_RATE)
+        await until(lambda: translated[-2:] in speaker.heard())
+        assert speaker.rates == {OUTPUT_RATE}
 
         for handle, resumable in [("old", True), ("latest", True), ("unusable", False)]:
             first.messages.put_nowait({"sessionResumptionUpdate": {
@@ -129,7 +144,7 @@ async def test_rejected_resume_reconnects_once_without_the_old_handle():
 
 async def test_local_translation_plays_while_the_socket_upload_is_waiting():
     sending = asyncio.Event()
-    playing = asyncio.Queue()
+    speaker = Speaker()
     never_sent = asyncio.Event()
 
     class SlowSocket(Socket):
@@ -144,17 +159,16 @@ async def test_local_translation_plays_while_the_socket_upload_is_waiting():
     direction = LiveTranslationDirection(
         "fake", "ar", OUTPUT_RATE,
         lambda _, state: ready.set() if state == "ready" else None,
-        play=lambda _, pcm, rate: playing.put_nowait(pcm))
+        play=speaker.play, room=speaker.room)
     direction._player = asyncio.create_task(direction._play_audio())
     task = asyncio.create_task(direction._run_socket(socket, 0))
     try:
         await asyncio.wait_for(ready.wait(), 1)
         direction.feed(bytes(INPUT_BYTES), 16000)
         await asyncio.wait_for(sending.wait(), 1)
-        sample = b"\x42\x00"
+        sample = b"\x42\x42"
         socket.messages.put_nowait(message(sample * (OUTPUT_RATE // 4)))
-        played = await asyncio.wait_for(playing.get(), 0.6)
-        assert played[-2:] == sample and len(played) == OUTPUT_RATE // 50 * 2
+        await until(lambda: sample in speaker.heard())
     finally:
         direction.stop()
         task.cancel()
@@ -165,7 +179,7 @@ async def test_local_translation_plays_while_the_socket_upload_is_waiting():
 @pytest.mark.parametrize("both", [False, True])
 def test_routes_are_independent_and_desktop_audio_never_reaches_gemini(monkeypatch, both):
     class Worker:
-        def __init__(self, key, language, rate, callback, play=None, duck=False):
+        def __init__(self, key, language, rate, callback, play=None, room=None, duck=False):
             self.language, self.play = language, play
             self.feed, self.stop, self.set_muted = Mock(return_value=True), Mock(), Mock()
             self.take = Mock(side_effect=lambda size: b"\x00\x08" * (size // 2))
@@ -237,35 +251,92 @@ def test_mute_clears_pending_pcm_and_retires_the_socket_generation():
     assert not direction.feed(b"\x40\x00", 16000)
 
 
-async def test_late_speaker_wakeups_do_not_slow_down_buffered_translation(monkeypatch):
-    now = 1.0
-    wakeups = iter((1.052, 1.093, 1.198))
+async def test_the_speaker_gets_what_it_has_played_after_a_late_wakeup(monkeypatch):
+    """The device sets the pace, however late or early this thread wakes up."""
+    rooms = iter((0.24, 0.0, 0.02, 0.13))
     played = []
     direction = LiveTranslationDirection(
-        "fake", "ar", OUTPUT_RATE, Mock(), play=lambda _, pcm, rate: played.append(pcm))
+        "fake", "ar", OUTPUT_RATE, Mock(), play=lambda _, pcm, rate: played.append(pcm),
+        room=lambda: next(rooms))
     direction._ready = True
-    samples = OUTPUT_RATE // 50
-    frames = [(1000 + number).to_bytes(2, "little") * samples for number in range(1, 26)]
-    direction._output.push(b"".join(frames), now)
+    counts = []
+
+    async def sleep(_):
+        counts.append(len(played))
+        if len(counts) == 4:
+            direction.stop()
+
+    monkeypatch.setattr(translation_module, "asyncio", SimpleNamespace(sleep=sleep))
+    await direction._play_audio()
+    # Silence as well, or the reservoir would run dry between two phrases.
+    assert counts == [12, 12, 13, 19]
+    assert set(played) == {bytes(OUTPUT_RATE // 50 * 2)}
+
+
+async def test_the_lowered_original_voice_starts_with_a_reserve(monkeypatch):
+    size = OUTPUT_RATE // 50 * 2
+    played, now = [], 1.0
+    direction = LiveTranslationDirection(
+        "fake", "ar", OUTPUT_RATE, Mock(), duck=True,
+        play=lambda _, pcm, rate: played.append(pcm), room=lambda: 0.02)
+    direction._ready = True
+    voice = b"\x00\x04" * (size // 2)
 
     async def sleep(_):
         nonlocal now
-        woke = next(wakeups, None)
-        if woke is None:
+        now += 0.02
+        tick = len(played)
+        # 60 ms packets, the third of them 40 ms late.
+        if tick in (0, 3, 8, 9):
+            direction.feed(voice * 3, OUTPUT_RATE)
+        if tick == 13:
             direction.stop()
-        else:
-            now = woke
 
-    monkeypatch.setattr(translation_module, "asyncio", SimpleNamespace(
-        get_running_loop=lambda: SimpleNamespace(time=lambda: now), sleep=sleep))
+    monkeypatch.setattr(translation_module, "asyncio", SimpleNamespace(sleep=sleep))
     monkeypatch.setattr(translation_module, "time", SimpleNamespace(monotonic=lambda: now))
+    direction.feed(voice * 3, OUTPUT_RATE)
     await direction._play_audio()
-    assert played[1:] == frames[1:10]
-    assert played[0][-2:] == frames[0][-2:]
+    heard = [pcm == voice for pcm in played]
+    assert heard.index(True) == heard.count(False)
+
+
+@pytest.mark.parametrize("neonize", [False, True])
+def test_a_translated_call_keeps_a_deep_reserve_that_nothing_drops(neonize):
+    import numpy as np
+
+    audio = CallAudioSession(Mock(), CallAudioConfig(session="test", neonize_audio=neonize),
+                             sounddevice_module=object())
+    audio._input_stream = audio._output_stream = object()
+    reservoir, reserve = audio._output_buffer, audio_module.CALL_OUTPUT_TRANSLATION_RESERVE_MS
+    assert audio.start_live_translation("fake", "ar", "", Mock())
+    try:
+        frame = np.ones(CALL_SAMPLE_RATE // 50, dtype=np.float32)
+        while audio._translated_audio_room() >= 0.02:
+            reservoir.push(frame)
+        assert reservoir.buffered_samples == CALL_SAMPLE_RATE * reserve // 1000
+        # A busy window can hold the player this long before a word is cut.
+        out = np.zeros(CALL_SAMPLE_RATE * (reserve - 20) // 1000, dtype=np.float32)
+        assert reservoir.fill(out) and out[-1] == 1 and reservoir.underruns == 0
+        # The refill target can grow past the reserve; it must stay reachable.
+        inner = getattr(reservoir, "_legacy", reservoir)
+        inner._target_samples = inner._max_target_samples
+        reservoir.reset()
+        while audio._translated_audio_room() >= 0.02:
+            reservoir.push(frame)
+        assert reservoir.fill(np.zeros(480, dtype=np.float32)) and inner._priming is False
+        assert reservoir.dropped_samples == 0
+        audio._output_stream = None
+        assert audio._translated_audio_room() == 0
+    finally:
+        audio.stop_live_translation()
+    for _ in range(40):
+        reservoir.push(frame)
+    cap = audio_module.output_buffer_profile(neonize)[2]
+    assert reservoir.buffered_samples == CALL_SAMPLE_RATE * cap // 1000
 
 
 async def test_a_reconnect_neither_cuts_the_translation_nor_loses_new_speech():
-    sockets, played, states = asyncio.Queue(), [], []
+    sockets, speaker, states = asyncio.Queue(), Speaker(), []
     reconnect = asyncio.Event()
 
     @asynccontextmanager
@@ -278,7 +349,7 @@ async def test_a_reconnect_neither_cuts_the_translation_nor_loses_new_speech():
 
     direction = LiveTranslationDirection(
         "fake", "ar", OUTPUT_RATE, lambda _, state: states.append(state),
-        play=lambda _, pcm, rate: played.append(pcm), connector=connect)
+        play=speaker.play, room=speaker.room, connector=connect)
     reconnect.set()
     task = asyncio.create_task(direction._reconnect())
     try:
@@ -293,7 +364,7 @@ async def test_a_reconnect_neither_cuts_the_translation_nor_loses_new_speech():
         # Still ours: the call's untranslated audio must not come in now.
         said = b"\x55\x05" * (INPUT_BYTES // 2)
         assert direction.feed(said, 16000)
-        await until(lambda: b"".join(played).count(b"\x00\x10") >= OUTPUT_RATE // 2 - 2 * OUTPUT_RATE // 200)
+        await until(lambda: speaker.heard().count(b"\x00\x10") >= OUTPUT_RATE // 2 - 2 * OUTPUT_RATE // 200)
         reconnect.set()
         second = await asyncio.wait_for(sockets.get(), 1)
         await setup_as_seen_by_google(second)

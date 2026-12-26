@@ -37,13 +37,16 @@ DUCKED_GAIN = 0.35
 MICROPHONE_DUCKED_GAIN = 0.15
 # Keep the original voice down over the pauses between interpreted words.
 DUCK_HOLD_SECONDS = 0.60
-MAX_CATCH_UP_FRAMES = 6
+# The original voice arrives with the network's jitter; it starts, and starts
+# again after it ran out, with this many frames.
+ORIGINAL_PREBUFFER_FRAMES = 4
 # How long speech waits for a stalled upload or a reconnecting socket. Older
 # speech is dropped, and the call goes back to its original audio.
 RESUME_SECONDS = 3.0
 MAX_WAITING_FRAMES = 256
-# The model needs the silence after a phrase to finish translating it.
-SILENCE_AFTER_SECONDS = 0.30
+# The model needs the silence after a phrase to finish translating it. Longer
+# than a network stall, whose late speech must not get silence put into it.
+SILENCE_AFTER_SECONDS = 1.0
 STATS_SECONDS = 30.0
 
 
@@ -146,10 +149,13 @@ class VoiceOver:
 class LiveTranslationDirection:
     """Owns one socket and small, bounded PCM buffers for its call direction."""
 
-    def __init__(self, api_key, language, output_rate, on_state, *, play=None, duck=False,
+    def __init__(self, api_key, language, output_rate, on_state, *, play=None, room=None, duck=False,
                  connector=_GoogleConnect):
+        """``play`` hands a frame to the speaker; ``room`` says how many seconds
+        it can take now. Both, or neither for a direction read with take()."""
         self._api_key, self.language = api_key, language
         self._output_rate, self._on_state, self._play = output_rate, on_state, play
+        self._room = room
         self._connect = connector
         self._duck = duck
         self._lock = threading.Lock()
@@ -248,7 +254,7 @@ class LiveTranslationDirection:
         logger.disabled = True
         uri = f"{ENDPOINT}?{urlencode({'key': self._api_key})}"
         if self._play is not None:
-            # One speaker clock for the whole call, across reconnects.
+            # One player for the whole call, across reconnects.
             self._player = asyncio.create_task(self._play_audio())
         try:
             await self._keep_connected(uri, tls, logger)
@@ -399,15 +405,17 @@ class LiveTranslationDirection:
         output.peak_bytes = 0
 
     async def _play_audio(self):
-        # Keep the speaker clock independent of the socket and its uploads.
+        """Keep the speaker's reservoir full, from the first session to the last.
+
+        The speaker sets the pace: this only refills what the device has
+        played. Paced by its own clock, a late wakeup or a busy window left
+        the device without audio in the middle of a word.
+        """
         rate = self._output_rate
         size = round(rate * FRAME_SECONDS) * 2
-        clock = asyncio.get_running_loop().time
-        next_frame = clock()
         resampler = StreamingMonoResampler()
-        original = bytearray()
+        original, original_playing = bytearray(), False
         voice_over = VoiceOver(rate, DUCKED_GAIN)
-        playing = False
         while not self._stopped.is_set():
             now = time.monotonic()
             with self._lock:
@@ -418,31 +426,30 @@ class LiveTranslationDirection:
                     self._output.clear()
             if not accepting:
                 # The call's own audio is on the speaker now; add nothing.
-                playing = False
                 original.clear()
+                original_playing = False
                 resampler.reset()
                 voice_over.reset()
-            for timestamp, pcm, source_rate in frames if accepting else ():
+                await asyncio.sleep(FRAME_SECONDS)
+                continue
+            for timestamp, pcm, source_rate in frames:
                 if now - timestamp <= 0.24:
                     original.extend(_convert(resampler, pcm, source_rate, rate))
                 else:
                     original.clear()
                     resampler.reset()
             del original[:max(0, len(original) - size * 12)]
-            now = clock()
-            if now >= next_frame:
-                due = 1 + int((now - next_frame) / FRAME_SECONDS)
-                next_frame += due * FRAME_SECONDS
-                # The device drains on its own clock. Refill the frames a
-                # late wakeup missed without flooding it after a long stall.
-                for _ in range(min(due, MAX_CATCH_UP_FRAMES) if accepting else 0):
-                    audio = self.take(size)
-                    if self._duck and (original or audio is not None):
-                        source = bytes(original[:size]).ljust(size, b"\0")
+            for _ in range(int(self._room() / FRAME_SECONDS)):
+                audio = self.take(size)
+                if self._duck:
+                    original_playing = len(original) >= size * (
+                        1 if original_playing else ORIGINAL_PREBUFFER_FRAMES)
+                    source = bytes(size)
+                    if original_playing:
+                        source = bytes(original[:size])
                         del original[:size]
-                        audio = voice_over.mix(source, audio)
-                    if audio is not None:
-                        playing = True
-                    if playing:
-                        self._play(self, audio if audio is not None else bytes(size), rate)
-            await asyncio.sleep(max(0, next_frame - clock()))
+                    audio = voice_over.mix(source, audio)
+                # Silence too: it keeps the reservoir from running dry between
+                # phrases, so the next one starts with a full reserve.
+                self._play(self, audio if audio is not None else bytes(size), rate)
+            await asyncio.sleep(FRAME_SECONDS / 2)
