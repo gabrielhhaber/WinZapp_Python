@@ -101,7 +101,8 @@ class MemberTagsMixin:
             # The engine said it is done: what was read after it, or not read,
             # must not leave one's own row with the tag it replaced.
             self._my_member_tag = new
-            for jid, own in zip(self._participant_jids, self._participant_is_own):
+            # By the address the row is written from, not the resolved number.
+            for jid, own in zip(self._participant_raw_jids, self._participant_is_own):
                 if own:
                     self._member_tags = with_tag(self._member_tags, jid, new,
                                                  getattr(self._mw, "_lid_to_phone", {}))

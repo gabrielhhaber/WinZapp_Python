@@ -142,7 +142,8 @@ class Window(tab.MemberTagsMixin):
         self._mw = NS(output=lambda text, interrupt=False: self.said.append(text), _lid_to_phone={},
                       _resolve_jid_name=lambda jid, resolve_missing: "Ana")
         self._jid, self._closed = GROUP, NS(is_set=lambda: False)
-        self._participant_jids, self._participant_is_own = ["100000000000002@lid", LID], [False, True]
+        self._participant_raw_jids, self._participant_is_own = ["100000000000002@lid", LID], [False, True]
+        self._participant_jids = ["100000000000002@lid", PHONE]       # resolved, as the window keeps them
         self._member_tag_btn, self._typed = Button(), list(typed)
         self._keep_member_tags(ANSWER)
 
@@ -224,15 +225,18 @@ def test_a_refused_text_is_offered_again_to_correct(engine):
     assert window.prompts == ["Host", "a"] and engine.sent[-1] == (GROUP, "Coach")
 
 
+@pytest.mark.parametrize("known", [{}, {LID: PHONE}])
+@pytest.mark.parametrize("new, row", [("Captain", "Ana, tag: Captain"), ("", "Ana")])
 @pytest.mark.parametrize("read_after", [None, ANSWER])
-def test_ones_own_row_never_keeps_the_replaced_tag(engine, read_after):
+def test_ones_own_row_never_keeps_the_replaced_tag(engine, read_after, new, row, known):
     """The read after the change failed, or still had the old tag."""
     engine.response = read_after
-    window = Window(["Captain"])
+    window = Window([new])
+    window._mw._lid_to_phone = known
     window._on_my_member_tag(None)
-    assert window._my_member_tag == "Captain" and window.refreshed == 1
-    assert window._participant_row(LID, False)[0] == "Ana, tag: Captain"
-    assert window._member_tag_clause("100000000000002@lid") == ", tag: Player"[2:]
+    assert window._my_member_tag == new and window.refreshed == 1
+    assert window._participant_row(LID, False)[0] == row
+    assert window._member_tag_clause("100000000000002@lid") == "tag: Player"
 
 
 def test_an_unconfirmed_change_is_read_back(engine):
