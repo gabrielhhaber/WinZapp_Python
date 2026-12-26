@@ -119,7 +119,8 @@ def test_the_route_keeps_its_answer_and_forgets_the_oldest(monkeypatch):
                 answer = await http.get(f"/api/t/contact-details/{jid}")
                 return answer.status, await answer.json()
             assert await get("1@c.us") == (
-                200, {"status": "success", "response": {"n": 1, "advancedPrivacy": False}})
+                200, {"status": "success", "response": {
+                    "n": 1, "advancedPrivacy": False, "advancedPrivacySource": "messages"}})
             assert (await get("1@c.us"))[1]["response"]["n"] == 1
             assert (await get("2@c.us"))[1]["response"]["advancedPrivacy"] is True
             await get("3@c.us"); await get("1@c.us")

@@ -329,7 +329,7 @@ class MessageRenderingMixin:
             or []
         )
 
-    def _message_text_with_names(self, msg: dict) -> str:
+    def _message_text_with_names(self, msg: dict, name_of=None) -> str:
         """A text message's body as the list row shows it: @mentions as names.
 
         What Ctrl+C, Alt+C and the bulk copy hand over. They used to read the
@@ -344,30 +344,35 @@ class MessageRenderingMixin:
         if msg_type == "extendedTextMessage":
             text = (msg_obj.get("extendedTextMessage") or {}).get("text", "") or ""
             mentioned = self._message_mentioned_jids(msg)
-            return self._resolve_mentions_in_text(text, mentioned) if mentioned else text
+            return self._resolve_mentions_in_text(text, mentioned, name_of) if mentioned else text
         return ""
 
-    def _resolve_mentions_in_text(self, text: str, mentioned: list) -> str:
+    def _resolve_mentions_in_text(self, text: str, mentioned: list, name_of=None) -> str:
         """Replace @{number}/@{lid} placeholders in *text* with display names.
 
         Shared by both the main message renderer and the quoted-message
         preview renderer, so a quoted message that itself contains a mention
         gets the same @lid → contact-name resolution as a normal message
         instead of showing the raw @<lid digits>.
+
+        *name_of* names a person in place of _get_participant_name(), which
+        starts a request for each one it does not know: for whoever renders a
+        whole history (chat_export.py) and not the rows of a screen.
         """
         for jid in mentioned or []:
             mw_ref = self.main_window
             if mw_ref._is_self_jid(jid):
                 name = mw_ref.self_reference_label()
             else:
-                name = self._get_participant_name(jid)
+                name = (name_of or self._get_participant_name)(jid)
             text = replace_mention(text, jid, name, getattr(mw_ref, "_lid_to_phone", {}))
         return text
 
-    def _get_message_content(self, msg) -> str:
+    def _get_message_content(self, msg, name_of=None) -> str:
         """
         Return the human-readable text for a message item in the list.
         Field names match the WPPConnect API v2 / Baileys proto definitions.
+        *name_of* is the one of _resolve_mentions_in_text().
         """
         msg_type = msg.get("messageType", "conversation")
         msg_obj  = msg.get("message") or {}
@@ -428,7 +433,7 @@ class MessageRenderingMixin:
         if msg.get(RECOVERED_FROM_QUOTE):
             unmarked = {k: v for k, v in msg.items() if k != RECOVERED_FROM_QUOTE}
             return (f"{i18n.t('message_recovered_from_quote_label')} "
-                    f"{self._get_message_content(unmarked)}")
+                    f"{self._get_message_content(unmarked, name_of)}")
 
         # A spoken Muse reply says it has audio before its text: a classic row
         # is cut at 511 characters, so a trailing mark would be lost.
@@ -439,7 +444,7 @@ class MessageRenderingMixin:
             label = i18n.t("message_type_audio")
             if dur:
                 label = f"{label}, {i18n.t('duration')}: {dur}"
-            return f"{label}, {self._get_message_content(written)}"
+            return f"{label}, {self._get_message_content(written, name_of)}"
 
         # ── Text ────────────────────────────────────────────────────────────
         if msg_type == "conversation":
@@ -463,7 +468,7 @@ class MessageRenderingMixin:
                     app_name=self.main_window.app_name
                 )
             # Resolve @mentions: replace @{number} with @{display_name}.
-            text = self._resolve_mentions_in_text(text, self._message_mentioned_jids(msg))
+            text = self._resolve_mentions_in_text(text, self._message_mentioned_jids(msg), name_of)
 
             # Link preview (title/description WhatsApp itself generated for
             # the URL — see websocket_client.py's _has_link_preview). Shared
@@ -622,7 +627,7 @@ class MessageRenderingMixin:
                 # of an empty string.
                 if self.main_window._is_self_jid(j):
                     return self.main_window.self_reference_label()
-                return self._get_participant_name(j, notif) or self.main_window.i18n.t("unknown_contact")
+                return (name_of or self._get_participant_name)(j, notif) or self.main_window.i18n.t("unknown_contact")
 
             author_name = _name(author_jid) if author_jid else ""
             names = ", ".join(_name(j) for j in recipient_jids) if recipient_jids else author_name

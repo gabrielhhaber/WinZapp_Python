@@ -145,6 +145,9 @@ def register_routes(r, *, session, ok):
                     del kept[next(iter(kept))]          # the oldest
                 kept[(s.name, jid)] = found
         privacy = await loop.run_in_executor(None, s.chat_privacy, jid)
-        return ok(status="success", response={**found[1], "advancedPrivacy": privacy})
+        # None here is "no message ever brought it", not a question left without
+        # an answer: the client may export such a chat (core/chat_export.py).
+        return ok(status="success", response={
+            **found[1], "advancedPrivacy": privacy, "advancedPrivacySource": "messages"})
 
     r.add_get("/api/{tok}/contact-details/{jid}", contact_details)

@@ -371,6 +371,7 @@ FIXES
 - Forwarding: a file forwarded with its caption is no longer announced as forwarded when it could not be sent.
 - Read chats (Neonize): reading a chat in WinZapp now also reaches the phone when the last thing in it is a group notice, and a chat read on the phone no longer stays unread when WhatsApp names it by another address.
 - Updating: an update interrupted halfway, or with a file in use, no longer leaves WinZapp with files of two versions, which made it close at startup with the error "The _imaging extension was built for another version of Pillow or PIL". The previous version comes back if the new one cannot be put in place, and if the program files do end up mixed, WinZapp says so when it opens and explains how to repair them.
+- Small windows that ask for a text (the name of a chat list, a message label, a channel link or invitation, a note on an order): the OK and Cancel buttons are now in the language of WinZapp instead of always in English.
 
 V3.0.1.0
 

@@ -130,6 +130,9 @@ class MessageRowsMixin:
         # Rendering a reply finds its quoted message by id: one map for the
         # whole pass instead of a scan of every row per reply.
         self._row_id_index = build_id_index(new_rows)
+        # Also here: an export or a search names people from another thread and
+        # may have built this one from the rows of an earlier pass.
+        self._row_push_index = None
         try:
             _write_message_rows(self, old_rows, new_rows, switching_chat, older_page, quiet)
         finally:

@@ -25,21 +25,21 @@ from core.chat_settings import disappearing_duration
 from core.expired_group_messages import seconds
 from core.external_open import safe_file_name
 from core.message_time import message_seconds
+from core.sync_progress import ProgressThrottle
 from core.transcription.stored import is_unsent
 
 PAGE_SIZE = 500
-#: Messages between two calls of the progress function.
-PROGRESS_STEP = 5000
 _STAMP = "%d/%m/%Y, %H:%M"
 
-#: Records that are not a message of the chat, or whose content is not here.
-_NOT_EXPORTED = frozenset({
-    "reactionMessage", "pollUpdateMessage", "protocolMessage", "ciphertext",
-})
+#: Records the messages list may show that are not a message of the chat, or
+#: whose content is not here. What the list hides stays out before this is asked
+#: (ConversationsPanel._is_displayable_message).
+_NOT_EXPORTED = frozenset({"reactionMessage", "pollUpdateMessage", "ciphertext"})
 
 
 class ExportStopped(Exception):
-    """The user closed the window, or the chat may no longer be shown."""
+    """The user closed the window, or the chat may no longer be shown, or it was
+    erased from this computer while it was being read."""
 
 
 class ExportResult(NamedTuple):
@@ -58,14 +58,15 @@ def privacy_problem(details, is_group: bool) -> str:
     """Why the chat cannot be exported, as the key of what to say, or "".
 
     *details* is the contact-details answer. None for the setting means "not
-    known": in a group the engine asked and got no answer, and with a person it
-    only says that no message ever brought the setting."""
+    known", and a doubt refuses. The exception is an engine that knows a
+    person's setting only from the messages that carry it, and says so: there
+    None is "no message ever brought it" (neonize_bridge/contact_details.py)."""
     if not details:
         return "chat_export_unchecked"
     setting = details.get("advancedPrivacy")
     if setting is True:
         return "chat_export_private"
-    if setting is None and is_group:
+    if setting is None and (is_group or details.get("advancedPrivacySource") != "messages"):
         return "chat_export_unchecked"
     return ""
 
@@ -93,6 +94,13 @@ def temporary_since(chat):
     return max(0, seconds(chat.get("ephemeralSettingTimestamp")))
 
 
+def disappears(message, since) -> bool:
+    """Whether *message* is one of the disappearing ones. A notice of the group
+    ("Ana left") stays in the chat."""
+    return (since is not None and message.get("messageType") != "groupNotification"
+            and (message_seconds(message) or 0) >= since)
+
+
 def is_exported(message) -> bool:
     """Whether a stored record is a message the file may hold."""
     if not isinstance(message, dict):
@@ -108,36 +116,49 @@ def is_exported(message) -> bool:
 
 
 def _rows_of(read_page, decode, hidden, jid, start, end):
-    """Every record kept under one address, oldest first, as (time, id, message)."""
-    after = (start, "")
+    """Every record kept under one address, oldest first, as (time, id, message).
+
+    Each page starts with the last record of the one before. When it is no
+    longer there the chat is being erased (a logout from the phone, F5, "clear
+    chat"), and the end that comes next is not the end of the chat."""
+    place, repeated = (start, ""), 0
     while True:
-        page = read_page(jid, after, end, PAGE_SIZE)
-        for stamp, message_id, stored in page:
+        page = read_page(jid, place, end, PAGE_SIZE + repeated)
+        if repeated and (not page or tuple(page[0][:2]) != place):
+            raise ExportStopped
+        for stamp, message_id, stored in page[repeated:]:
             message = decode(stored)
             # Asked here, with the page just read: what was waiting to be
             # deleted then may be gone from the queue by the next page.
             if message and not hidden(jid, message):
                 yield stamp, message_id, message
-        if len(page) < PAGE_SIZE:
+        if len(page) < PAGE_SIZE + repeated:
             return
-        after = page[-1][:2]
+        place, repeated = tuple(page[-1][:2]), 1
 
 
 def stored_messages(read_page, decode, hidden, jids, start=0, end=None):
     """The chat's records in order, once each, from every address it is kept
-    under. *read_page(jid, after, end, limit)* gives (time, id, stored) rows."""
+    under. *read_page(jid, place, end, limit)* gives (time, id, stored) rows."""
     rows = [_rows_of(read_page, decode, hidden, jid, start, end) for jid in jids]
-    last = None
-    for stamp, message_id, message in heapq.merge(*rows, key=lambda row: row[:2]):
-        if (stamp, message_id) != last:
-            last = (stamp, message_id)
-            yield message
+    # By id alone, as the conversation does: the two copies of a message may be
+    # seconds apart. One address holds no id twice, so nothing is kept for it.
+    seen = set()
+    for _stamp, message_id, message in heapq.merge(*rows, key=lambda row: row[:2]):
+        if message_id in seen:
+            continue
+        if len(rows) > 1:
+            seen.add(message_id)
+        yield message
 
 
 def export_line(message, sender: str, text: str) -> str:
     """One message as WhatsApp writes it. Without a *sender* it is a notice of
     the chat, which has none."""
-    moment = datetime.datetime.fromtimestamp(message_seconds(message) or 0)
+    try:
+        moment = datetime.datetime.fromtimestamp(message_seconds(message) or 0)
+    except (OverflowError, OSError, ValueError):
+        moment = datetime.datetime.fromtimestamp(0)     # an impossible date
     # The colon ends the name for whoever reads the file back.
     name = " ".join(re.sub(r"[:\s]+", " ", sender or "").split())
     return f"{moment.strftime(_STAMP)} - {f'{name}: ' if name else ''}{text}"
@@ -148,15 +169,17 @@ def file_name(title: str) -> str:
     return safe_file_name(re.sub(r"[/\\]+", "-", title) + ".txt", "chat.txt")
 
 
-def write_export(path, header, messages, line_of, *, temporary_from=None,
+def write_export(path, header, messages, line_of, *, exported=is_exported, temporary_from=None,
                  stopped=lambda: False, progress=lambda count: None) -> ExportResult:
     """Write the chat to *path*. *line_of(message)* gives a message's line, ""
-    for one with nothing to write. Raises ExportStopped once *stopped()*, and
+    for one with nothing to write. *progress(count)* is called every few
+    seconds, not every so many messages: it is spoken. Raises ExportStopped once *stopped()*, and
     whatever the disk or the database raises; neither leaves a file behind, nor
     changes one that was already there. No file is made for an empty chat."""
     folder, name = os.path.split(os.path.abspath(path))
     handle, partial = tempfile.mkstemp(".part", f"{name}.", folder)
     written = temporary = 0
+    pace = ProgressThrottle(None)
     # utf-8-sig: without the mark some Windows programs take it for the old code page.
     try:
         with open(handle, "w", encoding="utf-8-sig") as output:
@@ -164,9 +187,9 @@ def write_export(path, header, messages, line_of, *, temporary_from=None,
             for message in messages:
                 if stopped():
                     raise ExportStopped
-                if not is_exported(message):
+                if not exported(message):
                     continue
-                if temporary_from is not None and (message_seconds(message) or 0) >= temporary_from:
+                if disappears(message, temporary_from):
                     temporary += 1
                     continue
                 line = line_of(message)
@@ -174,7 +197,7 @@ def write_export(path, header, messages, line_of, *, temporary_from=None,
                     continue
                 output.write(f"{line}\n")
                 written += 1
-                if written % PROGRESS_STEP == 0:
+                if pace.step():
                     progress(written)
         if stopped():
             raise ExportStopped

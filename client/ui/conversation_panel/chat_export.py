@@ -15,6 +15,7 @@ from core import chat_export
 from core.call_log import is_call_log
 from core.pending_delete_reads import PendingDeleteGuard
 from core.quote_recovery import RECOVERED_FROM_QUOTE
+from core.utils import has_binary_signature
 from main_window.contact_details import fetch_contact_details
 
 
@@ -55,7 +56,7 @@ class ChatExportMixin:
             self._history_storage_jids(jid), start, end)
         header = mw.i18n.t("chat_export_header").format(name=title, app_name=mw.app_name)
         return chat_export.write_export(
-            path, header, messages, self._chat_export_lines(chat),
+            path, header, messages, self._chat_export_lines(chat), exported=self._is_chat_export_row,
             temporary_from=chat_export.temporary_since(chat),
             # The vault can close, or WinZapp end, in the middle.
             stopped=lambda: (stopped() or getattr(mw, "_shutting_down", False)
@@ -65,29 +66,61 @@ class ChatExportMixin:
     def _chat_export_lines(self, chat):
         """The function that writes each line. It keeps the names it finds: a
         chat of a hundred thousand messages has few people in it."""
-        names = {}
+        senders, people = {}, {}
+        unknown = self.main_window.i18n.t("unknown_contact")
 
-        def name_of(message):
+        def sender_of(message):
             key = message.get("key") or {}
-            who = (bool(key.get("fromMe")), key.get("participant") or "")
-            if who not in names:
-                names[who] = (self._summary_sender(message, chat)
-                              or self.main_window.i18n.t("unknown_contact"))
-            return names[who]
+            # Everything _summary_sender() reads of a message: an imported one has
+            # no participant, only the name it came with.
+            who = (bool(key.get("fromMe")), key.get("participant") or "",
+                   message.get("pushName") or "", key.get("remoteJidAlt") or "")
+            if who not in senders:
+                senders[who] = self._summary_sender(message, chat) or unknown
+            return senders[who]
+
+        def name_of(jid, source=None):
+            """Somebody mentioned, or in a notice. Nobody is asked about: this
+            goes through the whole history, not the rows of a screen."""
+            who = (jid, (source or {}).get("pushName") or "")
+            if who not in people:
+                name = self._get_participant_name(jid, source, resolve_missing=False)
+                # The digits of an @lid are no name, nor a number.
+                nameless = jid.endswith("@lid") and name == jid.rsplit("@", 1)[0]
+                people[who] = unknown if nameless else name or unknown
+            return people[who]
 
         def line(message):
-            text = self._chat_export_text(message)
-            # A notice says who did it; a call does not (_render_message_line).
-            notice = self._is_system_event(message) and not is_call_log(message)
-            return chat_export.export_line(message, "" if notice else name_of(message), text) if text else ""
+            text = self._chat_export_text(message, name_of)
+            if not text:
+                return ""
+            try:
+                # A notice says who did it; a call does not (_render_message_line).
+                notice = self._is_system_event(message) and not is_call_log(message)
+                sender = "" if notice else sender_of(message)
+            except Exception as error:
+                logging.warning("[chat_export] a sender was not readable: %s", type(error).__name__)
+                sender = unknown
+            return chat_export.export_line(message, sender, text)
 
         return line
 
-    def _chat_export_text(self, message) -> str:
+    def _is_chat_export_row(self, message) -> bool:
+        """A row of the messages list that the file may hold."""
+        try:
+            return self._is_displayable_message(message) and chat_export.is_exported(message)
+        except Exception as error:
+            logging.warning("[chat_export] a record was not readable: %s", type(error).__name__)
+            return False
+
+    def _chat_export_text(self, message, name_of) -> str:
         """What the row of *message* says, without the preview of its links."""
         try:
-            plain = "" if message.get(RECOVERED_FROM_QUOTE) else self._message_text_with_names(message)
-            return (plain or self._get_message_content(message) or "").strip()
+            plain = ("" if message.get(RECOVERED_FROM_QUOTE)
+                     else self._message_text_with_names(message, name_of))
+            if has_binary_signature(plain):
+                plain = ""          # a picture sent as text: the row names it instead
+            return (plain or self._get_message_content(message, name_of) or "").strip()
         except Exception as error:
             # One record that cannot be read does not cost the whole chat.
             logging.warning("[chat_export] a message was not readable: %s", type(error).__name__)

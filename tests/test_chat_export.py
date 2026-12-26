@@ -43,8 +43,11 @@ def test_conversations_and_groups_only(jid, offered):
     ({"advancedPrivacy": False}, False, ""), ({"advancedPrivacy": False}, True, ""),
     ({"advancedPrivacy": True}, False, "chat_export_private"),
     ({"advancedPrivacy": True}, True, "chat_export_private"),
-    # No message of the person ever brought the setting: nothing says it is on.
-    ({"advancedPrivacy": None}, False, ""),
+    # WhatsApp Web has no such chat loaded, so nobody looked at its setting.
+    ({"advancedPrivacy": None}, False, "chat_export_unchecked"),
+    # Neonize: no message of the person ever brought it.
+    ({"advancedPrivacy": None, "advancedPrivacySource": "messages"}, False, ""),
+    ({"advancedPrivacy": True, "advancedPrivacySource": "messages"}, False, "chat_export_private"),
     # The group was asked about and did not answer.
     ({"advancedPrivacy": None}, True, "chat_export_unchecked"),
     ({}, False, "chat_export_unchecked"), ({}, True, "chat_export_unchecked")])
@@ -76,13 +79,23 @@ def test_since_when_messages_disappear(chat, since):
 
 @pytest.mark.parametrize("message", [
     None, {**text("a", T0), "messageType": "reactionMessage"},
-    {**text("a", T0), "messageType": "protocolMessage"},
+    {**text("a", T0), "messageType": "ciphertext"},
     {**text("a", T0), "messageType": "viewOnceUnavailableMessage"},
     {**text("a", T0), "messageType": "viewOnceMessageV2"},
     {**text("a", T0), "messageType": "imageMessage", "message": {"imageMessage": {"viewOnce": True}}},
     text("a", T0, _send_failed=True), text("a", T0, _local_pending=True)])
 def test_what_stays_out(message):
     assert not export.is_exported(message)
+
+
+def test_a_notice_of_the_group_does_not_disappear():
+    assert export.disappears(text("a", T0), T0) and not export.disappears(text("a", T0 - 1), T0)
+    assert not export.disappears({**text("a", T0), "messageType": "groupNotification"}, T0)
+    assert not export.disappears(text("a", T0), None)
+
+
+def test_an_impossible_date_does_not_end_the_export():
+    assert export.export_line(text("a", 10 ** 17), "Ana", "hi").endswith(" - Ana: hi")
 
 
 def test_a_line_is_the_one_of_whatsapp():
@@ -127,6 +140,30 @@ def test_both_addresses_are_one_chat_and_a_copy_counts_once(db):
     db.insert_messages_batch(PHONE, [text("a", T0), text("c", T0 + 2), text("both", T0 + 3)])
     db.insert_messages_batch(LID, [text("b", T0 + 1, jid=LID), text("both", T0 + 3, jid=LID)])
     assert ids(db, [PHONE, LID]) == ["a", "b", "c", "both"]
+
+
+def test_a_copy_seconds_apart_counts_once_too(db):
+    db.insert_messages_batch(PHONE, [text("both", T0), text("c", T0 + 1)])
+    db.insert_messages_batch(LID, [text("both", T0 + 2, jid=LID)])
+    assert ids(db, [PHONE, LID]) == ["both", "c"]
+
+
+@pytest.mark.parametrize("total", [4, 5, 9])
+def test_a_chat_erased_meanwhile_is_not_taken_for_its_end(db, tmp_path, monkeypatch, total):
+    """A logout from the phone, or F5: the next page is empty, and the partial
+    file would have replaced a good one as a finished export."""
+    monkeypatch.setattr(export, "PAGE_SIZE", 2)
+    db.insert_messages_batch(PHONE, [text(f"m{n}", T0 + n) for n in range(total)])
+    pages = []
+
+    def read_page(*args):
+        pages.append(1)
+        return db.get_export_page(*args) if len(pages) < 3 else []
+    path = tmp_path / "chat.txt"
+    path.write_text("before")
+    with pytest.raises(export.ExportStopped):
+        write(path, export.stored_messages(read_page, db.decrypt_message_json, lambda *a: False, [PHONE]))
+    assert path.read_text() == "before" and not list(tmp_path.glob("*.part"))
 
 
 def test_the_period_and_what_is_being_deleted(db):
@@ -188,11 +225,18 @@ def test_a_failure_leaves_nothing_behind(tmp_path):
     assert os.listdir(tmp_path) == []
 
 
-def test_progress_is_told_in_steps(tmp_path, monkeypatch):
-    monkeypatch.setattr(export, "PROGRESS_STEP", 2)
+def test_progress_is_told_by_the_clock(tmp_path, monkeypatch):
+    """It is spoken: by the message it would come faster than it can be heard."""
+    now = [0.0]
+    monkeypatch.setattr("core.sync_progress.time.monotonic", lambda: now[0])
+
+    def messages():
+        for n in range(12):
+            yield text(str(n), T0)
+            now[0] += 1
     told = []
-    write(tmp_path / "chat.txt", [text(str(n), T0) for n in range(5)], progress=told.append)
-    assert told == [2, 4]
+    write(tmp_path / "chat.txt", messages(), progress=told.append)
+    assert told == [6, 11]
 
 
 # ── The panel ───────────────────────────────────────────────────────────────
@@ -216,10 +260,13 @@ class Panel(ChatExportMixin):
     def _is_system_event(self, message):
         return message["messageType"] in ("groupNotification", "callLogMessage")
 
-    def _message_text_with_names(self, message):
+    def _is_displayable_message(self, message):
+        return message["messageType"] != "senderKeyDistributionMessage"
+
+    def _message_text_with_names(self, message, name_of):
         return message["message"].get("conversation", "")
 
-    def _get_message_content(self, message):
+    def _get_message_content(self, message, name_of):
         if message["messageType"] == "broken":
             raise ValueError
         return message["messageType"]
@@ -235,7 +282,8 @@ def test_the_panel_writes_the_chat_of_every_address(db, tmp_path, monkeypatch):
         text("a", T0, "one"), text("b", T0 + 60, "two", mine=True),
         {**text("c", T0 + 120), "messageType": "imageMessage", "message": {"imageMessage": {}}},
         {**text("d", T0 + 180), "messageType": "groupNotification", "message": {}},
-        {**text("e", T0 + 240), "messageType": "broken", "message": {}}])
+        {**text("e", T0 + 240), "messageType": "broken", "message": {}},
+        {**text("g", T0 + 250), "messageType": "senderKeyDistributionMessage"}])
     db.insert_messages_batch(LID, [text("f", T0 + 300, "six", jid=LID)])
     panel, path = Panel(db), tmp_path / "out.txt"
     assert run(panel, path, {"advancedPrivacy": False}, monkeypatch) == (6, 0)
@@ -397,27 +445,106 @@ def test_the_header_is_never_taken_for_a_message(code, tmp_path):
 
 # ── With the panel's own rows ───────────────────────────────────────────────
 
-def test_the_lines_say_what_the_rows_say(monkeypatch):
-    """The real ConversationsPanel methods, on a group's most common records."""
+class _Window(NS):
+    """The parts of MainWindow the rows read."""
+    def _is_self_jid(self, jid):
+        return False
+
+    def _is_bad_contact_name(self, name):
+        return False
+
+    def get_chat(self, jid):
+        return None
+
+
+@pytest.fixture
+def real_panel(monkeypatch):
+    """The real ConversationsPanel methods, without its window. .asked are the
+    requests started about somebody."""
+    from ui.conversation_panel import message_rendering
     from ui.conversations import ConversationsPanel
-    strings = load_strings("en-US")
+    strings, asked = load_strings("en-US"), []
+    monkeypatch.setattr(message_rendering.threading, "Thread",
+                        lambda **more: NS(start=lambda: asked.append(more)))
 
     class RealPanel(ConversationsPanel):
         def __init__(self):
-            self.main_window = NS(
+            self.main_window = _Window(
                 i18n=NS(t=strings.__getitem__), app_name="WinZapp", _lid_to_phone={}, _phone_to_lid={},
+                contacts={}, chats={}, resolve_lid_jids_via_api=None, find_name_through_messages=lambda chat: "",
+                _resolve_contact_name=lambda chat: chat.get("name", ""),
                 settings={"accessibility": {}, "user_interface": {}}, self_reference_label=lambda: "You")
             self.contact_names, self._download_progress, self.conversation = {}, {}, None
+            self._sorted_messages = []
+            self.asked = asked
 
         def _saved_contact_name(self, jid):
             return {"5511999990001@s.whatsapp.net": "Bia"}.get(jid, "")
+    return RealPanel()
 
-    def record(kind, body, who="5511999990001@s.whatsapp.net", mine=False, **more):
-        return {"key": {"id": kind, "remoteJid": GROUP, "fromMe": mine, "participant": who},
-                "messageTimestamp": T0, "messageType": kind, "message": body, **more}
 
-    line = RealPanel()._chat_export_lines({"remoteJid": GROUP})
-    said = lambda message: line(message).removeprefix("05/03/2026, 14:30 - ")
+def record(kind, body, who="5511999990001@s.whatsapp.net", mine=False, **more):
+    return {"key": {"id": kind, "remoteJid": GROUP, "fromMe": mine, "participant": who},
+            "messageTimestamp": T0, "messageType": kind, "message": body, **more}
+
+
+def sayer(panel):
+    line = panel._chat_export_lines({"remoteJid": GROUP})
+    return lambda message: line(message).removeprefix("05/03/2026, 14:30 - ")
+
+
+@pytest.mark.parametrize("open_chat", [None, {"remoteJid": PHONE, "name": "Maria"}])
+def test_an_imported_group_keeps_who_said_what(real_panel, open_chat):
+    """A text history imported into a group has no participants, only names."""
+    real_panel.conversation = open_chat
+    said = sayer(real_panel)
+    for name in ("Ana", "Bruno", "+55 11 99999-0003", "Ana"):
+        assert said(record("conversation", {"conversation": "hi"}, "", pushName=name)) == f"{name}: hi"
+    assert said(record("conversation", {"conversation": "hi"}, "")) == "Unnamed contact: hi"
+
+
+def test_a_whole_history_asks_about_nobody(real_panel):
+    said = sayer(real_panel)
+    for n in range(30):
+        stranger = f"10000000000{n:04}@lid"
+        left = said(record("groupNotification", {"groupNotification": {
+            "subtype": "leave", "author": stranger, "recipients": [stranger]}}, ""))
+        assert "Unnamed contact" in left and "10000000000" not in left
+    text_ = said(record("extendedTextMessage", {"extendedTextMessage": {
+        "text": "hello @100000000000001", "contextInfo": {"mentionedJid": [LID]}}}))
+    assert text_ == "Bia: hello @Unnamed contact"
+    assert real_panel.asked == []
+    real_panel._resolve_mentions_in_text("@100000000000001", [LID])     # a row of the screen still does
+    assert len(real_panel.asked) == 1
+
+
+def test_only_what_the_list_shows_is_exported(real_panel):
+    shown = real_panel._is_chat_export_row
+    assert shown(record("conversation", {"conversation": "hi"}))
+    assert not shown(record("groupNotification", {"groupNotification": {"subtype": "initial_phash_mismatch"}}))
+    assert not shown(record("senderKeyDistributionMessage", {}))
+    assert not shown(record("ciphertext", {}))
+    assert not shown({"messageType": "protocolMessage", "message": {"protocolMessage": {"type": "EPHEMERAL_SETTING"}}, "key": {}})
+    deleted = record("protocolMessage", {"protocolMessage": {"type": "REVOKE", "key": {"id": "x"}}})
+    assert shown(deleted) and sayer(real_panel)(deleted) == "Bia: This message was deleted"
+    assert not shown(None)
+
+
+def test_a_sender_that_cannot_be_read_costs_only_the_name(real_panel, monkeypatch):
+    def broken(message, chat):
+        raise ValueError
+    monkeypatch.setattr(real_panel, "_summary_sender", broken, raising=False)
+    assert sayer(real_panel)(record("conversation", {"conversation": "hi"})) == "Unnamed contact: hi"
+
+
+def test_a_picture_sent_as_text_is_not_written_raw(real_panel):
+    raw = "data:image/png;base64,iVBORw0KGgo" + "A" * 200
+    assert "base64" not in sayer(real_panel)(record("conversation", {"conversation": raw}))
+
+
+def test_the_lines_say_what_the_rows_say(real_panel):
+    """A group's most common records."""
+    said = sayer(real_panel)
     assert said(record("conversation", {"conversation": " hi\nthere "})) == "Bia: hi\nthere"
     assert said(record("conversation", {"conversation": "ok"}, mine=True)) == "You: ok"
     # Nobody saved the number, but the message came with a name.

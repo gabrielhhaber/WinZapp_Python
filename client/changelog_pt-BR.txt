@@ -371,6 +371,7 @@ CORREÇÕES
 - Encaminhar: um arquivo encaminhado com a legenda não é mais anunciado como encaminhado quando não pôde ser enviado.
 - Conversas lidas (Neonize): ler uma conversa no WinZapp agora também chega ao celular quando a última coisa nela é um aviso do grupo, e uma conversa lida no celular não continua mais como não lida quando o WhatsApp a identifica por outro endereço.
 - Atualização: uma atualização interrompida no meio, ou com um arquivo em uso, não deixa mais o WinZapp com arquivos de duas versões, o que o fazia fechar ao abrir com o erro "The _imaging extension was built for another version of Pillow or PIL". A versão anterior volta se a nova não puder ser colocada no lugar, e, se mesmo assim os arquivos ficarem misturados, o WinZapp avisa ao abrir e explica como reparar.
+- Janelinhas que pedem um texto (nome de lista de conversas, etiqueta de mensagem, link ou convite de canal, observação de pedido): os botões OK e Cancelar agora aparecem no idioma do WinZapp, em vez de sempre em inglês.
 
 V3.0.1.0
 

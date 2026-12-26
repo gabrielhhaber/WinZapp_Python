@@ -30,7 +30,9 @@ history sync (`Conversation.limitSharing`), the notice of a change and the
 `messageContextInfo` every message of such a chat carries, in the older form
 and the newer one (`ACP2Setting`); the newest timestamp wins
 (`chats.privacy`, `chats.privacy_ts` in `bridge.db`). A chat paired before
-this and quiet since stays unknown, so no line, until a message says it.
+this and quiet since stays unknown, so no line, until a message says it. The
+answer about a person carries `advancedPrivacySource: "messages"` there, so that
+the chat export can tell this `null` from a question without an answer.
 
 Rules:
 

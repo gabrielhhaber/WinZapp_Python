@@ -371,6 +371,7 @@ CORREZIONI
 - Inoltro: un file inoltrato con la sua didascalia non viene più annunciato come inoltrato quando non è stato possibile inviarlo.
 - Chat lette (Neonize): la lettura di una chat in WinZapp ora arriva al telefono anche quando l'ultima cosa nella chat è un avviso del gruppo, e una chat letta sul telefono non resta più non letta quando WhatsApp la identifica con un altro indirizzo.
 - Aggiornamento: un aggiornamento interrotto a metà, o con un file in uso, non lascia più WinZapp con file di due versioni, cosa che lo faceva chiudere all'avvio con l'errore "The _imaging extension was built for another version of Pillow or PIL". Se la nuova versione non può essere messa al suo posto torna la precedente, e, se i file finiscono comunque mescolati, WinZapp lo dice all'avvio e spiega come ripararli.
+- Piccole finestre che chiedono un testo (il nome di un elenco di chat, l'etichetta di un messaggio, il link o l'invito di un canale, la nota di un ordine): i pulsanti OK e Annulla ora sono nella lingua di WinZapp, non più sempre in inglese.
 
 V3.0.1.0
 
