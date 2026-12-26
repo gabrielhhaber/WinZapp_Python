@@ -47,6 +47,7 @@ import * as StatusSeenController from '../controller/statusSeenController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
 import * as ContactDetailsController from '../controller/contactDetailsController';
+import * as MemberTagsController from '../controller/memberTagsController';
 import * as ContactSafetyController from '../controller/contactSafetyController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
 import * as ButtonReplyController from '../controller/buttonReplyController';
@@ -1113,6 +1114,11 @@ routes.get('/api/:session/security-code/:contactId', verifyToken, statusConnecti
   ContactSafetyController.securityCode);
 routes.post('/api/:session/report-contact', verifyToken, statusConnection,
   ContactSafetyController.reportContact);
+// The members' tags of a group, and one's own (memberTagsController.ts).
+routes.get('/api/:session/member-tags/:groupId', verifyToken, statusConnection,
+  MemberTagsController.memberTags);
+routes.post('/api/:session/member-tags/:groupId/mine', verifyToken, statusConnection,
+  MemberTagsController.setMemberTag);
 // A button of a business's message, answered the way WhatsApp Web does
 // (buttonReplyController.ts).
 routes.post('/api/:session/reply-button/:messageId', verifyToken, statusConnection,

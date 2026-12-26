@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS recent_stickers(
 CREATE TABLE IF NOT EXISTS sticker_words(
     filehash TEXT PRIMARY KEY, ts INTEGER NOT NULL, words TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS sticker_words_by_ts ON sticker_words(ts, filehash);
+-- what each member of a group says of themselves (member_tags.py); an empty tag
+-- is one that was removed at `ts`
+CREATE TABLE IF NOT EXISTS member_tags(
+    chat TEXT NOT NULL, who TEXT NOT NULL, tag TEXT NOT NULL, ts INTEGER NOT NULL,
+    PRIMARY KEY(chat, who));
 """
 
 # Databases written before the bridge's names were in English use these table and
@@ -305,6 +310,32 @@ class Store:
             self._conn.executemany(
                 "UPDATE chats SET privacy=?2, privacy_ts=?3 WHERE jid=?1 AND "
                 "coalesce(privacy_ts, 0)<?3", [(jid, int(on), ts) for jid, on, ts in rows])
+            self._commit()
+
+    def member_tags(self, chat):
+        """(who, tag, seconds) of the group's member tags, the removed ones too."""
+        with self._lock:
+            return [tuple(r) for r in self._conn.execute(
+                "SELECT who, tag, ts FROM member_tags WHERE chat=?", (chat,))]
+
+    def set_member_tags(self, rows):
+        """Rows (chat, who, tag, seconds). An older change never replaces a
+        newer one, whatever the order they arrive in."""
+        with self._lock:
+            self._conn.executemany(
+                "INSERT INTO member_tags(chat, who, tag, ts) VALUES (?,?,?,?) "
+                "ON CONFLICT(chat, who) DO UPDATE SET tag=excluded.tag, ts=excluded.ts "
+                "WHERE member_tags.ts<=excluded.ts", rows)
+            self._commit()
+
+    def drop_member_tags(self, chat, who=None):
+        """Forgets the tags of the members `who`, or all of the group's."""
+        with self._lock:
+            if who is None:
+                self._conn.execute("DELETE FROM member_tags WHERE chat=?", (chat,))
+            else:
+                self._conn.executemany("DELETE FROM member_tags WHERE chat=? AND who=?",
+                                       [(chat, w) for w in who])
             self._commit()
 
     def chats_in_batch(self, rows):

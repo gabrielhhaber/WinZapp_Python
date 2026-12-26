@@ -37,6 +37,7 @@ Group join requests: listing and answering (`approve`/`reject`); answering needs
 These answer, but not everything the WPPConnect route does. None of the routes added after the first 71 was run against a real account yet.
 
 - `group-property`: only `announce`, `restrict` and `ephemeral`; other properties answer 400.
+- `member-tags/:groupId`, `member-tags/:groupId/mine`: the tags the bridge kept from the history sync and the changes received since; WhatsApp has no query that lists them, so an account paired before 2026-12-26 knows only the changes since (`docs/reference/member-tags.md`).
 - `last-seen/:phone`, `chat-is-online/:phone`: answer from an in-memory presence cache fed by presence events; `unsupported` when there is no data or the person hides it.
 - `set-profile-pic`: JPEG, and other images converted to JPEG with Pillow (415 for a non-image).
 - `get-all-labels`, `delete-all-labels`: read phone labels and associations from the app state mirror. Before the first complete `regular` sync, locally created labels remain a fallback; the mirror is authoritative once that sync completes.

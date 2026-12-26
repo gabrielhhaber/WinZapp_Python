@@ -131,6 +131,10 @@ def group_changed(c, s, e, now=None):
     except Exception:
         log.exception("group members")
     try:
+        s.tags_after_leaving(e)   # who left loses the member tag (member_tags.py)
+    except Exception:
+        log.exception("member tags")
+    try:
         items = event_updates(e, lambda j: person_id(c, j))
         log.info("group %s changed (%d item(s))",
                  redact(jid_text(getattr(e, "JID", None))), len(items))
