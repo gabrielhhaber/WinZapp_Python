@@ -767,6 +767,28 @@ def test_send_basic_only_note_goes_straight_to_gate(send_env, monkeypatch):
     assert controller.acquire_slot("other", {"cancel": False})
 
 
+@pytest.mark.parametrize("raw,said,sent_raw", [
+    (b"\x00\x10\x00\xf0" * 240, "noise_reduction_failed", True),   # erased by the model
+    (b"\x00\x00" * 480, "voice_recording_silent", False),             # nothing captured
+])
+def test_send_never_lets_a_silent_note_out_unnoticed(send_env, monkeypatch,
+                                                    raw, said, sent_raw):
+    import core.neural_noise_reduction as nnr
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    controller = IncrementalDenoiseController()
+    mw = _FakeSendMW(controller)
+    mw.settings["general"]["voice_nr_moment"] = "send"
+    mw.output = lambda *a, **k: None
+    panel = _SendPanel(mw, [raw], None)
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    assert mw.message_queue.event.wait(10)
+    pm = mw.message_queue.enqueued[0]
+    assert _wav_payload(pm.audio_path) == (raw if sent_raw else b"\x00" * len(raw))
+    assert [args[0] for fn, args, _ in WX_CALLS if fn is mw.output] == [said]
+
+
 def test_send_waits_for_confirmed_close_and_includes_late_callback(send_env, monkeypatch):
     import core.neural_noise_reduction as nnr
     monkeypatch.setattr(nnr, "reduce_voice_noise",

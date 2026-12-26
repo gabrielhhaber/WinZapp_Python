@@ -710,6 +710,7 @@
   <li>With Neonize, the voice message is also delivered to contacts on Android.</li>
   <li>If the computer's file-type library (libmagic) fails to load, Neonize recognizes the type from the file itself and the voice message goes out normally.</li>
   <li>Mono voice messages are recorded at 64 kbps by default and stereo ones at 128 kbps. In Settings &gt; Audio, "Voice message bitrate (kbps)" (mono) and "Stereo voice message bitrate (kbps)" let you choose from 32 to 256 kbps. A recording too long to fit WhatsApp's 16 MB limit for audio at that bitrate is sent at the highest bitrate that fits, so it is never refused for its size.</li>
+  <li>If a recording captures no sound at all, WinZapp says that the recorded audio has no sound: check your microphone. If noise reduction erases all the sound of a recording that had audio, the message is sent without it.</li>
 </ul>
 
 <h3>Dictate into the message</h3>
@@ -1693,6 +1694,7 @@
 <p>Arabic is now available in Settings &gt; General > Language, with Arabic text in the Windows installer and uninstaller.</p>
 <p class="lead">Every new alpha that brings features is added to the guide. This list shows up to which alpha the guide is complete and what was added in each round.</p>
 <table class="field-table">
+  <tr><td class="field-name">Unreleased</td><td>Silent voice messages: when a recording captures no sound at all, WinZapp now says that the recorded audio has no sound, in chats and in status, so you can check your microphone. If noise reduction erases all the sound of a recording that had audio, the message is sent without it. The log now also records which microphone was used and how loud the recording was.</td></tr>
   <tr><td class="field-name">Unreleased</td><td>Pairing by phone number (Neonize): when the phone asks for a new code during pairing, WinZapp now shows the new code in the window, with the sound and the screen reader announcement. Before, the old code stayed on screen but no longer worked.</td></tr>
   <tr><td class="field-name">Unreleased</td><td>Broadcast lists (Neonize): a message a contact sent through a broadcast list appeared in a separate conversation, under their profile name instead of the name saved in your contacts, and you could not reply in it. The message now goes into your conversation with the contact. A separate conversation already created stays in the list and can be deleted.</td></tr>
   <tr><td class="field-name">Unreleased</td><td>Security: with WPPConnect, photos, videos, audio and other received files are now only ever downloaded from WhatsApp's own servers. Before, a specially crafted message could make WinZapp connect to an address chosen by the sender.</td></tr>

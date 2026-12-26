@@ -16,6 +16,7 @@ import wx
 from core import portaudio_session
 from core.audio_devices import (
     RECORDING_SAMPLE_CONFIGS,
+    describe_input_device,
     fallback_input_device_indices,
     find_input_device_index,
 )
@@ -23,6 +24,7 @@ import requests
 
 from core.api_client import api_post
 from core.focus_cloak import cloak_panel_focus_fallback
+from core.voice_level import SILENT, level_verdict, pcm_peak
 from status_tab.status_rules import STATUS_POST_UNCONFIRMED, status_upload_timeout
 try:
     import pyaudio
@@ -113,6 +115,8 @@ class StatusVoiceMixin:
                         frames_per_buffer=4096, stream_callback=_callback,
                     )
                     s.start_stream()
+                    logging.info("[status audio] recording from %s at %s Hz, %s channel(s)",
+                                 describe_input_device(pa, device_index), rate, ch)
                     return s, rate, ch
                 except Exception:
                     continue
@@ -411,6 +415,11 @@ class StatusVoiceMixin:
         if not self._recording_frames:
             return
 
+        peak = pcm_peak(self._recording_frames)
+        logging.info("[status audio] level: recorded peak %d", peak)
+        if level_verdict(peak, peak) == SILENT:
+            self.main_window.output(
+                self.main_window.i18n.t("voice_recording_silent"))
         pcm_data = b"".join(self._recording_frames)
         self._recording_frames = []
 

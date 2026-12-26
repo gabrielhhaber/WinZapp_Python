@@ -29,6 +29,8 @@ from core.voice_stereo import (
     STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
     stereo_voice_bitrate_kbps,
 )
+from core.voice_level import (
+    AUDIBLE, ERASED, SILENT, as_recorded, level_verdict, pcm_peak)
 from core.voice_recording_mode import (
     voice_recording_mode, recording_output_channels, prepare_voice_pcm,
 )
@@ -42,6 +44,7 @@ from app_paths import data_path
 from core.utils import decrypt_bytes, encrypt
 from ui.conversation_panel.media_paths import nr_pending_resend_path
 from core.audio_devices import (
+    describe_input_device,
     fallback_input_device_indices,
     find_input_device_index,
     recording_configs_for,
@@ -337,6 +340,8 @@ class VoiceRecordingMixin:
                         stream_callback=_callback,
                     )
                     s.start_stream()
+                    logging.info("[audio] recording from %s at %s Hz, %s channel(s)",
+                                 describe_input_device(pa, device_index), rate, ch)
                     return s, rate, ch
                 except Exception:
                     continue
@@ -2505,6 +2510,32 @@ class VoiceRecordingMixin:
 
                     wx.CallAfter(_mark_kept_pending)
                     return
+
+            # A voice message with no sound looks sent like any other: measure
+            # what is about to go out and say so (core/voice_level.py).
+            recorded_peak = pcm_peak(frames)
+            final_peak = pcm_peak((audio_data,))
+            verdict = level_verdict(recorded_peak, final_peak)
+            logging.info("[voice] level: recorded peak %d, sent peak %d (%s)",
+                         recorded_peak, final_peak, verdict)
+            notice = None
+            if verdict == ERASED:
+                audio_data, channels = as_recorded(
+                    frames, actual_ch, channel_mode, stereo_out)
+                if send_stereo and channels < 2:
+                    send_stereo = False
+                    row = virtual_msg["message"]["audioMessage"]
+                    row.pop("mimetype", None)
+                    row.pop("fileName", None)
+                # Explicit mono can cancel the two inputs out by itself.
+                verdict = level_verdict(0, pcm_peak((audio_data,)))
+                if verdict == AUDIBLE:
+                    notice = "noise_reduction_failed"
+            if verdict == SILENT:
+                notice = "voice_recording_silent"
+            announce = getattr(mw, "output", None)
+            if notice is not None and announce is not None:
+                wx.CallAfter(announce, mw.i18n.t(notice))
 
             # 2. Write WAV temp file (used for ffmpeg conversion, backup, and retry fallback).
             tmp = None

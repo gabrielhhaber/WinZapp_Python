@@ -710,6 +710,7 @@
   <li>Con Neonize, il messaggio vocale viene consegnato anche ai contatti su Android.</li>
   <li>Se la libreria dei tipi di file del computer (libmagic) non si carica, Neonize riconosce il tipo dal file stesso e il messaggio vocale parte normalmente.</li>
   <li>I messaggi vocali mono vengono registrati a 64 kbps per impostazione predefinita e quelli stereo a 128 kbps. In Impostazioni &gt; Audio, "Bitrate dei messaggi vocali (kbps)" (mono) e "Bitrate dei messaggi vocali stereo (kbps)" permettono di scegliere da 32 a 256 kbps. Una registrazione troppo lunga per il limite di 16 MB di WhatsApp a quel bitrate viene inviata al bitrate più alto possibile, quindi non viene mai rifiutata per la dimensione.</li>
+  <li>Se la registrazione non cattura alcun suono, WinZapp avvisa che l'audio registrato non ha suono: controlla il microfono. Se la riduzione del rumore cancella tutto il suono di una registrazione che aveva audio, il messaggio viene inviato senza.</li>
 </ul>
 
 <h3>Dettare nel messaggio</h3>
@@ -1692,6 +1693,7 @@
 <p>L'arabo è ora disponibile in Impostazioni &gt; Generale > Lingua, con il testo in arabo anche nei programmi di installazione e disinstallazione per Windows.</p>
 <p class="lead">Ogni nuova alpha che porta funzionalità viene aggiunta alla guida. Questo elenco mostra fino a quale alpha la guida è completa e cosa è stato aggiunto ogni volta.</p>
 <table class="field-table">
+  <tr><td class="field-name">Non ancora pubblicato</td><td>Messaggi vocali senza suono: quando una registrazione non cattura alcun audio, WinZapp ora avvisa che l'audio registrato non ha suono, nelle chat e nello stato, così puoi controllare il microfono. Se la riduzione del rumore cancella tutto il suono di una registrazione che aveva audio, il messaggio viene inviato senza. Il registro ora indica anche il microfono usato e il volume registrato.</td></tr>
   <tr><td class="field-name">Non ancora pubblicato</td><td>Abbinamento con il numero (Neonize): quando il telefono chiede un nuovo codice durante l'abbinamento, WinZapp mostra il nuovo codice nella finestra, con il suono e l'annuncio dello screen reader. Prima il vecchio codice restava sullo schermo, ma non funzionava più.</td></tr>
   <tr><td class="field-name">Non ancora pubblicato</td><td>Liste broadcast (Neonize): un messaggio inviato da un contatto tramite una lista broadcast compariva in una conversazione separata, con il nome del suo profilo invece del nome salvato nei tuoi contatti, e non era possibile rispondere lì. Ora il messaggio entra nella tua conversazione con il contatto. Una conversazione separata già creata resta nell'elenco e può essere eliminata.</td></tr>
   <tr><td class="field-name">Non ancora pubblicato</td><td>Sicurezza: con WPPConnect, foto, video, audio e altri file ricevuti vengono ora scaricati solo dai server di WhatsApp. Prima, un messaggio preparato appositamente poteva far connettere WinZapp a un indirizzo scelto da chi lo inviava.</td></tr>

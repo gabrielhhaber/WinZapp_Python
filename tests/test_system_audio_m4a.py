@@ -296,6 +296,7 @@ class TestMixedComposer(unittest.TestCase):
         )
         from core.voice_recording_mode import recording_output_channels, prepare_voice_pcm
         from core.voice_nr_send_plan import plan_send_reduction
+        from core import voice_level
         from core.voice_nr_options import effective_nr_on_failure, voice_nr_engine, voice_nr_moment, voice_nr_on_failure
         from ui.conversation_panel.typing_row import append_message_row, message_row_count  # pure; no wx
         from core.pending_timestamp import pending_send_timestamp
@@ -307,6 +308,9 @@ class TestMixedComposer(unittest.TestCase):
                          pending_send_timestamp=pending_send_timestamp, wave=wave, threading=self.threads, wx=fake_wx,
                          recording_output_channels=recording_output_channels,
                          prepare_voice_pcm=prepare_voice_pcm,
+                         **{name: getattr(voice_level, name) for name in (
+                             'AUDIBLE', 'ERASED', 'SILENT', 'as_recorded',
+                             'level_verdict', 'pcm_peak')},
                          encode_as_stereo=encode_as_stereo, bitrate_arg=bitrate_arg,
                          voice_bitrate_kbps=voice_bitrate_kbps,
                          stereo_voice_bitrate_kbps=stereo_voice_bitrate_kbps,

@@ -185,6 +185,7 @@ NOVITÀ
 
 CORREZIONI
 
+- Messaggi vocali senza suono: quando una registrazione non cattura alcun audio, WinZapp ora avvisa che l'audio registrato non ha suono, nelle chat e nello stato, così puoi controllare il microfono. Se la riduzione del rumore cancella tutto il suono di una registrazione che aveva audio, il messaggio viene inviato senza. Il registro ora indica anche il microfono usato e il volume registrato.
 - Sicurezza: con WPPConnect, foto, video, audio e altri file ricevuti vengono ora scaricati solo dai server di WhatsApp. Prima, un messaggio preparato appositamente poteva far connettere WinZapp a un indirizzo scelto da chi lo inviava.
 - Chiamate (Neonize): chiudere WinZapp o disconnettere l'account durante una chiamata ora riaggancia prima la chiamata. Prima, l'altra persona poteva restare in una chiamata muta finché WhatsApp non la terminava. Disconnettere l'account, con entrambi i motori, chiude anche la finestra della chiamata e il microfono, e una chiamata che sta ancora squillando qui smette di squillare.
 - Inoltro: una chat selezionata prima di cercare ora riceve il messaggio anche quando la ricerca la nasconde. Prima veniva esclusa senza alcun avviso. WinZapp dice i nomi delle chat selezionate che la ricerca non mostra.

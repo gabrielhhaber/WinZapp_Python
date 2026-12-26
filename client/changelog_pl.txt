@@ -185,6 +185,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Wiadomości głosowe bez dźwięku: gdy nagranie nie zawiera żadnego dźwięku, WinZapp informuje teraz, że nagrany dźwięk jest pusty, w czatach i w statusie, aby można było sprawdzić mikrofon. Jeśli redukcja szumów usunie cały dźwięk z nagrania, które go miało, wiadomość zostanie wysłana bez redukcji. Dziennik zapisuje też użyty mikrofon i głośność nagrania.
 - Bezpieczeństwo: w WPPConnect odebrane zdjęcia, filmy, pliki audio i inne pliki są teraz pobierane wyłącznie z serwerów WhatsApp. Wcześniej specjalnie przygotowana wiadomość mogła sprawić, że WinZapp łączył się z adresem wybranym przez nadawcę.
 - Połączenia (Neonize): zamknięcie WinZapp lub rozłączenie konta podczas rozmowy najpierw kończy teraz połączenie. Wcześniej druga osoba mogła pozostać w niemym połączeniu, dopóki WhatsApp go nie zakończył. Rozłączenie konta, na obu silnikach, zamyka też okno połączenia i mikrofon oraz ucisza połączenie, które jeszcze dzwoni.
 - Przekazywanie: czat zaznaczony przed wyszukiwaniem otrzymuje teraz wiadomość także wtedy, gdy wyszukiwanie go ukrywa. Wcześniej był pomijany bez żadnego ostrzeżenia. WinZapp odczytuje nazwy zaznaczonych czatów, których wyszukiwanie nie pokazuje.

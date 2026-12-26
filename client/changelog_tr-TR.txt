@@ -185,6 +185,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Sessiz sesli mesajlar: bir kayıt hiç ses yakalamadığında WinZapp artık sohbetlerde ve durumda kaydedilen seste hiç ses olmadığını söyler, böylece mikrofonunuzu kontrol edebilirsiniz. Gürültü azaltma, sesi olan bir kaydın tüm sesini silerse mesaj azaltma uygulanmadan gönderilir. Günlük artık kullanılan mikrofonu ve kayıt düzeyini de yazar.
 - Güvenlik: WPPConnect ile alınan fotoğraflar, videolar, sesler ve diğer dosyalar artık yalnızca WhatsApp'ın kendi sunucularından indiriliyor. Önceden özel olarak hazırlanmış bir mesaj, WinZapp'in gönderenin seçtiği bir adrese bağlanmasına yol açabiliyordu.
 - Aramalar (Neonize): arama sırasında WinZapp'i kapatmak veya hesabın bağlantısını kesmek artık önce aramayı sonlandırıyor. Önceden karşıdaki kişi, WhatsApp aramayı bitirene kadar sessiz bir aramada kalabiliyordu. Hesabın bağlantısını kesmek, her iki motorda da, arama penceresini ve mikrofonu da kapatır, hâlâ çalan bir aramayı da susturur.
 - İletme: aramadan önce seçtiğiniz bir sohbet, arama onu gizlese de artık mesajı alıyor. Önceden hiçbir uyarı olmadan dışarıda kalıyordu. WinZapp, aramanın göstermediği seçili sohbetlerin adlarını söyler.
