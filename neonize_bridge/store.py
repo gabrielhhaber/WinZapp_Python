@@ -248,6 +248,10 @@ class Store:
                 self._conn.execute("ALTER TABLE chats ADD COLUMN account_lid TEXT DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
+            try:    # newest message known to exist but not stored (chat_actions.chat_range)
+                self._conn.execute("ALTER TABLE chats ADD COLUMN seen_ts INTEGER DEFAULT 0")
+            except sqlite3.OperationalError:
+                pass
             try:    # how far up a cached channel update's answer reached (channel_updates.py)
                 self._conn.execute("ALTER TABLE channel_posts ADD COLUMN upto INTEGER DEFAULT 0")
             except sqlite3.OperationalError:
@@ -1146,6 +1150,27 @@ class Store:
         """The most recent stored message (any author), or None."""
         items = self.messages(chat, 1)
         return items[0] if items else None
+
+    def heard_of(self, jid, ts):
+        """A message of `jid` at `ts` (seconds) exists on the phone and is not
+        stored here (it could not be decrypted): kept in `seen_ts`, never
+        going back. A chat that is not stored is not created."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE chats SET seen_ts=? WHERE jid=? AND IFNULL(seen_ts, 0)<?",
+                (int(ts), jid, int(ts)))
+            self._commit()
+
+    def known_until(self, chats):
+        """Seconds of the newest activity known in a chat (`chats`: its
+        addresses), stored message or not; 0 when nothing is known."""
+        chats = tuple(chats)
+        marks = ",".join("?" * len(chats))
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT MAX(MAX(IFNULL(ts, 0), IFNULL(seen_ts, 0))) AS t "
+                f"FROM chats WHERE jid IN ({marks})", chats).fetchone()
+        return int(r["t"] or 0)
 
     def last(self, chat):
         items = self.messages(chat, 1)

@@ -82,7 +82,7 @@ RANGE_MESSAGES_LIMIT = 1000
 RANGE_WINDOW = 300
 
 
-def range_plan(rows, index_jid, group, system_types=("gp2", "call_log")):
+def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_until=0):
     """The message range of a clearChat/deleteChat notice, the way WhatsApp
     Web builds it (WAWebMessageRangeUtils.constructForwardMovingMessageRange,
     read 2026-11-09), from the chat's most recent stored messages (`rows`,
@@ -99,7 +99,15 @@ def range_plan(rows, index_jid, group, system_types=("gp2", "call_log")):
     phone drops it. The bridge used to list only the newest stored item, which
     in a group was often a notification with no author: a received group
     message without `participant`, exactly such a key. Keys name the chat as
-    the index does (`index_jid`)."""
+    the index does (`index_jid`).
+
+    `known_until` is the newest activity known in the chat, stored or not. The
+    receiver (WAWebMessageRangeUtils.compareMessageRanges, read 2026-12-26)
+    removes the chat only when each of its latest messages is listed by key or
+    strictly older than `last`; otherwise it removes the messages covered and
+    keeps the chat. A message this device never stored (undecryptable, not in
+    the history received) cannot be listed, so the range ends one second after
+    it."""
     def ts(m):
         try:
             return int(m.get("t") or 0)
@@ -137,6 +145,8 @@ def range_plan(rows, index_jid, group, system_types=("gp2", "call_log")):
         # only system messages: they are the range's end (WhatsApp Web's
         # firstSystemMessageTimestamp fallback), and not said twice
         plan["last_system"] = 0
+    if known_until > max(last, last_system):
+        plan["last"], plan["last_system"] = int(known_until) + 1, 0
     return plan
 
 
@@ -176,16 +186,19 @@ def receipt_participants(rows):
     return list(by_person.values())
 
 
-def chat_range(s, conversation):
+def chat_range(s, conversation, whole=False):
     """The range of messages of the state notice (`range_plan`), from the
     chat's stored messages under both its addresses. WhatsApp only applies
-    clear/delete up to that range."""
+    clear/delete up to that range. `whole` (clear, delete): it also covers the
+    messages known to exist and not stored here; a read notice does not, since
+    nobody read those in WinZapp."""
     from neonize.proto.waCommon.WACommon_pb2 import MessageKey
     from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
         SyncActionMessage, SyncActionMessageRange)
     keys = s.chat_keys(conversation) or [conversation]
     plan = range_plan(s.db.messages(keys, RANGE_WINDOW), s.mutation_jid(conversation),
-                      conversation.endswith("@g.us"))
+                      conversation.endswith("@g.us"),
+                      known_until=s.db.known_until(keys) if whole else 0)
     range_ = SyncActionMessageRange(lastMessageTimestamp=plan["last"])
     if plan["last_system"]:
         range_.lastSystemMessageTimestamp = plan["last_system"]
@@ -229,7 +242,7 @@ def clear_on_phone(s, conversation, keep):
     from neonize.proto.Neonize_pb2 import PatchInfo
     from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
         ClearChatAction, SyncActionValue)
-    range_ = chat_range(s, conversation)
+    range_ = chat_range(s, conversation, whole=True)
     accepted = s.send_state(
         "clearChat", 6, PatchInfo.REGULAR_HIGH,
         SyncActionValue(clearChatAction=ClearChatAction(messageRange=range_)),
@@ -245,7 +258,7 @@ def delete_on_phone(s, conversation):
     from neonize.proto.Neonize_pb2 import PatchInfo
     from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
         DeleteChatAction, SyncActionValue)
-    range_ = chat_range(s, conversation)
+    range_ = chat_range(s, conversation, whole=True)
     accepted = s.send_state(
         "deleteChat", 6, PatchInfo.REGULAR_HIGH,
         SyncActionValue(deleteChatAction=DeleteChatAction(messageRange=range_)),

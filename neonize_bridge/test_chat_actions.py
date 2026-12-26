@@ -313,3 +313,51 @@ def test_a_timestamp_already_set_is_kept():
     action = N(timestamp=42)
     ca.stamp_action(action, 99)
     assert action.timestamp == 42
+
+
+def test_a_message_never_stored_is_covered_by_the_end_of_the_range():
+    """The receiver keeps the chat unless each of its latest messages is listed
+    or strictly older than the end (compareMessageRanges): #1185."""
+    rows = [row("A", 100, author="9@lid"), row("N", 120, type_="gp2")]
+    plan = ca.range_plan(rows, GROUP, True, known_until=500)
+    assert plan["last"] == 501 and plan["last_system"] == 0
+    assert [m[1] for m in plan["messages"]] == ["A"]
+    assert ca.range_plan(rows, GROUP, True, known_until=120) == ca.range_plan(rows, GROUP, True)
+
+
+def test_an_undecryptable_message_moves_the_end_of_a_delete_and_not_of_a_read(tmp_path):
+    db = Store(str(tmp_path / "bridge.db"))
+    try:
+        db.message("9@lid", row("A", 100), None)
+        db.on_arrival("9@lid", 100, True)
+        db.heard_of("9@lid", 300)
+        db.heard_of("9@lid", 200)           # out of order: never goes back
+        db.heard_of("unknown@lid", 900)     # creates no chat
+        assert not db.chat_exists("unknown@lid")
+        assert db.known_until(["9@lid", "55@s.whatsapp.net"]) == 300
+        assert db.known_until(["unknown@lid"]) == 0
+        s = N(db=db, chat_keys=lambda jid: ["9@lid"], mutation_jid=lambda jid: jid)
+        assert ca.chat_range(s, "9@lid", whole=True).lastMessageTimestamp == 301
+        assert ca.chat_range(s, "9@lid").lastMessageTimestamp == 100
+    finally:
+        db.close()
+
+
+def test_the_read_notice_of_a_group_never_carries_a_notification_as_key(tmp_path):
+    """The newest item of a group is often a notice with no author, a key the
+    phone refuses and the whole read notice with it."""
+    import server
+    db = Store(str(tmp_path / "bridge.db"))
+    sent = []
+    try:
+        db.messages_in_batch([(GROUP, row("A", 100, author="9@lid")),
+                              (GROUP, row("N", 120, type_="gp2"))])
+        s = N(db=db, chat_keys=lambda jid: [jid], mutation_jid=lambda jid: jid,
+              client=N(send_app_state=sent.append))
+        assert server.Session._send_read_notice(s, GROUP, True) is True
+        mutation = sent[0].Mutations[0]
+        assert list(mutation.Index) == ["markChatAsRead", GROUP]
+        keys = [m.key for m in mutation.Value.markChatAsReadAction.messageRange.messages]
+        assert [(k.ID, k.participant) for k in keys] == [("A", "9@lid")]
+    finally:
+        db.close()

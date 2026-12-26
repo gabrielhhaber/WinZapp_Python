@@ -129,7 +129,7 @@ def build_patch(mutations):
     from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
         LabelAssociationAction, LabelEditAction, SyncActionValue)
 
-    patch = PatchInfo(Timestamp=int(time.time() * 1000), Type=PatchInfo.REGULAR)
+    patch = PatchInfo(Timestamp=time.time_ns(), Type=PatchInfo.REGULAR)
     for m in mutations:
         value = m["value"]
         if "labelEditAction" in value:

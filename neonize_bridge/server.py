@@ -1030,6 +1030,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             try:
                 undecryptable_tally.failed(bool(e.Info.MessageSource.IsFromMe),
                                            bool(e.IsUnavailable))
+                # the phone has it: a delete of the chat must cover it
+                self.db.heard_of(local_chat(c, e.Info.MessageSource.Chat),
+                                 msgmap.seconds(e.Info.Timestamp))
                 _report_undecryptable()
             except Exception:
                 log.exception("undecryptable message")
@@ -2080,23 +2083,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
     def _send_read_notice(self, conversation, read_flag):
         """The markChatAsRead notice itself: True if WhatsApp accepted it."""
         from neonize.proto.Neonize_pb2 import MutationInfo, PatchInfo
-        from neonize.proto.waCommon.WACommon_pb2 import MessageKey
         from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
-            MarkChatAsReadAction, SyncActionMessage, SyncActionMessageRange,
-            SyncActionValue)
-        last = self.db.raw_last(conversation)
-        range_ = SyncActionMessageRange()
-        if last is not None:
-            range_.lastMessageTimestamp = int(last["t"])
-            key = MessageKey(remoteJID=conversation, fromMe=bool(last.get("fromMe")),
-                             ID=last["id"]["id"])
-            if conversation.endswith("@g.us") and not last.get("fromMe") and last.get("author"):
-                key.participant = msgmap.jid_whatsmeow(last["author"])
-            range_.messages.append(SyncActionMessage(key=key, timestamp=int(last["t"])))
+            MarkChatAsReadAction, SyncActionValue)
+        # the newest item of a group is often a notice with no author: a key the
+        # phone refuses, and the whole notice with it (range_plan)
+        range_ = chat_actions.chat_range(self, conversation)
         patch = PatchInfo(
             Timestamp=time.time_ns(), Type=PatchInfo.REGULAR_LOW,
             Mutations=[MutationInfo(
-                Index=["markChatAsRead", conversation], Version=3,
+                Index=["markChatAsRead", self.mutation_jid(conversation)], Version=3,
                 Value=SyncActionValue(markChatAsReadAction=MarkChatAsReadAction(
                     read=bool(read_flag), messageRange=range_)))])
         try:
