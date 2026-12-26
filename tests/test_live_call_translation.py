@@ -10,9 +10,10 @@ import pytest
 
 from core import call_audio as audio_module, live_translation as translation_module
 from core.call_audio import CALL_SAMPLE_RATE, CallAudioConfig, CallAudioSession
-from core.live_translation import INPUT_BYTES, LiveTranslationDirection, MODEL, OUTPUT_RATE, mix_translation
+from core.live_translation import (
+    DUCK_HOLD_SECONDS, INPUT_BYTES, LiveTranslationDirection, MICROPHONE_DUCKED_GAIN, MODEL,
+    OUTPUT_RATE, RESUME_SECONDS, mix_translation)
 from core.live_translation_languages import language_defaults
-from core.live_translation_playout import TranslationPlayout
 from main_window.call_translation import CallTranslationMixin, _is_group_call
 
 
@@ -27,6 +28,17 @@ class Socket:
 
     async def send(self, message):
         self.sent.put_nowait(json.loads(message))
+
+
+def message(pcm):
+    return {"serverContent": {"modelTurn": {"parts": [{"inlineData": {
+        "mimeType": "audio/pcm;rate=24000", "data": base64.b64encode(pcm).decode("ascii")}}]}}}
+
+
+async def until(condition, seconds=1):
+    async with asyncio.timeout(seconds):
+        while not condition():
+            await asyncio.sleep(0.005)
 
 
 async def setup_as_seen_by_google(socket):
@@ -65,10 +77,11 @@ async def test_goaway_reuses_latest_resumable_handle_with_the_same_language():
         assert base64.b64decode(sent["data"]) == pcm
 
         translated = b"\x33\x00" * (OUTPUT_RATE // 50)
-        first.messages.put_nowait({"serverContent": {"modelTurn": {"parts": [{"inlineData": {
-            "mimeType": "audio/pcm;rate=24000", "data": base64.b64encode(translated).decode("ascii"),
-        }}]}}})
-        assert await asyncio.wait_for(audio.get(), 1) == (translated, OUTPUT_RATE)
+        first.messages.put_nowait(message(translated))
+        played, rate = await asyncio.wait_for(audio.get(), 1)
+        # The first 5 ms of speech are faded in.
+        fade = OUTPUT_RATE // 200 * 2
+        assert (played[fade:], rate) == (translated[fade:], OUTPUT_RATE)
 
         for handle, resumable in [("old", True), ("latest", True), ("unusable", False)]:
             first.messages.put_nowait({"sessionResumptionUpdate": {
@@ -132,18 +145,18 @@ async def test_local_translation_plays_while_the_socket_upload_is_waiting():
         "fake", "ar", OUTPUT_RATE,
         lambda _, state: ready.set() if state == "ready" else None,
         play=lambda _, pcm, rate: playing.put_nowait(pcm))
+    direction._player = asyncio.create_task(direction._play_audio())
     task = asyncio.create_task(direction._run_socket(socket, 0))
     try:
         await asyncio.wait_for(ready.wait(), 1)
         direction.feed(bytes(INPUT_BYTES), 16000)
         await asyncio.wait_for(sending.wait(), 1)
         sample = b"\x42\x00"
-        socket.messages.put_nowait({"serverContent": {"modelTurn": {"parts": [{"inlineData": {
-            "mimeType": "audio/pcm;rate=24000",
-            "data": base64.b64encode(sample * (OUTPUT_RATE // 4)).decode("ascii"),
-        }}]}}})
-        assert await asyncio.wait_for(playing.get(), 0.6) == sample * (OUTPUT_RATE // 50)
+        socket.messages.put_nowait(message(sample * (OUTPUT_RATE // 4)))
+        played = await asyncio.wait_for(playing.get(), 0.6)
+        assert played[-2:] == sample and len(played) == OUTPUT_RATE // 50 * 2
     finally:
+        direction.stop()
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
@@ -179,21 +192,18 @@ def test_routes_are_independent_and_desktop_audio_never_reaches_gemini(monkeypat
         (sender,) = outgoing
         assert sender.language == "en"
         sender.feed.assert_called_once_with(local_mic, CALL_SAMPLE_RATE)
-        assert base64.b64decode(emitted["pcm"]) == local_mic
-        sender.take.assert_not_called()
-        silence = bytes(len(local_mic))
-        for _ in range(12):
-            audio._emit_microphone_frame(silence, "")
-            assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == silence
-        sender.take.assert_not_called()
-        for _ in range(5):
-            audio._emit_microphone_frame(silence, "")
-        assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == b"\x00\x08" * 960
-        sender.take.return_value = None
-        sender.take.side_effect = None
-        audio._emit_microphone_frame(local_mic, "")
-        assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == silence
-        for _ in range(4):
+        # Interpreted at once, while the user is still talking, over their
+        # lowered voice.
+        sender.take.assert_called_once_with(len(local_mic))
+        voice, interpreter = 0x400, 0x800
+        for _ in range(20):
+            audio._emit_microphone_frame(local_mic, "")
+        mixed = base64.b64decode(sio.emit.call_args.args[1]["pcm"])
+        assert int.from_bytes(mixed[-2:], "little") == pytest.approx(
+            interpreter + voice * MICROPHONE_DUCKED_GAIN, abs=2)
+        # With nothing to interpret the voice comes back untouched.
+        sender.take.side_effect, sender.take.return_value = None, None
+        for _ in range(150):
             audio._emit_microphone_frame(local_mic, "")
         assert base64.b64decode(sio.emit.call_args.args[1]["pcm"]) == local_mic
         count = sender.feed.call_count
@@ -216,9 +226,8 @@ def test_mute_clears_pending_pcm_and_retires_the_socket_generation():
     direction = LiveTranslationDirection("fake", "ar", OUTPUT_RATE, Mock())
     direction._ready = True
     assert direction.feed(b"\x10\x00", 16000)
-    direction._output.push(b"\x20\x00", 0)
-    assert direction.take(2) == b"\x20\x00"
-    direction._output.push(b"\x30\x00", 0)
+    direction._output.push(b"\x20\x00" * 960, 0)
+    assert direction.take(960)[-2:] == b"\x20\x00"
     direction.set_muted(True)
     assert not direction._input and direction._output.take(2, 1.0) is None
     assert direction.take(2) is None
@@ -236,7 +245,7 @@ async def test_late_speaker_wakeups_do_not_slow_down_buffered_translation(monkey
         "fake", "ar", OUTPUT_RATE, Mock(), play=lambda _, pcm, rate: played.append(pcm))
     direction._ready = True
     samples = OUTPUT_RATE // 50
-    frames = [number.to_bytes(2, "little") * samples for number in range(1, 26)]
+    frames = [(1000 + number).to_bytes(2, "little") * samples for number in range(1, 26)]
     direction._output.push(b"".join(frames), now)
 
     async def sleep(_):
@@ -250,74 +259,113 @@ async def test_late_speaker_wakeups_do_not_slow_down_buffered_translation(monkey
     monkeypatch.setattr(translation_module, "asyncio", SimpleNamespace(
         get_running_loop=lambda: SimpleNamespace(time=lambda: now), sleep=sleep))
     monkeypatch.setattr(translation_module, "time", SimpleNamespace(monotonic=lambda: now))
-    await direction._play_audio(0)
-    assert played == frames[:10]
+    await direction._play_audio()
+    assert played[1:] == frames[1:10]
+    assert played[0][-2:] == frames[0][-2:]
 
 
-def test_playout_buffers_bursts_and_releases_the_final_partial_frame_once():
-    frame = b"\x23\x01" * (OUTPUT_RATE // 50)
-    buffer = TranslationPlayout(OUTPUT_RATE)
-    buffer.push(frame * 9, 1.0)
-    assert buffer.take(len(frame), 1.06) is None
-    buffer.push(frame * 7, 1.08)
-    for tick in range(16):
-        assert buffer.take(len(frame), 1.08 + tick * 0.02) == frame
-    assert buffer.take(len(frame), 1.40) is None
-    buffer.push(frame[:4], 1.42)
-    assert buffer.take(len(frame), 1.63) is None
-    assert buffer.take(len(frame), 1.74) == frame[:4].ljust(len(frame), b"\0")
-    assert buffer.take(len(frame), 1.76) is None
+async def test_a_reconnect_neither_cuts_the_translation_nor_loses_new_speech():
+    sockets, played, states = asyncio.Queue(), [], []
+    reconnect = asyncio.Event()
+
+    @asynccontextmanager
+    async def connect(uri, **kwargs):
+        if not sockets.empty() or states:
+            await reconnect.wait()
+        socket = Socket()
+        sockets.put_nowait(socket)
+        yield socket
+
+    direction = LiveTranslationDirection(
+        "fake", "ar", OUTPUT_RATE, lambda _, state: states.append(state),
+        play=lambda _, pcm, rate: played.append(pcm), connector=connect)
+    reconnect.set()
+    task = asyncio.create_task(direction._reconnect())
+    try:
+        first = await asyncio.wait_for(sockets.get(), 1)
+        await setup_as_seen_by_google(first)
+        await until(lambda: direction._ready)
+        reconnect.clear()
+        speech = b"\x00\x10" * (OUTPUT_RATE // 2)
+        first.messages.put_nowait(message(speech))
+        first.messages.put_nowait({"goAway": {}})
+        await until(lambda: not direction._ready)
+        # Still ours: the call's untranslated audio must not come in now.
+        said = b"\x55\x05" * (INPUT_BYTES // 2)
+        assert direction.feed(said, 16000)
+        await until(lambda: b"".join(played).count(b"\x00\x10") >= OUTPUT_RATE // 2 - 2 * OUTPUT_RATE // 200)
+        reconnect.set()
+        second = await asyncio.wait_for(sockets.get(), 1)
+        await setup_as_seen_by_google(second)
+        sent = (await asyncio.wait_for(second.sent.get(), 1))["realtimeInput"]["audio"]
+        assert base64.b64decode(sent["data"]) == said
+        assert states == ["connecting", "ready"]
+    finally:
+        direction.stop()
+        with suppress(asyncio.CancelledError):
+            await asyncio.wait_for(task, 1)
 
 
-def test_one_late_packet_does_not_restart_the_local_startup_delay():
+def test_a_reconnect_that_takes_too_long_gives_the_original_audio_back(monkeypatch):
+    now = 100.0
+    monkeypatch.setattr(translation_module, "time", SimpleNamespace(monotonic=lambda: now))
+    published = Mock()
+    direction = LiveTranslationDirection("fake", "ar", OUTPUT_RATE, published, play=Mock())
+    direction._state = "ready"
+    direction._resume_until = now + RESUME_SECONDS
+    direction._resume_expired()
+    published.assert_not_called()
+    assert direction.feed(b"\x40\x00", 16000)
+    now += RESUME_SECONDS
+    assert not direction.feed(b"\x40\x00", 16000)
+    assert direction.take(2) is None
+    direction._resume_expired()
+    published.assert_called_once_with(direction, "reconnecting")
+
+
+async def test_silence_follows_a_phrase_when_the_call_delivers_nothing(monkeypatch):
+    monkeypatch.setattr(translation_module, "SILENCE_AFTER_SECONDS", 0.05)
+    socket = Socket()
     direction = LiveTranslationDirection("fake", "ar", OUTPUT_RATE, Mock(), play=Mock())
-    frame = b"\x11\x01" * (OUTPUT_RATE // 50)
-    next_frame = b"\x22\x01" * (OUTPUT_RATE // 50)
-    buffer = direction._output
-    buffer.push(frame * 16, 1.0)
-    for tick in range(16):
-        assert buffer.take(len(frame), 1.0 + tick * .02) == frame
-    assert buffer.take(len(frame), 1.32) is None
-    buffer.push(next_frame * 3, 1.335)
-    for tick in range(3):
-        assert buffer.take(len(frame), 1.34 + tick * .02) == next_frame
-    buffer.push(frame, 3.0)
-    assert buffer.take(len(frame), 3.0) is None
+    direction._ready = True
+    phrase = b"\x55\x05" * (INPUT_BYTES // 2)
+    direction.feed(phrase, 16000)
+    task = asyncio.create_task(direction._send_audio(socket, 0))
+    try:
+        sent = [(await asyncio.wait_for(socket.sent.get(), 1))["realtimeInput"]["audio"]["data"]
+                for _ in range(3)]
+        assert [base64.b64decode(data) for data in sent] == [phrase, bytes(INPUT_BYTES), bytes(INPUT_BYTES)]
+    finally:
+        direction.stop()
+        await asyncio.wait_for(task, 1)
 
 
-def test_peer_hears_continuous_interpreter_when_microphone_speech_resumes():
+@pytest.mark.parametrize("room", ["quiet", "noisy"])
+def test_the_other_person_hears_the_interpreter_while_the_user_keeps_talking(room):
+    """No pause is needed, and background noise can't hold the interpreter back."""
+    import numpy as np
+
     audio = CallAudioSession(Mock(), CallAudioConfig(session="test"), sounddevice_module=object())
     outgoing = LiveTranslationDirection("fake", "en", CALL_SAMPLE_RATE, Mock())
     outgoing._ready = True
     audio._live_translation = (Mock(), outgoing)
     size = CALL_SAMPLE_RATE // 50
-    translated = b"\x00\x08" * size
-    microphone = b"\x00\x04" * size
+    microphone = np.full(size, 1000 if room == "quiet" else 200, dtype="<i2").tobytes()
     sent = audio._transport.send_microphone = Mock()
-    outgoing._output.push(translated * 16, 0)
-    for _ in range(15):
-        audio._emit_microphone_frame(bytes(size * 2), "")
-    assert sent.call_args.args[0] == translated
-    for _ in range(15):
-        audio._emit_microphone_frame(microphone, "")
-        assert sent.call_args.args[0] == translated
-        assert outgoing._input[-1][1] == microphone
-    for _ in range(15):
-        audio._emit_microphone_frame(microphone, "")
-    assert sent.call_args.args[0] == microphone
 
+    def peer_hears():
+        audio._emit_microphone_frame(microphone, "")
+        # Mid-frame: the interpreter's last 5 ms are faded out.
+        return int(np.frombuffer(sent.call_args.args[0], dtype="<i2")[size // 2])
 
-def test_quiet_interpreter_padding_releases_the_microphone():
-    gate = translation_module.OutgoingTranslationGate(CALL_SAMPLE_RATE)
-    samples = CALL_SAMPLE_RATE // 50
-    quiet = bytes(samples * 2)
-    voice = b"\x00\x04" * samples
-    for _ in range(15):
-        last = gate.select(quiet, lambda size: voice)
-    assert last == voice
-    for _ in range(8):
-        last = gate.select(voice, lambda size: b"\x01\x00" * samples)
-    assert last == voice
+    assert peer_hears() == np.frombuffer(microphone, dtype="<i2")[0]
+    outgoing._output.push(np.full(size * 50, 8000, dtype="<i2").tobytes(), 0)
+    assert min(peer_hears() for _ in range(50)) >= 8000
+    assert outgoing._input[-1][1] == microphone
+    # The voice stays down over a short pause of the interpreter, then returns.
+    voice = int(np.frombuffer(microphone, dtype="<i2")[0])
+    assert max(peer_hears() for _ in range(round(DUCK_HOLD_SECONDS / 0.02) - 1)) <= voice * 0.2
+    assert [peer_hears() for _ in range(80)][-1] == voice
 
 
 def test_language_preferences_reuse_both_codes_and_validate_older_settings():

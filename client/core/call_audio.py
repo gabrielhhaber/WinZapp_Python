@@ -28,7 +28,8 @@ from core.call_neural_denoise import CallNeuralDenoiser, is_available as neural_
 from core.call_audio_transport import CallAudioTransport, SocketIOCallAudioTransport
 from core.call_audio_channels import MicrophoneDownmix, log_downmix_side, shared_channel_counts
 from core.call_desktop_audio import CallDesktopAudio, mix_desktop_pcm
-from core.live_translation import LiveTranslationDirection, OUTPUT_RATE, OutgoingTranslationGate
+from core.live_translation import (
+    LiveTranslationDirection, MICROPHONE_DUCKED_GAIN, OUTPUT_RATE, VoiceOver)
 
 try:
     import sounddevice as sd
@@ -463,7 +464,7 @@ class CallAudioSession:
         self._desktop_audio_lock = threading.Lock()
         self._translation_lock = threading.Lock()
         self._live_translation = ()
-        self._translation_gate = OutgoingTranslationGate(CALL_SAMPLE_RATE)
+        self._outgoing_voice = VoiceOver(CALL_SAMPLE_RATE, MICROPHONE_DUCKED_GAIN)
         self._media_epoch = ''
         self._dequeued_media_epoch = ''
         self._stream_epoch = next_stream_epoch()
@@ -503,7 +504,7 @@ class CallAudioSession:
         """Mute only this call's outgoing microphone, keeping the stream alive."""
         self._microphone_muted = bool(muted)
         with self._translation_lock:
-            self._translation_gate.reset()
+            self._outgoing_voice.reset()
             if len(self._live_translation) == 2:
                 self._live_translation[1].set_muted(self._microphone_muted)
         logging.info("[call_audio] microphone %s", "muted" if self._microphone_muted else "unmuted")
@@ -529,7 +530,7 @@ class CallAudioSession:
             if callable(fallback):
                 fallback()
 
-            self._translation_gate.reset()
+            self._outgoing_voice.reset()
             try:
                 for direction in directions:
                     direction.start()
@@ -1437,9 +1438,11 @@ class CallAudioSession:
             elif len(directions) == 2:
                 outgoing = directions[1]
                 if outgoing.feed(pcm, CALL_SAMPLE_RATE):
-                    pcm = self._translation_gate.select(pcm, outgoing.take)
+                    # Interpreted at once, over the lowered voice. Waiting for
+                    # a pause here made the other person hear it a phrase late.
+                    pcm = self._outgoing_voice.mix(pcm, outgoing.take(len(pcm)))
                 else:
-                    self._translation_gate.reset()
+                    self._outgoing_voice.reset()
         # The lock covers only the mix: Stop sharing and hang-up take it from
         # the UI thread, so it must never be held across network I/O.
         with self._desktop_audio_lock:

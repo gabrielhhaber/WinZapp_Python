@@ -1,4 +1,9 @@
-"""Gemini Live Translate audio transport. One resumable session per direction."""
+"""Gemini Live Translate audio transport. One resumable session per direction.
+
+Live Translate interprets while the speaker is still talking: audio goes up all
+the time, pauses included, and the interpretation is played as it arrives.
+Neither direction waits for anybody to stop speaking.
+"""
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +21,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
 
 from core.call_audio_resampling import StreamingMonoResampler
-from core.live_translation_playout import TranslationPlayout
+from core.live_translation_playout import TranslationPlayout, audible
 from core.tls_trust import system_ssl_context
 
 MODEL = "gemini-3.5-live-translate-preview"
@@ -26,10 +31,20 @@ INPUT_RATE = 16000
 OUTPUT_RATE = 24000
 FRAME_SECONDS = 0.02
 INPUT_BYTES = INPUT_RATE * 2 // 10
+# "Lower original voice while translation plays", for the user's own ears.
 DUCKED_GAIN = 0.35
-MICROPHONE_PAUSE_SECONDS = 0.30
-MICROPHONE_SPEECH_RMS = 150
+# The voice under the interpretation that the other person hears.
+MICROPHONE_DUCKED_GAIN = 0.15
+# Keep the original voice down over the pauses between interpreted words.
+DUCK_HOLD_SECONDS = 0.60
 MAX_CATCH_UP_FRAMES = 6
+# How long speech waits for a stalled upload or a reconnecting socket. Older
+# speech is dropped, and the call goes back to its original audio.
+RESUME_SECONDS = 3.0
+MAX_WAITING_FRAMES = 256
+# The model needs the silence after a phrase to finish translating it.
+SILENCE_AFTER_SECONDS = 0.30
+STATS_SECONDS = 30.0
 
 
 class _GoogleConnect(connect):
@@ -84,58 +99,48 @@ def _convert(resampler, pcm, source_rate, target_rate):
     return np.rint(output).clip(-32768, 32767).astype("<i2").tobytes()
 
 
-def _audible(samples):
-    # Testing both extrema also handles -32768 in int16 without overflow.
-    return samples.max(initial=0) >= 250 or samples.min(initial=0) <= -250
+def mix_translation(original, translation, gain, *, ducked=DUCKED_GAIN, hold=False):
+    """Keep the speaker audible under translated speech, with a short gain ramp.
 
-
-def mix_translation(original, translation, gain):
-    """Keep the peer audible under translated speech, with a short gain ramp."""
-    if translation is None and gain == 1.0:
+    ``hold`` keeps the voice down although this frame has no translated speech.
+    """
+    if translation is None and gain == 1.0 and not hold:
         return original, gain
     source = np.frombuffer(original, dtype="<i2").astype(np.float32)
     spoken = np.frombuffer(translation or bytes(len(original)), dtype="<i2").astype(np.float32)
-    audible = _audible(spoken)
-    target = DUCKED_GAIN if audible else 1.0
-    next_gain = target + (gain - target) * (0.25 if audible else 0.9)
+    lower = hold or audible(spoken)
+    target = ducked if lower else 1.0
+    next_gain = target + (gain - target) * (0.25 if lower else 0.9)
+    if target - next_gain < 0.001 and not lower:
+        next_gain = 1.0
     ramp = np.linspace(gain, next_gain, source.size, dtype=np.float32)
     mixed = (source * ramp + spoken).round().clip(-32768, 32767).astype("<i2")
     return mixed.tobytes(), next_gain
 
 
-class OutgoingTranslationGate:
-    """Start the interpreter in a microphone pause, then let its audio finish."""
+class VoiceOver:
+    """The interpreter over a lowered original voice, without pumping.
 
-    def __init__(self, sample_rate):
-        self._pause_samples = round(sample_rate * MICROPHONE_PAUSE_SECONDS)
-        self._gap_samples = round(sample_rate * TranslationPlayout.CONTINUATION_SECONDS)
+    The voice comes back only after the interpreter has been quiet for
+    ``DUCK_HOLD_SECONDS``, not between two of its words.
+    """
+
+    def __init__(self, sample_rate, ducked):
+        self._hold_bytes = round(sample_rate * DUCK_HOLD_SECONDS) * 2
+        self._ducked = ducked
         self.reset()
 
     def reset(self):
-        self._quiet_samples = 0
-        self._interpreter_hold = 0
+        self._gain = 1.0
+        self._hold = 0
 
-    def select(self, microphone, take_translation):
-        samples = np.frombuffer(microphone, dtype="<i2").astype(np.float32)
-        energy = np.dot(samples, samples)
-        if energy >= samples.size * MICROPHONE_SPEECH_RMS ** 2:
-            self._quiet_samples = 0
-        else:
-            self._quiet_samples = min(self._quiet_samples + samples.size, self._pause_samples)
-        if self._interpreter_hold or self._quiet_samples >= self._pause_samples:
-            translated = take_translation(len(microphone))
-            if translated is not None and _audible(np.frombuffer(translated, dtype="<i2")):
-                self._interpreter_hold = self._gap_samples
-                return translated
-            if self._interpreter_hold:
-                # Don't insert a syllable of the microphone into a brief
-                # gap between two translated packets. feed() still gets it.
-                self._interpreter_hold = max(0, self._interpreter_hold - samples.size)
-                return translated if translated is not None else bytes(len(microphone))
-            if translated is not None:
-                # A quiet microphone gave this frame to the interpreter.
-                return translated
-        return microphone
+    def mix(self, original, translation):
+        if translation is not None and audible(np.frombuffer(translation, dtype="<i2")):
+            self._hold = self._hold_bytes
+        mixed, self._gain = mix_translation(
+            original, translation, self._gain, ducked=self._ducked, hold=self._hold > 0)
+        self._hold = max(0, self._hold - len(original))
+        return mixed
 
 
 class LiveTranslationDirection:
@@ -148,11 +153,13 @@ class LiveTranslationDirection:
         self._connect = connector
         self._duck = duck
         self._lock = threading.Lock()
-        self._input = deque(maxlen=16)
+        self._input = deque(maxlen=MAX_WAITING_FRAMES)
         self._original = deque(maxlen=16)
-        # Outgoing speech can wait behind the microphone for a full phrase.
-        self._output = TranslationPlayout(output_rate, limit_seconds=4 if play is not None else 15)
+        self._output = TranslationPlayout(output_rate)
         self._ready = False
+        # Until then a lost socket is only a pause: speech waits for the next.
+        self._resume_until = float("-inf")
+        self._player = None
         self._muted = False
         self._generation = 0
         self._handle = ""
@@ -167,10 +174,7 @@ class LiveTranslationDirection:
     def stop(self):
         self._stopped.set()
         with self._lock:
-            self._ready = False
-            self._input.clear()
-            self._original.clear()
-            self._output.clear()
+            self._forget()
         running = self._running
         if running is not None:
             loop, task = running
@@ -185,27 +189,39 @@ class LiveTranslationDirection:
                 return
             self._muted = muted
             self._generation += 1
-            self._input.clear()
-            self._original.clear()
-            self._output.clear()
-            self._ready = False
+            self._forget()
+
+    def _forget(self):
+        """Drop every buffer; under the lock."""
+        self._ready = False
+        self._resume_until = float("-inf")
+        self._input.clear()
+        self._original.clear()
+        self._output.clear()
+
+    def _accepting(self, now):
+        """Whether translated audio owns this direction; under the lock."""
+        return not self._muted and not self._stopped.is_set() and (
+            self._ready or now < self._resume_until)
 
     def feed(self, pcm, rate):
-        """Return whether the current translation socket accepted fresh PCM."""
+        """Return whether the translator took this PCM."""
+        now = time.monotonic()
         with self._lock:
-            if not self._ready or self._stopped.is_set() or self._muted:
+            if not self._accepting(now):
                 return False
-            frame = (time.monotonic(), pcm, rate)
+            frame = (now, pcm, rate)
             self._input.append(frame)
             if self._duck and self._play is not None:
                 self._original.append(frame)
             return True
 
     def take(self, size):
+        now = time.monotonic()
         with self._lock:
-            if not self._ready or self._muted:
+            if not self._accepting(now):
                 return None
-            return self._output.take(size, time.monotonic())
+            return self._output.take(size, now)
 
     def _publish(self, state):
         if self._state != state and not self._stopped.is_set():
@@ -231,6 +247,16 @@ class LiveTranslationDirection:
         logger = logging.Logger("gemini-call-websocket")
         logger.disabled = True
         uri = f"{ENDPOINT}?{urlencode({'key': self._api_key})}"
+        if self._play is not None:
+            # One speaker clock for the whole call, across reconnects.
+            self._player = asyncio.create_task(self._play_audio())
+        try:
+            await self._keep_connected(uri, tls, logger)
+        finally:
+            if self._player is not None:
+                self._player.cancel()
+
+    async def _keep_connected(self, uri, tls, logger):
         generation, failures = -1, 0
         while not self._stopped.is_set():
             with self._lock:
@@ -243,7 +269,10 @@ class LiveTranslationDirection:
                 continue
             used_handle = self._handle
             opened_at = time.monotonic()
-            self._publish("reconnecting" if self._state else "connecting")
+            with self._lock:
+                resuming = self._accepting(opened_at)
+            if not resuming:
+                self._publish("reconnecting" if self._state else "connecting")
             try:
                 async with self._connect(uri, ssl=tls, logger=logger, open_timeout=8,
                                          close_timeout=0.25, max_size=2 ** 20) as ws:
@@ -283,21 +312,31 @@ class LiveTranslationDirection:
         self._publish("ready")
         tasks = [asyncio.create_task(self._receive(ws, generation)),
                  asyncio.create_task(self._send_audio(ws, generation))]
-        if self._play is not None:
-            tasks.append(asyncio.create_task(self._play_audio(generation)))
+        player = [self._player] if self._player is not None else []
         try:
-            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            done, _ = await asyncio.wait(tasks + player, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()
         finally:
             with self._lock:
                 self._ready = False
-                self._input.clear()
-                self._original.clear()
-                self._output.clear()
+                if generation == self._generation and not self._stopped.is_set():
+                    # Sessions are replaced every few minutes. What is already
+                    # translated keeps playing and new speech waits.
+                    self._resume_until = time.monotonic() + RESUME_SECONDS
+                    asyncio.get_running_loop().call_later(
+                        RESUME_SECONDS + FRAME_SECONDS, self._resume_expired)
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _resume_expired(self):
+        """The next session is late, so the call's own audio is back: say so."""
+        now = time.monotonic()
+        with self._lock:
+            lost = not self._muted and not self._ready and now >= self._resume_until
+        if lost:
+            self._publish("reconnecting")
 
     async def _receive(self, ws, generation):
         resampler = StreamingMonoResampler()
@@ -318,6 +357,8 @@ class LiveTranslationDirection:
     async def _send_audio(self, ws, generation):
         resampler = StreamingMonoResampler()
         packet = bytearray()
+        started = time.monotonic()
+        silence_from, stats_at = started + SILENCE_AFTER_SECONDS, started + STATS_SECONDS
         while not self._stopped.is_set():
             with self._lock:
                 if generation != self._generation:
@@ -326,34 +367,62 @@ class LiveTranslationDirection:
                 self._input.clear()
             now = time.monotonic()
             for timestamp, pcm, rate in frames:
-                if now - timestamp > 0.35:
+                if now - timestamp > RESUME_SECONDS:
                     packet.clear()
                     resampler.reset()
                     continue
                 packet.extend(_convert(resampler, pcm, rate, INPUT_RATE))
+            if frames:
+                silence_from = now + SILENCE_AFTER_SECONDS
+            elif now >= silence_from:
+                # The call delivers nothing while the other person is silent.
+                packet.extend(bytes(INPUT_BYTES))
+                silence_from = max(silence_from, now - RESUME_SECONDS) + INPUT_BYTES / 2 / INPUT_RATE
             while len(packet) >= INPUT_BYTES and generation == self._generation and not self._stopped.is_set():
                 payload = input_message(bytes(packet[:INPUT_BYTES]))
                 del packet[:INPUT_BYTES]
                 await asyncio.wait_for(ws.send(json.dumps(payload)), 3)
+            if now >= stats_at:
+                stats_at = now + STATS_SECONDS
+                self._log_stats()
             await asyncio.sleep(FRAME_SECONDS)
 
-    async def _play_audio(self, generation):
-        # Keep the speaker clock independent of websocket backpressure.
+    def _log_stats(self):
+        """What a report needs to tell a slow interpreter from a slow app."""
+        output = self._output
+        second = self._output_rate * 2
+        logging.info(
+            "[call translation] %s: buffered=%.2fs peak=%.2fs gaps=%d hurried=%.2fs dropped=%.2fs",
+            "incoming" if self._play is not None else "outgoing", output.buffered_seconds,
+            output.peak_bytes / second, output.underruns, output.skipped_bytes / second,
+            output.dropped_bytes / second)
+        output.peak_bytes = 0
+
+    async def _play_audio(self):
+        # Keep the speaker clock independent of the socket and its uploads.
         rate = self._output_rate
         size = round(rate * FRAME_SECONDS) * 2
         clock = asyncio.get_running_loop().time
         next_frame = clock()
         resampler = StreamingMonoResampler()
         original = bytearray()
-        gain, playing = 1.0, False
+        voice_over = VoiceOver(rate, DUCKED_GAIN)
+        playing = False
         while not self._stopped.is_set():
+            now = time.monotonic()
             with self._lock:
-                if generation != self._generation:
-                    return
+                accepting = self._accepting(now)
                 frames = tuple(self._original)
                 self._original.clear()
-            now = time.monotonic()
-            for timestamp, pcm, source_rate in frames:
+                if not accepting:
+                    self._output.clear()
+            if not accepting:
+                # The call's own audio is on the speaker now; add nothing.
+                playing = False
+                original.clear()
+                resampler.reset()
+                voice_over.reset()
+            for timestamp, pcm, source_rate in frames if accepting else ():
                 if now - timestamp <= 0.24:
                     original.extend(_convert(resampler, pcm, source_rate, rate))
                 else:
@@ -366,12 +435,12 @@ class LiveTranslationDirection:
                 next_frame += due * FRAME_SECONDS
                 # The device drains on its own clock. Refill the frames a
                 # late wakeup missed without flooding it after a long stall.
-                for _ in range(min(due, MAX_CATCH_UP_FRAMES)):
+                for _ in range(min(due, MAX_CATCH_UP_FRAMES) if accepting else 0):
                     audio = self.take(size)
                     if self._duck and (original or audio is not None):
                         source = bytes(original[:size]).ljust(size, b"\0")
                         del original[:size]
-                        audio, gain = mix_translation(source, audio, gain)
+                        audio = voice_over.mix(source, audio)
                     if audio is not None:
                         playing = True
                     if playing:
