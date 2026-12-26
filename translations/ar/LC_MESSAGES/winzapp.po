@@ -15654,7 +15654,7 @@ msgstr "الرد على {name}"
 msgctxt "resend_left_chat"
 msgid ""
 "The message was not sent again because you left its chat. It is still there."
-msgstr "لم يتم إرسال الرسالة مرة أخرى لأنك غادرت المحادثة. لا تزال هناك."
+msgstr "لم يتم إرسال الرسالة مرة أخرى لأنك غادرت الدردشة. لا تزال هناك."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py

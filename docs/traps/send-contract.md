@@ -82,7 +82,8 @@ itself, and its row is all the user has:
   or the echo of the next message of its type would take it;
 - it has no WhatsApp id and is in no database, so the page read when the chat is
   opened again keeps it (`core/unsent_rows.py`), also when it is older than that
-  page: the messages in between go below it when they are loaded. The cuts of
+  page: the messages in between go below it when they are loaded from the
+  database (a page from the server does so at the next full refresh). The cuts of
   a long conversation keep it, paging does not count it, and the mirror of the
   phone's deletions ignores it. Closing WinZapp loses it;
 - "Try sending again" works for every kind (`core/message_resend.py`): a file
