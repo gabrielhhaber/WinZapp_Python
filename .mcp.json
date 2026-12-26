@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "serena": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--python", "3.13",
+        "--from", "serena-agent==2.1.0",
+        "serena", "start-mcp-server",
+        "--project-from-cwd",
+        "--context", ".serena/winzapp-context.yml",
+        "--agent-interface", "tools",
+        "--mode", "no-memories",
+        "--enable-web-dashboard", "false",
+        "--open-web-dashboard", "false",
+        "--enable-gui-log-window", "false"
+      ],
+      "env": {
+        "SERENA_USAGE_REPORTING": "false"
+      }
+    }
+  }
+}
