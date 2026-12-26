@@ -658,6 +658,8 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
             return
         if copy_text(channel.link, keep_after_exit=True):
             self._announce(self._i18n.t("channels_link_copied"))
+        else:
+            self._announce(self._i18n.t("msg_copy_error"))
 
     def _on_by_link(self, event=None):
         if self._refused_while_busy() or not self._current():

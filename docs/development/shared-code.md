@@ -31,14 +31,16 @@ listed here no longer exists.
 
 Several modules keep a similar function that differs on purpose: calls carry
 microseconds, presence and the edit window keep the fraction of a second, the
-other atomic writers differ in what they do on failure. Read the docstring
+other atomic writers differ in what they do on failure, and the chat info
+window's `_participant_is_me` is stricter than `group_participant_is_me` (it
+decides who gets the admin buttons). Read the docstring
 before merging one of those into a module above.
 
 ## Windows
 
 | You need | Use |
 | --- | --- |
-| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text` |
+| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text`; with `keep_after_exit=True` for a copy the user asked for, or the text is lost when WinZapp closes. The message menus use `pyperclip`, which keeps it |
 | A yes/no question where No is the default | `client/ui/dialogs/confirm_dialog.py`: `confirm` |
 | A question with a "do not ask again" box | `client/ui/dialogs/checkbox_confirm.py` |
 | A list with ticked rows the user orders | `client/ui/dialogs/checked_order_list.py`: `CheckedOrderListMixin` |

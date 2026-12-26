@@ -689,7 +689,6 @@ msgstr "Întreabă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
-#: client/ui/dialogs/ai_text_result_dialog.py
 #, python-brace-format
 msgctxt "ai_attempt_line"
 msgid "{provider}: {reason}"
@@ -794,7 +793,6 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
-#: client/ui/dialogs/ai_text_result_dialog.py
 msgctxt "ai_chain_failed"
 msgid "None of the providers could process this media:"
 msgstr "Niciun furnizor nu a putut procesa acest conținut:"
@@ -8342,8 +8340,7 @@ msgid "%m/%d/%Y"
 msgstr "%d.%m.%Y"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/chat_events.py
-#: client/main_window/chat_list.py client/main_window/whats_new_since.py
+#: client/core/locale_format.py client/main_window/whats_new_since.py
 #: client/ui/conversation_panel/ai_writing.py
 #: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/bulk_transcription.py
@@ -8363,10 +8360,9 @@ msgstr "Dezactivează &toate"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/call_neteq_component_text.py client/core/commerce.py
-#: client/core/cuda_components/text.py client/core/noise_model_text.py
-#: client/core/notification_manager.py client/main_window/chat_list.py
-#: client/main_window/session_lifecycle.py
-#: client/ui/conversation_panel/audio_playback.py
+#: client/core/cuda_components/text.py client/core/locale_format.py
+#: client/core/noise_model_text.py client/core/notification_manager.py
+#: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_options.py
@@ -22470,7 +22466,6 @@ msgstr "WinZapp | Notă importantă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
 #: client/core/events.py client/core/locale_format.py
-#: client/main_window/chat_events.py client/main_window/chat_list.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py

@@ -97,7 +97,11 @@ def _participant_is_me(p_jid: str, my_phone_digits: str, my_lid_digits: str, pho
     their phone JID (tolerating the Brazilian 8/9-digit variant via
     *phone_digits_equivalent*, e.g. MainWindow._phone_digits_equivalent) or
     their @lid JID (exact digit match — @lid digits are an opaque device
-    identifier, not a phone number, so no digit-count tolerance applies)."""
+    identifier, not a phone number, so no digit-count tolerance applies).
+
+    Stricter on purpose than identity_rules.group_participant_is_me: an id
+    with no suffix, or an @lid whose digits equal the phone number, is not
+    the user here, because this decides who gets the admin buttons."""
     p_digits = participant_digits(p_jid)
     if not p_digits:
         return False
