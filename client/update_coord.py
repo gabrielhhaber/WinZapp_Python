@@ -36,6 +36,7 @@ import uuid
 from typing import Callable, Optional, NamedTuple
 
 from coord_locks import updater_lock
+from core.atomic_json import replace_json
 
 _RUNTIME_DIR = "runtime"
 _STATE_FILE = "update_state.json"
@@ -312,16 +313,6 @@ def prompt_owner_alive(pid: int, create_time: float,
     return abs(ct - create_time) < 1e-6
 
 
-# ── atomic json write ────────────────────────────────────────────────────────
-def _atomic_write(path: str, payload: dict) -> None:
-    tmp = f"{path}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
-
-
 # ── runtime leases ───────────────────────────────────────────────────────────
 def _runtime_dir(global_dir: str) -> str:
     d = os.path.join(global_dir, _RUNTIME_DIR)
@@ -346,7 +337,7 @@ def _resolve_identity(pid, create_time):
 def _write_lease(d: str, pid: int, create_time: float) -> str:
     lease_id = uuid.uuid4().hex[:8]
     fname = f"{pid}_{create_time}_{lease_id}"
-    _atomic_write(os.path.join(d, fname),
+    replace_json(os.path.join(d, fname),
                   {"pid": pid, "create_time": create_time,
                    "lease_id": lease_id, "started_at": int(time.time())})
     return fname
@@ -461,7 +452,7 @@ def _read_state(global_dir: str):
 
 
 def _write_state(global_dir: str, state: dict) -> None:
-    _atomic_write(_state_path(global_dir), state)
+    replace_json(_state_path(global_dir), state)
 
 
 def _clear_state(global_dir: str) -> None:
@@ -755,7 +746,7 @@ def try_claim_update_prompt(global_dir: str, version: str,
             return None
         token = {"owner_pid": pid, "owner_create_time": create_time,
                  "owner_token": uuid.uuid4().hex}
-        _atomic_write(_prompt_path(global_dir, name),
+        replace_json(_prompt_path(global_dir, name),
                       {"version": str(version), "claimed_at": int(time.time()), **token})
         return token
 

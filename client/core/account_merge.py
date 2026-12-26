@@ -37,6 +37,8 @@ import sqlite3
 import tempfile
 import time
 
+from core.account_folders import read_json, same_dir
+
 DB_NAME = "messages.db"
 KEY_NAME = "secret.key"
 PENDING_NAME = "pending_merge.json"
@@ -60,14 +62,6 @@ class MergeError(Exception):
     def __init__(self, code):
         super().__init__(code)
         self.code = code
-
-
-def _read_json(path):
-    try:
-        with open(path, "r", encoding="utf-8") as handle:
-            return json.load(handle)
-    except (OSError, ValueError):
-        return None
 
 
 def _write_json(path, value):
@@ -94,16 +88,9 @@ def resolve_source_dir(chosen, account_id):
     return None
 
 
-def _same_dir(a, b):
-    try:
-        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
-    except (OSError, ValueError):
-        return False
-
-
 def check_source(source_dir, own_dir):
     """None when *source_dir* is another copy of this account; else why not."""
-    if _same_dir(source_dir, own_dir):
+    if same_dir(source_dir, own_dir):
         return "same-folder"
     if not os.path.isfile(os.path.join(source_dir, DB_NAME)):
         return "no-database"
@@ -298,7 +285,7 @@ def request_merge(own_dir, source_dir):
 
 
 def pending_source(own_dir):
-    data = _read_json(os.path.join(own_dir, PENDING_NAME))
+    data = read_json(os.path.join(own_dir, PENDING_NAME))
     source = data.get("source") if isinstance(data, dict) else None
     return source if isinstance(source, str) and source else None
 
@@ -319,7 +306,7 @@ def remember_origin(own_dir, source_dir):
 def origin(own_dir):
     """(source folder, signature of the last offer) of the copy this account
     came from, or (None, 0)."""
-    data = _read_json(os.path.join(own_dir, COPIED_FROM_NAME))
+    data = read_json(os.path.join(own_dir, COPIED_FROM_NAME))
     if not isinstance(data, dict) or not isinstance(data.get("source"), str):
         return None, 0
     offered = data.get("offered")

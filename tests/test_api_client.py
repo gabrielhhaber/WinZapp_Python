@@ -553,3 +553,10 @@ class TestAnEmojiSplitInHalvesIsJoinedBeforeItLeaves:
         api_request("POST", URL, json=payload, session=session)
 
         assert session.calls[0][2]["json"] is payload
+
+
+def test_an_account_route_carries_the_token_in_the_path_and_the_header():
+    from core.api_client import account_endpoint
+    url, headers = account_endpoint(("http://127.0.0.1", 6300, "s:secret"), "status/A1/seen")
+    assert url == "http://127.0.0.1:6300/api/s:secret/status/A1/seen"
+    assert headers == {"Authorization": "Bearer s:secret"}
