@@ -19,7 +19,7 @@ def no_api(*args, **kwargs):
 
 
 def setUpModule():
-    global actions, business_message_text, message_business_buttons, prepare_business_message, bridge, isolation, paths, core_events, wpp_time
+    global actions, business_message_text, message_business_buttons, message_ids, prepare_business_message, quoted_fields, bridge, isolation, paths, core_events, wpp_time
     paths = list(sys.path)
     isolation = patch.dict(sys.modules)
     isolation.start()
@@ -33,6 +33,7 @@ def setUpModule():
     try:
         from core import business_buttons as actions
         from core import events as core_events
+        from core import message_ids, quoted_fields
         from core import wpp_message_time as wpp_time
         from core.business_message_content import (
             business_message_text, message_business_buttons, prepare_business_message)
@@ -101,6 +102,7 @@ def normalized(wpp):
                  wpp_time_is_real=wpp_time.wpp_time_is_real,
                  GUESSED_TIMESTAMP=wpp_time.GUESSED_TIMESTAMP,
                  old_sticker_packs=types.SimpleNamespace(confirm_text=lambda msg, raw_type: None),
+                 bare_id=message_ids.bare_id, fill_quote=quoted_fields.fill_quote,
                  CONTEXT_SUB_KEYS=context_sub_keys())
     fn = method("client/core/websocket_client.py", "_normalize_wpp_message", scope)
     owner = types.SimpleNamespace(_clean_jid=lambda jid: jid.replace("@c.us", "@s.whatsapp.net"))
