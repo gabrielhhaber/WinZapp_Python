@@ -56,6 +56,38 @@ def test_every_call_to_the_api_uses_that_session():
     assert isinstance(http_pool._http_session, LoopbackDirectSession)
 
 
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1"])
+def test_the_event_stream_ignores_the_environment_s_proxy(monkeypatch, host):
+    """It is a WebSocket from the start, which the session above has no say in."""
+    from websocket._url import get_proxy_info
+
+    from core.loopback_http import WEBSOCKET_DIRECT
+    monkeypatch.setenv("http_proxy", "http://10.9.9.9:8080")
+    monkeypatch.setenv("no_proxy", "example.com")
+    assert get_proxy_info(host, False)[0] == "10.9.9.9"
+    assert get_proxy_info(host, False, no_proxy=WEBSOCKET_DIRECT["http_no_proxy"])[0] is None
+
+
+def test_the_event_stream_is_given_those_options(monkeypatch):
+    from core import websocket_client
+    from core.loopback_http import WEBSOCKET_DIRECT
+    given = {}
+
+    class Stop(Exception):
+        pass
+
+    def client(**options):
+        given.update(options)
+        raise Stop
+
+    monkeypatch.setattr(websocket_client.socketio, "Client", client)
+    monkeypatch.setattr(websocket_client, "I18n", lambda _window: type("I", (), {"get_language": lambda self: ""})())
+    with pytest.raises(Stop):
+        websocket_client.WebSocketClient(None, None, "s:h")
+    assert given["websocket_extra_options"] == WEBSOCKET_DIRECT
+    assert isinstance(given["http_session"], LoopbackDirectSession)
+
+
 # ── refusals ─────────────────────────────────────────────────────────────────
 
 def test_the_bridges_refusal_is_read_with_its_number():
@@ -101,6 +133,7 @@ class _Window:
 
     def __init__(self, cancelled=False):
         self.spoken, self.failed, self.cancelled = [], [], cancelled
+        self.chats, self.settled = {}, []
 
     def output(self, text, interrupt=False):
         self.spoken.append(text)
@@ -109,6 +142,7 @@ class _Window:
         return self.cancelled
 
     def _virtual_buffer_send_settled(self, local_id, outcome):
+        self.settled.append((local_id, outcome))
         return False
 
     def _on_message_failed(self, local_id, error="", show_dialog=False):
@@ -125,6 +159,56 @@ def test_the_third_unconfirmed_send_in_a_row_says_what_to_do_once():
     window._on_message_unconfirmed("a")
     window._on_message_unconfirmed("b")
     assert window.spoken.count("sends_never_confirmed") == 1
+
+
+def test_the_hint_waits_for_a_moment_it_can_be_heard():
+    """In the background nothing is spoken, so it was not said yet."""
+    window = _Window()
+    window.background_mode = True
+    for n in range(4):
+        window._on_message_unconfirmed(str(n))
+    assert window.spoken == []
+    window.background_mode = False
+    window._on_message_unconfirmed("a")
+    window._on_message_unconfirmed("b")
+    assert window.spoken.count("sends_never_confirmed") == 1
+
+
+def _chat(*records):
+    return {"c": {"messages": {"messages": {"records": list(records)}}}}
+
+
+def test_a_message_its_echo_already_confirmed_is_not_told_as_unconfirmed():
+    window = _Window()
+    for n in range(2):
+        window._on_message_unconfirmed(str(n))
+    window.spoken.clear()
+    window.chats = _chat({"_local_id": "L", "key": {"id": "3EB0"}})
+    window._on_message_unconfirmed("L")
+    assert window.spoken == [] and window.settled[-1] == ("L", "sent")
+    window._on_message_unconfirmed("x")         # counted from the start again
+    assert window.spoken == ["message_send_unconfirmed"]
+
+
+@pytest.mark.parametrize("chats, expected", [
+    (None, False), ({}, False), (_chat({"_local_id": "L", "key": {"id": "L"}}), False),
+    (_chat({"_local_id": "M", "key": {"id": "R"}}), False), (_chat({"_local_id": "L", "key": {"id": "R"}}), True)])
+def test_what_an_echo_confirmed(chats, expected):
+    assert send_refusal.already_confirmed(chats, "L") is expected
+
+
+def _text(text, kind="conversation", **more):
+    body = {"conversation": text} if kind == "conversation" else {"extendedTextMessage": {"text": text}}
+    return {"messageType": kind, "message": body, **more}
+
+
+def test_a_late_echo_finds_its_own_unconfirmed_text_and_no_other():
+    first, second = (_text(t, _send_unconfirmed=True, _local_id=t) for t in ("a", "b"))
+    sent = _text("c", _local_id="c")
+    rows = [first, sent, second]
+    assert send_refusal.unconfirmed_text_row(rows, _text("b", "extendedTextMessage")) is second
+    for other in (_text("c"), _text("z"), _text(""), {"messageType": "audioMessage", "message": {}}):
+        assert send_refusal.unconfirmed_text_row(rows, other) is None
 
 
 @pytest.mark.parametrize("cancelled, dialog, spoken", [

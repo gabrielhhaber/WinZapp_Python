@@ -67,7 +67,8 @@ POST /api/:session/report-contact {contactId}
 
 **Security code.** `code` is computed from the two @lids (what WhatsApp shows
 now), `alternate` from the phone numbers, empty when WhatsApp gives one code.
-409 means there are no keys yet: exchange a message first.
+409 `no_keys` means a device has no key yet: exchange a message first. Any other
+failure is told as a failure, without that advice.
 
 - WPPConnect asks the page (`WAWebIdentityVerificationApi`).
 - Neonize computes it (`security_code.py`): for each person, 5200 rounds of
@@ -75,6 +76,9 @@ now), `alternate` from the phone numbers, empty when WhatsApp gives one code.
   identifier. The keys come from the engine's own store through
   `SecurityCodeKeys` (whatsmeow 0021, neonize 0042), never from the server
   alone, or a replaced key would not be noticed. A DLL without it answers 503.
+- This computer's own key is added by `SecurityCodeKeys` itself and left out of
+  the device list (whatsmeow 0022): `GetUserDevices` does list the local device,
+  whatever its comment says, and counted twice the code matches nobody's.
 - The computation gave the same 60 digits as WhatsApp Web for a real contact
   with three devices on each side. The bridge's route itself was not run on a
   real account.
@@ -82,7 +86,10 @@ now), `alternate` from the phone numbers, empty when WhatsApp gives one code.
 
 **Report.** The last five received messages go to WhatsApp, as in WhatsApp
 Web; the block, when asked for, only follows an accepted report. It is sent
-once: after a timeout it may have been taken all the same. WPPConnect calls
+once, and has three outcomes: taken, refused, and not confirmed (a timeout, a
+lost answer: 500 or 504), which is told as such because it may have been taken
+all the same. When the block was asked for and did not follow, that is said too.
+WPPConnect calls
 `WAWebReportSpamJob.reportSpam`; Neonize builds the `spam` IQ
 (`report_contact.py`). **Never tried against WhatsApp on either engine**: it
 cannot be taken back, so the stanza is only checked against WhatsApp Web's code.

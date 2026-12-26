@@ -92,23 +92,26 @@ def business_body(profile) -> dict:
             "memberSince": profile.get("memberSinceText") or ""}
 
 
-def read_details(client, jid) -> dict:
-    """The route's `response` for one person. Runs on a thread."""
+def read_details(client, jid) -> tuple:
+    """(the route's `response` for one person, whether nothing is missing from
+    it). Runs on a thread."""
     person = parse_person(rq.send_iq(client, details_query(jid)))
-    business = None
+    business, whole = None, True
     if person.pop("isBusiness"):
         try:
             business = business_body(cc.seller_profile(client, jid))
-        except Exception as error:      # the rest is still worth showing
+        except Exception as error:      # the rest is still worth showing, not keeping
+            whole = False
             log.warning("contact-details: business profile not read (%s)", type(error).__name__)
-    return {**person, "advancedPrivacy": None, "business": business}
+    return {**person, "advancedPrivacy": None, "business": business}, whole
 
 
-def group_details(client, group) -> dict:
-    """The same shape for a group, which has only the advanced privacy."""
+def group_details(client, group) -> tuple:
+    """The same shape for a group, which has only the advanced privacy. Never to
+    be kept: an admin can change it at any moment."""
     answer = rq.send_iq(client, advanced_privacy.group_query(group))
     return {"username": "", "verified": False, "managedBy": None, "business": None,
-            "advancedPrivacy": advanced_privacy.in_group(answer)}
+            "advancedPrivacy": advanced_privacy.in_group(answer)}, False
 
 
 def register_routes(r, *, session, ok):
@@ -127,18 +130,20 @@ def register_routes(r, *, session, ok):
             if not rq.ready(s):
                 return web.json_response({"status": "error", "code": "unavailable"}, status=503)
             try:
-                answer = await loop.run_in_executor(
+                answer, keep = await loop.run_in_executor(
                     None, group_details if group else read_details, s.client, jid)
             except Exception as error:
                 log.warning("contact-details failed (%s)", type(error).__name__)
                 return web.json_response({"status": "error", "code": "contact_details_failed"},
                                          status=500)
-            if group:       # asked anew each time: an admin can change it at any moment
+            if group:
                 return ok(status="success", response=answer)
             kept.pop((s.name, jid), None)
-            while len(kept) >= MAX_ENTRIES:
-                del kept[next(iter(kept))]          # the oldest
-            found = kept[(s.name, jid)] = (time.monotonic(), answer)
+            found = (time.monotonic(), answer)
+            if keep:
+                while len(kept) >= MAX_ENTRIES:
+                    del kept[next(iter(kept))]          # the oldest
+                kept[(s.name, jid)] = found
         privacy = await loop.run_in_executor(None, s.chat_privacy, jid)
         return ok(status="success", response={**found[1], "advancedPrivacy": privacy})
 

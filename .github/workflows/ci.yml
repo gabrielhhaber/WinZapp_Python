@@ -197,9 +197,10 @@ jobs:
           # whatsmeow patches 0010 (the status recipients go by number: a LID
           # among them made the server refuse every status with 400), 0011
           # (a channel update this account posted says so) and 0019 (the
-          # offline backlog is requested in batches of 200)
+          # offline backlog is requested in batches of 200), 0021 and 0022 (the
+          # keys of the security code, this device's once)
           Push-Location neonize_bridge/neonize_build/whatsmeow
-          go test -p 1 -count=1 -run 'Test(StatusRecipients|ABlacklistedContactStoredUnderItsLID|NewsletterUpdatePostedByThisAccountSaysSo|OfflineBatch)' .
+          go test -p 1 -count=1 -run 'Test(StatusRecipients|ABlacklistedContactStoredUnderItsLID|NewsletterUpdatePostedByThisAccountSaysSo|OfflineBatch|StoredIdentityKeys|AnUnreadableIdentityStore|HostedDevicesAreLeftOut|ThisDeviceIsNotCountedTwice|IdentityKeysGoToTheirOwner|SecurityCodeKeysNeedALogin)' .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
 

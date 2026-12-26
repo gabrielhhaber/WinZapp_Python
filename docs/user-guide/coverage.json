@@ -288,6 +288,7 @@
     "d6bf315a031d": "Abertura do WinZapp: mensagens apagadas e editadas, reações e mudanças em grupos",
     "bd4094debccb": "Neonize (issues 1185 e 1176): apagar uma conversa no WinZapp agora também a remo",
     "13c66d9d791c": "Envio de mensagens (issue 1091): quando o WhatsApp recusa uma mensagem, o WinZap",
+    "09e5b86eb356": "Mensagens de voz, arquivos e contatos não chegam mais em dobro quando o motor do",
     "1c33ff0afa71": "Ligações em grupo (Neonize, issues 1378 e 1052): quando outra pessoa entra ou o ",
     "2f8c9389983e": "Ligações em grupo (Neonize): quando a conexão da ligação cai e o WinZapp se reco",
     "1eda5138c374": "Aba Status: quando um status chega, é apagado ou expira, a lista não se esvazia ",

@@ -2,10 +2,13 @@
 
 requests follows the proxy of the environment and of Windows, and Windows only
 exempts 127.0.0.1 when the user's exception list says so. With a proxy or a VPN
-client installed, every call to WinZapp's own server (reads, sends, the event
-stream) was handed to it: what it dropped, cut or timed out looked like a send
-nobody confirmed, on both engines alike (issue 1091). Every other address keeps
-following the proxy.
+client installed, every call to WinZapp's own server (reads, sends) was handed
+to it: what it dropped, cut or timed out looked like a send nobody confirmed, on
+both engines alike (issue 1091). Every other address keeps following the proxy.
+
+The event stream connects by websocket-client, which has its own rules: it
+ignores the session and Windows's proxy and follows `http_proxy` of the
+environment, so it is told apart (WEBSOCKET_DIRECT).
 """
 
 import ipaddress
@@ -15,6 +18,10 @@ import requests
 
 #: An empty proxy for a scheme wins over the environment's and Windows's.
 _NO_PROXY = {"http": "", "https": ""}
+
+#: Options for websocket-client. A list of its own replaces NO_PROXY's, which
+#: is right here: the stream only ever goes to this computer.
+WEBSOCKET_DIRECT = {"http_no_proxy": ["127.0.0.1", "localhost", "::1"]}
 
 
 def is_loopback(url) -> bool:

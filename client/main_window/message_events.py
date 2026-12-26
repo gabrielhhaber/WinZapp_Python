@@ -49,6 +49,7 @@ from core.message_edit import (
     is_edit_event,
 )
 from core.reply_failure import clear_reply_draft
+from core.send_refusal import streak_of, unconfirmed_text_row
 from core.notification_decision import (
     DECIDED_FLAG, NOT_LIVE_YET, SUPPRESSED, alert_silence, correlation_id, log_decision, redelivery_is_news,
 )
@@ -1050,9 +1051,13 @@ class MessageEventsMixin:
                         continue
                     pending_msg = r
                     break
+                if pending_msg is None:
+                    pending_msg = unconfirmed_text_row(records, msg)
             if pending_msg:
                 # Found the corresponding pending message: update it and skip appending a duplicate
                 pending_msg["_local_pending"] = False
+                pending_msg.pop("_send_unconfirmed", None)
+                streak_of(self).confirmed()
                 clear_reply_draft(pending_msg)  # delivered: before the DB write below
                 local_id = pending_msg.get("_local_id")
                 pending_msg["key"]["id"] = msg_id

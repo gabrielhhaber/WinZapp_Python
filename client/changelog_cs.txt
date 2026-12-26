@@ -359,6 +359,7 @@ OPRAVY
 - Spouštění WinZapp: smazané a upravené zprávy, reakce a změny skupin, které dorazí dříve, než je okno připravené, se už neztratí. U Neonize to zahrnuje i to, co dorazí, když se modul po pádu sám znovu spouští.
 - Neonize (issue 1185 a 1176): smazání chatu ve WinZapp ho nyní odstraní i z telefonu, když jeho poslední zpráva do WinZapp nikdy nedorazila.
 - Odesílání zpráv (issue 1091): když WhatsApp zprávu odmítne, WinZapp to nyní řekne i s kódem chyby, místo aby oznámil, že nebyla potvrzena. Když není potvrzeno několik zpráv za sebou, řekne, co dělat. WinZapp se také ke svému modulu už nepřipojuje přes proxy systému Windows, což mohlo odesílání znemožnit.
+- Hlasové zprávy, soubory a kontakty už nedorazí dvakrát, když jádro WinZappu ztratí odpověď WhatsAppu. Zpráva zůstane nepotvrzená a je na vás, zda ji zkusíte odeslat znovu. Už doručená zpráva se také neoznamuje jako nepotvrzená.
 - Skupinové hovory (Neonize, issue 1378 a 1052): když se připojí další osoba nebo WhatsApp přesune hovor na jiný server, WinZapp nyní hledá zvuk na ostatních serverech a přizpůsobí se novému formátu zvuku hovoru, místo aby ho nechal v tichu.
 - Skupinové hovory (Neonize): když spojení hovoru vypadne a WinZapp se sám znovu připojí, váš mikrofon se dál odesílá. Dříve jste všechny slyšeli, ale vás už nikdo neslyšel.
 - Karta Stav: když stav dorazí, je smazán nebo vyprší, seznam se už nevyprázdní a nevrátí se na položku "Můj status". Zůstanete na stejném kontaktu a stav, který si prohlížíte, se už nezavře.

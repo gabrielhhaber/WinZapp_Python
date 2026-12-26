@@ -21,7 +21,7 @@ import contact_sync
 import msgmap
 from groups import number_forms, user_of
 from loop_threads import in_thread
-from responses import connected, error
+from responses import connected, error, send_failed
 from contact_names import known_name
 
 log = logging.getLogger("bridge")
@@ -622,9 +622,9 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
                 message.contactsArrayMessage.contextInfo.CopyFrom(ctx)
         try:
             resp = await in_thread(s.client.send_message, destination, message)
-        except Exception:
+        except Exception as failure:
             log.exception("contact-vcard")
-            return error("Error on send contact vcard")
+            return send_failed(failure)
         return store_sent(s, destination, resp)
 
     r.add_post("/api/{tok}/block-contact", block_contact)

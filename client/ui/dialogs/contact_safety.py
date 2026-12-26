@@ -10,7 +10,7 @@ import threading
 import wx
 
 from core.contact_safety import applies_to, codes_of, copied_text, security_code_text
-from main_window.contact_safety import fetch_security_code, report_contact
+from main_window.contact_safety import NOT_REPORTED, REPORTED, fetch_security_code, report_contact
 from ui.clipboard_text import copy_text
 from ui.dialogs.checkbox_confirm import confirm_with_checkbox
 from ui.optional_button import OptionalButton
@@ -92,8 +92,13 @@ class ContactSafetyMixin:
             return
 
         def work():
-            if not report_contact(mw, jid):
-                return i18n.t("contact_report_failed"), False
+            outcome = report_contact(mw, jid)
+            if outcome != REPORTED:
+                text = (i18n.t("contact_report_failed") if outcome == NOT_REPORTED
+                        else i18n.t("contact_report_unconfirmed"))
+                if block:       # the ticked box is not carried out: say it
+                    text = f"{text} {i18n.t('contact_report_not_blocked')}"
+                return text, False
             if block and mw.block_contact(jid):
                 return i18n.t("contact_report_done_blocked"), True
             return i18n.t("contact_report_done"), True      # a refused block tells it by itself

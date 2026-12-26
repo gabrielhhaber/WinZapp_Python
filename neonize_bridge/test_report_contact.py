@@ -89,6 +89,8 @@ def test_the_route_reports_and_tells_a_refusal(monkeypatch):
             assert len(s.client.sent) == 1
             s.client.answer = {"error": "refused", "code": 429}
             assert await post({"contactId": WHO}) == (502, {"status": "error", "code": "report_failed"})
+            s.client.answer = {"error": "info query timed out"}      # WhatsApp may have taken it
+            assert await post({"contactId": WHO}) == (504, {"status": "error", "code": "report_unconfirmed"})
             s.status = "DISCONNECTED"
             assert (await post({"contactId": WHO}))[0] == 503
     asyncio.run(run())

@@ -84,7 +84,8 @@ class Client:
 
 def test_a_business_is_asked_for_its_profile_and_a_person_is_not():
     client = Client(person(name(verified_level="low")), PROFILE)
-    details = cd.read_details(client, PHONE)
+    details, whole = cd.read_details(client, PHONE)
+    assert whole is True
     assert client.asked == ["usync", "w:biz"]
     assert details["business"] == {
         "categories": ["Bakery"], "description": "Bread", "address": "Street 1", "email": "a@b.c",
@@ -92,18 +93,20 @@ def test_a_business_is_asked_for_its_profile_and_a_person_is_not():
             {"day": "mon", "mode": "specific_hours", "ranges": [[480, 720], [780, 1080]]},
             {"day": "tue", "mode": "open_24h", "ranges": []}]}
     client = Client(person(n("username", "x")))
-    assert cd.read_details(client, PHONE) == {
-        "username": "x", "verified": False, "managedBy": None, "advancedPrivacy": None, "business": None}
+    assert cd.read_details(client, PHONE) == ({
+        "username": "x", "verified": False, "managedBy": None, "advancedPrivacy": None, "business": None}, True)
 
 
 def test_a_refused_profile_keeps_the_rest():
-    details = cd.read_details(Client(person(name(verified_level="high")), {"error": "x"}), PHONE)
+    details, whole = cd.read_details(Client(person(name(verified_level="high")), {"error": "x"}), PHONE)
+    assert whole is False       # asked again next time, not in ten minutes
     assert details["verified"] is True and details["business"] is None
 
 
 def test_the_route_keeps_its_answer_and_forgets_the_oldest(monkeypatch):
     asked = []
-    monkeypatch.setattr(cd, "read_details", lambda client, jid: asked.append(jid) or {"n": len(asked)})
+    monkeypatch.setattr(cd, "read_details", lambda client, jid: (
+        asked.append(jid) or {"n": len(asked)}, jid[0] != "7"))
     monkeypatch.setattr(cd, "MAX_ENTRIES", 2)
     monkeypatch.setattr(cd.rq, "available", lambda client: client != "old")
     s = N(name="s", client="new", status="CONNECTED", chat_privacy=lambda jid: jid[0] == "2")
@@ -121,6 +124,8 @@ def test_the_route_keeps_its_answer_and_forgets_the_oldest(monkeypatch):
             assert (await get("2@c.us"))[1]["response"]["advancedPrivacy"] is True
             await get("3@c.us"); await get("1@c.us")
             assert asked == ["1@s.whatsapp.net", "2@s.whatsapp.net", "3@s.whatsapp.net", "1@s.whatsapp.net"]
+            for n in (5, 6):        # an answer with a part missing is not kept
+                assert (await get("7@c.us"))[1]["response"]["n"] == n
             assert (await get("1@newsletter"))[0] == 400
             s.client = "old"
             assert (await get("9@c.us"))[0] == 503 and (await get("1@c.us"))[0] == 200
@@ -143,6 +148,6 @@ def test_a_group_answers_its_advanced_privacy_every_time(monkeypatch):
                 answer = await http.get("/api/t/contact-details/1-2@g.us")
                 told.append((await answer.json())["response"])
             assert [d["advancedPrivacy"] for d in told] == [True, False]
-            assert set(told[0]) == set(cd.group_details(Client(on), "1-2@g.us"))
+            assert set(told[0]) == set(cd.group_details(Client(on), "1-2@g.us")[0])
     asyncio.run(run())
     assert client.asked == ["w:g2", "w:g2"]

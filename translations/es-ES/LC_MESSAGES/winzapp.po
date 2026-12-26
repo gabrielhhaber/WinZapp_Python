@@ -7951,9 +7951,24 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_not_blocked"
+msgid "The contact was not blocked."
+msgstr "El contacto no fue bloqueado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
 msgctxt "contact_report_title"
 msgid "Report contact"
 msgstr "Reportar contacto"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the report, which may have been received all the "
+"same."
+msgstr ""
+"WhatsApp no confirmó el reporte, que puede haberse recibido de todos modos."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "contact_retrieval_failed"
@@ -16833,8 +16848,8 @@ msgctxt "send_message"
 msgid "Send message"
 msgstr "Enviar mensaje"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/poll_sending.py client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#: client/main_window/sending.py
 msgctxt "send_not_confirmed_error"
 msgid ""
 "WhatsApp did not confirm this send — check the chat before sending it again,"

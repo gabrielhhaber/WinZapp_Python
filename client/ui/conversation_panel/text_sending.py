@@ -550,6 +550,7 @@ class TextSendingMixin:
                 _played.add(local_id)
                 msg["_ui_sent"] = True
                 msg["_local_pending"] = False
+                msg.pop("_send_unconfirmed", None)      # its echo came late
                 clear_reply_draft(msg)
                 # The quoted send failed and the message went out as a plain
                 # send: drop the reply contextInfo so the row no longer reads

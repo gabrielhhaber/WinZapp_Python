@@ -4,6 +4,7 @@ import threading
 from types import SimpleNamespace
 
 import pytest
+import requests
 
 from core import contact_safety as rules
 from main_window import contact_safety as requests_
@@ -60,7 +61,8 @@ def _answer(status, body=None):
 
 @pytest.mark.parametrize("answer, expected", [
     (_answer(200, {"response": {"code": CODE}}), ({"code": CODE}, "")),
-    (_answer(200, {"response": None}), ({}, "failed")), (_answer(409), ({}, "no_keys")),
+    (_answer(200, {"response": None}), ({}, "failed")), (_answer(409, {"code": "no_keys"}), ({}, "no_keys")),
+    (_answer(409), ({}, "failed")), (_answer(500, {"code": "failed"}), ({}, "failed")),
     (_answer(404), ({}, "failed")), (_answer(503), ({}, "failed"))])
 def test_the_code_is_asked_for_the_number_s_address(monkeypatch, answer, expected):
     asked = []
@@ -72,15 +74,21 @@ def test_the_code_is_asked_for_the_number_s_address(monkeypatch, answer, expecte
 def test_a_report_is_sent_once_whatever_happens(monkeypatch, caplog):
     sent = []
 
+    outcomes = [_answer(200), _answer(404), _answer(502), _answer(503), _answer(500), _answer(504),
+                requests.exceptions.ReadTimeout(PHONE), requests.exceptions.ConnectTimeout(PHONE)]
+
     def post(url, json, **_kw):
         sent.append((url, json))
-        if len(sent) > 2:
-            raise TimeoutError(PHONE)
-        return _answer(200 if len(sent) == 1 else 502)
+        outcome = outcomes[len(sent) - 1]
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
 
     monkeypatch.setattr(requests_, "api_post", post)
-    assert [requests_.report_contact(_owner(), PHONE) for _ in range(3)] == [True, False, False]
-    assert sent == [("http://h:1/api/tok/report-contact", {"contactId": PHONE})] * 3
+    no, unknown = requests_.NOT_REPORTED, requests_.UNCONFIRMED
+    assert [requests_.report_contact(_owner(), PHONE) for _ in outcomes] == [
+        requests_.REPORTED, no, no, no, unknown, unknown, unknown, no]
+    assert sent == [("http://h:1/api/tok/report-contact", {"contactId": PHONE})] * 8
     assert "5511900000001" not in caplog.text
 
 
@@ -124,16 +132,19 @@ def test_a_report_asks_first_and_starts_on_cancel(monkeypatch, workers):
     assert asked == [("Report Ana?", False, False)] and workers == []
 
 
-@pytest.mark.parametrize("accepted, block, block_accepted, said, errors, blocks", [
-    (True, False, True, ["contact_report_done"], [], []),
-    (True, True, True, ["contact_report_done_blocked"], [], [PHONE]),
-    (True, True, False, ["contact_report_done"], [], [PHONE]),
-    (False, True, True, [], ["contact_report_failed"], [])])
+@pytest.mark.parametrize("outcome, block, block_accepted, said, errors, blocks", [
+    ("reported", False, True, ["contact_report_done"], [], []),
+    ("reported", True, True, ["contact_report_done_blocked"], [], [PHONE]),
+    ("reported", True, False, ["contact_report_done"], [], [PHONE]),
+    ("not_reported", False, True, [], ["contact_report_failed"], []),
+    ("not_reported", True, True, [], ["contact_report_failed contact_report_not_blocked"], []),
+    ("unconfirmed", False, True, [], ["contact_report_unconfirmed"], []),
+    ("unconfirmed", True, True, [], ["contact_report_unconfirmed contact_report_not_blocked"], [])])
 def test_the_block_only_follows_an_accepted_report(
-        monkeypatch, workers, accepted, block, block_accepted, said, errors, blocks):
+        monkeypatch, workers, outcome, block, block_accepted, said, errors, blocks):
     window = _Window(block_accepted=block_accepted)
     _confirming(monkeypatch, True, block)
-    monkeypatch.setattr(ui, "report_contact", lambda _mw, _jid: accepted)
+    monkeypatch.setattr(ui, "report_contact", lambda _mw, _jid: outcome)
     window._on_report_contact(None)
     window._on_report_contact(None)         # a second press while it runs
     (work,) = workers
@@ -146,7 +157,7 @@ def test_the_block_only_follows_an_accepted_report(
 def test_a_contact_already_blocked_is_not_asked_about_blocking(monkeypatch, workers):
     window = _Window(blocked=True)
     monkeypatch.setattr(ui, "confirm_plainly", lambda *_a: True)
-    monkeypatch.setattr(ui, "report_contact", lambda _mw, _jid: True)
+    monkeypatch.setattr(ui, "report_contact", lambda _mw, _jid: requests_.REPORTED)
     window._on_report_contact(None)
     workers[0]()
     assert window.said == ["contact_report_done"] and window.blocks == []
@@ -155,7 +166,7 @@ def test_a_contact_already_blocked_is_not_asked_about_blocking(monkeypatch, work
 def test_a_report_is_told_even_after_the_window_is_closed(monkeypatch, workers):
     window = _Window()
     _confirming(monkeypatch, True, False)
-    monkeypatch.setattr(ui, "report_contact", lambda _mw, _jid: False)
+    monkeypatch.setattr(ui, "report_contact", lambda _mw, _jid: requests_.NOT_REPORTED)
     window._on_report_contact(None)
     window._closed.set()
     workers[0]()

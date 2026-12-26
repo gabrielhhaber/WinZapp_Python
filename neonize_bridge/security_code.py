@@ -3,7 +3,7 @@ each other to check that nobody sits between them.
 
 GET /api/<session>/security-code/<contact> answers `response`:
 {"code": 60 digits, "alternate": 60 digits or ""}. The same body as WinZapp's
-route on WPPConnect (securityCodeController.ts).
+route on WPPConnect (contactSafetyController.ts).
 
 The computation is WhatsApp Web's (WAWebIdentityVerificationApi, read over CDP
 on 2026-12-26; this module's result was compared with the page's for a real
@@ -72,13 +72,20 @@ def code(my_keys, my_identifier, their_keys, their_identifier) -> str:
 
 
 # ----------------------------------------------------------------- the bridge
+class NoKeys(ValueError):
+    """A device has no key yet: the two people have to exchange a message."""
+
+
 def identity_keys(client, contact):
     """(my devices' keys, theirs), with the type byte WhatsApp Web's keys have
-    and whatsmeow's do not. Raises ValueError when the engine has not them all.
+    and whatsmeow's do not. Raises NoKeys when a device has none, ValueError
+    when the engine could not tell (a timeout, an unreadable store).
     Blocks: it can ask the server for a new device's keys."""
     answer = client.security_code_keys(contact)
     if "error" in answer:
-        raise ValueError("keys")
+        # ErrNoIdentityKey in whatsmeow's identitykeys.go
+        missing = "no identity key for a device" in str(answer["error"])
+        raise NoKeys("keys") if missing else ValueError("engine")
     sides = [[b"\x05" + base64.b64decode(k) for k in answer.get(side) or ()]
              for side in ("mine", "theirs")]
     if not all(sides) or any(len(k) != 33 for side in sides for k in side):
@@ -121,7 +128,9 @@ def register_routes(r, *, session, ok):
             answer = await asyncio.get_running_loop().run_in_executor(None, read_code, s, contact)
         except Exception as error:
             log.warning("security-code failed (%s)", type(error).__name__)
-            return web.json_response({"status": "error", "code": "no_keys"}, status=409)
+            if isinstance(error, NoKeys):
+                return web.json_response({"status": "error", "code": "no_keys"}, status=409)
+            return web.json_response({"status": "error", "code": "failed"}, status=500)
         return ok(status="success", response=answer)
 
     r.add_get("/api/{tok}/security-code/{jid}", security_code)

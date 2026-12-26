@@ -102,7 +102,9 @@ def test_the_route(monkeypatch):
             status, body = await get("777@lid")
             assert status == 200 and len(body["response"]["code"]) == 60
             assert (await get("1-2@g.us"))[0] == 400
-            s.client.answer = {"error": "x"}
+            s.client.answer = {"error": "context deadline exceeded"}
+            assert await get("777@lid") == (500, {"status": "error", "code": "failed"})
+            s.client.answer = {"error": "no identity key for a device"}
             assert await get("777@lid") == (409, {"status": "error", "code": "no_keys"})
             s.client = None
             assert (await get("777@lid"))[0] == 503

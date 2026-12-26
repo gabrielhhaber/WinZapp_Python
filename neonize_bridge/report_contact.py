@@ -120,6 +120,9 @@ def register_routes(r, *, session, ok):
         except Exception as error:
             log.warning("report-contact failed (%s %s)", type(error).__name__,
                         getattr(error, "code", ""))
+            if isinstance(error, rq.QueryError) and not error.code:
+                # No answer from WhatsApp: it may have taken the report.
+                return web.json_response({"status": "error", "code": "report_unconfirmed"}, status=504)
             return web.json_response({"status": "error", "code": "report_failed"}, status=502)
         return ok(status="success", response={"reported": True})
 

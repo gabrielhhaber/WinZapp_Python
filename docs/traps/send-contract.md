@@ -61,12 +61,31 @@ keeps the certain failures out of that answer:
   `ConnectTimeout`): the message stays queued. A read timeout or a dropped
   connection stays ambiguous.
 - Three unconfirmed sends in a row without a confirmed one tell the user, once,
-  to look at the phone, reconnect or link the account again.
+  to look at the phone, reconnect or link the account again. An echo confirms as
+  much as an answer, and the hint counts as given only when it was spoken.
+
+The same module decides for every kind of message (text, voice, file, contact
+card, poll) what a failed answer means: `legacy_address()` (the number is tried
+once, after a definite refusal of the @lid) and `failed_response()`. The voice's
+and the file's senders had copies of their own that answered a 5xx with a second
+send to the number or with the queue's retries, so the message could arrive
+twice. A new sender calls these two and gets a case in
+`tests/test_send_failures_by_kind.py`. A file whose 5xx was only a hiccup of the
+page is no longer retried by itself: "Try sending again" is on its row.
+
+An echo often comes before the failed answer of its own send (10 ms, in the case
+above): `already_confirmed()` keeps that answer from marking a delivered message
+as not confirmed. One that comes after the send was given up claims its row by
+its text (`unconfirmed_text_row()`); a voice message or a file has nothing to be
+told apart by, and the delivered copy shows beside the unconfirmed row.
 
 Calls to 127.0.0.1 never follow the proxy of Windows or of the environment
-(`client/core/loopback_http.py`, used by `main_window/http_pool.py` and by the
-Socket.IO polling). Windows exempts 127.0.0.1 only when the user's list says so,
-so a proxy or VPN client could hold or cut a send, on both engines alike.
+(`client/core/loopback_http.py`). Requests go through a session of their own
+(`main_window/http_pool.py`). The event stream is a WebSocket from the start,
+opened by websocket-client: it asks neither that session nor Windows, only
+`http_proxy` of the environment, and needs `WEBSOCKET_DIRECT`. Windows exempts
+127.0.0.1 only when the user's list says so, so a proxy or VPN client could hold
+or cut a send, on both engines alike.
 
 ## A cached @lid can be an old account's
 

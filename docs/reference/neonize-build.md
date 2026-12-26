@@ -454,6 +454,9 @@ What the patches carry today:
   They come from the store (`SQLStore.GetIdentity`); a device never talked to
   has its key fetched and stored by opening a session. A device that has no key
   after that is an error, never a shorter list: the code would be wrong.
+- **whatsmeow 0022**: the same function leaves this device out of the list it
+  reads from the store. `GetUserDevices` includes it, whatever its comment says,
+  and its key was counted twice: no code matched (`identitykeys_test.go`).
 - **neonize 0042**: `SecurityCodeKeys` exports it as JSON
   (`client.security_code_keys`; used by `neonize_bridge/security_code.py`).
 
