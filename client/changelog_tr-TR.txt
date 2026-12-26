@@ -350,6 +350,7 @@ DÜZELTMELER
 - Bildirimler: Windows'ta Rahatsız Etmeyin açıkken WinZapp yalnızca kendi sesini ve konuşmasını susturur; bildirimin kendisi Windows'a bırakılır, Windows onu gösterir veya bildirim merkezinde tutar (PR 1380, tareh7z tarafından).
 - Bildirimler: eşitlemenin, canlı olarak gelmeden hemen önce kaydettiği bir mesaj ne ses çalıyor ne de bildirim veriyordu. Artık diğerleri gibi, yalnızca bir kez duyurulur (PR 1380, tareh7z tarafından).
 - Yazıya dökme (issue 1386): NVIDIA kartı olan bilgisayarlarda kart artık WinZapp kapatılana kadar fanlar dönerek açık kalmıyor. Yazıya dökmeden önce yapılan kart denetimi artık hemen ardından kapanan ayrı bir işlemde çalışıyor. Aynısı kartı kullanan faster-whisper veya yerel çeviri modeli için de geçerli: model artık ayrı bir işlemde çalışıyor ve serbest bırakıldığında kart yeniden uykuya geçiyor (birkaç dakika kullanılmadıktan sonra; modeli bellekte tutma açıksa yazıya dökme modeli kartta kalır).
+- Aramalar (issue 1378): WinZapp günlüğü artık aramayı neyin kapatmak istediğini kaydediyor (düğme, kısayol, genel tuş veya pencereyi kapatma); böylece kendiliğinden kesiliyor gibi görünen aramalar incelenebilir.
 
 V3.0.1.0
 

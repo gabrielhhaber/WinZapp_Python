@@ -11,6 +11,7 @@ import time
 import wx
 from main_window.typing_feedback import stop_typing_for_capture
 from main_window.call_late_group import name_ringing_call_group
+from main_window.call_hotkeys import hang_up_source
 from ui.conversation_panel.call_capabilities import refresh_call_controls
 from main_window.call_desktop_audio import call_desktop_share_settings, stop_call_desktop_audio
 from main_window.call_translation import stop_call_translation
@@ -1176,7 +1177,10 @@ class CallsMixin:
 
         threading.Thread(target=_worker, daemon=True, name="calls-reject_incoming_call").start()
 
-    def end_active_call(self, _event=None):
+    def end_active_call(self, _event=None, *, source: str = ""):
+        # A call that "dropped by itself" left only a POST /call/end in the log,
+        # with nothing saying which control asked for it (issue 1378).
+        logging.info("[call] hang-up requested by %s", source or hang_up_source(_event))
         stop_call_translation(self)
         stop_call_desktop_audio(self)
         # Marked here, on the UI thread, before the worker even starts: an
@@ -1675,7 +1679,7 @@ class CallsMixin:
 
     def _on_voice_call_window_close(self, event):
         if getattr(self, "_active_voice_call", None):
-            self.end_active_call()
+            self.end_active_call(source="closing the call window")
         else:
             event.Skip()
 
