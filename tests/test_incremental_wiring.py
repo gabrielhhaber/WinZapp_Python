@@ -1166,7 +1166,6 @@ def _echo_window(controller, jid, records):
         _apply_group_settings_change=lambda *a, **k: None,
         db=db,
         _msg_bg_executor=_SyncExecutor(),
-        _jid_address_forms=lambda jid: (jid,),
         _own_sent_ids_lock=threading.Lock(),
         _own_sent_ids=set(),
         conversations_panel=types.SimpleNamespace(

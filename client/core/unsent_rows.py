@@ -1,14 +1,16 @@
 """Own messages WhatsApp has not taken: found by their local id, marked with how
-the send ended, and kept when their conversation is read again or cut to its newest messages.
+the send ended, and kept when their conversation is read again or cut to its
+newest messages.
 
 Such a row lives in memory only: it has no WhatsApp id and is written to
 messages.db when one arrives (memory_only(), which the database asks: a sync
 writes every record its chat holds, and wrote these as "sending").
-Versions before 3.1 did store them, so a page may still hold such a copy. Opening a chat replaces its records with a page of
-the database, so a send that failed or was never confirmed disappeared with it,
-and with the row went the only way to send it again. Nothing is retried after
-an answer that proves nothing (core/send_refusal.py), so that row is all the
-user has.
+Older versions, and the first alphas of 3.1, did store them, so a page may still
+hold such a copy. Opening a chat replaces its records with a page of the
+database, so a send that failed or was never confirmed disappeared with it, and
+with the row went the only way to send it again. Nothing is retried after an
+answer that proves nothing (core/send_refusal.py), so that row is all the user
+has.
 """
 
 from core.message_resend import needs_resend
@@ -53,9 +55,10 @@ def memory_only(record) -> bool:
     return is_unsent(record) and not record.get("_reply_quote_missing")
 
 
-def claim_delivered(fetched, resident, sent_ids=()) -> set:
-    """Local ids of the unconfirmed rows of *resident* that *fetched*, messages
-    from the server, shows were delivered: they are to be left out.
+def claim_delivered(fetched, resident, sent_ids=()) -> dict:
+    """The unconfirmed rows of *resident* that *fetched*, messages from the
+    server, shows were delivered, as {local id: WhatsApp id}: they are to be left
+    out, and settled with settle_claimed() (core/message_insert.py).
 
     A sync can bring a message before its echo, which then finds its id already
     there and claims nothing (unconfirmed_text_row()). Same rule: only a text,
@@ -68,7 +71,7 @@ def claim_delivered(fetched, resident, sent_ids=()) -> set:
     waiting = [r for r in resident if isinstance(r, dict) and r.get("_local_id") and is_unsent(r)
                and (r.get("_local_pending") or r.get("_send_unconfirmed"))]
     if not waiting:
-        return set()
+        return {}
     taken = {(r.get("key") or {}).get("id") for r in resident if isinstance(r, dict)}
     taken.update(sent_ids, (r.get(DELIVERED_ID) for r in waiting))
     for message in sorted(fetched, key=message_seconds):
@@ -81,7 +84,7 @@ def claim_delivered(fetched, resident, sent_ids=()) -> set:
         if row is not None:
             row[DELIVERED_ID] = key.get("id")
             taken.add(key.get("id"))
-    return {r["_local_id"] for r in waiting if r.get(DELIVERED_ID) and r.get("_send_unconfirmed")}
+    return {r["_local_id"]: r[DELIVERED_ID] for r in waiting if r.get(DELIVERED_ID) and r.get("_send_unconfirmed")}
 
 
 def delivered_id(chats, local_id):
@@ -92,10 +95,18 @@ def delivered_id(chats, local_id):
 
 
 def drop_synced_copy(chats, jid, message_id) -> None:
-    """Leave only the row being settled: the copy a sync brought of it goes."""
-    records = (((chats.get(jid) or {}).get("messages") or {}).get("messages") or {}).get("records")
-    if records:
-        records[:] = [r for r in records if (r.get("key") or {}).get("id") != message_id]
+    """Leave only the row being settled: the copy a sync brought of it goes, and
+    leaves the row what only the server knows: the author's address a quote needs
+    in a group, the time, and how far the message got."""
+    records = (((chats.get(jid) or {}).get("messages") or {}).get("messages") or {}).get("records") or []
+    copy = next((r for r in records if (r.get("key") or {}).get("id") == message_id), None)
+    row = next((r for r in records if r.get(DELIVERED_ID) == message_id), None)
+    if copy is None or row is None:
+        return
+    if copy["key"].get("participant"):
+        row["key"]["participant"] = copy["key"]["participant"]
+    row.update({k: copy[k] for k in ("messageTimestamp", "status", "MessageUpdate") if copy.get(k)})
+    records[:] = [r for r in records if r is not copy]
 
 
 def _nowhere_else(record) -> bool:

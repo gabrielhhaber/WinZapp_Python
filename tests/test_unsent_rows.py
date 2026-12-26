@@ -11,8 +11,10 @@ import main as main_module
 import pytest
 import wx
 
+import core.message_insert as message_insert
 import core.message_queue as message_queue
 from cryptography.fernet import Fernet
+from core.message_insert import settle_claimed
 from core.message_queue import MessageQueue, PendingMessage
 from core.message_resend import RESEND_DATA_KEY, resend_request
 from core.reply_failure import clear_reply_draft
@@ -21,7 +23,6 @@ from core.unsent_rows import (claim_delivered, delivered_id, drop_oldest, memory
                               page_with_unsent, row_by_local_id)
 from core.utils import decrypt_bytes, encrypt
 from tests.god_modules import patch_conversations_global
-from core.send_refusal import streak_of
 from main import MainWindow
 from tests.test_absent_chat_sync_outcomes import _AbsentStub, _Resp
 from tests.test_historical_self_chat_guard import _HistoricalStub
@@ -65,7 +66,7 @@ def test_a_row_the_page_holds_is_not_doubled():
 
 
 def test_a_stored_sending_copy_gives_way_to_the_row_that_knows_how_it_ended():
-    """Versions before 3.1 stored it at a sync, under its local id."""
+    """Older versions stored it at a sync, under its local id."""
     row = _row(_send_unconfirmed=True, _local_pending=False)
     (kept,) = page_with_unsent([row], [_row(_local_pending=True)])
     assert kept is row
@@ -153,12 +154,12 @@ async def test_a_late_echo_takes_away_a_copy_already_stored(in_memory_db, echo_f
     await in_memory_db.insert_message(JID_A, left)
     jobs, calls = [], []
     window = SimpleNamespace(
-        _jid_address_forms=lambda jid: (jid, "1@lid"),
+        _phone_to_lid={JID_A: "1@lid"},
         _msg_bg_executor=SimpleNamespace(submit=jobs.append),
         db=SimpleNamespace(update_message_id=lambda *a: calls.append(a)))
     forget_local_id(window, JID_A, "L", "3EB0")
     jobs[0]()
-    assert calls == [(JID_A, "L", "3EB0"), ("1@lid", "L", "3EB0")]
+    assert sorted(calls) == sorted([(JID_A, "L", "3EB0"), ("1@lid", "L", "3EB0")])
     echo = {**_stored("3EB0", 100)}
     if echo_first:
         await in_memory_db.insert_message(JID_A, echo)
@@ -185,19 +186,19 @@ def _server(mid, ts=101, text="oi", mine=True):
     ([_server("R", ts=100 - 3600)], [], (), set()),     # an old "oi"
 ])
 def test_a_new_text_of_ours_claims_the_unconfirmed_row(fetched, known, sent_ids, claimed):
-    assert claim_delivered(fetched, known + [_row(_send_unconfirmed=True)], sent_ids) == claimed
+    assert claim_delivered(fetched, known + [_row(_send_unconfirmed=True)], sent_ids) == dict.fromkeys(claimed, "R")
 
 
 def test_each_message_claims_one_row_and_only_once():
     rows = [_row("A", 100, _send_unconfirmed=True), _row("B", 100, _send_unconfirmed=True)]
-    assert claim_delivered([_server("R")], rows) == {"A"}
-    assert claim_delivered([_server("R")], rows) == {"A"}
-    assert claim_delivered([_server("R"), _server("S")], rows) == {"A", "B"}
+    assert claim_delivered([_server("R")], rows) == {"A": "R"}
+    assert claim_delivered([_server("R")], rows) == {"A": "R"}
+    assert claim_delivered([_server("R"), _server("S")], rows) == {"A": "R", "B": "S"}
 
 
 def test_a_row_still_being_sent_stays_until_its_answer():
     row = _row(_local_pending=True)
-    assert claim_delivered([_server("R")], [row]) == set()
+    assert claim_delivered([_server("R")], [row]) == {}
     chats = {REMOTE: {"messages": {"messages": {"records": [row]}}}}
     assert delivered_id(chats, "L") == (REMOTE, "R")
 
@@ -206,7 +207,7 @@ def test_the_sync_leaves_one_copy_of_a_delivered_message(monkeypatch):
     """500, sync, echo: the sync brings the message, and the echo that follows
     finds its id there and has nothing to claim."""
     calls = []
-    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: calls.append(fn))
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: calls.append((fn, a)))
     stub = _AbsentStub(normalized=[_server("R")])
     stub.chats[REMOTE] = {"remoteJid": REMOTE, "messages": {"messages": {"records": [
         _row("L", _send_unconfirmed=True), _row("F", _send_failed=True)]}}}
@@ -214,21 +215,26 @@ def test_the_sync_leaves_one_copy_of_a_delivered_message(monkeypatch):
     assert MainWindow.sync_chat_messages(stub, {"remoteJid": REMOTE, "t": 100}) is True
     records = stub.chats[REMOTE]["messages"]["messages"]["records"]
     assert sorted(r["key"]["id"] for r in records) == ["F", "R"]
-    assert streak_of(stub).confirmed in calls
+    assert (settle_claimed, (stub, REMOTE, {"L": "R"})) in calls
 
 
-def test_history_that_brings_it_takes_the_rows_place():
+def test_history_that_brings_it_takes_the_rows_place(monkeypatch):
     stub = _HistoricalStub()
+    stub.forgotten = []
+    monkeypatch.setattr(message_insert, "forget_local_id", lambda window, *a: window.forgotten.append(a))
     stub.chats[REMOTE] = {"remoteJid": REMOTE, "messages": {"messages": {"records": [
         _row("L", _send_unconfirmed=True)]}}}
     stub.on_historical_message(_server("R"))
     records = stub.chats[REMOTE]["messages"]["messages"]["records"]
     assert [r["key"]["id"] for r in records] == ["R"]
+    assert stub.forgotten == [(REMOTE, "L", "R")]
 
 
 def test_a_failed_answer_after_the_sync_is_read_as_delivered():
     row = _row(_local_pending=True)
-    records = [row, _server("R")]
+    copy = {**_server("R"), "status": 3}
+    copy["key"]["participant"] = "9@lid"      # what a quote in a group needs
+    records = [row, copy]
     claim_delivered([records[1]], [row])
     window = _Window()
     window.chats = {REMOTE: {"messages": {"messages": {"records": records}}}}
@@ -237,6 +243,7 @@ def test_a_failed_answer_after_the_sync_is_read_as_delivered():
     window._on_message_unconfirmed("L")
     assert window.sent == [("L", {"real_id": "R", "remote_jid": REMOTE})]
     assert records == [row] and window.spoken == []
+    assert (row["key"]["participant"], row["messageTimestamp"], row["status"]) == ("9@lid", 101, 3)
 
 
 # ── marking it ───────────────────────────────────────────────────────────────

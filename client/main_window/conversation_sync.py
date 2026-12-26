@@ -14,7 +14,7 @@ import wx
 from core.message_sync_diagnostics import fetched_page_summary, newest_message_seconds
 from core.sync_lifecycle import (capture_sync_context, sync_context_is_current,
                                  message_response, chat_content_identity)
-from core.message_insert import delete_again_what_was_deleted, without_deleted
+from core.message_insert import delete_again_what_was_deleted, settle_claimed, without_deleted
 from core.message_stars import apply_star_fields, carry_over_stars, stamp_star_snapshot
 from core.ordered_db_writes import deletes_so_far
 from core.wpp_message_time import carry_over_known_timestamps
@@ -68,7 +68,6 @@ from core.remote_deletions import (
     message_timestamp_seconds,
 )
 from core.transcription import stored as stored_transcription
-from core.send_refusal import streak_of
 from core.own_sent_ids import known_sent_ids
 from core.unsent_rows import claim_delivered
 
@@ -902,7 +901,7 @@ class ConversationSyncMixin:
             delivered = claim_delivered(fetched, live_records, sent_ids)
             if delivered:
                 all_messages = [r for r in all_messages if r.get("_local_id") not in delivered]
-                wx.CallAfter(streak_of(self).confirmed)
+                wx.CallAfter(settle_claimed, self, remote_jid, delivered)
             late_extra  = [r for r in live_records
                            if r.get("key", {}).get("id") and
                               r.get("key", {}).get("id") not in current_ids

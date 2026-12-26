@@ -19,7 +19,7 @@ from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_alias
 from core.group_jid import is_legacy_hyphenated_group
 from core.profile_names import apply_profile_name
 from core.phone_variants import brazilian_variant_chat_jid
-from core.message_insert import forget_local_id, store_message_in_background
+from core.message_insert import forget_local_id, settle_claimed, store_message_in_background
 from core.message_stars import apply_remote_star, merge_star_state
 from core.archived_notifications import archived_chat_silenced
 from core.conversation_view import (
@@ -1637,10 +1637,10 @@ class MessageEventsMixin:
 
         # A text of ours that history brings before (or without) its echo takes
         # the place of the row its send left as not confirmed.
-        delivered = claim_delivered([msg], records, known_sent_ids(self)) if key.get("fromMe") else ()
+        delivered = claim_delivered([msg], records, known_sent_ids(self)) if key.get("fromMe") else {}
         if delivered:
             records[:] = [r for r in records if r.get("_local_id") not in delivered]
-            streak_of(self).confirmed()
+            settle_claimed(self, remote_jid, delivered)
 
         # Slim the payload
         prune_message_record(msg)

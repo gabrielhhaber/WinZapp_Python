@@ -10,6 +10,7 @@ import logging
 
 from core.ordered_db_writes import deleted_since, deletes_so_far, submit_db_write
 from core.remote_message_state import chat_aliases
+from core.send_refusal import streak_of
 from core.server_event_journal import op_delete_messages
 
 
@@ -59,12 +60,12 @@ def store_message_in_background(window, jid, message, where, preserve_stars=Fals
 
 def forget_local_id(window, jid, local_id, message_id):
     """GUI thread: *message_id* is the message queued as *local_id*. A row stored
-    under the local id (versions before 3.1 wrote them, core/unsent_rows.py)
+    under the local id (older versions wrote them, core/unsent_rows.py)
     becomes it, or goes when it is stored already: left there, a delivered
     message showed twice, once as unsent. Right in either order with its insert."""
     if not local_id or not message_id or local_id == message_id:
         return
-    jids = window._jid_address_forms(jid)
+    jids = chat_aliases(window, jid)
 
     def write():
         for form in jids:
@@ -74,3 +75,13 @@ def forget_local_id(window, jid, local_id, message_id):
                 logging.warning("[send] could not drop a stored local id (%s)", type(exc).__name__)
 
     window._msg_bg_executor.submit(write)
+
+
+def settle_claimed(window, jid, delivered):
+    """GUI thread: the rows claim_delivered() found delivered are gone from the
+    records; so goes what is stored under their local id, or it would be back,
+    unconfirmed for good, when the chat is opened again."""
+    if delivered:
+        streak_of(window).confirmed()
+    for local_id, message_id in delivered.items():
+        forget_local_id(window, jid, local_id, message_id)
