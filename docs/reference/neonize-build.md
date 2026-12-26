@@ -235,6 +235,12 @@ What the patches carry today:
   is in use. Our reception reports no longer compare times of two clocks, and
   settings of a group update that cannot be read are logged (`group update
   carries call settings that cannot be read`).
+- **meowcaller 0051**: when the relay channel of a group call is replaced (0034),
+  the microphone, keepalive and report loops go on in the new one. Each ended at
+  its first failed send, so nobody heard the user for the rest of a call that
+  looked recovered. The media also ends with the call when its relay delivers
+  nothing. `engine_media_relay_test.go` runs the whole media loop against a relay
+  on the loopback.
 - **meowcaller 0045**: a voice group call switches to video the way WhatsApp
   Web does: `<video state=3 dec=H264 voip_settings=video
   device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect
