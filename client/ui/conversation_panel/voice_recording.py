@@ -49,6 +49,7 @@ from core.audio_devices import (
     find_input_device_index,
     recording_configs_for,
 )
+from core.recording_silence import silences_all_speech, suppresses_button_focus
 try:
     import pyaudio
 except ImportError:
@@ -76,6 +77,34 @@ except ImportError:
 _INCREMENTAL_SEND_FINAL_WAIT = 2.0
 
 
+def _reclaim_drain_remnant(session, controller, local_id) -> None:
+    """Take back what a dead drain left behind: its worker, its spool file and
+    the controller's slot. Nothing when there is no worker; the worker entry is
+    cleared, so a second call finds none."""
+    worker = session.get("worker")
+    if worker is None:
+        return
+    try:
+        worker.abort()
+    except Exception:
+        pass
+    session["worker"] = None
+    try:
+        os.unlink(session["spool"])
+    except OSError:
+        pass
+    if controller is not None:
+        controller.release_slot(local_id)
+
+
+def _reap_drain(session, thread, controller, local_id) -> None:
+    """Wait for *thread* to exit and claim what it did not clean itself."""
+    thread.join()
+    if session.get("drain_cleaned"):
+        return
+    _reclaim_drain_remnant(session, controller, local_id)
+
+
 class VoiceRecordingMixin:
     """Recording, previewing and sending voice messages.
     """
@@ -97,26 +126,11 @@ class VoiceRecordingMixin:
         """Whether all WinZapp spoken content is muted during recording."""
         if getattr(self, "_recording_system_audio", False):
             return False
-        settings = getattr(self.main_window, "settings", None) or {}
-        return bool(
-            settings.get("speech_content", {}).get("silence_while_recording", False)
-        )
+        return silences_all_speech(getattr(self.main_window, "settings", None))
 
     def _voice_recording_focus_suppression_enabled(self):
-        """Whether WinZapp's automatic recording-button focus stays silent.
-
-        The dedicated silence setting always enables this. Disabling extended
-        screen-reader compatibility also suppresses only this native focus
-        announcement, without muting unrelated screen-reader speech.
-        """
-        settings = getattr(self.main_window, "settings", None) or {}
-        silence_recording = settings.get("speech_content", {}).get(
-            "silence_while_recording", False
-        )
-        extended_enabled = settings.get("accessibility", {}).get(
-            "extended_sr_compat_enabled", True
-        )
-        return bool(silence_recording or not extended_enabled)
+        """Whether WinZapp's automatic recording-button focus stays silent."""
+        return suppresses_button_focus(getattr(self.main_window, "settings", None))
 
     def _focus_recording_button_silently(self, button):
         """Apply the configured recording focus without leaking speech.
@@ -1925,27 +1939,9 @@ class VoiceRecordingMixin:
                                          "to avoid a second ONNX")
                             inc_session["model_unavailable"] = True
 
-                            def _reap_switched_drain(session=inc_session,
-                                                     thread=drain_thread):
-                                thread.join()
-                                if session.get("drain_cleaned"):
-                                    return
-                                late_worker = session.get("worker")
-                                if late_worker is not None:
-                                    try:
-                                        late_worker.abort()
-                                    except Exception:
-                                        pass
-                                    session["worker"] = None
-                                    try:
-                                        os.unlink(session["spool"])
-                                    except OSError:
-                                        pass
-                                    if controller is not None:
-                                        controller.release_slot(local_id)
-
-                            threading.Thread(target=_reap_switched_drain,
-                                             daemon=True, name="voice_recording-reap_switched_drain").start()
+                            threading.Thread(
+                                target=_reap_drain, args=(inc_session, drain_thread, controller, local_id),
+                                daemon=True, name="voice_recording-reap_switched_drain").start()
                     if (not inc_session.get("model_unavailable")
                             and (drain_thread is None
                                  or not drain_thread.is_alive())
@@ -1955,19 +1951,7 @@ class VoiceRecordingMixin:
                         # exit that raced past the cancel): reclaim the
                         # remnant here, exactly once, before any offline
                         # pass loads the singleton.
-                        late_worker = inc_session.get("worker")
-                        if late_worker is not None:
-                            try:
-                                late_worker.abort()
-                            except Exception:
-                                pass
-                            inc_session["worker"] = None
-                            try:
-                                os.unlink(inc_session["spool"])
-                            except OSError:
-                                pass
-                            if controller is not None:
-                                controller.release_slot(local_id)
+                        _reclaim_drain_remnant(inc_session, controller, local_id)
                 worker = inc_session.get("worker")
                 if (use_incremental and worker is None
                         and not inc_session.get("failed")
@@ -1998,27 +1982,9 @@ class VoiceRecordingMixin:
                         # never making the send wait, never a second ONNX.
                         inc_session["cancel"] = True
 
-                        def _reap_late_drain(session=inc_session,
-                                             thread=drain_thread):
-                            thread.join()
-                            if session.get("drain_cleaned"):
-                                return
-                            late_worker = session.get("worker")
-                            if late_worker is not None:
-                                try:
-                                    late_worker.abort()
-                                except Exception:
-                                    pass
-                                session["worker"] = None
-                                try:
-                                    os.unlink(session["spool"])
-                                except OSError:
-                                    pass
-                                if controller is not None:
-                                    controller.release_slot(local_id)
-
-                        threading.Thread(target=_reap_late_drain,
-                                         daemon=True, name="voice_recording-reap_late_drain").start()
+                        threading.Thread(
+                            target=_reap_drain, args=(inc_session, drain_thread, controller, local_id),
+                            daemon=True, name="voice_recording-reap_late_drain").start()
                     elif not inc_session.get("drain_cleaned"):
                         # The drain EXITED between the worker snapshot and
                         # the aliveness check. Cleanup authority keys on
@@ -2035,19 +2001,7 @@ class VoiceRecordingMixin:
                         # snapshot). The drain is dead, so the session
                         # fields are stable — clean the remnant here,
                         # exactly once.
-                        late_worker = inc_session.get("worker")
-                        if late_worker is not None:
-                            try:
-                                late_worker.abort()
-                            except Exception:
-                                pass
-                            inc_session["worker"] = None
-                            try:
-                                os.unlink(inc_session["spool"])
-                            except OSError:
-                                pass
-                            if controller is not None:
-                                controller.release_slot(local_id)
+                        _reclaim_drain_remnant(inc_session, controller, local_id)
                 if (use_incremental and worker is not None
                         and not inc_session.get("failed")):
                     # Stage 3 — finish() runs the remaining model hops and

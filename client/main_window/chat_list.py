@@ -45,11 +45,11 @@ from core.utils import (
     plan_row_updates,
 )
 from core.locale_format import (
-    get_datetime_format,
-    get_time_format,
     preview_time_text,
 )
+from core.mention_text import replace_mention
 from core.message_time import MILLISECONDS_ABOVE, in_seconds
+from core.vcard_payload import card_name
 from main_window.message_rules import is_countable_message
 from main_window.chat_row_position import (
     group_start as first_row_of_group, settle_rebuild, still_in_place,
@@ -1254,23 +1254,8 @@ class ChatListMixin:
                             )
                         else:
                             name = ""
-                    
-                    lid_local = jid.rsplit("@", 1)[0]
-                    _lid_map = getattr(self, "_lid_to_phone", {})
-                    phone_jid = _lid_map.get(jid, "") if jid.endswith("@lid") else ""
-                    phone = phone_jid.split("@")[0] if phone_jid else jid.split("@")[0]
-                    
-                    placeholder = None
-                    if f"@{lid_local}" in content:
-                        placeholder = lid_local
-                    elif phone and f"@{phone}" in content:
-                        placeholder = phone
-                        
-                    if not placeholder:
-                        continue
-                        
-                    if name and name != placeholder and name != jid:
-                        content = content.replace(f"@{placeholder}", f"@{name}")
+                    content = replace_mention(
+                        content, jid, name, getattr(self, "_lid_to_phone", {}), count=-1)
         elif msg_type in ("audioMessage", "audio", "ptt"):
             audio_inner = (msg_obj.get("audioMessage") or {}) if isinstance(msg_obj, dict) else {}
             dur = _dur(audio_inner.get("seconds"))
@@ -1322,20 +1307,7 @@ class ChatListMixin:
             content = i18n.t("view_once_message")
         elif msg_type == "contactMessage":
             contact = msg_obj.get("contactMessage") or {}
-            name = contact.get("displayName") or ""
-            vcard = contact.get("vcard") or ""
-
-            if not name or "BEGIN:VCARD" in name:
-                vcard_to_parse = name if "BEGIN:VCARD" in name else vcard
-                parsed_name = ""
-                for line in vcard_to_parse.splitlines():
-                    if line.startswith("FN:"):
-                        parsed_name = line[3:].strip()
-                        break
-                if parsed_name:
-                    name = parsed_name
-                else:
-                    name = i18n.t("unknown_contact")
+            name = card_name(contact) or i18n.t("unknown_contact")
 
             content = i18n.t("contact_message").format(name=name)
         elif msg_type == "contactsArrayMessage":
@@ -1384,14 +1356,7 @@ class ChatListMixin:
         time_str = ""
         if ts:
             try:
-                from datetime import datetime as _dt
-                ts_val = in_seconds(int(ts))
-                dt    = _dt.fromtimestamp(ts_val)
-                today = _dt.now().date()
-                if dt.date() == today:
-                    time_str = dt.strftime(get_time_format(i18n.t("time_fmt")))
-                else:
-                    time_str = dt.strftime(get_datetime_format(i18n.t("datetime_fmt")))
+                time_str = preview_time_text(in_seconds(int(ts)), i18n)
             except Exception:
                 pass
 

@@ -11,6 +11,7 @@ import wx
 
 from core.contact_safety import applies_to, codes_of, copied_text, security_code_text
 from main_window.contact_safety import fetch_security_code, report_contact
+from ui.clipboard_text import copy_text
 from ui.dialogs.checkbox_confirm import confirm_with_checkbox
 from ui.optional_button import OptionalButton
 
@@ -143,11 +144,5 @@ class SecurityCodeDialog(wx.Dialog):
 
     def _on_copy(self, _event):
         i18n = self._mw.i18n
-        copied = False
-        if wx.TheClipboard.Open():
-            try:
-                copied = wx.TheClipboard.SetData(wx.TextDataObject(copied_text(self._codes)))
-                wx.TheClipboard.Flush()
-            finally:
-                wx.TheClipboard.Close()
+        copied = copy_text(copied_text(self._codes), keep_after_exit=True)
         self._mw.output(i18n.t("security_code_copied") if copied else i18n.t("security_code_copy_failed"), interrupt=True)

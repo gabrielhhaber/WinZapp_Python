@@ -7,6 +7,7 @@ import wx
 from ui.optional_button import OptionalButton
 from core.group_invitation import connection_identity, read_invitation
 from ui.accessible import split_mnemonic
+from ui.clipboard_text import copy_text
 
 
 def add_invitation_button(owner, page, sizer):
@@ -159,12 +160,8 @@ class GroupInvitationDialog(wx.Dialog):
             self._load(reset=True)
 
     def _on_copy(self, event):
-        if self._link and wx.TheClipboard.Open():
-            try:
-                if wx.TheClipboard.SetData(wx.TextDataObject(self._link)):
-                    self._mw.speak_output.output(self._i18n.t("group_invitation_copied"))
-            finally:
-                wx.TheClipboard.Close()
+        if self._link and copy_text(self._link):
+            self._mw.speak_output.output(self._i18n.t("group_invitation_copied"))
 
     def _on_save(self, event):
         if not self._png:

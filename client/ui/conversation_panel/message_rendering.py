@@ -31,6 +31,8 @@ from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
     message_label as commerce_message_label,
 )
+from core.jid_device import strip_device_suffix
+from core.mention_text import replace_mention
 from core.message_id_index import (
     messages_with_id, note_list_read, note_position_read, note_previous_row_read)
 from core.quote_recovery import RECOVERED_FROM_QUOTE
@@ -60,6 +62,7 @@ from ui.conversation_panel.row_reading import (
     selected_reserve,
 )
 from core.meta_ai import shows_edited_marker
+from main_window.identity_rules import participant_digits
 
 
 def _inline_clauses(main_window, msg, i18n) -> list:
@@ -244,6 +247,63 @@ def message_row_parts(panel, msg, index: int | None = None, total: int | None = 
     return parts, time_str
 
 
+def _as_jid_str(j) -> str:
+    # Normally already a plain string by the time it gets here (see
+    # WebSocketClient._normalize_wpp_message's "gp2" branch), but records
+    # saved to disk by an older build before that fix may still have a raw
+    # WPPConnect Wid dict here — guard so a stale cached message can't crash
+    # rendering.
+    if isinstance(j, dict):
+        return j.get("_serialized") or j.get("id") or ""
+    return j if isinstance(j, str) else ""
+
+
+def _name_on_record(mw, candidates) -> str:
+    """The name filed under any of *candidates* (the addresses of one person,
+    in order of preference), or "" when none of them has a good one.
+
+    mw._is_bad_contact_name() decides what a good name is, instead of a copy
+    of the check here: a hand-rolled one only exact-matched "unknown", missing
+    WhatsApp's newer "Unknown User" username-feature placeholder (substring
+    match), and another only tried "x.isdigit() or is_phone_like(x)", letting
+    through anything else it also rejects (binary blobs, and the literal
+    "Contato sem nome"/"Unknown User"-style placeholders main.py itself
+    assigns to contact["name"] in some code paths, returned as if they were a
+    real saved name instead of falling through to the phone-number fallback) —
+    a real, demonstrated way two "is this name any good" checks in this
+    codebase silently disagreed.
+    """
+    ppm = getattr(mw, "_presence_pushname_map", {})
+    # Every contact record before any chat name (and the 8/9-digit tolerant
+    # lookup), as _resolve_contact_name() does: get_chat(phone) falls back
+    # through _phone_to_lid, so interleaving them let a stale chat name answer
+    # before the @lid contact record was ever read.
+    contact_lookup = getattr(mw, "_get_contact_tolerant", None) or mw.contacts.get
+    fresh = freshest_profile_name(
+        contact_lookup, ppm, getattr(mw, "_pushname_stamps", {}), candidates,
+        getattr(mw, "_is_bad_contact_name", lambda name: not name))
+    if fresh:
+        return fresh
+    for jid in candidates:
+        contact = contact_lookup(jid)
+        if contact:
+            name = (contact.get("name") or contact.get("pushName") or "").strip()
+            if name and not mw._is_bad_contact_name(name):
+                return name
+    for jid in candidates:
+        chat = mw.get_chat(jid)
+        if chat:
+            name = (chat.get("name") or "").strip()
+            if name and not mw._is_bad_contact_name(name):
+                return name
+    # Fallback: presence-learned pushName map
+    for jid in candidates:
+        name = (ppm.get(jid) or "").strip()
+        if name and not mw._is_bad_contact_name(name):
+            return name
+    return ""
+
+
 class MessageRenderingMixin:
     """Turning a message record into its list row text: content, status, sender,
     quotes and participant names.
@@ -301,24 +361,7 @@ class MessageRenderingMixin:
                 name = mw_ref.self_reference_label()
             else:
                 name = self._get_participant_name(jid)
-
-            # Check what pattern (LID local part or phone number) is used in the text
-            lid_local = jid.rsplit("@", 1)[0]
-            _lid_map = getattr(mw_ref, "_lid_to_phone", {})
-            phone_jid = _lid_map.get(jid, "") if jid.endswith("@lid") else ""
-            phone = phone_jid.split("@")[0] if phone_jid else jid.split("@")[0]
-
-            placeholder = None
-            if f"@{lid_local}" in text:
-                placeholder = lid_local
-            elif phone and f"@{phone}" in text:
-                placeholder = phone
-
-            if not placeholder:
-                continue
-
-            if name and name != placeholder and name != jid:
-                text = text.replace(f"@{placeholder}", f"@{name}", 1)
+            text = replace_mention(text, jid, name, getattr(mw_ref, "_lid_to_phone", {}))
         return text
 
     def _get_message_content(self, msg) -> str:
@@ -556,16 +599,6 @@ class MessageRenderingMixin:
         if msg_type == "groupNotification":
             notif = msg_obj.get("groupNotification") or {}
             subtype = (notif.get("subtype") or "").lower()
-
-            def _as_jid_str(j) -> str:
-                # Normally already a plain string by the time it gets here
-                # (see WebSocketClient._normalize_wpp_message's "gp2" branch),
-                # but records saved to disk by an older build before that fix
-                # may still have a raw WPPConnect Wid dict here — guard so a
-                # stale cached message can't crash rendering.
-                if isinstance(j, dict):
-                    return j.get("_serialized") or j.get("id") or ""
-                return j if isinstance(j, str) else ""
 
             author_jid = _as_jid_str(notif.get("author"))
             recipient_jids = [
@@ -916,18 +949,10 @@ class MessageRenderingMixin:
         mw = self.main_window
         lid_to_phone = getattr(mw, "_lid_to_phone", {})
 
-        def _strip_device(j: str) -> str:
-            """Remove Baileys device suffix (':N') from a JID, e.g.
-            '5511:5@s.whatsapp.net' → '5511@s.whatsapp.net'."""
-            if ":" in j and "@" in j:
-                local, domain = j.rsplit("@", 1)
-                return f"{local.split(':')[0]}@{domain}"
-            return j
-
         def _contact_name(lj: str) -> str:
             """Return saved contact name for lj, trying all three JID formats
             (@s.whatsapp.net, @c.us, @lid), stripping Baileys device suffixes."""
-            lj_clean = _strip_device(lj)
+            lj_clean = strip_device_suffix(lj)
             # Normalise @c.us → @s.whatsapp.net so we always start from the modern format
             if lj_clean.endswith("@c.us"):
                 lj_clean = lj_clean[:-5] + "@s.whatsapp.net"
@@ -952,42 +977,7 @@ class MessageRenderingMixin:
                 if lid:
                     candidates.append(lid)
 
-            # mw._is_bad_contact_name() instead of hand-rolling a second,
-            # independently-maintained copy of the same "sem nome"/"unknown"
-            # placeholder check: this copy only exact-matched "unknown",
-            # missing WhatsApp's newer "Unknown User" username-feature
-            # placeholder that _is_bad_contact_name() already catches
-            # (substring match) — a real, demonstrated way two "is this name
-            # any good" checks in this codebase silently disagreed.
-            ppm = getattr(mw, "_presence_pushname_map", {})
-            # Every contact record before any chat name, as
-            # _resolve_contact_name() does: get_chat(phone) falls back through
-            # _phone_to_lid, so interleaving them let a stale chat name answer
-            # before the @lid contact record was ever read.
-            contact_lookup = getattr(mw, "_get_contact_tolerant", None) or mw.contacts.get
-            fresh = freshest_profile_name(
-                contact_lookup, ppm, getattr(mw, "_pushname_stamps", {}), candidates,
-                getattr(mw, "_is_bad_contact_name", lambda name: not name))
-            if fresh:
-                return fresh
-            for cjid in candidates:
-                c = contact_lookup(cjid)
-                if c:
-                    n = (c.get("name") or c.get("pushName") or "").strip()
-                    if n and not mw._is_bad_contact_name(n):
-                        return n
-            for cjid in candidates:
-                chat_obj = mw.get_chat(cjid)
-                if chat_obj:
-                    cn = (chat_obj.get("name") or "").strip()
-                    if cn and not mw._is_bad_contact_name(cn):
-                        return cn
-            # Fallback: presence-learned pushName map
-            for cjid in candidates:
-                pname = (ppm.get(cjid) or "").strip()
-                if pname and not mw._is_bad_contact_name(pname):
-                    return pname
-            return ""
+            return _name_on_record(mw, candidates)
 
         return _contact_name(lj)
 
@@ -1164,15 +1154,6 @@ class MessageRenderingMixin:
         mw   = self.main_window
         i18n = mw.i18n
 
-        def _strip_dev(j: str) -> str:
-            if ":" in j and "@" in j:
-                local, domain = j.rsplit("@", 1)
-                return f"{local.split(':')[0]}@{domain}"
-            return j
-
-        def _phone_part(j: str) -> str:
-            return j.rsplit("@", 1)[0].split(":")[0]
-
         participant = ctx.get("participant", "")
         conv = self.conversation or {}
         is_group = conv.get("remoteJid", "").endswith("@g.us")
@@ -1235,7 +1216,7 @@ class MessageRenderingMixin:
                 return mw.self_reference_label()
 
         # Strip Baileys device suffix before contact lookup
-        clean_p = _strip_dev(participant)
+        clean_p = strip_device_suffix(participant)
 
         # Bridge @lid → phone
         if clean_p.endswith("@lid"):
@@ -1246,15 +1227,15 @@ class MessageRenderingMixin:
         conv = self.conversation or {}
         remote = conv.get("remoteJid", "")
         if remote and not remote.endswith("@g.us"):
-            p_phone = _phone_part(clean_p)
+            p_phone = participant_digits(clean_p)
             
             remote_to_compare = remote
             if remote_to_compare.endswith("@lid"):
                 remote_to_compare = getattr(mw, "_lid_to_phone", {}).get(remote_to_compare, remote_to_compare)
-            r_phone = _phone_part(remote_to_compare)
+            r_phone = participant_digits(remote_to_compare)
             
             my_jid = getattr(mw, "my_jid", "")
-            my_phone = _phone_part(my_jid) if my_jid else ""
+            my_phone = participant_digits(my_jid) if my_jid else ""
             if my_phone and p_phone == my_phone:
                 return mw.self_reference_label()
             elif p_phone == r_phone:
@@ -1266,7 +1247,7 @@ class MessageRenderingMixin:
 
         # Check if the quoted sender is "me" — strip device suffix from both sides
         my_jid = getattr(mw, "my_jid", "")
-        if my_jid and _phone_part(clean_p) == _phone_part(my_jid):
+        if my_jid and participant_digits(clean_p) == participant_digits(my_jid):
             return mw.self_reference_label()
 
         return self._get_participant_name(clean_p)
@@ -1420,7 +1401,6 @@ class MessageRenderingMixin:
         if mw._is_self_jid(participant_jid):
             return mw.self_reference_label()
         lid_to_phone = getattr(mw, "_lid_to_phone", {})
-        ppm = getattr(mw, "_presence_pushname_map", {})
 
         # Build candidates covering all three JID formats for the same person.
         # Address-book name (contact["name"]) always takes priority over pushName.
@@ -1441,40 +1421,9 @@ class MessageRenderingMixin:
         elif participant_jid.endswith("@c.us"):
             candidates.append(local + "@s.whatsapp.net")
 
-        # not mw._is_bad_contact_name(x) everywhere below instead of each
-        # candidate hand-rolling its own "x.isdigit() or is_phone_like(x)"
-        # check: those two conditions alone let through anything else
-        # _is_bad_contact_name() also rejects (binary blobs, and — the
-        # concrete gap this closes — the literal "Contato sem nome"/
-        # "Unknown User"-style placeholders main.py itself assigns to
-        # contact["name"] in some code paths, which would otherwise get
-        # returned here as if they were a real saved name instead of
-        # falling through to the phone-number fallback below).
-        # Contact records first, then chat names, and the 8/9-digit tolerant
-        # lookup: see _sender_label()'s _contact_name().
-        contact_lookup = getattr(mw, "_get_contact_tolerant", None) or mw.contacts.get
-        fresh = freshest_profile_name(
-            contact_lookup, ppm, getattr(mw, "_pushname_stamps", {}), candidates,
-            getattr(mw, "_is_bad_contact_name", lambda name: not name))
-        if fresh:
-            return fresh
-        for cjid in candidates:
-            contact = contact_lookup(cjid)
-            if contact:
-                name = (contact.get("name") or contact.get("pushName") or "").strip()
-                if name and not mw._is_bad_contact_name(name):
-                    return name
-        for cjid in candidates:
-            chat_obj = mw.get_chat(cjid)
-            if chat_obj:
-                cn = (chat_obj.get("name") or "").strip()
-                if cn and not mw._is_bad_contact_name(cn):
-                    return cn
-        # Fallback: presence-learned pushName map
-        for cjid in candidates:
-            pname = (ppm.get(cjid) or "").strip()
-            if pname and not mw._is_bad_contact_name(pname):
-                return pname
+        known = _name_on_record(mw, candidates)
+        if known:
+            return known
         # The name the message itself carries is the one its sender had THEN:
         # only when nothing current is known, never ahead of it.
         if msg is not None:
@@ -1559,14 +1508,6 @@ class MessageRenderingMixin:
         """
         if not isinstance(msg, dict):
             return set()
-
-        def _as_jid_str(j) -> str:
-            # Same tolerance _get_message_content()'s own _as_jid_str() has:
-            # records written to disk by an older build can still carry a raw
-            # WPPConnect Wid dict here.
-            if isinstance(j, dict):
-                return j.get("_serialized") or j.get("id") or ""
-            return j if isinstance(j, str) else ""
 
         key = msg.get("key") or {}
         raw = [

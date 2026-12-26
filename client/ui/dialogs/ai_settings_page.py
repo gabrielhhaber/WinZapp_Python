@@ -318,12 +318,6 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
         if self._alive and generation == self._probe_generation:
             self._tell(self._t(error or "ai_connection_ok"))
 
-    def _cancel_probe(self):
-        self._probe_generation += 1
-        if self._probe:
-            self._probe.cancel()
-        self._probe = None
-
     def values(self):
         """The draft as entered: a typed key (blank keeps the saved one), whether
         the saved one is to be removed, the model, the voice-message model (for
@@ -335,13 +329,6 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
             choices = PROVIDERS[self._provider].transcribe_choices
             values["transcribe_model"] = choices[max(self.voice_model.GetSelection(), 0)].id
         return values
-
-    def _destroyed(self, event):
-        if event.GetEventObject() is self:
-            self._alive = False
-            self._cancel_model_list()
-            self._cancel_probe()
-        event.Skip()
 
 
 class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):

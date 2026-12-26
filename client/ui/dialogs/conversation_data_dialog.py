@@ -50,6 +50,7 @@ from core.starred_list import StarredEntry
 from ui.dialogs.personal_presence import presence_line, stop_personal_presence, track_personal_presence
 from ui.dialogs.personal_presence_reader import capture_personal_reader_visit
 from main_window.contact_details import fetch_contact_details
+from main_window.identity_rules import participant_digits
 from main_window.profile_presence import refresh_dialog_presence
 from ui.accessible import AccessibleSaveAs, split_mnemonic
 from core.utils import (
@@ -91,27 +92,13 @@ _MEDIA_MENU_ACTIONS = (
 )
 
 
-def _participant_phone_part(j) -> str:
-    """Strip both the @suffix AND any ":device" companion suffix (e.g.
-    "5511999999999:60@s.whatsapp.net" -> "5511999999999") from a participant
-    JID. WPPConnect's group-participant "id" values commonly carry the
-    device suffix; comparing against it verbatim (a bare ``.split("@")[0]``)
-    never matched the current user's own JID, so the "am I an admin of this
-    group" check always came back False even for a genuine admin — mirrors
-    MainWindow._is_group_send_restricted()'s identical helper (main.py).
-    """
-    if not isinstance(j, str):
-        return ""
-    return j.rsplit("@", 1)[0].split(":")[0]
-
-
 def _participant_is_me(p_jid: str, my_phone_digits: str, my_lid_digits: str, phone_digits_equivalent) -> bool:
     """True if participant JID *p_jid* is the current user, matching either
     their phone JID (tolerating the Brazilian 8/9-digit variant via
     *phone_digits_equivalent*, e.g. MainWindow._phone_digits_equivalent) or
     their @lid JID (exact digit match — @lid digits are an opaque device
     identifier, not a phone number, so no digit-count tolerance applies)."""
-    p_digits = _participant_phone_part(p_jid)
+    p_digits = participant_digits(p_jid)
     if not p_digits:
         return False
     if p_jid.endswith("@lid"):
@@ -1210,8 +1197,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin,
         self._participant_raw_jids = []
         participants = data.get("participants", [])
 
-        my_phone_digits = _participant_phone_part(getattr(self._mw, "my_jid", ""))
-        my_lid_digits   = _participant_phone_part(getattr(self._mw, "my_lid", ""))
+        my_phone_digits = participant_digits(getattr(self._mw, "my_jid", ""))
+        my_lid_digits   = participant_digits(getattr(self._mw, "my_lid", ""))
         user_is_admin = False
         user_is_member = False
         for p in participants:

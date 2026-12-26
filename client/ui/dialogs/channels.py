@@ -19,6 +19,7 @@ import logging
 
 import wx
 
+from ui.clipboard_text import copy_text
 from ui.optional_button import OptionalButton
 
 from core import channels as ch
@@ -655,12 +656,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         channel = self._selected()
         if channel is None or not channel.link:
             return
-        if wx.TheClipboard.Open():
-            try:
-                wx.TheClipboard.SetData(wx.TextDataObject(channel.link))
-                wx.TheClipboard.Flush()
-            finally:
-                wx.TheClipboard.Close()
+        if copy_text(channel.link, keep_after_exit=True):
             self._announce(self._i18n.t("channels_link_copied"))
 
     def _on_by_link(self, event=None):

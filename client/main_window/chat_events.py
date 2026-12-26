@@ -33,8 +33,7 @@ from core.utils import (
     is_phone_like,
 )
 from core.locale_format import (
-    get_datetime_format,
-    get_time_format,
+    preview_time_text,
 )
 from core.message_time import in_seconds
 
@@ -284,14 +283,9 @@ class ChatEventsMixin:
         last_seen = presence.get("lastSeen")
         if last_seen:
             try:
-                from datetime import datetime as _dt
-                ts = in_seconds(int(last_seen))
-                dt = _dt.fromtimestamp(ts)
-                if dt.date() == _dt.now().date():
-                    time_str = dt.strftime(get_time_format(self.i18n.t("time_fmt")))
-                else:
-                    time_str = dt.strftime(get_datetime_format(self.i18n.t("datetime_fmt")))
-                return self.i18n.t("presence_last_seen").format(time=time_str)
+                time_str = preview_time_text(in_seconds(int(last_seen)), self.i18n)
+                if time_str:
+                    return self.i18n.t("presence_last_seen").format(time=time_str)
             except Exception:
                 pass
 

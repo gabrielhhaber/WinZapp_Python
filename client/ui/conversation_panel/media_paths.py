@@ -8,6 +8,7 @@ import logging
 import os
 import subprocess
 from app_paths import data_path
+from core.message_ids import bare_id
 
 
 # Message types that carry a file "Save as" can actually write to disk.
@@ -99,10 +100,7 @@ def media_cache_id(msg_id: str) -> str:
     the download button all reduced it with this same three-line rule, each
     keeping its own copy.
     """
-    if "_" in msg_id:
-        parts = msg_id.split("_")
-        return parts[2] if len(parts) > 2 else parts[-1]
-    return msg_id
+    return bare_id(msg_id)
 
 
 def cached_media_path(msg_type: str, msg_id: str) -> str:

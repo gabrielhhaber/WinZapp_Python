@@ -810,28 +810,19 @@ class GroupsMixin:
 
     def set_group_subject(self, group_jid: str, title: str) -> tuple:
         """Change a group's name/subject. Returns (True, "") or (False, error)."""
-        url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/group-subject"
-        headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Content-Type": "application/json",
-        }
-        payload = {"groupId": group_jid, "title": title}
-        try:
-            r = api_post(url, json=payload, headers=headers, timeout=15)
-            if r.status_code in (200, 201):
-                return True, ""
-            return False, f"HTTP {r.status_code}: {r.text[:200]}"
-        except Exception as exc:
-            return False, str(exc)
+        return self._post_group_text("group-subject", {"groupId": group_jid, "title": title})
 
     def set_group_description(self, group_jid: str, description: str) -> tuple:
         """Change a group's description. Returns (True, "") or (False, error)."""
-        url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/group-description"
+        return self._post_group_text(
+            "group-description", {"groupId": group_jid, "description": description})
+
+    def _post_group_text(self, route: str, payload: dict) -> tuple:
+        url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/{route}"
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json",
         }
-        payload = {"groupId": group_jid, "description": description}
         try:
             r = api_post(url, json=payload, headers=headers, timeout=15)
             if r.status_code in (200, 201):

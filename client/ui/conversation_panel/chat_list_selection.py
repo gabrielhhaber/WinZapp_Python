@@ -138,6 +138,30 @@ class ChatListSelectionMixin:
             self._announce_chat_selected(was_active)
         return True
 
+    def _selected_chat_from_list(self):
+        """The chat of the selected row, or of the focused one when none is; None
+        when there is neither."""
+        selected = self.conversations_list.GetFirstSelected()
+        if selected < 0:
+            selected = self.conversations_list.GetFocusedItem()
+        if 0 <= selected < len(self.chats_list):
+            return self.chats_list[selected]
+        return None
+
+    def _on_search_field_key_down(self, event):
+        """Down arrow in the search field moves focus to the first conversation."""
+        if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
+            lst = self.conversations_list
+            if lst.GetItemCount() > 0:
+                lst.SetFocus()
+                lst.Focus(0)
+                lst.Select(0)
+            return
+        if event.GetKeyCode() == wx.WXK_ESCAPE and self._clear_chat_list_filters():
+            return
+        event.Skip()
+
     # ── Settings (Settings > User Interface) ─────────────────────────────────
 
     def _bulk_shortcuts_enabled(self) -> bool:

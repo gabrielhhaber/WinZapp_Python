@@ -675,20 +675,6 @@ class ConversationNavigationMixin:
     def on_ctrl_f(self, event):
         self.search_field.SetFocus()
 
-    def _on_search_field_key_down(self, event):
-        """Down arrow in the search field moves focus to the first conversation."""
-        if event.GetKeyCode() == wx.WXK_DOWN:
-            self._search_debouncer.flush()
-            lst = self.conversations_list
-            if lst.GetItemCount() > 0:
-                lst.SetFocus()
-                lst.Focus(0)
-                lst.Select(0)
-            return
-        if event.GetKeyCode() == wx.WXK_ESCAPE and self._clear_chat_list_filters():
-            return
-        event.Skip()
-
     def _on_search_field_enter(self, event):
         """Reveal the hidden locked-chats entry when its search code matches."""
         if self.main_window.try_reveal_locked_chats(self.search_field.GetValue()):

@@ -549,16 +549,7 @@ class MessageEventsMixin:
                 or incoming.get(RICH_REPLY_FLAG)):
             existing["_edited"] = True
 
-        def _bg_persist():
-            try:
-                self.db.insert_message(remote_jid, existing)
-            except Exception as e:
-                logging.error(f"[_apply_possible_edit] Failed to persist edited message: {e}")
-        self._msg_bg_executor.submit(_bg_persist)
-
-        if hasattr(self, "conversations_panel"):
-            wx.CallAfter(self.conversations_panel.refresh_active_conversation_messages)
-        self._schedule_set_chats()
+        self._persist_and_repaint_edit(existing, remote_jid)
         # Someone else's edit: its sound and announcement (main_window/edit_alerts.py).
         self._maybe_notify_edit(remote_jid, existing)
 

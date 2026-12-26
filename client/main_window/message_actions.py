@@ -21,6 +21,7 @@ from core.forward_copy import post_forward
 from core.forward_fallback import forward_fallback
 from core.link_preview import message_link_preview
 from core.media_save import is_usable_cache_file
+from core.message_ids import bare_id
 from core.utils import is_voice_message
 from app_paths import data_path
 
@@ -454,9 +455,7 @@ class MessageActionsMixin:
         if not msg_id:
             return False
 
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        msg_id = bare_id(msg_id)
 
         msg_inner = msg.get("message", {})
         if isinstance(msg_inner, str):

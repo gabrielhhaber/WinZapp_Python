@@ -31,6 +31,7 @@ from ui.dialogs.ai_full_video import AIFullVideoMixin, answer_notes
 from ui.dialogs.ai_local_actions import AILocalActionsMixin
 from ui.dialogs.ai_media_modes import AIMediaModesMixin
 from ui.dialogs.ai_result_streaming import AIStreamingMixin
+from ui.dialogs.ai_result_window import AIResultWindowMixin
 from ui.dialogs.ai_summary_parts import AISummaryPartsMixin
 
 #: Extra time over the request's own overall budget before the window gives up
@@ -50,15 +51,21 @@ def provider_names(providers):
     return ", ".join(PROVIDERS[p].name for p in providers)
 
 
+def attempts_text(i18n, attempts):
+    """The sentence for a chain that tried several providers, with the reason
+    each one gave."""
+    lines = [i18n.t("ai_attempt_line").format(provider=PROVIDERS[p].name,
+                                              reason=i18n.t(f"ai_error_{category}"))
+             for p, category in attempts]
+    return i18n.t("ai_chain_failed") + "\n" + "\n".join(lines)
+
+
 def failure_text(i18n, error):
     """The sentence for a failed action. A chain that tried several providers
     lists each one's reason so the person can see what to fix."""
     attempts = getattr(error, "attempts", ())
     if len(attempts) > 1:
-        lines = [i18n.t("ai_attempt_line").format(provider=PROVIDERS[p].name,
-                                                  reason=i18n.t(f"ai_error_{category}"))
-                 for p, category in attempts]
-        text = i18n.t("ai_chain_failed") + "\n" + "\n".join(lines)
+        text = attempts_text(i18n, attempts)
     else:
         text = i18n.t(str(error))
     part = getattr(error, "part", None)
@@ -189,7 +196,7 @@ def ask_consent(parent, i18n, app, config, providers, kind, locked, valid=lambda
             dialog.Destroy()
 
 
-class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, AIStreamingMixin,
+class AIResultDialog(AIResultWindowMixin, AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, AIStreamingMixin,
                      AISummaryPartsMixin, wx.Dialog):
     def __init__(self, panel, identity, kind, locked, config, app_settings, loader, mime,
                  notice="", preconsented=False, saved_text="", context="", parts=(),
@@ -373,10 +380,6 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
         return (not self.session.closed and active_account_id() == self.session.identity[0]
                 and not getattr(self.main_window, "_shutting_down", False)
                 and (not self.session.locked or getattr(self.main_window, "_chat_lock_unlocked", False)))
-
-    def _speak(self, text):
-        if self._valid() and self.main_window.IsShown():
-            self.main_window.output(text)
 
     def _chain(self, store):
         """Providers to try now: the person's order, on, with a saved key and
@@ -622,12 +625,6 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
         return "\n".join(part for part in (self.notice, self._parts_failed_notice(),
                                            self.i18n.t("ai_summary_disclaimer")) if part)
 
-    def _timeout(self, generation):
-        record("ui_watchdog", generation=generation)
-        if self._valid() and generation == self.session.generation:
-            self._cancel()
-            self._show_error("ai_error_timeout")
-
     def _cancel(self, event=None):
         record("ui_cancel")
         self.session.cancel()
@@ -692,13 +689,6 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
                 self.status.ChangeValue(self.i18n.t(key))
                 self._speak(self.i18n.t(key))
 
-    def _copy(self, event):
-        if self._latest and wx.TheClipboard.Open():
-            try:
-                wx.TheClipboard.SetData(wx.TextDataObject(self._latest))
-            finally:
-                wx.TheClipboard.Close()
-
     def _dispose(self):
         """Also reached on Escape/unexpected destruction, without wx calls."""
         if self.session.closed:
@@ -732,13 +722,3 @@ class AIResultDialog(AIMediaModesMixin, AILocalActionsMixin, AIFullVideoMixin, A
             self._full_video_cancel()
             return
         self._finish_close()
-
-    def _finish_close(self):
-        if self.IsModal():
-            record("ui_close_finished")
-            self.EndModal(wx.ID_CANCEL)
-
-    def _destroyed(self, event):
-        if event.GetEventObject() is self:
-            self._dispose()
-        event.Skip()

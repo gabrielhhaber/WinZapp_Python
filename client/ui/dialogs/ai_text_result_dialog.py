@@ -22,14 +22,15 @@ from core.ai_media.session import MediaSession
 from core.ai_media.diagnostics import record
 from core.ai_media.feedback import ProcessingCue
 from core.ai_media.transcript import spoken_answer
-from ui.dialogs.ai_result_dialog import AIConsentDialog, plain
+from ui.dialogs.ai_result_dialog import AIConsentDialog, attempts_text, plain
+from ui.dialogs.ai_result_window import AIResultWindowMixin
 
 #: Extra time over the request's own overall budget before the window gives up
 #: waiting for a worker that never reported back (same rule as AIResultDialog).
 _WATCHDOG_GRACE_SECONDS = 5
 
 
-class TextAIResultDialog(wx.Dialog):
+class TextAIResultDialog(AIResultWindowMixin, wx.Dialog):
     """One text-in/text-out AI action window. Subclasses set has_replace for a
     "Replace draft" button and implement the hooks at the bottom."""
 
@@ -170,10 +171,6 @@ class TextAIResultDialog(wx.Dialog):
                 and (self.panel.conversation or {}).get("remoteJid", "") == self.session.identity[1]
                 and (not self.session.locked or getattr(self.main_window, "_chat_lock_unlocked", False)))
 
-    def _speak(self, text):
-        if self._valid() and self.main_window.IsShown():
-            self.main_window.output(text)
-
     def _busy(self, busy):
         if busy:
             self._processing.start()
@@ -199,7 +196,7 @@ class TextAIResultDialog(wx.Dialog):
         event.Skip()
 
     def _show_error(self, error):
-        text = self.i18n.t(str(error)) if not getattr(error, "attempts", ()) else _failure_text(self.i18n, error)
+        text = self.i18n.t(str(error)) if not getattr(error, "attempts", ()) else attempts_text(self.i18n, error.attempts)
         self.status.ChangeValue(text)
         record("ui_error", category=str(error).removeprefix("ai_error_"))
         self._speak(text)
@@ -275,12 +272,6 @@ class TextAIResultDialog(wx.Dialog):
             self.status.ChangeValue(ready)
             self._speak(spoken_answer(answer) if self.config["read_answers"] else ready)
 
-    def _timeout(self, generation):
-        record("ui_watchdog", generation=generation)
-        if self._valid() and generation == self.session.generation:
-            self._cancel()
-            self._show_error("ai_error_timeout")
-
     def _cancel(self, event=None):
         record("ui_cancel")
         self.session.cancel()
@@ -289,13 +280,6 @@ class TextAIResultDialog(wx.Dialog):
             self._timer = None
         self._busy(False)
         self.status.ChangeValue(self.i18n.t("ai_cancel_notice"))
-
-    def _copy(self, event):
-        if self._latest and wx.TheClipboard.Open():
-            try:
-                wx.TheClipboard.SetData(wx.TextDataObject(self._latest))
-            finally:
-                wx.TheClipboard.Close()
 
     def _dispose(self):
         """Also reached on Escape/unexpected destruction, without wx calls."""
@@ -321,24 +305,3 @@ class TextAIResultDialog(wx.Dialog):
                 self._consent_dialog.EndModal(wx.ID_CANCEL)
             return  # _run_consent's finally finishes the outer close.
         self._finish_close()
-
-    def _finish_close(self):
-        if self.IsModal():
-            record("ui_close_finished")
-            self.EndModal(wx.ID_CANCEL)
-
-    def _destroyed(self, event):
-        if event.GetEventObject() is self:
-            self._dispose()
-        event.Skip()
-
-
-def _failure_text(i18n, error):
-    """The sentence for a chain that tried several providers (same shape as
-    ai_result_dialog.failure_text)."""
-    from core.ai_media.config import PROVIDERS
-    attempts = getattr(error, "attempts", ())
-    lines = [i18n.t("ai_attempt_line").format(provider=PROVIDERS[p].name,
-                                              reason=i18n.t(f"ai_error_{category}"))
-             for p, category in attempts]
-    return i18n.t("ai_chain_failed") + "\n" + "\n".join(lines)

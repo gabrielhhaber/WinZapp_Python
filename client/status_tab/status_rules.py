@@ -7,6 +7,7 @@ Moved verbatim out of status_panel.py, which re-exports every name.
 import base64
 import time
 from core.utils import is_voice_message
+from core.vcard_payload import card_name
 
 
 def _post_was_rejected(body) -> bool:
@@ -80,20 +81,8 @@ def _status_content_label(msg_type: str, msg_obj: dict, i18n, settings: dict = N
         return i18n.t("sticker")
     if msg_type == "contactMessage":
         contact = msg_obj.get("contactMessage") or {}
-        name  = contact.get("displayName") or ""
-        vcard = contact.get("vcard") or ""
-        # Same vCard-leak bug as MainWindow._get_message_content /
-        # ConversationsPanel._get_message_content (issue #22): displayName
-        # is sometimes empty, or is itself the raw vCard blob — parse the
-        # FN: line instead of ever putting BEGIN:VCARD...END:VCARD on screen.
-        if not name or "BEGIN:VCARD" in name:
-            vcard_to_parse = name if "BEGIN:VCARD" in name else vcard
-            parsed_name = ""
-            for line in vcard_to_parse.splitlines():
-                if line.startswith("FN:"):
-                    parsed_name = line[3:].strip()
-                    break
-            name = parsed_name or i18n.t("unknown_contact")
+        # The same rule as the message list and the notification (issue #22).
+        name = card_name(contact) or i18n.t("unknown_contact")
         return i18n.t("contact_message").format(name=name)
     # Everything else a contact can post (location, live location, poll,
     # contacts array, commerce, interactive, view-once...) already has a
