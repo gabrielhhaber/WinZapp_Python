@@ -351,6 +351,7 @@ OPRAVY
 - Oznámení: zpráva, kterou synchronizace uložila těsně před jejím živým doručením, nepřehrála zvuk a nezobrazila oznámení. Nyní se ohlásí jako ostatní, jen jednou (PR 1380, od tareh7z).
 - Přepis (issue 1386): na počítačích s kartou NVIDIA už karta nezůstává zapnutá, s běžícími ventilátory, dokud WinZapp nezavřete. Kontrola karty prováděná před přepisem teď běží v samostatném procesu, který hned potom skončí. Totéž platí pro model faster-whisper nebo místní překladový model, který kartu používá: běží teď v samostatném procesu a karta se znovu uspí, když se model uvolní (po několika minutách nečinnosti; se zapnutým ponecháním modelu v paměti zůstává přepisový model na kartě).
 - Hovory (issue 1378): protokol WinZapp nyní zaznamenává, co si vyžádalo zavěšení hovoru (tlačítko, klávesová zkratka, globální klávesa nebo zavření okna), aby bylo možné prozkoumat hovory, které zdánlivě končí samy.
+- Oddělovač nepřečtených: když někdo smaže pro všechny zprávu, kterou jste ještě nečetli, už se nepočítá jako nepřečtená. Dříve v konverzaci zůstávala 1 nepřečtená zpráva a oddělovač se objevil před zprávou, kterou jste už četli.
 
 V3.0.1.0
 
