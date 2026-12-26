@@ -604,15 +604,38 @@ class ShortcutsTabMixin:
                 found.append(other)
         if found:
             names = '\n'.join(dict.fromkeys(action_text(s, i18n.t) for s in found))
+            parent = conflict_parent(self, vars(self).get('_shortcuts_dialog'), saving=saving)
             if saving:
                 text = i18n.t('shortcut_conflict_save').format(
                     command=action_text(shortcut, translate or i18n.t),
                     keys=shortcut_name(candidate, i18n), actions=names)
-            else:
-                text = i18n.t('shortcut_conflict').format(actions=names)
-            parent = conflict_parent(self, vars(self).get('_shortcuts_dialog'), saving=saving)
-            wx.MessageBox(text, i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, parent)
-            return False
+                wx.MessageBox(text, i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, parent)
+                return False
+            # Interactive change: offer to move the key here instead of
+            # sending the user to the other command to remove it first.
+            # No is the default (and what Esc/Alt+F4 answer), so a stray
+            # Enter never takes a key away from another command.
+            text = i18n.t('shortcut_conflict_swap').format(actions=names)
+            question = wx.MessageDialog(parent, text, i18n.t('shortcut_change_title'),
+                                        wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION)
+            try:
+                swap = question.ShowModal() == wx.ID_YES
+            finally:
+                question.Destroy()
+            if not swap:
+                return False
+            for other in found:
+                if other.id == GLOBAL.id:
+                    self._hotkey_field._vk = self._hotkey_field._mod = 0
+                    self._hotkey_field.SetValue('')
+                elif other.id in SYSTEM_KEYS:
+                    self._system_hotkeys[SYSTEM_KEYS[other.id]] = None
+                else:
+                    # None disables the key; removing the override would
+                    # hand the command its shipped key back, and the
+                    # conflict would be right back.
+                    self._stage_shortcut(other.id, None)
+            return True
         return True
 
     def _remove_shortcut(self, event=None):
