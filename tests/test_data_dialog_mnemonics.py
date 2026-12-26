@@ -57,6 +57,26 @@ STARRED_TAB_KEYS = (
     "starred_open",
     "starred_unstar",
 )
+#: The Overview page of a person's window, all that is on screen with the two
+#: buttons of ui/dialogs/contact_safety.py: the group's own controls are never
+#: in the same window, and the other tabs are hidden pages.
+PERSON_OVERVIEW_KEYS = (
+    "back_btn",
+    "conversation_data_overview_label",
+    "profile_picture_btn",
+    "edit_contact_local",
+    "delete_contact_local",
+    "add_contact",
+    "contact_data_add_to_group_btn",
+    "conversation_sound_label",
+    "conversation_sound_preview_play",
+    "conversation_sound_custom_path_label",
+    "security_code_button",
+    "contact_report_button",
+)
+#: The question before a report: its checkbox and two buttons.
+REPORT_KEYS = ("contact_report_block", "contact_report_confirm", "cancel")
+SECURITY_CODE_KEYS = ("security_code_copy", "close")
 #: GroupInvitationDialog.
 INVITATION_KEYS = (
     "group_invitation_link",
@@ -75,18 +95,22 @@ JOIN_KEYS = (
 )
 
 
+ALL_SCREENS = [DATA_DIALOG_KEYS, PERSON_OVERVIEW_KEYS, REPORT_KEYS, SECURITY_CODE_KEYS,
+               STARRED_TAB_KEYS, INVITATION_KEYS, JOIN_KEYS]
+
+
 @pytest.fixture(params=registered_locale_codes())
 def strings(request):
     return load_strings(request.param)
 
 
-@pytest.mark.parametrize("keys", [DATA_DIALOG_KEYS, STARRED_TAB_KEYS, INVITATION_KEYS, JOIN_KEYS])
+@pytest.mark.parametrize("keys", ALL_SCREENS)
 def test_every_control_has_a_mnemonic(strings, keys):
     missing = [k for k in keys if mnemonic(strings[k]) is None]
     assert not missing
 
 
-@pytest.mark.parametrize("keys", [DATA_DIALOG_KEYS, STARRED_TAB_KEYS, INVITATION_KEYS, JOIN_KEYS])
+@pytest.mark.parametrize("keys", ALL_SCREENS)
 def test_no_two_controls_of_a_window_share_a_letter(strings, keys):
     letters = {}
     for key in keys:

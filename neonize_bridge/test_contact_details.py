@@ -106,7 +106,7 @@ def test_the_route_keeps_its_answer_and_forgets_the_oldest(monkeypatch):
     monkeypatch.setattr(cd, "read_details", lambda client, jid: asked.append(jid) or {"n": len(asked)})
     monkeypatch.setattr(cd, "MAX_ENTRIES", 2)
     monkeypatch.setattr(cd.rq, "available", lambda client: client != "old")
-    s = N(name="s", client="new", status="CONNECTED")
+    s = N(name="s", client="new", status="CONNECTED", chat_privacy=lambda jid: jid[0] == "2")
 
     async def run():
         app = web.Application()
@@ -115,11 +115,34 @@ def test_the_route_keeps_its_answer_and_forgets_the_oldest(monkeypatch):
             async def get(jid):
                 answer = await http.get(f"/api/t/contact-details/{jid}")
                 return answer.status, await answer.json()
-            assert await get("1@c.us") == (200, {"status": "success", "response": {"n": 1}})
-            assert (await get("1@c.us"))[1]["response"] == {"n": 1}
-            await get("2@c.us"); await get("3@c.us"); await get("1@c.us")
+            assert await get("1@c.us") == (
+                200, {"status": "success", "response": {"n": 1, "advancedPrivacy": False}})
+            assert (await get("1@c.us"))[1]["response"]["n"] == 1
+            assert (await get("2@c.us"))[1]["response"]["advancedPrivacy"] is True
+            await get("3@c.us"); await get("1@c.us")
             assert asked == ["1@s.whatsapp.net", "2@s.whatsapp.net", "3@s.whatsapp.net", "1@s.whatsapp.net"]
-            assert (await get("1-2@g.us"))[0] == 400
+            assert (await get("1@newsletter"))[0] == 400
             s.client = "old"
             assert (await get("9@c.us"))[0] == 503 and (await get("1@c.us"))[0] == 200
     asyncio.run(run())
+
+
+def test_a_group_answers_its_advanced_privacy_every_time(monkeypatch):
+    """Not kept: an admin can change it at any moment."""
+    on = n("iq", children=[n("group", children=[n("limit_sharing_enabled", attrs={"trigger": "1"})])])
+    client = Client(on, n("iq", children=[n("group", children=[])]))
+    monkeypatch.setattr(cd.rq, "available", lambda client: True)
+    s = N(name="s", client=client, status="CONNECTED")
+
+    async def run():
+        app = web.Application()
+        cd.register_routes(app.router, session=lambda req: s, ok=lambda **kw: web.json_response(kw))
+        async with TestClient(TestServer(app)) as http:
+            told = []
+            for _ in range(2):
+                answer = await http.get("/api/t/contact-details/1-2@g.us")
+                told.append((await answer.json())["response"])
+            assert [d["advancedPrivacy"] for d in told] == [True, False]
+            assert set(told[0]) == set(cd.group_details(Client(on), "1-2@g.us"))
+    asyncio.run(run())
+    assert client.asked == ["w:g2", "w:g2"]

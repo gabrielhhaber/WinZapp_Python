@@ -4774,7 +4774,7 @@ msgstr "Devam eden"
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
-#: client/ui/dialogs/community_create.py
+#: client/ui/dialogs/community_create.py client/ui/dialogs/contact_safety.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
@@ -6394,8 +6394,8 @@ msgstr "Seçili sohbetleri temizle"
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/call_participants.py
 #: client/ui/dialogs/channel_insights_dialog.py
-#: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
-#: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/community_comments.py client/ui/dialogs/contact_safety.py
+#: client/ui/dialogs/error_details.py client/ui/dialogs/history_search.py
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -7839,6 +7839,61 @@ msgstr "Bu kişinin birden fazla numarası var. Birini seçin:"
 msgctxt "contact_profile_name_label"
 msgid "Profile name"
 msgstr "Profil adı"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_block"
+msgid ""
+"Also &block this contact, who will no longer be able to call you or send you"
+" messages"
+msgstr ""
+"Bu kişiyi ayrıca &engelle; artık sizi arayamaz veya size mesaj gönderemez"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "contact_report_button"
+msgid "&Report contact..."
+msgstr "Kişiyi şi&kayet et..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_confirm"
+msgid "&Report"
+msgstr "Şi&kayet et"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done"
+msgid "Contact reported to WhatsApp."
+msgstr "Kişi WhatsApp'a şikayet edildi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done_blocked"
+msgid "Contact reported to WhatsApp and blocked."
+msgstr "Kişi WhatsApp'a şikayet edildi ve engellendi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_failed"
+msgid "This contact could not be reported. Please try again in a moment."
+msgstr "Bu kişi şikayet edilemedi. Lütfen birazdan yeniden deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "contact_report_message"
+msgid ""
+"Do you want to report {name} to WhatsApp?\n"
+"The last 5 messages received in this chat will be sent to WhatsApp. This person will not know that you reported them."
+msgstr ""
+"{name} adlı kişiyi WhatsApp'a şikayet etmek istiyor musunuz?\n"
+"Bu sohbette alınan son 5 mesaj WhatsApp'a gönderilecek. Bu kişi onu şikayet ettiğinizi bilmeyecek."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_title"
+msgid "Report contact"
+msgstr "Kişiyi şikayet et"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "contact_retrieval_failed"
@@ -16401,6 +16456,73 @@ msgstr "saniye"
 msgctxt "seconds"
 msgid "seconds"
 msgstr "saniye"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+msgctxt "security_code_alternate"
+msgid ""
+"If the phone shows other numbers, compare it with these, from an older "
+"version of WhatsApp:"
+msgstr ""
+"Telefon başka sayılar gösteriyorsa bunlarla, WhatsApp'ın eski bir sürümünün "
+"sayılarıyla karşılaştırın:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_button"
+msgid "Security c&ode..."
+msgstr "Gü&venlik kodu..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copied"
+msgid "Security code copied."
+msgstr "Güvenlik kodu kopyalandı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy"
+msgid "C&opy code"
+msgstr "K&odu kopyala"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy_failed"
+msgid "Could not copy the security code."
+msgstr "Güvenlik kodu kopyalanamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_explanation"
+msgid ""
+"To check that messages and calls with {name} are end-to-end encrypted, "
+"compare these numbers with the ones on that person's phone. In WhatsApp, "
+"they open your contact information and choose Encryption. If the numbers are"
+" the same, only the two of you can read and listen to this chat."
+msgstr ""
+"{name} ile mesajların ve aramaların uçtan uca şifreli olduğunu doğrulamak "
+"için bu sayıları o kişinin telefonundakilerle karşılaştırın. O kişi "
+"WhatsApp'ta sizin kişi bilgilerinizi açıp Şifreleme'yi seçer. Sayılar "
+"aynıysa bu sohbeti yalnızca ikiniz okuyabilir ve dinleyebilirsiniz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_failed"
+msgid "The security code could not be read. Please try again in a moment."
+msgstr "Güvenlik kodu okunamadı. Lütfen birazdan yeniden deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_no_keys"
+msgid ""
+"There is no security code with this contact yet. Exchange a message with "
+"them and try again."
+msgstr ""
+"Bu kişiyle henüz bir güvenlik kodu yok. Onunla bir mesaj alışverişi yapıp "
+"yeniden deneyin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_title"
+msgid "Security code with {name}"
+msgstr "{name} ile güvenlik kodu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py

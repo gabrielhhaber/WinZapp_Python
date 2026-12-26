@@ -412,6 +412,13 @@ What the patches carry today:
   (`mediaReupload.ts`): that also recovers what WhatsApp Web gave up on after a
   failed try and messages its page does not hold (23 of 27 files; the phone no
   longer had the other 4).
+- **whatsmeow 0021**: `Client.SecurityCodeKeys` gives the identity keys of
+  every device of the account and of a contact, for the chat's security code.
+  They come from the store (`SQLStore.GetIdentity`); a device never talked to
+  has its key fetched and stored by opening a session. A device that has no key
+  after that is an error, never a shorter list: the code would be wrong.
+- **neonize 0042**: `SecurityCodeKeys` exports it as JSON
+  (`client.security_code_keys`; used by `neonize_bridge/security_code.py`).
 
 - **meowcaller 0026**: `go.mod` / `go.sum` follow neonize's whatsmeow pin
   (`neonize_upstream.json` `whatsmeow.version`), as meowcaller 0001 did for the

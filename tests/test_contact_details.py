@@ -121,7 +121,48 @@ def test_a_failure_leaves_the_lines_out_and_names_nobody(monkeypatch, caplog):
     with caplog.at_level("INFO"):
         assert request_module.fetch_contact_details(_owner(), "9@lid") == {}
     assert "5511" not in caplog.text and "tok" not in caplog.text
-    assert request_module.fetch_contact_details(_owner(), "1@g.us") == {}
+    assert request_module.fetch_contact_details(_owner(), "1@newsletter") == {}
+
+
+def test_a_group_is_asked_with_a_shorter_wait(monkeypatch):
+    asked = []
+    monkeypatch.setattr(request_module, "api_get", lambda url, **kw: asked.append((url, kw["timeout"]))
+                        or SimpleNamespace(status_code=200, json=lambda: {"response": {"advancedPrivacy": True}}))
+    assert request_module.fetch_contact_details(_owner(), "1-2@g.us") == {"advancedPrivacy": True}
+    assert asked == [("http://127.0.0.1:6300/api/tok/contact-details/1-2@g.us", 3)]
+
+
+@pytest.mark.parametrize("details, told", [
+    ({"advancedPrivacy": True}, True), ({"advancedPrivacy": None}, False), (None, False)])
+def test_a_group_s_overview_ends_with_its_advanced_privacy(details, told):
+    class Filled(Exception):
+        pass
+
+    def stop(_subject):
+        raise Filled
+
+    text = []
+    i18n = _I18n()
+    stub = SimpleNamespace(_i18n=i18n, _name="G", _overview_ctrl=SimpleNamespace(SetValue=text.append),
+                           _apply_subject_to_title=stop)
+    with pytest.raises(Filled):
+        ConversationDataDialog._populate_group_unsafe(stub, {"subject": "G", "details": details})
+    assert text[0].endswith("contact_advanced_privacy_on") is told
+
+
+@pytest.mark.parametrize("info, filled", [
+    ({"subject": "G"}, {"subject": "G", "details": {"advancedPrivacy": True}}), ({}, {})])
+def test_a_group_s_window_gets_them_with_its_information(monkeypatch, info, filled):
+    from ui.dialogs import conversation_data_dialog as module
+    monkeypatch.setattr(module, "fetch_contact_details", lambda _mw, _jid: {"advancedPrivacy": True})
+    monkeypatch.setattr(module.wx, "CallAfter", lambda func, *args: func(*args))
+    shown = []
+    stub = SimpleNamespace(
+        _is_group=True, _jid="1-2@g.us", _load_media_history=lambda: None,
+        _mw=SimpleNamespace(get_group_info=lambda _jid: info),
+        _populate_group=shown.append, _resolve_participant_lids=lambda _data: None)
+    ConversationDataDialog._fetch_data(stub)
+    assert shown == [filled]
 
 
 @pytest.mark.parametrize("fails", [False, True])

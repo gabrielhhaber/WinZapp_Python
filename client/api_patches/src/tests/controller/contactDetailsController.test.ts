@@ -66,9 +66,16 @@ describe('contact details', () => {
     expect(await read()).toMatchObject({ username: 'shop', business: null });
   });
 
-  it('refuses what is not a person and hides the id of a failure', async () => {
+  it('tells a group its advanced privacy, and null for a chat it has not', async () => {
+    fakePage({ chats: { '1-2@g.us': { acp2Setting: { enabled: true } }, '3@g.us': {} } });
+    expect(await read('1-2@g.us')).toMatchObject({ advancedPrivacy: true, business: null });
+    expect((await read('3@g.us')).advancedPrivacy).toBe(false);
+    expect((await read('4@g.us')).advancedPrivacy).toBeNull();
+  });
+
+  it('refuses what is not a chat of these and hides the id of a failure', async () => {
     const res: any = { status: jest.fn(() => res), json: jest.fn(() => res) };
-    await contactDetails({ params: { contactId: '1-2@g.us' } } as any, res);
+    await contactDetails({ params: { contactId: '1@newsletter' } } as any, res);
     expect(res.status).toHaveBeenLastCalledWith(400);
     const error = jest.fn();
     await contactDetails({ params: { contactId: PHONE }, logger: { error },

@@ -4805,7 +4805,7 @@ msgstr "Em andamento"
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
-#: client/ui/dialogs/community_create.py
+#: client/ui/dialogs/community_create.py client/ui/dialogs/contact_safety.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
@@ -6428,8 +6428,8 @@ msgstr "Limpar conversas selecionadas"
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/call_participants.py
 #: client/ui/dialogs/channel_insights_dialog.py
-#: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
-#: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/community_comments.py client/ui/dialogs/contact_safety.py
+#: client/ui/dialogs/error_details.py client/ui/dialogs/history_search.py
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -7882,6 +7882,63 @@ msgstr "Este contato tem mais de um número. Escolha um:"
 msgctxt "contact_profile_name_label"
 msgid "Profile name"
 msgstr "Nome do perfil"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_block"
+msgid ""
+"Also &block this contact, who will no longer be able to call you or send you"
+" messages"
+msgstr ""
+"Também &bloquear este contato, que não poderá mais ligar nem enviar "
+"mensagens para você"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "contact_report_button"
+msgid "&Report contact..."
+msgstr "De&nunciar contato..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_confirm"
+msgid "&Report"
+msgstr "&Denunciar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done"
+msgid "Contact reported to WhatsApp."
+msgstr "Contato denunciado ao WhatsApp."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done_blocked"
+msgid "Contact reported to WhatsApp and blocked."
+msgstr "Contato denunciado ao WhatsApp e bloqueado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_failed"
+msgid "This contact could not be reported. Please try again in a moment."
+msgstr ""
+"Não foi possível denunciar este contato. Tente novamente em instantes."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "contact_report_message"
+msgid ""
+"Do you want to report {name} to WhatsApp?\n"
+"The last 5 messages received in this chat will be sent to WhatsApp. This person will not know that you reported them."
+msgstr ""
+"Deseja denunciar {name} ao WhatsApp?\n"
+"As últimas 5 mensagens recebidas nesta conversa serão enviadas ao WhatsApp. Esta pessoa não saberá que você a denunciou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_title"
+msgid "Report contact"
+msgstr "Denunciar contato"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "contact_retrieval_failed"
@@ -16521,6 +16578,75 @@ msgstr "segundo"
 msgctxt "seconds"
 msgid "seconds"
 msgstr "segundos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+msgctxt "security_code_alternate"
+msgid ""
+"If the phone shows other numbers, compare it with these, from an older "
+"version of WhatsApp:"
+msgstr ""
+"Se o celular mostrar outros números, compare com estes, de uma versão mais "
+"antiga do WhatsApp:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_button"
+msgid "Security c&ode..."
+msgstr "Código de se&gurança..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copied"
+msgid "Security code copied."
+msgstr "Código de segurança copiado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy"
+msgid "C&opy code"
+msgstr "&Copiar código"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy_failed"
+msgid "Could not copy the security code."
+msgstr "Não foi possível copiar o código de segurança."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_explanation"
+msgid ""
+"To check that messages and calls with {name} are end-to-end encrypted, "
+"compare these numbers with the ones on that person's phone. In WhatsApp, "
+"they open your contact information and choose Encryption. If the numbers are"
+" the same, only the two of you can read and listen to this chat."
+msgstr ""
+"Para conferir se as mensagens e ligações com {name} são protegidas com a "
+"criptografia de ponta a ponta, compare estes números com os do celular dessa"
+" pessoa. No WhatsApp, ela abre os dados do seu contato e escolhe "
+"Criptografia. Se os números forem iguais, somente vocês dois podem ler e "
+"ouvir esta conversa."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_failed"
+msgid "The security code could not be read. Please try again in a moment."
+msgstr ""
+"Não foi possível ler o código de segurança. Tente novamente em instantes."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_no_keys"
+msgid ""
+"There is no security code with this contact yet. Exchange a message with "
+"them and try again."
+msgstr ""
+"Ainda não há um código de segurança com este contato. Troque uma mensagem "
+"com ele e tente novamente."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_title"
+msgid "Security code with {name}"
+msgstr "Código de segurança com {name}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py

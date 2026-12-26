@@ -68,6 +68,7 @@ from ui.conversation_panel.copy_target import copy_method_for_message
 from app_paths import data_path
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
 from ui.dialogs.conversation_edit_alerts import show_edit_alerts
+from ui.dialogs.contact_safety import ContactSafetyMixin
 from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.sound_system import (
     discover_alert_tone_choices, resolve_alert_tone_path, AlertPreviewController,
@@ -155,7 +156,8 @@ def _fmt_ts(ts, i18n):
         return str(ts)
 
 
-class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, wx.Dialog):
+class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin,
+                             ContactSafetyMixin, wx.Dialog):
     """
     Shows conversation or group metadata in an accessible modal dialog.
 
@@ -371,6 +373,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._build_sound_picker(overview_page, ov_sizer)
         self._build_auto_ai_options(overview_page, ov_sizer)
         self._add_edit_alerts_button(overview_page, ov_sizer)
+        self._add_contact_safety_buttons(overview_page, ov_sizer)
 
         overview_page.SetSizer(ov_sizer)
         self._notebook.AddPage(overview_page, self._i18n.t("group_overview_tab"))
@@ -851,6 +854,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                 # database plus the media folder.
                 self._load_media_history()
                 data = self._mw.get_group_info(self._jid)
+                # Before the rows, which are read when the focus reaches them.
+                details = fetch_contact_details(self._mw, self._jid) if data else {}
+                if details:
+                    data = {**data, "details": details}
                 # Media count needs one os.path.isfile() stat call per media
                 # message in the group — computed here, on the background
                 # thread, rather than inside _populate_group() (which runs via
@@ -1178,6 +1185,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if creation:
             ov_lines.append(f"{i18n.t('created_at').format(date=creation)}")
         ov_lines.append(f"{i18n.t('group_size').format(count=size)}")
+        ov_lines.extend(advanced_privacy_lines(data.get("details"), i18n))
         self._overview_ctrl.SetValue("\n".join(ov_lines))
         # Kept for the "edit name/description" dialogs below, pre-filled
         # with whatever is currently set (blank string if the group has no

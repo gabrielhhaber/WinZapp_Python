@@ -150,7 +150,8 @@ class ChatActionsMixin:
 
     def block_contact(self, jid: str, action: str = "block"):
         """action: 'block' or 'unblock'. Runs on a background thread (see
-        callers in conversations.py)."""
+        callers in conversations.py). True when WhatsApp accepted it; a refusal
+        is undone and told here."""
         blocked = action == "block"
         self._apply_block_state(jid, blocked)
         endpoint = "block-contact" if blocked else "unblock-contact"
@@ -179,9 +180,11 @@ class ChatActionsMixin:
                 # believing a contact was blocked when WhatsApp never
                 # actually blocked it. Roll back immediately instead.
                 wx.CallAfter(self._on_block_sync_rejected, jid, blocked)
+            return bool(resp.ok)
         except Exception as exc:
             logging.warning("[block_contact] request failed for %s: %s", jid, exc)
             wx.CallAfter(self._on_block_sync_rejected, jid, blocked)
+            return False
 
     def _on_block_sync_rejected(self, jid: str, attempted_blocked: bool):
         """Revert an optimistic block/unblock that WhatsApp did not actually

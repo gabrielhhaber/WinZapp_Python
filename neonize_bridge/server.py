@@ -74,6 +74,7 @@ import chat_aliases
 import chat_archive
 import chat_actions
 import chat_timers
+import advanced_privacy
 import muse
 import read_receipts
 import phone_chat_delete
@@ -98,6 +99,8 @@ import unread_rule
 import pairing
 import commerce_routes
 import contact_details
+import report_contact
+import security_code
 import profile_privacy
 import presence
 import pairing_history
@@ -229,8 +232,8 @@ def connect_until_stopped(cli):
         except Exception:
             log.info("disconnect after the failed event loop failed", exc_info=True)
 
-class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.ReadReceipts,
-              group_receipts.GroupReceipts):
+class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.AdvancedPrivacy,
+              read_receipts.ReadReceipts, group_receipts.GroupReceipts):
     """One account: the neonize client, the state in WPPConnect's vocabulary and
     the bridge between neonize's thread and the aiohttp loop."""
 
@@ -1067,8 +1070,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     else:       # a list's message says nothing of the chat's timer
                         try:
                             self.observe_timer(chat, e.Message)
+                            self.observe_privacy(chat, e.Message, msgmap.seconds(e.Info.Timestamp))
                         except Exception:
-                            log.exception("temporary messages timer")
+                            log.exception("temporary messages timer or advanced privacy")
                     if self._reaction_received(chat, o, e):
                         return
                     if self._vote_received(o, e):
@@ -1672,6 +1676,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         existing_fn = getattr(self, "existing_chat", None)
         keys_fn = getattr(self, "chat_keys", None)
         emit_fn = getattr(self, "emit", None)
+        privacy_fn = getattr(self, "history_privacy", None)
+        settings = []           # (chat, Conversation): its advanced privacy
         community_ids = self.__dict__.setdefault("_community_ids", set())
 
         if batch is not None:
@@ -1691,7 +1697,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                                if c.HasField("endOfHistoryTransferType") else None)
                 omitted_chats.append((target, Session._conversation_fields(
                     c, history_end, omitted=True)))
+                settings.append((target, c))
             self.db.chats_in_batch(omitted_chats)
+            if callable(privacy_fn):
+                privacy_fn(settings)
             log.info("history omitted metadata: %d chats (batch %d/%d, complete=%s)",
                      len(omitted_chats), batch["batch_index"] + 1, batch["batch_count"],
                      batch["complete"])
@@ -1753,10 +1762,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     known.add(target)
             if target not in known:
                 chats.append((target, Session._conversation_fields(c, history_end)))
+            settings.append((target, c))
             answer = Session._history_rows(target, c)
             rows.extend(answer)
             total += len(answer)
         self.db.chats_in_batch(chats)
+        if callable(privacy_fn):
+            privacy_fn(settings)
         if ends:
             self.db.history_ends_of_existing(ends)
         self.db.messages_in_batch(rows)
@@ -3309,6 +3321,8 @@ def create_app(folder, fixed=""):
     groups.register_routes(r, session=session, ok=ok, jid_from_text=jid_from_text,
                            jid_text=jid_text, qr_data_url=qr_data_url)
     contact_details.register_routes(r, session=session, ok=ok)
+    report_contact.register_routes(r, session=session, ok=ok)
+    security_code.register_routes(r, session=session, ok=ok)
     commerce_routes.register_routes(r, session=session, ok=ok, jid_from_text=jid_from_text,
                                     jid_text=jid_text, destination_of=destination_of,
                                     store_sent=store_sent, quoted_context=quoted_context)

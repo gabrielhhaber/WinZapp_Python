@@ -11,8 +11,11 @@ import type { Request, Response } from 'express';
 // be filled in only one of them, so every field is taken from the first form
 // that has it. The Neonize bridge answers the same body
 // (neonize_bridge/contact_details.py).
+//
+// A group is answered too, with its advanced chat privacy: the only field of
+// these a group has.
 const validContact = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d+@(c\.us|s\.whatsapp\.net|lid)$/.test(value);
+  typeof value === 'string' && /^(\d+@(c\.us|s\.whatsapp\.net|lid)|\d+(-\d+)?@g\.us)$/.test(value);
 
 // Runs inside the page: self-contained, no closure over anything here.
 export async function contactDetailsInPage(request: { contactId: string; timeout: number }): Promise<any> {
@@ -82,7 +85,9 @@ export async function contactDetailsInPage(request: { contactId: string; timeout
     username: contacts.map((c: any) => text(c.username)).find(Boolean) ?? '',
     verified: contacts.some((c: any) => c.verifiedLevel === 2),
     managedBy: managedBy(),
-    advancedPrivacy: chats.some((c: any) => c.limitSharing?.sharingLimited === true || c.acp2Setting?.enabled === true),
+    advancedPrivacy: chats.length
+      ? chats.some((c: any) => c.limitSharing?.sharingLimited === true || c.acp2Setting?.enabled === true)
+      : null,
     business: await businessOf(),
   };
 }

@@ -232,6 +232,11 @@ class Store:
                     self._conn.execute(f"ALTER TABLE chats ADD COLUMN {column} INTEGER DEFAULT 0")
                 except sqlite3.OperationalError:
                     pass
+            for column in ("privacy", "privacy_ts"):    # advanced_privacy.py
+                try:
+                    self._conn.execute(f"ALTER TABLE chats ADD COLUMN {column} INTEGER DEFAULT 0")
+                except sqlite3.OperationalError:
+                    pass
             try:    # the chat's endOfHistoryTransferType, from the history (older_history.py)
                 self._conn.execute("ALTER TABLE chats ADD COLUMN history_end INTEGER")
             except sqlite3.OperationalError:
@@ -284,6 +289,23 @@ class Store:
             r = self._conn.execute(
                 "SELECT ephemeral, ephemeral_ts FROM chats WHERE jid=?", (jid,)).fetchone()
         return None if r is None else (int(r["ephemeral"] or 0), int(r["ephemeral_ts"] or 0))
+
+    def chat_privacy(self, jid):
+        """(on, setting timestamp in ms) of the chat's advanced privacy; None
+        when nothing ever told it."""
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT privacy, privacy_ts FROM chats WHERE jid=? AND privacy_ts>0", (jid,)).fetchone()
+        return None if r is None else (bool(r["privacy"]), int(r["privacy_ts"]))
+
+    def set_chat_privacy(self, rows):
+        """Rows (jid, on, ms) of chats already stored. An older setting never
+        replaces a newer one, whatever the order they arrive in."""
+        with self._lock:
+            self._conn.executemany(
+                "UPDATE chats SET privacy=?2, privacy_ts=?3 WHERE jid=?1 AND "
+                "coalesce(privacy_ts, 0)<?3", [(jid, int(on), ts) for jid, on, ts in rows])
+            self._commit()
 
     def chats_in_batch(self, rows):
         """Rows (jid, fields) as `chat` writes them, in one transaction: a

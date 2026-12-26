@@ -47,6 +47,7 @@ import * as StatusSeenController from '../controller/statusSeenController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
 import * as ContactDetailsController from '../controller/contactDetailsController';
+import * as ContactSafetyController from '../controller/contactSafetyController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
 import * as ButtonReplyController from '../controller/buttonReplyController';
 import * as GroupMembershipRequestsController from '../controller/groupMembershipRequestsController';
@@ -1107,6 +1108,11 @@ routes.post('/api/:session/commerce/order-details/:messageId/confirm', verifyTok
 // (contactDetailsController.ts).
 routes.get('/api/:session/contact-details/:contactId', verifyToken, statusConnection,
   ContactDetailsController.contactDetails);
+// Its two actions: the security code and the report (contactSafetyController.ts).
+routes.get('/api/:session/security-code/:contactId', verifyToken, statusConnection,
+  ContactSafetyController.securityCode);
+routes.post('/api/:session/report-contact', verifyToken, statusConnection,
+  ContactSafetyController.reportContact);
 // A button of a business's message, answered the way WhatsApp Web does
 // (buttonReplyController.ts).
 routes.post('/api/:session/reply-button/:messageId', verifyToken, statusConnection,

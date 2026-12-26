@@ -11,9 +11,10 @@ Two IQs, both of WhatsApp Web's own (read over CDP on 2026-12-26):
   device with is_hosted means a business on Meta's cloud;
 - the w:biz business profile (biz_iq.py), only for a business.
 
-`advancedPrivacy` is None: that setting of the chat comes in messages the
-bridge does not keep, and a missing value is never told as "off".
-An answer is kept for DETAILS_TTL, so opening the window again asks nothing.
+`advancedPrivacy` comes from advanced_privacy.py: what the bridge kept of a
+person's chat, or the group's data; None when unknown, which is never told as
+"off". A group has only that one. The rest of a person's answer is kept for
+DETAILS_TTL, so opening the window again asks nothing.
 The pure functions are at the top (tested in test_contact_details.py). Not run
 against a real account.
 """
@@ -24,6 +25,7 @@ import time
 
 from aiohttp import web
 
+import advanced_privacy
 import biz_iq
 import commerce_common as cc
 import msgmap
@@ -103,6 +105,13 @@ def read_details(client, jid) -> dict:
     return {**person, "advancedPrivacy": None, "business": business}
 
 
+def group_details(client, group) -> dict:
+    """The same shape for a group, which has only the advanced privacy."""
+    answer = rq.send_iq(client, advanced_privacy.group_query(group))
+    return {"username": "", "verified": False, "managedBy": None, "business": None,
+            "advancedPrivacy": advanced_privacy.in_group(answer)}
+
+
 def register_routes(r, *, session, ok):
     """Wire the route to the aiohttp router `r`."""
     kept = {}                   # (session, jid) -> (when, answer)
@@ -110,23 +119,28 @@ def register_routes(r, *, session, ok):
     async def contact_details(req):
         s = session(req)
         jid = msgmap.jid_whatsmeow(req.match_info["jid"].replace("~", ""))
-        if jid.partition("@")[2] not in ("s.whatsapp.net", "lid"):
+        group = jid.endswith("@g.us")
+        if not group and jid.partition("@")[2] not in ("s.whatsapp.net", "lid"):
             return web.json_response({"status": "error", "code": "invalid_contact"}, status=400)
+        loop = asyncio.get_running_loop()
         found = kept.get((s.name, jid))
         if found is None or time.monotonic() - found[0] > DETAILS_TTL:
             if s.client is None or s.status != "CONNECTED" or not rq.available(s.client):
                 return web.json_response({"status": "error", "code": "unavailable"}, status=503)
             try:
-                answer = await asyncio.get_running_loop().run_in_executor(
-                    None, read_details, s.client, jid)
+                answer = await loop.run_in_executor(
+                    None, group_details if group else read_details, s.client, jid)
             except Exception as error:
                 log.warning("contact-details failed (%s)", type(error).__name__)
                 return web.json_response({"status": "error", "code": "contact_details_failed"},
                                          status=500)
+            if group:       # asked anew each time: an admin can change it at any moment
+                return ok(status="success", response=answer)
             kept.pop((s.name, jid), None)
             while len(kept) >= MAX_ENTRIES:
                 del kept[next(iter(kept))]          # the oldest
             found = kept[(s.name, jid)] = (time.monotonic(), answer)
-        return ok(status="success", response=found[1])
+        privacy = await loop.run_in_executor(None, s.chat_privacy, jid)
+        return ok(status="success", response={**found[1], "advancedPrivacy": privacy})
 
     r.add_get("/api/{tok}/contact-details/{jid}", contact_details)

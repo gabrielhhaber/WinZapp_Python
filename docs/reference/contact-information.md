@@ -16,8 +16,21 @@ GET /api/:session/contact-details/:contactId
 | --- | --- | --- |
 | username, blue badge | contact model, whichever of its number and @lid forms has the field | usync `<username/>`, `<verified_name verified_level>` |
 | who manages the chat | `isHosted`, `WAWebPrivacyModeSystemMsg` | `is_hosted` device, `actual_actors`/`host_storage` |
-| advanced chat privacy | `chat.limitSharing` | not known: `null`, no line |
+| advanced chat privacy | `chat.limitSharing`, `chat.acp2Setting` | kept from the messages and the history (`advanced_privacy.py`); `null` until something told it |
 | business profile | `BusinessProfileStore.fetchBizProfile` | the `w:biz` business_profile IQ (`biz_iq.py`) |
+
+A group is answered too, with `advancedPrivacy` alone (the other fields empty):
+the group's Overview says it. WPPConnect reads the chat model; Neonize asks the
+group's data again with whatsmeow's own query, because its `GroupInfo` leaves
+out the `<limit_sharing_enabled/>` and `<limit_companion_sharing_enabled/>`
+nodes that say it.
+
+A person's setting never comes from the server. On Neonize it is read from the
+history sync (`Conversation.limitSharing`), the notice of a change and the
+`messageContextInfo` every message of such a chat carries, in the older form
+and the newer one (`ACP2Setting`); the newest timestamp wins
+(`chats.privacy`, `chats.privacy_ts` in `bridge.db`). A chat paired before
+this and quiet since stays unknown, so no line, until a message says it.
 
 Rules:
 
@@ -37,6 +50,39 @@ Rules:
 
 Checked over CDP on a real account: the WPPConnect function, on businesses,
 people with a username and Meta-hosted businesses. Not run on a real account:
-the Neonize queries. Not offered: reporting a contact and comparing the
-security code, which are actions of that drawer and not information, and the
-linked Facebook/Instagram pages, which WhatsApp Web had switched off.
+the Neonize queries. Not offered: the linked Facebook/Instagram pages, which
+WhatsApp Web had switched off.
+
+## Security code and report
+
+Two buttons of a person's Overview (`client/ui/dialogs/contact_safety.py`;
+rules in `client/core/contact_safety.py`; requests in
+`client/main_window/contact_safety.py`), not shown for the user's own chat or
+WhatsApp's bots.
+
+```
+GET  /api/:session/security-code/:contactId  {code, alternate}   60 digits each
+POST /api/:session/report-contact {contactId}
+```
+
+**Security code.** `code` is computed from the two @lids (what WhatsApp shows
+now), `alternate` from the phone numbers, empty when WhatsApp gives one code.
+409 means there are no keys yet: exchange a message first.
+
+- WPPConnect asks the page (`WAWebIdentityVerificationApi`).
+- Neonize computes it (`security_code.py`): for each person, 5200 rounds of
+  SHA-512 over the sorted identity keys of all their devices and the
+  identifier. The keys come from the engine's own store through
+  `SecurityCodeKeys` (whatsmeow 0021, neonize 0042), never from the server
+  alone, or a replaced key would not be noticed. A DLL without it answers 503.
+- The computation gave the same 60 digits as WhatsApp Web for a real contact
+  with three devices on each side. The bridge's route itself was not run on a
+  real account.
+- There is no QR code: the digits are what a blind person can compare.
+
+**Report.** The last five received messages go to WhatsApp, as in WhatsApp
+Web; the block, when asked for, only follows an accepted report. It is sent
+once: after a timeout it may have been taken all the same. WPPConnect calls
+`WAWebReportSpamJob.reportSpam`; Neonize builds the `spam` IQ
+(`report_contact.py`). **Never tried against WhatsApp on either engine**: it
+cannot be taken back, so the stanza is only checked against WhatsApp Web's code.
