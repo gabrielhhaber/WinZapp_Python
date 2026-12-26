@@ -40,7 +40,7 @@ before merging one of those into a module above.
 
 | You need | Use |
 | --- | --- |
-| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text`. The text outlives WinZapp, as with `pyperclip`, which the message menus use; a bare `wx.TheClipboard` without `Flush()` loses it |
+| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text`. The text outlives WinZapp, as with pyperclip, which the message menus use; wx's own clipboard without a flush loses it |
 | A yes/no question where No is the default | `client/ui/dialogs/confirm_dialog.py`: `confirm` |
 | A question with a "do not ask again" box | `client/ui/dialogs/checkbox_confirm.py` |
 | A list with ticked rows the user orders | `client/ui/dialogs/checked_order_list.py`: `CheckedOrderListMixin` |
