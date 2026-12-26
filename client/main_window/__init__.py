@@ -93,6 +93,8 @@ Where to look (and where new code goes):
     message_rules       unread/history-gap/countable-message rules
     backlog_flood       old messages still arriving after the sync: status, chat list held still
     history_boundary    older history that is only on the phone (API verdict, probe)
+    contact_details     conversation data: username, verified badge, business profile, advanced privacy (requests)
+    contact_safety      conversation data: the security code and reporting a contact (requests); docs/reference/contact-information.md
     account_merge_ui    merging the messages of another copy of the account (#984)
     local_history_import_ui  queued local backup import and safety-backup undo at startup
     history_transfer    spoken progress of the phone's history transfer (Neonize)

@@ -13234,7 +13234,6 @@ msgstr "Legenda copiada."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
-#: client/ui/conversation_panel/translation_actions.py
 msgctxt "msg_copied"
 msgid "Message copied."
 msgstr "Mensagem copiada."
@@ -13246,6 +13245,7 @@ msgstr "Mensagem copiada."
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/links.py
 #: client/ui/conversation_panel/message_menu.py
+#: client/ui/dialogs/ai_result_window.py
 msgctxt "msg_copy_error"
 msgid "Could not copy this message."
 msgstr "Não foi possível copiar esta mensagem."

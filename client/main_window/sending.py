@@ -30,7 +30,7 @@ from core.send_refusal import (
     streak_of,
 )
 from core.reply_failure import mark_missing_reply_quote, quote_missing_before_send
-from core.unsent_rows import confirmed_row
+from core.unsent_rows import confirmed_row, delivered_id, drop_synced_copy
 from core.connection_lifecycle import schedule_connection_check
 from core.meta_ai import (
     STATE_ACCEPTED,
@@ -1377,6 +1377,14 @@ class SendingMixin:
                 # of its send (_on_message_sent), which is this one.
                 self.message_sent_sound.play()
             self._virtual_buffer_send_settled(local_id, "sent")
+            return
+        synced = delivered_id(getattr(self, "chats", None), local_id)
+        if synced is not None:
+            # A sync brought it while its send was still waiting for an answer.
+            logging.info("[send] %s was already brought by a sync", local_id)
+            drop_synced_copy(self.chats, *synced)       # the row on screen becomes it
+            self._on_message_sent(local_id, real_id=synced[1], remote_jid=synced[0])
+            self._schedule_refresh_messages()
             return
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_unconfirmed(local_id)

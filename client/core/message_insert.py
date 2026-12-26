@@ -55,3 +55,22 @@ def store_message_in_background(window, jid, message, where, preserve_stars=Fals
         delete_again_if_deleted(window, before, jid, message)
 
     return window._msg_bg_executor.submit(write)
+
+
+def forget_local_id(window, jid, local_id, message_id):
+    """GUI thread: *message_id* is the message queued as *local_id*. A row stored
+    under the local id (versions before 3.1 wrote them, core/unsent_rows.py)
+    becomes it, or goes when it is stored already: left there, a delivered
+    message showed twice, once as unsent. Right in either order with its insert."""
+    if not local_id or not message_id or local_id == message_id:
+        return
+    jids = window._jid_address_forms(jid)
+
+    def write():
+        for form in jids:
+            try:
+                window.db.update_message_id(form, local_id, message_id)
+            except Exception as exc:
+                logging.warning("[send] could not drop a stored local id (%s)", type(exc).__name__)
+
+    window._msg_bg_executor.submit(write)

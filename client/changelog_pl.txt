@@ -364,7 +364,10 @@ POPRAWKI
 - Połączenia grupowe (Neonize): gdy łączność w trakcie rozmowy zostanie zerwana, a WinZapp sam ją wznowi, dźwięk z mikrofonu jest nadal wysyłany. Wcześniej było słychać wszystkich, ale nikt nie słyszał ciebie.
 - Karta Status: gdy status przychodzi, zostaje usunięty lub wygasa, lista nie jest już opróżniana i nie wraca do pozycji "Mój status". Pozostajesz na tym samym kontakcie, a oglądany status nie jest już zamykany.
 - Usuwanie lub czyszczenie czatu: gdy zmiana nie dotrze do telefonu, WinZapp teraz o tym informuje. Wcześniej czat pozostawał w telefonie bez żadnej informacji.
-- Kopiowanie: klucz Pix, link zaproszenia do grupy, tłumaczenie, odpowiedź AI i napisy na żywo można teraz wkleić także po zamknięciu WinZapp. Gdy nie można skopiować linku kanału, WinZapp teraz o tym informuje.
+- Kopiowanie: klucz Pix, link zaproszenia do grupy, tłumaczenie, odpowiedź AI i napisy na żywo można teraz wkleić także po zamknięciu WinZapp. Gdy nie można skopiować linku kanału lub zaproszenia do grupy, tłumaczenia albo odpowiedzi AI, WinZapp teraz o tym informuje.
+- Usunięte wiadomości: wiadomość usunięta, gdy WinZapp jeszcze ją zapisywał lub pobierał wiadomości czatu, już nie wraca.
+- Przekazywanie: plik przekazany z podpisem nie jest już ogłaszany jako przekazany, gdy nie udało się go wysłać.
+- Przeczytane czaty (Neonize): przeczytanie czatu w WinZapp dociera teraz do telefonu także wtedy, gdy ostatnią rzeczą w czacie jest powiadomienie grupy, a czat przeczytany na telefonie nie pozostaje już nieprzeczytany, gdy WhatsApp podaje go pod innym adresem.
 
 V3.0.1.0
 

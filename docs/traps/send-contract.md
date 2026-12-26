@@ -80,7 +80,9 @@ itself, and its row is all the user has:
 
 - it is marked even when its chat is not on screen (`_mark_message_not_sent()`),
   or the echo of the next message of its type would take it;
-- it has no WhatsApp id and is in no database, so the page read when the chat is
+- it has no WhatsApp id and is never written to the database, by a sync either
+  (`memory_only()`: one a sync had stored as "sending" came back in its place,
+  and stayed beside the delivered message after a late echo), so the page read when the chat is
   opened again keeps it (`core/unsent_rows.py`), also when it is older than that
   page: the messages in between go below it when they are loaded from the
   database (a page from the server does so at the next full refresh). The cuts of
@@ -93,7 +95,10 @@ itself, and its row is all the user has:
 An echo often comes before the failed answer of its own send (10 ms, in the case
 above): `confirmed_row()` keeps that answer from marking a delivered message
 as not confirmed. One that comes after the send was given up claims its row by
-its text (`unconfirmed_text_row()`); a voice message or a file has nothing to be
+its text (`unconfirmed_text_row()`), and so does the copy a sync or the history
+brings before the echo (`claim_delivered()`: the message has to be new here and
+not older than the row; a row still being sent only notes the id, for a failed
+answer to be read as delivered); a voice message or a file has nothing to be
 told apart by, and the delivered copy shows beside the unconfirmed row.
 
 Calls to 127.0.0.1 never follow the proxy of Windows or of the environment

@@ -7905,7 +7905,7 @@ msgctxt "contact_report_unconfirmed"
 msgid ""
 "WhatsApp did not confirm the report, which may have been received all the "
 "same."
-msgstr "WhatsApp şikayeti onaylamadı; şikayet yine de alınmış olabilir."
+msgstr "WhatsApp şikayeti doğrulamadı; şikayet yine de alınmış olabilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "contact_retrieval_failed"
@@ -13106,7 +13106,6 @@ msgstr "Açıklama kopyalandı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
-#: client/ui/conversation_panel/translation_actions.py
 msgctxt "msg_copied"
 msgid "Message copied."
 msgstr "Mesaj kopyalandı."
@@ -13118,6 +13117,7 @@ msgstr "Mesaj kopyalandı."
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/links.py
 #: client/ui/conversation_panel/message_menu.py
+#: client/ui/dialogs/ai_result_window.py
 msgctxt "msg_copy_error"
 msgid "Could not copy this message."
 msgstr "Bu mesaj kopyalanamadı."

@@ -24,7 +24,8 @@ class AIResultWindowMixin:
 
     def _copy(self, event):
         if self._latest:
-            copy_text(self._latest)
+            if not copy_text(self._latest):
+                self._speak(self.main_window.i18n.t("msg_copy_error"))
 
     def _finish_close(self):
         if self.IsModal():

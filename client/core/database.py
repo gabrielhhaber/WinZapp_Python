@@ -52,6 +52,7 @@ from core.transcription.stored import (
     with_known_transcription,
     with_missing_results,
 )
+from core.unsent_rows import memory_only
 from core.utils import MEASURED_SECONDS_KEY
 
 log = logging.getLogger(__name__)
@@ -1169,7 +1170,12 @@ class DatabaseManager:
         (_with_known_local_fields()) are read ahead in blocks by
         _stored_rows_by_id(), inside the same lock hold as the writes, rather
         than one SELECT per voice note.
+
+        A message WhatsApp has not taken is left out (core/unsent_rows.py): the
+        sync passes every record of the chat, and one stored here as "sending"
+        came back in place of the row that says how its send ended.
         """
+        msgs = [m for m in msgs if not memory_only(m)]
         if not msgs:
             return
         skipped = 0
@@ -1940,6 +1946,8 @@ class DatabaseManager:
                             .get("messages", {})
                             .get("records", [])
                     )
+                    # As in insert_messages_batch().
+                    records = [m for m in records if not memory_only(m)]
                     # save_data() — which runs only when an incremental write
                     # has failed; the hot path is insert_messages_batch() —
                     # writes every record held in memory through here, and a

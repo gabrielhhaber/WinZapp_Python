@@ -11,7 +11,7 @@ import wx
 from core import deleted_chats, old_sticker_packs, ui_latency
 from main_window.identity import write_off_ui_thread
 from core.early_live_events import admit
-from core.own_sent_ids import OwnSentIds
+from core.own_sent_ids import OwnSentIds, known_sent_ids
 from core.revoked_record import is_revoked_record
 from main_window.typing_feedback import dismiss_typing_message
 from core.jid_device import strip_device_suffix
@@ -19,7 +19,7 @@ from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_alias
 from core.group_jid import is_legacy_hyphenated_group
 from core.profile_names import apply_profile_name
 from core.phone_variants import brazilian_variant_chat_jid
-from core.message_insert import store_message_in_background
+from core.message_insert import forget_local_id, store_message_in_background
 from core.message_stars import apply_remote_star, merge_star_state
 from core.archived_notifications import archived_chat_silenced
 from core.conversation_view import (
@@ -50,6 +50,7 @@ from core.message_edit import (
 )
 from core.reply_failure import clear_reply_draft
 from core.send_refusal import streak_of, unconfirmed_text_row
+from core.unsent_rows import claim_delivered
 from core.notification_decision import (
     DECIDED_FLAG, NOT_LIVE_YET, SUPPRESSED, alert_silence, correlation_id, log_decision, redelivery_is_news,
 )
@@ -1086,6 +1087,7 @@ class MessageEventsMixin:
                 records.append(pending_msg)
                 
                 store_message_in_background(self, remote_jid, pending_msg, "on_new_message, own echo")
+                forget_local_id(self, remote_jid, local_id, msg_id)
                 
                 with self._own_sent_ids_lock:
                     self._own_sent_ids.add(msg_id)
@@ -1632,6 +1634,13 @@ class MessageEventsMixin:
         # Ignore stale re-deliveries of cleared messages
         if self._is_cleared_message(remote_jid, msg):
             return
+
+        # A text of ours that history brings before (or without) its echo takes
+        # the place of the row its send left as not confirmed.
+        delivered = claim_delivered([msg], records, known_sent_ids(self)) if key.get("fromMe") else ()
+        if delivered:
+            records[:] = [r for r in records if r.get("_local_id") not in delivered]
+            streak_of(self).confirmed()
 
         # Slim the payload
         prune_message_record(msg)

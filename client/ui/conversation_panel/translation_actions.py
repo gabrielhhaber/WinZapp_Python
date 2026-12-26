@@ -415,8 +415,8 @@ class TranslationActionsMixin:
             dialog.Destroy()
 
     def _copy_translation(self, text):
-        if copy_text(text):
-            self.main_window.output(self.main_window.i18n.t("msg_copied"))
+        t = self.main_window.i18n.t
+        self.main_window.output(t("msg_copied") if copy_text(text) else t("msg_copy_error"))
 
     def _automatic_translation_paused(self):
         return time.monotonic() < getattr(self, "_translation_paused_until", 0.0)

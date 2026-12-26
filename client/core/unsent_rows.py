@@ -2,7 +2,9 @@
 the send ended, and kept when their conversation is read again or cut to its newest messages.
 
 Such a row lives in memory only: it has no WhatsApp id and is written to
-messages.db when one arrives. Opening a chat replaces its records with a page of
+messages.db when one arrives (memory_only(), which the database asks: a sync
+writes every record its chat holds, and wrote these as "sending").
+Versions before 3.1 did store them, so a page may still hold such a copy. Opening a chat replaces its records with a page of
 the database, so a send that failed or was never confirmed disappeared with it,
 and with the row went the only way to send it again. Nothing is retried after
 an answer that proves nothing (core/send_refusal.py), so that row is all the
@@ -11,7 +13,15 @@ user has.
 
 from core.message_resend import needs_resend
 from core.message_time import message_seconds
+from core.send_refusal import wire_text
 from core.transcription.stored import is_unsent
+
+
+#: On an unsent row: the id of the copy of it that a sync brought.
+DELIVERED_ID = "_delivered_id"
+
+#: How far the PC's clock, which dates an unsent row, may be ahead of WhatsApp's.
+_CLOCK_SLACK = 300
 
 
 def _records(chat) -> list:
@@ -36,20 +46,82 @@ def confirmed_row(chats, local_id):
     return found[1] if found and not is_unsent(found[1]) else None
 
 
+def memory_only(record) -> bool:
+    """Whether *record* is never written to messages.db: it has no WhatsApp id.
+    A reply refused because its quote is missing is, on purpose: its text is the
+    draft the user can restore (core/reply_failure.py)."""
+    return is_unsent(record) and not record.get("_reply_quote_missing")
+
+
+def claim_delivered(fetched, resident, sent_ids=()) -> set:
+    """Local ids of the unconfirmed rows of *resident* that *fetched*, messages
+    from the server, shows were delivered: they are to be left out.
+
+    A sync can bring a message before its echo, which then finds its id already
+    there and claims nothing (unconfirmed_text_row()). Same rule: only a text,
+    by its text, and each message claims one row. It has to be new here (in no
+    row, and not in *sent_ids*, the ids other sends were answered with) and not
+    older than the row, or an old "ok" would pass for the one just written.
+
+    A row still being sent keeps the id it was claimed by, for the answer of its
+    send to settle it (delivered_id())."""
+    waiting = [r for r in resident if isinstance(r, dict) and r.get("_local_id") and is_unsent(r)
+               and (r.get("_local_pending") or r.get("_send_unconfirmed"))]
+    if not waiting:
+        return set()
+    taken = {(r.get("key") or {}).get("id") for r in resident if isinstance(r, dict)}
+    taken.update(sent_ids, (r.get(DELIVERED_ID) for r in waiting))
+    for message in sorted(fetched, key=message_seconds):
+        key = message.get("key") or {}
+        text = wire_text(message)
+        if not (key.get("fromMe") and text) or key.get("id") in taken:
+            continue
+        row = next((r for r in waiting if not r.get(DELIVERED_ID) and wire_text(r) == text
+                    and message_seconds(message) >= message_seconds(r) - _CLOCK_SLACK), None)
+        if row is not None:
+            row[DELIVERED_ID] = key.get("id")
+            taken.add(key.get("id"))
+    return {r["_local_id"] for r in waiting if r.get(DELIVERED_ID) and r.get("_send_unconfirmed")}
+
+
+def delivered_id(chats, local_id):
+    """(chat jid, WhatsApp id) of the copy a sync brought of the message queued
+    as *local_id*, or None."""
+    found = row_by_local_id(chats, local_id)
+    return (found[0], found[1][DELIVERED_ID]) if found and found[1].get(DELIVERED_ID) else None
+
+
+def drop_synced_copy(chats, jid, message_id) -> None:
+    """Leave only the row being settled: the copy a sync brought of it goes."""
+    records = (((chats.get(jid) or {}).get("messages") or {}).get("messages") or {}).get("records")
+    if records:
+        records[:] = [r for r in records if (r.get("key") or {}).get("id") != message_id]
+
+
 def _nowhere_else(record) -> bool:
     return isinstance(record, dict) and needs_resend(record) and is_unsent(record)
 
 
-def rows_to_keep(resident, page) -> list:
-    """The rows of *resident* that *page*, read from the database to replace it,
-    has to keep: the failed and unconfirmed ones it does not hold.
+def page_with_unsent(resident, page) -> list:
+    """*page*, read from the database to replace *resident*, with the failed and
+    unconfirmed rows of it. A stored copy of a row of this session, under its
+    local id, gives way to the row: the copy still says "sending".
 
     One older than the page stays too, right above it, although the messages in
     between are not loaded yet: they go below it when they are
     (page_goes_below()). Left out, it was lost."""
+    own = {m["_local_id"]: m for m in resident if isinstance(m, dict) and m.get("_local_id")}
     ids = {(m.get("key") or {}).get("id") for m in page}
-    return [m for m in resident
-            if _nowhere_else(m) and (m.get("key") or {}).get("id") not in ids]
+    rows = []
+    for message in page:
+        mid = (message.get("key") or {}).get("id")
+        row = own.get(mid)
+        if row is None:
+            rows.append(message)
+        elif row["key"].get("id") == mid or row["key"].get("id") not in ids:
+            rows.append(row)
+    return rows + [m for m in resident
+                   if _nowhere_else(m) and (m.get("key") or {}).get("id") not in ids]
 
 
 def page_goes_below(rows, page) -> bool:

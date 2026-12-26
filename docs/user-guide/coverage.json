@@ -293,6 +293,9 @@
     "2f8c9389983e": "Ligações em grupo (Neonize): quando a conexão da ligação cai e o WinZapp se reco",
     "1eda5138c374": "Aba Status: quando um status chega, é apagado ou expira, a lista não se esvazia ",
     "71d22c976411": "Apagar ou limpar uma conversa: quando a mudança não chega ao celular, o WinZapp ",
-    "47a9d265c203": "Copiar: a chave Pix, o link de convite de um grupo, a tradução, a resposta da IA"
+    "47a9d265c203": "Copiar: a chave Pix, o link de convite de um grupo, a tradução, a resposta da IA",
+    "3ea6224ded53": "Mensagens apagadas: uma mensagem apagada enquanto o WinZapp ainda a salvava, ou ",
+    "b1697c3cab32": "Encaminhar: um arquivo encaminhado com a legenda não é mais anunciado como encam",
+    "af7754000844": "Conversas lidas (Neonize): ler uma conversa no WinZapp agora também chega ao cel"
   }
 }

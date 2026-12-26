@@ -68,6 +68,9 @@ from core.remote_deletions import (
     message_timestamp_seconds,
 )
 from core.transcription import stored as stored_transcription
+from core.send_refusal import streak_of
+from core.own_sent_ids import known_sent_ids
+from core.unsent_rows import claim_delivered
 
 
 class ConversationSyncMixin:
@@ -775,6 +778,8 @@ class ConversationSyncMixin:
                 local_records,
             )
 
+        # What the server returned, before the local rows are merged into it.
+        fetched, sent_ids = list(all_messages), known_sent_ids(self)
         if local_records:
             carry_over_stars(all_messages, local_records)
             # A server copy with no time of its own (a quote stand-in,
@@ -827,10 +832,12 @@ class ConversationSyncMixin:
             # A copy an edit event was once stored as is local-only by
             # construction — keeping it is the duplicate (core/message_edit.py).
             dropped_edit_ids = getattr(self, "_dropped_edit_event_ids", set())
+            delivered = claim_delivered(fetched, local_records, sent_ids)
             extra   = [r for r in local_records
                        if r.get("key", {}).get("id") and
                           r.get("key", {}).get("id") not in api_ids
                           and r.get("key", {}).get("id") not in dropped_edit_ids
+                          and r.get("_local_id") not in delivered
                           # Also apply the clear-chat cutoff here: local_records
                           # comes from the on-disk cache, which can still hold
                           # pre-clear messages if the app was closed before the
@@ -891,10 +898,16 @@ class ConversationSyncMixin:
             stored_transcription.carry_over_transcriptions(all_messages, live_records)
             current_ids = {r.get("key", {}).get("id") for r in all_messages}
             dropped_edit_ids = getattr(self, "_dropped_edit_event_ids", set())
+            # Again: a send may have been given up while the fetch was in flight.
+            delivered = claim_delivered(fetched, live_records, sent_ids)
+            if delivered:
+                all_messages = [r for r in all_messages if r.get("_local_id") not in delivered]
+                wx.CallAfter(streak_of(self).confirmed)
             late_extra  = [r for r in live_records
                            if r.get("key", {}).get("id") and
                               r.get("key", {}).get("id") not in current_ids
                               and r.get("key", {}).get("id") not in dropped_edit_ids
+                              and r.get("_local_id") not in delivered
                               and not self._is_cleared_message(remote_jid, r)]
             if late_extra:
                 all_messages = all_messages + late_extra

@@ -98,14 +98,14 @@ def unconfirmed_text_row(records, echo):
     "not confirmed", or None. Such a row is no longer a pending anchor (the
     echo of the next message would take it), so only the same text claims it:
     without this the message showed twice, once as not confirmed."""
-    text = _wire_text(echo)
+    text = wire_text(echo)
     if not text:
         return None
     return next((r for r in records if r.get("_send_unconfirmed") and r.get("_local_id")
-                 and _wire_text(r) == text), None)
+                 and wire_text(r) == text), None)
 
 
-def _wire_text(msg) -> str:
+def wire_text(msg) -> str:
     body = msg.get("message") or {}
     if msg.get("messageType") == "conversation":
         text = body.get("conversation")

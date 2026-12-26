@@ -183,6 +183,7 @@ class _SyncExecutor:
 class _Stub:
     on_new_message = MainWindow.on_new_message
     _drop_protocol_edit = MainWindow._drop_protocol_edit
+    _jid_address_forms = MainWindow._jid_address_forms
 
     def __init__(self, chat, own_sent_ids=()):
         self._lid_mapping_lock = threading.RLock()

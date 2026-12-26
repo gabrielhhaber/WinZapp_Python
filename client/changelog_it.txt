@@ -364,7 +364,10 @@ CORREZIONI
 - Chiamate di gruppo (Neonize): quando la connessione della chiamata cade e WinZapp si riconnette da solo, il tuo microfono continua a essere trasmesso. Prima continuavi a sentire tutti, ma nessuno sentiva te.
 - Scheda Stato: quando uno stato arriva, viene eliminato o scade, l'elenco non si svuota più e non torna a "Il Mio Stato". Resti sullo stesso contatto, e lo stato che stai guardando non viene più chiuso.
 - Eliminare o svuotare una chat: quando la modifica non arriva al telefono, ora WinZapp lo dice. Prima la chat restava sul telefono senza alcun avviso.
-- Copiare: la chiave Pix, il link d'invito di un gruppo, la traduzione, la risposta dell'IA e i sottotitoli dal vivo ora restano disponibili per incollarli dopo la chiusura di WinZapp. Quando il link di un canale non può essere copiato, ora WinZapp lo dice.
+- Copiare: la chiave Pix, il link d'invito di un gruppo, la traduzione, la risposta dell'IA e i sottotitoli dal vivo ora restano disponibili per incollarli dopo la chiusura di WinZapp. Quando il link di un canale o di un invito a un gruppo, una traduzione o una risposta dell'IA non può essere copiato, ora WinZapp lo dice.
+- Messaggi eliminati: un messaggio eliminato mentre WinZapp lo stava ancora salvando, o stava recuperando i messaggi della chat, non ricompare più.
+- Inoltro: un file inoltrato con la sua didascalia non viene più annunciato come inoltrato quando non è stato possibile inviarlo.
+- Chat lette (Neonize): la lettura di una chat in WinZapp ora arriva al telefono anche quando l'ultima cosa nella chat è un avviso del gruppo, e una chat letta sul telefono non resta più non letta quando WhatsApp la identifica con un altro indirizzo.
 
 V3.0.1.0
 

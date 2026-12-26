@@ -160,8 +160,10 @@ class GroupInvitationDialog(wx.Dialog):
             self._load(reset=True)
 
     def _on_copy(self, event):
-        if self._link and copy_text(self._link):
-            self._mw.speak_output.output(self._i18n.t("group_invitation_copied"))
+        if self._link:
+            copied = copy_text(self._link)
+            self._mw.speak_output.output(
+                self._i18n.t("group_invitation_copied") if copied else self._i18n.t("msg_copy_error"))
 
     def _on_save(self, event):
         if not self._png:

@@ -74,7 +74,8 @@ def _spoken(monkeypatch, module, owner_call, accepted):
 @pytest.mark.parametrize("accepted", [True, False])
 def test_every_copy_says_copied_only_when_it_was(monkeypatch, accepted):
     from ui.conversation_panel import business_buttons, contact_messages
-    from ui.dialogs import channels
+    from ui.conversation_panel import translation_actions
+    from ui.dialogs import ai_result_window, channels, group_invitation_dialog
 
     def business(window, said):
         business_buttons.BusinessButtonsMixin._copy_business_text(
@@ -89,8 +90,24 @@ def test_every_copy_says_copied_only_when_it_was(monkeypatch, accepted):
             _i18n=window.i18n, _announce=said.append,
             _selected=lambda: SimpleNamespace(link="text")))
 
+    def invitation(window, said):
+        group_invitation_dialog.GroupInvitationDialog._on_copy(SimpleNamespace(
+            _link="text", _i18n=window.i18n,
+            _mw=SimpleNamespace(speak_output=window)), None)
+
+    def translation(window, said):
+        translation_actions.TranslationActionsMixin._copy_translation(
+            SimpleNamespace(main_window=window), "text")
+
+    def ai_answer(window, said):
+        ai_result_window.AIResultWindowMixin._copy(
+            SimpleNamespace(_latest="text", main_window=window, _speak=said.append), None)
+
     for module, call, copied in ((business_buttons, business, "business_button_copied"),
                                  (contact_messages, contact, "contact_number_copied"),
-                                 (channels, channel, "channels_link_copied")):
+                                 (channels, channel, "channels_link_copied"),
+                                 (group_invitation_dialog, invitation, "group_invitation_copied"),
+                                 (translation_actions, translation, "msg_copied"),
+                                 (ai_result_window, ai_answer, None)):   # the AI windows say only a failure
         said = _spoken(monkeypatch, module, call, accepted)
-        assert said == [copied if accepted else "msg_copy_error"]
+        assert said == ([copied] if copied else []) if accepted else ["msg_copy_error"]

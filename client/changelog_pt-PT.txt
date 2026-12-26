@@ -364,7 +364,10 @@ CORREÇÕES
 - Chamadas de grupo (Neonize): quando a ligação à chamada cai e o WinZapp volta a ligar-se sozinho, o seu microfone continua a ser enviado. Antes, continuava a ouvir toda a gente, mas ninguém o ouvia.
 - Separador Estado: quando um estado chega, é eliminado ou expira, a lista deixa de se esvaziar e de voltar a "O meu estado". Continua no mesmo contacto, e o estado que estiver a ver deixa de ser fechado.
 - Eliminar ou limpar uma conversa: quando a alteração não chega ao telemóvel, o WinZapp passa a avisar. Antes, a conversa continuava no telemóvel sem qualquer aviso.
-- Copiar: a chave Pix, a ligação de convite de um grupo, a tradução, a resposta da IA e as legendas em direto passam a continuar disponíveis para colar depois de fechar o WinZapp. Quando a ligação de um canal não pode ser copiada, o WinZapp passa a avisar.
+- Copiar: a chave Pix, a ligação de convite de um grupo, a tradução, a resposta da IA e as legendas em direto passam a continuar disponíveis para colar depois de fechar o WinZapp. Quando a ligação de um canal ou de um convite de grupo, uma tradução ou uma resposta da IA não pode ser copiada, o WinZapp passa a avisar.
+- Mensagens apagadas: uma mensagem apagada enquanto o WinZapp ainda a guardava, ou obtinha as mensagens da conversa, já não volta a aparecer.
+- Reencaminhar: um ficheiro reencaminhado com a legenda já não é anunciado como reencaminhado quando não pôde ser enviado.
+- Conversas lidas (Neonize): ler uma conversa no WinZapp passa a chegar também ao telemóvel quando a última coisa nela é um aviso do grupo, e uma conversa lida no telemóvel já não continua como não lida quando o WhatsApp a identifica por outro endereço.
 
 V3.0.1.0
 

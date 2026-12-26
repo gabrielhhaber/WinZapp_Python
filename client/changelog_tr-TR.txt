@@ -359,12 +359,15 @@ DÜZELTMELER
 - WinZapp açılırken: pencere hazır olmadan gelen silinen ve düzenlenen mesajlar, tepkiler ve grup değişiklikleri artık kaybolmuyor. Neonize ile buna, motor bir çökmeden sonra kendiliğinden yeniden başlarken gelenler de dahil.
 - Neonize (issue 1185 ve 1176): son mesajı WinZapp'a hiç ulaşmamış bir sohbeti WinZapp'ta silmek artık onu telefondan da kaldırıyor.
 - Mesaj gönderme (issue 1091): WhatsApp bir mesajı reddettiğinde WinZapp artık doğrulanmadığını söylemek yerine bunu hata koduyla birlikte söylüyor. Art arda birkaç mesaj doğrulanmazsa ne yapılacağını söylüyor. WinZapp ayrıca kendi motoruna ulaşmak için artık Windows proxy'sinden geçmiyor; bu, mesajların gönderilmesini engelleyebiliyordu.
-- WinZapp'ın motoru WhatsApp'ın yanıtını kaçırdığında sesli mesajlar, dosyalar ve kişiler artık iki kez ulaşmıyor. Mesaj onaylanmamış olarak kalır; yeniden göndermeyi denemek size kalmıştır. Zaten iletilmiş bir mesaj da artık onaylanmamış olarak duyurulmuyor. Başarısız olan veya onaylanmayan bir mesaj artık WinZapp kapatılana kadar sohbetinde kalıyor; sesli mesajlar, kişiler ve anketler de yeniden gönderilebiliyor.
+- WinZapp'ın motoru WhatsApp'ın yanıtını kaçırdığında sesli mesajlar, dosyalar ve kişiler artık iki kez ulaşmıyor. Mesaj doğrulanmamış olarak kalır; yeniden göndermeyi denemek size kalmıştır. Zaten iletilmiş bir mesaj da artık doğrulanmamış olarak duyurulmuyor. Başarısız olan veya doğrulanmayan bir mesaj artık WinZapp kapatılana kadar sohbetinde kalıyor; sesli mesajlar, kişiler ve anketler de yeniden gönderilebiliyor.
 - Grup aramaları (Neonize, issue 1378 ve 1052): başka biri katıldığında veya WhatsApp aramayı başka bir sunucuya taşıdığında WinZapp artık aramayı sessiz bırakmak yerine sesi diğer sunucularda arıyor ve aramanın yeni ses biçimine uyuyor.
 - Grup aramaları (Neonize): aramanın bağlantısı kopup WinZapp kendiliğinden yeniden bağlandığında mikrofonunuz iletilmeye devam ediyor. Önceden siz herkesi duymayı sürdürüyordunuz, ama kimse sizi duymuyordu.
 - Durum sekmesi: bir durum geldiğinde, silindiğinde veya süresi dolduğunda liste artık boşalmıyor ve "Durumum" satırına dönmüyor. Aynı kişide kalırsınız ve görüntülediğiniz durum artık kapanmıyor.
 - Sohbet silme veya temizleme: değişiklik telefona ulaşmadığında WinZapp artık bunu söylüyor. Önceden sohbet hiçbir uyarı olmadan telefonda kalıyordu.
-- Kopyalama: Pix anahtarı, grup davet bağlantısı, çeviri, yapay zekâ yanıtı ve canlı altyazılar artık WinZapp kapatıldıktan sonra da yapıştırılabiliyor. Bir kanalın bağlantısı kopyalanamadığında WinZapp artık bunu söylüyor.
+- Kopyalama: Pix anahtarı, grup davet bağlantısı, çeviri, yapay zekâ yanıtı ve canlı altyazılar artık WinZapp kapatıldıktan sonra da yapıştırılabiliyor. Bir kanalın veya grup davetinin bağlantısı, bir çeviri ya da bir yapay zekâ yanıtı kopyalanamadığında WinZapp artık bunu söylüyor.
+- Silinen mesajlar: WinZapp hâlâ kaydederken veya sohbetin mesajlarını alırken silinen bir mesaj artık yeniden görünmüyor.
+- İletme: açıklamasıyla iletilen bir dosya, gönderilemediğinde artık iletildi olarak duyurulmuyor.
+- Okunan sohbetler (Neonize): bir sohbeti WinZapp'ta okumak, sohbetteki son şey bir grup bildirimi olduğunda da artık telefona ulaşıyor; telefonda okunan bir sohbet de WhatsApp onu başka bir adresle belirttiğinde artık okunmamış kalmıyor.
 
 V3.0.1.0
 
