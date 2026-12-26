@@ -11,8 +11,10 @@ from types import SimpleNamespace
 
 import wx
 
-from core.keyboard_shortcuts import Shortcut
+from core.keyboard_shortcuts import Shortcut, binding_for, conflicts
+from core.shortcut_catalog import SHORTCUTS
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, conflict_parent, shortcut_groups
+from ui.shortcut_bindings import make_shortcut_table
 
 A = Shortcut("main.a", "main", "a", "label_a", 0, 0)
 B = Shortcut("main.b", "main", "b", "label_b", 0, 0)
@@ -566,3 +568,91 @@ def test_a_command_missing_from_the_tree_still_shows_the_page():
     tree.GetNextSibling = lambda n: N(orig_next(n)) if orig_next(n) else _Bad()
     ShortcutsTabMixin._focus_conflicting_shortcut(tab, D)
     assert tab._shortcut_pending_item is None and shown == [("page", tree)]
+
+
+# ── Filter shortcuts from the archived list ─────────────────────────────────
+
+def _archived_filter_owner(overrides):
+    """A stand-in archived panel: the filter wx ids plus a main window.
+
+    The owner is its own window (settings plus i18n), as
+    make_shortcut_table expects; only the filter ids resolve, the panel's
+    other rows are skipped, exactly as an unknown command is skipped.
+    A plain class, not SimpleNamespace: the table keeps a weak reference
+    to its target, which SimpleNamespace cannot take.
+    """
+    class _Owner:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    window = _Owner(
+        settings={"keyboard_shortcuts": dict(overrides)},
+        i18n=_Owner(t=lambda key: key),
+    )
+    return _Owner(
+        settings=window.settings,
+        i18n=window.i18n,
+        ID_FILTER_FOCUS=1001,
+        ID_FILTER_ALL=1002,
+        ID_FILTER_UNREAD=1003,
+        ID_FILTER_GROUPS=1004,
+        ID_FILTER_INDIVIDUAL=1005,
+    )
+
+
+_ARCHIVED_FILTER_ENTRIES = [
+    (5, 70, 1001), (5, 65, 1002), (5, 85, 1003), (5, 71, 1004), (5, 73, 1005),
+]
+
+
+def _archived_filter_bindings(overrides):
+    owner = _archived_filter_owner(overrides)
+    make_shortcut_table(owner, "archived", _ARCHIVED_FILTER_ENTRIES)
+    translate = lambda key: key
+    return {s.id: binding_for(s, overrides, translate)
+            for s, _ in owner._configured_shortcut_rows}
+
+
+def test_the_archived_panel_table_uses_the_current_filter_binding():
+    bindings = _archived_filter_bindings({
+        "chats.ID_FILTER_ALL": [2, 49],
+        "chats.ID_FILTER_GROUPS": [2, 50],
+        "chats.ID_FILTER_INDIVIDUAL": [2, 51],
+    })
+    assert bindings["chats.ID_FILTER_ALL"] == (2, 49)
+    assert bindings["chats.ID_FILTER_GROUPS"] == (2, 50)
+    assert bindings["chats.ID_FILTER_INDIVIDUAL"] == (2, 51)
+    assert bindings["chats.ID_FILTER_FOCUS"] == (5, 70)
+    assert bindings["chats.ID_FILTER_UNREAD"] == (5, 85)
+
+
+def test_the_archived_panel_table_uses_the_factory_filter_keys():
+    bindings = _archived_filter_bindings({})
+    assert bindings == {
+        "chats.ID_FILTER_FOCUS": (5, 70),
+        "chats.ID_FILTER_ALL": (5, 65),
+        "chats.ID_FILTER_UNREAD": (5, 85),
+        "chats.ID_FILTER_GROUPS": (5, 71),
+        "chats.ID_FILTER_INDIVIDUAL": (5, 73),
+    }
+
+
+def test_the_archived_filter_twins_share_the_main_lists_preference():
+    overrides = {"chats.ID_FILTER_ALL": [2, 49]}
+    translate = lambda key: key
+    twins = [s for s in SHORTCUTS if s.id == "chats.ID_FILTER_ALL"]
+    assert {s.scope for s in twins} == {"chats", "archived"}
+    assert {binding_for(s, overrides, translate) for s in twins} == {(2, 49)}
+
+
+def test_changing_the_filter_key_does_not_conflict_with_its_archived_twin():
+    translate = lambda key: key
+    shortcut = next(s for s in SHORTCUTS
+                    if s.id == "chats.ID_FILTER_ALL" and s.scope == "chats")
+    found = conflicts(shortcut, (2, 49), {}, SHORTCUTS, translate)
+    assert any(s.id == "messages.ID_BOOKMARK[1]" for s in found)
+    assert all(s.id != "chats.ID_FILTER_ALL" for s in found)
+    assert conflicts(shortcut, (2, 49),
+                     {"chats.ID_FILTER_ALL": [2, 49],
+                      "messages.ID_BOOKMARK[1]": None},
+                     SHORTCUTS, translate) == []
