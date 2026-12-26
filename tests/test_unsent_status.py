@@ -54,6 +54,7 @@ class _List:
 
     def Focus(self, row):
         self.focused = row
+        self.heard = getattr(self, "heard", []) + [row]
 
     def Select(self, row):
         pass
@@ -277,6 +278,7 @@ class TestStatusesLoadedAgain:
         panel = self._panel()
         panel._show_loaded_statuses(1, [], [self._contact("New", "N1"), self._contact("Bia", "B2")], True)
         assert self._focused(panel) == "Bia" and panel._status_list.frozen == 0
+        assert 0 not in panel._status_list.heard[1:], "a screen reader would hear My status"
         assert (panel._status_contacts[panel._selected_contact_idx]["name"],
                 panel._current_status_idx) == ("Bia", 0)
 
@@ -289,6 +291,12 @@ class TestStatusesLoadedAgain:
         panel._flush_unsent_redraw()
         assert [c["name"] for c in panel._status_contacts] == ["Bia"]
         assert self._focused(panel) == "Bia" and panel._waiting_statuses is None
+
+    def test_a_user_on_my_status_stays_there(self):
+        panel = self._panel()
+        panel._status_list.focused = 0
+        panel._show_loaded_statuses(1, [], [self._contact("Bia", "B1")], True)
+        assert panel._status_list.heard[1:] == [0]
 
 
 def test_restored_row_finds_the_row_by_what_it_is():

@@ -19,6 +19,7 @@ from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_alias
 from core.group_jid import is_legacy_hyphenated_group
 from core.profile_names import apply_profile_name
 from core.phone_variants import brazilian_variant_chat_jid
+from core.message_insert import store_message_in_background
 from core.message_stars import apply_remote_star, merge_star_state
 from core.archived_notifications import archived_chat_silenced
 from core.conversation_view import (
@@ -358,12 +359,7 @@ class MessageEventsMixin:
                      ((existing.get("key") or {}).get("id") or "")[:22],
                      existing.get("messageType"))
 
-        def _bg_persist():
-            try:
-                self.db.insert_message(remote_jid, existing)
-            except Exception as e:
-                logging.error(f"[_fill_stored_placeholder] Failed to persist message: {e}")
-        self._msg_bg_executor.submit(_bg_persist)
+        store_message_in_background(self, remote_jid, existing, "_fill_stored_placeholder")
         # The row changes from "Aguardando mensagem" to the real message;
         # refresh_messages_if_changed() repaints or rebuilds while keeping focus.
         if hasattr(self, "conversations_panel"):
@@ -462,12 +458,7 @@ class MessageEventsMixin:
 
     def _persist_and_repaint_edit(self, existing: dict, remote_jid: str) -> None:
         """Save an edited record and refresh what shows it."""
-        def _bg_persist():
-            try:
-                self.db.insert_message(remote_jid, existing)
-            except Exception as e:
-                logging.error(f"[_apply_possible_edit] Failed to persist edited message: {e}")
-        self._msg_bg_executor.submit(_bg_persist)
+        store_message_in_background(self, remote_jid, existing, "_apply_possible_edit")
         if hasattr(self, "conversations_panel"):
             wx.CallAfter(self.conversations_panel.refresh_active_conversation_messages)
         self._schedule_set_chats()
@@ -1089,12 +1080,7 @@ class MessageEventsMixin:
                                   if r.get("key", {}).get("id") != msg_id]
                 records.append(pending_msg)
                 
-                def _bg_insert_pending():
-                    try:
-                        self.db.insert_message(remote_jid, pending_msg)
-                    except Exception as e:
-                        logging.error(f"[on_new_message] Failed to insert pending message to DB: {e}")
-                self._msg_bg_executor.submit(_bg_insert_pending)
+                store_message_in_background(self, remote_jid, pending_msg, "on_new_message, own echo")
                 
                 with self._own_sent_ids_lock:
                     self._own_sent_ids.add(msg_id)
@@ -1192,15 +1178,8 @@ class MessageEventsMixin:
             records, conversation_on_screen(self, remote_jid), _MAX_RESIDENT_MESSAGES_PER_CHAT,
             lambda: messages_in_use(self.conversations_panel))
 
-        def _bg_insert_msg():
-            try:
-                if "_star_remote" in msg:
-                    self._insert_message_preserving_stars(remote_jid, msg)
-                else:
-                    self.db.insert_message(remote_jid, msg)
-            except Exception as e:
-                logging.error(f"[on_new_message] Failed to insert message to DB: {e}")
-        _insert_fut = self._msg_bg_executor.submit(_bg_insert_msg)
+        _insert_fut = store_message_in_background(
+            self, remote_jid, msg, "on_new_message", preserve_stars=True)
         if remote_jid.endswith("@lid"):
             # This message is being filed under a JID that a later merge will
             # rename (the @lid is only resolved to a phone JID once
@@ -1687,15 +1666,8 @@ class MessageEventsMixin:
             self._msg_bg_executor.submit(_bg_upsert_chat)
 
         # Insert message to DB in background
-        def _bg_insert_msg():
-            try:
-                if "_star_remote" in msg:
-                    self._insert_message_preserving_stars(remote_jid, msg)
-                else:
-                    self.db.insert_message(remote_jid, msg)
-            except Exception as e:
-                logging.error(f"[on_historical_message] Failed to insert message to DB: {e}")
-        insert_future = self._msg_bg_executor.submit(_bg_insert_msg)
+        insert_future = store_message_in_background(
+            self, remote_jid, msg, "on_historical_message", preserve_stars=True)
         if remote_jid.endswith("@lid"):
             pending = getattr(self, "_pending_lid_inserts", None)
             if isinstance(pending, dict):

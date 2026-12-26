@@ -3,7 +3,8 @@
 A message delete changes memory at once and the database later
 (`core/ordered_db_writes.py`), so the window thread never waits for SQLite.
 Tests: `tests/test_ordered_db_writes.py`, `tests/test_batch_delete_messages.py`,
-`tests/test_batch_delete_integrity.py`, `tests/test_pending_delete_reads.py`.
+`tests/test_batch_delete_integrity.py`, `tests/test_pending_delete_reads.py`,
+`tests/test_message_insert.py`.
 
 ## What goes through it
 
@@ -43,6 +44,13 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   A failed change keeps its tombstone for the session
   and is retried before the next change (5 attempts per run), then at next start.
 - **Order.** One writer thread, first in first out.
+- **A row written late does not undo a delete.** Messages are written by another
+  pool, which also downloads media, so a delete can run before the row it names
+  is there. `core/message_insert.py` asks `deleted_since()` after the write and
+  deletes the row again; only changes handed over after the message count, and
+  the last 256 are remembered. **A new writer of message rows on another thread
+  uses it** (or `delete_again_if_deleted()` after its own write). The quote
+  recovery reads the stored row again before writing instead.
 - **Logs.** Exception type only.
 
 ## Known limits and options

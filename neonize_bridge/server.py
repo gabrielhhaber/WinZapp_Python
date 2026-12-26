@@ -1196,14 +1196,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
             """Chat read (or marked as unread) on the phone: the app follows."""
             try:
                 action = e.Action
-                jid = jid_text(e.JID)
-                if not self.db.chat_exists(jid) and jid.endswith("@s.whatsapp.net"):
-                    try:        # the chat may be stored under the LID address
-                        lid = jid_text(c.get_lid_from_pn(e.JID))
-                        if lid and self.db.chat_exists(lid):
-                            jid = lid
-                    except Exception:
-                        pass
+                jid = local_chat(e.JID)
                 until = msgmap.seconds(action.messageRange.lastMessageTimestamp) \
                     if action.read and action.HasField("messageRange") else 0
                 last = self.db.raw_last(jid) if action.read else None

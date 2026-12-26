@@ -109,7 +109,8 @@ def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_u
     keeps the chat. A message this device never stored (undecryptable, not in
     the history received) cannot be listed, so the range ends one second after
     it. `unstored_until` is the newest of those when it is known for a fact: in
-    the very second of the newest stored message it still moves the end."""
+    the very second of the newest stored message, or before a newer system
+    message, it still moves the end."""
     def ts(m):
         try:
             return int(m.get("t") or 0)
@@ -147,9 +148,13 @@ def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_u
         # only system messages: they are the range's end (WhatsApp Web's
         # firstSystemMessageTimestamp fallback), and not said twice
         plan["last_system"] = 0
-    newest = max(last, last_system)
-    if known_until > newest or (unstored_until and unstored_until >= newest):
-        plan["last"], plan["last_system"] = int(max(known_until, unstored_until)) + 1, 0
+    if known_until > max(last, last_system):
+        plan["last"], plan["last_system"] = int(known_until) + 1, 0
+    elif unstored_until and unstored_until >= plan["last"]:
+        # a newer system message keeps its own field
+        plan["last"] = int(unstored_until) + 1
+        if plan["last_system"] < plan["last"]:
+            plan["last_system"] = 0
     return plan
 
 

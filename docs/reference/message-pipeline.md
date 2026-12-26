@@ -54,7 +54,9 @@ if WinZapp closes now: a message or a chat deleted, a chat cleared, a star, a pi
 the timer, archive and an ack. The message they are about may still be waiting,
 and would come back after its own deletion. Each one calls
 `repeat_after_waiting()`, which runs it a second time in its place in the queue;
-every one of them is harmless when repeated. Unread counts are not repeated: the
+every one of them is harmless when repeated, and when two are repeated the last to
+arrive is the last to run (which is why it is called even when the chat exists).
+Unread counts are not repeated: the
 sync's `list-chats` is their source.
 
 ## A backlog delivered as live events

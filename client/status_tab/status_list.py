@@ -39,7 +39,9 @@ class StatusListMixin:
         # transcribe, or the automatic one): "Voice message, transcription: …".
         return label + self._status_inline_suffix(status, i18n)
 
-    def _populate_list(self, my_statuses: list, contacts: list):
+    def _populate_list(self, my_statuses: list, contacts: list, focus_first: bool = True):
+        """`focus_first` False: the caller focuses a row, and a screen reader
+        must not hear "My status" on the way there."""
         i18n = self.main_window.i18n
 
         # Sort contacts by most-recent status timestamp (newest first)
@@ -112,7 +114,7 @@ class StatusListMixin:
         next_idx = _add_section(recent_contacts, i18n.t("status_recent_updates"), 0)
         _add_section(viewed_contacts, i18n.t("status_viewed_updates"), next_idx)
 
-        if self._status_list.GetItemCount() > 0:
+        if focus_first and self._status_list.GetItemCount() > 0:
             self._status_list.Focus(0)
             self._status_list.Select(0)
         self.Layout()

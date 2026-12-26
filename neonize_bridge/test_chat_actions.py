@@ -326,7 +326,12 @@ def test_a_message_never_stored_is_covered_by_the_end_of_the_range():
     # in the same second as the newest stored one: only its own time tells
     plan = ca.range_plan(rows, GROUP, True, known_until=120, unstored_until=120)
     assert plan["last"] == 121 and plan["last_system"] == 0
-    assert ca.range_plan(rows, GROUP, True, known_until=120, unstored_until=119)["last"] == 100
+    # between the last message and a newer notice, which keeps its own field
+    plan = ca.range_plan(rows, GROUP, True, known_until=120, unstored_until=110)
+    assert plan["last"] == 111 and plan["last_system"] == 120
+    assert ca.range_plan(rows, GROUP, True, known_until=120, unstored_until=99)["last"] == 100
+    only_system = ca.range_plan(rows[1:], GROUP, True, known_until=120, unstored_until=110)
+    assert only_system["last"] == 120 and only_system["last_system"] == 0
 
 
 def test_an_undecryptable_message_moves_the_end_of_a_delete_and_not_of_a_read(tmp_path):

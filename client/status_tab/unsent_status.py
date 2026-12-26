@@ -148,11 +148,11 @@ class UnsentStatusMixin:
                                  or (self._my_statuses, contacts))
         lst.Freeze()
         try:
-            self._populate_list(my_statuses, contacts)
+            self._populate_list(my_statuses, contacts, focus_first=False)
             target = restored_row(row, unsent_id, entry, self._status_row_unsent,
                                   self._status_contact_row, self._status_contacts,
                                   lst.GetItemCount())
-            if target > 0:
+            if target >= 0:
                 self._restoring_status_row = True
                 try:
                     lst.Focus(target)

@@ -220,6 +220,32 @@ def test_an_early_message_comes_back_whole(loop):
     assert came_back == [msg] and msg["_arrived_at"] == 12.5
 
 
+@pytest.mark.parametrize("method", ["on_chat_pin_update", "on_chat_archive_update"])
+def test_the_last_of_two_chat_changes_wins(loop, method):
+    """Pinned while the chat was missing, unpinned once the sync had made it."""
+    window = SimpleNamespace(chats={}, _pinned_chats=set(), archived=[], _lid_to_phone={},
+                             _phone_to_lid={}, ready=False)
+    window._live_events_ready = lambda: window.ready
+    window._normalize_jid = lambda jid: jid
+    window._resolve_chat_for_event = lambda jid: (jid, window.chats.get(jid))
+    window._set_archived_state = lambda jid, archived: window.archived.append(archived)
+    window._schedule_save = window._schedule_set_chats = lambda **kw: None
+    window._save_pinned_chats = lambda *a: None
+    window.settings, window.db = {}, None
+    setattr(window, method, lambda jid, on: getattr(MainWindow, method)(window, jid, on))
+    early.admit(window, lambda: None)
+    getattr(window, method)("1@g.us", True)
+    window.chats["1@g.us"] = {"remoteJid": "1@g.us"}
+    getattr(window, method)("1@g.us", False)
+    window.ready = True
+    early.release_soon(window)
+    loop.drain()
+    if method == "on_chat_pin_update":
+        assert window._pinned_chats == set()
+    else:
+        assert window.archived[-1] is False
+
+
 # ── Changes that run at once and are repeated ────────────────────────────────
 
 CHAT = "1@g.us"

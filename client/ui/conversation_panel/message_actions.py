@@ -27,7 +27,8 @@ from ui.conversation_panel.media_paths import (
     discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
 from core.notification_sync import retire_message_notifications
-from core.ordered_db_writes import submit_db_write
+from core.message_insert import delete_again_if_deleted
+from core.ordered_db_writes import deletes_so_far, submit_db_write
 from core.remote_message_state import chat_aliases
 from core.server_event_journal import op_delete_messages
 
@@ -74,11 +75,13 @@ class MessageActionsMixin:
         if db is None or not msgs:
             return
         records = [dict(m) for m in msgs]
+        before = deletes_so_far(self.main_window)
 
         def _do(j=jid, records=records):
             for record in records:
                 try:
                     db.insert_message(j, record)
+                    delete_again_if_deleted(self.main_window, before, j, record)
                 except Exception as exc:
                     logging.warning("[_persist_message_local_flag] failed for %s: %s", j, exc)
         threading.Thread(target=_do, daemon=True, name="message_actions-persist_message_local_flags").start()

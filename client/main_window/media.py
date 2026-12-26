@@ -32,6 +32,7 @@ from main_window.message_rules import (
 from main_window.runtime_setup import _looks_like_json_response
 from core.api_client import api_post, redact_api_url
 from core.message_ids import bare_id
+from core.message_insert import store_message_in_background
 from app_paths import data_path
 from ui.conversations import probe_media_duration
 from core.transcription import stored as stored_transcription
@@ -474,13 +475,7 @@ class MediaMixin:
         jid = self._normalize_jid(msg.get("key", {}).get("remoteJid", ""))
         logging.info("[_apply_probed_video_duration] %s: file says %ds", msg_id, seconds)
         if jid and getattr(self, "db", None) is not None:
-            def _bg_persist():
-                try:
-                    self.db.insert_message(jid, msg)
-                except Exception as exc:
-                    logging.warning("[_apply_probed_video_duration] persist failed for %s: %s",
-                                    msg_id, exc)
-            self._msg_bg_executor.submit(_bg_persist)
+            store_message_in_background(self, jid, msg, "_apply_probed_video_duration")
             self._schedule_save(dirty_jid=jid)
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and cp.conversation and cp.conversation.get("remoteJid") == jid:

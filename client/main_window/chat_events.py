@@ -1059,15 +1059,19 @@ class ChatEventsMixin:
 
     def on_chat_archive_update(self, jid: str, archived: bool):
         """Handle archive/unarchive status change from chats.update."""
+        # A message that is waiting may still create the chat. Repeated even
+        # when it exists: an older change may be waiting to be repeated, and the
+        # last one that arrived must be the last one applied.
+        repeat_after_waiting(self, lambda: self.on_chat_archive_update(jid, archived))
         normalized, chat = self._resolve_chat_for_event(jid)
         if chat is None:
-            # A message that is waiting may still create the chat.
-            repeat_after_waiting(self, lambda: self.on_chat_archive_update(jid, archived))
             return
         self._set_archived_state(normalized, archived)
 
     def on_chat_pin_update(self, jid: str, is_pinned: bool):
         """Handle pin/unpin status change from chats.update."""
+        # As in on_chat_archive_update().
+        repeat_after_waiting(self, lambda: self.on_chat_pin_update(jid, is_pinned))
         sync_pinned_order(self)
         normalized = self._normalize_jid(jid)
         chat = self.chats.get(normalized)
@@ -1078,8 +1082,6 @@ class ChatEventsMixin:
             else:
                 alt = getattr(self, "_phone_to_lid", {}).get(normalized, "")
                 if alt: chat = self.chats.get(alt)
-        if chat is None:
-            repeat_after_waiting(self, lambda: self.on_chat_pin_update(jid, is_pinned))
 
         if is_pinned:
             self._pinned_chats.add(normalized)
