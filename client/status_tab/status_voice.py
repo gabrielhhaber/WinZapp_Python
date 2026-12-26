@@ -24,7 +24,7 @@ import requests
 
 from core.api_client import api_post
 from core.focus_cloak import cloak_panel_focus_fallback
-from core.voice_level import SILENT, level_verdict, pcm_peak
+from core.voice_level import is_silent, pcm_peak
 from status_tab.status_rules import STATUS_POST_UNCONFIRMED, status_upload_timeout
 try:
     import pyaudio
@@ -417,7 +417,7 @@ class StatusVoiceMixin:
 
         peak = pcm_peak(self._recording_frames)
         logging.info("[status audio] level: recorded peak %d", peak)
-        if level_verdict(peak, peak) == SILENT:
+        if is_silent(peak):
             self.main_window.output(
                 self.main_window.i18n.t("voice_recording_silent"))
         pcm_data = b"".join(self._recording_frames)

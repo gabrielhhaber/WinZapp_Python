@@ -6,8 +6,7 @@ import pytest
 
 from core.audio_devices import describe_input_device
 from core.voice_level import (
-    AUDIBLE, AUDIBLE_PEAK, ERASED, SILENT, SILENT_PEAK, as_recorded,
-    level_verdict, pcm_peak)
+    AUDIBLE_PEAK, SILENT_PEAK, is_silent, pcm_peak, reduction_erased)
 
 
 def _pcm(*values):
@@ -27,23 +26,21 @@ def test_pcm_peak(chunks, peak):
     assert pcm_peak(chunks) == peak
 
 
-@pytest.mark.parametrize("recorded,final,verdict", [
-    (20000, 18000, AUDIBLE),
-    (0, 0, SILENT),
-    (SILENT_PEAK, SILENT_PEAK, SILENT),
-    (AUDIBLE_PEAK - 1, 0, SILENT),   # only room noise: nothing to bring back
-    (AUDIBLE_PEAK, 0, ERASED),
-    (20000, SILENT_PEAK + 1, AUDIBLE),
+@pytest.mark.parametrize("peak,silent", [
+    (0, True), (SILENT_PEAK, True), (SILENT_PEAK + 1, False),
 ])
-def test_level_verdict(recorded, final, verdict):
-    assert level_verdict(recorded, final) == verdict
+def test_is_silent(peak, silent):
+    assert is_silent(peak) is silent
 
 
-def test_as_recorded_keeps_the_channel_choice_of_the_send():
-    left_only = [_pcm(3000, 0, -3000, 0) * 40]
-    assert as_recorded(left_only, 2, "auto", True) == (_pcm(3000, -3000) * 40, 1)
-    assert as_recorded(left_only, 2, "stereo", True) == (left_only[0], 2)
-    assert as_recorded(left_only, 2, "mono", False) == (_pcm(1500, -1500) * 40, 1)
+@pytest.mark.parametrize("before,after,erased", [
+    (20000, 18000, False),
+    (AUDIBLE_PEAK - 1, 0, False),   # only room noise: nothing was lost
+    (AUDIBLE_PEAK, 0, True),
+    (20000, SILENT_PEAK + 1, False),
+])
+def test_reduction_erased(before, after, erased):
+    assert reduction_erased(before, after) is erased
 
 
 class _PyAudio:

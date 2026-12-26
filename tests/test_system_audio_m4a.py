@@ -309,8 +309,7 @@ class TestMixedComposer(unittest.TestCase):
                          recording_output_channels=recording_output_channels,
                          prepare_voice_pcm=prepare_voice_pcm,
                          **{name: getattr(voice_level, name) for name in (
-                             'AUDIBLE', 'ERASED', 'SILENT', 'as_recorded',
-                             'level_verdict', 'pcm_peak')},
+                             'is_silent', 'pcm_peak', 'reduction_erased')},
                          encode_as_stereo=encode_as_stereo, bitrate_arg=bitrate_arg,
                          voice_bitrate_kbps=voice_bitrate_kbps,
                          stereo_voice_bitrate_kbps=stereo_voice_bitrate_kbps,
