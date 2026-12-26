@@ -2051,6 +2051,8 @@
   "meta_ai_terms_title": "Meta AI terms of service",
   "minute": "minute",
   "minutes": "minutes",
+  "mixed_install_message": "WinZapp cannot open because its program files come from two different versions. This happens when an update is interrupted.\n\nTo repair it, download WinZappInstaller.exe and install it in the same folder as before. Your accounts and messages are kept.\n\nOpen the download page now?",
+  "mixed_install_title": "WinZapp: installation incomplete",
   "most_used_reactions": "Most used reactions",
   "move_return_mark": "Move bookmark 0 to this message",
   "msg_caption_copied": "Caption copied.",

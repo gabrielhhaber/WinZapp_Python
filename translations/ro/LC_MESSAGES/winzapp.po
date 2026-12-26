@@ -13192,6 +13192,28 @@ msgid "minutes"
 msgstr "minute"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/install_consistency.py
+msgctxt "mixed_install_message"
+msgid ""
+"WinZapp cannot open because its program files come from two different versions. This happens when an update is interrupted.\n"
+"\n"
+"To repair it, download WinZappInstaller.exe and install it in the same folder as before. Your accounts and messages are kept.\n"
+"\n"
+"Open the download page now?"
+msgstr ""
+"WinZapp nu poate fi deschis deoarece fișierele programului provin din două versiuni diferite. Acest lucru se întâmplă când o actualizare este întreruptă.\n"
+"\n"
+"Pentru reparare, descarcă WinZappInstaller.exe și instalează-l în același dosar ca înainte. Conturile și mesajele tale se păstrează.\n"
+"\n"
+"Deschizi acum pagina de descărcare?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/install_consistency.py
+msgctxt "mixed_install_title"
+msgid "WinZapp: installation incomplete"
+msgstr "WinZapp: instalare incompletă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "most_used_reactions"
 msgid "Most used reactions"

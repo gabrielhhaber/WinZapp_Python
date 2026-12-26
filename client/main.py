@@ -38,6 +38,11 @@ if len(sys.argv) > 1 and sys.argv[1] == "--model-worker":
     from core.model_process import main as _model_worker_main
     sys.exit(_model_worker_main())
 
+# Before the first import that loads a compiled extension: after an update that
+# stopped half-way those imports are what fails (core/install_consistency.py).
+from core.install_consistency import stop_if_mixed as _stop_if_mixed
+_stop_if_mixed()
+
 import shutil  # noqa: F401 - reached from tests/test_broken_browser_payload.py
 
 import subprocess

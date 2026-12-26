@@ -52,8 +52,21 @@ suppresses it only when a valid success receipt is strictly newer. Equal or
 uncertain timestamps retain the warning. Success is not reported if its
 receipt cannot be written. Failed copies retain their payload and evidence.
 
-This still performs an in-place overlay, with no atomic payload rollback.
-A failed partial copy may leave mixed files. `core/update_recovery.py`
+This still performs an in-place overlay, with no atomic payload rollback for
+`api`, `lib`, `neonize_bridge` and the other folders: a failed partial copy may
+leave them mixed. **WinZapp.exe and `_internal` are the exception**, since a pair
+from two versions cannot start at all (2026-12-26, "The _imaging extension was
+built for another version of Pillow or PIL"; xcopy writes the root's files first
+and `_internal` last, so the busy `lib\bass.dll` of #1282 left exactly that).
+`core/update_core_swap.py` stages the new pair beside the old one, holds it out
+of xcopy's source, and renames both in only after the other files were copied;
+a swap that cannot finish puts the old pair back. A staging failure wrote
+nothing and reports `unchanged`. `tests/test_update_core_swap.py` runs the real
+script in a windowless cmd. Installations already mixed, or updated by an older
+updater, are met by `core/install_consistency.py`: build.py stamps WinZapp.exe
+and `_internal` alike, and main.py compares the stamps before its first
+third-party import and explains the repair instead of crashing.
+`core/update_recovery.py`
 permits the guarded waiter to relaunch only after `success` or the explicit
 pre-copy `unchanged` result. The batch sets its copy-start flag immediately
 before the first xcopy; a missing success receipt after copy started is not
