@@ -360,6 +360,9 @@ DÜZELTMELER
 - Neonize (issue 1185 ve 1176): son mesajı WinZapp'a hiç ulaşmamış bir sohbeti WinZapp'ta silmek artık onu telefondan da kaldırıyor.
 - Mesaj gönderme (issue 1091): WhatsApp bir mesajı reddettiğinde WinZapp artık doğrulanmadığını söylemek yerine bunu hata koduyla birlikte söylüyor. Art arda birkaç mesaj doğrulanmazsa ne yapılacağını söylüyor. WinZapp ayrıca kendi motoruna ulaşmak için artık Windows proxy'sinden geçmiyor; bu, mesajların gönderilmesini engelleyebiliyordu.
 - Grup aramaları (Neonize, issue 1378 ve 1052): başka biri katıldığında veya WhatsApp aramayı başka bir sunucuya taşıdığında WinZapp artık aramayı sessiz bırakmak yerine sesi diğer sunucularda arıyor ve aramanın yeni ses biçimine uyuyor.
+- Durum sekmesi: bir durum geldiğinde, silindiğinde veya süresi dolduğunda liste artık boşalmıyor ve "Durumum" satırına dönmüyor. Aynı kişide kalırsınız ve görüntülediğiniz durum artık kapanmıyor.
+- Sohbet silme veya temizleme: değişiklik telefona ulaşmadığında WinZapp artık bunu söylüyor. Önceden sohbet hiçbir uyarı olmadan telefonda kalıyordu.
+- Kopyalama: Pix anahtarı, grup davet bağlantısı, çeviri, yapay zekâ yanıtı ve canlı altyazılar artık WinZapp kapatıldıktan sonra da yapıştırılabiliyor. Bir kanalın bağlantısı kopyalanamadığında WinZapp artık bunu söylüyor.
 
 V3.0.1.0
 

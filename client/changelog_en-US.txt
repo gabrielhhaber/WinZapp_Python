@@ -360,6 +360,9 @@ FIXES
 - Neonize (issues 1185 and 1176): deleting a chat in WinZapp now also removes it from the phone when its last message never reached WinZapp.
 - Sending messages (issue 1091): when WhatsApp refuses a message, WinZapp now says so, with the error code, instead of saying it was not confirmed. When several messages in a row are not confirmed, it says what to do. WinZapp also no longer goes through the Windows proxy to reach its own engine, which could stop messages from being sent.
 - Group calls (Neonize, issues 1378 and 1052): when another person joins or WhatsApp moves the call to another server, WinZapp now looks for the sound on the other servers and follows the call's new audio format, instead of leaving the call silent.
+- Status tab: when a status arrives, is deleted or expires, the list no longer empties and goes back to "My status". You stay on the same contact, and a status you are viewing is no longer closed.
+- Deleting or clearing a chat: when the change does not reach your phone, WinZapp now says so. Before, the chat stayed on the phone without any notice.
+- Copying: a Pix key, a group's invitation link, a translation, an AI answer and live captions now stay available to paste after WinZapp is closed. When a channel's link cannot be copied, WinZapp now says so.
 
 V3.0.1.0
 

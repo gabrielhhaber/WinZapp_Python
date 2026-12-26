@@ -360,6 +360,9 @@ OPRAVY
 - Neonize (issue 1185 a 1176): smazání chatu ve WinZapp ho nyní odstraní i z telefonu, když jeho poslední zpráva do WinZapp nikdy nedorazila.
 - Odesílání zpráv (issue 1091): když WhatsApp zprávu odmítne, WinZapp to nyní řekne i s kódem chyby, místo aby oznámil, že nebyla potvrzena. Když není potvrzeno několik zpráv za sebou, řekne, co dělat. WinZapp se také ke svému modulu už nepřipojuje přes proxy systému Windows, což mohlo odesílání znemožnit.
 - Skupinové hovory (Neonize, issue 1378 a 1052): když se připojí další osoba nebo WhatsApp přesune hovor na jiný server, WinZapp nyní hledá zvuk na ostatních serverech a přizpůsobí se novému formátu zvuku hovoru, místo aby ho nechal v tichu.
+- Karta Stav: když stav dorazí, je smazán nebo vyprší, seznam se už nevyprázdní a nevrátí se na položku "Můj status". Zůstanete na stejném kontaktu a stav, který si prohlížíte, se už nezavře.
+- Smazání nebo vymazání chatu: když se změna nedostane do telefonu, WinZapp to nyní oznámí. Dříve chat zůstal v telefonu bez jakéhokoli upozornění.
+- Kopírování: klíč Pix, odkaz pozvánky do skupiny, překlad, odpověď AI a živé titulky lze nyní vložit i po zavření WinZapp. Když odkaz kanálu nelze zkopírovat, WinZapp to nyní oznámí.
 
 V3.0.1.0
 

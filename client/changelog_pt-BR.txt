@@ -360,6 +360,9 @@ CORREÇÕES
 - Neonize (issues 1185 e 1176): apagar uma conversa no WinZapp agora também a remove do celular quando a última mensagem dela nunca chegou ao WinZapp.
 - Envio de mensagens (issue 1091): quando o WhatsApp recusa uma mensagem, o WinZapp agora diz isso, com o código do erro, em vez de dizer que ela não foi confirmada. Quando várias mensagens seguidas não são confirmadas, ele diz o que fazer. O WinZapp também não passa mais pelo proxy do Windows para falar com o próprio motor, o que podia impedir o envio.
 - Ligações em grupo (Neonize, issues 1378 e 1052): quando outra pessoa entra ou o WhatsApp muda a ligação de servidor, o WinZapp agora procura o som nos outros servidores e acompanha o novo formato de áudio da ligação, em vez de deixá-la em silêncio.
+- Aba Status: quando um status chega, é apagado ou expira, a lista não se esvazia mais nem volta para "Meu status". Você continua no mesmo contato, e o status que estiver vendo não é mais fechado.
+- Apagar ou limpar uma conversa: quando a mudança não chega ao celular, o WinZapp agora avisa. Antes, a conversa continuava no celular sem nenhum aviso.
+- Copiar: a chave Pix, o link de convite de um grupo, a tradução, a resposta da IA e as legendas ao vivo agora continuam disponíveis para colar depois que o WinZapp é fechado. Quando o link de um canal não pode ser copiado, o WinZapp agora avisa.
 
 V3.0.1.0
 
