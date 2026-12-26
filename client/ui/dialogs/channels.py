@@ -656,7 +656,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         channel = self._selected()
         if channel is None or not channel.link:
             return
-        if copy_text(channel.link, keep_after_exit=True):
+        if copy_text(channel.link):
             self._announce(self._i18n.t("channels_link_copied"))
         else:
             self._announce(self._i18n.t("msg_copy_error"))

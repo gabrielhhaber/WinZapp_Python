@@ -40,7 +40,7 @@ before merging one of those into a module above.
 
 | You need | Use |
 | --- | --- |
-| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text`; with `keep_after_exit=True` for a copy the user asked for, or the text is lost when WinZapp closes. The message menus use `pyperclip`, which keeps it |
+| Text on the clipboard | `client/ui/clipboard_text.py`: `copy_text`. The text outlives WinZapp, as with `pyperclip`, which the message menus use; a bare `wx.TheClipboard` without `Flush()` loses it |
 | A yes/no question where No is the default | `client/ui/dialogs/confirm_dialog.py`: `confirm` |
 | A question with a "do not ask again" box | `client/ui/dialogs/checkbox_confirm.py` |
 | A list with ticked rows the user orders | `client/ui/dialogs/checked_order_list.py`: `CheckedOrderListMixin` |

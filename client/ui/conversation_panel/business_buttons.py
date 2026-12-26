@@ -55,7 +55,7 @@ class BusinessButtonsMixin:
 
     def _copy_business_text(self, text: str):
         mw = self.main_window
-        if copy_text(text, keep_after_exit=True):
+        if copy_text(text):
             mw.output(mw.i18n.t("business_button_copied"), interrupt=True)
         else:
             mw.output(mw.i18n.t("msg_copy_error"), interrupt=True)

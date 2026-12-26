@@ -36,16 +36,10 @@ def _use(monkeypatch, **kw):
     return board
 
 
-def test_the_text_is_copied_and_the_clipboard_closed(monkeypatch):
+def test_the_text_is_copied_kept_after_exit_and_the_clipboard_closed(monkeypatch):
     board = _use(monkeypatch)
     assert clipboard_text.copy_text("olá") is True
-    assert board.text == "olá" and board.calls == ["open", "set", "close"]
-
-
-def test_kept_after_exit_only_when_asked(monkeypatch):
-    board = _use(monkeypatch)
-    assert clipboard_text.copy_text("a", keep_after_exit=True) is True
-    assert board.calls == ["open", "set", "flush", "close"]
+    assert board.text == "olá" and board.calls == ["open", "set", "flush", "close"]
 
 
 def test_a_clipboard_held_by_another_program(monkeypatch):
@@ -69,11 +63,11 @@ def test_a_failure_still_closes_it(monkeypatch):
 def _spoken(monkeypatch, module, owner_call, accepted):
     """What a copy announces when the clipboard takes the text or refuses it."""
     asked, said = [], []
-    monkeypatch.setattr(module, "copy_text", lambda text, **kw: asked.append((text, kw)) or accepted)
+    monkeypatch.setattr(module, "copy_text", lambda text: asked.append(text) or accepted)
     window = SimpleNamespace(i18n=SimpleNamespace(t=lambda key: key),
                              output=lambda text, **kw: said.append(text))
     owner_call(window, said)
-    assert asked == [("text", {"keep_after_exit": True})]
+    assert asked == ["text"]
     return said
 
 

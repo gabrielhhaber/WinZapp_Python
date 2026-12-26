@@ -168,7 +168,7 @@ class ContactMessagesMixin:
         number = self._pick_contact_number(msg)
         if not number:
             return
-        if copy_text(number, keep_after_exit=True):
+        if copy_text(number):
             self.main_window.output(
                 self.main_window.i18n.t("contact_number_copied"), interrupt=True
             )

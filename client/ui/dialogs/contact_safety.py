@@ -144,5 +144,5 @@ class SecurityCodeDialog(wx.Dialog):
 
     def _on_copy(self, _event):
         i18n = self._mw.i18n
-        copied = copy_text(copied_text(self._codes), keep_after_exit=True)
+        copied = copy_text(copied_text(self._codes))
         self._mw.output(i18n.t("security_code_copied") if copied else i18n.t("security_code_copy_failed"), interrupt=True)
