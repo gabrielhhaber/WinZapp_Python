@@ -38,11 +38,15 @@ period (two days, both included).
   reads it back (media as the text that mentions them), and the header line says
   how the dates are written.
 - **Size**: read and written a page at a time, so there is no limit of messages
-  (WhatsApp Web stops at 100,000); only the ids are kept, for a chat stored
-  under two addresses. The spoken progress follows the clock, not the count.
+  (WhatsApp Web stops at 100,000) and memory does not grow with the chat. The spoken progress follows the clock, not the count.
+- **A message stored under two addresses** (`@lid` and number) is written once,
+  the copy the conversation keeps: the newest, but one that says the message was
+  deleted before its text, and a decrypted one before its placeholder. The page
+  query marks the others by the columns in clear.
 - **Erased meanwhile** (a logout from the phone, F5, "clear chat"): each page
   starts with the last record of the one before; when it is gone the export
-  fails instead of taking the empty page for the end of the chat.
+  fails instead of taking the empty page for the end of the chat. The first
+  record of every address is looked for again once all of them were read.
 - **Stopping**: Cancel, Escape, the vault closing over a locked chat, or WinZapp
   closing. The text goes to `<name>.<random>.part` beside the chosen file and
   replaces it only when complete; a killed process can leave that part file in

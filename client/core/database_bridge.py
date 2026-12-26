@@ -354,8 +354,8 @@ class DatabaseBridge(EventWritesMixin):
     def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
         return self._call(self._db.get_message_rows_page(before_rowid, limit, remote_jid))
 
-    def get_export_page(self, remote_jid: str, place, end, limit: int) -> list:
-        return self._call(self._db.get_export_page(remote_jid, place, end, limit))
+    def get_export_page(self, remote_jid: str, place, end, limit: int, others=()) -> list:
+        return self._call(self._db.get_export_page(remote_jid, place, end, limit, others))
 
     def decrypt_message_json(self, token: str):
         """One stored row's message, decrypted on the calling thread (Fernet

@@ -15,6 +15,7 @@ Nothing here logs a name, an address or a text.
 """
 import datetime
 import heapq
+import itertools
 import os
 import re
 import tempfile
@@ -115,23 +116,22 @@ def is_exported(message) -> bool:
             and not is_unsent(message))
 
 
-def _rows_of(read_page, decode, hidden, jid, start, end):
-    """Every record kept under one address, oldest first, as (time, id, message).
+def _rows_of(read_page, decode, hidden, jid, jids, start, end):
+    """Every record kept under one address, oldest first, as (time, id, jid, message).
 
     Each page starts with the last record of the one before. When it is no
     longer there the chat is being erased (a logout from the phone, F5, "clear
     chat"), and the end that comes next is not the end of the chat."""
     place, repeated = (start, ""), 0
     while True:
-        page = read_page(jid, place, end, PAGE_SIZE + repeated)
+        page = read_page(jid, place, end, PAGE_SIZE + repeated, jids)
         if repeated and (not page or tuple(page[0][:2]) != place):
             raise ExportStopped
-        for stamp, message_id, stored in page[repeated:]:
-            message = decode(stored)
-            # Asked here, with the page just read: what was waiting to be
-            # deleted then may be gone from the queue by the next page.
-            if message and not hidden(jid, message):
-                yield stamp, message_id, message
+        rows = [(stamp, message_id, jid, decode(stored))
+                for stamp, message_id, stored, superseded in page[repeated:] if not superseded]
+        # Asked here, with the page just read: what was waiting to be deleted
+        # then may be gone from the queue by the next page, of any address.
+        yield from [row for row in rows if row[3] and not hidden(jid, row[3])]
         if len(page) < PAGE_SIZE + repeated:
             return
         place, repeated = tuple(page[-1][:2]), 1
@@ -139,16 +139,21 @@ def _rows_of(read_page, decode, hidden, jid, start, end):
 
 def stored_messages(read_page, decode, hidden, jids, start=0, end=None):
     """The chat's records in order, once each, from every address it is kept
-    under. *read_page(jid, place, end, limit)* gives (time, id, stored) rows."""
-    rows = [_rows_of(read_page, decode, hidden, jid, start, end) for jid in jids]
-    # By id alone, as the conversation does: the two copies of a message may be
-    # seconds apart. One address holds no id twice, so nothing is kept for it.
-    seen = set()
-    for _stamp, message_id, message in heapq.merge(*rows, key=lambda row: row[:2]):
-        if message_id in seen:
-            continue
-        if len(rows) > 1:
-            seen.add(message_id)
+    under. *read_page(jid, place, end, limit, jids)* gives (time, id, stored,
+    superseded) rows, the last one true when another address has the copy that
+    counts (chat_export_store.py)."""
+    sources = [_rows_of(read_page, decode, hidden, jid, jids, start, end) for jid in jids]
+    firsts = [next(source, None) for source in sources]
+    # Erased between the first pages of two addresses, the chat would end with
+    # the first of them. From here on each address watches itself.
+    for first in firsts:
+        if first is not None:
+            stamp, message_id, jid, _message = first
+            found = read_page(jid, (stamp, message_id), None, 1, ())
+            if not found or tuple(found[0][:2]) != (stamp, message_id):
+                raise ExportStopped
+    rows = [itertools.chain([first], source) for first, source in zip(firsts, sources) if first is not None]
+    for *_place, message in heapq.merge(*rows, key=lambda row: row[:2]):
         yield message
 
 

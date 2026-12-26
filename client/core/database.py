@@ -924,10 +924,10 @@ class DatabaseManager:
             resolved_jids = self._jid_variants(remote_jid) if remote_jid else None
         return await message_rows_page(self, before_rowid, limit, resolved_jids)
 
-    async def get_export_page(self, remote_jid: str, place, end, limit: int) -> list:
+    async def get_export_page(self, remote_jid: str, place, end, limit: int, others=()) -> list:
         """A page of still-encrypted rows for the chat export (core/chat_export_store.py)."""
         from core.chat_export_store import export_page
-        return await export_page(self, remote_jid, place, end, limit)
+        return await export_page(self, remote_jid, place, end, limit, others)
 
     async def get_message_count(self, remote_jid: str) -> int:
         """Return total message count for a chat."""

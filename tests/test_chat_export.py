@@ -142,10 +142,53 @@ def test_both_addresses_are_one_chat_and_a_copy_counts_once(db):
     assert ids(db, [PHONE, LID]) == ["a", "b", "c", "both"]
 
 
-def test_a_copy_seconds_apart_counts_once_too(db):
-    db.insert_messages_batch(PHONE, [text("both", T0), text("c", T0 + 1)])
-    db.insert_messages_batch(LID, [text("both", T0 + 2, jid=LID)])
-    assert ids(db, [PHONE, LID]) == ["both", "c"]
+PLACEHOLDER = {"messageType": "ciphertext", "message": {}}
+DELETED = {"messageType": "protocolMessage", "message": {"protocolMessage": {"type": "REVOKE"}}}
+
+
+@pytest.mark.parametrize("older,newer,kept", [
+    ({}, {}, 1), (PLACEHOLDER, {}, 1), ({}, PLACEHOLDER, 0), ({}, DELETED, 1), (DELETED, {}, 0)])
+@pytest.mark.parametrize("apart", [0, 2])
+@pytest.mark.parametrize("swap", [False, True])
+def test_of_two_copies_the_one_that_counts_is_kept(db, older, newer, kept, apart, swap):
+    """A deleted message never comes back as its text, nor a real one as nothing."""
+    first, second = (LID, PHONE) if swap else (PHONE, LID)
+    db.insert_messages_batch(first, [{**text("both", T0, jid=first), **older}, text("c", T0 + 1, jid=first)])
+    db.insert_messages_batch(second, [{**text("both", T0 + apart, jid=second), **newer}])
+    found = [m for m in export.stored_messages(db.get_export_page, db.decrypt_message_json,
+                                               lambda *a: False, [PHONE, LID])]
+    assert sorted(m["key"]["id"] for m in found) == ["both", "c"]
+    copy, = [m for m in found if m["key"]["id"] == "both"]
+    if older or newer or apart:         # two equal copies at the same time: either
+        assert copy["messageType"] == {**text("x", 0), **(older, newer)[kept]}["messageType"]
+        if apart:
+            assert copy["messageTimestamp"] == (T0, T0 + apart)[kept]
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 50])
+def test_an_erasure_never_passes_for_a_whole_chat(db, monkeypatch, size):
+    """Everything is erased before each of the reads in turn."""
+    monkeypatch.setattr(export, "PAGE_SIZE", size)
+    addresses = {PHONE: 5, LID: 7, "5511999990000@c.us": 2}
+    for start, (jid, count) in enumerate(addresses.items()):
+        db.insert_messages_batch(jid, [text(f"{start}-{n}", T0 + 10 * start + n, jid=jid) for n in range(count)])
+
+    def attempt(erased_at):
+        reads = []
+
+        def read_page(*args):
+            reads.append(1)
+            return db.get_export_page(*args) if len(reads) < erased_at else []
+        try:
+            found = list(export.stored_messages(read_page, db.decrypt_message_json, lambda *a: False,
+                                                list(addresses)))
+        except export.ExportStopped:
+            return "stopped", len(reads)
+        return len(found), len(reads)
+    whole, reads = attempt(10 ** 6)
+    assert whole == 14
+    assert attempt(1)[0] == 0                       # erased before: nothing to write
+    assert {attempt(n)[0] for n in range(2, reads + 1)} == {"stopped"}
 
 
 @pytest.mark.parametrize("total", [4, 5, 9])
