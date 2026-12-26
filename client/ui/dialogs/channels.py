@@ -22,6 +22,7 @@ import wx
 from ui.clipboard_text import copy_text
 from ui.optional_button import OptionalButton
 
+from account_ui import relabel_stock_buttons
 from core import channels as ch
 from ui.conversation_panel.channel_conversation import (fetch_channel_updates,
                                                         remember_channel_roles)
@@ -666,6 +667,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
             return
         i18n = self._i18n
         with wx.TextEntryDialog(self, i18n.t("channels_link_prompt"), i18n.t("channels_title")) as ask:
+            relabel_stock_buttons(ask, i18n)
             if ask.ShowModal() != wx.ID_OK:
                 return
             code = ch.invite_code(ask.GetValue())

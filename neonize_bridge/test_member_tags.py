@@ -116,6 +116,20 @@ def test_who_leaves_loses_the_tag_and_all_go_with_this_account(s, monkeypatch):
     assert s.db.member_tags(GROUP) == [] and s.db.member_tags("5@g.us")
 
 
+@pytest.mark.parametrize("kept, gone", [("551@s.whatsapp.net", "1@lid"), ("1@lid", "551@s.whatsapp.net")])
+def test_who_leaves_loses_the_tag_kept_under_the_other_address(s, kept, gone):
+    s.db.set_member_tags([(GROUP, kept, "A", 1)])
+    s.tags_after_leaving(N(JID=jid(GROUP), Leave=[jid(gone)]))
+    assert s.db.member_tags(GROUP) == []
+
+
+def test_a_change_is_never_older_than_the_one_it_replaces():
+    own = {"9@lid", "559@s.whatsapp.net"}
+    assert mt.change_time([], own, 900.7) == 900
+    assert mt.change_time([("9@lid", "A", 1000), ("559@s.whatsapp.net", "B", 1200), ("1@lid", "C", 5000)], own, 900) == 1201
+    assert mt.change_time([("9@lid", "A", 100)], own, 900) == 900
+
+
 @pytest.mark.parametrize("tag, reason", [("Teacher", "user_update"), ("", "user_delete")])
 def test_the_request_of_ones_own_change(tag, reason):
     request = mt.change_request(GROUP, tag, 100)
@@ -128,7 +142,8 @@ def test_the_request_of_ones_own_change(tag, reason):
 @pytest.mark.parametrize("text, code", [
     ("you're not participating in that group", "not_in_group"), ("server returned error 403", "not_in_group"),
     ("server returned error 479", "refused"), ("timed out waiting for message send response", "unconfirmed"),
-    ("context deadline exceeded", "unconfirmed")])
+    ("context deadline exceeded", "unconfirmed"), ("websocket not connected", "refused"),
+    ("websocket disconnected before message send returned response", "unconfirmed")])
 def test_why_the_send_failed(text, code):
     assert mt.failure_code(text) == code
     assert code in mt.STATUS
@@ -151,6 +166,8 @@ def test_the_routes(s, monkeypatch):
                 assert await post(body) == (400, "invalid_tag")
             assert await post({"tag": "Ok"}, "1@c.us") == (400, "invalid_group")
             assert sent == []
+            # Changed on a phone whose clock is ahead of this computer's.
+            s.db.set_member_tags([(GROUP, "9@lid", "FromPhone", 2 ** 32)])
             assert await post({"tag": " Teacher "}) == (200, None)
             assert await post({"tag": "Other"}) == (403, "not_in_group")
             answer = await (await http.get(f"/api/t/member-tags/{GROUP}")).json()

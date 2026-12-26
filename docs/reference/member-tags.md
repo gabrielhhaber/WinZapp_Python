@@ -18,8 +18,12 @@ POST /api/:session/member-tags/:groupId/mine   {tag}  ("" removes it) -> {done: 
 | change | WhatsApp Web's sender | `protocolMessage` 30 (`GROUP_MEMBER_LABEL_CHANGE`) with the `<meta appdata="member_tag">` node, by `send_raw_message` |
 
 - **There is no query that lists the tags.** On Neonize, an account paired
-  before this existed knows only the tags changed since; a new pairing gets them
-  all from the history sync.
+  before this existed knows only the tags changed since. A new pairing takes
+  those the history sync carries for each group; that was not tried on a real
+  account, and a group that comes only as metadata brings none.
+- One's own change is never stamped before the one it replaces
+  (`change_time()`): with this computer's clock behind the phone's, every device
+  would take it for an older one.
 - The newest timestamp wins and a removed tag is kept as an empty one, so a late
   notice does not bring it back.
 - Refusals carry a `code`: `invalid_tag` (400), `not_in_group` (403),

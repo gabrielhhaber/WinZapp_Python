@@ -46,6 +46,15 @@ def tag_of(tags: dict, jid: str, lid_to_phone: dict) -> str:
     return tags.get(address) or tags.get(_address(lid_to_phone.get(address))) or ""
 
 
+def with_tag(tags: dict, jid: str, tag: str, lid_to_phone: dict) -> dict:
+    """*tags* with the participant *jid*'s changed ("" removes it), under both
+    addresses: tag_of() would find the old one by the other."""
+    address = _address(jid)
+    both = {address, _address(lid_to_phone.get(address))} - {""}
+    kept = {who: text for who, text in tags.items() if who not in both}
+    return {**kept, **dict.fromkeys(both, tag)} if tag else kept
+
+
 def typed_tag(text) -> str:
     """What the user typed as it is sent: one line, without spare spaces, and
     each accent joined to its letter (WhatsApp refuses a loose one)."""

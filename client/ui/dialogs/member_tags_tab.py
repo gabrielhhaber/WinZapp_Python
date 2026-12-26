@@ -8,7 +8,9 @@ import threading
 
 import wx
 
-from core.member_tags import MAX_LENGTH, failure_key, outcome_key, tag_of, tags_by_address, typed_tag
+from account_ui import relabel_stock_buttons
+from core.member_tags import (MAX_LENGTH, failure_key, outcome_key, tag_of, tags_by_address, typed_tag,
+                              with_tag)
 from main_window.member_tags import change_member_tag, fetch_member_tags
 from ui.accessible import split_mnemonic
 from ui.optional_button import OptionalButton, action_available
@@ -56,14 +58,17 @@ class MemberTagsMixin:
         dialog = wx.TextEntryDialog(self, self._i18n.t("member_tag_prompt"),
                                     self._i18n.t("member_tag_title"), value=text)
         try:
+            relabel_stock_buttons(dialog, self._i18n)
             dialog.SetMaxLength(MAX_LENGTH)
             return typed_tag(dialog.GetValue()) if dialog.ShowModal() == wx.ID_OK else None
         finally:
             dialog.Destroy()
 
     def _on_my_member_tag(self, _event):
-        if not self._member_tag_busy:
-            self._edit_member_tag(self._my_member_tag)
+        if self._member_tag_busy:
+            self._mw.output(self._i18n.t("member_tag_saving"), interrupt=True)
+            return
+        self._edit_member_tag(self._my_member_tag)
 
     def _edit_member_tag(self, text):
         old = self._my_member_tag
@@ -92,9 +97,16 @@ class MemberTagsMixin:
         self._member_tag_busy = False
         if response is not None:
             self._keep_member_tags(response)
-            self._refresh_participant_rows()
-        elif not reason:
+        if not reason:
+            # The engine said it is done: what was read after it, or not read,
+            # must not leave one's own row with the tag it replaced.
             self._my_member_tag = new
+            for jid, own in zip(self._participant_jids, self._participant_is_own):
+                if own:
+                    self._member_tags = with_tag(self._member_tags, jid, new,
+                                                 getattr(self._mw, "_lid_to_phone", {}))
+        if response is not None or not reason:
+            self._refresh_participant_rows()
         if not reason:
             self._mw.output(self._i18n.t(outcome_key(old, new)), interrupt=True)
             return

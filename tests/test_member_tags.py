@@ -45,6 +45,15 @@ def test_what_is_typed_is_sent_as_one_clean_line():
     assert rules.typed_tag(None) == ""
 
 
+def test_ones_own_new_tag_replaces_the_old_under_both_addresses():
+    tags = rules.tags_by_address(ANSWER)
+    for jid in (LID, PHONE):
+        known = {LID: PHONE}
+        assert rules.tag_of(rules.with_tag(tags, LID, "New", known), jid, known) == "New"
+        assert rules.tag_of(rules.with_tag(tags, LID, "", known), jid, known) == ""
+    assert rules.tags_by_address(ANSWER) == tags      # the answer itself is not changed
+
+
 def test_each_outcome_has_words():
     assert [rules.outcome_key(*pair) for pair in (("a", "a"), ("a", "b"), ("a", ""), ("", ""))] == [
         "member_tag_unchanged", "member_tag_saved", "member_tag_removed", "member_tag_unchanged"]
@@ -133,6 +142,7 @@ class Window(tab.MemberTagsMixin):
         self._mw = NS(output=lambda text, interrupt=False: self.said.append(text), _lid_to_phone={},
                       _resolve_jid_name=lambda jid, resolve_missing: "Ana")
         self._jid, self._closed = GROUP, NS(is_set=lambda: False)
+        self._participant_jids, self._participant_is_own = ["100000000000002@lid", LID], [False, True]
         self._member_tag_btn, self._typed = Button(), list(typed)
         self._keep_member_tags(ANSWER)
 
@@ -214,6 +224,17 @@ def test_a_refused_text_is_offered_again_to_correct(engine):
     assert window.prompts == ["Host", "a"] and engine.sent[-1] == (GROUP, "Coach")
 
 
+@pytest.mark.parametrize("read_after", [None, ANSWER])
+def test_ones_own_row_never_keeps_the_replaced_tag(engine, read_after):
+    """The read after the change failed, or still had the old tag."""
+    engine.response = read_after
+    window = Window(["Captain"])
+    window._on_my_member_tag(None)
+    assert window._my_member_tag == "Captain" and window.refreshed == 1
+    assert window._participant_row(LID, False)[0] == "Ana, tag: Captain"
+    assert window._member_tag_clause("100000000000002@lid") == ", tag: Player"[2:]
+
+
 def test_an_unconfirmed_change_is_read_back(engine):
     engine.reasons = ["unconfirmed"]
     window = Window(["Coach"])
@@ -227,6 +248,7 @@ def test_a_second_change_waits_for_the_first(engine):
     window._member_tag_busy = True
     window._on_my_member_tag(None)
     assert not window.prompts and not engine.sent
+    assert window.said == ["member_tag_saving"]       # the button is never silent
 
 
 def test_the_outcome_is_told_after_the_window_closed(engine):

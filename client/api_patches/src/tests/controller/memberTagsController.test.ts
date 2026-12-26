@@ -3,7 +3,7 @@ import { memberTags, memberTagsInPage, setMemberTag, setMemberTagInPage } from '
 const GROUP = '120363000000000001@g.us';
 const wid = (id: string) => ({ toString: () => id });
 
-function fakePage(options: { labels?: any; me?: string; member?: boolean; loaded?: boolean; chat?: any;
+function fakePage(options: { labels?: any; me?: string; myPhone?: string; member?: boolean; loaded?: boolean; chat?: any;
                              result?: any; missing?: string[] } = {}) {
   const chat = 'chat' in options ? options.chat : { id: wid(GROUP) };
   let loaded = options.loaded !== false;
@@ -18,7 +18,8 @@ function fakePage(options: { labels?: any; me?: string; member?: boolean; loaded
     if (options.missing?.includes(name)) throw new Error('no module');
     if (name === 'WAWebMemberLabelJob') return { getMemberLabelsForGroups: async () => options.labels };
     if (name === 'WAWebUserUtils') {
-      return { getMeLidUserOrThrow: () => { if (!options.me) throw new Error('none'); return wid(options.me); } };
+      return { getMeLidUserOrThrow: () => { if (!options.me) throw new Error('none'); return wid(options.me); },
+        getMaybeMePnUser: () => (options.myPhone ? wid(options.myPhone) : null) };
     }
     if (name === 'WAWebMemberLabelCommonUtils') {
       return { isMemberLabelStrValid: (text: string) => text === '' || (text.length > 1 && text.length < 31) };
@@ -44,6 +45,12 @@ describe('member tags', () => {
       ['1@lid', { label: ' Teacher ' }], ['2@lid', { label: 'Student' }], ['3@lid', { label: '' }]]) });
     expect(await memberTagsInPage({ groupId: GROUP })).toEqual({ mine: 'Student', tags: [
       { id: '1@lid', phone: '5511900000001@c.us', tag: 'Teacher' }, { id: '2@lid', phone: '', tag: 'Student' }] });
+  });
+
+  it('knows our tag by the number when our @lid is not known', async () => {
+    fakePage({ myPhone: '5511900000001@c.us', labels: new Map([
+      ['1@lid', { label: 'Teacher' }], ['2@lid', { label: 'Student' }]]) });
+    expect((await memberTagsInPage({ groupId: GROUP })).mine).toBe('Teacher');
   });
 
   it('answers no tags for a group that never had one, and unavailable without the module', async () => {

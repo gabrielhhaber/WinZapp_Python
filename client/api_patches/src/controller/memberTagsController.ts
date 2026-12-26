@@ -28,17 +28,18 @@ export async function memberTagsInPage(request: { groupId: string }): Promise<an
   }
   if (!factory || typeof job?.getMemberLabelsForGroups !== 'function') return { error: 'unavailable' };
   const labels: Map<any, any> = (await job.getMemberLabelsForGroups({ chatId: request.groupId })) ?? new Map();
-  let me = '';
+  let me = '', myPhone = '';
   try { me = users.getMeLidUserOrThrow().toString(); } catch (_) { /* no @lid of ours known */ }
+  try { myPhone = users.getMaybeMePnUser()?.toString() ?? ''; } catch (_) { /* nor the number */ }
   const tags: any[] = [];
   let mine = '';
   for (const [member, value] of Array.from(labels.entries())) {
     const id = String(member);
     const tag = typeof value?.label === 'string' ? value.label.trim() : '';
     if (!tag) continue;
-    if (id === me) mine = tag;
     let phone = '';
     try { phone = functions?.getPhoneNumber?.(factory.createWid(id))?.toString() ?? ''; } catch (_) { /* unknown */ }
+    if (id === me || (phone && phone === myPhone)) mine = tag;
     tags.push({ id, phone, tag });
   }
   return { mine, tags };

@@ -122,13 +122,23 @@ def change_request(group, tag, when) -> dict:
                                        "tag_reason": "user_update" if tag else "user_delete"})]}
 
 
+def change_time(rows, own, now) -> int:
+    """The seconds to stamp one's own change with: now, or just after the change
+    it replaces. A computer behind the phone's clock would otherwise send a
+    change every device takes for an older one."""
+    return max([int(now)] + [when + 1 for who, _tag, when in rows if who in own])
+
+
 def failure_code(text) -> str:
-    """The route's code for a failed send. A send that ran out of time may have
-    arrived, so it is not called refused."""
+    """The route's code for a failed send. A send that ran out of time, or whose
+    connection fell after the message left (whatsmeow's "websocket disconnected
+    before message send returned response"), may have arrived, so it is not
+    called refused. "websocket not connected" sent nothing."""
     text = str(text or "").lower()
     if groups.info_refusal(text) or "server returned error 403" in text:
         return "not_in_group"
-    return "unconfirmed" if "timed out" in text or "deadline" in text else "refused"
+    unknown = ("timed out", "deadline", "disconnected before")
+    return "unconfirmed" if any(words in text for words in unknown) else "refused"
 
 
 STATUS = {"invalid_group": 400, "invalid_tag": 400, "not_in_group": 403, "refused": 409,
@@ -176,7 +186,9 @@ class MemberTags:
         if gone & self.own_addresses():
             self.db.drop_member_tags(group)
         else:
-            self.db.drop_member_tags(group, gone | {self._member_key(j) for j in gone})
+            # Under either address: the @lid may have become known after the tag.
+            others = {self._other_address(j) for j in gone} - {""}
+            self.db.drop_member_tags(group, gone | others)
 
     def member_tags(self, group) -> dict:
         """The GET route's `response`. Blocks on the store and on neonize."""
@@ -209,7 +221,8 @@ def register_routes(r, *, session, ok):
         tag = tag.strip()
         if not responses.connected(s) or not rq.build_has(s.client, "send_raw_message", "SendRawMessage"):
             return refuse("unavailable")
-        when = int(time.time())
+        kept = await in_thread(s.db.member_tags, group)
+        when = change_time(kept, s.own_addresses(), time.time())
         try:
             sent = await in_thread(s.client.send_raw_message, change_request(group, tag, when))
             problem = "" if (sent or {}).get("id") else str((sent or {}).get("error") or "no answer")
