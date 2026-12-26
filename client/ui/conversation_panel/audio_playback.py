@@ -716,6 +716,7 @@ class AudioPlaybackMixin:
         # row of the conversation for it was disproportionate.
         if not self._repaint_message_rows([msg_id]):
             self.refresh_active_conversation_messages()
+        self._uncount_revoked_below_separator(msg_id)
 
     def on_audio_timer(self, event):
         if self._current_video_msg_id is not None:

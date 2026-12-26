@@ -279,6 +279,7 @@
     "5a902c210acf": "Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próp",
     "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela ",
     "5f2e27be32fe": "Transcrição (issue 1386): em computadores com placa NVIDIA, a placa não fica mai",
-    "49ac6a679165": "Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar"
+    "49ac6a679165": "Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar",
+    "cdaf38e43e60": "Separador de não lidas: quando alguém apaga para todos uma mensagem que você ain"
   }
 }

@@ -57,6 +57,7 @@ class _Window(_StubMainWindow):
     # The real edit/placeholder handling a message found stored goes through.
     _apply_possible_edit = MainWindow._apply_possible_edit
     _apply_remote_revoke = MainWindow._apply_remote_revoke
+    _uncount_revoked_unread = MainWindow._uncount_revoked_unread
     _fill_stored_placeholder = MainWindow._fill_stored_placeholder
 
     def _resolve_group_name_async(self, jid):

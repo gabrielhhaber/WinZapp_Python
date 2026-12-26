@@ -351,6 +351,7 @@ CORECTĂRI
 - Notificări: un mesaj pe care sincronizarea îl salva cu o clipă înainte să sosească în direct nu reda sunet și nu afișa notificare. Acum este anunțat ca celelalte, o singură dată (PR 1380, de tareh7z).
 - Transcriere (issue 1386): pe calculatoarele cu placă NVIDIA, placa nu mai rămâne pornită, cu ventilatoarele în funcțiune, până când închideți WinZapp. Verificarea plăcii făcută înainte de transcriere rulează acum într-un proces separat, care se încheie imediat după. Același lucru este valabil pentru modelul faster-whisper sau de traducere locală care folosește placa: rulează acum într-un proces separat, iar placa intră din nou în repaus când modelul este eliberat (după câteva minute de inactivitate; cu păstrarea modelului în memorie activată, cel de transcriere rămâne pe placă).
 - Apeluri (issue 1378): jurnalul WinZapp înregistrează acum ce a cerut închiderea unui apel (buton, scurtătură, tastă globală sau închiderea ferestrei), pentru a investiga apelurile care par să se întrerupă singure.
+- Separatorul de mesaje necitite: când cineva șterge pentru toată lumea un mesaj pe care nu l-ați citit încă, acesta nu mai este numărat ca necitit. Înainte, conversația rămânea cu 1 mesaj necitit, iar separatorul apărea înaintea unui mesaj deja citit.
 
 V3.0.1.0
 
