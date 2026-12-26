@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Conversas arquivadas: nova opção "Notificações de conversas arquivadas" em Configurações > Geral > Notificações. Por padrão o WinZapp nunca notifica as arquivadas, como o WhatsApp; você pode mudar para notificar, a menos que a conversa esteja silenciada, ou somente com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada.
 - Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão "Renomear conversa" (Alt+M) dá à conversa o nome que você quiser. O nome vale só neste computador; no celular nada muda. Deixe o campo em branco para voltar ao nome original.
 - Configurações (issue 1203): na aba Transcrição, a transcrição automática de mensagens de voz agora é uma única lista com três opções: Nenhuma, Local com o Whisper ou Online com os provedores de IA. Escolher uma desliga a outra e a opção de transcrever mensagens de qualquer idade continua só para a local.
 - Configurações (issue 1203): o grupo "Ao trocar de conta, o que fazer" agora indica "(todas as contas)", porque vale para toda a instalação do WinZapp, não só para a conta aberta.
@@ -184,6 +185,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Mensagens de voz sem som: quando a gravação não capta nenhum áudio, o WinZapp agora avisa que o áudio está sem som, no chat e no status, para você conferir o microfone. Se a redução de ruído apagar todo o som de uma gravação que tinha áudio, isso conta como falha da redução (a mensagem é enviada sem ela ou fica pendente, conforme a sua escolha). O log também passa a registrar o microfone usado e o volume gravado.
 - Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos agora só são baixados dos servidores do próprio WhatsApp. Antes, uma mensagem preparada de propósito podia fazer o WinZapp se conectar a um endereço escolhido por quem a enviou.
 - Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação agora desliga a ligação primeiro. Antes, a outra pessoa podia ficar numa ligação muda até o WhatsApp encerrá-la. Desconectar a conta, em qualquer um dos motores, também fecha a janela da ligação e o microfone, e uma ligação que ainda esteja tocando aqui para de tocar.
 - Encaminhar: uma conversa que você marcou antes de pesquisar agora recebe a mensagem mesmo quando a pesquisa a esconde. Antes, ela ficava de fora sem nenhum aviso. O WinZapp fala os nomes das conversas marcadas que a pesquisa não está mostrando.
@@ -348,6 +350,9 @@ CORREÇÕES
 - Notificações: o limite de notificações por segundo agora vale para cada conversa, e grupos e conversas particulares são contados à parte, então um grupo muito ativo não silencia mais uma mensagem particular. Quando muitas conversas recebem mensagens ao mesmo tempo, só as primeiras tocam o som, mais algumas mostram a notificação sem som e as demais ficam na lista como não lidas (PR 1380, de tareh7z).
 - Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próprio som e a fala, e a notificação em si fica por conta do Windows, que a mostra ou a guarda na central de notificações (PR 1380, de tareh7z).
 - Notificações: uma mensagem que a sincronização salvava um instante antes de ela chegar ao vivo não tocava som nem notificava. Agora ela é avisada como as outras, uma única vez (PR 1380, de tareh7z).
+- Transcrição (issue 1386): em computadores com placa NVIDIA, a placa não fica mais ligada, com os ventiladores girando, até você fechar o WinZapp. A verificação da placa feita antes de transcrever agora roda num processo separado que termina em seguida. O mesmo vale para o modelo do faster-whisper ou de tradução local que usa a placa: ele agora roda num processo separado, e a placa volta a dormir quando o modelo é liberado (depois de alguns minutos sem uso; com "Manter o modelo carregado na memória" ligado, o da transcrição continua na placa).
+- Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar uma ligação (botão, atalho, tecla global ou fechar a janela), para investigar ligações que parecem cair sozinhas.
+- Separador de não lidas: quando alguém apaga para todos uma mensagem que você ainda não tinha lido, ela deixa de contar como não lida. Antes, a conversa continuava com 1 mensagem não lida e o separador aparecia antes de uma mensagem que você já tinha lido.
 
 V3.0.1.0
 

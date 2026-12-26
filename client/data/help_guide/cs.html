@@ -473,7 +473,7 @@
 <p>V seznamech chatů (běžném, archivovaných a zamčených) Esc vymaže hledání a filtry a čtečka obrazovky řekne "Filtry vymazány". Když jsou vybrané chaty, první Esc jen zruší výběr a druhý vymaže hledání a filtry. Volbu "Esc vymaže hledání a filtry v seznamu chatů" lze vypnout v Nastavení &gt; Rozhraní &gt; Chaty. Esc vymaže hledání a filtry také z filtrů, z hledání a z ostatních ovládacích prvků panelu chatů; uvnitř otevřeného chatu Esc stále nejdřív zavře chat nebo zruší výběr zpráv.</p>
 
 <h3>Archivované chaty</h3>
-<p>Alt+4 otevře archivované chaty. Mají vlastní hledání (Ctrl+F), stejný výběr a stejné akce. Archivovaný chat se nahlas neoznámí, když přijde nová zpráva, zatímco je seznam archivovaných mimo obrazovku. U Neonize, pokud je volba WhatsAppu "Ponechat chaty archivované" vypnutá, se archivovaný chat po příchodu nové zprávy vrátí do seznamu chatů, stejně jako v telefonu.</p>
+<p>Alt+4 otevře archivované chaty. Mají vlastní hledání (Ctrl+F), stejný výběr a stejné akce. Ve výchozím nastavení archivovaný chat na nové zprávy neupozorňuje, stejně jako ve WhatsAppu. V Nastavení &gt; Obecné &gt; Oznámení nabízí položka "Oznámení archivovaných chatů": "Nikdy neupozorňovat" (výchozí), "Upozorňovat, pokud chat není ztlumený" a "Upozorňovat jen při vybraném panelu archivovaných nebo když je naposledy otevřený chat archivovaný". Chat otevřený na obrazovce se čte ve všech třech případech. U Neonize, pokud je volba WhatsAppu "Ponechat chaty archivované" vypnutá, se archivovaný chat po příchodu nové zprávy vrátí do seznamu chatů, stejně jako v telefonu.</p>
 
   </section>
 
@@ -710,6 +710,7 @@
   <li>U Neonize se hlasová zpráva doručí i kontaktům na Androidu.</li>
   <li>Pokud se nenačte knihovna typů souborů počítače (libmagic), Neonize pozná typ ze samotného souboru a hlasová zpráva odejde normálně.</li>
   <li>Mono hlasové zprávy se ve výchozím nastavení nahrávají rychlostí 64 kbps a stereofonní rychlostí 128 kbps. V Nastavení &gt; Zvuk vám "Datový tok hlasové zprávy (kb/s)" (mono) a "Datový tok stereo hlasové zprávy (kb/s)" umožňují zvolit od 32 do 256 kbps. Nahrávka příliš dlouhá na to, aby se při této rychlosti vešla do limitu 16 MB, který WhatsApp stanoví pro zvuk, se odešle nejvyšší přenosovou rychlostí, která se vejde, takže kvůli velikosti nikdy není odmítnuta.</li>
+  <li>Pokud nahrávka nezachytí žádný zvuk, WinZapp oznámí, že nahraný zvuk je tichý: zkontrolujte mikrofon. Pokud redukce šumu vymaže veškerý zvuk z nahrávky, která ho měla, počítá se to jako selhání redukce (zpráva se odešle bez ní, nebo zůstane čekat, podle vaší volby).</li>
 </ul>
 
 <h3>Diktování do zprávy</h3>
@@ -1693,6 +1694,7 @@
 <p>Arabština je nyní dostupná v Nastavení &gt; Obecné > Jazyk, včetně arabského textu v instalačním a odinstalačním programu pro Windows.</p>
 <p class="lead">Každá nová alpha, která přináší funkce, se přidává do návodu. Tento seznam ukazuje, do které alphy je průvodce úplný a co bylo přidáno v každém kole.</p>
 <table class="field-table">
+  <tr><td class="field-name">Nevydáno</td><td>Hlasové zprávy bez zvuku: když nahrávka nezachytí žádný zvuk, WinZapp nyní oznámí, že nahraný zvuk je tichý, v chatech i ve stavu, abyste mohli zkontrolovat mikrofon. Pokud redukce šumu vymaže veškerý zvuk z nahrávky, která ho měla, počítá se to jako selhání redukce (zpráva se odešle bez ní, nebo zůstane čekat, podle vaší volby). Do protokolu se nově zapisuje i použitý mikrofon a hlasitost nahrávky.</td></tr>
   <tr><td class="field-name">Nevydáno</td><td>Párování přes telefonní číslo (Neonize): když telefon během párování požádá o nový kód, WinZapp ho ukáže v okně se zvukem a hlášením čtečky obrazovky. Dříve na obrazovce zůstal starý kód, který už nefungoval.</td></tr>
   <tr><td class="field-name">Nevydáno</td><td>Rozesílací seznamy (Neonize): zpráva, kterou kontakt poslal přes rozesílací seznam, se objevila v samostatném chatu pod jeho profilovým jménem místo jména uloženého ve vašich kontaktech a nešlo na ni v něm odpovědět. Zpráva nyní přijde do vašeho chatu s kontaktem. Už vytvořený samostatný chat v seznamu zůstane a lze ho smazat.</td></tr>
   <tr><td class="field-name">Nevydáno</td><td>Zabezpečení: s WPPConnectem se přijaté fotky, videa, zvuky a další soubory teď stahují jen ze serverů samotného WhatsAppu. Dříve mohla záměrně připravená zpráva přimět WinZapp připojit se na adresu, kterou zvolil odesílatel.</td></tr>
@@ -2123,6 +2125,10 @@
   <tr><td class="field-name">3.1.0.0</td><td>Skupinové hovory (Neonize, issue 1378): když WhatsApp pozval na skupinový hovor a neuvedl skupinu, vyzváněl jako soukromý hovor od toho, kdo ho zahájil. Nyní, jakmile WinZapp skupinu zjistí, upozornění i okno hovoru zobrazí a přečtou její název.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Neonize: když je port mostu obsazený, například jinou otevřenou kopií WinZappu, most se nyní spustí na dalším volném portu a WinZapp se normálně připojí.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Kanály: když do aktualizace kanálu, který spravujete, vložíte nebo napíšete odkaz, WinZapp nyní vytvoří náhled odkazu jako v chatech, s tlačítkem „Odebrat náhled odkazu“.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Přepis (issue 1386): na počítačích s kartou NVIDIA už karta nezůstává zapnutá, s běžícími ventilátory, dokud WinZapp nezavřete. Kontrola karty prováděná před přepisem teď běží v samostatném procesu, který hned potom skončí. Totéž platí pro model faster-whisper nebo místní překladový model, který kartu používá: běží teď v samostatném procesu a karta se znovu uspí, když se model uvolní (po několika minutách nečinnosti; se zapnutým ponecháním modelu v paměti zůstává přepisový model na kartě).</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Archivované chaty: nová volba "Oznámení archivovaných chatů" v Nastavení &gt; Obecné &gt; Oznámení. Ve výchozím nastavení WinZapp na archivované chaty nikdy neupozorňuje, stejně jako WhatsApp; můžete zvolit upozorňování, pokud chat není ztlumený, nebo jen při vybraném panelu archivovaných či když je naposledy otevřený chat archivovaný.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Hovory (issue 1378): protokol WinZapp nyní zaznamenává, co si vyžádalo zavěšení hovoru (tlačítko, klávesová zkratka, globální klávesa nebo zavření okna), aby bylo možné prozkoumat hovory, které zdánlivě končí samy.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Oddělovač nepřečtených: když někdo smaže pro všechny zprávu, kterou jste ještě nečetli, už se nepočítá jako nepřečtená. Dříve v konverzaci zůstávala 1 nepřečtená zpráva a oddělovač se objevil před zprávou, kterou jste už četli.</td></tr>
 </table>
 
   </section>

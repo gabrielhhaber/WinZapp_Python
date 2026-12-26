@@ -462,9 +462,8 @@ class ChatActionsMixin:
 
         They disagreeing is a real reported bug, not a theoretical one: an
         archived conversation kept announcing "Nova mensagem de X" with the
-        window open, because on_new_message()'s ``if archived and not
-        is_current_conv: return`` guard was asking this method, and this method
-        was answering False for a chat the user could see under Arquivadas.
+        window open, because on_new_message()'s archived guard was asking this
+        method, and this method was answering False for a chat the user could see under Arquivadas.
 
         Precedence is per candidate and unchanged: a record that states a flag
         settles it, the persisted set only decides when the record says nothing.

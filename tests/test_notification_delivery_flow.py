@@ -57,6 +57,7 @@ class _Window(_StubMainWindow):
     # The real edit/placeholder handling a message found stored goes through.
     _apply_possible_edit = MainWindow._apply_possible_edit
     _apply_remote_revoke = MainWindow._apply_remote_revoke
+    _uncount_revoked_unread = MainWindow._uncount_revoked_unread
     _fill_stored_placeholder = MainWindow._fill_stored_placeholder
 
     def _resolve_group_name_async(self, jid):
@@ -241,6 +242,14 @@ def test_a_muted_or_archived_chat_stays_silent_in_the_background(monkeypatch, ca
     assert heard(window)["background"] == 0 and toaster.shown == []
     assert "NOTIFICATION_SUPPRESSED" in caplog.text
     assert ("MUTED_CHAT" if chat == "muted" else "ARCHIVED_CHAT") in caplog.text
+
+
+def test_an_archived_chat_notifies_when_set_to_unless_muted(monkeypatch):
+    window, manager, toaster = build(monkeypatch, archived_jids=[PRIVATE])
+    window.settings["general"]["archived_notifications"] = "unmuted"
+    window.on_new_message(message("M1"))
+    manager.pump()
+    assert heard(window)["background"] == 1
 
 
 def test_notifications_switched_off_in_settings_say_so(monkeypatch, caplog):

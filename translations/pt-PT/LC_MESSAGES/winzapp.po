@@ -3066,6 +3066,31 @@ msgctxt "archived_chats_nav_unread_singular"
 msgid "Archived chats, 1 unread alt+4"
 msgstr "Conversas arquivadas, 1 não lida alt+4"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "archived_notifications_label"
+msgid "Archi&ved chat notifications"
+msgstr "Notificações de conversas arqu&ivadas"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "archived_notifications_never"
+msgid "Never notify"
+msgstr "Nunca notificar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "archived_notifications_unmuted"
+msgid "Notify unless muted"
+msgstr "Notificar, a menos que esteja silenciada"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "archived_notifications_when_in_use"
+msgid ""
+"Notify only while the archived list is selected or the last opened chat is "
+"archived"
+msgstr ""
+"Notificar apenas com o painel de arquivadas selecionado ou quando a última "
+"conversa aberta for arquivada"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/chat_list.py
 #: client/main_window/vb_chat_text.py
 msgctxt "archived_suffix"
@@ -27593,6 +27618,11 @@ msgstr ""
 "Não foi possível abrir o microfone. Verifique se está ligado e se o WinZapp "
 "tem permissão para lhe aceder em Definições do Sistema, Privacidade e "
 "segurança, Microfone."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
+msgctxt "voice_recording_silent"
+msgid "The recorded audio has no sound. Check your microphone."
+msgstr "O áudio gravado não tem som. Verifique o microfone."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_tab/status_voice.py
 #: client/ui/conversation_panel/voice_recording.py

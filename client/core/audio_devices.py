@@ -277,6 +277,20 @@ def enumerate_input_devices(pa: "pyaudio.PyAudio | None" = None) -> list:
         return []
 
 
+def describe_input_device(pa, index) -> str:
+    """Name and host API of the microphone at *index* (None: the default one),
+    for the log: a silent recording cannot be diagnosed without knowing which
+    device made it. Never raises."""
+    try:
+        info = (pa.get_default_input_device_info() if index is None
+                else pa.get_device_info_by_index(int(index)))
+        api = pa.get_host_api_info_by_index(info["hostApi"])["name"]
+        chosen = "default device" if index is None else f"device {index}"
+        return f"{chosen} {repair_device_name(info.get('name'))!r} ({api})"
+    except Exception as exc:
+        return f"device {index} (not described: {type(exc).__name__})"
+
+
 def find_output_device_index(name: str):
     """Resolve a stored output device name to its current BASS device index,
     or None if empty/not currently present."""

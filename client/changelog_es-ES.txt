@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Chats archivados: nueva opción "Notificaciones de chats archivados" en Ajustes > General > Notificaciones. De forma predeterminada WinZapp no notifica nunca los archivados, como WhatsApp; puede cambiarlo para notificar salvo si el chat está silenciado, o solo con el panel de archivados seleccionado o si el último chat abierto es un chat archivado.
 - Chats con bots (Meta AI y otros): en Datos del chat, el botón "Cambiar nombre del chat" (Alt+N) pone al chat el nombre que quieras. El nombre solo se guarda en este ordenador; en el teléfono no cambia nada. Deja el campo en blanco para volver al nombre original.
 - Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra y transcribir mensajes de cualquier antigüedad sigue siendo solo local.
 - Ajustes (issue 1203): el grupo "Al cambiar de cuenta, qué hacer" ahora indica "(todas las cuentas)", porque vale para toda la instalación de WinZapp y no solo para la cuenta abierta.
@@ -184,6 +185,7 @@ NOVEDADES
 
 CORRECCIONES
 
+- Mensajes de voz sin sonido: cuando una grabación no capta ningún audio, WinZapp ahora avisa de que el audio grabado no tiene sonido, en los chats y en los estados, para que compruebes el micrófono. Si la reducción de ruido borra todo el sonido de una grabación que tenía audio, cuenta como un fallo de la reducción (el mensaje se envía sin ella o queda pendiente, según lo que hayas elegido). El registro también indica el micrófono usado y el volumen grabado.
 - Seguridad: con WPPConnect, las fotos, los vídeos, los audios y los demás archivos recibidos se descargan ahora solo de los servidores del propio WhatsApp. Antes, un mensaje preparado a propósito podía hacer que WinZapp se conectara a una dirección elegida por quien lo enviaba.
 - Llamadas (Neonize): cerrar WinZapp o desconectar la cuenta durante una llamada ahora cuelga primero. Antes, la otra persona podía quedarse en una llamada en silencio hasta que WhatsApp la terminaba. Desconectar la cuenta, en cualquiera de los dos motores, también cierra la ventana de la llamada y el micrófono, y una llamada que todavía esté sonando aquí deja de sonar.
 - Reenviar: un chat que seleccionaste antes de buscar recibe ahora el mensaje aunque la búsqueda lo oculte. Antes se quedaba fuera sin ningún aviso. WinZapp dice los nombres de los chats seleccionados que la búsqueda no muestra.
@@ -348,6 +350,9 @@ CORRECCIONES
 - Notificaciones: el límite de notificaciones por segundo ahora se aplica a cada chat, y los grupos y los chats privados se cuentan por separado, así que un grupo muy activo ya no silencia un mensaje privado. Cuando muchos chats reciben mensajes a la vez, solo los primeros suenan, algunos más muestran la notificación sin sonido y el resto queda en la lista como no leído (PR 1380, de tareh7z).
 - Notificaciones: con No molestar de Windows activado, WinZapp silencia solo su propio sonido y la lectura en voz alta, y la notificación en sí queda en manos de Windows, que la muestra o la guarda en el centro de notificaciones (PR 1380, de tareh7z).
 - Notificaciones: un mensaje que la sincronización guardaba un instante antes de que llegara en directo no sonaba ni notificaba. Ahora se avisa como los demás, una sola vez (PR 1380, de tareh7z).
+- Transcripción (issue 1386): en equipos con tarjeta NVIDIA, la tarjeta ya no se queda encendida, con los ventiladores girando, hasta que cierras WinZapp. La comprobación de la tarjeta que se hace antes de transcribir ahora se ejecuta en un proceso aparte que termina enseguida. Lo mismo vale para el modelo de faster-whisper o de traducción local que usa la tarjeta: ahora se ejecuta en un proceso aparte y la tarjeta vuelve a suspenderse cuando el modelo se libera (tras unos minutos sin uso; con la opción de mantener el modelo cargado activada, el de transcripción sigue en la tarjeta).
+- Llamadas (issue 1378): el registro de WinZapp ahora anota qué pidió colgar una llamada (botón, atajo, tecla global o cerrar la ventana), para investigar llamadas que parecen cortarse solas.
+- Separador de no leídos: cuando alguien elimina para todos un mensaje que aún no habías leído, deja de contar como no leído. Antes, el chat seguía con 1 mensaje no leído y el separador aparecía antes de un mensaje que ya habías leído.
 
 V3.0.1.0
 

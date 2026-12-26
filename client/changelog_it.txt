@@ -4,6 +4,7 @@ Questa versione porta correzioni rispetto alla 3.0.0.0.
 
 NOVITÀ
 
+- Chat archiviate: nuova opzione "Notifiche delle chat archiviate" in Impostazioni > Generale > Notifiche. Per impostazione predefinita WinZapp non notifica mai le chat archiviate, come WhatsApp; puoi scegliere di notificare a meno che la chat non sia silenziata, oppure solo quando è selezionato il pannello delle chat archiviate o l'ultima chat aperta è archiviata.
 - Chat con bot (Meta AI e altri): in Informazioni chat, il pulsante "Rinomina chat" (Alt+M) dà alla chat il nome che preferisci. Il nome resta solo su questo computer; sul telefono non cambia nulla. Lascia il campo vuoto per tornare al nome originale.
 - Impostazioni (issue 1203): nella scheda Trascrizione, la trascrizione automatica dei messaggi vocali è ora un unico elenco con tre scelte: Nessuna, Locale con Whisper oppure Online con i provider IA. Sceglierne una disattiva l'altra e la trascrizione di messaggi di qualsiasi età resta solo locale.
 - Impostazioni (issue 1203): il gruppo "Cosa fare quando si passa da un account all'altro" ora indica "(tutti gli account)", perché vale per tutta l'installazione di WinZapp, non solo per l'account aperto.
@@ -184,6 +185,7 @@ NOVITÀ
 
 CORREZIONI
 
+- Messaggi vocali senza suono: quando una registrazione non cattura alcun audio, WinZapp ora avvisa che l'audio registrato non ha suono, nelle chat e nello stato, così puoi controllare il microfono. Se la riduzione del rumore cancella tutto il suono di una registrazione che aveva audio, conta come una riduzione non riuscita (il messaggio viene inviato senza o resta in sospeso, secondo la tua scelta). Il registro ora indica anche il microfono usato e il volume registrato.
 - Sicurezza: con WPPConnect, foto, video, audio e altri file ricevuti vengono ora scaricati solo dai server di WhatsApp. Prima, un messaggio preparato appositamente poteva far connettere WinZapp a un indirizzo scelto da chi lo inviava.
 - Chiamate (Neonize): chiudere WinZapp o disconnettere l'account durante una chiamata ora riaggancia prima la chiamata. Prima, l'altra persona poteva restare in una chiamata muta finché WhatsApp non la terminava. Disconnettere l'account, con entrambi i motori, chiude anche la finestra della chiamata e il microfono, e una chiamata che sta ancora squillando qui smette di squillare.
 - Inoltro: una chat selezionata prima di cercare ora riceve il messaggio anche quando la ricerca la nasconde. Prima veniva esclusa senza alcun avviso. WinZapp dice i nomi delle chat selezionate che la ricerca non mostra.
@@ -348,6 +350,9 @@ CORREZIONI
 - Notifiche: il limite di notifiche al secondo ora vale per ogni chat, e gruppi e chat private sono contati a parte, quindi un gruppo molto attivo non silenzia più un messaggio privato. Quando molte chat ricevono messaggi nello stesso momento, solo le prime suonano, qualche altra mostra la notifica senza suono e le restanti rimangono nell'elenco come non lette (PR 1380, di tareh7z).
 - Notifiche: con Non disturbare di Windows attivo, WinZapp silenzia solo il proprio suono e la lettura vocale, e la notifica in sé è lasciata a Windows, che la mostra o la conserva nel centro notifiche (PR 1380, di tareh7z).
 - Notifiche: un messaggio che la sincronizzazione salvava un istante prima che arrivasse in diretta non emetteva suono né notifica. Ora viene segnalato come gli altri, una sola volta (PR 1380, di tareh7z).
+- Trascrizione (issue 1386): sui computer con scheda NVIDIA, la scheda non resta più accesa, con le ventole in funzione, finché non chiudi WinZapp. Il controllo della scheda fatto prima di trascrivere ora viene eseguito in un processo separato che termina subito dopo. Lo stesso vale per il modello faster-whisper o di traduzione locale che usa la scheda: ora viene eseguito in un processo separato e la scheda torna in sospensione quando il modello viene rilasciato (dopo alcuni minuti di inattività; con l'opzione di tenere il modello caricato attiva, quello di trascrizione resta sulla scheda).
+- Chiamate (issue 1378): il registro di WinZapp ora annota che cosa ha chiesto di chiudere una chiamata (pulsante, scorciatoia, tasto globale o chiusura della finestra), per indagare sulle chiamate che sembrano cadere da sole.
+- Separatore dei non letti: quando qualcuno elimina per tutti un messaggio che non avevi ancora letto, il messaggio non conta più come non letto. Prima, la chat restava con 1 messaggio non letto e il separatore compariva prima di un messaggio già letto.
 
 V3.0.1.0
 

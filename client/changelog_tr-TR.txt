@@ -4,6 +4,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Arşivlenmiş sohbetler: Ayarlar > Genel > Bildirimler altında yeni "Arşivlenmiş sohbet bildirimleri" seçeneği. WinZapp varsayılan olarak, WhatsApp gibi, arşivlenmiş sohbetler için hiç bildirim vermez; bunu, sohbet sessize alınmadıkça bildirecek ya da yalnızca arşivlenmiş paneli seçiliyken veya son açılan sohbet arşivlenmişse bildirecek şekilde değiştirebilirsiniz.
 - Botlarla sohbetler (Meta AI ve diğerleri): Sohbet bilgisi içindeki "Sohbeti yeniden adlandır" (Alt+A) düğmesi sohbete istediğiniz adı verir. Ad yalnızca bu bilgisayarda kalır; telefonda hiçbir şey değişmez. Özgün ada dönmek için alanı boş bırakın.
 - Ayarlar (issue 1203): Döküm sekmesinde sesli mesajların otomatik dökümü artık üç seçenekli tek bir liste: Yok, Whisper ile yerel veya yapay zekâ sağlayıcılarıyla çevrimiçi. Birini seçmek diğerini kapatır ve her yaştaki mesajı dökme seçeneği yalnızca yerel için kalır.
 - Ayarlar (issue 1203): "Hesap değiştirirken yapılacak işlem" grubu artık "(tüm hesaplar)" ibaresini taşıyor; çünkü yalnızca açık hesabı değil, tüm WinZapp kurulumunu etkiler.
@@ -184,6 +185,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Sessiz sesli mesajlar: bir kayıt hiç ses yakalamadığında WinZapp artık sohbetlerde ve durumda kaydedilen seste hiç ses olmadığını söyler, böylece mikrofonunuzu kontrol edebilirsiniz. Gürültü azaltma, sesi olan bir kaydın tüm sesini silerse bu başarısız azaltma sayılır (seçiminize göre mesaj azaltma uygulanmadan gönderilir veya beklemede kalır). Günlük artık kullanılan mikrofonu ve kayıt düzeyini de yazar.
 - Güvenlik: WPPConnect ile alınan fotoğraflar, videolar, sesler ve diğer dosyalar artık yalnızca WhatsApp'ın kendi sunucularından indiriliyor. Önceden özel olarak hazırlanmış bir mesaj, WinZapp'in gönderenin seçtiği bir adrese bağlanmasına yol açabiliyordu.
 - Aramalar (Neonize): arama sırasında WinZapp'i kapatmak veya hesabın bağlantısını kesmek artık önce aramayı sonlandırıyor. Önceden karşıdaki kişi, WhatsApp aramayı bitirene kadar sessiz bir aramada kalabiliyordu. Hesabın bağlantısını kesmek, her iki motorda da, arama penceresini ve mikrofonu da kapatır, hâlâ çalan bir aramayı da susturur.
 - İletme: aramadan önce seçtiğiniz bir sohbet, arama onu gizlese de artık mesajı alıyor. Önceden hiçbir uyarı olmadan dışarıda kalıyordu. WinZapp, aramanın göstermediği seçili sohbetlerin adlarını söyler.
@@ -348,6 +350,9 @@ DÜZELTMELER
 - Bildirimler: saniyedeki bildirim sınırı artık her sohbet için ayrı uygulanır; gruplar ve özel sohbetler ayrı sayılır, böylece çok etkin bir grup artık özel bir mesajı susturmaz. Çok sayıda sohbet aynı anda mesaj aldığında yalnızca ilk sohbetler ses çalar, birkaçı daha sessiz bildirim gösterir, kalanlar ise listede okunmamış olarak kalır (PR 1380, tareh7z tarafından).
 - Bildirimler: Windows'ta Rahatsız Etmeyin açıkken WinZapp yalnızca kendi sesini ve konuşmasını susturur; bildirimin kendisi Windows'a bırakılır, Windows onu gösterir veya bildirim merkezinde tutar (PR 1380, tareh7z tarafından).
 - Bildirimler: eşitlemenin, canlı olarak gelmeden hemen önce kaydettiği bir mesaj ne ses çalıyor ne de bildirim veriyordu. Artık diğerleri gibi, yalnızca bir kez duyurulur (PR 1380, tareh7z tarafından).
+- Yazıya dökme (issue 1386): NVIDIA kartı olan bilgisayarlarda kart artık WinZapp kapatılana kadar fanlar dönerek açık kalmıyor. Yazıya dökmeden önce yapılan kart denetimi artık hemen ardından kapanan ayrı bir işlemde çalışıyor. Aynısı kartı kullanan faster-whisper veya yerel çeviri modeli için de geçerli: model artık ayrı bir işlemde çalışıyor ve serbest bırakıldığında kart yeniden uykuya geçiyor (birkaç dakika kullanılmadıktan sonra; modeli bellekte tutma açıksa yazıya dökme modeli kartta kalır).
+- Aramalar (issue 1378): WinZapp günlüğü artık aramayı neyin kapatmak istediğini kaydediyor (düğme, kısayol, genel tuş veya pencereyi kapatma); böylece kendiliğinden kesiliyor gibi görünen aramalar incelenebilir.
+- Okunmamış ayırıcısı: biri henüz okumadığınız bir mesajı herkesten sildiğinde, mesaj artık okunmamış sayılmıyor. Önceden sohbette 1 okunmamış mesaj kalıyor ve ayırıcı, zaten okuduğunuz bir mesajın önünde görünüyordu.
 
 V3.0.1.0
 

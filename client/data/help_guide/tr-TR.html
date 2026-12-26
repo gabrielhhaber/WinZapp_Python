@@ -473,7 +473,7 @@
 <p>Sohbet listelerinde (normal, arşivlenmiş ve kilitli) Esc aramayı ve filtreleri temizler ve ekran okuyucu "Filtreler temizlendi" der. Sohbetler seçiliyse ilk Esc yalnızca seçimi kaldırır, ikinci Esc aramayı ve filtreleri temizler. "Esc, sohbet listesinde aramayı ve filtreleri temizler" seçeneği Ayarlar &gt; Arayüz &gt; Sohbetler bölümünden kapatılabilir. Esc, aramayı ve filtreleri sohbet panelindeki filtrelerden, aramadan ve diğer denetimlerden de temizler; açık bir sohbetin içinde Esc yine önce sohbeti kapatır veya mesaj seçimini kaldırır.</p>
 
 <h3>Arşivlenmiş sohbetler</h3>
-<p>Alt+4 arşivlenmiş sohbetleri açar. Kendi aramaları (Ctrl+F), aynı seçimleri ve aynı işlemleri vardır. Arşivlenmiş listesi ekranda değilken yeni bir mesaj geldiğinde arşivlenmiş sohbet sesli duyurulmaz. Neonize ile WhatsApp'ın "Sohbetleri arşivde tut" seçeneği kapalıysa, arşivlenmiş bir sohbet yeni mesaj geldiğinde telefonda olduğu gibi sohbet listesine geri döner.</p>
+<p>Alt+4 arşivlenmiş sohbetleri açar. Kendi aramaları (Ctrl+F), aynı seçimleri ve aynı işlemleri vardır. Arşivlenmiş bir sohbet, WhatsApp'ta olduğu gibi, varsayılan olarak yeni mesajları bildirmez. Ayarlar &gt; Genel &gt; Bildirimler altındaki "Arşivlenmiş sohbet bildirimleri" şunları sunar: "Hiçbir zaman bildirme" (varsayılan), "Sessize alınmadıkça bildir" ve "Yalnızca arşivlenmiş paneli seçiliyken veya son açılan sohbet arşivlenmişse bildir". Ekranda açık olan sohbet üç seçenekte de okunur. Neonize ile WhatsApp'ın "Sohbetleri arşivde tut" seçeneği kapalıysa, arşivlenmiş bir sohbet yeni mesaj geldiğinde telefonda olduğu gibi sohbet listesine geri döner.</p>
 
   </section>
 
@@ -710,6 +710,7 @@
   <li>Neonize ile sesli mesaj Android kullanan kişilere de teslim edilir.</li>
   <li>Bilgisayarın dosya türü kitaplığı (libmagic) yüklenmezse Neonize türü dosyanın kendisinden tanır ve sesli mesaj normal şekilde gönderilir.</li>
   <li>Mono sesli mesajlar varsayılan olarak 64 kbps, stereo olanlar 128 kbps ile kaydedilir. Ayarlar &gt; Ses içindeki "Sesli mesaj bit hızı (kbps)" (mono) ve "Stereo sesli mesaj bit hızı (kbps)" ile 32 ile 256 kbps arasında seçim yapılır. O bit hızında WhatsApp'ın ses için 16 MB sınırına sığmayacak kadar uzun bir kayıt, sığan en yüksek bit hızıyla gönderilir; böylece boyutu yüzünden asla reddedilmez.</li>
+  <li>Kayıt hiç ses yakalamazsa WinZapp kaydedilen seste hiç ses olmadığını söyler: mikrofonunuzu kontrol edin. Gürültü azaltma, sesi olan bir kaydın tüm sesini silerse bu başarısız azaltma sayılır (seçiminize göre mesaj azaltma uygulanmadan gönderilir veya beklemede kalır).</li>
 </ul>
 
 <h3>Mesaja dikte etme</h3>
@@ -1692,6 +1693,7 @@
 <p>Arapça artık Ayarlar &gt; Genel > Dil bölümünde ve Windows yükleyicisi ile kaldırma programında kullanılabilir.</p>
 <p class="lead">Özellik getiren her yeni alpha kılavuza eklenir. Bu liste kılavuzun hangi alpha'ya kadar tam olduğunu ve her turda neyin eklendiğini gösterir.</p>
 <table class="field-table">
+  <tr><td class="field-name">Henüz yayınlanmadı</td><td>Sessiz sesli mesajlar: bir kayıt hiç ses yakalamadığında WinZapp artık sohbetlerde ve durumda kaydedilen seste hiç ses olmadığını söyler, böylece mikrofonunuzu kontrol edebilirsiniz. Gürültü azaltma, sesi olan bir kaydın tüm sesini silerse bu başarısız azaltma sayılır (seçiminize göre mesaj azaltma uygulanmadan gönderilir veya beklemede kalır). Günlük artık kullanılan mikrofonu ve kayıt düzeyini de yazar.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Telefon numarasıyla eşleştirme (Neonize): eşleştirme sırasında telefon yeni bir kod istediğinde WinZapp yeni kodu pencerede gösterir; ses çalar ve ekran okuyucu duyurur. Önceden eski kod ekranda kalıyordu ama artık çalışmıyordu.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Toplu mesaj listeleri (Neonize): bir kişinin toplu mesaj listesiyle gönderdiği mesaj, kişilerinizde kayıtlı ad yerine profil adıyla ayrı bir sohbette görünüyor ve o sohbette yanıt verilemiyordu. Mesaj artık o kişiyle olan sohbetinize geliyor. Daha önce oluşmuş ayrı sohbet listede kalır ve silinebilir.</td></tr>
   <tr><td class="field-name">Henüz yayınlanmadı</td><td>Güvenlik: WPPConnect ile alınan fotoğraflar, videolar, sesler ve diğer dosyalar artık yalnızca WhatsApp'ın kendi sunucularından indiriliyor. Önceden özel olarak hazırlanmış bir mesaj, WinZapp'in gönderenin seçtiği bir adrese bağlanmasına yol açabiliyordu.</td></tr>
@@ -2123,6 +2125,10 @@
   <tr><td class="field-name">3.1.0.0</td><td>Grup aramaları (Neonize, issue 1378): WhatsApp hangi grup olduğunu belirtmeden bir grup aramasına davet ettiğinde, arama onu başlatan kişiden gelen özel bir arama gibi çalıyordu. Artık WinZapp grubu öğrenir öğrenmez arama uyarısı ve penceresi grubun adını gösteriyor ve sesli olarak söylüyor.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Neonize: köprünün bağlantı noktası kullanılıyorsa (örneğin açık olan başka bir WinZapp kopyası tarafından), köprü artık bir sonraki boş noktada başlar ve WinZapp normal şekilde bağlanır.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Kanallar: yönettiğiniz bir kanalın güncellemesine bağlantı yapıştırdığınızda veya yazdığınızda, WinZapp artık sohbetlerdeki gibi bağlantı önizlemesini oluşturur ve "Bağlantı önizlemesini kaldır" düğmesini gösterir.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Yazıya dökme (issue 1386): NVIDIA kartı olan bilgisayarlarda kart artık WinZapp kapatılana kadar fanlar dönerek açık kalmıyor. Yazıya dökmeden önce yapılan kart denetimi artık hemen ardından kapanan ayrı bir işlemde çalışıyor. Aynısı kartı kullanan faster-whisper veya yerel çeviri modeli için de geçerli: model artık ayrı bir işlemde çalışıyor ve serbest bırakıldığında kart yeniden uykuya geçiyor (birkaç dakika kullanılmadıktan sonra; modeli bellekte tutma açıksa yazıya dökme modeli kartta kalır).</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Arşivlenmiş sohbetler: Ayarlar &gt; Genel &gt; Bildirimler altında yeni "Arşivlenmiş sohbet bildirimleri" seçeneği. WinZapp varsayılan olarak, WhatsApp gibi, arşivlenmiş sohbetler için hiç bildirim vermez; bunu, sohbet sessize alınmadıkça bildirecek ya da yalnızca arşivlenmiş paneli seçiliyken veya son açılan sohbet arşivlenmişse bildirecek şekilde değiştirebilirsiniz.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Aramalar (issue 1378): WinZapp günlüğü artık aramayı neyin kapatmak istediğini kaydediyor (düğme, kısayol, genel tuş veya pencereyi kapatma); böylece kendiliğinden kesiliyor gibi görünen aramalar incelenebilir.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Okunmamış ayırıcısı: biri henüz okumadığınız bir mesajı herkesten sildiğinde, mesaj artık okunmamış sayılmıyor. Önceden sohbette 1 okunmamış mesaj kalıyor ve ayırıcı, zaten okuduğunuz bir mesajın önünde görünüyordu.</td></tr>
 </table>
 
   </section>

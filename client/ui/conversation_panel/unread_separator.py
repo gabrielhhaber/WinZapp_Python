@@ -9,6 +9,7 @@ import logging
 
 import wx
 
+from core.unread_types import counted_on_arrival
 from core.utils import first_unread_index
 
 
@@ -235,6 +236,28 @@ class UnreadSeparatorMixin:
             self._messages_signature_cache = (
                 cache[0], self._first_unread_msg_id, cache[2], cache[3]
             )
+
+    def _uncount_revoked_below_separator(self, msg_id: str) -> None:
+        """A message below the separator was deleted for everyone: it stops
+        being one of the unread, and a separator left with none goes away."""
+        sep_idx = self._unread_sep_idx
+        if (not (0 <= sep_idx < len(self._sorted_messages))
+                or self._sep_anchors_read_position):
+            return
+        sep = self._sorted_messages[sep_idx]
+        below = self._sorted_messages[sep_idx + 1:]
+        if not self._is_separator(sep) or not any(
+                (m.get("key") or {}).get("id") == msg_id for m in below):
+            return
+        count = min(int(sep.get("count", 0) or 0),
+                    sum(1 for m in below if counted_on_arrival(m)))
+        if count == sep.get("count"):
+            return
+        if count <= 0:
+            self._dismiss_unread_separator()
+            return
+        sep["count"] = self._first_unread_count = count
+        self.messages_list.SetItemText(sep_idx, self._render_message_line(sep))
 
     def _anchor_below_unread_separator(self):
         """Id da primeira mensagem de verdade abaixo do separador, ou None."""

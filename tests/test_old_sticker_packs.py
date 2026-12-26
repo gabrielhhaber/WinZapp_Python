@@ -88,6 +88,7 @@ def test_a_delete_for_everyone_takes_the_old_text_with_it():
     chat = {"messages": {"messages": {"records": copies}}, "lastMessage": dict(record)}
     window = SimpleNamespace(
         chats={JID: chat}, _normalize_jid=lambda jid: jid, _schedule_set_chats=lambda: None,
+        _uncount_revoked_unread=lambda *a: None,
         _msg_bg_executor=SimpleNamespace(submit=lambda *a: None), db=None)
     window._revoke_stored_copies = lambda *a: MessageEventsMixin._revoke_stored_copies(window, *a)
     revoke = {**_old(), "messageType": "protocolMessage",

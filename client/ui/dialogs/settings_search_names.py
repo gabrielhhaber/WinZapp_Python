@@ -217,6 +217,7 @@ NAMES = {
         'notification_content_label',
         'group_toast_order_label',
         'keep_muted_chats_silent_when_open_label',
+        'archived_notifications_label',
         'announce_edited_messages_label',
         'notify_edited_messages_label',
         'notify_reactions_label',

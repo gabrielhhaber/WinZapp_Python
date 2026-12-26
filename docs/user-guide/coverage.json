@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "3314740122c2": "Conversas arquivadas: nova opção \"Notificações de conversas arquivadas\" em Confi",
     "1be191c8decb": "Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão \"Renomear",
     "c18d9aaef360": "Configurações (issue 1203): na aba Transcrição, a transcrição automática de mens",
     "d20a8786c774": "Configurações (issue 1203): o grupo \"Ao trocar de conta, o que fazer\" agora indi",
@@ -137,6 +138,7 @@
     "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
     "18f59a773ce6": "Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergu",
     "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
+    "b54d349bc119": "Mensagens de voz sem som: quando a gravação não capta nenhum áudio, o WinZapp ag",
     "4b63eddc30ae": "Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos a",
     "68f919dc5e7a": "Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação ",
     "5b4ae3907719": "Encaminhar: uma conversa que você marcou antes de pesquisar agora recebe a mensa",
@@ -276,6 +278,9 @@
     "b1e59e2a0fc4": "Pareamento por número (Neonize): quando o celular pede um código novo durante o ",
     "4fb5d11b0f3b": "Notificações: o limite de notificações por segundo agora vale para cada conversa",
     "5a902c210acf": "Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próp",
-    "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela "
+    "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela ",
+    "5f2e27be32fe": "Transcrição (issue 1386): em computadores com placa NVIDIA, a placa não fica mai",
+    "49ac6a679165": "Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar",
+    "cdaf38e43e60": "Separador de não lidas: quando alguém apaga para todos uma mensagem que você ain"
   }
 }

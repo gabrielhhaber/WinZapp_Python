@@ -148,6 +148,7 @@ class ReadStateMixin:
         read_timestamp = int(chat.get("t", 0) or 0)
         activity = read_state_activity(chat)
         new_arrivals = getattr(self, "_new_since_read", {}).get(remote_jid, 0)
+        chat.pop("_marked_unread", None)
         unread = int(chat.get("unreadCount") or 0)
         # The local badge is not the only thing a read has to clear: WhatsApp
         # keeps its own count, and when the two disagree (a guard here held
@@ -485,6 +486,9 @@ class ReadStateMixin:
             previous_unread = int(chat.get("unreadCount") or 0)
             timestamp = int(chat.get("t", 0) or 0)
             chat["unreadCount"] = 1
+            # Unread by hand, not because of a message: deleting one must not
+            # undo it (_uncount_revoked_unread).
+            chat["_marked_unread"] = True
             if hasattr(self, "_locally_read_at"):
                 self._locally_read_at.pop(remote_jid, None)
                 self._persist_locally_read_at()

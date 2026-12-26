@@ -141,6 +141,14 @@ def test_background_reaction_respects_chat_silence(kind):
     window.notification_manager.send_sound_only.assert_not_called()
 
 
+def test_background_reaction_in_an_archived_chat_notifies_when_asked_to():
+    window = _StubMainWindow(window_active=False, archived_jids=[JID])
+    window.settings["general"]["archived_notifications"] = "unmuted"
+    window.notification_manager = Mock()
+    window._maybe_notify_reaction(JID, reaction())
+    window.notification_manager.send.assert_called_once()
+
+
 def manager(toaster=None):
     stub = _Stub(toaster)
     stub.main_window.reaction_received_sound = Mock()
@@ -176,6 +184,10 @@ def test_chat_silenced_while_queued_stays_silent(check, sound_only):
     toaster = _Toaster()
     stub = manager(toaster)
     setattr(stub.main_window, check, lambda jid: True)
+    if check == "is_chat_archived":
+        stub.main_window.is_chat_locked = lambda jid: False
+        stub.main_window.is_chat_muted = lambda jid: False
+        stub.main_window.settings = {}
     stub._dispatch(None if sound_only else "Name", "Reaction", JID, sound_event="reaction_received")
     stub.main_window.reaction_received_sound.play.assert_not_called()
     assert toaster.shown == []
@@ -308,6 +320,12 @@ def test_reaction_is_silenced_by_each_late_chat_state(check):
     window = SimpleNamespace(**{check: lambda jid: jid == JID})
     assert reaction_silenced_now(window, JID)
     assert not reaction_silenced_now(window, "other@s.whatsapp.net")
+
+
+def test_an_archived_chat_is_not_silenced_late_when_set_to_unless_muted():
+    window = SimpleNamespace(is_chat_archived=lambda jid: True,
+                             settings={"general": {"archived_notifications": "unmuted"}})
+    assert not reaction_silenced_now(window, JID)
 
 
 def test_reaction_silence_check_tolerates_a_window_without_predicates():

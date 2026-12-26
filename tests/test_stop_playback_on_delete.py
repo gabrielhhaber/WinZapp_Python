@@ -102,6 +102,7 @@ class _Stub:
 
     _stop_playback_for_removed_messages = ConversationsPanel._stop_playback_for_removed_messages
     on_message_revoked = ConversationsPanel.on_message_revoked
+    _uncount_revoked_below_separator = staticmethod(lambda msg_id: None)
     remove_messages_by_id = ConversationsPanel.remove_messages_by_id
     _focused_msg_id = ConversationsPanel._focused_msg_id
     _is_separator = ConversationsPanel._is_separator

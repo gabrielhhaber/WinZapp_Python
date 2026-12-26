@@ -51,6 +51,7 @@ class _FakeConversationsPanel:
 
 class _Stub:
     _apply_remote_revoke = MainWindow._apply_remote_revoke
+    _uncount_revoked_unread = MainWindow._uncount_revoked_unread
     _revoke_stored_copies = MainWindow._revoke_stored_copies
 
     def __init__(self):

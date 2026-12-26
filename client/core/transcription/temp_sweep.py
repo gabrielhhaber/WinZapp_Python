@@ -29,7 +29,9 @@ PREFIXES = ("winzapp-audio-", "winzapp-transcribe-", "winzapp-whisper-",
             # The WAV of a dictation (dictation_run.TEMP_PREFIX).
             "winzapp-dictation-",
             # A decrypted video message made to be played (media_files.VIDEO_TEMP_PREFIX).
-            "winzapp-video-")
+            "winzapp-video-",
+            # The hardware probe process's answer (probe_worker.TEMP_PREFIX).
+            "winzapp-hwprobe-")
 
 #: A decrypted file staged for the clipboard, and a pasted image
 #: (core.clipboard_files). Swept with extra care, see below.

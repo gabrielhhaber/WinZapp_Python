@@ -102,6 +102,30 @@ def first_unread_index(displayable, unread_count: int) -> int:
     return -1
 
 
+def unread_after_revoke(records, message, unread_count: int) -> int:
+    """*unread_count* once *message*, as it was before the deletion, has been
+    deleted for everyone by its sender.
+
+    A deleted message is not one of the unread ones (the divider skips it), so
+    a count that still includes it lands the divider one message further back,
+    on one already read: "1 unread" above a message the user had replied to
+    after, with the deleted one two rows below (reported 2026-12-25). The
+    count only goes down when this message was among the unread: fewer than
+    *unread_count* counted messages arrived after it. *records* are the
+    chat's (any order) and may hold *message* itself.
+    """
+    if unread_count <= 0 or not counted_on_arrival(message):
+        return unread_count
+    msg_id = (message.get("key") or {}).get("id")
+    ordered = sorted((m for m in records or () if isinstance(m, dict)),
+                     key=_arrival_order)
+    for index in range(len(ordered) - 1, -1, -1):
+        if (ordered[index].get("key") or {}).get("id") == msg_id:
+            newer = sum(1 for m in ordered[index + 1:] if counted_on_arrival(m))
+            return unread_count - 1 if newer < unread_count else unread_count
+    return unread_count
+
+
 def unread_after_own_send(records, unread_count: int) -> int:
     """*unread_count* as it can be, given the records (any order): a message
     the account sent marks the chat as read on WhatsApp, so only what arrived

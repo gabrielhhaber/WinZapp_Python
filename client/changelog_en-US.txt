@@ -4,6 +4,7 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Archived chats: new option "Archived chat notifications" in Settings > General > Notifications. By default WinZapp never notifies archived chats, like WhatsApp; you can change it to notify unless the chat is muted, or only while the archived list is selected or the last opened chat is archived.
 - Chats with bots (Meta AI and others): in Chat info, the "Rename chat" button (Alt+R) gives the chat any name you like. The name stays on this computer only; nothing changes on your phone. Leave the field blank to go back to the original name.
 - Settings (issue 1203): on the Transcription tab, the automatic transcription of voice messages is now a single list with three choices: None, Local with Whisper, or Online with the AI providers. Picking one turns the other off, and transcribing messages of any age stays local-only.
 - Settings (issue 1203): the "When switching accounts, what to do" group now says "(all accounts)", because it applies to the whole WinZapp install, not only the open account.
@@ -184,6 +185,7 @@ WHAT'S NEW
 
 FIXES
 
+- Silent voice messages: when a recording captures no sound at all, WinZapp now says that the recorded audio has no sound, in chats and in status, so you can check your microphone. If noise reduction erases all the sound of a recording that had audio, it counts as a failed reduction (the message is sent without it or kept pending, as you chose). The log now also records which microphone was used and how loud the recording was.
 - Security: with WPPConnect, photos, videos, audio and other received files are now only ever downloaded from WhatsApp's own servers. Before, a specially crafted message could make WinZapp connect to an address chosen by the sender.
 - Calls (Neonize): closing WinZapp or disconnecting the account during a call now hangs up first. Before, the other person could stay in a silent call until WhatsApp ended it. Disconnecting the account, on either engine, also closes the call window and the microphone, and a call still ringing here stops ringing.
 - Forwarding: a chat you selected before searching now still gets the message when the search hides it. Before, it was left out without any warning. WinZapp says the names of the selected chats that the search is not showing.
@@ -348,6 +350,9 @@ FIXES
 - Notifications: the limit of notifications per second now applies to each chat, and groups and private chats are counted apart, so a very busy group no longer silences a private message. When many chats receive messages at the same time, only the first ones make a sound, a few more show a notification without sound and the rest stay in the list as unread (PR 1380, by tareh7z).
 - Notifications: with Windows Do Not Disturb on, WinZapp silences only its own sound and speech, and the notification itself is left to Windows, which shows it or keeps it in the notification center (PR 1380, by tareh7z).
 - Notifications: a message that a sync saved just before it arrived live made no sound and no notification. It is now announced like the others, only once (PR 1380, by tareh7z).
+- Transcription (issue 1386): on computers with an NVIDIA card, the card no longer stays powered on, with the fans running, until you close WinZapp. The card check made before transcribing now runs in a separate process that ends right after. The same goes for a faster-whisper or local translation model that uses the card: it now runs in a separate process, and the card goes back to sleep when the model is released (after a few idle minutes; with keeping the model loaded turned on, the transcription one stays on the card).
+- Calls (issue 1378): the WinZapp log now records what asked to hang up a call (button, shortcut, global key or closing the window), to investigate calls that seem to drop on their own.
+- Unread separator: when someone deletes for everyone a message you hadn't read yet, it no longer counts as unread. Before, the chat kept 1 unread message and the separator appeared above a message you had already read.
 
 V3.0.1.0
 
