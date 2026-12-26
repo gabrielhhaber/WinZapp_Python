@@ -380,31 +380,89 @@ class _I18n:
         return {
             "shortcut_conflict_save": "{command} ({keys}) is used by: {actions}",
             "shortcut_conflict": "used by: {actions}",
+            "shortcut_conflict_swap": "swap the key used by: {actions}",
             "shortcut_change_title": "Change shortcut",
         }.get(key, key)
 
 
-def _accept_tab(monkeypatch, found):
+class _SwapDialog:
+    """Enough of a wx.MessageDialog for the swap question."""
+
+    answer = wx.ID_NO
+
+    def __init__(self, parent, message, title, style=None):
+        self.parent = parent
+        self.message = message
+        self.title = title
+        self.style = style
+
+    def ShowModal(self):
+        return _SwapDialog.answer
+
+    def Destroy(self):
+        pass
+
+
+def _accept_tab(monkeypatch, found, answer=wx.ID_NO):
     shown = []
+    dialogs = []
+    _SwapDialog.answer = answer
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox", lambda *a: shown.append(a[0]))
+
+    def _dialog(*args, **kwargs):
+        dialog = _SwapDialog(*args, **kwargs)
+        dialogs.append(dialog)
+        return dialog
+
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageDialog", _dialog)
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.conflicts", lambda *a: list(found))
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.GLOBALS", [])
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.action_text", lambda s, t: TEXT[s])
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.shortcut_name", lambda b, i: "Ctrl+Alt+Shift+1")
     tab = SimpleNamespace(main_window=SimpleNamespace(i18n=_I18n()), _shortcut_overrides={})
-    return tab, shown
+    return tab, shown, dialogs
 
 
 def test_the_save_time_conflict_names_the_command_and_its_key(monkeypatch):
-    tab, shown = _accept_tab(monkeypatch, [B])
+    tab, shown, _dialogs = _accept_tab(monkeypatch, [B])
     assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True) is False
     assert shown == ["Open chats: Alt+1 (Ctrl+Alt+Shift+1) is used by: Ábrir áudio: Ctrl+P"]
 
 
-def test_the_change_dialog_conflict_keeps_the_short_message(monkeypatch):
-    tab, shown = _accept_tab(monkeypatch, [B])
+def test_the_change_dialog_conflict_offers_to_swap_the_key(monkeypatch):
+    staged = []
+    tab, shown, dialogs = _accept_tab(monkeypatch, [B], answer=wx.ID_YES)
+    tab._stage_shortcut = lambda sid, binding=None, **k: staged.append((sid, binding))
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is True
+    assert [d.message for d in dialogs] == ["swap the key used by: Ábrir áudio: Ctrl+P"]
+    assert [d.title for d in dialogs] == ["Change shortcut"]
+    assert staged == [("main.b", None)]
+    assert shown == []
+
+
+def test_the_change_dialog_conflict_no_leaves_everything(monkeypatch):
+    staged = []
+    tab, shown, dialogs = _accept_tab(monkeypatch, [B], answer=wx.ID_NO)
+    tab._stage_shortcut = lambda sid, binding=None, **k: staged.append((sid, binding))
     assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is False
-    assert shown == ["used by: Ábrir áudio: Ctrl+P"]
+    assert len(dialogs) == 1
+    assert staged == []
+    assert shown == []
+
+
+def test_the_swap_clears_a_global_key_instead_of_a_command(monkeypatch):
+    from ui.dialogs.shortcuts_tab import GLOBAL
+    monkeypatch.setitem(TEXT, GLOBAL, "Show WinZapp")
+    tab, _shown, dialogs = _accept_tab(monkeypatch, [], answer=wx.ID_YES)
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.GLOBALS", [GLOBAL])
+    tab._shortcut_binding = lambda s: (7, 49)
+    hotkey = SimpleNamespace(_vk=7, _mod=49, value="Ctrl+Alt+Shift+1")
+    hotkey.SetValue = lambda value: setattr(hotkey, "value", value)
+    tab._hotkey_field = hotkey
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is True
+    assert (hotkey._vk, hotkey._mod) == (0, 0)
+    assert hotkey.value == ""
+    assert [d.message for d in dialogs] == ["swap the key used by: Show WinZapp"]
 
 
 def test_the_conflict_warning_belongs_to_the_open_shortcuts_window():
@@ -418,14 +476,15 @@ def test_the_conflict_warning_belongs_to_the_open_shortcuts_window():
 
 def test_the_change_dialog_conflict_is_parented_to_the_shortcuts_window(monkeypatch):
     parents = []
-    tab, _ = _accept_tab(monkeypatch, [B])
+    tab, _shown, dialogs = _accept_tab(monkeypatch, [B])
     monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox",
                         lambda *a: parents.append(a[3]))
     page = SimpleNamespace(IsShown=lambda: True)
     tab._shortcuts_dialog = page
     ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49))
     ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True)
-    assert parents == [page, tab]
+    assert [d.parent for d in dialogs] == [page]
+    assert parents == [tab]
 
 
 class _FocusTree:
