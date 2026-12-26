@@ -15,8 +15,11 @@ It makes **finding** cheaper. It does not make the work smaller:
   this", "this does not exist" or "these are all the entry points".
 - Tokens saved on finding a place are for reading more of what matters, never a
   reason to check less.
-- Not available (not approved, no `uvx`, no network on the first start)? Use the
-  normal search and go on; nothing in the project depends on it.
+- Not available (not approved, no `uvx`, no network on the first start), or every
+  question fails? Use the normal search and go on; nothing in the project depends
+  on it. It needs `node` and `npm` on the PATH (WinZapp's own `client/node` does
+  not count): when one language server cannot start, Serena stops them all,
+  the Python one too.
 
 ## The tools
 
@@ -28,13 +31,18 @@ It makes **finding** cheaper. It does not make the work smaller:
 | Where does this name come from? | `find_declaration`, `find_implementations` |
 
 Lines are counted from 0. It reads the files as they are now, uncommitted edits
-included.
+included, **but only in the folder the session was started in**.
 
 ## What it misses here
 
 References come from Pyright, which follows types. Much of WinZapp is reached in
 ways it cannot type, so an empty answer proves nothing:
 
+- **Another version of the code.** A pull request read without checking it out, a
+  branch, a commit and a worktree under `.claude/worktrees/` are not what it
+  answers about: it shows the session's own folder, where a new function "does not
+  exist" and a changed one has its old lines and callers. Search those with
+  `git grep -n "<name>" <ref>`, or inside the worktree.
 - **Mixins and the main window.** A method of `client/main_window/` called as
   `self.main_window.x()` or, from another mixin, `self.x()` is not found.
   Example: no reference is reported for `SendingMixin._on_message_unconfirmed`,
@@ -50,12 +58,15 @@ ways it cannot type, so an empty answer proves nothing:
   `docs/`, `translations/`, and the Go patches in
   `neonize_bridge/neonize_patches/` (they are diffs).
 
-`git grep -n "<name>"` finds all of these. Two answers that disagree are a reason
+`git grep -n "<name>"` finds the rest (`client/api/` needs a plain `grep -r`, as it
+is not in git). Two answers that disagree are a reason
 to read, not to pick one.
 
 ## How it is set up
 
-- `.mcp.json` starts version 2.1.0 through `uvx`. The web dashboard, the log
+- `.mcp.json` starts version 2.1.0 through `uvx`, with no dependency newer than the
+  date in it; move the two together. The language servers are downloaded on the
+  first use. The web dashboard, the log
   window and the usage report are off: **it must never open a window, a browser
   or a tray icon** (`CLAUDE.md`, rule 1).
 - `.serena/winzapp-context.yml` replaces Serena's own `claude-code` context,
@@ -65,7 +76,10 @@ to read, not to pick one.
   "do not read whole files"), and this page takes its place.
 - `.serena/project.yml` is read-only: edits go through the assistant's own
   tools. Its memories are off; what must be remembered goes into `docs/`.
-- `tests/test_serena_config.py` holds all this in place.
+- `tests/test_serena_config.py` holds the choices above in place.
+- Outside the project it writes to `.serena` in the user's own folder: its
+  settings, the language servers and its logs, which hold the questions asked and
+  pieces of code. They stay on the computer.
 - Claude Code asks each person once to approve the server of a project. The
   configuration is read when a session starts.
 
@@ -76,7 +90,7 @@ index is `.serena/cache/` (git-ignored, about 180 MB); a file that changed is
 read again on its own. Building it again from nothing takes about a minute:
 
 ```powershell
-uvx --python 3.13 --from serena-agent==2.1.0 serena project index .
+uvx --python 3.13 --exclude-newer 2026-12-26T00:00:00Z --from serena-agent==2.1.0 serena project index .
 ```
 
 Measured on 2026-12-26 (3,011 Python and 152 TypeScript files): about 300 MB per

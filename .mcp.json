@@ -5,6 +5,7 @@
       "command": "uvx",
       "args": [
         "--python", "3.13",
+        "--exclude-newer", "2026-12-26T00:00:00Z",
         "--from", "serena-agent==2.1.0",
         "serena", "start-mcp-server",
         "--project-from-cwd",

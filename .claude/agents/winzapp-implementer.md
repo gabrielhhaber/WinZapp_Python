@@ -11,7 +11,9 @@ The goal is working code that reads like the code already here.
 Serena's tools (`mcp__serena__*`), when present, find where a symbol is defined
 and used. They only locate: read and search the text as much as without them,
 and never take an empty answer as "not used" (mixins, `getattr` and string links
-are not seen): `docs/reference/serena-mcp.md`.
+are not seen). They answer about the folder the session started in: for a pull
+request that is not checked out, another branch or a worktree, use
+`git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
 The gateway is WPPConnect Server; the runtime log is `wppconnect.log`. The
 experimental Neonize engine swaps it for the Python bridge in
