@@ -138,7 +138,10 @@ class _Window:
 
     def __init__(self, cancelled=False):
         self.spoken, self.failed, self.cancelled = [], [], cancelled
-        self.chats, self.settled = {}, []
+        self.chats, self.settled, self.lists_repainted = {}, [], 0
+
+    def _schedule_set_chats(self):
+        self.lists_repainted += 1
 
     def output(self, text, interrupt=False):
         self.spoken.append(text)
@@ -191,7 +194,9 @@ def test_a_message_its_echo_already_confirmed_is_not_told_as_unconfirmed():
     window.chats = _chat({"_local_id": "L", "key": {"id": "3EB0"}})
     window._on_message_unconfirmed("L")
     assert window.spoken == [] and window.settled[-1] == ("L", "sent")
+    before = window.lists_repainted
     window._on_message_unconfirmed("x")         # counted from the start again
+    assert window.lists_repainted == before + 1     # its preview said "pending"
     assert window.spoken == ["message_send_unconfirmed"]
 
 

@@ -2466,6 +2466,7 @@
   "reply_to": "Re&ply to {name}",
   "reply_to_group": "Re&ply to {name} in {group}",
   "replying_to": "replying to {name}",
+  "resend_left_chat": "The message was not sent again because you left its chat. It is still there.",
   "resend_message": "Try sending again",
   "resend_not_available": "This message has nothing to send again.",
   "resend_started": "Sending again.",

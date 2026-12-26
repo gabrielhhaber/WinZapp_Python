@@ -307,7 +307,7 @@ class ConversationNavigationMixin:
         stored_transcription.carry_over_transcriptions(db_msgs, resident)
         # A send that failed or was never confirmed is in no database: replaced
         # here, it was gone, with "Try sending again" on it (unsent_rows.py).
-        db_msgs = db_msgs + rows_to_keep(resident, db_msgs, whole=len(db_msgs) >= total)
+        db_msgs = db_msgs + rows_to_keep(resident, db_msgs)
         if "messages" not in conversation:
             conversation["messages"] = {}
         conversation["messages"]["messages"] = {

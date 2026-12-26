@@ -1380,6 +1380,9 @@ class SendingMixin:
             return
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_unconfirmed(local_id)
+        # The chat list shows the state of the last message too, as in
+        # _on_message_failed().
+        self._schedule_set_chats()
         streak.unconfirmed()
         if self._virtual_buffer_send_settled(local_id, "unconfirmed"):
             return

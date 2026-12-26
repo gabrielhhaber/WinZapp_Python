@@ -15,9 +15,11 @@ from core.message_queue import MessageQueue, PendingMessage
 from core.message_resend import RESEND_DATA_KEY, resend_request
 from core.reply_failure import clear_reply_draft
 from core.remote_deletions import comparable_local_ids
-from core.unsent_rows import row_by_local_id, rows_to_keep
+from core.unsent_rows import drop_oldest, page_goes_below, row_by_local_id, rows_to_keep
 from core.utils import decrypt_bytes, encrypt
 from tests.god_modules import patch_conversations_global
+from main_window.message_rules import trim_resident_records
+from tests.test_pinned_messages import JID as PINS_JID, Panel as PinnedPanel, message as pinned_message
 from tests.test_reading_position import JID_A, _Db, _OpeningStub
 from tests.test_unconfirmed_send_recovery import REMOTE, _ResendStub
 from ui.conversations import ConversationsPanel
@@ -44,19 +46,12 @@ def _stored(mid, ts):
     (_stored("x", 100), False),
 ])
 def test_only_what_no_database_has_is_kept(row, kept):
-    assert rows_to_keep([row], [_stored("a", 50)], whole=True) == ([row] if kept else [])
-
-
-def test_a_row_older_than_a_partial_page_waits_outside():
-    old, new = _row("old", 10, _send_failed=True), _row("new", 90, _send_failed=True)
-    page = [_stored("a", 50), _stored("b", 60)]
-    assert rows_to_keep([old, new], page, whole=False) == [new]
-    assert rows_to_keep([old, new], page, whole=True) == [old, new]
+    assert rows_to_keep([row], [_stored("a", 50)]) == ([row] if kept else [])
 
 
 def test_a_row_the_page_holds_is_not_doubled():
     row = _row(_send_failed=True)
-    assert rows_to_keep([row], [dict(row)], whole=True) == []
+    assert rows_to_keep([row], [dict(row)]) == []
 
 
 def test_opening_the_chat_again_keeps_the_unconfirmed_row():
@@ -70,6 +65,42 @@ def test_opening_the_chat_again_keeps_the_unconfirmed_row():
         records = conversation["messages"]["messages"]["records"]
         assert [r["key"]["id"] for r in records] == ["1", "2", "3", "L"]
     assert records[-1] is lost
+
+
+def test_a_page_of_newer_messages_does_not_lose_it():
+    """A busy group: more messages than a page came after it. It stays, and the
+    messages in between go below it once they are loaded."""
+    lost = _row("L", 5, PINS_JID, _send_unconfirmed=True)
+    page = [pinned_message(str(i), False, i) for i in (12, 13)]
+    panel = PinnedPanel(sorted(rows_to_keep([lost], page) + page, key=lambda m: m["messageTimestamp"]))
+    panel.main_window.settings = {"user_interface": {"messages_page_size": 2}}
+    panel._is_displayable_message = lambda msg: True
+    panel._remember_expanded_window = lambda: None
+    asked = []
+
+    def get_messages(_jid, limit, offset):
+        asked.append(offset)
+        return [pinned_message(str(i), False, i) for i in (11, 10)]
+    panel.main_window.db = SimpleNamespace(get_messages=get_messages)
+    panel._load_older_messages()
+    assert asked == [2]         # the row is not one of the database's
+    assert [m["key"]["id"] for m in panel._all_sorted_messages] == ["L", "10", "11", "12", "13"]
+
+
+def test_only_a_page_newer_than_the_row_goes_below_it():
+    rows = [_row("L", 50, _send_failed=True), _stored("a", 60)]
+    assert page_goes_below(rows, [_stored("b", 40), _stored("c", 55)])
+    assert not page_goes_below(rows, [_stored("b", 40)])
+    assert not page_goes_below([_stored("a", 10)], [_stored("b", 40)])
+
+
+def test_the_cuts_of_a_long_conversation_keep_it():
+    row = _row("L", 1, _send_unconfirmed=True)
+    records = [row] + [_stored(str(i), i) for i in range(2, 32)]
+    drop_oldest(records, 5)
+    assert records[0] is row and [r["key"]["id"] for r in records[1:3]] == ["6", "7"]
+    trim_resident_records(records, False, 10)
+    assert records[0] is row and len(records) == 11 and records[-1]["key"]["id"] == "31"
 
 
 # ── marking it ───────────────────────────────────────────────────────────────
@@ -212,7 +243,7 @@ def test_another_chat_opened_meanwhile_leaves_the_row_and_its_copy(voice, tmp_pa
     panel._on_menu_resend_message(row)
     assert panel.main_window.message_queue.enqueued == [] and panel.removed_ids == []
     assert [p.name for p in (tmp_path / "voice_messages").iterdir()] == [copy.name]
-    assert panel.main_window.spoken == ["resend_not_available"]
+    assert panel.main_window.spoken == ["resend_left_chat"]
 
 
 def test_without_its_copy_a_voice_message_offers_nothing(voice):

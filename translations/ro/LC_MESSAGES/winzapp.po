@@ -15979,6 +15979,15 @@ msgid "replying to {name}"
 msgstr "răspunzând la {name}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "resend_left_chat"
+msgid ""
+"The message was not sent again because you left its chat. It is still there."
+msgstr ""
+"Mesajul nu a fost trimis din nou deoarece ați ieșit din conversație. Se află"
+" în continuare acolo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "resend_message"
 msgid "Try sending again"

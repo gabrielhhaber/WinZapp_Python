@@ -1,5 +1,5 @@
 """Own messages WhatsApp has not taken: found by their local id, marked with how
-the send ended, and kept when their conversation is read again.
+the send ended, and kept when their conversation is read again or cut to its newest messages.
 
 Such a row lives in memory only: it has no WhatsApp id and is written to
 messages.db when one arrives. Opening a chat replaces its records with a page of
@@ -36,14 +36,29 @@ def confirmed_row(chats, local_id):
     return found[1] if found and not is_unsent(found[1]) else None
 
 
-def rows_to_keep(resident, page, whole) -> list:
+def _nowhere_else(record) -> bool:
+    return isinstance(record, dict) and needs_resend(record) and is_unsent(record)
+
+
+def rows_to_keep(resident, page) -> list:
     """The rows of *resident* that *page*, read from the database to replace it,
     has to keep: the failed and unconfirmed ones it does not hold.
 
-    *whole*: the page is everything stored. When it is not, a row older than the
-    page stays out: it would sit right above messages it is not next to."""
+    One older than the page stays too, right above it, although the messages in
+    between are not loaded yet: they go below it when they are
+    (page_goes_below()). Left out, it was lost."""
     ids = {(m.get("key") or {}).get("id") for m in page}
-    oldest = 0 if whole or not page else min(message_seconds(m) for m in page)
     return [m for m in resident
-            if isinstance(m, dict) and needs_resend(m) and is_unsent(m)
-            and (m.get("key") or {}).get("id") not in ids and message_seconds(m) >= oldest]
+            if _nowhere_else(m) and (m.get("key") or {}).get("id") not in ids]
+
+
+def page_goes_below(rows, page) -> bool:
+    """Whether a *page* of older messages belongs below one of these *rows*, so
+    that putting it at the top would leave the conversation out of order."""
+    newest = max((message_seconds(m) for m in page), default=0)
+    return any(_nowhere_else(m) and message_seconds(m) < newest for m in rows)
+
+
+def drop_oldest(records, count) -> None:
+    """Drop the first *count* of *records*, except what no database has."""
+    records[:count] = [m for m in records[:count] if _nowhere_else(m)]

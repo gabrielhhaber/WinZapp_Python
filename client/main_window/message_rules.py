@@ -13,6 +13,7 @@ from core.call_log import (
 )
 from core.message_time import message_timestamp, timestamp_seconds
 from core.remote_deletions import message_timestamp_seconds
+from core.unsent_rows import drop_oldest
 from core.unread_types import unread_after_own_send
 
 
@@ -72,11 +73,11 @@ def trim_resident_records(records, on_screen, cap, in_use=None) -> bool:
             if any((m.get("key") or {}).get("id") in ids
                    for m in records[:block + 1] if isinstance(m, dict)):
                 return False
-        del records[:block]
+        drop_oldest(records, block)
         return True
     if len(records) > cap:
         records.sort(key=message_timestamp_seconds)
-        del records[:len(records) - cap]
+        drop_oldest(records, len(records) - cap)
     return False
 
 

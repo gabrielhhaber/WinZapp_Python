@@ -1406,7 +1406,11 @@ class VoiceRecordingMixin:
                 if speak:
                     # Chat switched while processing: the note stays kept
                     # pending, and the user is told instead of left guessing.
-                    mw.output(mw.i18n.t(fail_key), interrupt=True)
+                    # One already processed can be sent again as it is, so
+                    # its own failure ("nothing to send again") would be wrong.
+                    mw.output(mw.i18n.t("resend_left_chat")
+                              if fail_key == "resend_not_available"
+                              else mw.i18n.t(fail_key), interrupt=True)
                 return
             new_msg = {
                 "_local_pending": True,
@@ -1698,7 +1702,7 @@ class VoiceRecordingMixin:
                 # The row was deleted, or another chat was opened meanwhile.
                 _discard(copy)
                 if speak:
-                    mw.output(mw.i18n.t("resend_not_available"), interrupt=True)
+                    mw.output(mw.i18n.t("resend_left_chat"), interrupt=True)
                 return
             # Without _is_voice_recording: that flag leaves the sent sound to
             # _on_message_sent(), which plays it for a send with a recording
