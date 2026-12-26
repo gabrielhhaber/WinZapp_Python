@@ -255,6 +255,15 @@ def test_the_components_job_installs_each_one_in_order(monkeypatch, tmp_path):
     assert installed == [(cid, root) for cid in ids]
 
 
+def test_the_shared_component_is_fetched_with_the_session_it_was_given(monkeypatch):
+    from core.transcription import cuda_runtime
+    seen = []
+    monkeypatch.setattr(cuda_runtime, "install_cuda_runtime",
+                        lambda **kwargs: seen.append(kwargs["session"]))
+    store.install(model.SHARED_CUBLAS_CU12, session=_NO_NETWORK)
+    assert seen == [_NO_NETWORK]
+
+
 def test_an_orphan_download_is_still_offered_for_removal(tmp_path, monkeypatch):
     """A `.part` left by a crash must not hide the component from Remove for
     good; a download really running is refused by the folder lock instead."""

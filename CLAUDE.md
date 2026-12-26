@@ -260,8 +260,9 @@ much as you would without it. Its references miss calls through
 `self.main_window`, between mixins, by `getattr` or by a string, so an empty
 answer never proves that something is unused or does not exist. It only knows the
 folder the session started in, not a pull request read by ref, another branch or
-a worktree: search those with `git grep`. Without it, use the normal search. Its instructions ask for an `initial_instructions` tool that
-is left out on purpose: `docs/reference/serena-mcp.md`.
+a worktree: search those with `git grep`. Without it, use the normal search. Its
+instructions ask for an `initial_instructions` tool that is left out on purpose:
+`docs/reference/serena-mcp.md`.
 
 ## Agent skills
 
