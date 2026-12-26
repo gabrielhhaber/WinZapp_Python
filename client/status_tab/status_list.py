@@ -68,8 +68,10 @@ class StatusListMixin:
         self._status_contacts      = contacts
         self._selected_contact_idx = -1
         self._list_is_loading      = False
-        # Any rebuild brings the unsent rows in (status_tab/unsent_status.py).
+        # Any rebuild brings the unsent rows in (status_tab/unsent_status.py),
+        # and is newer than statuses that were waiting for one.
         self._unsent_redraw_pending = False
+        self._waiting_statuses = None
         self._viewer_panel.Hide()
         self._status_list.DeleteAllItems()
         self._status_row_contact = {}

@@ -50,3 +50,31 @@ def mark_statuses_revoked(updates, ids) -> list:
                     drop_keys=(TRANSCRIPTION_KEY,)):
                 changed.append((participant, record))
     return changed
+
+
+def withdrawn_ids(updates) -> set:
+    """Ids of the cached statuses that are tombstones."""
+    ids = {_id_of(record) for bucket in list(updates.values())
+           for record in list(bucket or ()) if is_revoked_record(record)}
+    ids.discard("")
+    return ids
+
+
+def without_withdrawn(my_statuses, contacts, ids, viewed_ids=()):
+    """The loaded lists without the statuses in `ids`. The server's copy of a
+    deleted status can come with an answer that was asked for before the
+    deletion. A contact left with none leaves too, and one that lost a status
+    not seen yet may now have seen them all."""
+    def kept(statuses):
+        return [s for s in statuses or () if _id_of(s) not in ids]
+
+    left = []
+    for entry in contacts:
+        statuses = kept(entry.get("statuses"))
+        if not statuses:
+            continue
+        if len(statuses) != len(entry["statuses"]):
+            entry = {**entry, "statuses": statuses,
+                     "viewed_all": all(_id_of(s) in viewed_ids for s in statuses)}
+        left.append(entry)
+    return kept(my_statuses), left

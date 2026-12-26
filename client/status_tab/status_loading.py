@@ -5,12 +5,17 @@ the StatusPanel instance, so every attribute set in StatusPanel.__init__/
 init_UI is available here.
 """
 
+import itertools
 import logging
 import wx
 from core.api_client import api_get
-from core.status_revokes import revoked_ids
+from core.status_revokes import revoked_ids, withdrawn_ids, without_withdrawn
 from core.transcription import statuses as transcription_statuses
 from core.utils import format_number
+
+
+#: The order the loads were asked for, over the threads that run them.
+_LOAD_TURNS = itertools.count(1)
 
 
 class StatusLoadingMixin:
@@ -18,9 +23,11 @@ class StatusLoadingMixin:
     my-status reconciliation.
     """
 
-    def _load_statuses(self):
+    def _load_statuses(self, quiet: bool = False):
         """
-        Build the status list.
+        Build the status list. `quiet`: nobody asked for it (a status arrived,
+        was deleted or expired), so the list stays as it is until the answer
+        comes, and the user stays on their row (_show_loaded_statuses()).
 
         Primary source: the account's StatusV3Store via
         GET /api/{session}/statuses — the user's own posted statuses come
@@ -32,7 +39,9 @@ class StatusLoadingMixin:
         """
         mw   = self.main_window
         i18n = mw.i18n
-        wx.CallAfter(self._set_list_loading)
+        turn = next(_LOAD_TURNS)
+        if not quiet:
+            wx.CallAfter(self._set_list_loading)
         my_statuses, contacts = self._fetch_statuses_from_api()
         api_ok = getattr(self, "_last_status_api_ok", False)
         my_status_ready = getattr(self, "_last_my_status_ready", False)
@@ -62,7 +71,26 @@ class StatusLoadingMixin:
             for entry in contacts:
                 shown.extend(entry.get("statuses") or ())
             transcription_statuses.carry_over(shown, records)
-        wx.CallAfter(self._populate_list, my_statuses, contacts)
+        wx.CallAfter(self._show_loaded_statuses, turn, my_statuses, contacts, quiet)
+
+    def _show_loaded_statuses(self, turn: int, my_statuses: list, contacts: list, quiet: bool):
+        """GUI thread: a load finished. Loads overlap: one asked for before the
+        one already shown is old news, and would bring a deleted status back."""
+        shown = getattr(self, "_shown_load_turn", 0)
+        if turn < shown and not self._list_is_loading:
+            return
+        self._shown_load_turn = max(turn, shown)
+        mw = self.main_window
+        gone = withdrawn_ids(getattr(mw, "_status_updates", {}))
+        if gone:
+            my_statuses, contacts = without_withdrawn(
+                my_statuses, contacts, gone,
+                mw.settings.get("status_panel", {}).get("viewed_status_ids", []))
+        if quiet and not self._list_is_loading:
+            self._waiting_statuses = (my_statuses, contacts)
+            self._redraw_unsent_rows()      # now, or once the user is done with a status
+            return
+        self._populate_list(my_statuses, contacts)
 
     def _reconcile_my_status_cache(
         self, remote_my_statuses: list, *, authoritative_empty: bool = False
@@ -205,6 +233,8 @@ class StatusLoadingMixin:
         gone = revoked_ids(data, records)
         if gone:
             mw.revoke_status_updates(gone)
+            # An answer can name a status as deleted and still carry it.
+            records = [r for r in records if (r.get("key") or {}).get("id") not in gone]
         self._last_status_api_ok = True
         # New APIs distinguish "loaded and genuinely empty" from "not ready".
         # Non-empty responses remain authoritative for backward compatibility.

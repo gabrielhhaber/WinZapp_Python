@@ -20,6 +20,7 @@ from main_window.group_activity import announce_group_activity, group_entries, m
 from core.group_activity import group_activity_text
 from core.conversation_view import conversation_in_view, window_is_active_and_running
 from core.unsaved_contact_marker import marked_chat_name
+from core.early_live_events import repeat_after_waiting
 from core.pinned_chat_order import sync_pinned_order
 from main_window.backlog_flood import defer_list_update
 from main_window.chat_row_position import place_chat_row
@@ -150,6 +151,10 @@ class ChatEventsMixin:
             logging.info(f"[on_message_status_update] ignored stale downgrade {status} "
                          f"for msg_id={msg_id} (a later stage is already recorded)")
             return
+
+        if not found_msg:
+            # The message may be one that is still waiting for the first sync.
+            repeat_after_waiting(self, lambda: self.on_message_status_update(update))
 
         # ── Persist updated message record to DB ─────────────────────────────────
         # Merge only ack fields into the stored row: an edit or revoke may
@@ -1056,6 +1061,8 @@ class ChatEventsMixin:
         """Handle archive/unarchive status change from chats.update."""
         normalized, chat = self._resolve_chat_for_event(jid)
         if chat is None:
+            # A message that is waiting may still create the chat.
+            repeat_after_waiting(self, lambda: self.on_chat_archive_update(jid, archived))
             return
         self._set_archived_state(normalized, archived)
 
@@ -1071,6 +1078,8 @@ class ChatEventsMixin:
             else:
                 alt = getattr(self, "_phone_to_lid", {}).get(normalized, "")
                 if alt: chat = self.chats.get(alt)
+        if chat is None:
+            repeat_after_waiting(self, lambda: self.on_chat_pin_update(jid, is_pinned))
 
         if is_pinned:
             self._pinned_chats.add(normalized)

@@ -116,7 +116,7 @@ class ChatsStoreMixin:
             if hasattr(self, "navigation_panel"):
                 sp = getattr(self.navigation_panel, "status_panel", None)
                 if sp and sp.IsShown():
-                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
+                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, kwargs={"quiet": True}, daemon=True, name="chats_store-load_statuses").start())
         except Exception:
             pass
 
@@ -151,7 +151,7 @@ class ChatsStoreMixin:
         if removed and refresh:
             sp = getattr(getattr(self, "navigation_panel", None), "status_panel", None)
             if sp:
-                threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start()
+                threading.Thread(target=sp._load_statuses, kwargs={"quiet": True}, daemon=True, name="chats_store-load_statuses").start()
 
     # How many individual "could not delete this file" lines the media sweep
     # below may write per folder before it falls back to the count alone.
@@ -2080,10 +2080,8 @@ class ChatsStoreMixin:
                     self._status_updates[participant] = kept
                 else:
                     self._status_updates.pop(participant, None)
-            if pruned_memory and hasattr(self, "navigation_panel"):
-                sp = getattr(self.navigation_panel, "status_panel", None)
-                if sp and sp.IsShown():
-                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
+            if pruned_memory:
+                self._refresh_shown_status_tab()
         except Exception as exc:
             logging.warning("[status_updates] failed to prune expired stories: %s", exc)
 

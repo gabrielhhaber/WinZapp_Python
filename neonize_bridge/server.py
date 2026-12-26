@@ -338,6 +338,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
     def status_wpp(self):
         """Response of GET /statuses: the statuses of the last 24 h stored,
         mine and the contacts' grouped by who posted."""
+        def deleted(w):
+            # an original decrypted on a retry can come after its own deletion
+            return (w.get("id") or {}).get("id") in revoked
         limit = time.time() - 86400
         mine, by_author, revoked = [], {}, set()
         for w in self.db.messages("status@broadcast", 1000):
@@ -357,6 +360,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         # myStatusReady tells the client that an empty list is WhatsApp's final
         # word (it erases the cached stories that are not in it). The store only
         # has what the bridge saw: empty does not prove there are no stories.
+        mine = [w for w in mine if not deleted(w)]
+        by_author = {a: kept for a, ms in by_author.items()
+                     if (kept := [w for w in ms if not deleted(w)])}
         return {"myStatus": mine, "myStatusReady": bool(mine),
                 "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()],
                 "revoked": sorted(i for i in revoked if i)}
@@ -1030,7 +1036,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 undecryptable_tally.failed(bool(e.Info.MessageSource.IsFromMe),
                                            bool(e.IsUnavailable))
                 # the phone has it: a delete of the chat must cover it
-                self.db.heard_of(local_chat(c, e.Info.MessageSource.Chat),
+                self.db.heard_of(local_chat(e.Info.MessageSource.Chat),
                                  msgmap.seconds(e.Info.Timestamp))
                 _report_undecryptable()
             except Exception:
@@ -1091,6 +1097,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                         w["broadcastSender"] = msgmap.jid_wpp(via_sender)
                     if w.get("type") == "revoked" and w.get("protocolMessageKey"):
                         original = self.db.wpp_message(w["protocolMessageKey"]["id"])
+                        if status_viewers.deleted_by_another(original, w):
+                            log.warning("status deletion from someone who did not post it: ignored")
+                            return
                         if original and original.get("id"):
                             w["protocolMessageKey"] = dict(original["id"])
                         # deleted for everyone by whoever sent it: the original becomes deleted too
@@ -1141,17 +1150,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 log.exception("group changed")
             group_events.group_changed(c, self, e)    # groups.update (see group_events)
 
-        def local_chat(c, jid_obj):
-            """The JID under which the chat is stored (the number or the LID)."""
+        def local_chat(jid_obj):
+            """The JID under which the chat is stored (the number or the LID):
+            the event's own, unless only the other one is."""
             jid = jid_text(jid_obj)
-            if not self.db.chat_exists(jid) and jid.endswith("@s.whatsapp.net"):
-                try:
-                    lid = jid_text(c.get_lid_from_pn(jid_obj))
-                    if lid and self.db.chat_exists(lid):
-                        return lid
-                except Exception:
-                    pass
-            return jid
+            if self.db.chat_exists(jid):
+                return jid
+            return self.existing_chat(jid) or jid
 
         def announce_read(jid, before, new):
             chat_w = msgmap.jid_wpp(jid)
@@ -1162,7 +1167,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         def read_on_another_device(c, e):
             """Read receipt that comes from myself: I read those messages on the phone."""
             jid = broadcast_lists.chat_of_receipt(
-                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
+                self.db, local_chat(e.MessageSource.Chat), e.MessageIDs)
             before = self.db.unread(jid)
             ids = set(e.MessageIDs)
             last = self.db.last_received(jid)
@@ -1176,7 +1181,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         def played_on_another_device(c, e):
             """I played a received voice note on the phone: the app shows 'Played' (onack 4)."""
             jid = broadcast_lists.chat_of_receipt(
-                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
+                self.db, local_chat(e.MessageSource.Chat), e.MessageIDs)
             chat_w = msgmap.jid_wpp(jid)
             for mid in e.MessageIDs:
                 self.db.change_message(mid, played=True)
@@ -1220,7 +1225,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         @cli.event(nev.ChatArchiveEv)
         def _archived_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 arch = bool(e.Action.archived)
                 fields = {"archived": int(arch)}
                 msg_range = getattr(e.Action, "messageRange", None)
@@ -1237,7 +1242,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         @cli.event(nev.ChatPinEv)
         def _pinned_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 pin = bool(e.Action.pinned)
                 self.db.chat(jid, pinned=int(time.time()) if pin else 0)
                 chat_w = msgmap.jid_wpp(jid)
@@ -1269,7 +1274,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
             """Chat deleted on the phone: the bridge forgets it, so list-chats and
             the next history sync no longer bring it back."""
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 last = self.db.raw_last(jid)
                 covered = msgmap.seconds(e.Action.messageRange.lastMessageTimestamp) if e.Action.HasField("messageRange") else 0
                 until = int(covered or msgmap.seconds(e.Timestamp))
@@ -1294,7 +1299,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         @cli.event(nev.ChatLockEv)
         def _locked_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 chat_settings_events.lock_changed(self, e, jid)
                 log.info("chat %s on the phone", "locked" if e.Action.locked else "unlocked")
             except Exception:
@@ -1303,7 +1308,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         @cli.event(nev.ChatMuteEv)
         def _muted_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 chat_settings_events.mute_changed(self, e, jid)
                 log.info("chat %s on the phone", "muted" if e.Action.muted else "with sound again")
             except Exception:

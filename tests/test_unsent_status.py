@@ -72,7 +72,7 @@ class _Panel(UnsentStatusMixin):
     _end_status_post = StatusComposerMixin._end_status_post
 
     def __init__(self):
-        self.main_window = SimpleNamespace(i18n=I18N, output=Mock())
+        self.main_window = SimpleNamespace(i18n=I18N, output=Mock(), settings={})
         self._status_list = _List()
         self._viewer_panel = SimpleNamespace(Hide=lambda: None, IsShown=lambda: False)
         self._my_statuses, self._status_contacts = [], []
@@ -249,6 +249,46 @@ class TestTheUserKeepsTheirPlace:
         panel._flush_unsent_redraw()
         assert len(panel._status_list.rows) == len(before) + 1
         assert not panel._unsent_redraw_pending
+
+
+class TestStatusesLoadedAgain:
+    """A status that arrives or is deleted reloads the list by itself: it used
+    to empty the list, close the open status and go back to "My status"."""
+
+    def _panel(self):
+        from status_tab.status_loading import StatusLoadingMixin
+        panel = _Panel()
+        panel._show_loaded_statuses = StatusLoadingMixin._show_loaded_statuses.__get__(panel)
+        panel._status_row_text = lambda entry, i18n: entry["name"]
+        panel._populate_list([], [self._contact("Ana", "A1"), self._contact("Bia", "B1", "B2")])
+        panel._status_list.focused = panel._status_contact_row[1]
+        panel._selected_contact_idx, panel._current_status_idx = 1, 1
+        return panel
+
+    @staticmethod
+    def _contact(name, *ids):
+        return {"name": name, "jid": name.lower(), "statuses": [
+            {"key": {"id": i}, "messageTimestamp": 1} for i in ids]}
+
+    def _focused(self, panel):
+        return panel._status_contacts[panel._status_row_contact[panel._status_list.focused]]["name"]
+
+    def test_the_user_stays_on_the_contact_and_on_their_status(self):
+        panel = self._panel()
+        panel._show_loaded_statuses(1, [], [self._contact("New", "N1"), self._contact("Bia", "B2")], True)
+        assert self._focused(panel) == "Bia" and panel._status_list.frozen == 0
+        assert (panel._status_contacts[panel._selected_contact_idx]["name"],
+                panel._current_status_idx) == ("Bia", 0)
+
+    def test_an_open_status_is_not_closed(self):
+        panel = self._panel()
+        panel._media_viewer_open = True
+        panel._show_loaded_statuses(1, [], [self._contact("Bia", "B1")], True)
+        assert [c["name"] for c in panel._status_contacts] == ["Ana", "Bia"]
+        panel._media_viewer_open = False
+        panel._flush_unsent_redraw()
+        assert [c["name"] for c in panel._status_contacts] == ["Bia"]
+        assert self._focused(panel) == "Bia" and panel._waiting_statuses is None
 
 
 def test_restored_row_finds_the_row_by_what_it_is():

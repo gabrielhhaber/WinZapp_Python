@@ -18,6 +18,7 @@ reaching this module.
 """
 import logging
 
+from core.early_live_events import repeat_after_waiting
 from core.ordered_db_writes import submit_db_write
 from core.server_event_journal import op_clear
 
@@ -65,6 +66,7 @@ def kept_after_clear(records, until, keep_starred):
 
 def apply_remote_clear(mw, jid, until, keep_starred):
     """Main thread: empty *jid* the way the other device did."""
+    repeat_after_waiting(mw, lambda: apply_remote_clear(mw, jid, until, keep_starred))
     normalize = getattr(mw, "_normalize_jid", None)
     if callable(normalize):
         jid = normalize(jid) or jid

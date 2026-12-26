@@ -39,11 +39,23 @@ dropping them:
   when the account leaves. In memory only: they do not survive the bridge itself.
 - **`client/core/early_live_events.py`**: the event reached the client before
   `_live_events_ready()`. The funnels call `admit()`; `start_sync()` releases the
-  queue 20 events per turn of the event loop. At most 2,000, forgotten when the
-  local data is wiped. `on_historical_message()` still drops: that is bulk history,
+  queue, at most 20 events or 40 ms per turn of the event loop, with a timer
+  between turns: wx runs in one go everything `wx.CallAfter` queues while queued
+  events run, which held the window until the queue was empty. At most 5,000
+  (more than the bridge's, which arrives at once), oldest dropped and counted in
+  the log, forgotten when the local data is wiped. `on_historical_message()` still drops: that is bulk history,
   which the sync fetches.
 
-In both, a new event queues behind the ones waiting.
+In both, a new event queues behind the ones waiting. Both are in memory: what is
+still waiting when the process ends is lost.
+
+Some changes need no open gate and run at once, so that they reach the disk even
+if WinZapp closes now: a message or a chat deleted, a chat cleared, a star, a pin,
+the timer, archive and an ack. The message they are about may still be waiting,
+and would come back after its own deletion. Each one calls
+`repeat_after_waiting()`, which runs it a second time in its place in the queue;
+every one of them is harmless when repeated. Unread counts are not repeated: the
+sync's `list-chats` is their source.
 
 ## A backlog delivered as live events
 

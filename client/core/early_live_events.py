@@ -13,17 +13,33 @@ event loop between them. A newer event queues behind them. Bulk history
 (`on_historical_message`) is not held: a fresh pairing would fill the queue with
 exactly what the sync brings.
 
+A change that needs no open gate (a message deleted for me, a chat deleted or
+cleared, a star, a pin) still runs at once, so that it is on disk even if
+WinZapp closes now. But it may be about a message that is waiting here, which
+would then come back after its own deletion: `repeat_after_waiting()` runs the
+change a second time, in its place in the queue.
+
+The queue is in memory: what is still waiting when WinZapp closes is lost, as
+all of it was before.
+
 Everything but `release_soon()` and `forget()` runs on the GUI thread.
 """
 import logging
+import time
 from collections import deque
 
 import wx
 
-#: Oldest go first past this; what an offline period leaves is about this much.
-LIMIT = 2000
-#: Events handled per turn of the event loop.
+#: Oldest go first past this. Above the bridge's own limit (4,000,
+#: neonize_bridge/pending_events.py), which arrives here in one go.
+LIMIT = 5000
+#: Events handled per turn of the event loop, and how long a turn may take.
 BATCH = 20
+BATCH_SECONDS = 0.04
+#: wx runs an event queued while queued events run in the same go, so
+#: wx.CallAfter would hold the window until the queue is empty; a timer lets
+#: keys and the screen reader in (docs/development/performance-reference.md).
+PAUSE_MS = 1
 
 
 class _Held:
@@ -31,6 +47,12 @@ class _Held:
         self.events = deque(maxlen=LIMIT)
         self.replaying = False      # the event in hand is one of ours
         self.scheduled = False
+        self.dropped = 0
+
+    def keep(self, replay):
+        if len(self.events) == self.events.maxlen:
+            self.dropped += 1
+        self.events.append(replay)
 
 
 def _held_by(window):
@@ -47,10 +69,22 @@ def admit(window, replay) -> bool:
         return True
     if held is None:
         held = window._early_live_events = _Held()
-    held.events.append(replay)
+    held.keep(replay)
     if ready:
         _schedule(window, held)
     return False
+
+
+def repeat_after_waiting(window, change) -> None:
+    """Called by a change that runs at once: if events are waiting, `change` (a
+    callable with no arguments; running it twice must be harmless) runs again
+    after them, because one of them may bring what it is about."""
+    held = _held_by(window)
+    if held is None or held.replaying or not held.events:
+        return
+    held.keep(change)
+    if window._live_events_ready():
+        _schedule(window, held)
 
 
 def release_soon(window) -> None:
@@ -75,14 +109,18 @@ def _replay_waiting(window) -> None:
 def _schedule(window, held) -> None:
     if not held.scheduled:
         held.scheduled = True
-        wx.CallAfter(_replay_some, window, held)
+        wx.CallLater(PAUSE_MS, _replay_some, window, held)
 
 
 def _replay_some(window, held) -> None:
     held.scheduled = False
     if getattr(window, "_shutting_down", False) or not window._live_events_ready():
         return
+    if held.dropped:
+        logging.warning("[early-events] %d kept event(s) dropped: the queue was full", held.dropped)
+        held.dropped = 0
     held.replaying = True
+    until = time.monotonic() + BATCH_SECONDS
     try:
         for _ in range(min(BATCH, len(held.events))):
             try:
@@ -91,6 +129,8 @@ def _replay_some(window, held) -> None:
                 break
             except Exception as exc:
                 logging.warning("[early-events] a kept event failed: %s", type(exc).__name__)
+            if time.monotonic() >= until:
+                break
     finally:
         held.replaying = False
     if held.events:

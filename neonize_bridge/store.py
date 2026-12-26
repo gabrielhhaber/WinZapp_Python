@@ -338,12 +338,14 @@ class Store:
     def revocation(self, chat, wpp):
         """A 'delete for everyone' notice: the original becomes deleted. Returns
         False, storing nothing, when neither the original nor the chat is known,
-        so a stray notice never makes up a conversation (issue #762)."""
+        so a stray notice never makes up a conversation (issue #762). The
+        statuses are not one: their notice is always kept, so that an original
+        that is only decrypted later is known to be deleted."""
         target = wpp["protocolMessageKey"]["id"]
         with self.batch():      # the count and the deletion commit together
             self._uncount_unread(chat, target)  # while it still has its own type
             found = self.change_message(target, type="revoked", body="")
-            if not found and not self.chat_exists(chat):
+            if not found and chat != "status@broadcast" and not self.chat_exists(chat):
                 return False
             self.message(chat, wpp)
         return True
@@ -1187,6 +1189,17 @@ class Store:
             r = self._conn.execute(
                 "SELECT MAX(MAX(IFNULL(ts, 0), IFNULL(seen_ts, 0))) AS t "
                 f"FROM chats WHERE jid IN ({marks})", chats).fetchone()
+        return int(r["t"] or 0)
+
+    def unstored_until(self, chats):
+        """Seconds of the newest message heard of and not stored (`heard_of`)
+        in a chat (`chats`: its addresses); 0 when there is none."""
+        chats = tuple(chats)
+        marks = ",".join("?" * len(chats))
+        with self._lock:
+            r = self._conn.execute(
+                f"SELECT MAX(IFNULL(seen_ts, 0)) AS t FROM chats WHERE jid IN ({marks})",
+                chats).fetchone()
         return int(r["t"] or 0)
 
     def last(self, chat):

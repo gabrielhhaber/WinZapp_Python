@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from core.revoked_record import is_revoked_record
-from core.status_revokes import mark_statuses_revoked, revoked_ids
+from core.status_revokes import mark_statuses_revoked, revoked_ids, without_withdrawn
 from core.transcription import stored
 from main_window import chats_store as store_module
 from main_window import status_transcription as transcription_module
@@ -66,6 +66,8 @@ class _Panel:
     _reconcile_my_status_cache = StatusPanel._reconcile_my_status_cache
     _fetch_statuses_from_api = StatusPanel._fetch_statuses_from_api
     _load_statuses = StatusPanel._load_statuses
+    _show_loaded_statuses = StatusPanel._show_loaded_statuses
+    _list_is_loading = False
 
     def __init__(self, window):
         self.main_window = window
@@ -79,6 +81,10 @@ class _Panel:
 
     def _set_list_loading(self):
         pass
+
+    def _redraw_unsent_rows(self):
+        waiting, self._waiting_statuses = self._waiting_statuses, None
+        self._populate_list(*waiting)
 
     def _populate_list(self, my_statuses, contacts):
         self.shown = [s["key"]["id"] for c in contacts for s in c["statuses"]]
@@ -117,8 +123,8 @@ def window(monkeypatch, answer):
     """Threads and wx.CallAfter run in place: the outcome is on the next line."""
 
     class _Now:
-        def __init__(self, target=None, **_):
-            self.start = target
+        def __init__(self, target=None, args=(), kwargs=None, **_):
+            self.start = lambda: target(*args, **(kwargs or {}))
 
     fake_threading = SimpleNamespace(Thread=_Now, Lock=threading.Lock)
     monkeypatch.setattr(store_module, "threading", fake_threading)
@@ -171,6 +177,55 @@ def test_the_original_after_its_deletion_does_not_come_back(window):
     window.panel._load_statuses()
     assert window.panel.shown == []
     assert is_revoked_record(window.db.rows[(POSTER, "S1")])
+
+
+def _server_lists(window, answer, *ids):
+    window.ws = SimpleNamespace(_normalize_wpp_message=lambda record: record)
+    answer["contacts"] = [{"jid": POSTER, "msgs": [_status(i) for i in ids]}]
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_an_answer_that_still_carries_the_original_does_not_show_it(window, answer, named):
+    """The server's copy can be older than the deletion, and an original that
+    was only decrypted later comes after it."""
+    window._store_status_update(_status("S1"))
+    window._store_status_update(_revoke("S1"))
+    _server_lists(window, answer, "S1", "S2")
+    answer["revoked"] = ["S1"] if named else []
+    window.panel._load_statuses()
+    assert window.panel.shown == ["S2"]
+
+
+def test_a_deletion_missed_and_carried_by_the_same_answer_is_not_listed(window, answer):
+    _server_lists(window, answer, "S1", "S2")
+    answer["revoked"] = ["S1"]
+    window.panel._load_statuses()
+    assert window.panel.shown == ["S2"]
+
+
+def test_a_load_asked_for_before_the_one_shown_is_dropped(window):
+    shown = window.panel._show_loaded_statuses
+    contact = {"jid": POSTER, "statuses": [_status("S1")]}
+    shown(20, [], [], True)
+    shown(19, [], [contact], True)
+    assert window.panel.shown == []
+    window.panel._list_is_loading = True        # nothing else would end "Loading"
+    shown(18, [], [contact], False)
+    assert window.panel.shown == ["S1"]
+    window.panel._list_is_loading = False
+    shown(19, [], [], True)
+    assert window.panel.shown == ["S1"]
+
+
+def test_a_load_that_was_under_way_leaves_the_deleted_status_out(window):
+    window._store_status_update(_revoke("S1"))
+    new, seen = _status("S1"), _status("S2")
+    contacts = [{"jid": POSTER, "viewed_all": False, "statuses": [new, seen]},
+                {"jid": OTHER, "statuses": [_status("S1", OTHER)]}]
+    left = without_withdrawn([new], contacts, {"S1"}, ["S2"])
+    assert left == ([], [{"jid": POSTER, "viewed_all": True, "statuses": [seen]}])
+    window.panel._show_loaded_statuses(10 ** 9, [], contacts, False)
+    assert window.panel.shown == ["S2"]
 
 
 def test_a_late_write_of_the_original_writes_the_tombstone(window):

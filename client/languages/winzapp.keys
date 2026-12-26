@@ -2279,6 +2279,7 @@
   "pasted_audio_label": "Audio files &pasted into the message field (Ctrl+V)",
   "pause_recording": "Pause recording",
   "phone_label": "Phone",
+  "phone_removal_failed": "What you removed from WinZapp could not be removed on your phone. It may still be there.",
   "photo": "photo",
   "photo_no_caption": "photo (no caption)",
   "pin_chat": "&Pin chat",

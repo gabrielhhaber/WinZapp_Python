@@ -13758,6 +13758,14 @@ msgid "Phone"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/phone_removal_failure.py
+msgctxt "phone_removal_failed"
+msgid ""
+"What you removed from WinZapp could not be removed on your phone. It may "
+"still be there."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/main_window/chat_list.py
 #: client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py client/ui/media_viewer.py

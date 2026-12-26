@@ -323,6 +323,10 @@ def test_a_message_never_stored_is_covered_by_the_end_of_the_range():
     assert plan["last"] == 501 and plan["last_system"] == 0
     assert [m[1] for m in plan["messages"]] == ["A"]
     assert ca.range_plan(rows, GROUP, True, known_until=120) == ca.range_plan(rows, GROUP, True)
+    # in the same second as the newest stored one: only its own time tells
+    plan = ca.range_plan(rows, GROUP, True, known_until=120, unstored_until=120)
+    assert plan["last"] == 121 and plan["last_system"] == 0
+    assert ca.range_plan(rows, GROUP, True, known_until=120, unstored_until=119)["last"] == 100
 
 
 def test_an_undecryptable_message_moves_the_end_of_a_delete_and_not_of_a_read(tmp_path):
@@ -336,6 +340,7 @@ def test_an_undecryptable_message_moves_the_end_of_a_delete_and_not_of_a_read(tm
         assert not db.chat_exists("unknown@lid")
         assert db.known_until(["9@lid", "55@s.whatsapp.net"]) == 300
         assert db.known_until(["unknown@lid"]) == 0
+        assert db.unstored_until(["9@lid"]) == 300 and db.unstored_until(["unknown@lid"]) == 0
         s = N(db=db, chat_keys=lambda jid: ["9@lid"], mutation_jid=lambda jid: jid)
         assert ca.chat_range(s, "9@lid", whole=True).lastMessageTimestamp == 301
         assert ca.chat_range(s, "9@lid").lastMessageTimestamp == 100

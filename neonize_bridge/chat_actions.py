@@ -82,7 +82,8 @@ RANGE_MESSAGES_LIMIT = 1000
 RANGE_WINDOW = 300
 
 
-def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_until=0):
+def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_until=0,
+               unstored_until=0):
     """The message range of a clearChat/deleteChat notice, the way WhatsApp
     Web builds it (WAWebMessageRangeUtils.constructForwardMovingMessageRange,
     read 2026-11-09), from the chat's most recent stored messages (`rows`,
@@ -107,7 +108,8 @@ def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_u
     strictly older than `last`; otherwise it removes the messages covered and
     keeps the chat. A message this device never stored (undecryptable, not in
     the history received) cannot be listed, so the range ends one second after
-    it."""
+    it. `unstored_until` is the newest of those when it is known for a fact: in
+    the very second of the newest stored message it still moves the end."""
     def ts(m):
         try:
             return int(m.get("t") or 0)
@@ -145,8 +147,9 @@ def range_plan(rows, index_jid, group, system_types=("gp2", "call_log"), known_u
         # only system messages: they are the range's end (WhatsApp Web's
         # firstSystemMessageTimestamp fallback), and not said twice
         plan["last_system"] = 0
-    if known_until > max(last, last_system):
-        plan["last"], plan["last_system"] = int(known_until) + 1, 0
+    newest = max(last, last_system)
+    if known_until > newest or (unstored_until and unstored_until >= newest):
+        plan["last"], plan["last_system"] = int(max(known_until, unstored_until)) + 1, 0
     return plan
 
 
@@ -198,7 +201,8 @@ def chat_range(s, conversation, whole=False):
     keys = s.chat_keys(conversation) or [conversation]
     plan = range_plan(s.db.messages(keys, RANGE_WINDOW), s.mutation_jid(conversation),
                       conversation.endswith("@g.us"),
-                      known_until=s.db.known_until(keys) if whole else 0)
+                      known_until=s.db.known_until(keys) if whole else 0,
+                      unstored_until=s.db.unstored_until(keys) if whole else 0)
     range_ = SyncActionMessageRange(lastMessageTimestamp=plan["last"])
     if plan["last_system"]:
         range_.lastSystemMessageTimestamp = plan["last_system"]

@@ -223,6 +223,22 @@ async def test_statuses_name_the_deleted_ones_without_listing_them(tmp_path, ses
 
 
 @pytest.mark.asyncio
+async def test_a_status_decrypted_after_its_deletion_is_not_listed(tmp_path, sessions):
+    client, token, _ = await _bridge(tmp_path)
+    try:
+        await client.get(f"/api/{token}/statuses")
+        db = sessions["account1"].db
+        notice = _status("NOTICE", False)
+        notice.update(type="revoked", protocolMessageKey={"id": "LATE"})
+        assert db.revocation("status@broadcast", notice)    # no status was ever stored
+        db.message("status@broadcast", _status("LATE", False))
+        answer = (await (await client.get(f"/api/{token}/statuses")).json())["response"]
+        assert answer["revoked"] == ["LATE"] and answer["contacts"] == []
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
 async def test_deleting_a_status_that_does_not_exist_or_is_not_mine_answers_not_found(tmp_path, sessions):
     client, token, _ = await _bridge(tmp_path)
     try:
