@@ -20,7 +20,7 @@
   <li>W Neonize wiadomość głosowa jest dostarczana także kontaktom na Androidzie.</li>
   <li>Jeśli biblioteka typów plików komputera (libmagic) się nie wczyta, Neonize rozpoznaje typ na podstawie samego pliku i wiadomość głosowa wychodzi normalnie.</li>
   <li>Wiadomości głosowe mono są domyślnie kodowane z przepływnością 64 kb/s, a stereo — 128 kb/s. W Ustawieniach &gt; Dźwięk opcje "Przepływność wiadomości głosowych (kb/s)" (mono) i "Przepływność stereofonicznych wiadomości głosowych (kb/s)" pozwalają wybrać od 32 do 256 kb/s. Nagranie zbyt długie, by przy tej przepływności zmieścić się w limicie 16 MB, jaki WhatsApp stawia plikom audio, jest wysyłane z najwyższą przepływnością, która się mieści, więc nigdy nie zostaje odrzucone z powodu rozmiaru.</li>
-  <li>Jeśli nagranie nie zawiera żadnego dźwięku, WinZapp informuje, że nagrany dźwięk jest pusty: sprawdź mikrofon. Jeśli redukcja szumów usunie cały dźwięk z nagrania, które go miało, wiadomość zostanie wysłana bez redukcji.</li>
+  <li>Jeśli nagranie nie zawiera żadnego dźwięku, WinZapp informuje, że nagrany dźwięk jest pusty: sprawdź mikrofon. Jeśli redukcja szumów usunie cały dźwięk z nagrania, które go miało, jest to traktowane jak nieudana redukcja (wiadomość zostanie wysłana bez niej lub pozostanie oczekująca, zgodnie z wyborem).</li>
 </ul>
 
 <h3>Dyktowanie w polu wiadomości</h3>

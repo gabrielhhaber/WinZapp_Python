@@ -185,7 +185,7 @@ NOVINKY
 
 OPRAVY
 
-- Hlasové zprávy bez zvuku: když nahrávka nezachytí žádný zvuk, WinZapp nyní oznámí, že nahraný zvuk je tichý, v chatech i ve stavu, abyste mohli zkontrolovat mikrofon. Pokud redukce šumu vymaže veškerý zvuk z nahrávky, která ho měla, zpráva se odešle bez ní. Do protokolu se nově zapisuje i použitý mikrofon a hlasitost nahrávky.
+- Hlasové zprávy bez zvuku: když nahrávka nezachytí žádný zvuk, WinZapp nyní oznámí, že nahraný zvuk je tichý, v chatech i ve stavu, abyste mohli zkontrolovat mikrofon. Pokud redukce šumu vymaže veškerý zvuk z nahrávky, která ho měla, počítá se to jako selhání redukce (zpráva se odešle bez ní, nebo zůstane čekat, podle vaší volby). Do protokolu se nově zapisuje i použitý mikrofon a hlasitost nahrávky.
 - Zabezpečení: s WPPConnectem se přijaté fotky, videa, zvuky a další soubory teď stahují jen ze serverů samotného WhatsAppu. Dříve mohla záměrně připravená zpráva přimět WinZapp připojit se na adresu, kterou zvolil odesílatel.
 - Hovory (Neonize): zavření WinZappu nebo odpojení účtu během hovoru teď hovor nejdřív zavěsí. Dříve mohl druhý člověk zůstat v němém hovoru, dokud ho WhatsApp neukončil. Odpojení účtu, s oběma enginy, zavře také okno hovoru a mikrofon a ztiší hovor, který ještě vyzvání.
 - Přeposílání: chat vybraný před hledáním teď zprávu dostane, i když ho hledání skryje. Dříve byl bez jakéhokoli upozornění vynechán. WinZapp řekne názvy vybraných chatů, které hledání nezobrazuje.

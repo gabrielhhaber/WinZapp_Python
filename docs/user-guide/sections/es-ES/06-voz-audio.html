@@ -20,7 +20,7 @@
   <li>Con Neonize, el mensaje de voz también se entrega a los contactos de Android.</li>
   <li>Si la biblioteca de tipos de archivo del equipo (libmagic) no carga, Neonize reconoce el tipo por el propio archivo y el mensaje de voz se envía con normalidad.</li>
   <li>Los mensajes de voz en mono se graban a 64 kbps de forma predeterminada y los de estéreo a 128 kbps. En Ajustes &gt; Audio, "Tasa de bits de los mensajes de voz (kbps)" (mono) y "Tasa de bits de los mensajes de voz en estéreo (kbps)" permiten elegir de 32 a 256 kbps. Una grabación demasiado larga para caber en el límite de 16 MB de WhatsApp para audio con esa tasa se envía con la tasa de bits más alta que cabe, así que nunca se rechaza por su tamaño.</li>
-  <li>Si la grabación no capta ningún sonido, WinZapp avisa de que el audio grabado no tiene sonido: comprueba el micrófono. Si la reducción de ruido borra todo el sonido de una grabación que tenía audio, el mensaje se envía sin ella.</li>
+  <li>Si la grabación no capta ningún sonido, WinZapp avisa de que el audio grabado no tiene sonido: comprueba el micrófono. Si la reducción de ruido borra todo el sonido de una grabación que tenía audio, cuenta como un fallo de la reducción (el mensaje se envía sin ella o queda pendiente, según lo que hayas elegido).</li>
 </ul>
 
 <h3>Dictar en el mensaje</h3>
