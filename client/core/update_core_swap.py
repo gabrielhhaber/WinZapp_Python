@@ -83,9 +83,10 @@ def stage_lines(source_dir, install_dir, log_path):
         + _loop("STAGE_CORE") +
         # /MIR: a folder an interrupted update left is brought to exactly this
         # package, and a repeat copies only what is missing. robocopy's exit
-        # codes below 8 are successes.
+        # codes 0 to 7 are successes; a negative one is a robocopy that crashed.
         f'robocopy "{source_dir}\\_internal" "{install_dir}\\_internal{_NEW}" /MIR /R:0 /W:0 /NFL /NDL /NP >> "{log_path}" 2>&1\n'
         "if errorlevel 8 goto STAGE_CORE_AGAIN\n"
+        "if not errorlevel 0 goto STAGE_CORE_AGAIN\n"
         f'copy /B /Y "{source_dir}\\WinZapp.exe" "{install_dir}\\WinZapp.exe{_NEW}" >> "{log_path}" 2>&1\n'
         "if not errorlevel 1 goto CORE_STAGED\n"
         ":STAGE_CORE_AGAIN\n"

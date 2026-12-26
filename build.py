@@ -781,7 +781,7 @@ def write_build_stamp():
 
 def stamp_internal(internal_dir, stamp):
     # client/core/install_consistency.py: STAMP_FILE, and why it has a folder.
-    path = os.path.join(internal_dir, "zz_winzapp_stamp", "winzapp_build_stamp.txt")
+    path = os.path.join(internal_dir, "~winzapp_stamp", "winzapp_build_stamp.txt")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with io.open(path, "w", encoding="ascii") as fh:
         fh.write(stamp)

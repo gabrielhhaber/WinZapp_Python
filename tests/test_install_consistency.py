@@ -70,7 +70,7 @@ def test_yes_opens_the_page_of_the_same_version(frozen, monkeypatch, version):
 def test_the_stamp_is_the_last_thing_a_copy_of_internal_writes():
     """A folder of its own, after any package's name in the volume's order."""
     folder = os.path.dirname(ic.STAMP_FILE)
-    assert folder and folder.upper() > "ZSTANDARD"
+    assert folder.upper() > "_SOUNDDEVICE_DATA" > "ZSTANDARD"
 
 
 def test_every_catalog_names_the_folder():

@@ -42,7 +42,7 @@ from update_replace import ReplaceReadyUpdateMixin, is_replacement
 from update_package import discard_package, download_update_package, extraction_root, payload_dir
 from core.media_save import drive_label
 from core.update_handoff import InstallHandoff
-from core.update_space import megabytes_short_of
+from core.update_space import megabytes_needed_if_short
 from update_progress import UpdateProgressLifecycle, update_control_if_alive
 from ui.modal_utils import end_modal_if_running
 from update_node_kill import bridge_stop_lines, node_kill_lines, own_node_pids
@@ -1334,7 +1334,7 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                 result = wx.ID_ABORT
                 return
 
-            needed_mb = megabytes_short_of(payload_dir(extract_dir), install_dir)
+            needed_mb = megabytes_needed_if_short(payload_dir(extract_dir), install_dir)
             if needed_mb:
                 logging.error("Auto-updater: not enough free space to install (%d MB needed)", needed_mb)
                 self._error_msg = self._main_window.i18n.t("update_no_space").format(

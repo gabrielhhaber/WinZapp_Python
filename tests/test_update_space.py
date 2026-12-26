@@ -27,22 +27,22 @@ def _disk(free):
 
 def test_only_the_files_written_beside_the_old_ones_are_counted(package):
     exact = update_space.MARGIN + 300
-    assert update_space.megabytes_short_of(str(package), "C:/x", _disk(exact)) == 0
-    short = update_space.megabytes_short_of(str(package), "C:/x", _disk(exact - 1))
+    assert update_space.megabytes_needed_if_short(str(package), "C:/x", _disk(exact)) == 0
+    short = update_space.megabytes_needed_if_short(str(package), "C:/x", _disk(exact - 1))
     assert short * MB >= exact
 
 
 def test_what_cannot_be_read_does_not_stop_the_update(package, tmp_path):
     def broken(_path):
         raise OSError("no answer")
-    assert update_space.megabytes_short_of(str(package), "C:/x", broken) == 0
-    assert update_space.megabytes_short_of(str(tmp_path / "none"), "C:/x", _disk(0)) == 0
+    assert update_space.megabytes_needed_if_short(str(package), "C:/x", broken) == 0
+    assert update_space.megabytes_needed_if_short(str(tmp_path / "none"), "C:/x", _disk(0)) == 0
 
 
 def test_the_dialog_says_so_and_asks_no_account_to_close(package, monkeypatch):
     monkeypatch.setattr(updater, "_is_frozen", lambda: True)
     monkeypatch.setattr(updater, "_outer_exe_dir", lambda: "D:\\WinZapp")
-    monkeypatch.setattr(updater, "megabytes_short_of",
+    monkeypatch.setattr(updater, "megabytes_needed_if_short",
                         lambda source, install: 321 if source == str(package) else 0)
     monkeypatch.setattr("core.update_guard_process.find_guard", lambda _package: "guard.exe")
     monkeypatch.setattr(updater.wx, "CallAfter", lambda fn, *a: fn(*a))

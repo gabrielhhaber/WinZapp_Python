@@ -20,7 +20,7 @@ def _core_size(source_dir):
     return total
 
 
-def megabytes_short_of(source_dir, install_dir, disk_usage=shutil.disk_usage):
+def megabytes_needed_if_short(source_dir, install_dir, disk_usage=shutil.disk_usage):
     """0 when the update fits, else the megabytes that must be free for it. A
     size or a volume that cannot be read does not stop the update: the script
     changes nothing when it cannot stage the new files."""

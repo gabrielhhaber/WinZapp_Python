@@ -20,10 +20,11 @@ import os
 import sys
 
 STAMP_MODULE = "winzapp_build_stamp"
-#: In a folder of its own whose name sorts last: xcopy writes a folder's files
-#: before its subfolders, and those in name order, so a copy that stops inside
+#: In a folder of its own whose name sorts last ("~" comes after "_", which
+#: comes after "Z"): xcopy writes a folder's files before its subfolders, and
+#: those in name order, so a copy that stops inside
 #: _internal has not reached the stamp yet. build.py writes it here.
-STAMP_FILE = os.path.join("zz_winzapp_stamp", STAMP_MODULE + ".txt")
+STAMP_FILE = os.path.join("~winzapp_stamp", STAMP_MODULE + ".txt")
 
 _TITLE = "WinZapp: installation incomplete"
 _MESSAGE = (
