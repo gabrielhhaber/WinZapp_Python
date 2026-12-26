@@ -47,6 +47,19 @@ from main_window.win32_helpers import _HotkeyManager
 _CALL_KEY_RETRY_SECONDS = 1.0
 
 
+def hang_up_source(event) -> str:
+    """The control behind a hang-up, for the log: the call window's button and
+    its keyboard shortcut reach end_active_call with different events."""
+    if event is None:
+        return "the program"
+    kind = event.GetEventType()
+    if kind == wx.wxEVT_BUTTON:
+        return "the call window button"
+    if kind == wx.wxEVT_MENU:
+        return "the call window shortcut"
+    return f"event type {kind}"
+
+
 class CallHotkeysMixin:
     def _wanted_call_hotkeys(self) -> dict:
         """name -> ((vk, mod), callback) for the keys that can act right now."""
@@ -183,7 +196,7 @@ class CallHotkeysMixin:
         if active.get("call_id") != call_id:
             return  # that call ended while the other accounts were asked
         logging.info("[call_hotkeys] end key pressed: hanging up the call")
-        self.end_active_call()
+        self.end_active_call(source="the global end key")
 
     def _ipc_reject_ringing_call(self) -> bool:
         """Another account's end key, pressed while a call rings here. Runs on

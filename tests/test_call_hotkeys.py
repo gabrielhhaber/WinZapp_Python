@@ -9,6 +9,8 @@ is replaced by a recorder and the mixin runs on a plain stub.
 import threading
 import types
 
+import wx
+
 import pytest
 
 import ipc
@@ -23,7 +25,7 @@ from core.call_logic import (
     first_answerable_call,
     saved_call_hotkey,
 )
-from main_window.call_hotkeys import CallHotkeysMixin
+from main_window.call_hotkeys import CallHotkeysMixin, hang_up_source
 from main_window.calls import CallsMixin
 
 
@@ -108,7 +110,7 @@ class _Window(CallHotkeysMixin):
     def reject_incoming_call(self, identity):
         self.rejected.append(identity)
 
-    def end_active_call(self, _event=None):
+    def end_active_call(self, _event=None, *, source=""):
         self.ended.append(True)
 
     def output(self, text, interrupt=False):
@@ -622,3 +624,13 @@ def test_the_bar_sync_still_works_on_a_window_without_the_mixin():
             pass
 
     _Bare()._sync_incoming_call_bar()
+
+
+def test_a_hang_up_names_the_control_that_asked_for_it():
+    """Issue 1378: a call that drops on its own leaves only the request in the
+    log, so the request says where it came from."""
+    button = types.SimpleNamespace(GetEventType=lambda: wx.wxEVT_BUTTON)
+    shortcut = types.SimpleNamespace(GetEventType=lambda: wx.wxEVT_MENU)
+    assert hang_up_source(button) == "the call window button"
+    assert hang_up_source(shortcut) == "the call window shortcut"
+    assert hang_up_source(None) == "the program"

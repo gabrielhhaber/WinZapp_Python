@@ -350,6 +350,7 @@ FIXES
 - Notifications: with Windows Do Not Disturb on, WinZapp silences only its own sound and speech, and the notification itself is left to Windows, which shows it or keeps it in the notification center (PR 1380, by tareh7z).
 - Notifications: a message that a sync saved just before it arrived live made no sound and no notification. It is now announced like the others, only once (PR 1380, by tareh7z).
 - Transcription (issue 1386): on computers with an NVIDIA card, the card no longer stays powered on, with the fans running, until you close WinZapp. The card check made before transcribing now runs in a separate process that ends right after. The same goes for a faster-whisper or local translation model that uses the card: it now runs in a separate process, and the card goes back to sleep when the model is released (after a few idle minutes; with keeping the model loaded turned on, the transcription one stays on the card).
+- Calls (issue 1378): the WinZapp log now records what asked to hang up a call (button, shortcut, global key or closing the window), to investigate calls that seem to drop on their own.
 
 V3.0.1.0
 

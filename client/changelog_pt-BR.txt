@@ -350,6 +350,7 @@ CORREÇÕES
 - Notificações: com o Não perturbe do Windows ligado, o WinZapp silencia só o próprio som e a fala, e a notificação em si fica por conta do Windows, que a mostra ou a guarda na central de notificações (PR 1380, de tareh7z).
 - Notificações: uma mensagem que a sincronização salvava um instante antes de ela chegar ao vivo não tocava som nem notificava. Agora ela é avisada como as outras, uma única vez (PR 1380, de tareh7z).
 - Transcrição (issue 1386): em computadores com placa NVIDIA, a placa não fica mais ligada, com os ventiladores girando, até você fechar o WinZapp. A verificação da placa feita antes de transcrever agora roda num processo separado que termina em seguida. O mesmo vale para o modelo do faster-whisper ou de tradução local que usa a placa: ele agora roda num processo separado, e a placa volta a dormir quando o modelo é liberado (depois de alguns minutos sem uso; com "Manter o modelo carregado na memória" ligado, o da transcrição continua na placa).
+- Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar uma ligação (botão, atalho, tecla global ou fechar a janela), para investigar ligações que parecem cair sozinhas.
 
 V3.0.1.0
 
