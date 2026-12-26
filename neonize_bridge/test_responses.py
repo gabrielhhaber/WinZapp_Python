@@ -85,3 +85,11 @@ def test_a_described_quote_becomes_the_same_bubble_a_stored_one_does():
               "id": {"id": "3EB0AAA"}, "t": 1}
     assert msgmap.quoted(described) == msgmap.quoted(stored) == Message(conversation="oi")
     assert msgmap.quoted_participant(described, "me") == msgmap.quoted_participant(stored, "me")
+
+
+def test_a_send_the_server_refused_is_told_apart_from_one_nobody_knows():
+    """whatsmeow's ErrServerReturnedError: nobody receives that message (#1091)."""
+    status, body = responses.send_failure(Exception("server returned error 463"))
+    assert status == 409 and body["code"] == "send_refused" and body["serverError"] == 463
+    status, body = responses.send_failure(Exception("timed out waiting for message send response"))
+    assert status == 500 and "code" not in body

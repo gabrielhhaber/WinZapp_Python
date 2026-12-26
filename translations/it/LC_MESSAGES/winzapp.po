@@ -16691,6 +16691,14 @@ msgstr ""
 "WhatsApp non ha confermato questo invio. Controlla la chat prima di inviare "
 "nuovamente il messaggio, in modo che non venga spedito due volte"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#, python-brace-format
+msgctxt "send_refused_error"
+msgid "WhatsApp refused this message, so it was not sent. Error code: {code}."
+msgstr ""
+"WhatsApp ha rifiutato questo messaggio, quindi non è stato inviato. Codice "
+"di errore: {code}."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py client/ui/conversations.py
 msgctxt "send_voice_message"
@@ -16701,6 +16709,17 @@ msgstr "Messaggio vocale"
 msgctxt "sender_you"
 msgid "You"
 msgstr "Me"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+msgctxt "sends_never_confirmed"
+msgid ""
+"WhatsApp has not confirmed any of your latest messages. Check on your phone "
+"whether they arrived. If they did not, choose Reconnect now; if that does "
+"not help, disconnect this account and link it again."
+msgstr ""
+"WhatsApp non ha confermato nessuno dei tuoi ultimi messaggi. Controlla sul "
+"telefono se sono arrivati. Se non sono arrivati, scegli Riconnetti ora; se "
+"non basta, disconnetti questo account e collegalo di nuovo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 msgctxt "settings"

@@ -13,7 +13,8 @@ handles on its own; a generic error ("status":"error") is not recognized:
   (api_patches/src/util/quotedMessagePreflight.ts, core/reply_failure.py): only
   this way does the client know nothing was sent and put the text back in the
   field.
-* send refused before leaving (`send_failed`): HTTP 409. A 500 reads as "may be
+* send refused before leaving, or by WhatsApp's server (`send_failed`): HTTP
+  409 (core/send_refusal.py). A 500 reads as "may be
   on its way" (core/send_contract.py send_failure_is_ambiguous).
 * edit refused before sending: the body carries "Cannot edit this message"
   (main_window/message_actions.py).
@@ -21,6 +22,8 @@ handles on its own; a generic error ("status":"error") is not recognized:
 Pure functions over aiohttp, tested in test_responses.py. None of them touches
 neonize.
 """
+import re
+
 from aiohttp import web
 
 import muse
@@ -32,6 +35,10 @@ DISCONNECTED_MESSAGE = "A sessão do WhatsApp não está ativa."
 
 #: the client looks for this snippet in the body (main_window/message_actions.py)
 EDIT_REFUSED_TEXT = "Cannot edit this message"
+
+
+#: whatsmeow's answer to a message the server did not take, with its number
+_SERVER_REFUSED = re.compile(r"server returned error (\d+)", re.I)
 
 
 def connected(s):
@@ -63,10 +70,15 @@ def send_failure(error):
     """(HTTP status, JSON body) of a send that raised `error`, for the routes
     whose client tells the two apart (text, media, voice, polls, statuses,
     forwards): 409 when the message was refused before anything left (Muse's
-    missing secret, muse.py), 500 when it may be on its way."""
+    missing secret, muse.py) or when WhatsApp's server answered it with an error
+    (whatsmeow's ErrServerReturnedError: nobody receives it), 500 when it may be
+    on its way."""
     body = {"status": "error", "message": str(error)}
     if muse.is_missing_secret(error):
         return 409, {**body, "code": "muse_secret_missing", "sendAttempted": False}
+    refused = _SERVER_REFUSED.search(str(error))
+    if refused:
+        return 409, {**body, "code": "send_refused", "serverError": int(refused.group(1))}
     return 500, body
 
 

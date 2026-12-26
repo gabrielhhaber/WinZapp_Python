@@ -16612,6 +16612,14 @@ msgstr ""
 "WhatsApp nu a confirmat această trimitere — verificați conversația înainte "
 "de a trimite din nou, pentru a evita livrarea de două ori"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#, python-brace-format
+msgctxt "send_refused_error"
+msgid "WhatsApp refused this message, so it was not sent. Error code: {code}."
+msgstr ""
+"WhatsApp a refuzat acest mesaj, deci nu a fost trimis. Cod de eroare: "
+"{code}."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py client/ui/conversations.py
 msgctxt "send_voice_message"
@@ -16622,6 +16630,17 @@ msgstr "Trimiteți mesaj vocal"
 msgctxt "sender_you"
 msgid "You"
 msgstr "Dvs."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+msgctxt "sends_never_confirmed"
+msgid ""
+"WhatsApp has not confirmed any of your latest messages. Check on your phone "
+"whether they arrived. If they did not, choose Reconnect now; if that does "
+"not help, disconnect this account and link it again."
+msgstr ""
+"WhatsApp nu a confirmat niciunul dintre ultimele mesaje. Verificați pe "
+"telefon dacă au ajuns. Dacă nu au ajuns, alegeți Reconectează acum; dacă nu "
+"ajută, deconectați acest cont și conectați-l din nou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 msgctxt "settings"

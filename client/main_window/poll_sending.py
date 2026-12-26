@@ -9,6 +9,7 @@ import logging
 
 from core.api_client import api_post
 from core.polls import poll_send_payload
+from core.send_refusal import refused_response
 from core.send_contract import (
     SendContractError,
     accepted_message_id,
@@ -46,6 +47,9 @@ class PollSendingMixin:
 
         try:
             r = api_post(url, json=payload, headers=headers, timeout=25)
+            refused = refused_response(r, self)
+            if refused:
+                return refused
             if r.status_code in (200, 201):
                 return _parse(r)
             if self._check_wa_connection_closed(r):

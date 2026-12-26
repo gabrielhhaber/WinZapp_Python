@@ -47,6 +47,27 @@
   rebuilt API an older Node still returns the existing ambiguous response.
 - **`linkPreview`: a forwarded link keeps its card (forward dialog box, Settings > Interface > Messages `forward_keep_link_preview`, on by default)**: WhatsApp Web's own forward of a text message drops the preview card. Python sends `linkPreview` ({title, description, canonicalUrl, matchedText}, read from the stored `extendedTextMessage` by `core/link_preview.message_link_preview()`) only when the box is ticked AND the message has one; absent, the request is byte-for-byte the old one. WPPConnect: `forwardRuntime.ts` sends that one text through `WPP.chat.sendTextMessage` with the preview as an object (wa-js fetches nothing for an object, same as ordinary sends), so the copy is a **new text message without the "Forwarded" label** (not measured live yet: verify over CDP that the card arrives and whether wa-js can carry `isForwarded`); anything that is not a plain `chat` message with a body still goes through the real forward. Neonize: `forwarding.plain_forward(original, keep_preview)` writes title/description/`matchedText` on the `ExtendedTextMessage` from the stored record, still marked forwarded; the thumbnail is not stored, so the card has none. `linkPreview` is part of the in-flight key (`|preview`).
 
+## "Not confirmed" is only for a send that may have gone out (2026-12-26, #1091)
+
+A user whose every message ended "not confirmed", on both engines, could not
+tell what was wrong, and neither could the text. `client/core/send_refusal.py`
+keeps the certain failures out of that answer:
+
+- WhatsApp's server answered the send with an error (`ErrServerReturnedError`
+  in whatsmeow; a negative ACK in WPPConnect): the bridge answers 409
+  `send_refused` with `serverError`. The row is failed, the error number is
+  spoken, and neither the legacy address nor the quote-less form is tried.
+- No connection to the local server was opened (`NewConnectionError`,
+  `ConnectTimeout`): the message stays queued. A read timeout or a dropped
+  connection stays ambiguous.
+- Three unconfirmed sends in a row without a confirmed one tell the user, once,
+  to look at the phone, reconnect or link the account again.
+
+Calls to 127.0.0.1 never follow the proxy of Windows or of the environment
+(`client/core/loopback_http.py`, used by `main_window/http_pool.py` and by the
+Socket.IO polling). Windows exempts 127.0.0.1 only when the user's list says so,
+so a proxy or VPN client could hold or cut a send, on both engines alike.
+
 ## A cached @lid can be an old account's
 
 A number that was registered again has two @lids, and WhatsApp Web answers

@@ -10,6 +10,7 @@ from core.sticker_sound import sticker_audio_from_wpp
 from core.stickers import sticker_details_from_wpp, sticker_pack_from_wpp
 from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
+from core.loopback_http import LoopbackDirectSession
 from core.remote_message_star import on_star_changed
 from core.remote_message_delete import on_message_deleted
 from core.remote_chat_settings import on_chat_settings
@@ -336,6 +337,7 @@ class WebSocketClient:
             logger=False,
             engineio_logger=False,
             handle_sigint=False,
+            http_session=LoopbackDirectSession(),   # the polling half of the stream
         )
         # WPPConnect Server emits all events on root "/" namespace via req.io.emit().
         # Registering handlers without namespace defaults them to "/" (root).

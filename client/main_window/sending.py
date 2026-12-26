@@ -20,6 +20,7 @@ from core.send_lid import confirmed_send_jid
 from core.message_queue import MessageCancelled
 from core.channels import channel_post_kinds
 from core.quote_fallback import quote_fallback
+from core.send_refusal import UnconfirmedStreak, never_connected, refusal, refused_response, streak_of
 from core.reply_failure import mark_missing_reply_quote, quote_missing_before_send
 from core.connection_lifecycle import schedule_connection_check
 from core.meta_ai import (
@@ -351,6 +352,10 @@ class SendingMixin:
         when WhatsApp actually delivers it.
         """
         err = str(exc)[:200]
+        if never_connected(exc):
+            # WinZapp's own server was not there: the message stays queued.
+            logging.error("[%s] no connection to the local server: %s", where, err)
+            return {"ok": False, "error": err, "retry": False, "disconnected": True}
         ambiguous = isinstance(exc, (
             requests.exceptions.Timeout,
             requests.exceptions.ConnectionError,
@@ -614,6 +619,9 @@ class SendingMixin:
             if quoted_id and not is_status_reply and quote_missing_before_send(response):
                 logging.warning("[send] Reply quote lookup refused before any send; keeping text")
                 return {"ok": False, "retry": False, "reason": "quoted_message_not_found"}
+            refused = refused_response(response, self)
+            if refused:
+                return refused
             if response.status_code not in (200, 201):
                 # 1. The @lid destination was refused: fall back to the legacy
                 #    @c.us address. Historically this fired only on the 400
@@ -759,6 +767,8 @@ class SendingMixin:
                         "error": self.i18n.t("meta_ai_send_rejected_error"),
                         "retry": False,
                     }
+                if getattr(exc, "reason", "") == "rejected":
+                    return refusal(self.i18n, exc.code)
                 return {
                     "ok": False,
                     "error": self.i18n.t("send_not_confirmed_error"),
@@ -942,6 +952,9 @@ class SendingMixin:
             response = api_post(url, json=payload, headers=headers, timeout=30)
             logging.info("[VOICE_TIMING] POST returned HTTP %s in %.3fs",
                          response.status_code, _time.perf_counter() - _t_post)
+            refused = refused_response(response, self)
+            if refused:
+                return refused
             if response.status_code not in (200, 201):
                 err = f"HTTP {response.status_code}: {response.text[:300]}"
                 logging.error("[send_audio_message] %s for %s", err, remote_jid)
@@ -986,6 +999,8 @@ class SendingMixin:
                 if limit_mb:
                     return {"ok": False, "retry": False,
                             "error": self.i18n.t("media_too_large").format(max_mb=limit_mb)}
+                if getattr(exc, "reason", "") == "rejected":
+                    return refusal(self.i18n, exc.code)
                 return {
                     "ok": False,
                     "error": self.i18n.t("send_not_confirmed_error"),
@@ -1266,6 +1281,7 @@ class SendingMixin:
         if audio_path and hasattr(self, "message_sent_sound"):
             self.message_sent_sound.play()
 
+        streak_of(self).confirmed()
         # A quick-composer send whose row is not on screen gets its sound here.
         self._virtual_buffer_send_settled(local_id, "sent")
         if hasattr(self, "conversations_panel"):
@@ -1369,10 +1385,23 @@ class SendingMixin:
             return
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_unconfirmed(local_id)
+        nothing_goes_out = streak_of(self).unconfirmed()
         if self._virtual_buffer_send_settled(local_id, "unconfirmed"):
             return
         if not self.background_mode:
             self.output(self.i18n.t("message_send_unconfirmed"), interrupt=False)
+            if nothing_goes_out:
+                logging.warning("[send] the last %d sends were not confirmed",
+                                UnconfirmedStreak.LIMIT)
+                self.output(self.i18n.t("sends_never_confirmed"), interrupt=False)
+
+    def _on_message_refused(self, local_id: str, error: str, show_dialog: bool = False):
+        """WhatsApp answered that it will not take this message: say so, with its
+        error number. A media send says it in its dialog."""
+        cancelled = self._is_cancelled_send(local_id)
+        self._on_message_failed(local_id, error, show_dialog)
+        if not (cancelled or show_dialog or self.background_mode):
+            self.output(error, interrupt=False)
 
     def _on_reply_quote_missing(self, local_id: str):
         """Report a pre-send quote refusal without replacing the current draft."""
@@ -1601,6 +1630,9 @@ class SendingMixin:
 
         try:
             r = _post(phone_val)
+            refused = refused_response(r, self)
+            if refused:
+                return refused
             if r.status_code not in (200, 201):
                 # Same legacy fallback as the text/audio paths: a @lid
                 # destination that WhatsApp Web refuses gets one attempt on the
@@ -1762,6 +1794,9 @@ class SendingMixin:
         # (neonize_bridge/muse.py), so nothing arrives after a failure was told.
         try:
             r = api_post(url, json=payload, headers=headers, timeout=25)
+            refused = refused_response(r, self)
+            if refused:
+                return refused
             if r.status_code in (200, 201):
                 return _parse(r)
             # Same legacy fallback as the other send paths.

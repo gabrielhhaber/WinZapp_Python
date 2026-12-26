@@ -16413,6 +16413,13 @@ msgstr ""
 "WhatsApp toto odeslání nepotvrdil – než to odešlete znovu, zkontrolujte "
 "chat, aby se nedoručilo dvakrát"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#, python-brace-format
+msgctxt "send_refused_error"
+msgid "WhatsApp refused this message, so it was not sent. Error code: {code}."
+msgstr ""
+"WhatsApp tuto zprávu odmítl, takže nebyla odeslána. Kód chyby: {code}."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py client/ui/conversations.py
 msgctxt "send_voice_message"
@@ -16423,6 +16430,17 @@ msgstr "Odeslat hlasovou zprávu"
 msgctxt "sender_you"
 msgid "You"
 msgstr "Vy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+msgctxt "sends_never_confirmed"
+msgid ""
+"WhatsApp has not confirmed any of your latest messages. Check on your phone "
+"whether they arrived. If they did not, choose Reconnect now; if that does "
+"not help, disconnect this account and link it again."
+msgstr ""
+"WhatsApp nepotvrdil žádnou z vašich posledních zpráv. Zkontrolujte v "
+"telefonu, zda dorazily. Pokud ne, zvolte Znovu připojit; pokud to nepomůže, "
+"odpojte tento účet a znovu ho propojte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 msgctxt "settings"

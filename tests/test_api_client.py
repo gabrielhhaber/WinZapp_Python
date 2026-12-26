@@ -364,9 +364,11 @@ class TestTheScrubKeepsSendClassificationIntact:
         _classify_send_exception = MainWindow._classify_send_exception
 
     def test_a_scrubbed_timeout_is_still_ambiguous_and_not_retried(self, caplog):
-        session = _Session(exc=_transport_failure())
+        session = _Session(exc=requests.exceptions.ReadTimeout(
+            f"HTTPConnectionPool(host='127.0.0.1', port=6300): Read timed out. "
+            f"url: /api/{SESSION}:{TOKEN}/send-message"))
 
-        with pytest.raises(requests.ConnectionError) as caught:
+        with pytest.raises(requests.Timeout) as caught:
             api_post(URL, token="tok", session=session)
 
         with caplog.at_level(logging.ERROR):
@@ -379,6 +381,16 @@ class TestTheScrubKeepsSendClassificationIntact:
         # read aloud by the screen reader, so it must be clean too.
         assert TOKEN not in verdict["error"]
         assert TOKEN not in caplog.text
+
+    def test_a_scrubbed_refused_connection_is_known_not_to_have_left(self, caplog):
+        """Nothing listened on the port, so nothing was sent: the message stays
+        queued instead of being told as "may still be delivered" (#1091)."""
+        with pytest.raises(requests.ConnectionError) as caught:
+            api_post(URL, token="tok", session=_Session(exc=_transport_failure()))
+        with caplog.at_level(logging.ERROR):
+            verdict = self._Stub()._classify_send_exception(caught.value, "send_text_message")
+        assert verdict["disconnected"] is True and not verdict.get("ambiguous")
+        assert TOKEN not in verdict["error"] and TOKEN not in caplog.text
 
     def test_a_definite_failure_is_still_retried_after_a_scrub(self):
         """The other side of the branch: a non-transport error must keep

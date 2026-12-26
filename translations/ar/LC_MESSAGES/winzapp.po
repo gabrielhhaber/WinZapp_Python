@@ -16278,6 +16278,12 @@ msgstr ""
 "لم يؤكد واتساب هذا الإرسال — تحقق من الدردشة قبل إرساله مرة أخرى، حتى لا يتم"
 " تسليمه مرتين"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#, python-brace-format
+msgctxt "send_refused_error"
+msgid "WhatsApp refused this message, so it was not sent. Error code: {code}."
+msgstr "رفض واتساب هذه الرسالة، لذلك لم تُرسل. رمز الخطأ: {code}."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py client/ui/conversations.py
 msgctxt "send_voice_message"
@@ -16288,6 +16294,17 @@ msgstr "إرسال رسالة صوتية"
 msgctxt "sender_you"
 msgid "You"
 msgstr "أنت"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+msgctxt "sends_never_confirmed"
+msgid ""
+"WhatsApp has not confirmed any of your latest messages. Check on your phone "
+"whether they arrived. If they did not, choose Reconnect now; if that does "
+"not help, disconnect this account and link it again."
+msgstr ""
+"لم يؤكد واتساب أيًا من رسائلك الأخيرة. تحقق على هاتفك مما إذا كانت قد وصلت. "
+"إذا لم تصل، فاختر إعادة الاتصال الآن؛ وإذا لم يفد ذلك، فاقطع اتصال هذا "
+"الحساب ثم اربطه من جديد."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 msgctxt "settings"

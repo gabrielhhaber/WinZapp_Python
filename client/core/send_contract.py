@@ -20,9 +20,10 @@ class SendContractError(ValueError):
     ``"too_large"`` is a file WhatsApp refused for its size (size_limit_mb()).
     """
 
-    def __init__(self, message, reason="unconfirmed"):
+    def __init__(self, message, reason="unconfirmed", code=None):
         super().__init__(message)
         self.reason = reason
+        self.code = code    # WhatsApp's own number, for "rejected"
 
 
 def accepted_message_id(body) -> str:
@@ -67,10 +68,10 @@ def accepted_message_id(body) -> str:
         if _SIZE_LIMIT_RE.search(str(embedded_error)):
             raise SendContractError(str(embedded_error), "too_large")
         raise SendContractError(
-            str(embedded_error), "rejected" if rejected else "unconfirmed"
+            str(embedded_error), "rejected" if rejected else "unconfirmed", numeric_ack
         )
     if rejected:
-        raise SendContractError(f"WhatsApp rejected the send (ack={ack})", "rejected")
+        raise SendContractError(f"WhatsApp rejected the send (ack={ack})", "rejected", numeric_ack)
 
     # The same set describeSendRejection() accepts, and only that set: the two
     # halves are one contract, and a value Node calls a rejection must not be

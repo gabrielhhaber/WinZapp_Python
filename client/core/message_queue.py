@@ -19,6 +19,8 @@ import threading
 import time
 import wx
 
+from core.send_refusal import REFUSED
+
 
 class MessageCancelled(Exception):
     """Internal control-flow signal for a user-cancelled queued send."""
@@ -549,6 +551,9 @@ class MessageQueue:
                                 self._pending.pop(msg.local_id, None)
                             if failure_reason == "quoted_message_not_found":
                                 wx.CallAfter(self.main_window._on_reply_quote_missing, msg.local_id)
+                            elif failure_reason == REFUSED:
+                                wx.CallAfter(self.main_window._on_message_refused, msg.local_id,
+                                             msg.last_error, bool(msg.media_path))
                             else:
                                 wx.CallAfter(
                                     self.main_window._on_message_failed,
