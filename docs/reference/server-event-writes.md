@@ -4,7 +4,7 @@ A message delete changes memory at once and the database later
 (`core/ordered_db_writes.py`), so the window thread never waits for SQLite.
 Tests: `tests/test_ordered_db_writes.py`, `tests/test_batch_delete_messages.py`,
 `tests/test_batch_delete_integrity.py`, `tests/test_pending_delete_reads.py`,
-`tests/test_message_insert.py`.
+`tests/test_message_insert.py`, `tests/test_deleted_during_fetch.py`.
 
 ## What goes through it
 
@@ -50,7 +50,10 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   deletes the row again; only changes handed over after the message count, and
   the last 256 are remembered. **A new writer of message rows on another thread
   uses it** (or `delete_again_if_deleted()` after its own write). The quote
-  recovery reads the stored row again before writing instead.
+  recovery reads the stored row again before writing instead. A page fetched from
+  the server has the same gap: the sync and the older messages take
+  `deletes_so_far()` before asking, and leave out (`without_deleted()`) what was
+  deleted while the answer was on its way.
 - **Logs.** Exception type only.
 
 ## Known limits and options

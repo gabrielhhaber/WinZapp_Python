@@ -31,6 +31,10 @@ class _Db:
     def delete_message(self, jid, mid):
         self.rows.pop((jid, mid), None)
 
+    def delete_messages(self, jid, ids):
+        for mid in ids:
+            self.delete_message(jid, mid)
+
     def delete_chat_messages_through(self, jid, before, ids, keep):
         for key, ts in list(self.rows.items()):
             if key[0] == jid and ts < before and key[1] not in keep:

@@ -14,7 +14,9 @@ import wx
 from core.message_sync_diagnostics import fetched_page_summary, newest_message_seconds
 from core.sync_lifecycle import (capture_sync_context, sync_context_is_current,
                                  message_response, chat_content_identity)
+from core.message_insert import delete_again_what_was_deleted, without_deleted
 from core.message_stars import apply_star_fields, carry_over_stars, stamp_star_snapshot
+from core.ordered_db_writes import deletes_so_far
 from core.wpp_message_time import carry_over_known_timestamps
 from main_window.message_rules import (
     _MAX_ABSENT_CHAT_RETRIES,
@@ -234,6 +236,7 @@ class ConversationSyncMixin:
                            fetched_ids_out=None, outcome_out=None, expected_context=None):
         fetch_started_at = time.time()
         star_snapshot_started = time.time_ns()
+        deletes_before = deletes_so_far(self)
         context = expected_context if expected_context is not None else capture_sync_context(self)
         if not sync_context_is_current(self, context):
             return False
@@ -903,6 +906,8 @@ class ConversationSyncMixin:
                     )
                 )
 
+        all_messages = without_deleted(self, deletes_before, remote_jid, all_messages)
+
         # A reply fetched here -- or one already stored -- may quote an
         # "Aguardando mensagem" in this chat; the batch write below persists
         # what it fills. Guarded: this is not an I/O fault and must never be
@@ -1144,6 +1149,7 @@ class ConversationSyncMixin:
             # harmless re-fetch), never a new marker without its message.
             if api_ok and all_messages:
                 self.db.insert_messages_batch(remote_jid, all_messages)
+                delete_again_what_was_deleted(self, deletes_before, remote_jid, all_messages)
             if message_fetch_satisfied:
                 self.db.upsert_chat(remote_jid, chat)
                 # Same condition as committing the marker, for the same reason:

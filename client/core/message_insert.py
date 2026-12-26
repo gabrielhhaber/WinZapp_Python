@@ -4,21 +4,37 @@ Inserts run on MainWindow's message pool, which also downloads media: with its
 workers busy an insert can wait a minute. Deletes have a writer of their own
 (ordered_db_writes.py). So a message deleted in between could be deleted in the
 database before its row was there, and the row then stayed for good: gone from
-the screen, back at the next start.
+the screen, back at the next start. A page being fetched has the same gap.
 """
 import logging
 
 from core.ordered_db_writes import deleted_since, deletes_so_far, submit_db_write
-from core.server_event_journal import op_delete_message
+from core.remote_message_state import chat_aliases
+from core.server_event_journal import op_delete_messages
 
 
 def delete_again_if_deleted(window, before, jid, message):
     """Worker, right after writing *message*: *before* is deletes_so_far(), taken
     when the write was asked for. Asked after the write, because a delete that
     comes later than this question finds the row by itself."""
-    if deleted_since(window, before, jid, message):
-        submit_db_write(window, op_delete_message(
-            [jid], (message.get("key") or {}).get("id")))
+    delete_again_what_was_deleted(window, before, jid, [message])
+
+
+def delete_again_what_was_deleted(window, before, jid, messages):
+    """delete_again_if_deleted() for a page of messages."""
+    ids = [(m.get("key") or {}).get("id") for m in messages
+           if deleted_since(window, before, jid, m)]
+    ids = [mid for mid in ids if mid]
+    if ids:
+        # every address: an @lid chat may be renamed to its number meanwhile
+        submit_db_write(window, op_delete_messages(chat_aliases(window, jid), ids))
+
+
+def without_deleted(window, before, jid, messages):
+    """A page asked for when deletes_so_far() was *before*, without what was
+    deleted while the answer was on its way: the answer still carries it, and it
+    would come back to the screen as well as to the database."""
+    return [m for m in messages if not deleted_since(window, before, jid, m)]
 
 
 def store_message_in_background(window, jid, message, where, preserve_stars=False):
