@@ -253,6 +253,9 @@ class TestMixedComposer(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('mixed_composer_queue', ROOT / 'client/core/message_queue.py')
         queue_module = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {'wx': fake_wx}): spec.loader.exec_module(queue_module)
+        # Imported before audio_transcode is replaced below: they take more from it.
+        from ui import conversations  # noqa: F401
+        from core import audio_prepare  # noqa: F401
         self.modules = patch.dict(sys.modules, {
             'core.audio_transcode': SimpleNamespace(encode_system_audio_to_m4a=self.encoder),
             'core.audio_processing': SimpleNamespace(apply_noise_gate=self.gate),
