@@ -204,6 +204,21 @@ What the patches carry today:
   subscribes again when the relay or the participants' ids change under the
   same transaction (issue #1378, third call). Covered by Go tests, not seen
   live yet.
+- **meowcaller 0048**: the call's codec follows the group. A `group_update`, a
+  group invite and a group ack carry their own `<voip_settings>`; only the ones
+  of a one-to-one offer, its ack and a link join were read, so a group that
+  moved to Opus was decoded as MLow, which is not an error but silence, with
+  every packet counted as a decoded voice (the likely cause of part 3 of issue
+  #1052: three people in the call and nobody heard until the third one left).
+  WhatsApp Web does the same (`handle_group_info_voip_params`,
+  `media.encoder.use_mlow_codec was changed, need to recreate audio stream`).
+  An update that does not name the codec keeps it. Each sender is checked
+  against its RTP clock too, so a change nobody announced is followed after
+  six packets (`audio packets follow the other codec's clock`); what we send
+  follows only the settings. CELT packets inside the MLow stream, which were
+  silence with 16 kHz PCM (the default), are decoded. `silent` in the receive
+  summary counts frames with no sound at all: close to `frames` while people
+  speak means the wrong codec. Covered by Go tests, not seen live yet.
 - **meowcaller 0045**: a voice group call switches to video the way WhatsApp
   Web does: `<video state=3 dec=H264 voip_settings=video
   device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect
