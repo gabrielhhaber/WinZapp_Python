@@ -94,6 +94,17 @@ def test_a_server_error_is_never_sent_again(send):
     assert result["ambiguous"] is True and result["retry"] is False
 
 
+@pytest.mark.parametrize("name", ["ProtocolError", "TargetCloseError"])
+def test_a_page_that_went_away_during_the_send_is_not_sent_again(send, name):
+    """What Node really answers for "Promise was collected": the error as an
+    object. It was read as "disconnected, not sent" and queued, so the message
+    left again with the session. The connection is still marked as down."""
+    result, requests_made, window = send(
+        (500, {"status": "Error", "error": {"name": name, "message": "Promise was collected"}}))
+    assert requests_made == 1 and False in window.connected
+    assert result["ambiguous"] is True and not result.get("disconnected") and result["retry"] is False
+
+
 def test_a_definite_refusal_of_the_lid_tries_the_number_once(send):
     result, requests_made, _window = send((400, {"status": "error"}), (201, SENT))
     assert (result, requests_made) == ("3EB0ABC", 2)

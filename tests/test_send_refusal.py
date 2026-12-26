@@ -10,6 +10,7 @@ from requests.utils import select_proxy
 from core import send_refusal
 from core.loopback_http import LoopbackDirectSession, is_loopback
 from core.send_contract import SendContractError, accepted_message_id
+from core.unsent_rows import confirmed_row
 from main import MainWindow
 from main_window import http_pool
 
@@ -61,16 +62,20 @@ def test_the_event_stream_ignores_the_environment_s_proxy(monkeypatch, host):
     """It is a WebSocket from the start, which the session above has no say in."""
     from websocket._url import get_proxy_info
 
-    from core.loopback_http import WEBSOCKET_DIRECT
+    from core.loopback_http import websocket_direct
     monkeypatch.setenv("http_proxy", "http://10.9.9.9:8080")
     monkeypatch.setenv("no_proxy", "example.com")
     assert get_proxy_info(host, False)[0] == "10.9.9.9"
-    assert get_proxy_info(host, False, no_proxy=WEBSOCKET_DIRECT["http_no_proxy"])[0] is None
+    direct = websocket_direct()["http_no_proxy"]
+    assert get_proxy_info(host, False, no_proxy=direct)[0] is None
+    # What the user excluded stays excluded, and the rest keeps the proxy.
+    assert get_proxy_info("example.com", False, no_proxy=direct)[0] is None
+    assert get_proxy_info("other.example", False, no_proxy=direct)[0] == "10.9.9.9"
 
 
 def test_the_event_stream_is_given_those_options(monkeypatch):
     from core import websocket_client
-    from core.loopback_http import WEBSOCKET_DIRECT
+    from core.loopback_http import websocket_direct
     given = {}
 
     class Stop(Exception):
@@ -84,7 +89,7 @@ def test_the_event_stream_is_given_those_options(monkeypatch):
     monkeypatch.setattr(websocket_client, "I18n", lambda _window: type("I", (), {"get_language": lambda self: ""})())
     with pytest.raises(Stop):
         websocket_client.WebSocketClient(None, None, "s:h")
-    assert given["websocket_extra_options"] == WEBSOCKET_DIRECT
+    assert given["websocket_extra_options"] == websocket_direct()
     assert isinstance(given["http_session"], LoopbackDirectSession)
 
 
@@ -194,7 +199,17 @@ def test_a_message_its_echo_already_confirmed_is_not_told_as_unconfirmed():
     (None, False), ({}, False), (_chat({"_local_id": "L", "key": {"id": "L"}}), False),
     (_chat({"_local_id": "M", "key": {"id": "R"}}), False), (_chat({"_local_id": "L", "key": {"id": "R"}}), True)])
 def test_what_an_echo_confirmed(chats, expected):
-    assert send_refusal.already_confirmed(chats, "L") is expected
+    assert (confirmed_row(chats, "L") is not None) is expected
+
+
+@pytest.mark.parametrize("recording, played", [(True, 1), (False, 0)])
+def test_a_recording_its_echo_confirmed_still_gets_its_sound(recording, played):
+    """Its sound waits for the answer of the send, and this is the answer."""
+    window, sounds = _Window(), []
+    window.message_sent_sound = type("S", (), {"play": lambda self: sounds.append(1)})()
+    window.chats = _chat({"_local_id": "L", "key": {"id": "3EB0"}, "_is_voice_recording": recording})
+    window._on_message_unconfirmed("L")
+    assert len(sounds) == played
 
 
 def _text(text, kind="conversation", **more):

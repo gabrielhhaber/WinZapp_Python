@@ -23,7 +23,7 @@ from ui.conversation_panel.audio_playback import pause_voice_for_recording
 from main_window.typing_feedback import stop_typing_for_capture
 from core.media_save import write_file_atomically
 from core.message_queue import PendingMessage
-from core.message_resend import RESEND_PATH_KEY
+from core.message_resend import RESEND_DATA_KEY, RESEND_PATH_KEY
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from core.voice_stereo import (
     STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
@@ -1659,6 +1659,60 @@ class VoiceRecordingMixin:
         self._stage_pending_and_handoff(msg, remote_jid, path, local_id,
                                         token, "resend_not_available")
 
+    def _resend_voice_copy(self, msg, remote_jid, path, mimetype):
+        """"Try sending again" on an ordinary voice message: the recording is
+        gone, but its encrypted playback copy holds the very bytes that were
+        sent. Read off the UI thread, under the same one-attempt-per-note rule
+        as the kept notes (a second press must not send it twice)."""
+        local_id, token = self._nr_begin_action(msg, remote_jid)
+        if token is None:
+            return
+        mw = self.main_window
+
+        def _work():
+            new_id = str(uuid.uuid4())
+            copy = data_path("voice_messages", f"{new_id}.msv")
+            try:
+                with open(path, "rb") as source:
+                    stored = source.read()
+                voice = decrypt_bytes(stored, mw.key)
+                write_file_atomically(copy, stored)
+            except Exception as exc:
+                logging.warning("[voice] could not read the copy to send again (%s)",
+                                type(exc).__name__)
+                self._nr_pending_announce(local_id, token, remote_jid, "resend_not_available")
+                return
+            wx.CallAfter(_dispatch, new_id, copy, voice)
+
+        def _discard(file_path):
+            try:
+                os.unlink(file_path)
+            except OSError:
+                pass
+
+        def _dispatch(new_id, copy, voice):
+            alive = self._nr_attempt_context_alive(local_id, token, remote_jid)
+            speak = alive or self._nr_attempt_may_speak(local_id, token, remote_jid)
+            self._nr_attempt_end(local_id, token)
+            if not alive:
+                # The row was deleted, or another chat was opened meanwhile.
+                _discard(copy)
+                if speak:
+                    mw.output(mw.i18n.t("resend_not_available"), interrupt=True)
+                return
+            # Without _is_voice_recording: that flag leaves the sent sound to
+            # _on_message_sent(), which plays it for a send with a recording
+            # file, and this one has none.
+            self._send_row_again(
+                msg,
+                {"messageType": "audioMessage",
+                 "message": {"audioMessage": dict((msg.get("message") or {}).get("audioMessage") or {})},
+                 RESEND_DATA_KEY: ("voice", copy, mimetype)},
+                PendingMessage(new_id, remote_jid, ogg_bytes=voice, voice_mimetype=mimetype))
+            _discard(path)      # named after the row that just went
+
+        threading.Thread(target=_work, daemon=True, name="voice_recording-resend_voice_copy").start()
+
     def _send_voice_message(self, event):
         """Stop recording and enqueue the audio for delivery."""
         if not self._is_recording:
@@ -2570,6 +2624,9 @@ class VoiceRecordingMixin:
                 local_audio_path = os.path.join(voice_messages_dir, f"{local_id}.msv")
                 write_file_atomically(local_audio_path,
                                       encrypt(ogg_bytes or audio_data, enc_key))
+                if ogg_bytes:   # raw PCM cannot be sent as it is
+                    # What Try sending again sends (core/message_resend.py).
+                    virtual_msg[RESEND_DATA_KEY] = ("voice", local_audio_path, voice_mimetype)
                 logging.info("[VOICE_TIMING] T+%.3fs — .msv saved in %.3fs",
                              _time.perf_counter() - _t0,
                              _time.perf_counter() - _t_msv)

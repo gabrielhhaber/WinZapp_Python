@@ -18,7 +18,6 @@ stub carrying just the attributes it touches, with requests.post monkeypatched
 — same approach as tests/test_send_jid_resolution.py.
 """
 
-import os
 
 import pytest
 
@@ -64,6 +63,9 @@ class _Stub:
 
     def _legacy_phone_for_send(self, jid):
         return ""
+
+    def _set_wa_connected(self, connected, *_args, **_kwargs):
+        self._wa_connected = connected
 
     def _serialize_quoted_id(self, quoted, fallback_jid=""):
         return ""
@@ -178,7 +180,7 @@ class TestMediaUnsupportedErrorStopsRetrying:
         been handed to WhatsApp Web (send_failure_is_ambiguous)."""
         import main
 
-        body = {"status": "Error", "message": "Erro ao enviar a mensagem.", "error": "ProtocolError: Promise was collected"}
+        body = {"status": "Error", "message": "Erro ao enviar a mensagem.", "error": {"name": "ProtocolError", "message": "Promise was collected"}}
         monkeypatch.setattr(
             main.requests, "post",
             lambda *a, **k: _FakeResponse(500, body),

@@ -70,11 +70,25 @@ once, after a definite refusal of the @lid) and `failed_response()`. The voice's
 and the file's senders had copies of their own that answered a 5xx with a second
 send to the number or with the queue's retries, so the message could arrive
 twice. A new sender calls these two and gets a case in
-`tests/test_send_failures_by_kind.py`. A file whose 5xx was only a hiccup of the
-page is no longer retried by itself: "Try sending again" is on its row.
+`tests/test_send_failures_by_kind.py`. The 5xx comes before "disconnected": a
+500 whose error is a `ProtocolError` or `TargetCloseError` marks the connection
+as down, but the message was already in the page ("Promise was collected" on a
+large file), and queued it went out again with the session.
+
+So a file whose 5xx was only a hiccup of the page is no longer retried by
+itself, and its row is all the user has:
+
+- it is marked even when its chat is not on screen (`_mark_message_not_sent()`),
+  or the echo of the next message of its type would take it;
+- it has no WhatsApp id and is in no database, so the page read when the chat is
+  opened again keeps it (`core/unsent_rows.py`), paging does not count it, and
+  the mirror of the phone's deletions ignores it. Closing WinZapp loses it;
+- "Try sending again" works for every kind (`core/message_resend.py`): a file
+  from its path, a voice message from its encrypted playback copy, a contact
+  card and a poll from what the queue was given.
 
 An echo often comes before the failed answer of its own send (10 ms, in the case
-above): `already_confirmed()` keeps that answer from marking a delivered message
+above): `confirmed_row()` keeps that answer from marking a delivered message
 as not confirmed. One that comes after the send was given up claims its row by
 its text (`unconfirmed_text_row()`); a voice message or a file has nothing to be
 told apart by, and the delivered copy shows beside the unconfirmed row.
@@ -83,7 +97,7 @@ Calls to 127.0.0.1 never follow the proxy of Windows or of the environment
 (`client/core/loopback_http.py`). Requests go through a session of their own
 (`main_window/http_pool.py`). The event stream is a WebSocket from the start,
 opened by websocket-client: it asks neither that session nor Windows, only
-`http_proxy` of the environment, and needs `WEBSOCKET_DIRECT`. Windows exempts
+`http_proxy` of the environment, and needs `websocket_direct()`. Windows exempts
 127.0.0.1 only when the user's list says so, so a proxy or VPN client could hold
 or cut a send, on both engines alike.
 

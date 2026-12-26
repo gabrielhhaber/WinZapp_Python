@@ -73,16 +73,22 @@ def failed_response(response, window, error, retry_refused=False) -> dict:
     refused = refused_response(response, window)
     if refused:
         return refused
-    if window._check_wa_connection_closed(response):
+    # Asked for every answer: it also marks the connection as down.
+    disconnected = window._check_wa_connection_closed(response)
+    if send_failure_is_ambiguous(response.status_code):
+        # Handed back as retryable, MessageQueue would send again a message that
+        # may already be on its way. Dropped here, and the WebSocket echo
+        # resolves the pending row if WhatsApp really delivered it. This comes
+        # before "disconnected": a 500 with a ProtocolError or TargetCloseError
+        # says the page went away while the send was in it ("Promise was
+        # collected" on a large file), not that the message stayed here.
+        # Queued, it went out a second time as soon as the session was back.
+        return {"ok": False, "error": error, "retry": False, "ambiguous": True}
+    if disconnected:
         # WhatsApp is down: the message was definitely NOT sent, so it stays
         # queued, but never retried in a loop while the connection is out
         # (see MessageQueue).
         return {"ok": False, "error": error, "retry": False, "disconnected": True}
-    if send_failure_is_ambiguous(response.status_code):
-        # Handed back as retryable, MessageQueue would send again a message that
-        # may already be on its way. Dropped here, and the WebSocket echo
-        # resolves the pending row if WhatsApp really delivered it.
-        return {"ok": False, "error": error, "retry": False, "ambiguous": True}
     return {"ok": False, "error": error,
             "retry": retry_refused or response.status_code in (408, 429)}
 
@@ -108,16 +114,6 @@ def _wire_text(msg) -> str:
     else:
         return ""
     return text if isinstance(text, str) else ""
-
-
-def already_confirmed(chats, local_id) -> bool:
-    """Whether the echo gave this pending message its real id before the answer
-    of its send came: whatever that answer says, it was delivered."""
-    for chat in list((chats or {}).values()):
-        for record in list(chat.get("messages", {}).get("messages", {}).get("records", [])):
-            if local_id and record.get("_local_id") == local_id:
-                return (record.get("key") or {}).get("id") not in (None, "", local_id)
-    return False
 
 
 def never_connected(exc) -> bool:

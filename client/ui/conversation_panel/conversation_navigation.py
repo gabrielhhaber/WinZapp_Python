@@ -25,6 +25,7 @@ from core.utils import (
     is_phone_like,
 )
 from core.transcription import stored as stored_transcription
+from core.unsent_rows import rows_to_keep
 
 # Order of the chat-filter radio buttons (conv_filter_* labels).
 CONVERSATION_FILTERS = ('all', 'unread', 'groups', 'individual')
@@ -302,10 +303,11 @@ class ConversationNavigationMixin:
         # saved or deleted — MainWindow.store_message_transcription()
         # writes it on a background executor — and these records are
         # about to replace the ones that already have it.
-        stored_transcription.carry_over_transcriptions(
-            db_msgs,
-            ((conversation.get("messages") or {}).get("messages") or {}).get("records") or [],
-        )
+        resident = ((conversation.get("messages") or {}).get("messages") or {}).get("records") or []
+        stored_transcription.carry_over_transcriptions(db_msgs, resident)
+        # A send that failed or was never confirmed is in no database: replaced
+        # here, it was gone, with "Try sending again" on it (unsent_rows.py).
+        db_msgs = db_msgs + rows_to_keep(resident, db_msgs, whole=len(db_msgs) >= total)
         if "messages" not in conversation:
             conversation["messages"] = {}
         conversation["messages"]["messages"] = {

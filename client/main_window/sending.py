@@ -22,7 +22,6 @@ from core.channels import channel_post_kinds
 from core.quote_fallback import quote_fallback
 from core.send_refusal import (
     UnconfirmedStreak,
-    already_confirmed,
     failed_response,
     legacy_address,
     never_connected,
@@ -31,6 +30,7 @@ from core.send_refusal import (
     streak_of,
 )
 from core.reply_failure import mark_missing_reply_quote, quote_missing_before_send
+from core.unsent_rows import confirmed_row
 from core.connection_lifecycle import schedule_connection_check
 from core.meta_ai import (
     STATE_ACCEPTED,
@@ -1366,11 +1366,16 @@ class SendingMixin:
             self._on_cancelled_message_delivered(local_id, ambiguous=True)
             return
         streak = streak_of(self)
-        if already_confirmed(getattr(self, "chats", None), local_id):
+        delivered = confirmed_row(getattr(self, "chats", None), local_id)
+        if delivered is not None:
             # The echo came first (10 ms before the 500, in the case measured in
             # send_failure_is_ambiguous()) and the row is the delivered message.
             logging.info("[send] %s was already confirmed by its echo", local_id)
             streak.confirmed()
+            if delivered.get("_is_voice_recording") and hasattr(self, "message_sent_sound"):
+                # _mark_message_sent() leaves a recording's sound to the answer
+                # of its send (_on_message_sent), which is this one.
+                self.message_sent_sound.play()
             self._virtual_buffer_send_settled(local_id, "sent")
             return
         if hasattr(self, "conversations_panel"):

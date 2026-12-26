@@ -8,10 +8,11 @@ both engines alike (issue 1091). Every other address keeps following the proxy.
 
 The event stream connects by websocket-client, which has its own rules: it
 ignores the session and Windows's proxy and follows `http_proxy` of the
-environment, so it is told apart (WEBSOCKET_DIRECT).
+environment, so it is told apart (websocket_direct()).
 """
 
 import ipaddress
+import os
 from urllib.parse import urlsplit
 
 import requests
@@ -19,9 +20,16 @@ import requests
 #: An empty proxy for a scheme wins over the environment's and Windows's.
 _NO_PROXY = {"http": "", "https": ""}
 
-#: Options for websocket-client. A list of its own replaces NO_PROXY's, which
-#: is right here: the stream only ever goes to this computer.
-WEBSOCKET_DIRECT = {"http_no_proxy": ["127.0.0.1", "localhost", "::1"]}
+_LOOPBACK_HOSTS = ["127.0.0.1", "localhost", "::1"]
+
+
+def websocket_direct() -> dict:
+    """Options for websocket-client. A list given to it replaces the one of
+    NO_PROXY, so that one is carried: the address of the server can be changed
+    in Settings to another computer the user excluded from the proxy."""
+    listed = os.environ.get("no_proxy") or os.environ.get("NO_PROXY") or ""
+    return {"http_no_proxy": _LOOPBACK_HOSTS + listed.replace(" ", "").split(",") if listed
+            else list(_LOOPBACK_HOSTS)}
 
 
 def is_loopback(url) -> bool:

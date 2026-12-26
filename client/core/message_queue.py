@@ -81,9 +81,10 @@ class MessageQueue:
     # Give up after this many consecutive failures per message.  Kept small on
     # purpose: every retry of a send that WhatsApp Web may have silently
     # accepted is a potential duplicate delivered to the recipient, so only
-    # genuinely-not-sent failures (explicit 5xx) are retried, and only a few
-    # times.  Connection losses and timeouts never reach this counter — they
-    # are handled as "queued" / "unknown outcome" above.
+    # genuinely-not-sent failures (a definite refusal, 408, 429) are retried,
+    # and only a few times.  Connection losses, timeouts and 5xx answers never
+    # reach this counter — they are handled as "queued" / "unknown outcome"
+    # (core/send_refusal.py).
     _MAX_RETRIES    = 4
 
     def __init__(self, main_window):
@@ -406,7 +407,8 @@ class MessageQueue:
                 quote_lost = False
                 reported   = False
                 try:
-                    if msg.audio_path:
+                    # A voice message sent again has its encoded bytes only.
+                    if msg.audio_path or msg.ogg_bytes:
                         real_id = self.main_window.send_audio_message(
                             msg.jid, msg.audio_path, quoted=msg.quoted,
                             ogg_bytes=msg.ogg_bytes,
@@ -622,17 +624,17 @@ class MessageQueue:
                             and msg.local_id not in self._pending
                             and not reported
                         )
-                        release_owned_media = (
-                            msg.owns_media_path and not real_id
+                        release_recording = (
+                            msg.recording_path and not real_id
                             and msg.local_id not in self._pending
                         )
                     # No retry is possible after a terminal failure/unknown
                     # outcome. The encrypted .msv remains for offline playback;
-                    # only our generated plaintext upload is disposable here.
+                    # only our generated plaintext recording is disposable here.
                     # Success/cancel callbacks own the recording on delivery.
-                    if release_owned_media and msg.media_path:
+                    if release_recording:
                         try:
-                            os.unlink(msg.media_path)
+                            os.unlink(msg.recording_path)
                         except OSError:
                             pass
                     if orphaned:

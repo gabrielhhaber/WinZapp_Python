@@ -13,6 +13,7 @@ import wx
 from core.meta_ai import is_meta_ai_jid
 from core.page_size import messages_page_size
 from core.phone_variants import other_brazilian_mobile_jid
+from core.transcription.stored import is_unsent
 from core.utils import history_window
 from ui.conversation_panel.message_rows import announce_row_focus
 from ui.conversation_panel.prepend_steps import PREPEND_STEP_ROWS, run_prepend_steps, steps_pay_off
@@ -347,6 +348,7 @@ class HistoryLoadingMixin:
             extra_pins = getattr(self, "_pinned_extra_history_ids", set())
             loaded_db_count = sum(
                 1 for m in self._all_sorted_messages if not self._is_separator(m)
+                and not is_unsent(m)    # not a row of the database
                 and (m.get("key") or {}).get("id") not in extra_pins)
             storage_jid = self._history_storage_jid(remote_jid)
             if hasattr(self, "_history_storage_jids"):

@@ -1,0 +1,278 @@
+"""A send nothing confirmed is not retried by WinZapp, so its row is all the
+user has: it is marked even when its chat is not on screen, survives the chat
+being opened again, and can be sent again whatever its kind (review of
+2026-12-26, #1091)."""
+
+import threading
+import time
+from types import SimpleNamespace
+
+import pytest
+
+import core.message_queue as message_queue
+from cryptography.fernet import Fernet
+from core.message_queue import MessageQueue, PendingMessage
+from core.message_resend import RESEND_DATA_KEY, resend_request
+from core.reply_failure import clear_reply_draft
+from core.remote_deletions import comparable_local_ids
+from core.unsent_rows import row_by_local_id, rows_to_keep
+from core.utils import decrypt_bytes, encrypt
+from tests.god_modules import patch_conversations_global
+from tests.test_reading_position import JID_A, _Db, _OpeningStub
+from tests.test_unconfirmed_send_recovery import REMOTE, _ResendStub
+from ui.conversations import ConversationsPanel
+
+
+def _row(local_id="L", ts=100, jid=REMOTE, **state):
+    return {"_local_id": local_id, "key": {"id": local_id, "fromMe": True, "remoteJid": jid},
+            "messageType": "conversation", "message": {"conversation": "oi"},
+            "messageTimestamp": ts, **state}
+
+
+def _stored(mid, ts):
+    return {"key": {"id": mid, "fromMe": False, "remoteJid": JID_A}, "messageType": "conversation",
+            "message": {"conversation": mid}, "messageTimestamp": ts}
+
+
+# ── which rows a page read from the database keeps ───────────────────────────
+
+@pytest.mark.parametrize("row, kept", [
+    (_row(_send_unconfirmed=True), True),
+    (_row(_send_failed=True), True),
+    (_row(_local_pending=True), False),        # carried by its own path
+    ({**_row(_send_failed=True), "key": {"id": "3EB0", "fromMe": True}}, False),  # stored
+    (_stored("x", 100), False),
+])
+def test_only_what_no_database_has_is_kept(row, kept):
+    assert rows_to_keep([row], [_stored("a", 50)], whole=True) == ([row] if kept else [])
+
+
+def test_a_row_older_than_a_partial_page_waits_outside():
+    old, new = _row("old", 10, _send_failed=True), _row("new", 90, _send_failed=True)
+    page = [_stored("a", 50), _stored("b", 60)]
+    assert rows_to_keep([old, new], page, whole=False) == [new]
+    assert rows_to_keep([old, new], page, whole=True) == [old, new]
+
+
+def test_a_row_the_page_holds_is_not_doubled():
+    row = _row(_send_failed=True)
+    assert rows_to_keep([row], [dict(row)], whole=True) == []
+
+
+def test_opening_the_chat_again_keeps_the_unconfirmed_row():
+    stored = [_stored(str(i), i) for i in range(1, 4)]
+    panel = _OpeningStub(stored, focused=0)
+    panel.main_window.db = _Db(stored)
+    lost = _row("L", 50, JID_A, _send_unconfirmed=True)
+    conversation = {"remoteJid": JID_A, "messages": {"messages": {"records": stored + [lost]}}}
+    for _ in range(2):
+        panel._load_conversation_page_from_db(conversation)
+        records = conversation["messages"]["messages"]["records"]
+        assert [r["key"]["id"] for r in records] == ["1", "2", "3", "L"]
+    assert records[-1] is lost
+
+
+# ── marking it ───────────────────────────────────────────────────────────────
+
+class _Panel:
+    _mark_message_failed = ConversationsPanel._mark_message_failed
+    _mark_message_unconfirmed = ConversationsPanel._mark_message_unconfirmed
+    _mark_message_not_sent = ConversationsPanel._mark_message_not_sent
+
+    def __init__(self, row, on_screen):
+        self.saved = []
+        self.main_window = SimpleNamespace(_schedule_save=lambda dirty_jid=None: self.saved.append(dirty_jid))
+        self._outgoing_virtual_messages = {row["_local_id"]: row}
+        self._sorted_messages = [row] if on_screen else []
+        self.messages_list = SimpleNamespace(SetItemText=lambda *a: None, RefreshItem=lambda i: None)
+        self._hide_media_transfer_gauge = lambda: None
+        self._render_message_line = lambda m: ""
+
+
+@pytest.mark.parametrize("on_screen", [True, False])
+@pytest.mark.parametrize("mark, state", [
+    ("_mark_message_failed", "_send_failed"), ("_mark_message_unconfirmed", "_send_unconfirmed")])
+def test_the_row_is_marked_on_screen_or_not(mark, state, on_screen):
+    row = _row(_local_pending=True)
+    panel = _Panel(row, on_screen)
+    getattr(panel, mark)("L")
+    assert row[state] is True and row["_local_pending"] is False
+    assert panel._outgoing_virtual_messages == {} and panel.saved == [REMOTE]
+
+
+# ── what reads the rows ──────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("state", ["_local_pending", "_send_failed", "_send_unconfirmed"])
+def test_a_message_the_phone_never_had_was_not_deleted_there(state):
+    old = int(time.time()) - 3600
+    records = [_stored("a", old), _row("L", old + 1, **{state: True})]
+    assert comparable_local_ids(records, 200, time.time() - 120, None) == {"a"}
+
+
+def test_a_row_is_found_in_its_own_chat():
+    row = _row()
+    chats = {"other": {}, REMOTE: {"messages": {"messages": {"records": [_stored("a", 1), row]}}}}
+    assert row_by_local_id(chats, "L") == (REMOTE, row)
+    assert row_by_local_id(chats, "M") is None and row_by_local_id(chats, "") is None
+
+
+# ── sending it again ─────────────────────────────────────────────────────────
+
+POLL = {"name": "Q", "options": ["a", "b"], "selectableCount": 1, "durationSeconds": 3600}
+CARD = {"remoteJid": "5511888888888@s.whatsapp.net"}
+
+
+@pytest.fixture
+def run_now(monkeypatch):
+    """Threads and wx.CallAfter run at once, in order."""
+    import wx
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: fn(*a, **k))
+
+    class Now:
+        def __init__(self, target, args=(), **_kw):
+            self.start = lambda: target(*args)
+    monkeypatch.setattr(threading, "Thread", Now)
+
+
+@pytest.mark.parametrize("kind, data, sent_as", [
+    ("contactMessage", ("contact", CARD), "contact_info"), ("pollCreationMessage", ("poll", POLL), "poll")])
+def test_a_contact_and_a_poll_are_sent_again_as_they_were(run_now, kind, data, sent_as):
+    body = {kind: {"name": "Q"}}
+    row = _row(_send_unconfirmed=True, **{RESEND_DATA_KEY: data})
+    row.update(messageType=kind, message=body)
+    panel = _ResendStub([row])
+    panel._on_menu_resend_message(row)
+    [pending] = panel.main_window.message_queue.enqueued
+    assert getattr(pending, sent_as) == data[1] and pending.local_id != "L"
+    [new] = panel.registered
+    assert (new["messageType"], new["message"]) == (kind, body) and new["_local_pending"] is True
+    assert panel.removed_ids == [{"L"}]
+    # Failed again, it can be sent again.
+    assert resend_request({**new, "_send_failed": True}) == data
+
+
+class _VoicePanel(_ResendStub):
+    _resend_voice_copy = ConversationsPanel._resend_voice_copy
+    _nr_begin_action = ConversationsPanel._nr_begin_action
+    _nr_attempt_begin = ConversationsPanel._nr_attempt_begin
+    _nr_attempt_end = ConversationsPanel._nr_attempt_end
+    _nr_attempt_context_alive = ConversationsPanel._nr_attempt_context_alive
+    _nr_attempt_may_speak = ConversationsPanel._nr_attempt_may_speak
+    _nr_pending_row_alive = ConversationsPanel._nr_pending_row_alive
+    _nr_pending_record_alive = ConversationsPanel._nr_pending_record_alive
+    _nr_pending_announce = ConversationsPanel._nr_pending_announce
+    _record_position = staticmethod(ConversationsPanel._record_position)
+
+
+@pytest.fixture
+def voice(tmp_path, monkeypatch, run_now):
+    patch_conversations_global(monkeypatch, "data_path", lambda *parts: str(tmp_path.joinpath(*parts)))
+    (tmp_path / "voice_messages").mkdir()
+    key = Fernet.generate_key()
+    copy = tmp_path / "voice_messages" / "L.msv"
+    copy.write_bytes(encrypt(b"OggS-the-voice", key))
+    row = _row(_send_unconfirmed=True, _is_voice_recording=True,
+               **{RESEND_DATA_KEY: ("voice", str(copy), "audio/mp4")})
+    row.update(messageType="audioMessage", message={"audioMessage": {"seconds": 3, "ptt": True}})
+    panel = _VoicePanel([row])
+    window = panel.main_window
+    window.key, window._chat_jids_equivalent = key, lambda a, b: a == b
+    window.get_chat = lambda jid: {"messages": {"messages": {"records": [row]}}}
+    return panel, row, copy
+
+
+def test_a_voice_message_is_sent_again_from_its_copy(voice):
+    panel, row, copy = voice
+    panel._on_menu_resend_message(row)
+    [pending] = panel.main_window.message_queue.enqueued
+    assert (pending.ogg_bytes, pending.voice_mimetype) == (b"OggS-the-voice", "audio/mp4")
+    assert pending.recording_path is None
+    [new] = panel.registered
+    new_copy = copy.with_name(pending.local_id + ".msv")
+    assert new[RESEND_DATA_KEY] == ("voice", str(new_copy), "audio/mp4")
+    assert decrypt_bytes(new_copy.read_bytes(), panel.main_window.key) == b"OggS-the-voice"
+    assert not copy.exists() and panel.removed_ids == [{"L"}] and panel._nr_attempts == {}
+    # The sent sound: nothing but the row plays it, the send has no recording file.
+    assert "_is_voice_recording" not in new and new["message"] == row["message"]
+
+
+def test_a_voice_message_is_not_sent_twice_by_two_presses(voice, monkeypatch):
+    panel, row, _copy = voice
+    waiting = []
+    monkeypatch.setattr(threading, "Thread", lambda target, **_kw: SimpleNamespace(
+        start=lambda: waiting.append(target)))
+    panel._on_menu_resend_message(row)
+    panel._on_menu_resend_message(row)
+    assert len(waiting) == 1
+
+
+def test_another_chat_opened_meanwhile_leaves_the_row_and_its_copy(voice, tmp_path):
+    panel, row, copy = voice
+    panel.conversation = {"remoteJid": "other@s.whatsapp.net"}
+    panel._on_menu_resend_message(row)
+    assert panel.main_window.message_queue.enqueued == [] and panel.removed_ids == []
+    assert [p.name for p in (tmp_path / "voice_messages").iterdir()] == [copy.name]
+    assert panel.main_window.spoken == ["resend_not_available"]
+
+
+def test_without_its_copy_a_voice_message_offers_nothing(voice):
+    _panel, row, copy = voice
+    copy.unlink()
+    assert resend_request(row) is None
+
+
+def test_a_delivered_message_forgets_what_it_would_send_again():
+    record = _row(**{RESEND_DATA_KEY: ("contact", CARD)})
+    clear_reply_draft(record)
+    assert RESEND_DATA_KEY not in record
+
+
+# ── the recording's plaintext file ───────────────────────────────────────────
+
+@pytest.mark.parametrize("answer, kept", [
+    ({"ok": False, "retry": False, "ambiguous": True}, False),
+    ({"ok": False, "retry": False}, False),
+    ({"ok": False, "retry": False, "disconnected": True}, True),     # still queued
+])
+def test_a_recording_leaves_no_plaintext_once_its_send_is_over(monkeypatch, tmp_path, answer, kept):
+    told = threading.Event()
+    monkeypatch.setattr(message_queue.wx, "CallAfter", lambda fn, *a: told.set(), raising=False)
+    asked = threading.Event()
+
+    def send(*_args, **_kwargs):
+        asked.set()
+        return dict(answer)
+    window = SimpleNamespace(offline_mode=False, _wa_connected=True, send_audio_message=send,
+                             _on_message_unconfirmed=None, _on_message_failed=None)
+    wav = tmp_path / "tmp.wav"
+    wav.write_bytes(b"RIFF")
+    queue = MessageQueue(window)
+    try:
+        queue.enqueue(PendingMessage("L", REMOTE, audio_path=str(wav), ogg_bytes=b"x"))
+        assert asked.wait(5)
+        if not kept:
+            assert told.wait(5)
+        limit = time.time() + 5
+        while wav.exists() and not kept and time.time() < limit:
+            time.sleep(0.01)
+        assert wav.exists() is kept
+    finally:
+        queue.stop()
+
+
+def test_encoded_bytes_alone_are_sent_as_a_voice_message(monkeypatch):
+    monkeypatch.setattr(message_queue.wx, "CallAfter", lambda fn, *a: None, raising=False)
+    sent, given = threading.Event(), {}
+
+    def send(jid, path, quoted=None, ogg_bytes=None, voice_mimetype=""):
+        given.update(path=path, ogg=ogg_bytes)
+        sent.set()
+        return "3EB0"
+    queue = MessageQueue(SimpleNamespace(
+        offline_mode=False, _wa_connected=True, send_audio_message=send, _on_message_sent=None,
+        _own_sent_ids=set(), _own_sent_ids_lock=threading.Lock()))
+    try:
+        queue.enqueue(PendingMessage("L", REMOTE, ogg_bytes=b"x"))
+        assert sent.wait(5) and given == {"path": None, "ogg": b"x"}
+    finally:
+        queue.stop()
