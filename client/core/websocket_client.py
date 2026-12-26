@@ -50,6 +50,7 @@ from core.vcard_payload import contact_message_payload
 from core.wpp_message_time import GUESSED_TIMESTAMP, wpp_message_seconds, wpp_time_is_real
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE, is_view_once_unavailable
 from core import old_sticker_packs
+from core.message_time import in_seconds
 from core.utils import CONTEXT_SUB_KEYS, looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
 
 # ── Message delivery status ──────────────────────────────────────────────────
@@ -2637,7 +2638,7 @@ class WebSocketClient:
                     }
                 },
                 "messageType": "reactionMessage",
-                "messageTimestamp": (payload.get("timestamp") // 1000 if (payload.get("timestamp") or 0) > 1_000_000_000_000 else (payload.get("timestamp") or int(time.time()))),
+                "messageTimestamp": in_seconds(payload.get("timestamp") or int(time.time())),
             }
             if reactor_participant:
                 normalized["key"]["participant"] = reactor_participant

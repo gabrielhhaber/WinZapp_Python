@@ -49,6 +49,7 @@ from core.locale_format import (
     get_time_format,
     preview_time_text,
 )
+from core.message_time import MILLISECONDS_ABOVE, in_seconds
 from main_window.message_rules import is_countable_message
 from main_window.chat_row_position import (
     group_start as first_row_of_group, settle_rebuild, still_in_place,
@@ -1035,8 +1036,7 @@ class ChatListMixin:
             return
 
         def _ts(m):
-            val = int(m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0)
-            return val // 1000 if val > 1_000_000_000_000 else val
+            return in_seconds(int(m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0))
 
         records_wrapper = chat.get("messages") or {}
         records = []
@@ -1097,8 +1097,7 @@ class ChatListMixin:
         def _get_ts(m):
             if not isinstance(m, dict):
                 return 0
-            val = int(m.get("timestamp", 0) or m.get("messageTimestamp", 0) or m.get("t", 0) or 0)
-            return val // 1000 if val > 1_000_000_000_000 else val
+            return in_seconds(int(m.get("timestamp", 0) or m.get("messageTimestamp", 0) or m.get("t", 0) or 0))
 
         last = None
         if records:
@@ -1386,9 +1385,7 @@ class ChatListMixin:
         if ts:
             try:
                 from datetime import datetime as _dt
-                ts_val = int(ts)
-                if ts_val > 1_000_000_000_000:
-                    ts_val //= 1000
+                ts_val = in_seconds(int(ts))
                 dt    = _dt.fromtimestamp(ts_val)
                 today = _dt.now().date()
                 if dt.date() == today:
@@ -1595,16 +1592,12 @@ class ChatListMixin:
         worked out without sorting the whole list — see _chat_sort_key() and
         move_chat_row_to_top().
         """
-        chat_ts = int(c.get("t", 0) or 0)
-        if chat_ts > 1_000_000_000_000:
-            chat_ts //= 1000
+        chat_ts = in_seconds(int(c.get("t", 0) or 0))
         ts = chat_ts
 
         lm = c.get("lastMessage")
         if isinstance(lm, dict) and is_countable_message(lm):
-            lm_ts = int(lm.get("timestamp", 0) or lm.get("messageTimestamp", 0) or lm.get("t", 0) or 0)
-            if lm_ts > 1_000_000_000_000:
-                lm_ts //= 1000
+            lm_ts = in_seconds(int(lm.get("timestamp", 0) or lm.get("messageTimestamp", 0) or lm.get("t", 0) or 0))
             if lm_ts > ts:
                 ts = lm_ts
 
@@ -1616,8 +1609,10 @@ class ChatListMixin:
                     if not self._counts_as_last_message(m):
                         continue
                     t = int(m.get("timestamp", 0) or m.get("messageTimestamp", 0) or m.get("t", 0) or 0)
-                    if t > 1_000_000_000_000:
-                        t //= 1000
+                    # Compared here, not left to in_seconds(): this runs for
+                    # every stored message of every chat, on the GUI thread.
+                    if t > MILLISECONDS_ABOVE:
+                        t = in_seconds(t)
                     if t > ts:
                         ts = t
 

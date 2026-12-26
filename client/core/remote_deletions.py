@@ -45,6 +45,8 @@ from __future__ import annotations
 
 from typing import Callable, Iterable, Optional
 
+from core.message_time import in_seconds
+
 
 def message_timestamp_seconds(record: dict) -> int:
     """The record's timestamp in seconds, or 0 when it has none usable."""
@@ -55,9 +57,7 @@ def message_timestamp_seconds(record: dict) -> int:
         ts = int(ts)
     except (TypeError, ValueError):
         return 0
-    if ts > 1_000_000_000_000:
-        ts //= 1000
-    return max(ts, 0)
+    return max(in_seconds(ts), 0)
 
 
 def oldest_timestamp(records: Iterable[dict]) -> Optional[int]:

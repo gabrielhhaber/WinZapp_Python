@@ -36,6 +36,7 @@ from core.locale_format import (
     get_datetime_format,
     get_time_format,
 )
+from core.message_time import in_seconds
 
 class ChatEventsMixin:
     """Chat-level server events: message status (acks), presence, unread counters,
@@ -284,9 +285,7 @@ class ChatEventsMixin:
         if last_seen:
             try:
                 from datetime import datetime as _dt
-                ts = int(last_seen)
-                if ts > 1_000_000_000_000:
-                    ts //= 1000
+                ts = in_seconds(int(last_seen))
                 dt = _dt.fromtimestamp(ts)
                 if dt.date() == _dt.now().date():
                     time_str = dt.strftime(get_time_format(self.i18n.t("time_fmt")))

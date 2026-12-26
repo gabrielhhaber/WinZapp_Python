@@ -19,7 +19,6 @@ from core.wpp_message_time import carry_over_known_timestamps
 from main_window.message_rules import (
     _MAX_ABSENT_CHAT_RETRIES,
     _MAX_EMPTY_DELTA_RETRIES,
-    _message_ts,
     apply_history_sync_unread_correction,
     history_gap_closed,
     history_gap_detected,
@@ -51,6 +50,7 @@ from core.message_edit import (
     carry_over_edited_marker,
     is_edit_event,
 )
+from core.message_time import in_seconds, message_timestamp
 from core.quote_recovery import (
     carry_over_known_content,
     fill_placeholders_from_replies,
@@ -636,7 +636,7 @@ class ConversationSyncMixin:
                 # Ceiling of the hole: the oldest message the narrow page
                 # reached. Everything stored below it is the far side we are
                 # trying to get back down to.
-                hole_top_ts = min(_message_ts(message) for message in all_messages)
+                hole_top_ts = min(message_timestamp(message) for message in all_messages)
                 logging.warning(
                     "[history-gap] %s: newest window of %d is disjoint from %d stored "
                     "message(s) — widening the window.",
@@ -956,8 +956,7 @@ class ConversationSyncMixin:
         candidates = [m for m in all_messages if self._counts_as_last_message(m)]
         if candidates:
             def _get_m_ts(m):
-                val = int(m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0)
-                return val // 1000 if val > 1_000_000_000_000 else val
+                return in_seconds(int(m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0))
             last_m = max(candidates, key=_get_m_ts)
             chat["lastMessage"] = last_m
             last_ts = _get_m_ts(last_m)

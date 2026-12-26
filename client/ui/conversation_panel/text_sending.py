@@ -28,6 +28,7 @@ from core.message_edit import (
     restore_edit_state,
     snapshot_edit_state,
 )
+from core.message_time import in_seconds
 from core.utils import normalize_line_separators, to_editor_line_endings
 
 
@@ -473,12 +474,8 @@ class TextSendingMixin:
         records.append(virtual_msg)
         
         # Update chat timestamp (t) so the sending chat floats to the top immediately
-        msg_ts = int(virtual_msg.get("messageTimestamp", 0) or time.time())
-        if msg_ts > 1_000_000_000_000:
-            msg_ts //= 1000
-        current_t = int(chat.get("t", 0) or 0)
-        if current_t > 1_000_000_000_000:
-            current_t //= 1000
+        msg_ts = in_seconds(int(virtual_msg.get("messageTimestamp", 0) or time.time()))
+        current_t = in_seconds(int(chat.get("t", 0) or 0))
         if msg_ts > current_t:
             chat["t"] = msg_ts
 

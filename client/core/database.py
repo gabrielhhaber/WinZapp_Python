@@ -31,6 +31,7 @@ from typing import Any
 import aiosqlite
 from cryptography.fernet import Fernet
 
+from core.message_time import in_seconds
 from core.old_sticker_packs import recognise, settle_rows
 from core.phone_contacts import SYNCED_KEY, is_phone_synced
 from core.wpp_message_time import GUESSED_TIMESTAMP, keep_known_timestamp
@@ -173,10 +174,7 @@ def _timestamp(msg: dict) -> int:
     """Extract numeric timestamp from a message dict (0 if missing)."""
     ts = msg.get("messageTimestamp", 0)
     try:
-        ts = int(ts)
-        if ts > 1_000_000_000_000:
-            ts //= 1000
-        return ts
+        return in_seconds(int(ts))
     except (TypeError, ValueError):
         return 0
 
@@ -477,9 +475,8 @@ class DatabaseManager:
                 pass
             if not t and isinstance(last_msg, dict):
                 try:
-                    t = int(last_msg.get("timestamp") or last_msg.get("messageTimestamp") or last_msg.get("t") or 0)
-                    if t > 1_000_000_000_000:
-                        t //= 1000
+                    t = in_seconds(int(
+                        last_msg.get("timestamp") or last_msg.get("messageTimestamp") or last_msg.get("t") or 0))
                 except (TypeError, ValueError):
                     t = 0
             result[jid] = {
@@ -538,8 +535,7 @@ class DatabaseManager:
                 t = int(last_msg.get("timestamp") or last_msg.get("messageTimestamp") or last_msg.get("t") or 0)
             except (TypeError, ValueError):
                 t = 0
-        if t > 1_000_000_000_000:
-            t //= 1000
+        t = in_seconds(t)
 
         return (jid, remote_jid, unread, push_name, name,
                 archived, chat_type, last_msg_enc, t, updated_at)

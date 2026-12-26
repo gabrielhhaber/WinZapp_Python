@@ -37,6 +37,7 @@ import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
+from core.message_time import in_seconds
 from core.server_event_journal import apply_op, is_valid_op, tombstone_for
 
 MAX_ATTEMPTS = 5
@@ -65,9 +66,7 @@ class Tombstone:
             ts = int(message.get("messageTimestamp", 0) or 0)
         except (TypeError, ValueError):
             return False
-        if ts > 1_000_000_000_000:
-            ts //= 1000
-        return ts < self.before
+        return in_seconds(ts) < self.before
 
 
 class _Entry:

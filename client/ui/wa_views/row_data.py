@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from core.locale_format import get_date_format, get_time_format
 from core.message_stage import message_stage
+from core.message_time import message_seconds
 
 #: Marks drawn at the end of a row's second line, in this order.
 MARKS = ("archived", "pinned", "muted", "blocked")
@@ -49,16 +50,6 @@ def initials(name: str) -> str:
 
 def one_line(text: str) -> str:
     return " ".join((text or "").split())
-
-
-def seconds_of(message) -> int:
-    if not isinstance(message, dict):
-        return 0
-    try:
-        value = int(message.get("messageTimestamp") or message.get("timestamp") or message.get("t") or 0)
-    except (TypeError, ValueError):
-        return 0
-    return value // 1000 if value > 1_000_000_000_000 else value
 
 
 def row_time(seconds, i18n, today=None) -> str:
@@ -114,7 +105,7 @@ def chat_row(mw, panel, chat, name, marks=(), locked=False, typing=True) -> Row:
     return Row(
         title=name if locked else marked_chat_name(mw, chat, name),
         subtitle=" · ".join(part for part in (one_line(presence), text) if part),
-        time=row_time(seconds_of(message), mw.i18n), jid=norm, group=group,
+        time=row_time(message_seconds(message), mw.i18n), jid=norm, group=group,
         unread=effective_unread_count(chat), stage=stage,
         marks=marks, chosen=bool(jid) and jid in getattr(panel, "selected_chats", ()))
 
@@ -196,7 +187,7 @@ class StatusRows:
             name = entry.get("name") or ""
             statuses = entry.get("statuses") or []
             return Row(title=name or text, subtitle=one_line(after_name(text, name)) if name else "",
-                       time=row_time(seconds_of(statuses[0]) if statuses else 0, panel.main_window.i18n),
+                       time=row_time(message_seconds(statuses[0]) if statuses else 0, panel.main_window.i18n),
                        jid=entry.get("jid") or entry.get("remoteJid") or "",
                        ring="seen" if entry.get("viewed_all") else "unseen")
         if index == 0:

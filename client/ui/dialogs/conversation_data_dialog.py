@@ -67,6 +67,7 @@ from ui.conversation_panel.message_list import enter_transcribes
 from ui.conversation_panel.copy_target import copy_method_for_message
 from app_paths import data_path
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
+from core.message_time import in_seconds
 from ui.dialogs.conversation_edit_alerts import show_edit_alerts
 from ui.dialogs.contact_safety import ContactSafetyMixin
 from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
@@ -147,9 +148,7 @@ def _fmt_ts(ts, i18n):
     if not ts:
         return ""
     try:
-        ts_val = int(ts)
-        if ts_val > 1_000_000_000_000:
-            ts_val //= 1000
+        ts_val = in_seconds(int(ts))
         dt = datetime.fromtimestamp(ts_val)
         return dt.strftime(get_datetime_format(i18n.t("datetime_fmt")))
     except Exception:

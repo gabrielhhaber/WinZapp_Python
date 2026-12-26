@@ -8,13 +8,7 @@ what is already on screen, so the stamp is raised to the newest server-stamped
 row, and to the quoted message when there is one.
 """
 
-
-def _seconds(value):
-    try:
-        ts = int(value)
-    except (TypeError, ValueError):
-        return 0
-    return ts // 1000 if ts > 1_000_000_000_000 else ts
+from core.message_time import timestamp_seconds
 
 
 def pending_send_timestamp(now, messages, quoted=None):
@@ -28,7 +22,7 @@ def pending_send_timestamp(now, messages, quoted=None):
     for msg in messages or ():
         if not isinstance(msg, dict) or msg.get("_local_id") or msg.get("_local_pending"):
             continue
-        stamp = max(stamp, _seconds(msg.get("messageTimestamp")))
+        stamp = max(stamp, timestamp_seconds(msg.get("messageTimestamp")))
     if isinstance(quoted, dict):
-        stamp = max(stamp, _seconds(quoted.get("messageTimestamp")))
+        stamp = max(stamp, timestamp_seconds(quoted.get("messageTimestamp")))
     return stamp

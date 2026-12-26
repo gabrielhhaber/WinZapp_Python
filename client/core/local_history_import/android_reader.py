@@ -13,6 +13,7 @@ import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.android_crypt15 import SQLITE_MAGIC, decrypt_crypt15
+from core.local_history_import.canonical import normalize_timestamp
 from core.local_history_import.temp_dirs import ANDROID_DB_PREFIX, decrypted_temp_dir
 from core.local_history_import.filters import (
     chat_matches_scope,
@@ -247,18 +248,6 @@ def _build_media_ref(
     )
 
 
-def _android_ts(raw) -> int:
-    if raw is None:
-        return 0
-    try:
-        val = int(raw or 0)
-    except (TypeError, ValueError):
-        return 0
-    if val <= 0:
-        return 0
-    return val // 1000 if val > 1_000_000_000_000 else val
-
-
 def _android_date_sql_clauses(
     cols: set[str],
     col_expr: str,
@@ -375,8 +364,8 @@ def _read_modern_android(
         agg_row = conn.execute(agg_sql).fetchone()
         return (
             int(agg_row[0] or 0) if agg_row else 0,
-            _android_ts(agg_row[1]) if agg_row else 0,
-            _android_ts(agg_row[2]) if agg_row else 0,
+            normalize_timestamp(agg_row[1]) if agg_row else 0,
+            normalize_timestamp(agg_row[2]) if agg_row else 0,
         )
 
     date_clauses, date_params = _android_date_sql_clauses(
@@ -567,7 +556,7 @@ def _read_modern_android(
                     sender_jid = normalize_jid(str(row["sender_jid"] or "")) if not from_me else ""
                     if not is_group and not from_me and not sender_jid:
                         sender_jid = chat_jid
-                    ts = _android_ts(row["ts"])
+                    ts = normalize_timestamp(row["ts"])
                     text_data = str(row["text_data"] or "")
                     caption = str(row["mcap"] or "") or (text_data if raw_type != 0 else "")
                     msg_id = str(row["key_id"] or "").strip()
@@ -698,8 +687,8 @@ def _read_legacy_android(
         agg_row = conn.execute(agg_sql).fetchone()
         return (
             int(agg_row[0] or 0) if agg_row else 0,
-            _android_ts(agg_row[1]) if agg_row else 0,
-            _android_ts(agg_row[2]) if agg_row else 0,
+            normalize_timestamp(agg_row[1]) if agg_row else 0,
+            normalize_timestamp(agg_row[2]) if agg_row else 0,
         )
 
     date_clauses, date_params = _android_date_sql_clauses(
@@ -844,7 +833,7 @@ def _read_legacy_android(
                     if raw_type not in _ANDROID_TYPES:
                         continue
                     from_me = bool(row["key_from_me"])
-                    ts = _android_ts(row["timestamp"])
+                    ts = normalize_timestamp(row["timestamp"])
                     data_text = str(row["data"] or "")
                     cap = str(row["cap"] or "")
                     msg_id = str(row["key_id"] or "").strip() or deterministic_message_id(
@@ -1115,8 +1104,7 @@ def summarize_android_chats(
                     chat = chat_by_id.get(int(cid))
                     if chat is None:
                         continue
-                    ts_raw = int(max_ts or 0)
-                    ts = ts_raw // 1000 if ts_raw > 1_000_000_000_000 else max(0, ts_raw)
+                    ts = normalize_timestamp(int(max_ts or 0))
                     chat_stats.append((chat, int(count), ts))
             finally:
                 acur.close()
@@ -1169,8 +1157,7 @@ def summarize_android_chats(
                 if not jid:
                     continue
                 chat = chats_map.get(jid) or ImportedChat(jid=jid, is_group=jid.endswith("@g.us"))
-                ts_raw = int(max_ts or 0)
-                ts = ts_raw // 1000 if ts_raw > 1_000_000_000_000 else max(0, ts_raw)
+                ts = normalize_timestamp(int(max_ts or 0))
                 chat_stats.append((chat, int(count), ts))
             contacts_list = [
                 ImportedContact(jid=c.jid, name=c.name)
@@ -1303,8 +1290,8 @@ def summarize_android_preview(
                 agg_row = conn.execute(agg_sql).fetchone()
                 return (
                     int(agg_row[0] or 0) if agg_row else 0,
-                    _android_ts(agg_row[1]) if agg_row else 0,
-                    _android_ts(agg_row[2]) if agg_row else 0,
+                    normalize_timestamp(agg_row[1]) if agg_row else 0,
+                    normalize_timestamp(agg_row[2]) if agg_row else 0,
                 )
 
             date_clauses, date_params = _android_date_sql_clauses(
@@ -1369,8 +1356,8 @@ def summarize_android_preview(
                         continue
                     matched_chats.add(res_jid)
                     msg_count += int(cnt)
-                    t_min = _android_ts(min_t)
-                    t_max = _android_ts(max_t)
+                    t_min = normalize_timestamp(min_t)
+                    t_max = normalize_timestamp(max_t)
                     if t_min > 0:
                         earliest = t_min if earliest == 0 else min(earliest, t_min)
                     if t_max > 0:

@@ -30,10 +30,7 @@ from main_window.log_files import (
     _LazyLogFile,
     _consolidate_legacy_log_dir,
 )
-from core.incremental_sync import (
-    chat_activity_floor as _chat_activity_floor,
-    timestamp_seconds as _timestamp_seconds,
-)
+from core.incremental_sync import chat_activity_floor as _chat_activity_floor
 from main_window.message_rules import (
     _discount_non_countable_unread,
     _log_refused_read_receipt,
@@ -50,6 +47,7 @@ from core.utils import (
     looks_like_binary_blob,
 )
 from core.api_client import api_post
+from core.message_time import in_seconds, timestamp_seconds
 from app_paths import data_path
 from traceback import format_exc
 from core.sync_contracts import observe_payload
@@ -1039,7 +1037,7 @@ class ChatsStoreMixin:
                             if k == "lastMessage" and not v:
                                 continue
                             if (k == "t" and activity_floor
-                                    and _timestamp_seconds(v) < activity_floor):
+                                    and timestamp_seconds(v) < activity_floor):
                                 v = activity_floor
                             if k == "pushName" and jid.endswith("@g.us"):
                                 continue
@@ -2073,9 +2071,7 @@ class ChatsStoreMixin:
                 bucket = self._status_updates.get(participant) or []
                 kept = []
                 for m in bucket:
-                    ts = int(m.get("messageTimestamp", 0) or m.get("timestamp", 0) or 0)
-                    if ts > 1_000_000_000_000:
-                        ts //= 1000
+                    ts = in_seconds(int(m.get("messageTimestamp", 0) or m.get("timestamp", 0) or 0))
                     if ts and ts < cutoff:
                         pruned_memory += 1
                     else:

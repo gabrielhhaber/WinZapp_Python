@@ -57,6 +57,7 @@ from core.call_log import (
     call_log_supersedes,
     is_call_log,
 )
+from core.message_time import in_seconds
 from core.remote_deletions import message_timestamp_seconds
 from core.reaction_echo import stored_reaction_chat
 from core.revoked_copies import mark_copies_revoked
@@ -985,9 +986,7 @@ class MessageEventsMixin:
         self._refresh_mention_cache_on_membership_change(remote_jid, msg)
         self._apply_group_settings_change(remote_jid, chat, msg)
 
-        msg_ts = int(msg.get("messageTimestamp", 0) or msg.get("t", 0) or time.time())
-        if msg_ts > 1_000_000_000_000:
-            msg_ts //= 1000
+        msg_ts = in_seconds(int(msg.get("messageTimestamp", 0) or msg.get("t", 0) or time.time()))
         # System events (group join/leave, settings changes, revokes, ...)
         # must not bump the chat's sort timestamp — see is_countable_message().
         # Without this an old, already-read conversation jumped back to the
@@ -1803,8 +1802,7 @@ class MessageEventsMixin:
             ts_val = int(ts) if ts else 0
         except (TypeError, ValueError):
             ts_val = 0
-        if ts_val > 1_000_000_000_000:
-            ts_val //= 1000
+        ts_val = in_seconds(ts_val)
         key = msg.get("key", {})
         chat["_last_reaction"] = {
             "emoji": emoji,
@@ -1848,8 +1846,7 @@ class MessageEventsMixin:
                 continue
 
             def _ts(m):
-                val = int(m.get("messageTimestamp") or m.get("timestamp") or 0)
-                return val // 1000 if val > 1_000_000_000_000 else val
+                return in_seconds(int(m.get("messageTimestamp") or m.get("timestamp") or 0))
 
             # Replay oldest → newest so the final state matches whatever a
             # live sequence of the same reactions/removals would have left

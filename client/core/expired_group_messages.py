@@ -20,6 +20,7 @@ missing value is never read as "temporary".
 
 from __future__ import annotations
 
+from core.message_time import in_seconds
 from core.transcription.stored import is_unsent
 
 #: Timers longer than this are not WhatsApp's (the longest it offers is 90 days).
@@ -30,8 +31,7 @@ def seconds(value):
     """A timestamp in seconds, whether it was stored in seconds or in ms."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return 0
-    value = int(value)
-    return value // 1000 if value > 1_000_000_000_000 else value
+    return in_seconds(int(value))
 
 
 def group_timer(chat):
