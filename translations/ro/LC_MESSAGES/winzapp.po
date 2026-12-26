@@ -3643,6 +3643,11 @@ msgctxt "bulk_transcription_window_title"
 msgid "Bulk transcription"
 msgstr "Transcriere în bloc"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_address_label"
+msgid "Address"
+msgstr "Adresă"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/business_buttons.py
 #, python-brace-format
@@ -3669,6 +3674,53 @@ msgctxt "business_button_sent"
 msgid "Reply sent."
 msgstr "Răspuns trimis."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_category_label"
+msgid "Category"
+msgstr "Categorie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_description_label"
+msgid "Business description"
+msgstr "Descrierea companiei"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_email_label"
+msgid "Email"
+msgstr "E-mail"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_appointment"
+msgid "By appointment only"
+msgstr "Doar cu programare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_closed"
+msgid "Closed"
+msgstr "Închis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_label"
+msgid "Opening hours"
+msgstr "Program de lucru"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_open_24h"
+msgid "Open 24 hours"
+msgstr "Deschis non-stop"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#, python-brace-format
+msgctxt "business_hours_range"
+msgid "{open} to {close}"
+msgstr "de la {open} la {close}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#, python-brace-format
+msgctxt "business_member_since"
+msgid "On WhatsApp since: {date}"
+msgstr "Pe WhatsApp din: {date}"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/business_message_content.py
 msgctxt "business_parts_unavailable"
@@ -3688,6 +3740,11 @@ msgid ""
 msgstr ""
 "Acest mesaj comercial nu este disponibil aici. Deschide-l în WhatsApp pe "
 "telefon."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_website_label"
+msgid "Website"
+msgstr "Site web"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "button_no"
@@ -6074,6 +6131,20 @@ msgctxt "chat_lock_wrong_pin"
 msgid "The PIN is incorrect."
 msgstr "Codul PIN este incorect."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_notices.py
+msgctxt "chat_managed_by_meta"
+msgid "This business uses a secure service from Meta to manage this chat."
+msgstr ""
+"Această companie folosește un serviciu securizat de la Meta pentru a "
+"gestiona această conversație."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_notices.py
+msgctxt "chat_managed_by_partner"
+msgid "This business works with other companies to manage this chat."
+msgstr ""
+"Această companie colaborează cu alte companii pentru a gestiona această "
+"conversație."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_settings.py
 msgctxt "chat_notifications_label"
 msgid "Notifications"
@@ -7736,6 +7807,11 @@ msgctxt "connection_ws_server_label"
 msgid "&WebSocket Address (WS/WSS):"
 msgstr "Adresa &WebSocket (WS/WSS):"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_advanced_privacy_on"
+msgid "Advanced chat privacy: on"
+msgstr "Confidențialitate avansată a conversației: activată"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_identity.py
 msgctxt "contact_business_account"
 msgid "Business account"
@@ -7814,6 +7890,16 @@ msgstr "Nu s-a putut prelua lista de contacte."
 msgctxt "contact_surname"
 msgid "&Surname"
 msgstr "&Nume de familie"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_username_label"
+msgid "Username"
+msgstr "Nume de utilizator"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_verified_badge"
+msgid "Verified account (blue badge)"
+msgstr "Cont verificat (insignă albastră)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_identity.py
 msgctxt "contact_verified_name_label"
@@ -22256,9 +22342,10 @@ msgctxt "terms_title"
 msgid "WinZapp | Important notice"
 msgstr "WinZapp | Notă importantă"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/chat_events.py
-#: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#: client/core/events.py client/core/locale_format.py
+#: client/main_window/chat_events.py client/main_window/chat_list.py
+#: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 #: client/ui/wa_views/row_data.py
@@ -28162,6 +28249,41 @@ msgstr ""
 "Conexiunea WebSocket a eșuat. Acest lucru se poate întâmpla atunci când o încercare anterioară de asociere nu a fost finalizată.\n"
 "\n"
 "Veți fi redirecționat către dialogul de conectare pentru a încerca din nou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_fri"
+msgid "Friday"
+msgstr "Vineri"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_mon"
+msgid "Monday"
+msgstr "Luni"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_sat"
+msgid "Saturday"
+msgstr "Sâmbătă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_sun"
+msgid "Sunday"
+msgstr "Duminică"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_thu"
+msgid "Thursday"
+msgstr "Joi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_tue"
+msgid "Tuesday"
+msgstr "Marți"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_wed"
+msgid "Wednesday"
+msgstr "Miercuri"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "whats_new_btn"

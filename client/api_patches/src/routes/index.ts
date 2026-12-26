@@ -46,6 +46,7 @@ import * as StatusViewersController from '../controller/statusViewersController'
 import * as StatusSeenController from '../controller/statusSeenController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
+import * as ContactDetailsController from '../controller/contactDetailsController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
 import * as ButtonReplyController from '../controller/buttonReplyController';
 import * as GroupMembershipRequestsController from '../controller/groupMembershipRequestsController';
@@ -1102,6 +1103,10 @@ routes.get('/api/:session/commerce/order-details/:messageId', verifyToken, statu
   OrderConfirmController.readBuyerOrder);
 routes.post('/api/:session/commerce/order-details/:messageId/confirm', verifyToken, statusConnection,
   OrderConfirmController.confirmBuyerOrder);
+// What the contact information window shows beyond /contact/:phone
+// (contactDetailsController.ts).
+routes.get('/api/:session/contact-details/:contactId', verifyToken, statusConnection,
+  ContactDetailsController.contactDetails);
 // A button of a business's message, answered the way WhatsApp Web does
 // (buttonReplyController.ts).
 routes.post('/api/:session/reply-button/:messageId', verifyToken, statusConnection,

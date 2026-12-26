@@ -33,6 +33,7 @@ from core import bot_chat_rename, conversation_auto_ai, phone_contacts
 from core.transcription import auto_queue
 from core.chat_notices import encryption_lines
 from core.chat_settings import chat_settings_lines
+from core.contact_details import advanced_privacy_lines, contact_details_lines
 from core.contact_identity import contact_identity_lines
 from core.group_operations import group_permissions
 from ui.dialogs.common_groups_tab import CommonGroupsTabMixin
@@ -48,6 +49,7 @@ from ui.dialogs.labelled_control import add_labelled
 from core.starred_list import StarredEntry
 from ui.dialogs.personal_presence import presence_line, stop_personal_presence, track_personal_presence
 from ui.dialogs.personal_presence_reader import capture_personal_reader_visit
+from main_window.contact_details import fetch_contact_details
 from main_window.profile_presence import refresh_dialog_presence
 from ui.accessible import AccessibleSaveAs, split_mnemonic
 from core.utils import (
@@ -892,6 +894,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                     except Exception:
                         pass
                 data = self._mw.get_contact_profile(self._jid)
+                data["details"] = fetch_contact_details(self._mw, self._jid)
                 wx.CallAfter(self._populate_personal, data)
                 refresh_dialog_presence(self)
                 # After the profile is posted, so a slow answer here never
@@ -968,6 +971,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if about:
             lines.append(f"{i18n.t('about_label')}: {about}")
 
+        # Username, verified badge and business profile (core/contact_details.py).
+        details = data.get("details")
+        lines.extend(contact_details_lines(details, i18n))
+
         # Read the shared snapshot after the profile worker's cache callback.
         # Captured HTTP values must not override later live/withheld information.
         before = list(lines)
@@ -979,7 +986,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         # Mute and disappearing messages, from what the client already holds
         # (its mute map and the chat-list snapshot); no line when it has none.
         lines.extend(chat_settings_lines(self._mw, self._jid, i18n, _fmt_ts))
-        lines.extend(encryption_lines(self._jid, i18n))
+        lines.extend(advanced_privacy_lines(details, i18n))
+        lines.extend(encryption_lines(self._jid, i18n, (details or {}).get("managedBy")))
 
         self._info_ctrl.SetValue("\n".join(lines))
         self._info_ctrl.SetFocus()

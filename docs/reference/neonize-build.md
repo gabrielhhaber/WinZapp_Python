@@ -198,6 +198,12 @@ What the patches carry today:
   can arrive before it. A one-to-one switch to video still waiting for the
   other person when the call becomes a group call is sent again the group way.
   Covered by Go tests, not seen live yet.
+- **meowcaller 0047**: a group call moved to another relay by a `group_update`
+  whose new relay forwards nothing (STUN answers, `rtp=0`) tries the other
+  relays of the allocation, in the order of 0043, instead of staying mute, and
+  subscribes again when the relay or the participants' ids change under the
+  same transaction (issue #1378, third call). Covered by Go tests, not seen
+  live yet.
 - **meowcaller 0045**: a voice group call switches to video the way WhatsApp
   Web does: `<video state=3 dec=H264 voip_settings=video
   device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect

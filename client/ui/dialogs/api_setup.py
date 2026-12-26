@@ -259,6 +259,8 @@ _CUSTOM_SRC_FILES = [
     "src/tests/controller/groupMembershipRequestsController.test.ts",
     "src/controller/commerceController.ts",
     "src/tests/controller/commerceController.test.ts",
+    "src/controller/contactDetailsController.ts",
+    "src/tests/controller/contactDetailsController.test.ts",
     "src/controller/pinnedMessagesController.ts",
     "src/util/privacyRuntime.ts",
     "src/util/profileRuntime.ts",

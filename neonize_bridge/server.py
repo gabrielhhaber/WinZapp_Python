@@ -97,6 +97,7 @@ import socket_events
 import unread_rule
 import pairing
 import commerce_routes
+import contact_details
 import profile_privacy
 import presence
 import pairing_history
@@ -3307,6 +3308,7 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/group-subject", group_subject)
     groups.register_routes(r, session=session, ok=ok, jid_from_text=jid_from_text,
                            jid_text=jid_text, qr_data_url=qr_data_url)
+    contact_details.register_routes(r, session=session, ok=ok)
     commerce_routes.register_routes(r, session=session, ok=ok, jid_from_text=jid_from_text,
                                     jid_text=jid_text, destination_of=destination_of,
                                     store_sent=store_sent, quoted_context=quoted_context)
