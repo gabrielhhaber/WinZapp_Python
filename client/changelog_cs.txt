@@ -182,6 +182,8 @@ NOVINKY
 - Oznamovací oblast: v Nastavení > Oznámení je nová volba „Skrýt počet nepřečtených zpráv v oznamovací oblasti (zobrazit jen název aplikace)“ ve výchozím stavu nezaškrtnutá. Zaškrtnutá způsobí, že popis ikony v oznamovací oblasti ukazuje jen název WinZapp, bez počtu nepřečtených zpráv. Titulek okna se nemění.
 - Ukončení: když ukončíte WinZapp a nějaké zprávy ještě čekají na odeslání, nyní se nejdřív zeptá a výchozí tlačítko nechá WinZapp otevřený. Skrytí do oznamovací oblasti a konec relace Windows se nikdy neptají.
 - Kopírování zpráv: po zkopírování několika vybraných textových zpráv WinZapp nyní oznámí, kolik jich bylo zkopírováno.
+- Informace o chatu (issue 258): karta "Přehled" chatu s osobou nyní uvádí také uživatelské jméno, modrý odznak ověřeného účtu a u firmy její kategorii, popis, otevírací dobu, adresu, e-mail, webové stránky a odkdy je na WhatsAppu. Oznámí, když je zapnuté pokročilé soukromí chatu, i ve skupinách, a když firma ke správě chatu používá společnost Meta nebo jiné společnosti.
+- Informace o chatu (issue 258): dvě nová tlačítka v chatu s osobou. "Bezpečnostní kód..." ukáže 60 číslic k porovnání s telefonem dané osoby a umožní je zkopírovat. "Nahlásit kontakt..." po potvrzení odešle WhatsAppu posledních 5 zpráv přijatých v chatu a může kontakt také zablokovat.
 
 OPRAVY
 
@@ -353,6 +355,11 @@ OPRAVY
 - Přepis (issue 1386): na počítačích s kartou NVIDIA už karta nezůstává zapnutá, s běžícími ventilátory, dokud WinZapp nezavřete. Kontrola karty prováděná před přepisem teď běží v samostatném procesu, který hned potom skončí. Totéž platí pro model faster-whisper nebo místní překladový model, který kartu používá: běží teď v samostatném procesu a karta se znovu uspí, když se model uvolní (po několika minutách nečinnosti; se zapnutým ponecháním modelu v paměti zůstává přepisový model na kartě).
 - Hovory (issue 1378): protokol WinZapp nyní zaznamenává, co si vyžádalo zavěšení hovoru (tlačítko, klávesová zkratka, globální klávesa nebo zavření okna), aby bylo možné prozkoumat hovory, které zdánlivě končí samy.
 - Oddělovač nepřečtených: když někdo smaže pro všechny zprávu, kterou jste ještě nečetli, už se nepočítá jako nepřečtená. Dříve v konverzaci zůstávala 1 nepřečtená zpráva a oddělovač se objevil před zprávou, kterou jste už četli.
+- Stavy: stav, který smazal ten, kdo ho zveřejnil, nyní zmizí ze seznamu. Dříve v něm zůstával, dokud neuplynulo jeho 24 hodin.
+- Spouštění WinZapp: smazané a upravené zprávy, reakce a změny skupin, které dorazí dříve, než je okno připravené, se už neztratí. U Neonize to zahrnuje i to, co dorazí, když se modul po pádu sám znovu spouští.
+- Neonize (issue 1185 a 1176): smazání chatu ve WinZapp ho nyní odstraní i z telefonu, když jeho poslední zpráva do WinZapp nikdy nedorazila.
+- Odesílání zpráv (issue 1091): když WhatsApp zprávu odmítne, WinZapp to nyní řekne i s kódem chyby, místo aby oznámil, že nebyla potvrzena. Když není potvrzeno několik zpráv za sebou, řekne, co dělat. WinZapp se také ke svému modulu už nepřipojuje přes proxy systému Windows, což mohlo odesílání znemožnit.
+- Skupinové hovory (Neonize, issue 1378 a 1052): když se připojí další osoba nebo WhatsApp přesune hovor na jiný server, WinZapp nyní hledá zvuk na ostatních serverech a přizpůsobí se novému formátu zvuku hovoru, místo aby ho nechal v tichu.
 
 V3.0.1.0
 

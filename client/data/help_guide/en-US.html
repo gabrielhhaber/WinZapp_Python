@@ -949,6 +949,8 @@
   <li><strong>Group:</strong> Overview tab (name, description, group picture, whether only admins send messages), Participants tab (Enter on a participant opens the private chat with them; "Add member" accepts contacts or an extra number) and Media tab. The data appears as soon as the group answers and missing names and numbers are filled in right after. On the Media tab, Ctrl+C on a document, photo, video or audio copies the file to the clipboard, as in the message list.</li>
   <li><strong>Notices:</strong> in groups where only admins send messages, a text saying so takes the place of the message field and WinZapp says so.</li>
 </ul>
+<p>Chat info: the "Overview" tab of a person's chat now also says the username, the blue verified badge and, for a business, its category, description, opening hours, address, email, websites and since when it is on WhatsApp. It says when advanced chat privacy is on, in groups too, and when the business uses Meta or other companies to manage the chat.</p>
+<p>Chat info: two new buttons in a person's chat. "Security code..." shows the 60 digits to compare with that person's phone, and can copy them. "Report contact..." sends the last 5 messages received in the chat to WhatsApp, after asking you, and can also block the contact.</p>
 
 <h3>Create a group and invitations</h3>
 <p>In "New chat", create a group by entering a name and participants. In <strong>Invitation to the group</strong>, the invitation link and the QR code can be viewed, copied ("Copy link"), saved ("Save QR code...") and reset with confirmation ("Reset invitation link..."). In <strong>Join group by link</strong>, paste the link (including those that end in <code>?mode=...</code>), see the "Preview group" and choose "Join group or request approval". The results of pending approval and of unconfirmed joining are reported separately.</p>
@@ -1682,6 +1684,8 @@
   <tr><td>Calls do not start</td><td>Restart WinZapp or use Help &gt; Force reinstall WPPConnect. WinZapp keeps the list of WhatsApp Web versions up to date by itself.</td></tr>
   <tr><td>The internal browser does not open</td><td>Usually an antivirus removed part of it. WinZapp warns and explains; use Force reinstall WPPConnect.</td></tr>
   <tr><td>A message was sent but WinZapp did not confirm</td><td>Check the chat before resending; WinZapp does not resend by itself in these cases.</td></tr>
+  <tr><td>WinZapp says that WhatsApp refused the message</td><td>The message was not sent. If it happens again, include the error code when you report the problem.</td></tr>
+  <tr><td>WhatsApp does not confirm several messages in a row</td><td>Check on your phone whether they arrived. If they did not, choose "Reconnect now"; if that does not help, disconnect the account and link it again.</td></tr>
   <tr><td>"Use WhatsApp on your phone to see older messages"</td><td>Those messages exist only on the phone.</td></tr>
   <tr><td>An error appears when installing or updating WPPConnect</td><td>The error comes in a read-only text field, to read and copy; send it when reporting the problem.</td></tr>
   <tr><td>Local transcription does not work</td><td>In Settings &gt; Local Transcription, confirm that a model is downloaded and ready. WinZapp says why when transcription is not ready.</td></tr>
@@ -2130,6 +2134,13 @@
   <tr><td class="field-name">3.1.0.0</td><td>Archived chats: new option "Archived chat notifications" in Settings &gt; General &gt; Notifications. By default WinZapp never notifies archived chats, like WhatsApp; you can change it to notify unless the chat is muted, or only while the archived list is selected or the last opened chat is archived.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Calls (issue 1378): the WinZapp log now records what asked to hang up a call (button, shortcut, global key or closing the window), to investigate calls that seem to drop on their own.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Unread separator: when someone deletes for everyone a message you hadn't read yet, it no longer counts as unread. Before, the chat kept 1 unread message and the separator appeared above a message you had already read.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Chat info (issue 258): the "Overview" tab of a person's chat now also says the username, the blue verified badge and, for a business, its category, description, opening hours, address, email, websites and since when it is on WhatsApp. It says when advanced chat privacy is on, in groups too, and when the business uses Meta or other companies to manage the chat.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Chat info (issue 258): two new buttons in a person's chat. "Security code..." shows the 60 digits to compare with that person's phone, and can copy them. "Report contact..." sends the last 5 messages received in the chat to WhatsApp, after asking you, and can also block the contact.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Statuses: a status deleted by the person who posted it now leaves the list. Before, it stayed there until its 24 hours ended.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Opening WinZapp: deleted and edited messages, reactions and group changes that arrive before the window is ready are no longer lost. With Neonize this includes what arrives while the engine starts again by itself after a crash.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Neonize (issues 1185 and 1176): deleting a chat in WinZapp now also removes it from the phone when its last message never reached WinZapp.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Sending messages (issue 1091): when WhatsApp refuses a message, WinZapp now says so, with the error code, instead of saying it was not confirmed. When several messages in a row are not confirmed, it says what to do. WinZapp also no longer goes through the Windows proxy to reach its own engine, which could stop messages from being sent.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Group calls (Neonize, issues 1378 and 1052): when another person joins or WhatsApp moves the call to another server, WinZapp now looks for the sound on the other servers and follows the call's new audio format, instead of leaving the call silent.</td></tr>
 </table>
 
   </section>

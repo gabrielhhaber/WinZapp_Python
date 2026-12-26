@@ -182,6 +182,8 @@ NOUTĂȚI
 - Bara de sistem: în Setări > Notificări, noua opțiune „Ascunde numărul de mesaje necitite din bara de sistem (afișează doar numele aplicației)” este debifată implicit. Bifată, descrierea pictogramei din bara de sistem arată doar numele WinZapp, fără numărul de mesaje necitite. Titlul ferestrei nu se schimbă.
 - Ieșire: când ieși din WinZapp cu mesaje încă în așteptarea trimiterii, acum întreabă mai întâi, iar butonul implicit păstrează WinZapp deschis. Ascunderea în zona de notificare și sfârșitul sesiunii Windows nu întreabă niciodată.
 - Copierea mesajelor: după ce copiezi mai multe mesaje text selectate, WinZapp anunță acum câte au fost copiate.
+- Informații despre conversație (issue 258): fila "Prezentare generală" a conversației cu o persoană spune acum și numele de utilizator, insigna albastră de cont verificat și, pentru o companie, categoria, descrierea, programul, adresa, e-mailul, site-urile web și de când este pe WhatsApp. Spune când confidențialitatea avansată a conversației este activată, și în grupuri, și când compania folosește Meta sau alte companii pentru a gestiona conversația.
+- Informații despre conversație (issue 258): două butoane noi în conversația cu o persoană. "Cod de securitate..." arată cele 60 de cifre de comparat cu telefonul acelei persoane și le poate copia. "Raportați contactul..." trimite la WhatsApp, după ce vă întreabă, ultimele 5 mesaje primite în conversație și poate bloca și contactul.
 
 CORECTĂRI
 
@@ -353,6 +355,11 @@ CORECTĂRI
 - Transcriere (issue 1386): pe calculatoarele cu placă NVIDIA, placa nu mai rămâne pornită, cu ventilatoarele în funcțiune, până când închideți WinZapp. Verificarea plăcii făcută înainte de transcriere rulează acum într-un proces separat, care se încheie imediat după. Același lucru este valabil pentru modelul faster-whisper sau de traducere locală care folosește placa: rulează acum într-un proces separat, iar placa intră din nou în repaus când modelul este eliberat (după câteva minute de inactivitate; cu păstrarea modelului în memorie activată, cel de transcriere rămâne pe placă).
 - Apeluri (issue 1378): jurnalul WinZapp înregistrează acum ce a cerut închiderea unui apel (buton, scurtătură, tastă globală sau închiderea ferestrei), pentru a investiga apelurile care par să se întrerupă singure.
 - Separatorul de mesaje necitite: când cineva șterge pentru toată lumea un mesaj pe care nu l-ați citit încă, acesta nu mai este numărat ca necitit. Înainte, conversația rămânea cu 1 mesaj necitit, iar separatorul apărea înaintea unui mesaj deja citit.
+- Stări: o stare ștearsă de persoana care a publicat-o dispare acum din listă. Înainte, rămânea acolo până la împlinirea celor 24 de ore.
+- La deschiderea WinZapp: mesajele șterse și editate, reacțiile și modificările de grup care sosesc înainte ca fereastra să fie gata nu se mai pierd. Cu Neonize, aceasta include ce sosește în timp ce motorul repornește singur după o blocare.
+- Neonize (issue 1185 și 1176): ștergerea unei conversații în WinZapp o elimină acum și de pe telefon când ultimul ei mesaj nu a ajuns niciodată la WinZapp.
+- Trimiterea mesajelor (issue 1091): când WhatsApp refuză un mesaj, WinZapp spune acum acest lucru, cu codul de eroare, în loc să spună că nu a fost confirmat. Când mai multe mesaje la rând nu sunt confirmate, spune ce este de făcut. De asemenea, WinZapp nu mai trece prin proxy-ul Windows pentru a comunica cu propriul motor, ceea ce putea împiedica trimiterea.
+- Apeluri de grup (Neonize, issue 1378 și 1052): când intră o altă persoană sau WhatsApp mută apelul pe alt server, WinZapp caută acum sunetul pe celelalte servere și urmează noul format audio al apelului, în loc să îl lase în tăcere.
 
 V3.0.1.0
 

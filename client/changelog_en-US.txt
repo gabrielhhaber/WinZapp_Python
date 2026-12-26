@@ -182,6 +182,8 @@ WHAT'S NEW
 - System tray: in Settings > Notifications, the new option "Hide the unread message count in the system tray (show only the app name)" is unchecked by default. Checked, the tray icon tooltip shows only the WinZapp name, without the unread count. The window title does not change.
 - Exit: when you exit WinZapp with messages still waiting to be sent, it now asks first, and the default button keeps WinZapp open. Hiding to the tray and the end of the Windows session never ask.
 - Copying messages: after you copy several selected text messages, WinZapp now announces how many were copied.
+- Chat info (issue 258): the "Overview" tab of a person's chat now also says the username, the blue verified badge and, for a business, its category, description, opening hours, address, email, websites and since when it is on WhatsApp. It says when advanced chat privacy is on, in groups too, and when the business uses Meta or other companies to manage the chat.
+- Chat info (issue 258): two new buttons in a person's chat. "Security code..." shows the 60 digits to compare with that person's phone, and can copy them. "Report contact..." sends the last 5 messages received in the chat to WhatsApp, after asking you, and can also block the contact.
 
 FIXES
 
@@ -353,6 +355,11 @@ FIXES
 - Transcription (issue 1386): on computers with an NVIDIA card, the card no longer stays powered on, with the fans running, until you close WinZapp. The card check made before transcribing now runs in a separate process that ends right after. The same goes for a faster-whisper or local translation model that uses the card: it now runs in a separate process, and the card goes back to sleep when the model is released (after a few idle minutes; with keeping the model loaded turned on, the transcription one stays on the card).
 - Calls (issue 1378): the WinZapp log now records what asked to hang up a call (button, shortcut, global key or closing the window), to investigate calls that seem to drop on their own.
 - Unread separator: when someone deletes for everyone a message you hadn't read yet, it no longer counts as unread. Before, the chat kept 1 unread message and the separator appeared above a message you had already read.
+- Statuses: a status deleted by the person who posted it now leaves the list. Before, it stayed there until its 24 hours ended.
+- Opening WinZapp: deleted and edited messages, reactions and group changes that arrive before the window is ready are no longer lost. With Neonize this includes what arrives while the engine starts again by itself after a crash.
+- Neonize (issues 1185 and 1176): deleting a chat in WinZapp now also removes it from the phone when its last message never reached WinZapp.
+- Sending messages (issue 1091): when WhatsApp refuses a message, WinZapp now says so, with the error code, instead of saying it was not confirmed. When several messages in a row are not confirmed, it says what to do. WinZapp also no longer goes through the Windows proxy to reach its own engine, which could stop messages from being sent.
+- Group calls (Neonize, issues 1378 and 1052): when another person joins or WhatsApp moves the call to another server, WinZapp now looks for the sound on the other servers and follows the call's new audio format, instead of leaving the call silent.
 
 V3.0.1.0
 

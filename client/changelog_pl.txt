@@ -182,6 +182,8 @@ NOWOŚCI
 - Zasobnik systemowy: w Ustawieniach > Powiadomienia nowa opcja "Ukryj liczbę nieprzeczytanych wiadomości w zasobniku systemowym" jest domyślnie odznaczona. Zaznaczona sprawia, że podpowiedź ikony w zasobniku pokazuje tylko nazwę WinZapp, bez liczby nieprzeczytanych wiadomości. Tytuł okna się nie zmienia.
 - Zamykanie: gdy kończysz pracę WinZapp, a wiadomości nadal czekają na wysłanie, program najpierw pyta, a domyślny przycisk zostawia WinZapp otwarty. Ukrycie w zasobniku i koniec sesji Windows nigdy nie pytają.
 - Kopiowanie wiadomości: po skopiowaniu kilku zaznaczonych wiadomości tekstowych WinZapp ogłasza teraz, ile ich skopiowano.
+- Informacje o czacie (issue 258): karta "Przegląd" czatu z osobą podaje teraz także nazwę użytkownika, niebieską odznakę zweryfikowanego konta, a w przypadku firmy jej kategorię, opis, godziny otwarcia, adres, e-mail, strony internetowe i od kiedy jest w WhatsApp. Informuje, gdy zaawansowana prywatność czatu jest włączona, także w grupach, oraz gdy firma korzysta z Meta lub innych firm do zarządzania czatem.
+- Informacje o czacie (issue 258): dwa nowe przyciski w czacie z osobą. "Kod bezpieczeństwa..." pokazuje 60 cyfr do porównania z telefonem tej osoby i pozwala je skopiować. "Zgłoś kontakt..." po potwierdzeniu wysyła do WhatsApp 5 ostatnich wiadomości otrzymanych w czacie i może też zablokować kontakt.
 
 POPRAWKI
 
@@ -353,6 +355,11 @@ POPRAWKI
 - Transkrypcja (issue 1386): na komputerach z kartą NVIDIA karta nie pozostaje już włączona, z pracującymi wentylatorami, aż do zamknięcia WinZappa. Sprawdzanie karty wykonywane przed transkrypcją działa teraz w osobnym procesie, który zaraz potem się kończy. To samo dotyczy modelu faster-whisper lub lokalnego modelu tłumaczenia używającego karty: działa on teraz w osobnym procesie, a karta usypia, gdy model zostaje zwolniony (po kilku minutach bezczynności; przy włączonym utrzymywaniu modelu w pamięci model transkrypcji zostaje na karcie).
 - Połączenia (issue 1378): dziennik WinZapp zapisuje teraz, co zażądało rozłączenia (przycisk, skrót, klawisz globalny lub zamknięcie okna), aby można było zbadać połączenia, które wyglądają na samoczynnie zerwane.
 - Separator nieprzeczytanych: gdy ktoś usuwa u wszystkich wiadomość, której jeszcze nie przeczytano, przestaje ona liczyć się jako nieprzeczytana. Wcześniej czat nadal miał 1 nieprzeczytaną wiadomość, a separator pojawiał się przed wiadomością już przeczytaną.
+- Statusy: status usunięty przez osobę, która go opublikowała, znika teraz z listy. Wcześniej pozostawał na niej do końca swoich 24 godzin.
+- Uruchamianie WinZapp: usunięte i edytowane wiadomości, reakcje i zmiany w grupach, które nadchodzą, zanim okno będzie gotowe, nie giną już. W Neonize obejmuje to także to, co nadchodzi, gdy silnik sam uruchamia się ponownie po awarii.
+- Neonize (issue 1185 i 1176): usunięcie czatu w WinZapp usuwa go teraz także z telefonu, gdy jego ostatnia wiadomość nigdy nie dotarła do WinZapp.
+- Wysyłanie wiadomości (issue 1091): gdy WhatsApp odrzuci wiadomość, WinZapp mówi o tym i podaje kod błędu, zamiast informować o braku potwierdzenia. Gdy kilka wiadomości z rzędu pozostaje bez potwierdzenia, podpowiada, co zrobić. WinZapp nie łączy się też już ze swoim silnikiem przez serwer proxy systemu Windows, co mogło uniemożliwiać wysyłanie.
+- Połączenia grupowe (Neonize, issue 1378 i 1052): gdy dołącza kolejna osoba lub WhatsApp przenosi połączenie na inny serwer, WinZapp szuka teraz dźwięku na pozostałych serwerach i dostosowuje się do nowego formatu dźwięku, zamiast pozostawiać połączenie w ciszy.
 
 V3.0.1.0
 

@@ -182,6 +182,8 @@ NOVEDADES
 - Bandeja del sistema: en Configuración > Notificaciones, la nueva opción "Ocultar el recuento de mensajes no leídos en la bandeja del sistema (mostrar solo el nombre del programa)" viene desmarcada. Marcada, la descripción del icono de la bandeja muestra solo el nombre de WinZapp, sin el número de mensajes no leídos. El título de la ventana no cambia.
 - Salida: al salir de WinZapp con mensajes aún pendientes de enviar, ahora pregunta antes, y el botón predeterminado mantiene WinZapp abierto. Ocultar en la bandeja y el fin de la sesión de Windows nunca preguntan.
 - Copiar mensajes: después de copiar varios mensajes de texto seleccionados, WinZapp ahora anuncia cuántos se han copiado.
+- Datos del chat (issue 258): la pestaña "Resumen" del chat con una persona ahora también indica el nombre de usuario, la insignia azul de cuenta verificada y, si es una empresa, su categoría, descripción, horario, dirección, correo electrónico, sitios web y desde cuándo está en WhatsApp. Indica cuándo está activada la privacidad avanzada del chat, también en los grupos, y cuándo la empresa usa Meta u otras empresas para gestionar el chat.
+- Datos del chat (issue 258): dos botones nuevos en el chat con una persona. "Código de seguridad..." muestra los 60 números para compararlos con el teléfono de esa persona y permite copiarlos. "Reportar contacto..." envía a WhatsApp los últimos 5 mensajes recibidos en el chat, después de preguntarte, y también puede bloquear el contacto.
 
 CORRECCIONES
 
@@ -353,6 +355,11 @@ CORRECCIONES
 - Transcripción (issue 1386): en equipos con tarjeta NVIDIA, la tarjeta ya no se queda encendida, con los ventiladores girando, hasta que cierras WinZapp. La comprobación de la tarjeta que se hace antes de transcribir ahora se ejecuta en un proceso aparte que termina enseguida. Lo mismo vale para el modelo de faster-whisper o de traducción local que usa la tarjeta: ahora se ejecuta en un proceso aparte y la tarjeta vuelve a suspenderse cuando el modelo se libera (tras unos minutos sin uso; con la opción de mantener el modelo cargado activada, el de transcripción sigue en la tarjeta).
 - Llamadas (issue 1378): el registro de WinZapp ahora anota qué pidió colgar una llamada (botón, atajo, tecla global o cerrar la ventana), para investigar llamadas que parecen cortarse solas.
 - Separador de no leídos: cuando alguien elimina para todos un mensaje que aún no habías leído, deja de contar como no leído. Antes, el chat seguía con 1 mensaje no leído y el separador aparecía antes de un mensaje que ya habías leído.
+- Estados: un estado eliminado por quien lo publicó ahora sale de la lista. Antes, seguía ahí hasta cumplir sus 24 horas.
+- Al abrir WinZapp: los mensajes eliminados y editados, las reacciones y los cambios de grupos que llegan antes de que la ventana esté lista ya no se pierden. Con Neonize esto incluye lo que llega mientras el motor vuelve a iniciarse solo tras un fallo.
+- Neonize (issues 1185 y 1176): eliminar un chat en WinZapp ahora también lo quita del teléfono cuando su último mensaje nunca llegó a WinZapp.
+- Envío de mensajes (issue 1091): cuando WhatsApp rechaza un mensaje, WinZapp ahora lo dice, con el código de error, en lugar de decir que no se confirmó. Cuando varios mensajes seguidos no se confirman, dice qué hacer. WinZapp tampoco pasa ya por el proxy de Windows para comunicarse con su propio motor, lo que podía impedir el envío.
+- Llamadas de grupo (Neonize, issues 1378 y 1052): cuando otra persona se une o WhatsApp cambia la llamada de servidor, WinZapp ahora busca el sonido en los demás servidores y sigue el nuevo formato de audio de la llamada, en lugar de dejarla en silencio.
 
 V3.0.1.0
 

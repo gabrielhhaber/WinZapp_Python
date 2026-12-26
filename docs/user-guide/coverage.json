@@ -138,6 +138,8 @@
     "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
     "18f59a773ce6": "Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergu",
     "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
+    "ed6448214cf6": "Dados da conversa (issue 258): a aba \"Visão geral\" da conversa com uma pessoa ag",
+    "2ab9eeecbd97": "Dados da conversa (issue 258): dois botões novos na conversa com uma pessoa. \"Có",
     "b54d349bc119": "Mensagens de voz sem som: quando a gravação não capta nenhum áudio, o WinZapp ag",
     "4b63eddc30ae": "Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos a",
     "68f919dc5e7a": "Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação ",
@@ -281,6 +283,11 @@
     "edebfeedb2c5": "Notificações: uma mensagem que a sincronização salvava um instante antes de ela ",
     "5f2e27be32fe": "Transcrição (issue 1386): em computadores com placa NVIDIA, a placa não fica mai",
     "49ac6a679165": "Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar",
-    "cdaf38e43e60": "Separador de não lidas: quando alguém apaga para todos uma mensagem que você ain"
+    "cdaf38e43e60": "Separador de não lidas: quando alguém apaga para todos uma mensagem que você ain",
+    "696d8515b408": "Status: um status apagado por quem o publicou agora sai da lista. Antes, ele con",
+    "d6bf315a031d": "Abertura do WinZapp: mensagens apagadas e editadas, reações e mudanças em grupos",
+    "bd4094debccb": "Neonize (issues 1185 e 1176): apagar uma conversa no WinZapp agora também a remo",
+    "13c66d9d791c": "Envio de mensagens (issue 1091): quando o WhatsApp recusa uma mensagem, o WinZap",
+    "1c33ff0afa71": "Ligações em grupo (Neonize, issues 1378 e 1052): quando outra pessoa entra ou o "
   }
 }

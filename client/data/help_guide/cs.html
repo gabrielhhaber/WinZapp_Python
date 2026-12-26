@@ -949,6 +949,8 @@
   <li><strong>Skupina:</strong> karta Přehled (název, popis, obrázek skupiny, zda zprávy posílají jen správci), karta Účastníci (Enter na účastníkovi otevře s ním soukromý chat; "Přidat člena" přijímá kontakty nebo další číslo) a karta Média. Údaje se objeví, jakmile skupina odpoví, a chybějící jména a čísla se doplní hned poté. Na kartě Média Ctrl+C na dokumentu, fotce, videu nebo zvuku zkopíruje soubor do schránky, stejně jako v seznamu zpráv.</li>
   <li><strong>Upozornění:</strong> ve skupinách, kde zprávy posílají jen správci, nahradí pole zprávy text, který to říká, a WinZapp to oznámí.</li>
 </ul>
+<p>Informace o chatu: karta "Přehled" chatu s osobou nyní uvádí také uživatelské jméno, modrý odznak ověřeného účtu a u firmy její kategorii, popis, otevírací dobu, adresu, e-mail, webové stránky a odkdy je na WhatsAppu. Oznámí, když je zapnuté pokročilé soukromí chatu, i ve skupinách, a když firma ke správě chatu používá společnost Meta nebo jiné společnosti.</p>
+<p>Informace o chatu: dvě nová tlačítka v chatu s osobou. "Bezpečnostní kód..." ukáže 60 číslic k porovnání s telefonem dané osoby a umožní je zkopírovat. "Nahlásit kontakt..." po potvrzení odešle WhatsAppu posledních 5 zpráv přijatých v chatu a může kontakt také zablokovat.</p>
 
 <h3>Vytvoření skupiny a pozvánky</h3>
 <p>V "Nový chat" vytvořte skupinu zadáním názvu a účastníků. V <strong>Invitation to the group</strong> lze zobrazit odkaz pozvánky a QR kód, zkopírovat ("Kopírovat odkaz"), uložit ("Uložit QR kód...") a po potvrzení resetovat ("Resetovat odkaz pozvánky..."). V <strong>Join group by link</strong> vložte odkaz (i ty, které končí na <code>?mode=...</code>), prohlédněte si "Náhled skupiny" a zvolte "Připojit se ke skupině nebo požádat o schválení". Výsledky čekajícího schválení a nepotvrzeného připojení se hlásí zvlášť.</p>
@@ -1682,6 +1684,8 @@
   <tr><td>Hovory se nespustí</td><td>Restartujte WinZapp nebo použijte Nápověda &gt; Vynutit přeinstalaci WPPConnect. WinZapp udržuje seznam verzí WhatsApp Web aktuální sám.</td></tr>
   <tr><td>Interní prohlížeč se neotevře</td><td>Obvykle jeho část odstranil antivirus. WinZapp na to upozorní a vysvětlí to; použijte Vynutit přeinstalaci WPPConnect.</td></tr>
   <tr><td>Zpráva byla odeslána, ale WinZapp to nepotvrdil</td><td>Před opakovaným odesláním zkontrolujte chat; WinZapp v těchto případech neodesílá znovu sám.</td></tr>
+  <tr><td>WinZapp říká, že WhatsApp zprávu odmítl</td><td>Zpráva nebyla odeslána. Pokud se to opakuje, uveďte při hlášení problému kód chyby.</td></tr>
+  <tr><td>WhatsApp nepotvrdí několik zpráv za sebou</td><td>Zkontrolujte v telefonu, zda dorazily. Pokud ne, zvolte "Znovu připojit"; pokud to nepomůže, odpojte účet a znovu ho připojte.</td></tr>
   <tr><td>"Starší zprávy zobrazíte ve WhatsAppu v telefonu."</td><td>Tyto zprávy existují jen v telefonu.</td></tr>
   <tr><td>Při instalaci nebo aktualizaci WPPConnect se zobrazí chyba</td><td>Chyba se zobrazí v textovém poli jen pro čtení, abyste ji mohli přečíst a zkopírovat; pošlete ji při hlášení problému.</td></tr>
   <tr><td>Místní přepis nefunguje</td><td>V Nastavení &gt; Místní přepis zkontrolujte, že je model stažený a připravený. WinZapp řekne proč, když přepis není připravený.</td></tr>
@@ -2129,6 +2133,13 @@
   <tr><td class="field-name">3.1.0.0</td><td>Archivované chaty: nová volba "Oznámení archivovaných chatů" v Nastavení &gt; Obecné &gt; Oznámení. Ve výchozím nastavení WinZapp na archivované chaty nikdy neupozorňuje, stejně jako WhatsApp; můžete zvolit upozorňování, pokud chat není ztlumený, nebo jen při vybraném panelu archivovaných či když je naposledy otevřený chat archivovaný.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Hovory (issue 1378): protokol WinZapp nyní zaznamenává, co si vyžádalo zavěšení hovoru (tlačítko, klávesová zkratka, globální klávesa nebo zavření okna), aby bylo možné prozkoumat hovory, které zdánlivě končí samy.</td></tr>
   <tr><td class="field-name">3.1.0.0</td><td>Oddělovač nepřečtených: když někdo smaže pro všechny zprávu, kterou jste ještě nečetli, už se nepočítá jako nepřečtená. Dříve v konverzaci zůstávala 1 nepřečtená zpráva a oddělovač se objevil před zprávou, kterou jste už četli.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Informace o chatu (issue 258): karta "Přehled" chatu s osobou nyní uvádí také uživatelské jméno, modrý odznak ověřeného účtu a u firmy její kategorii, popis, otevírací dobu, adresu, e-mail, webové stránky a odkdy je na WhatsAppu. Oznámí, když je zapnuté pokročilé soukromí chatu, i ve skupinách, a když firma ke správě chatu používá společnost Meta nebo jiné společnosti.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Informace o chatu (issue 258): dvě nová tlačítka v chatu s osobou. "Bezpečnostní kód..." ukáže 60 číslic k porovnání s telefonem dané osoby a umožní je zkopírovat. "Nahlásit kontakt..." po potvrzení odešle WhatsAppu posledních 5 zpráv přijatých v chatu a může kontakt také zablokovat.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Stavy: stav, který smazal ten, kdo ho zveřejnil, nyní zmizí ze seznamu. Dříve v něm zůstával, dokud neuplynulo jeho 24 hodin.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Spouštění WinZapp: smazané a upravené zprávy, reakce a změny skupin, které dorazí dříve, než je okno připravené, se už neztratí. U Neonize to zahrnuje i to, co dorazí, když se modul po pádu sám znovu spouští.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Neonize (issue 1185 a 1176): smazání chatu ve WinZapp ho nyní odstraní i z telefonu, když jeho poslední zpráva do WinZapp nikdy nedorazila.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Odesílání zpráv (issue 1091): když WhatsApp zprávu odmítne, WinZapp to nyní řekne i s kódem chyby, místo aby oznámil, že nebyla potvrzena. Když není potvrzeno několik zpráv za sebou, řekne, co dělat. WinZapp se také ke svému modulu už nepřipojuje přes proxy systému Windows, což mohlo odesílání znemožnit.</td></tr>
+  <tr><td class="field-name">3.1.0.0</td><td>Skupinové hovory (Neonize, issue 1378 a 1052): když se připojí další osoba nebo WhatsApp přesune hovor na jiný server, WinZapp nyní hledá zvuk na ostatních serverech a přizpůsobí se novému formátu zvuku hovoru, místo aby ho nechal v tichu.</td></tr>
 </table>
 
   </section>
