@@ -16,6 +16,7 @@ from core.early_live_events import admit
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
 from core.phone_variants import other_brazilian_mobile_jid
 from main_window.chat_aliases import learn_snapshot_alias, link_alias
+from main_window.identity_rules import participant_digits
 
 ROOT = Path(os.environ.get("SENDER_SOURCE_ROOT", Path(__file__).parents[1]))
 ME = "5511991234567@s.whatsapp.net"
@@ -32,6 +33,7 @@ def actual(path, cls, method):
     ns = {"logging": logging, "link_alias": link_alias, "lid_phone_pair_allowed": lid_phone_pair_allowed,
           "retire_cross_self_aliases": retire_cross_self_aliases,
           "other_brazilian_mobile_jid": other_brazilian_mobile_jid,
+          "participant_digits": participant_digits,
           "rename_chat_notification": lambda *args, **kwargs: None}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / path), "exec"), ns)
     return ns[method]
