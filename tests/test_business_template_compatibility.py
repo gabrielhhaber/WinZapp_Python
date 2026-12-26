@@ -28,14 +28,20 @@ def setUpModule():
             sys.modules.pop(name)
     sys.path[:0] = [str(ROOT / "client"), str(ROOT / "neonize_bridge")]
     api = types.ModuleType("core.api_client")
-    api.api_post = no_api
+    api.api_post = api.account_endpoint = no_api
     sys.modules["core.api_client"] = api
-    from core import business_buttons as actions
-    from core import events as core_events
-    from core import wpp_message_time as wpp_time
-    from core.business_message_content import (
-        business_message_text, message_business_buttons, prepare_business_message)
-    import buttons as bridge
+    try:
+        from core import business_buttons as actions
+        from core import events as core_events
+        from core import wpp_message_time as wpp_time
+        from core.business_message_content import (
+            business_message_text, message_business_buttons, prepare_business_message)
+        import buttons as bridge
+    except BaseException:
+        # tearDownModule() does not run after this: the fake api_client would
+        # stay loaded and fail every test file that comes later.
+        tearDownModule()
+        raise
 
 
 def tearDownModule():
