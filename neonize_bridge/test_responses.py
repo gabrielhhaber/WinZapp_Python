@@ -31,6 +31,13 @@ def test_disconnected_goes_through_the_clients_reader():
     assert body.get("reason") != "probe_timeout"     # it is not the "weak" 404
 
 
+def test_a_plain_refusal_carries_the_code_only_when_there_is_one():
+    plain, coded = responses.error("boom"), responses.error(ValueError("x"), 404, "not_found")
+    assert plain.status == 500 and _body(plain) == {"status": "error", "message": "boom"}
+    assert coded.status == 404
+    assert _body(coded) == {"status": "error", "message": "x", "code": "not_found"}
+
+
 def test_without_connection_only_answers_when_there_is_no_connection():
     connected = N(client=object(), status="CONNECTED")
     assert responses.without_connection(connected) is None

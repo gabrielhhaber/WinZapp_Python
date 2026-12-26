@@ -37,6 +37,7 @@ from aiohttp import web
 import app_state_mirror
 import msgmap
 from store import SYSTEM_TYPES
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -136,7 +137,7 @@ def register_routes(r, *, session):
     def ready(s):
         if not app_state_mirror.supported():
             return failure("keep_archived_unsupported", 501)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return failure("keep_archived_unavailable", 503)
         return None
 

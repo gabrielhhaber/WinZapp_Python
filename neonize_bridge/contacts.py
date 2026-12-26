@@ -11,7 +11,6 @@ server first with a usync "delta" query (contact_sync.py), then writes the
 app state entry ["contact", "<digits>@s.whatsapp.net"], as WhatsApp Web does.
 `remove-contact` is in contact_removal.py (it needs WinZapp's neonize build).
 """
-import asyncio
 import logging
 import re
 import time
@@ -21,6 +20,9 @@ from aiohttp import web
 import contact_sync
 import msgmap
 from groups import number_forms, user_of
+from loop_threads import in_thread
+from responses import connected, error
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -408,8 +410,7 @@ def vcard_of(name: str, number: str) -> str:
 def card_name(found: dict, number: str, requested="") -> str:
     """Name of the card: what the caller asked for, else the address book's, else
     the public nickname, else the number itself."""
-    return (str(requested or "").strip() or found.get("name") or found.get("pushname")
-            or number)
+    return str(requested or "").strip() or known_name(found) or number
 
 
 def set_name(names) -> str:
@@ -421,22 +422,13 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
                     quoted_context):
     """Wire the contact routes to the aiohttp router `r`."""
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
     def error_code(code):
         status, body = contact_error(code)
         return web.json_response(body, status=status)
 
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     async def query_number(s, digits):
         """What WhatsApp found for the number (or for its other form), or None."""
-        responses = await execute(
+        responses = await in_thread(
             s.client.is_on_whatsapp, *["+" + f for f in number_forms(digits)])
         return found_in_query(responses)
 
@@ -453,15 +445,15 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
         jid = jid_from_text(target)
         try:
             try:
-                await execute(s.client.update_blocklist, jid, action)
+                await in_thread(s.client.update_blocklist, jid, action)
             except Exception:
                 if not target.endswith("@s.whatsapp.net"):
                     raise
                 # a number that WhatsApp only knows by the LID: try through it
-                lid = await execute(s.client.get_lid_from_pn, jid)
+                lid = await in_thread(s.client.get_lid_from_pn, jid)
                 if not getattr(lid, "User", ""):
                     raise
-                await execute(s.client.update_blocklist, lid, action)
+                await in_thread(s.client.update_blocklist, lid, action)
         except Exception:
             log.exception("block-contact" if block else "unblock-contact")
             return error("Error on block contact" if block else "Error on unblock contact")
@@ -479,8 +471,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            answer = await execute(number_status, s.client, user_of(req.match_info["phone"]),
-                                   jid_from_text, jid_text)
+            answer = await in_thread(number_status, s.client, user_of(req.match_info["phone"]),
+                                     jid_from_text, jid_text)
         except Exception:
             log.exception("check-number-status")
             return error("Error on check number status")
@@ -522,7 +514,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
             # the digits of an LID are not a phone: needs the number behind it
             lid = wid
             try:
-                digits = (await execute(s.client.get_pn_from_lid, jid_from_text(wid))).User
+                digits = (await in_thread(s.client.get_pn_from_lid, jid_from_text(wid))).User
             except Exception:
                 digits = ""
             if not digits:
@@ -549,31 +541,31 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
             # keyed by the number
             lid = lid or phone_jid
             try:
-                mapped = jid_text(await execute(s.client.get_pn_from_lid,
-                                                jid_from_text(phone_jid)))
+                mapped = jid_text(await in_thread(s.client.get_pn_from_lid,
+                                                  jid_from_text(phone_jid)))
             except Exception:
                 mapped = ""
             phone_jid = registered_phone_jid(found, mapped, digits)
         if not lid:
             try:
-                found_lid = await execute(s.client.get_lid_from_pn, jid_from_text(phone_jid))
+                found_lid = await in_thread(s.client.get_lid_from_pn, jid_from_text(phone_jid))
                 lid = jid_text(found_lid)
             except Exception:
                 lid = ""        # the LID is only a complement; the notice works without it
         action = address_book_fields(fields, phone_jid, lid)
         # the server learns of the new contact first, as WhatsApp Web does
-        await execute(contact_sync.notify, s.client,
-                      contact_sync.add_query(user_of(phone_jid)), "save")
+        await in_thread(contact_sync.notify, s.client,
+                        contact_sync.add_query(user_of(phone_jid)), "save")
         try:
-            await execute(send_to_address_book, s, phone_jid, action)
+            await in_thread(send_to_address_book, s, phone_jid, action)
         except Exception:
             log.exception("save-contact")
             return error_code("contact_operation_failed")
         # the bridge's local address book (all-contacts) and neonize's store now have the name
         s.db.contact(phone_jid, name=action["fullName"])
         try:
-            await execute(s.client.contact.put_contact_name, jid_from_text(phone_jid),
-                          *store_name_args(action["fullName"], action["firstName"]))
+            await in_thread(s.client.contact.put_contact_name, jid_from_text(phone_jid),
+                            *store_name_args(action["fullName"], action["firstName"]))
         except Exception:
             log.warning("save-contact: neonize's contact store not updated")
         return ok(status="success",
@@ -603,8 +595,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
             number = user_of(target)
             if target.endswith("@lid"):
                 try:
-                    number = (await execute(s.client.get_pn_from_lid,
-                                            jid_from_text(target))).User
+                    number = (await in_thread(s.client.get_pn_from_lid,
+                                              jid_from_text(target))).User
                 except Exception:
                     number = ""
                 if not number:
@@ -629,7 +621,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of, 
             if ctx is not None:
                 message.contactsArrayMessage.contextInfo.CopyFrom(ctx)
         try:
-            resp = await execute(s.client.send_message, destination, message)
+            resp = await in_thread(s.client.send_message, destination, message)
         except Exception:
             log.exception("contact-vcard")
             return error("Error on send contact vcard")

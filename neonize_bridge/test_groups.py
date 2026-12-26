@@ -141,3 +141,9 @@ def test_a_lid_addressed_answer_is_found_by_its_phone_number():
     answer = person("222", error=421, lid="222", phone="5511999990000")
     assert groups.participants_result(["5511999990000@c.us"], [answer]) == {
         "5511999990000@c.us": {"code": 421}}
+
+
+def test_the_account_appears_under_its_number_and_its_lid():
+    assert groups.account_users(N(me="5511:12@s.whatsapp.net", lid="7:12@lid")) == {"5511", "7"}
+    assert groups.account_users(N(me="5511@s.whatsapp.net", lid=None)) == {"5511"}
+    assert groups.account_users(N(me="", lid="")) == set()

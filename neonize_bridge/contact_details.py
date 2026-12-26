@@ -26,7 +26,6 @@ import time
 from aiohttp import web
 
 import advanced_privacy
-import biz_iq
 import commerce_common as cc
 import msgmap
 import raw_queries as rq
@@ -125,7 +124,7 @@ def register_routes(r, *, session, ok):
         loop = asyncio.get_running_loop()
         found = kept.get((s.name, jid))
         if found is None or time.monotonic() - found[0] > DETAILS_TTL:
-            if s.client is None or s.status != "CONNECTED" or not rq.available(s.client):
+            if not rq.ready(s):
                 return web.json_response({"status": "error", "code": "unavailable"}, status=503)
             try:
                 answer = await loop.run_in_executor(

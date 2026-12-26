@@ -19,6 +19,8 @@ import os
 import time
 
 from aiohttp import web
+from loop_threads import in_thread
+from responses import connected, error
 
 log = logging.getLogger("bridge")
 
@@ -147,15 +149,6 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
     """Wire the label routes to the aiohttp router `r`. None was tested against
     a real account."""
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     # load -> send -> save cannot interleave, or two requests would get the
     # same id and one would erase the other's record
     lock = asyncio.Lock()
@@ -166,7 +159,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
     async def send(s, mutations):
         import app_state_mirror
         patch = build_patch(mutations)
-        await execute(app_state_mirror.send, s, "regular", [
+        await in_thread(app_state_mirror.send, s, "regular", [
             (list(m.Index), m.Version, m.Value, False) for m in patch.Mutations])
 
     def current(s):

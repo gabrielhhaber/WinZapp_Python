@@ -117,6 +117,9 @@ import redaction
 import transfers
 from redaction import redact
 from store import Store
+from loop_threads import in_thread
+from proto_access import jid_text
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -207,14 +210,6 @@ def new_call_media(name, uuid, emit, phone_of_lid):
     video = call_video.CallVideo(name, layer_calls, emit, codec) if codec else None
     return call_media.CallMedia(name, layer_calls, emit, phone_of_lid, video=video,
                                 group_calls=has_video)
-
-
-def jid_text(jid) -> str:
-    """neonize JID -> 'user@server' (empty if there is none)."""
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
-
 
 
 def connect_until_stopped(cli):
@@ -656,9 +651,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
             if not ids:
                 continue
             sender = me if who == "me" else who
-            name = self.db.contact_of(msgmap.jid_whatsmeow(sender)) if who != "me" else {}
+            found = self.db.contact_of(msgmap.jid_whatsmeow(sender)) if who != "me" else {}
             voters.append({"sender": sender, "mine": who == "me",
-                           "name": name.get("name") or name.get("pushname") or "",
+                           "name": known_name(found),
                            "localIds": ids})
         original = self.db.wpp_message(self.id_parts(serial)[2]) or {}
         return {"ok": True, "options": options, "voters": voters,
@@ -1690,8 +1685,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                     community_ids.add(jid)
                     continue
                 target = (existing_fn(jid) if callable(existing_fn) else "") or jid
-                if (hasattr(self.db, "has_chat") and hasattr(self.db, "last")
-                        and self.db.has_chat(target) and self.db.last(target) is not None):
+                if (hasattr(self.db, "chat_exists") and hasattr(self.db, "last")
+                        and self.db.chat_exists(target) and self.db.last(target) is not None):
                     continue
                 history_end = (int(c.endOfHistoryTransferType)
                                if c.HasField("endOfHistoryTransferType") else None)
@@ -1758,7 +1753,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 # already stored keeps the state the live events gave it, the
                 # answer only adds its messages
                 target = (existing_fn(jid) if callable(existing_fn) else "") or jid
-                if hasattr(self.db, "has_chat") and self.db.has_chat(target):
+                if hasattr(self.db, "chat_exists") and self.db.chat_exists(target):
                     known.add(target)
             if target not in known:
                 chats.append((target, Session._conversation_fields(c, history_end)))
@@ -2598,7 +2593,7 @@ def create_app(folder, fixed=""):
     async def check_connection(req):
         s = session(req)
         is_up = False
-        if s.status == "CONNECTED" and s.client is not None:
+        if responses.connected(s):
             # the cached state is not enough: after a network drop it stays CONNECTED
             try:
                 is_up = bool(await asyncio.get_running_loop().run_in_executor(
@@ -2641,7 +2636,7 @@ def create_app(folder, fixed=""):
             # still for seconds on every resync, and sends waited behind it.
             chat_rows = chat_listing.listed(s.db.chats())
             business_names = {}
-            if s.client is not None and s.status == "CONNECTED":
+            if responses.connected(s):
                 try:
                     business_names = chat_listing.verified_business_names(
                         s.client.contact.get_all_contacts(), jid_text)
@@ -2675,7 +2670,7 @@ def create_app(folder, fixed=""):
             jid += "@c.us"
         if jid.endswith("@newsletter"):
             # a channel's updates are asked of WhatsApp: the store keeps none
-            if s.status != "CONNECTED" or s.client is None:
+            if not responses.connected(s):
                 return ok(status="success", response=[])
             return ok(status="success", response=await in_thread(
                 channel_updates.read, s, jid, int(q.get("count", 20)), before, jid_from_text,
@@ -2694,7 +2689,7 @@ def create_app(folder, fixed=""):
     async def send_message(req):
         s = session(req)
         body = await req.json()
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         from neonize.utils import build_jid
         phone = body["phone"]
@@ -2739,7 +2734,7 @@ def create_app(folder, fixed=""):
         """Number <-> LID mapping (neonize keeps it in the device's storage)."""
         s = session(req)
         jid = msgmap.jid_whatsmeow(req.match_info["jid"].replace("~", ""))
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=503)
         from neonize.utils import build_jid
         user, _, server = jid.partition("@")
@@ -2762,7 +2757,7 @@ def create_app(folder, fixed=""):
         """The blocked ones, in WPPConnect's format. A failure does NOT become an empty list:
         the client replaces the list it kept with the response and stores it."""
         s = session(req)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=503)
 
         def query():
@@ -2838,7 +2833,7 @@ def create_app(folder, fixed=""):
         target = contacts.subscription_target(phone)
         if not target:
             return web.json_response({"status": "error", "message": "invalid contact"}, status=400)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=503)
         from neonize.utils import build_jid
         user, _, server = target.partition("@")
@@ -2854,7 +2849,7 @@ def create_app(folder, fixed=""):
         s = session(req)
         body = await req.json()
         s.online = bool(body.get("isOnline"))
-        if s.client is not None and s.status == "CONNECTED":
+        if responses.connected(s):
             from neonize.utils.enum import Presence
             presence = Presence.AVAILABLE if s.online else Presence.UNAVAILABLE
             try:    # without this the contacts never see the account online/offline
@@ -2876,7 +2871,7 @@ def create_app(folder, fixed=""):
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
         # the audio of a spoken Muse reply is named inside the reply itself
         record = s.db.media_record(msg_id) or muse.audio_record(s.db.wpp_message(msg_id))
-        if record is None and s.client is not None and s.status == "CONNECTED" \
+        if record is None and responses.connected(s) \
                 and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
             # an old message the store holds without its media details, or does
             # not hold at all: the phone sends the whole message again (#1242)
@@ -2888,7 +2883,7 @@ def create_app(folder, fixed=""):
         if record is None:
             status, answer = media_retry.missing_record_answer(s.db.wpp_message(msg_id))
             return web.json_response(answer, status=status)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
         message = Message.FromString(record)
@@ -3036,7 +3031,7 @@ def create_app(folder, fixed=""):
         """Multipart send (image, video, audio, document) like WPPConnect."""
         import tempfile
         s = session(req)
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         fields, path, mime = {}, None, ""
         reader = await req.multipart()
@@ -3093,7 +3088,7 @@ def create_app(folder, fixed=""):
         import base64 as b64
         s = session(req)
         body = await req.json()
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         data = b64.b64decode(body["base64Ptt"].split(",", 1)[-1])
         destination = destination_of(body["phone"])
@@ -3230,7 +3225,7 @@ def create_app(folder, fixed=""):
 
     async def group_info(req):
         s = session(req)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
         jid = jid_from_text(req.match_info["jid"])
         try:
@@ -3258,7 +3253,7 @@ def create_app(folder, fixed=""):
     async def group_action(req, func):
         s = session(req)
         body = await req.json()
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
         try:
             await asyncio.get_running_loop().run_in_executor(
@@ -3285,7 +3280,7 @@ def create_app(folder, fixed=""):
         lid = jid if server == "lid" else ""
         phone = "" if server == "lid" else jid
         verified = ""
-        connected = s.client is not None and s.status == "CONNECTED"
+        connected = responses.connected(s)
         if connected and server in ("lid", "s.whatsapp.net"):
             from neonize.utils import build_jid
             loop = asyncio.get_running_loop()
@@ -3367,7 +3362,7 @@ def create_app(folder, fixed=""):
             ContextInfo, ExtendedTextMessage, Message)
         s = session(req)
         body = await req.json()
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         destination = destination_of(body["phone"])
         ctx = ContextInfo()
@@ -3412,7 +3407,7 @@ def create_app(folder, fixed=""):
         body = await req.json()
         phone = body.get("phone")
         phone = phone[0] if isinstance(phone, list) else phone
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         done = await on_chat_state(s, phone, s.archive, bool(body.get("value", True)))
         if not done:
@@ -3424,16 +3419,13 @@ def create_app(folder, fixed=""):
         body = await req.json()
         phone = body.get("phone")
         phone = phone[0] if isinstance(phone, list) else phone
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         pin = str(body.get("state", "true")).lower() == "true"
         done = await on_chat_state(s, phone, s.pin, pin)
         if not done:
             return web.json_response({"status": "error", "message": "not accepted"}, status=500)
         return ok(status="success", response={})
-
-    async def in_thread(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
 
     def without_connection(s):
         return responses.without_connection(s)

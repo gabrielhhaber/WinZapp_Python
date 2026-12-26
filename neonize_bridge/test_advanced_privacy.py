@@ -115,7 +115,7 @@ def test_a_repeated_setting_asks_neonize_nothing(db):
 def test_a_notice_lists_no_empty_chat_and_a_group_is_left_out(db):
     s = _Session(db, [])
     s.observe_privacy("9@lid", notice(True), SENT)
-    assert not db.has_chat("9@lid")
+    assert not db.chat_exists("9@lid")
     db.chat("9@lid")
     s.observe_privacy("9@lid", notice(True), SENT)
     assert db.chat_privacy("9@lid") == (True, MS)

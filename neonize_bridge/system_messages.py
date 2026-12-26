@@ -33,6 +33,7 @@ import logging
 
 import msgmap
 from redaction import redact
+from proto_access import has_field, jid_text
 
 log = logging.getLogger("bridge")
 
@@ -40,22 +41,6 @@ log = logging.getLogger("bridge")
 # client marked as history: it stores it in the right order, without treating
 # it as new (websocket_client.on_messages_upsert, `isMdHistoryMsg`).
 LIVE_WINDOW = 60
-
-
-def _has(msg, field) -> bool:
-    """Did the message field (sub-protobuf) come filled in the event?"""
-    if msg is None:
-        return False
-    try:
-        return bool(msg.HasField(field))
-    except (AttributeError, ValueError):
-        return getattr(msg, field, None) is not None
-
-
-def _text(jid) -> str:
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
 
 
 def notice_id(*parts) -> str:
@@ -96,12 +81,12 @@ def own_join_notice(e, me, now, person_id=None):
     if not me:
         return None
     info = getattr(e, "GroupInfo", None)
-    group = msgmap.jid_wpp(_text(getattr(info, "JID", None)))
+    group = msgmap.jid_wpp(jid_text(getattr(info, "JID", None)))
     if not group.endswith("@g.us"):
         return None
     ts = int(now)
     version = getattr(info, "ParticipantVersionID", "") or str(ts // 60)
-    resolve = person_id or (lambda j: msgmap.jid_wpp(_text(j)))
+    resolve = person_id or (lambda j: msgmap.jid_wpp(jid_text(j)))
 
     def make(subtype, author):
         w = _base(group, notice_id(group, "own-join", subtype, me, version), ts, "gp2",
@@ -113,9 +98,9 @@ def own_join_notice(e, me, now, person_id=None):
 
     if getattr(e, "Reason", "") == "invite":
         return make("invite", "")
-    sender = resolve(getattr(e, "Sender", None)) if _has(e, "Sender") else ""
+    sender = resolve(getattr(e, "Sender", None)) if has_field(e, "Sender") else ""
     if not sender:
-        owner = resolve(getattr(info, "OwnerJID", None)) if _has(info, "OwnerJID") else ""
+        owner = resolve(getattr(info, "OwnerJID", None)) if has_field(info, "OwnerJID") else ""
         if getattr(e, "Type", "") == "new" and owner == me:
             sender = me
     if not sender:
@@ -130,7 +115,7 @@ def group_notices(e, person_id, now) -> list:
     """GroupInfoEv -> one `gp2` message per change (name, description, settings
     and each member list). `person_id(jid)` returns the client's id of a
     participant JID (the number instead of the LID when known)."""
-    group = msgmap.jid_wpp(_text(getattr(e, "JID", None)))
+    group = msgmap.jid_wpp(jid_text(getattr(e, "JID", None)))
     if not group.endswith("@g.us"):
         return []
     ts = msgmap.seconds(getattr(e, "Timestamp", 0)) or int(now)
@@ -152,15 +137,15 @@ def group_notices(e, person_id, now) -> list:
     def setting(subtype, on):
         notice(subtype, body="on" if on else "off", value=bool(on))
 
-    if _has(e, "Name") and e.Name.Name.strip():
+    if has_field(e, "Name") and e.Name.Name.strip():
         notice("subject", body=e.Name.Name.strip())
-    if _has(e, "Topic"):
+    if has_field(e, "Topic"):
         notice("description", body="" if e.Topic.TopicDeleted else e.Topic.Topic)
-    if _has(e, "Locked"):
+    if has_field(e, "Locked"):
         setting("restrict", e.Locked.isLocked)       # only admins edit the group data
-    if _has(e, "Announce"):
+    if has_field(e, "Announce"):
         setting("announce", e.Announce.IsAnnounce)   # only admins send messages
-    if _has(e, "Ephemeral"):
+    if has_field(e, "Ephemeral"):
         setting("ephemeral", e.Ephemeral.IsEphemeral)
 
     def people(field_name):

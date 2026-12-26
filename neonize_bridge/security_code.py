@@ -34,6 +34,7 @@ import re
 from aiohttp import web
 
 import msgmap
+import raw_queries as rq
 
 log = logging.getLogger("bridge")
 
@@ -87,13 +88,7 @@ def identity_keys(client, contact):
 
 def available(client) -> bool:
     """Whether this neonize build can read the keys (0042)."""
-    if client is None or not hasattr(client, "security_code_keys"):
-        return False
-    try:
-        from neonize._binder import gocode
-    except ImportError:
-        return False
-    return hasattr(gocode, "SecurityCodeKeys")
+    return rq.build_has(client, "security_code_keys", "SecurityCodeKeys")
 
 
 def _user(jid) -> str:

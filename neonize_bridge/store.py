@@ -335,11 +335,6 @@ class Store:
                     (r["archived"], r["pinned"], r["muted"], destination))
                 self._commit()
 
-    def has_chat(self, jid):
-        with self._lock:
-            return self._conn.execute(
-                "SELECT 1 FROM chats WHERE jid=?", (jid,)).fetchone() is not None
-
     def revocation(self, chat, wpp):
         """A 'delete for everyone' notice: the original becomes deleted. Returns
         False, storing nothing, when neither the original nor the chat is known,
@@ -348,7 +343,7 @@ class Store:
         with self.batch():      # the count and the deletion commit together
             self._uncount_unread(chat, target)  # while it still has its own type
             found = self.change_message(target, type="revoked", body="")
-            if not found and not self.has_chat(chat):
+            if not found and not self.chat_exists(chat):
                 return False
             self.message(chat, wpp)
         return True

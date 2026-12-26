@@ -20,7 +20,7 @@ import asyncio
 import logging
 import re
 
-from aiohttp import web
+from responses import connected, error
 
 log = logging.getLogger("bridge")
 
@@ -47,9 +47,6 @@ def outcome(jid, answer=None, error=None) -> dict:
 
 
 def register_routes(r, *, session, ok):
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
     async def add_participants(req):
         s = session(req)
         try:
@@ -67,7 +64,7 @@ def register_routes(r, *, session, ok):
         add = getattr(getattr(media, "calls", None), "add_participant", None)
         if media is None or not callable(add):
             return error("this neonize build does not add people to a call", 501)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return error("Disconnected", 400)
         if not media.in_call(call_id):
             return error("This device is not in that call", 409)

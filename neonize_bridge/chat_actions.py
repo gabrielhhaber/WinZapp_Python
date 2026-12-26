@@ -272,9 +272,6 @@ def delete_on_phone(s, conversation):
 def register_routes(r, *, session, ok, error, in_thread):
     """Wire the action routes on chats to the aiohttp router `r`."""
 
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     async def body_of(req):
         try:
             body = await req.json()
@@ -296,7 +293,7 @@ def register_routes(r, *, session, ok, error, in_thread):
             phone_list = phones(body)
         except ValueError as e:
             return error(e, 400)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         group = boolean(body.get("isGroup"), False)
         result = {}
@@ -337,7 +334,7 @@ def register_routes(r, *, session, ok, error, in_thread):
         body, failure = await body_of(req)
         if failure is not None:
             return failure
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         targets = [c["jid"] for c in s.db.chats()
                    if c["jid"] != "status@broadcast" and only_if(c, body)]
@@ -373,7 +370,7 @@ def register_routes(r, *, session, ok, error, in_thread):
             phone_list = phones(body)
         except ValueError as e:
             return error(e, 400)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         group = boolean(body.get("isGroup"), False)
         for phone in phone_list:
@@ -407,7 +404,7 @@ def register_routes(r, *, session, ok, error, in_thread):
             typing_state(body.get("chatstate"))
         except ValueError as e:
             return error(e, 400)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         failed = await send_presence_state(s, body, phone_list, body.get("chatstate"), "chat-state")
         if failed is not None:
@@ -425,7 +422,7 @@ def register_routes(r, *, session, ok, error, in_thread):
             phone_list = phones(body)
         except ValueError as e:
             return error(e, 400)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         failed = await send_presence_state(
             s, body, phone_list,
@@ -455,7 +452,7 @@ def register_routes(r, *, session, ok, error, in_thread):
         if record is None:
             status, answer = media_retry.missing_record_answer(s.db.wpp_message(mid))
             return web.json_response(answer, status=status)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
         try:

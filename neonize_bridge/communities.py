@@ -13,15 +13,16 @@ The pure functions are at the top (tested in test_communities.py);
 `register_routes` wires the routes to the server. Nothing here was tested
 against a real account.
 """
-import asyncio
 import logging
 import re
 import uuid
 
-from aiohttp import web
 
 import raw_queries as rq
-from groups import participants_result, user_of
+from groups import account_users, participants_result
+from loop_threads import in_thread
+from proto_access import jid_text
+from responses import connected, error
 
 log = logging.getLogger("bridge")
 
@@ -36,13 +37,6 @@ SUBGROUPS_FIELD = "xwa2_group_query_by_id"
 # (communityAdminController.ts).
 _GROUP = re.compile(r"\d+(-\d+)?@g\.us")
 _PERSON = re.compile(r"\d+@(c\.us|lid)")
-
-
-def jid_text(jid) -> str:
-    """neonize JID -> 'user@server' (empty if there is none). Same as server.py's."""
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return "%s@%s" % (jid.User, jid.Server)
 
 
 def is_community(group) -> bool:
@@ -247,21 +241,6 @@ def register_routes(r, *, session, ok, jid_from_text):
     """Wire the community routes to the aiohttp router `r`."""
     from neonize.utils.enum import ParticipantChange
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500, code=None):
-        body = {"status": "error", "message": str(message)}
-        if code:
-            body["code"] = code
-        return web.json_response(body, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
-    def my_users(s):
-        return {user_of(s.me or ""), user_of(s.lid or "")} - {""}
-
     async def create_community(req):
         s = session(req)
         body = await req.json()
@@ -274,16 +253,16 @@ def register_routes(r, *, session, ok, jid_from_text):
             return error("invalid request", 400, "invalid_request")
         from neonize.proto.Neonize_pb2 import GroupParent
         try:
-            info = await execute(s.client.create_group, name.strip(), [],
-                                 None, GroupParent(IsParent=True))
+            info = await in_thread(s.client.create_group, name.strip(), [],
+                                   None, GroupParent(IsParent=True))
         except Exception as e:
             log.exception("create-community")
             return error(e)
         parent = info.JID
         if description:
             try:
-                await execute(s.client.set_group_topic, parent, "",
-                              uuid.uuid4().hex.upper(), description)
+                await in_thread(s.client.set_group_topic, parent, "",
+                                uuid.uuid4().hex.upper(), description)
             except Exception as e:
                 # The community exists: the description failing does not undo it.
                 log.warning("create-community: description not saved (%s)", type(e).__name__)
@@ -298,7 +277,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         done, failures = [], []
         for text in children:
             try:
-                await execute(func, parent, jid_from_text(text))
+                await in_thread(func, parent, jid_from_text(text))
                 done.append(text)
             except Exception as e:
                 log.warning("community %s: a group refused (%s)",
@@ -332,11 +311,11 @@ def register_routes(r, *, session, ok, jid_from_text):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            groups = await execute(s.client.get_joined_groups)
+            groups = await in_thread(s.client.get_joined_groups)
         except Exception as e:
             log.exception("communities")
             return error(e, 503, "communities_unavailable")
-        return ok(status="success", response=communities_to_wpp(groups, my_users(s)))
+        return ok(status="success", response=communities_to_wpp(groups, account_users(s)))
 
     async def community_subgroups(req):
         s = session(req)
@@ -346,7 +325,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         if not _GROUP.fullmatch(parent_id):
             return error("invalid community", 400, "invalid_community")
         try:
-            groups = await execute(s.client.get_joined_groups)
+            groups = await in_thread(s.client.get_joined_groups)
         except Exception as e:
             log.exception("community-subgroups")
             return error(e, 503, "communities_unavailable")
@@ -356,7 +335,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         listed, targets = await all_subgroups(s, parent, groups)
         subgroups = community_subgroups_of(parent, groups, targets, listed)
         return ok(status="success", response=[
-            community_to_wpp(parent, subgroups, my_users(s))])
+            community_to_wpp(parent, subgroups, account_users(s))])
 
     async def all_subgroups(s, parent, groups):
         """(listed, targets): the community's groups from WhatsApp Web's query
@@ -367,16 +346,16 @@ def register_routes(r, *, session, ok, jid_from_text):
             joined = [jid_text(g.JID) for g in groups
                       if g.GroupLinkedParent.LinkedParentJID.User == parent.JID.User]
             try:
-                answer = await execute(rq.send_mex, s.client, SUBGROUPS_QUERY,
-                                       subgroups_query_variables(parent_id, joined),
-                                       SUBGROUPS_FIELD)
+                answer = await in_thread(rq.send_mex, s.client, SUBGROUPS_QUERY,
+                                         subgroups_query_variables(parent_id, joined),
+                                         SUBGROUPS_FIELD)
                 listed = subgroups_from_mex(answer)
                 if listed:
                     return listed, []
             except rq.QueryError as e:
                 log.warning("community-subgroups: query refused (%s)", e)
         try:
-            return [], await execute(s.client.get_sub_groups, parent.JID)
+            return [], await in_thread(s.client.get_sub_groups, parent.JID)
         except Exception as e:
             log.warning("community-subgroups: get_sub_groups failed (%s)", type(e).__name__)
             return [], []
@@ -390,19 +369,19 @@ def register_routes(r, *, session, ok, jid_from_text):
             return error("invalid community", 400, "invalid_community")
         parent = jid_from_text(parent_id)
         try:
-            requests = await execute(s.client.get_linked_group_participants, parent)
+            requests = await in_thread(s.client.get_linked_group_participants, parent)
         except Exception as e:
             log.exception("community-participants")
             return error(e)
         try:
-            administrators = (await execute(s.client.get_group_info, parent)).Participants
+            administrators = (await in_thread(s.client.get_group_info, parent)).Participants
         except Exception:
             administrators = []
         return ok(status="success", response=community_people(list(requests), administrators))
 
     async def change_administrator(s, parent_id, people, action):
         """promote/demote in the parent group; returns neonize's GroupParticipant."""
-        return await execute(
+        return await in_thread(
             s.client.update_group_participants, jid_from_text(parent_id),
             [jid_from_text(x) for x in people], action)
 

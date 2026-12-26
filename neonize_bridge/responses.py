@@ -46,6 +46,16 @@ def connected(s):
     return s.client is not None and s.status == "CONNECTED"
 
 
+def error(message, status=500, code=None):
+    """The routes' plain refusal, with `code` when the client tells it apart. A
+    route whose message could carry a phone number, a name or a channel id
+    answers by a static code alone instead (its own `error`)."""
+    body = {"status": "error", "message": str(message)}
+    if code:
+        body["code"] = code
+    return web.json_response(body, status=status)
+
+
 def disconnected():
     """404 Disconnected, like the real server's statusConnection middleware."""
     return web.json_response(
