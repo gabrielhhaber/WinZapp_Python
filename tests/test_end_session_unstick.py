@@ -158,6 +158,10 @@ class TestTheSessionReallyEnds:
     """wxWidgets 3.4 destroys no native window after WM_ENDSESSION, so a process
     that lives on would leave every closed dialog on screen."""
 
+    #: Closing the database is what waits for the drafts to be written.
+    SAVED_THEN_QUIT = ["audit", "deadline", "settings file", "settings", "drafts",
+                       "database", ("quit", True)]
+
     @pytest.fixture
     def timers(self, monkeypatch):
         armed = []
@@ -185,7 +189,9 @@ class TestTheSessionReallyEnds:
         s._shutdown_audit = lambda msg: s.order.append("audit")
         s._terminate_process = lambda: s.order.append(
             ("quit", s._teardown_complete_event.is_set()))
+        s._write_pending_settings_file = lambda: s.order.append("settings file")
         s._flush_pending_debounced_saves = lambda: s.order.append("settings")
+        s.db = SimpleNamespace(close=lambda: s.order.append("database"))
         s.conversations_panel = SimpleNamespace(
             flush_message_drafts=lambda: s.order.append("drafts"))
         return s
@@ -197,7 +203,7 @@ class TestTheSessionReallyEnds:
         assert (leave.seconds, leave.started, leave.daemon) == (8.0, True, True)
         s.order.clear()
         leave.run()
-        assert s.order == ["audit", "deadline", "settings", "drafts", ("quit", True)]
+        assert s.order == self.SAVED_THEN_QUIT
 
     def test_a_save_that_fails_does_not_keep_the_process(self, timers):
         def fail():
@@ -205,7 +211,7 @@ class TestTheSessionReallyEnds:
         s = self._window()
         s._on_end_session(_FakeEvent())
         s.order.clear()
-        s._flush_pending_debounced_saves = fail
+        s._write_pending_settings_file = s._flush_pending_debounced_saves = s.db.close = fail
         s.conversations_panel.flush_message_drafts = fail
         timers[-1].run()
         assert s.order == ["audit", "deadline", ("quit", True)]
@@ -230,7 +236,7 @@ class TestTheSessionReallyEnds:
         assert s.order == ["audit"]
         s._teardown_complete_event.set()
         leaving.join(5)
-        assert s.order == ["audit", "deadline", "settings", "drafts", ("quit", True)]
+        assert s.order == self.SAVED_THEN_QUIT
 
     def test_it_is_not_taken_for_a_cancelled_shutdown(self, timers):
         """Restarting the engine just before the process quits would kill it in

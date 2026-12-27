@@ -477,11 +477,17 @@ class SessionLifecycleMixin:
             # Before the writes: a stuck one must not keep the process.
             _arm_hard_exit(self._EXIT_HARD_DEADLINE_SECONDS, "the last saves did not finish",
                            audit=self._shutdown_audit)
-            try:
-                self._flush_pending_debounced_saves()
-            except Exception:
-                logging.exception("[shutdown] Failed to flush pending debounced saves")
-            save_drafts_before_exit(self)
+            # In the order of _perform_shutdown(): settings.json does not wait
+            # for a busy database, and closing that is what waits for the
+            # drafts, which are only queued.
+            for save in (lambda: self._write_pending_settings_file(),
+                         lambda: self._flush_pending_debounced_saves(),
+                         lambda: save_drafts_before_exit(self),
+                         lambda: self.db.close()):
+                try:
+                    save()
+                except Exception:
+                    logging.exception("[shutdown] a last save failed")
             self._terminate_process()
 
         timer = threading.Timer(self._SESSION_END_EXIT_SECONDS, _leave)
