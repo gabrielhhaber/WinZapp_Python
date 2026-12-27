@@ -1,12 +1,14 @@
 """Application-independent owner of scans, preferences and explicit plans."""
 from __future__ import annotations
 
+import tempfile
 import time
 import threading
 import weakref
 from dataclasses import replace
 from contextlib import nullcontext
 
+from . import leftovers
 from .jobs import JobSlot
 from .policy import Preferences, eligibility, matching_rules
 from .roots import classify
@@ -15,6 +17,7 @@ from .transactions import execute, make_plan
 from .types import CATEGORIES
 from .references import References
 from .evaluation import evaluate
+from .volumes import places_from_roots, volume_report
 
 
 class StorageService:
@@ -145,6 +148,7 @@ class StorageService:
             result = scan(roots, cancel=cancel,
                           classify=lambda e: refs.classify(classify(e)),
                           progress=lambda count: setattr(self, "progress_count", count))
+            result.volumes = volume_report(places_from_roots(roots, tempfile.gettempdir()))
             evaluation = evaluate(result.entries, self.effective_preferences(), time.time(),
                                   busy=self.is_busy, cancel=cancel)
             if evaluation.cancelled:
@@ -164,6 +168,22 @@ class StorageService:
                     error = "ScopeChanged"
             callback(self.snapshot if error is None else None, error)
         return self.jobs.start(work, done)
+
+    def measure_leftovers(self, callback, clipboard_paths=None):
+        """What the update and temporary-file sweeps would remove now; one job
+        at a time, with the scan's slot. *clipboard_paths* was read on the UI
+        thread (the clipboard is not read from here)."""
+        return self.jobs.start(
+            lambda cancel: leftovers.collect(cancel, clipboard_paths=clipboard_paths),
+            lambda value, error: callback(value if error is None else None, error))
+
+    def remove_leftovers(self, items, callback, clipboard_paths=None):
+        """Remove exactly the reviewed *items* (what the person confirmed), each
+        judged again at its turn. One job at a time, in the scan's slot; Stop
+        ends it before the next file."""
+        return self.jobs.start(
+            lambda cancel: leftovers.execute(items, cancel, clipboard_paths),
+            lambda value, error: callback(value if error is None else None, error))
 
     def preview(self, selected, method, *, automatic=False):
         if self.snapshot is None or self.jobs.busy or not self.valid():

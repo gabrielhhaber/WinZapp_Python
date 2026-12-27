@@ -176,6 +176,14 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self.ID_LOCK_LIST        = wx.NewIdRef()
         self.ID_PIN_LIST         = wx.NewIdRef()
         self.ID_ALT_MESSAGES     = wx.NewIdRef()
+        # Conversation filters (Alt+Shift+F/A/U/G/I): the main list owns the
+        # filter, so these entries only route the key here — the handler
+        # switches to the main list first and applies the filter there.
+        self.ID_FILTER_FOCUS      = wx.NewIdRef()
+        self.ID_FILTER_ALL        = wx.NewIdRef()
+        self.ID_FILTER_UNREAD     = wx.NewIdRef()
+        self.ID_FILTER_GROUPS     = wx.NewIdRef()
+        self.ID_FILTER_INDIVIDUAL = wx.NewIdRef()
         # Mass actions (only act while chats are selected) — the same
         # letters as the conversations list's, with "archive" meaning
         # "unarchive" here, like Ctrl+Shift+Q does.
@@ -207,6 +215,11 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             (CS,              ord("T"),      self.ID_LOCK_LIST),
             (wx.ACCEL_CTRL,   ord("P"),      self.ID_PIN_LIST),
             (wx.ACCEL_ALT,    ord(messages_letter), self.ID_ALT_MESSAGES),
+            (AS,              ord("F"),      self.ID_FILTER_FOCUS),
+            (AS,              ord("A"),      self.ID_FILTER_ALL),
+            (AS,              ord("U"),      self.ID_FILTER_UNREAD),
+            (AS,              ord("G"),      self.ID_FILTER_GROUPS),
+            (AS,              ord("I"),      self.ID_FILTER_INDIVIDUAL),
             (CAS,             ord("L"),      self.ID_BULK_CLEAR_CHATS),
             (CS,              wx.WXK_DELETE, self.ID_BULK_DELETE_CHATS),
             (CAS,             ord("A"),      self.ID_BULK_UNARCHIVE_CHATS),
@@ -227,6 +240,12 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self.Bind(wx.EVT_MENU, self._on_accel_unarchive,          id=self.ID_UNARCHIVE_LIST)
         self.Bind(wx.EVT_MENU, self._on_accel_lock,               id=self.ID_LOCK_LIST)
         self.Bind(wx.EVT_MENU, self._on_accel_pin,                id=self.ID_PIN_LIST)
+        self.Bind(wx.EVT_MENU, self._on_accel_focus_conversation_filter, id=self.ID_FILTER_FOCUS)
+        for _id, _key in (
+            (self.ID_FILTER_ALL, 'all'), (self.ID_FILTER_UNREAD, 'unread'),
+            (self.ID_FILTER_GROUPS, 'groups'), (self.ID_FILTER_INDIVIDUAL, 'individual'),
+        ):
+            self.Bind(wx.EVT_MENU, lambda event, key=_key: self._on_accel_conversation_filter(key), id=_id)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_clear_chats,   id=self.ID_BULK_CLEAR_CHATS)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_delete_chats,  id=self.ID_BULK_DELETE_CHATS)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_unarchive_chats, id=self.ID_BULK_UNARCHIVE_CHATS)
@@ -239,6 +258,23 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         jid = chat.get("remoteJid", "") if chat else ""
         if jid:
             self.main_window.lock_chat(jid)
+
+    def _on_accel_conversation_filter(self, filter_key):
+        """A filter shortcut from the archived list: back to the main list
+        first, then apply the filter there. The main panel owns the filter —
+        this panel's own radio only filters the archived list — so applying
+        it here would change a hidden list and nothing visible would happen.
+        on_alt_1 is synchronous (Show/Hide plus focus restore), so the main
+        list is on screen by the time the filter runs. None is fine for its
+        event argument: on_alt_1 never reads it."""
+        self.main_window.on_alt_1(None)
+        self.main_window.conversations_panel._on_accel_conversation_filter(filter_key)
+
+    def _on_accel_focus_conversation_filter(self, event):
+        """Alt+Shift+F from the archived list: back to the main list, then
+        focus its filter radio buttons."""
+        self.main_window.on_alt_1(event)
+        self.main_window.conversations_panel._on_accel_focus_conversation_filter(event)
 
     def _on_accel_delete(self, event):
         if self._bulk_shortcuts_enabled() and self.selected_chats:

@@ -5,25 +5,24 @@ import type { Request, Response } from 'express';
 //
 // WPP (wa-js) exposes a ready wrapper for posting and deleting a status
 // (statusController.ts, statusDeleteController.ts), but no "who viewed this"
-// query — the status player itself is answered by the same mechanism a
-// chat message's own "Message info" panel uses for a group's per-recipient
-// deliveries/reads: WAWebMsgInfoAction.queryMsgInfo(msg), an IQ the client
-// sends and WhatsApp answers with { reads: [...], deliveries: [...] } one
-// entry per recipient. That module, like WAWebRevokeStatusAction in
-// statusDeleteController.ts, belongs to a lazily loaded part of WhatsApp
-// Web's bundle, so it is reached the same way: wa-js's own wrapper first,
-// then the native action via require(), loading it through the Bootloader
-// when neither is there yet.
+// query. The status player and a chat message's own "Message info" panel both
+// use WAWebMsgInfoCollection.MsgInfoCollection.find(key), which gets its data
+// from WAWebApiMessageInfoStore.queryMsgInfo(key), asked here directly. It answers
+// { read, delivery, played, readRemaining, deliveryRemaining, playedRemaining }:
+// `read` has one { id, t } per viewer (who, and when in seconds), this account
+// left out. It reads the receipts this device keeps in the page's own storage,
+// so nothing is asked of the server (page source of 2.3000.1060814934, 2026-12-26).
 //
-// NOT independently confirmed against a live session (no CDP target was
-// available while writing this): the module name, its queryMsgInfo export
-// and the { reads, deliveries } shape all come from how WhatsApp Web's
-// group "Message info" panel is known to work, not from reading this
-// account's own StatusV3 message model. If a live check
-// (docs/reference/live-inspection.md) shows this guess wrong, every failure
-// here returns 'unavailable' rather than throwing, so the Python side
-// already has a defined "not available on this build" outcome to show
-// instead of a crash.
+// `key` is the message's MsgKey (msg.id), NOT the message model: the model has
+// no top-level `.remote`, and the store throws on `key.remote.isGroup()`.
+// Confirmed live over CDP against a real posted status (PR 1408):
+// queryMsgInfo(msg.id) resolved with real `read` entries, queryMsgInfo(msg)
+// threw every time. The module was already loaded there; the Bootloader
+// fallback below is for a page where it is not yet.
+//
+// A status nobody saw still has `read: []`. An answer without that array is one
+// this code does not know, so it is 'unavailable', never an empty list, which
+// would say that nobody saw the status.
 export async function getStatusViewers({ statusId }: { statusId: string }): Promise<any> {
   const root = globalThis as any;
   if (typeof statusId !== 'string' || !/^[A-Za-z0-9]{6,80}$/.test(statusId)) {
@@ -76,9 +75,7 @@ export async function getStatusViewers({ statusId }: { statusId: string }): Prom
   if (found?.id?.fromMe !== true) return { ok: false, code: 'not_found' };
 
   const resolveQuery = () => {
-    const viaWpp = wpp?.whatsapp?.functions?.queryMsgInfo;
-    if (typeof viaWpp === 'function') return viaWpp;
-    const native = load('WAWebMsgInfoAction')?.queryMsgInfo;
+    const native = load('WAWebApiMessageInfoStore')?.queryMsgInfo;
     return typeof native === 'function' ? native : null;
   };
   let queryMsgInfo = resolveQuery();
@@ -89,11 +86,11 @@ export async function getStatusViewers({ statusId }: { statusId: string }): Prom
       try {
         await new Promise<void>((done, fail) => {
           const timer = setTimeout(() => fail(new Error('unavailable')), 15000);
-          bootloader.loadModules(['WAWebMsgInfoAction'],
+          bootloader.loadModules(['WAWebApiMessageInfoStore'],
             () => { clearTimeout(timer); done(); }, 'WinZapp');
         });
       } catch (_) {
-        // Answered below: the action is still missing.
+        // Answered below: the store is still missing.
       }
       queryMsgInfo = resolveQuery();
     }
@@ -102,17 +99,13 @@ export async function getStatusViewers({ statusId }: { statusId: string }): Prom
 
   let info: any;
   try {
-    info = await queryMsgInfo(found);
+    info = await queryMsgInfo(found.id);
   } catch (_) {
     return { ok: false, code: 'unavailable' };
   }
-  const reads = Array.isArray(info?.reads) ? info.reads : [];
-  const viewers = reads
-    .map((entry: any) => ({
-      jid: entry?.userJid?.toString?.() || entry?.userJid?._serialized
-        || entry?.id?.toString?.() || entry?.id?._serialized || '',
-      t: Number(entry?.t) || 0,
-    }))
+  if (!Array.isArray(info?.read)) return { ok: false, code: 'unavailable' };
+  const viewers = info.read
+    .map((entry: any) => ({ jid: entry?.id?.toString?.() || '', t: Number(entry?.t) || 0 }))
     .filter((v: any) => v.jid);
   return { ok: true, viewers };
 }

@@ -39,6 +39,15 @@ API_DEPENDENCIES = os.path.join(os.path.dirname(HERE), "client", "core", "api_de
 _REQUIRE = re.compile(r'''\brequire\(\s*["']((?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~-][a-z0-9._~-]*(?:/[^"'\s]*)?)["']\s*\)''')
 # Read by the server at run time but outside dist/: start.js's own requires.
 EXTRA_ENTRY_FILES = ("start.js",)
+# In the manifest for WinZapp's own use of the binary, not the server's: the
+# Mac app always runs the ffmpeg in its lib/ (winzapp_mac/sound_mac.py,
+# find_ffmpeg). Left out unless the server's code imports it.
+APP_SUPPLIED = {"@ffmpeg-installer/ffmpeg"}
+# How many WhatsApp Web documents of @wppconnect/wa-version ship. start.js pins
+# the newest it can serve and the package holds two months of them (217 files,
+# 195 MB in 1.5.5337); the rest of these are its fallbacks.
+# core/wa_version_refresh.py replaces the package with a newer, complete one.
+KEPT_WA_BUILDS = 10
 
 
 def load_api_dependencies():
@@ -70,10 +79,27 @@ def _resolve(packages, from_path, name):
         path = path[:cut] if cut >= 0 else ""
 
 
-def runtime_closure(lock, roots):
+def _for_this_mac(entry, arch):
+    """Whether npm would install this lockfile entry on a Mac with *arch*
+    ("arm64" or "x64"), from its "os" and "cpu" lists."""
+    def allowed(values, current):
+        if not values:
+            return True
+        if "!" + current in values:
+            return False
+        wanted = [v for v in values if not v.startswith("!")]
+        return not wanted or current in wanted or "any" in wanted
+    return allowed(entry.get("os"), "darwin") and allowed(entry.get("cpu"), arch)
+
+
+def runtime_closure(lock, roots, arch=None):
     """Lockfile paths reachable from the root package's *roots* through
     dependencies, optionalDependencies and peerDependencies. An optional or
-    peer package the lockfile does not hold is simply absent, as in npm."""
+    peer package the lockfile does not hold is simply absent, as in npm.
+
+    With *arch*, an optional package for another platform is not followed.
+    npm does not install those, but does install what only they depend on:
+    sharp's WebAssembly build, wanted by its FreeBSD and browser packages."""
     packages = lock.get("packages", {})
     keep = set()
     todo = [("", name) for name in roots]
@@ -84,6 +110,9 @@ def runtime_closure(lock, roots):
             continue
         keep.add(path)
         entry = packages[path]
+        if arch and entry.get("optional") and not _for_this_mac(entry, arch):
+            keep.discard(path)
+            continue
         if entry.get("link") and entry.get("resolved") in packages:
             keep.add(entry["resolved"])
             entry = packages[entry["resolved"]]
@@ -155,7 +184,34 @@ def unresolved_imports(api_dir, node, names):
     return json.loads(r.stdout)
 
 
-def prune_dev_modules(api_dir, node):
+def trim_wa_catalogue(api_dir, keep=KEPT_WA_BUILDS):
+    """Keep the *keep* newest WhatsApp Web documents of the staged
+    @wppconnect/wa-version, in html/ and in versions.json alike. Returns how
+    many were removed. Raises when the newest listed build has no document:
+    the app would refuse such a package (wa_version_refresh.sanity_check)."""
+    package = os.path.join(api_dir, "node_modules", "@wppconnect", "wa-version")
+    listing = os.path.join(package, "versions.json")
+    html = os.path.join(package, "html")
+    with open(listing, encoding="utf-8") as fh:
+        catalogue = json.load(fh)
+
+    def build(version):
+        return tuple(int(n) for n in version.split("-")[0].split("."))
+
+    listed = sorted((e["version"] for e in catalogue["versions"]), key=build)
+    on_disk = {f[:-len(".html")] for f in os.listdir(html) if f.endswith(".html")}
+    if not listed or listed[-1] not in on_disk:
+        raise ValueError("@wppconnect/wa-version has no document for its newest build")
+    kept = set([v for v in listed if v in on_disk][-keep:])
+    for version in on_disk - kept:
+        os.remove(os.path.join(html, version + ".html"))
+    catalogue["versions"] = [e for e in catalogue["versions"] if e["version"] in kept]
+    with open(listing, "w", encoding="utf-8") as fh:
+        json.dump(catalogue, fh, indent=2)
+    return len(on_disk - kept)
+
+
+def prune_dev_modules(api_dir, node, arch=None):
     """Remove from *api_dir*/node_modules every package the server cannot
     reach at run time. Returns (packages removed, unresolved imports): the
     caller stops the build on any of the latter. Leaves everything in place
@@ -170,8 +226,9 @@ def prune_dev_modules(api_dir, node):
     with open(os.path.join(api_dir, "package-lock.json"), encoding="utf-8") as fh:
         lock = json.load(fh)
     roots = set(manifest.get("dependencies", {})) | set(manifest.get("optionalDependencies", {}))
-    roots |= set(manifest.get("peerDependencies", {})) | entry_imports(api_dir)
-    keep = runtime_closure(lock, roots)
+    roots |= set(manifest.get("peerDependencies", {}))
+    roots = (roots - APP_SUPPLIED) | entry_imports(api_dir)
+    keep = runtime_closure(lock, roots, arch)
     drop = removable(lock, keep)
     for path in drop:
         full = os.path.join(api_dir, *path.split("/"))

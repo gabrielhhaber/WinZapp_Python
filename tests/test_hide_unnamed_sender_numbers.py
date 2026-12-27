@@ -239,7 +239,7 @@ def test_reply_omits_unnamed_quote_prefix_but_keeps_quoted_content_numbers():
     msg = _msg(GROUP, LID, "Alice", contextInfo={
         "participant": PHONE, "quotedMessage": {"conversation": "123456789"},
     })
-    assert panel._render_message_line(msg) == f"Alice: {BODY} , quoted message: 123456789"
+    assert panel._render_message_line(msg) == f"Alice: {BODY}.\nQuoted message: 123456789."
     mw.contacts[PHONE] = {"name": "Bob"}
     assert "Alice, replying to Bob:" in panel._render_message_line(msg)
 

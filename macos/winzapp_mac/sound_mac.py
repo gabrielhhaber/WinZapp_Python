@@ -32,7 +32,10 @@ def lib_dirs():
     return dirs
 
 
-def _load_bass_plugin(self, dll_name):
+def _load_bass_plugin(self, dll_name, ctype=None):
+    """Same signature as SoundSystem._load_bass_plugin, which start() calls
+    with the plugin's stream type. The type is only needed there to find the
+    handle of a plugin sound_lib registered first; nothing here reads it."""
     if dll_name in _BUILTIN:
         return True
     dylib = _DYLIBS.get(dll_name)

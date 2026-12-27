@@ -77,8 +77,9 @@ Two more were wrong from the start. `WAWebIdentityVerificationApi` (security
 code) comes with `WAWebVerificationDrawer.react` and is unknown until the
 Bootloader fetches it, which a page that had been open for a while hid. And
 `WAWebMsgInfoAction` has no `queryMsgInfo`: who viewed a status is
-`WAWebMsgInfoCollection.MsgInfoCollection.find(msg.id)`, whose `read` is a
-collection, not an array.
+`WAWebApiMessageInfoStore.queryMsgInfo(msg.id)`, whose `read` is an array.
+`WAWebMsgInfoCollection.MsgInfoCollection.find(msg.id)`, which the page itself
+uses, is built on it but answers collections: never mix the two shapes.
 
 **The rule**: look for the function in the new module, then in the old one, and
 take the first that *has the function*, not the first that exists (an older

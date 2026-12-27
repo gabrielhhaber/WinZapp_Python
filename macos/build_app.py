@@ -555,10 +555,13 @@ def bundle_runtime(node_dir):
     # Development packages leave the copy only: client/api keeps them for the
     # next build (runtime_prune.py).
     removed, missing = runtime_prune.prune_dev_modules(os.path.join(rt, "api"),
-                                                        os.path.join(node_dir, "bin", "node"))
+                                                        os.path.join(node_dir, "bin", "node"),
+                                                        NODE_ARCH)
     if missing:
         sys.exit(f"the pruned runtime cannot load: {', '.join(missing)}")
-    print(f"   {removed} development packages left out")
+    print(f"   {removed} packages left out")
+    trimmed = runtime_prune.trim_wa_catalogue(os.path.join(rt, "api"))
+    print(f"   {trimmed} older WhatsApp Web documents left out")
     # Identifies this runtime: the app reinstalls it into Application Support
     # whenever the stamp differs (winzapp_mac/paths_mac.py).
     h = hashlib.sha256()

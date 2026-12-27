@@ -19,7 +19,7 @@ import wx
 _frames = []
 
 
-def restore_window(self):
+def restore_window(self, from_global_shortcut=False):
     self._window_hidden = False
     self.background_mode = False
     if self.IsIconized():

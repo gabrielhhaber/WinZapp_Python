@@ -5,6 +5,7 @@ from ui.optional_button import OptionalButton
 
 from core import connection_engine
 from core.storage_manager.types import CATEGORIES
+from .storage_leftovers import StorageLeftoversPanel
 from .storage_options import StorageOptionsPanel
 from .storage_protections import StorageProtectionsPanel
 from .storage_presentation import category_text
@@ -52,6 +53,8 @@ def build(owner):
     held = wx.Panel(owner.book)
     make_held(held, owner)
     owner.book.AddPage(held, owner.i18n.t("storage_held_tab"))
+    owner.leftovers = StorageLeftoversPanel(owner.book, owner)
+    owner.book.AddPage(owner.leftovers, owner.i18n.t("storage_leftovers_tab"))
     history = wx.Panel(owner.book)
     box = wx.BoxSizer(wx.VERTICAL)
     owner.history = wx.TextCtrl(history, style=wx.TE_MULTILINE | wx.TE_READONLY,

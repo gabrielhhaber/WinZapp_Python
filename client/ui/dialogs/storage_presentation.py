@@ -20,6 +20,11 @@ REASON_KEYS = {
 }
 
 
+VOLUME_KEYS = {
+    "data": "storage_free_data", "program": "storage_free_program", "temp": "storage_free_temp",
+}
+
+
 def preference_error(error):
     return "storage_preferences_limit" if error == "PreferencesTooLarge" else "storage_preferences_invalid"
 
@@ -69,6 +74,9 @@ def summary(snapshot, preferences, i18n):
     lines = [scope, i18n.t(status), i18n.t("storage_logical_total").format(
         size=size_text(snapshot.total_bytes, i18n), count=len(snapshot.entries)),
         i18n.t("storage_measured_at").format(time=datetime.fromtimestamp(snapshot.created).strftime("%Y-%m-%d %H:%M"))]
+    for volume in snapshot.volumes:
+        lines.append(i18n.t(VOLUME_KEYS[volume.place]).format(
+            free=size_text(volume.free, i18n), total=size_text(volume.total, i18n)))
     for category, (count, size) in sorted(snapshot.totals().items(), key=lambda item: item[1][1], reverse=True):
         lines.append(i18n.t("storage_category_summary").format(
             category=category_text(category, i18n), count=count, size=size_text(size, i18n)))
