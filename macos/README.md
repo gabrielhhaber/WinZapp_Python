@@ -54,7 +54,10 @@ only what the server loads at run time (`macos/runtime_prune.py`: the
 packages a Windows end-user install keeps, cut down to what `dist/` and
 `start.js` reach through `package-lock.json`; the build stops if any of
 their imports no longer resolves), about a third of the files: fewer to
-unpack when an update installs, and to copy at the first launch after it. `.github/workflows/build-macos.yml`
+unpack when an update installs, and to copy at the first launch after it. It
+also leaves out the server's own ffmpeg (the app has one in `lib/`), packages
+only another platform needs, and all but the 10 newest WhatsApp Web documents
+of `@wppconnect/wa-version` (`start.js` pins the newest). `.github/workflows/build-macos.yml`
 does this for both architectures on pull requests that touch the Mac build.
 
 The app also carries the Neonize engine: `macos/bridge_bundle.py` freezes the

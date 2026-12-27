@@ -257,7 +257,7 @@ def install():
 
     cls.__init__ = init
     cls._setup_toaster = lambda self: None
-    cls._hide_active_banners = lambda self: None
+    cls._hide_active_banners = lambda self, new_tag="": None
     cls._remove_toast_for_chat = _remove_for_chat
     cls._remove_all_toasts = _remove_everything
     cls._sweep_system_notifications = _sweep
