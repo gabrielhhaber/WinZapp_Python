@@ -7,6 +7,11 @@ had one, 21-24 ms for the same kind of button annotated instead. After five
 hours open the first had grown to 126-174 ms. The classes concerned only
 supplied the shortcut.
 
+Since wxWidgets 3.4 wx itself creates a C++ accessible object for a button,
+check box or radio button the first time a screen reader asks for one, so its
+questions are answered in this process again, without Python. What that costs on
+Tab has not been measured with a screen reader; the figures above are from 3.2.
+
 Windows' direct annotation (``IAccPropServices``) replaces one property and
 leaves the control its standard accessibility object, which the screen reader
 reads on its own side. The text still comes from the control's

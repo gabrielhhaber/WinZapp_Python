@@ -93,6 +93,21 @@ def _has_native_text(window) -> bool:
     return any(cls.__name__ in NATIVE_TEXT_CLASSES for cls in type(window).__mro__)
 
 
+def is_radio_box(window) -> bool:
+    return any(cls.__name__ == "RadioBox" for cls in type(window).__mro__)
+
+
+def set_radio_box_text(box, text, null_colour) -> None:
+    """Give the caption of a wx.RadioBox the colour *text*, and only it.
+
+    wxWidgets 3.4 hands the colour on to the box's radio buttons, and any colour
+    makes a wxMSW radio button owner-drawn (NATIVE_TEXT_CLASSES says what that
+    costs). wxWidgets 3.2 has no such children on Windows."""
+    box.SetForegroundColour(text)
+    for button in box.GetChildren():
+        button.SetForegroundColour(null_colour)
+
+
 def _is_field(window) -> bool:
     return any(cls.__name__ in FIELD_CLASSES for cls in type(window).__mro__)
 
@@ -122,24 +137,25 @@ def _paint(window, dark, colour, null_colour, native, box_painted=False) -> None
         children = list(window.GetChildren())
     except RuntimeError:        # destroyed while being walked
         return
-    from_box = type(window).__name__ == "RadioBox" and getattr(window, _PAINTED_ATTR, False)
+    radio_box = is_radio_box(window)
+    from_box = radio_box and getattr(window, _PAINTED_ATTR, False)
     for child in children:
         _paint(child, dark, colour, null_colour, native, from_box)
     try:
         if dark:
             background = FIELD_BACKGROUND if _is_field(window) else WINDOW_BACKGROUND
             window.SetBackgroundColour(colour(*background))
-            if not _has_native_text(window):
-                window.SetForegroundColour(colour(*TEXT))
-            setattr(window, _PAINTED_ATTR, True)
+            text = colour(*TEXT)
         elif box_painted or getattr(window, _PAINTED_ATTR, False):
             background, text = _light_colours(window, native) or (null_colour, null_colour)
             window.SetBackgroundColour(background)
-            if not _has_native_text(window):
-                window.SetForegroundColour(text)
-            setattr(window, _PAINTED_ATTR, False)
         else:
             return              # never painted: leave it alone
+        if radio_box:
+            set_radio_box_text(window, text, null_colour)
+        elif not _has_native_text(window):
+            window.SetForegroundColour(text)
+        setattr(window, _PAINTED_ATTR, dark)
         native.control(window, dark)
         window.Refresh()
     except (RuntimeError, AttributeError):

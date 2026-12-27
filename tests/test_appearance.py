@@ -421,3 +421,42 @@ def test_a_radio_box_button_with_a_fresh_wrapper_is_restored_in_light():
     assert box.painted == [colour(*appearance.WINDOW_BACKGROUND)] * 2
     appearance.apply_appearance(box, False, colour, NULL)
     assert box.painted == [NULL, NULL]
+
+
+# ── The radio buttons of a wx.RadioBox (wxWidgets 3.4) ───────────────────────
+
+class SharingRadioBox(Window):
+    """Like the one of wxWidgets 3.4: it hands its text colour on to its buttons."""
+
+    def __init__(self, count=3):
+        super().__init__()
+        self.children = [RadioButton() for _ in range(count)]
+
+    def SetForegroundColour(self, value):
+        super().SetForegroundColour(value)
+        for button in self.children:
+            button.SetForegroundColour(value)
+
+
+SharingRadioBox.__name__ = "RadioBox"      # the walk goes by the class name
+
+
+def test_the_text_colour_of_a_radio_box_never_stays_on_its_buttons():
+    """A button left with one is owner-drawn: a plain button to a screen reader."""
+    box = SharingRadioBox()
+    root = Panel([box])
+    appearance.apply_appearance(root, True, colour, NULL)
+    assert box.fg == appearance.TEXT
+    assert [b.fg for b in box.children] == [NULL] * 3
+    appearance.apply_appearance(root, False, colour, NULL)
+    assert box.fg == NULL and [b.fg for b in box.children] == [NULL] * 3
+
+
+def test_a_light_text_colour_does_not_stay_on_the_buttons_either():
+    box = SharingRadioBox()
+    native = Native()
+    native.light_colours = lambda window: ("white", "black")
+    root = Panel([box])
+    appearance.apply_appearance(root, True, colour, NULL, native)
+    appearance.apply_appearance(root, False, colour, NULL, native)
+    assert box.fg == "black" and [b.fg for b in box.children] == [NULL] * 3

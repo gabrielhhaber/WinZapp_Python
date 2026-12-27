@@ -1,8 +1,8 @@
 """Emoji that reach Python as two halves (UTF-16 surrogates) instead of one character.
 
-On Windows a character outside the Basic Multilingual Plane (almost every
-emoji) arrives at a ``wx.EVT_CHAR`` handler as TWO events, one per UTF-16
-half: ``chr()`` of each gives a lone surrogate (U+D800-U+DFFF), not the emoji.
+With wxWidgets 3.2 on Windows a character outside the Basic Multilingual Plane
+(almost every emoji) arrives at a ``wx.EVT_CHAR`` handler as TWO events, one per
+UTF-16 half (3.4 sends one, see ``typed_code``): ``chr()`` of each gives a lone surrogate (U+D800-U+DFFF), not the emoji.
 A handler that inserts ``chr(event.GetUnicodeKey())`` itself therefore puts
 two loose halves into the field's value, and any slice by position (Backspace,
 a mention replacing ``@query``) can cut between them. A lone surrogate cannot
@@ -57,6 +57,23 @@ def repair_payload(value):
             return value
         return type(value)(repaired)
     return value
+
+
+def typed_code(event) -> int:
+    """The code of the character an ``EVT_CHAR`` typed, 0 (WXK_NONE) for none.
+
+    wxWidgets 3.4 sends an emoji as ONE event on Windows, for which
+    ``GetUnicodeKey()`` answers WXK_NONE: only ``GetUnicodeChar()``, new there,
+    has it. Older versions have only the first. A wx.UniChar, as wxPython
+    returns it, carries its number in ``GetValue()``."""
+    whole = getattr(event, "GetUnicodeChar", None)
+    if whole is None:
+        return event.GetUnicodeKey()
+    char = whole()
+    if isinstance(char, str):
+        return ord(char) if char else 0
+    value = getattr(char, "GetValue", None)
+    return int(value() if value is not None else char)
 
 
 class SurrogateJoiner:

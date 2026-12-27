@@ -536,8 +536,9 @@ class WindowLifecycleMixin:
     def _remember_focus_before_hide(self):
         """The control that has focus as the window goes to the tray, for the
         global shortcut's "last focused control" restore."""
+        from core.tray_restore_focus import focus_owner
         try:
-            self._focus_before_hide = wx.Window.FindFocus()
+            self._focus_before_hide = focus_owner(wx.Window.FindFocus())
         except Exception:
             self._focus_before_hide = None
 

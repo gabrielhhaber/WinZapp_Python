@@ -9,6 +9,7 @@ are never set, so the Windows high-contrast theme keeps applying by itself.
 The walk is duck-typed (GetFont/SetFont/GetChildren), so it is tested with
 plain stubs and never needs a window.
 """
+from core.appearance import is_radio_box
 
 #: Percentages offered in Settings > Interface, smallest first.
 SCALES = (100, 110, 125, 150, 175, 200)
@@ -73,9 +74,11 @@ def _scale_window(window, percent) -> None:
     """Children first: a parent's SetFont is inherited by the children that
     have no font of their own, and one that was already given its scaled font
     must not be read as if that were its base."""
-    # wxWidgets 3.4 gives a RadioBox child buttons that get a new Python wrapper
-    # each time, so a base size stored on one is lost: the box's own SetFont reaches them.
-    for child in () if type(window).__name__ == "RadioBox" else list(window.GetChildren()):
+    # The buttons of a RadioBox (its children on macOS, and on Windows since
+    # wxWidgets 3.4) get a new Python wrapper each time, so a base size stored
+    # on one is lost: they take the box's font, below.
+    radio_box = is_radio_box(window)
+    for child in () if radio_box else list(window.GetChildren()):
         try:
             _scale_window(child, percent)
         except RuntimeError:     # destroyed while being walked
@@ -97,6 +100,10 @@ def _scale_window(window, percent) -> None:
         return
     _set_pt(font, wanted)
     window.SetFont(font)
+    if radio_box:
+        # Windows hands it on by itself, macOS does not.
+        for button in window.GetChildren():
+            button.SetFont(font)
 
 
 def set_base_size(window, points, percent, bold=False) -> None:

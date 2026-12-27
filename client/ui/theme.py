@@ -25,6 +25,7 @@ import sys
 
 import wx
 
+from core.appearance import set_radio_box_text
 from ui.theme_colours import (BUTTON_COLOURS, DARK, HINT_COLOUR, LIGHT, OUTLINE, Palette,
                               check_geometry)
 from ui.theme_win32 import Win32
@@ -362,7 +363,7 @@ def _theme_one(win, pal: "Palette | None"):
         return
 
     if isinstance(win, wx.RadioBox):
-        win.SetForegroundColour(text)  # its caption; items: theme_native_buttons()
+        set_radio_box_text(win, text, wx.NullColour)  # its caption; items: theme_native_buttons()
         win.Refresh()
         return
 
