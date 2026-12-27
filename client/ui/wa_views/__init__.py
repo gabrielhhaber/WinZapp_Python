@@ -10,6 +10,7 @@ Map of the package:
 * drawing.py         fonts and shapes
 * rows.py            the lists and the icon rail, painted by the native lists
 * messages.py        the message bubbles, over the native list
+* pointer_reading.py the text under the mouse, for the screen reader
 * chat_header.py     the open chat's name bar
 
 ui/whatsapp_layout.py calls install() each time the layout, the colours, the

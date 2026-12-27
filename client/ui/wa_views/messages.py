@@ -24,6 +24,7 @@ from ui.wa_views.bubble_layout import (
     RowScroller, bubble_gap, layout_bubble, lines_in_view, reads_right_to_left, tick_space)
 from ui.wa_views.colours import sender_colour
 from ui.wa_views.message_content import message_at, row_content
+from ui.wa_views.pointer_reading import BubblesAccessible
 
 #: Rows laid out and kept; the ones on screen are never dropped.
 MAX_KEPT = 600
@@ -118,7 +119,6 @@ class MessageView(wx.Window):
         self._failed = False
         self._focus_key = None
         self._stick = True          # follow the last message
-        self._pointer = None        # height of the mouse over the view
         self.scroller = RowScroller(self._height_of)
         self.scroller.reset(lst.GetItemCount())
         follow_list(lst, self._inserted, self._deleted, self._cleared, self.refresh_soon)
@@ -128,8 +128,7 @@ class MessageView(wx.Window):
         self.Bind(wx.EVT_LEFT_DCLICK, self._on_double)
         self.Bind(wx.EVT_RIGHT_UP, self._on_right)
         self.Bind(wx.EVT_MOUSEWHEEL, self._on_wheel)
-        self.Bind(wx.EVT_MOTION, self._on_motion)
-        self.Bind(wx.EVT_LEAVE_WINDOW, self._on_leave)
+        self.SetAccessible(BubblesAccessible(self))     # read under the mouse
         lst.Bind(wx.EVT_KEY_DOWN, self._on_list_key)
         for event in (wx.EVT_SET_FOCUS, wx.EVT_KILL_FOCUS, wx.EVT_LIST_ITEM_FOCUSED
                       if isinstance(lst, wx.ListCtrl) else wx.EVT_LISTBOX):
@@ -159,7 +158,6 @@ class MessageView(wx.Window):
         self.scroller.reset(self.lst.GetItemCount())
         self._stick = True
         self._focus_key = None      # the same row may be focused again
-        self._name("")              # another chat's text must not stay
 
     def refresh_soon(self):
         """One refresh for all that happens before the window is idle."""
@@ -171,7 +169,6 @@ class MessageView(wx.Window):
         self._pending = False
         if self and self.lst:
             self.update_rows()
-            self._name_pointed()
             self.Refresh(False)
 
     def _on_list_event(self, event):
@@ -197,8 +194,6 @@ class MessageView(wx.Window):
             self.SetSize(self.lst.GetRect())
         if shown != self.IsShown():
             self.Show(shown)
-        if not shown:
-            self._name("")
         if shown:
             self.Raise()
             self.refresh_soon()
@@ -308,7 +303,6 @@ class MessageView(wx.Window):
         self._stick = self.scroller.at_bottom()
         for index, _y, _height in self.scroller.rows():
             self._bubble(index, look=True)
-        self._name_pointed()
         self.Refresh(False)
 
     # -- mouse and keyboard --
@@ -396,26 +390,8 @@ class MessageView(wx.Window):
             menu.SetEventObject(self.lst)
             self.lst.GetEventHandler().ProcessEvent(menu)
 
-    def _on_motion(self, event):
-        event.Skip()
-        self._pointer = event.GetPosition().y
-        self._name_pointed()
-
-    def _on_leave(self, event):
-        event.Skip()
-        self._pointer = None
-        self._name("")
-
-    def _name_pointed(self):
-        """What a screen reader that follows the mouse reads here."""
-        if self._pointer is None:
-            return
-        index = self.hit(self._pointer)
-        self._name(self.lst.GetItemText(index) if 0 <= index < self.lst.GetItemCount() else "")
-
-    def _name(self, text):
-        if self.GetLabel() != text:
-            self.SetLabel(text)
+    def list_name(self) -> str:
+        return self.panel.main_window.i18n.t("messages").replace("&", "")
 
     # -- painting --
 

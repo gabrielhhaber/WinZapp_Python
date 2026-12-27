@@ -358,6 +358,7 @@ DÜZELTMELER
 - Mesaj satırları: satır artık mesajı saatten, durumdan, alıntılanan mesajdan ve tepkilerden doğal noktalama ile ayırıyor; virgül ve noktadan önce boşluk kalmıyor ve alıntılanan mesaj ayrı bir cümle oluyor: "Alıntılanan mesaj: ...". Mesajın metni, kopyaladığınız şey ve gönderilen şey değişmez. Alıntılanan mesaj ve tepkiler, aynı liste öğesinin içinde ayrı satırlarda yer alır.
 - Depolama yöneticisi: özet artık verilerinizin, programın ve geçici dosyaların bulunduğu disklerin boş alanını gösterir ve yeni Artıklar sekmesi, WinZapp'ın geçici klasörde bıraktığı eski güncelleme paketlerini ve geçici kopyaları ölçüp kaldırır.
 - Arşivlenmiş sohbetler: sohbet filtresi kısayolları (tümü, okunmamış, gruplar, bireysel ve filtrelere gitme) artık arşiv listesinde de çalışıyor ve filtre uygulanmış olarak ana listeye dönüyor.
+- WhatsApp tarzı düzen: fareyi bir sohbetteki iletilerin üzerinde gezdirdiğinizde NVDA artık gösterilen iletiyi okuyor. Önceden bir baloncuktan diğerine geçmek duyurulmuyordu.
 
 V3.0.1.0
 

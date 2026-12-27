@@ -358,6 +358,7 @@ CORECTĂRI
 - Rândurile mesajelor: rândul separă acum mesajul de oră, stare, mesajul citat și reacții prin punctuație naturală, fără spațiu înaintea virgulelor și a punctelor, iar mesajul citat este o propoziție separată: "Mesaj citat: ...". Textul mesajului, ce copiezi și ce se trimite nu se schimbă. Mesajul citat și reacțiile sunt fiecare pe propriul rând, în același element al listei.
 - Manager de stocare: rezumatul arată acum spațiul liber al discurilor cu datele dvs., programul și fișierele temporare, iar o filă nouă Resturi măsoară și elimină pachetele de actualizare vechi și copiile temporare lăsate de WinZapp în folderul temporar.
 - Conversații arhivate: comenzile rapide pentru filtre (toate, necitite, grupuri, individuale și mersul la filtre) funcționează acum și în lista arhivată, revenind la lista principală cu filtrul aplicat.
+- Aspect în stil WhatsApp: când treceți cu mouse-ul peste mesajele unei conversații, NVDA citește acum mesajul indicat. Înainte, trecerea de la un balon la altul nu era anunțată.
 
 V3.0.1.0
 
