@@ -237,7 +237,7 @@ CORRECCIONES
 
 - Configuración, IA en línea, "Proveedores por tarea...": cambiar de tarea con las flechas en el cuadro combinado, o restablecer los contadores en la ventana de uso y fallos de la IA, mostraba un error en lugar de leer el resumen; WinZapp vuelve a anunciarlo. El mismo error se corrigió en el aviso de que no se pudo abrir la guía de uso.
 
-- Traducción en directo de llamadas (experimental): en llamadas individuales, la interpretación ya no reinicia la espera inicial tras una pequeña pausa entre fragmentos traducidos, y la interpretación que escucha la otra persona termina antes de que vuelva su micrófono, sin dejar de enviar su voz al traductor.
+- Traducción en directo de llamadas (experimental): en llamadas individuales, la otra persona oye ahora la interpretación mientras usted sigue hablando, sobre su voz atenuada, en lugar de esperar a que haga una pausa. La interpretación que oye usted ya no se entrecorta en mitad de las palabras cuando WinZapp está ocupado, tiene menos cortes cuando llega de forma irregular, ya no pierde palabras cuando llega mucha de golpe, recupera el retraso acortando sus pausas y no se corta cuando Gemini cambia la conexión.
 
 - Notificaciones: cuando llegan dos mensajes con pocos segundos de diferencia, el más nuevo ahora sustituye al instante el aviso del anterior, en lugar de esperar a que el anterior desaparezca. Al volver a la ventana de WinZapp con una conversación ya abierta, la notificación de esa conversación también se quita del Centro de notificaciones de Windows, sin marcar nada como leído.
 
@@ -378,6 +378,7 @@ CORRECCIONES
 - Actualización: una actualización interrumpida a medias, o con un archivo en uso, ya no deja WinZapp con archivos de dos versiones, lo que lo cerraba al abrir con el error "The _imaging extension was built for another version of Pillow or PIL". La versión anterior vuelve si la nueva no se puede colocar en su sitio, y, si aun así los archivos quedan mezclados, WinZapp lo avisa al abrirse y explica cómo repararlos.
 - Ventanas pequeñas que piden un texto (el nombre de una lista de chats, la etiqueta de un mensaje, el enlace o la invitación de un canal, la nota de un pedido): los botones OK y Cancelar están ahora en el idioma de WinZapp, en lugar de siempre en inglés.
 - Cambios en WhatsApp Web (WPPConnect): una versión reciente de WhatsApp Web impedía a WinZapp añadir participantes a una llamada, mostrar qué voto de una encuesta y qué respuesta a un evento eran tuyos, responder a mensajes de lista y confirmar la información de un pedido. Todo vuelve a funcionar.
+- Diseño al estilo de WhatsApp: al pasar el ratón por los mensajes de un chat, NVDA ahora lee el mensaje señalado. Antes, pasar de una burbuja a otra no se anunciaba.
 
 V3.0.1.0
 

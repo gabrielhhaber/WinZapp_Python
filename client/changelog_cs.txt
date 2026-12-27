@@ -237,7 +237,7 @@ OPRAVY
 
 - Nastavení, online AI, „Poskytovatelé pro jednotlivé úkoly...“: změna úkolu šipkami v rozbalovacím seznamu nebo vynulování počítadel v okně využití a selhání AI zobrazila chybu místo přečtení shrnutí; WinZapp ho opět oznámí. Stejná chyba byla opravena i v oznámení, že se návod k použití nepodařilo otevřít.
 
-- Živý překlad hovorů (experimentální): v hovorech jeden na jednoho tlumočení po krátké pauze mezi přeloženými úseky už znovu nezačíná počáteční čekání a tlumočení, které druhá strana slyší, skončí dříve, než se vrátí váš mikrofon, aniž by se přestala posílat vaše řeč překladači.
+- Živý překlad hovorů (experimentální): v hovorech jeden na jednoho nyní druhá strana slyší tlumočení, zatímco ještě mluvíte, přes váš ztišený hlas, a nečeká, až se odmlčíte. Tlumočení, které slyšíte vy, se už netrhá uprostřed slov, když je WinZapp zaneprázdněný, má méně mezer, když přichází nepravidelně, neztrácí slova, když ho přijde hodně najednou, dohání zpoždění zkrácením pauz a nepřeruší se, když Gemini vymění spojení.
 
 - Oznámení: když dvě zprávy přijdou během několika sekund po sobě, novější teď okamžitě nahradí banner té předchozí, místo aby čekala, až předchozí zmizí. Po návratu do okna WinZapp s již otevřenou konverzací se oznámení této konverzace také odstraní z Centra oznámení Windows, aniž by se cokoli označilo jako přečtené.
 
@@ -378,6 +378,7 @@ OPRAVY
 - Aktualizace: aktualizace přerušená v polovině nebo s používaným souborem už nenechá WinZapp se soubory dvou verzí, kvůli kterým se při spuštění zavřel s chybou "The _imaging extension was built for another version of Pillow or PIL". Když novou verzi nelze umístit, vrátí se předchozí, a pokud se soubory přesto smíchají, WinZapp to při spuštění oznámí a vysvětlí, jak je opravit.
 - Malá okna, která žádají text (název seznamu chatů, štítek zprávy, odkaz nebo pozvánka do kanálu, poznámka k objednávce): tlačítka OK a Zrušit jsou nyní v jazyce WinZappu, ne vždy v angličtině.
 - Změny ve WhatsApp Webu (WPPConnect): nedávná verze WhatsApp Webu bránila WinZappu přidávat účastníky do hovoru, ukázat, který hlas v anketě a která odpověď na událost jsou vaše, odpovídat na zprávy se seznamem a potvrdit údaje objednávky. Vše opět funguje.
+- Rozvržení ve stylu WhatsApp: když přejedete myší přes zprávy v chatu, NVDA nyní přečte zprávu pod ukazatelem. Dříve se přechod z jedné bubliny na druhou neohlašoval.
 
 V3.0.1.0
 

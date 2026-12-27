@@ -13161,6 +13161,7 @@ msgstr "sesli mesaj"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/ai_media_demo.py
 #: client/ui/chat_lock.py client/ui/conversation_panel/accelerators.py
 #: client/ui/conversation_panel/archived_panel.py client/ui/conversations.py
+#: client/ui/wa_views/messages.py
 msgctxt "messages"
 msgid "&Messages"
 msgstr "&Mesajlar"

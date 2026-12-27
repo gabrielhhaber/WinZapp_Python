@@ -237,7 +237,7 @@ DÜZELTMELER
 
 - Ayarlar, çevrimiçi yapay zekâ, "Görev başına sağlayıcılar...": açılır kutuda oku tuşlarıyla görev değiştirmek veya yapay zekâ kullanımı ve hataları penceresinde sayaçları sıfırlamak, özeti okumak yerine bir hata gösteriyordu; WinZapp özeti yeniden duyuruyor. Aynı hata, kullanım kılavuzunun açılamadığını bildiren iletide de düzeltildi.
 
-- Canlı arama çevirisi (deneysel): birebir aramalarda, çevrilen bölümler arasındaki kısa bir boşluktan sonra yorumlama artık baştaki beklemeyi yeniden başlatmaz; karşı tarafın duyduğu yorumlama, mikrofonunuz geri geldiğinde önce biter ve konuşmanız çevirmene gönderilmeye devam eder.
+- Canlı arama çevirisi (deneysel): birebir aramalarda karşı taraf artık yorumlamayı, siz durana kadar beklemek yerine, siz hâlâ konuşurken kısılmış sesinizin üzerinde duyar. Sizin duyduğunuz yorumlama WinZapp meşgulken artık sözcüklerin ortasında kesilmez, düzensiz geldiğinde daha az kesilir, bir anda çok geldiğinde artık sözcük kaybetmez, gecikmeyi duraklamaları kısaltarak kapatır ve Gemini bağlantıyı değiştirdiğinde kesilmez.
 
 - Bildirimler: iki ileti birkaç saniye arayla geldiğinde, yeni olan artık öncekinin kaybolmasını beklemeden önceki bildirimin yerini hemen alıyor. Zaten açık bir sohbetle WinZapp penceresine döndüğünüzde, o sohbetin bildirimi de hiçbir şeyi okundu olarak işaretlemeden Windows Bildirim Merkezi'nden kaldırılır.
 
@@ -378,6 +378,7 @@ DÜZELTMELER
 - Güncelleme: yarıda kesilen veya kullanımdaki bir dosyaya denk gelen bir güncelleme artık WinZapp'ı iki sürümün dosyalarıyla bırakmıyor; bu, açılışta "The _imaging extension was built for another version of Pillow or PIL" hatasıyla kapanmasına yol açıyordu. Yeni sürüm yerine konamazsa önceki sürüm geri gelir; dosyalar yine de karışırsa WinZapp açılışta bunu söyler ve nasıl onarılacağını açıklar.
 - Metin isteyen küçük pencereler (sohbet listesinin adı, mesaj etiketi, kanal bağlantısı veya daveti, sipariş notu): Tamam ve İptal düğmeleri artık her zaman İngilizce değil, WinZapp'ın dilinde.
 - WhatsApp Web değişiklikleri (WPPConnect): yeni bir WhatsApp Web sürümü yüzünden WinZapp bir aramaya katılımcı ekleyemiyor, bir anketteki hangi oyun ve bir etkinliğe verilen hangi yanıtın size ait olduğunu gösteremiyor, liste mesajlarını yanıtlayamıyor ve sipariş bilgilerini onaylayamıyordu. Bunların hepsi yeniden çalışıyor.
+- WhatsApp tarzı düzen: fareyi bir sohbetteki iletilerin üzerinde gezdirdiğinizde NVDA artık gösterilen iletiyi okuyor. Önceden bir baloncuktan diğerine geçmek duyurulmuyordu.
 
 V3.0.1.0
 

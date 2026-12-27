@@ -237,7 +237,7 @@ POPRAWKI
 
 - W ustawieniach „AI online: transkrypcje i opisy” WinZapp ponownie odczytuje podsumowanie po zmianie zadania strzałkami w oknie „Dostawcy według zadań...” oraz po wyzerowaniu liczników w oknie statystyk wykorzystania AI. Naprawiono też odczyt komunikatu o niedostępnym przewodniku użytkownika.
 
-- Eksperymentalne tłumaczenie połączeń na żywo: w połączeniu indywidualnym krótka przerwa między fragmentami tłumaczenia nie powoduje ponownego wstępnego buforowania. Twój rozmówca słyszy tłumaczenie do końca, zanim znów usłyszy dźwięk z Twojego mikrofonu. W tym czasie Twoja mowa nadal trafia do usługi tłumaczenia.
+- Eksperymentalne tłumaczenie połączeń na żywo: w połączeniu indywidualnym rozmówca słyszy teraz tłumaczenie już w trakcie Twojej wypowiedzi, na tle Twojego ściszonego głosu, zamiast czekać na przerwę w mówieniu. Tłumaczenie, które słyszysz, nie rwie się już w połowie słów, gdy WinZapp jest zajęty, ma mniej przerw, gdy dociera nierównomiernie, nie gubi słów, gdy dociera dużo naraz, nadrabia opóźnienie, skracając pauzy, i nie urywa się, gdy Gemini nawiązuje nowe połączenie.
 
 - Powiadomienia: jeśli dwie wiadomości przyjdą w odstępie kilku sekund, powiadomienie o nowszej od razu zastąpi poprzednie. Gdy wrócisz do okna WinZappa z otwartym czatem, powiadomienie tego czatu zostanie usunięte także z Centrum powiadomień systemu Windows. Samo usunięcie powiadomienia nie zmienia stanu przeczytania wiadomości.
 
@@ -378,6 +378,7 @@ POPRAWKI
 - Aktualizacja: aktualizacja przerwana w połowie lub trafiająca na plik w użyciu nie zostawia już WinZappa z plikami dwóch wersji, przez co zamykał się przy uruchamianiu z błędem "The _imaging extension was built for another version of Pillow or PIL". Jeśli nowej wersji nie da się wstawić, wraca poprzednia, a jeśli pliki programu mimo to się pomieszają, WinZapp informuje o tym przy uruchamianiu i wyjaśnia, jak je naprawić.
 - Małe okna z polem na tekst (nazwa listy czatów, etykieta wiadomości, link lub zaproszenie do kanału, uwaga do zamówienia): przyciski OK i Anuluj są teraz w języku WinZappa, a nie zawsze po angielsku.
 - Zmiany w WhatsApp Web (WPPConnect): przez niedawną wersję WhatsApp Web WinZapp nie mógł dodawać uczestników do połączenia, pokazywać, który głos w ankiecie i która odpowiedź na wydarzenie są Twoje, odpowiadać na wiadomości z listą ani potwierdzać informacji o zamówieniu. Wszystko to znów działa.
+- Układ w stylu WhatsApp: po najechaniu myszą na wiadomości w czacie NVDA odczytuje teraz wskazaną wiadomość. Wcześniej przejście z jednego dymka na drugi nie było ogłaszane.
 
 V3.0.1.0
 
