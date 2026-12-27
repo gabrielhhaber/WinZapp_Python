@@ -358,6 +358,7 @@ FIXES
 - Message rows: a row now separates the message from its time, status, quoted message and reactions with natural punctuation, with no space before commas or full stops, and the quoted message is its own sentence, "Quoted message: ...". The message text, what you copy and what is sent do not change. The quoted message and the reactions each sit on their own line, inside the same list item.
 - Storage manager: the summary now shows the free space of the disks where your data, the program and the temporary files are, and a new Leftovers tab measures and removes the old update packages and temporary copies WinZapp left in the temporary folder.
 - Archived chats: the chat filter shortcuts (all, unread, groups, individual and going to the filters) now work from the archived list, taking you back to the main list with the filter applied.
+- WhatsApp-style layout: when you move the mouse over the messages of a chat, NVDA now reads the message under it. Before, moving from one bubble to another was not announced.
 
 V3.0.1.0
 

@@ -358,6 +358,7 @@ CORRECCIONES
 - Filas de mensajes: ahora la fila separa el mensaje de su hora, estado, mensaje citado y reacciones con puntuación natural, sin espacio antes de las comas y los puntos, y el mensaje citado es una frase propia, "Mensaje citado: ...". El texto del mensaje, lo que copias y lo que se envía no cambian. El mensaje citado y las reacciones van cada uno en su propia línea, dentro del mismo elemento de la lista.
 - Administrador de almacenamiento: el resumen muestra ahora el espacio libre de los discos donde están sus datos, el programa y los archivos temporales, y una nueva pestaña Restos mide y elimina los paquetes de actualización antiguos y las copias temporales que WinZapp dejó en la carpeta temporal.
 - Chats archivados: los atajos de filtro (todos, no leídos, grupos, individuales e ir a los filtros) funcionan ahora en la lista de archivados y vuelven a la lista principal con el filtro aplicado.
+- Diseño al estilo de WhatsApp: al pasar el ratón por los mensajes de un chat, NVDA ahora lee el mensaje señalado. Antes, pasar de una burbuja a otra no se anunciaba.
 
 V3.0.1.0
 

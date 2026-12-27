@@ -358,6 +358,7 @@ CORREÇÕES
 - Linhas das mensagens: a linha de cada mensagem agora separa o texto do horário, do status, da mensagem citada e das reações com pontuação natural, sem espaço antes de vírgulas e pontos, e a mensagem citada passa a ser uma frase própria, "Mensagem citada: ...". O texto da mensagem, o que você copia e o que é enviado não mudam. A mensagem citada e as reações ficam cada uma em sua própria linha, dentro do mesmo item da lista.
 - Gerenciador de armazenamento: o resumo agora mostra o espaço livre dos discos com seus dados, o programa e os arquivos temporários, e uma nova aba Resíduos mede e remove os pacotes de atualização antigos e as cópias temporárias que o WinZapp deixou na pasta temporária.
 - Conversas arquivadas: os atalhos de filtro (todas, não lidas, grupos, individuais e ir para os filtros) agora funcionam na lista de arquivadas, voltando para a lista principal com o filtro aplicado.
+- Layout no estilo do WhatsApp: ao passar o mouse sobre as mensagens de uma conversa, o NVDA agora lê a mensagem apontada. Antes, passar de um balão para outro não era anunciado.
 
 V3.0.1.0
 
