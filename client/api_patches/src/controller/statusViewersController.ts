@@ -6,15 +6,16 @@ import type { Request, Response } from 'express';
 // WPP (wa-js) exposes a ready wrapper for posting and deleting a status
 // (statusController.ts, statusDeleteController.ts), but no "who viewed this"
 // query. The status player and a chat message's own "Message info" panel both
-// read WAWebApiMessageInfoStore.queryMsgInfo(key), which answers
+// use WAWebMsgInfoCollection.MsgInfoCollection.find(key), which gets its data
+// from WAWebApiMessageInfoStore.queryMsgInfo(key), asked here directly. It answers
 // { read, delivery, played, readRemaining, deliveryRemaining, playedRemaining }:
 // `read` has one { id, t } per viewer (who, and when in seconds), this account
 // left out. It reads the receipts this device keeps in the page's own storage,
-// so nothing is asked of the server.
+// so nothing is asked of the server (page source of 2.3000.1060814934, 2026-12-26).
 //
 // `key` is the message's MsgKey (msg.id), NOT the message model: the model has
 // no top-level `.remote`, and the store throws on `key.remote.isGroup()`.
-// Confirmed live over CDP against this account's own posted status:
+// Confirmed live over CDP against a real posted status (PR 1408):
 // queryMsgInfo(msg.id) resolved with real `read` entries, queryMsgInfo(msg)
 // threw every time. The module was already loaded there; the Bootloader
 // fallback below is for a page where it is not yet.

@@ -59,6 +59,17 @@ test('the message-info module is loaded when nobody opened it yet', async () => 
   expect(fake.bootloader.loadModules.mock.calls[0][0]).toEqual(['WAWebApiMessageInfoStore']);
 });
 
+test('a page that still has no such store after loading is "unavailable"', async () => {
+  const fake = page({ loaded: false });
+  fake.bootloader.loadModules.mockImplementation((_names: string[], done: () => void) => done());
+  expect(await inPage(fake, STATUS)).toEqual({ ok: false, code: 'unavailable' });
+});
+
+test('an entry that names nobody is left out', async () => {
+  const fake = page({ query: jest.fn().mockResolvedValue({ read: [{ t: 1700000001 }, ...INFO.read] }) });
+  expect((await inPage(fake, STATUS)).viewers).toHaveLength(2);
+});
+
 test.each([
   ['a status of someone else', 'OTHER1234567', 'not_found'],
   ['an id this account never posted', 'MISSING12345', 'not_found'],
