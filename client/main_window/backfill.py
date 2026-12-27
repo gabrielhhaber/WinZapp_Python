@@ -1746,4 +1746,7 @@ class BackfillMixin:
                     len(getattr(cp, "_sorted_messages", ()) or ()))
                 cp.conversation = new_chat
                 cp.refresh_messages_if_changed()
+                retry = getattr(cp, "retry_failed_pinned_read", None)
+                if retry is not None:
+                    retry()
         wx.CallAfter(_apply)

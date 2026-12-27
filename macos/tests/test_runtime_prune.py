@@ -139,7 +139,7 @@ def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypat
     _write(str(client / "api" / "start.js"))
     monkeypatch.setattr(build_app, "APP", str(tmp_path / "WinZapp.app"))
     monkeypatch.setattr(build_app, "CLIENT", str(client))
-    monkeypatch.setattr(build_app.runtime_prune, "prune_dev_modules", lambda api, node: (3, ["mongoose"]))
+    monkeypatch.setattr(build_app.runtime_prune, "prune_dev_modules", lambda api, node, arch: (3, ["mongoose"]))
     with pytest.raises(SystemExit, match="mongoose"):
         build_app.bundle_runtime(str(node_dir))
 
@@ -159,3 +159,73 @@ def test_build_app_loads_by_path_without_its_directory_on_sys_path(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.runtime_prune.__file__.startswith(here)
+
+
+def test_a_package_only_other_platforms_want_is_not_kept():
+    """sharp's WebAssembly build has no os/cpu of its own, so npm installs it."""
+    lock = {"packages": {
+        "": {},
+        "node_modules/sharp": {"optionalDependencies": {
+            "@img/sharp-darwin-arm64": "1", "@img/sharp-darwin-x64": "1",
+            "@img/sharp-freebsd-wasm32": "1", "@img/sharp-webcontainers-wasm32": "1"}},
+        "node_modules/@img/sharp-darwin-arm64": {"optional": True, "os": ["darwin"], "cpu": ["arm64"]},
+        "node_modules/@img/sharp-darwin-x64": {"optional": True, "os": ["darwin"], "cpu": ["x64"]},
+        "node_modules/@img/sharp-freebsd-wasm32": {
+            "optional": True, "os": ["freebsd"], "dependencies": {"@img/sharp-wasm32": "1"}},
+        "node_modules/@img/sharp-webcontainers-wasm32": {
+            "optional": True, "cpu": ["wasm32"], "dependencies": {"@img/sharp-wasm32": "1"}},
+        "node_modules/@img/sharp-wasm32": {"optional": True},
+    }}
+    assert runtime_prune.runtime_closure(lock, ["sharp"], "arm64") == {
+        "node_modules/sharp", "node_modules/@img/sharp-darwin-arm64"}
+    assert runtime_prune.runtime_closure(lock, ["sharp"], "x64") == {
+        "node_modules/sharp", "node_modules/@img/sharp-darwin-x64"}
+
+
+@pytest.mark.skipif(not NODE, reason="needs Node")
+@pytest.mark.parametrize("imported", [False, True])
+def test_the_servers_ffmpeg_is_left_out_unless_the_server_imports_it(tmp_path, imported):
+    api = _api(tmp_path)
+    for name in ("package.json", "package-lock.json"):
+        path = os.path.join(api, name)
+        with open(path) as fh:
+            data = json.load(fh)
+        if name == "package.json":
+            data["dependencies"]["@ffmpeg-installer/ffmpeg"] = "^1"
+        else:
+            data["packages"]["node_modules/@ffmpeg-installer/ffmpeg"] = {}
+        _write(path, json.dumps(data))
+    _package(api, "node_modules/@ffmpeg-installer/ffmpeg")
+    if imported:
+        _write(os.path.join(api, "dist", "media.js"), "require('@ffmpeg-installer/ffmpeg');")
+    _, missing = runtime_prune.prune_dev_modules(api, NODE, "arm64")
+    assert missing == []
+    assert os.path.isdir(os.path.join(api, "node_modules", "@ffmpeg-installer", "ffmpeg")) is imported
+
+
+def _catalogue(tmp_path, versions, documents=None):
+    package = os.path.join(str(tmp_path), "node_modules", "@wppconnect", "wa-version")
+    _write(os.path.join(package, "versions.json"), json.dumps(
+        {"currentVersion": versions[-1], "versions": [{"version": v, "expire": "x"} for v in versions]}))
+    for version in versions if documents is None else documents:
+        _write(os.path.join(package, "html", version + ".html"), "<html>")
+    return package
+
+
+def test_only_the_newest_whatsapp_documents_ship(tmp_path):
+    # 999 is older than 1000: builds are ordered as numbers, not as text.
+    versions = [f"2.3000.{n}-alpha" for n in (999, 1000, 1001, 1002)]
+    package = _catalogue(tmp_path, versions)
+    assert runtime_prune.trim_wa_catalogue(str(tmp_path), keep=2) == 2
+    assert sorted(os.listdir(os.path.join(package, "html"))) == [v + ".html" for v in versions[2:]]
+    with open(os.path.join(package, "versions.json")) as fh:
+        catalogue = json.load(fh)
+    assert [e["version"] for e in catalogue["versions"]] == versions[2:]
+    assert catalogue["currentVersion"] == versions[-1]
+
+
+def test_a_catalogue_without_its_newest_document_stops_the_build(tmp_path):
+    versions = ["2.3000.1-alpha", "2.3000.2-alpha"]
+    _catalogue(tmp_path, versions, documents=versions[:1])
+    with pytest.raises(ValueError):
+        runtime_prune.trim_wa_catalogue(str(tmp_path))
