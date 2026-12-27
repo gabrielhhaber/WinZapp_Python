@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import stat
 import tempfile
 import time
 
@@ -80,8 +81,13 @@ def is_stale_temporary(path, now=None, max_age_seconds=MAX_AGE_SECONDS, clipboar
              if name.startswith(CLIPBOARD_PREFIXES) else max_age_seconds)
     try:
         info = os.stat(path)
-        # A file only read lately (atime) is as recent as one written.
-        if now - max(info.st_mtime, info.st_atime) < limit:
+        # A file only read lately (atime) is as recent as one written. Not a
+        # folder: listing it, as the storage manager's review does, moves its
+        # atime where last-access times are kept, and the removal would refuse.
+        used = info.st_mtime
+        if not stat.S_ISDIR(info.st_mode):
+            used = max(used, info.st_atime)
+        if now - used < limit:
             return False
         if name.startswith(COPY_PREFIXES):
             held = clipboard_paths() if callable(clipboard_paths) else clipboard_paths

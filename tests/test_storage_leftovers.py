@@ -65,6 +65,16 @@ class TestSharedRules:
         assert (report.temporaries, report.temporary_bytes) == (1, 40)
         assert report.complete and not report.cancelled and report.unreviewed == 0
 
+    def test_listing_a_folder_during_the_review_does_not_keep_it(self, temp):
+        folder = os.path.join(temp, "winzapp-open-old")
+        _make(folder, 40, 30, folder=True)
+        report = review(temp)
+        # What listing does where last-access times are kept.
+        os.utime(folder, (NOW, NOW - 30 * DAY))
+        outcome = execute(report.items)
+        assert (outcome.removed, outcome.skipped) == (1, 0)
+        assert os.listdir(temp) == []
+
     def test_execute_removes_the_reviewed_items_and_leaves_the_rest(self, temp):
         _make(os.path.join(temp, EXTRACT_PREFIX + "old"), 100, 30, folder=True, files=3)
         _make(os.path.join(temp, "winzapp-audio-old"), 40, 3)
