@@ -17613,6 +17613,19 @@ msgstr ""
 "Eliminați sau modificați mai întâi una dintre cele două atribuiri."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_swap"
+msgid ""
+"This shortcut is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Do you want to remove the shortcut from {actions} and use it here?"
+msgstr ""
+"Această comandă rapidă este deja folosită într-un ecran suprapus de:\n"
+"{actions}\n"
+"Doriți să eliminați comanda rapidă de la {actions} și să o folosiți aici?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_num_label"
 msgid "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account"

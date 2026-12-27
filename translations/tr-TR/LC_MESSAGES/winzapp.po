@@ -17468,6 +17468,19 @@ msgstr ""
 "Önce iki atamadan birini kaldırın veya değiştirin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_swap"
+msgid ""
+"This shortcut is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Do you want to remove the shortcut from {actions} and use it here?"
+msgstr ""
+"Bu kısayol aynı anda etkin olabilen bir ekranda şu komutlara atanmış:\n"
+"{actions}\n"
+"Kısayol {actions} komutundan kaldırılıp burada kullanılsın mı?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_num_label"
 msgid "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account"

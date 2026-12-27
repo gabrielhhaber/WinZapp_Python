@@ -17627,6 +17627,19 @@ msgstr ""
 "Quite o cambie primero una de las dos asignaciones."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_swap"
+msgid ""
+"This shortcut is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Do you want to remove the shortcut from {actions} and use it here?"
+msgstr ""
+"Este atajo ya se usa en una pantalla coincidente para:\n"
+"{actions}\n"
+"¿Quiere quitar el atajo de {actions} y usarlo aquí?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_num_label"
 msgid "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account"

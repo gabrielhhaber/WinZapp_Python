@@ -17660,6 +17660,19 @@ msgstr ""
 "Zmień lub usuń jedno z kolidujących przypisań."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/shortcuts_tab.py
+#, python-brace-format
+msgctxt "shortcut_conflict_swap"
+msgid ""
+"This shortcut is already used in an overlapping screen by:\n"
+"{actions}\n"
+"Do you want to remove the shortcut from {actions} and use it here?"
+msgstr ""
+"Tego skrótu używają już polecenia dostępne w tym samym lub nakładającym się kontekście:\n"
+"{actions}\n"
+"Czy usunąć skrót z poleceń {actions} i użyć go tutaj?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_ctrl_alt_num_label"
 msgid "Ctrl+Alt+1 to Ctrl+Alt+9: switch to the matching paired account"

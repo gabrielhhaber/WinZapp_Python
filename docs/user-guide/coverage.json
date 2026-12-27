@@ -138,6 +138,7 @@
     "309aeda14da7": "Bandeja do sistema: em Configurações > Notificações, a nova opção \"Ocultar a con",
     "18f59a773ce6": "Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergu",
     "23dd6cd01522": "Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o Win",
+    "ba77a9d698a1": "Atalhos de teclado: quando a tecla escolhida para uma função já é usada por outr",
     "b54d349bc119": "Mensagens de voz sem som: quando a gravação não capta nenhum áudio, o WinZapp ag",
     "4b63eddc30ae": "Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos a",
     "68f919dc5e7a": "Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação ",
@@ -284,6 +285,7 @@
     "cdaf38e43e60": "Separador de não lidas: quando alguém apaga para todos uma mensagem que você ain",
     "1c3ddd0a0192": "Mensagens fixadas: o botão de mensagens fixadas agora aparece só em uma conversa",
     "cf476911c262": "Linhas das mensagens: a linha de cada mensagem agora separa o texto do horário, ",
-    "79abe9f9c43a": "Gerenciador de armazenamento: o resumo agora mostra o espaço livre dos discos co"
+    "79abe9f9c43a": "Gerenciador de armazenamento: o resumo agora mostra o espaço livre dos discos co",
+    "e20eab00dc5d": "Conversas arquivadas: os atalhos de filtro (todas, não lidas, grupos, individuai"
   }
 }

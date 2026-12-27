@@ -182,6 +182,7 @@ NOVIDADES
 - Tabuleiro do sistema: em Definições > Notificações, a nova opção "Ocultar o número de mensagens não lidas no tabuleiro do sistema (mostrar apenas o nome do programa)" vem desmarcada. Marcada, a dica do ícone do tabuleiro mostra só o nome do WinZapp, sem o número de mensagens não lidas. O título da janela não muda.
 - Saída: ao sair do WinZapp com mensagens ainda à espera de envio, passa a perguntar primeiro, e o botão predefinido mantém o WinZapp aberto. Ocultar na área de notificação e o fim da sessão do Windows nunca perguntam.
 - Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o WinZapp passa a anunciar quantas foram copiadas.
+- Atalhos de teclado: quando a tecla escolhida para uma função já é usada por outra, o WinZapp agora pergunta se deve retirá-la da outra função e usá-la aqui, em vez de exigir que a remova primeiro lá. Qualquer resposta diferente de Sim mantém tudo como estava, e a troca só é aplicada com OK ou Aplicar.
 
 CORREÇÕES
 
@@ -356,6 +357,7 @@ CORREÇÕES
 - Mensagens afixadas: o botão de mensagens afixadas passa a aparecer apenas numa conversa que tem mensagens afixadas e já não mostra nem lê a quantidade 0.
 - Linhas das mensagens: a linha de cada mensagem passa a separar o texto da hora, do estado, da mensagem citada e das reações com pontuação natural, sem espaço antes de vírgulas e pontos, e a mensagem citada passa a ser uma frase própria, "Mensagem citada: ...". O texto da mensagem, o que copia e o que é enviado não mudam. A mensagem citada e as reações ficam cada uma na sua própria linha, dentro do mesmo item da lista.
 - Gestor de armazenamento: o resumo passa a mostrar o espaço livre dos discos com os seus dados, o programa e os ficheiros temporários, e um novo separador Resíduos mede e remove os pacotes de atualização antigos e as cópias temporárias que o WinZapp deixou na pasta temporária.
+- Conversas arquivadas: os atalhos de filtro (todas, não lidas, grupos, individuais e ir para os filtros) agora funcionam na lista de arquivadas, voltando à lista principal com o filtro aplicado.
 
 V3.0.1.0
 

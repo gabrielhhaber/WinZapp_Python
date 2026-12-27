@@ -182,6 +182,7 @@ NOVITÀ
 - Area di notifica: in Impostazioni > Notifiche, la nuova opzione "Nascondi il conteggio dei messaggi non letti nell'area di notifica (mostra solo il nome dell'app)" è deselezionata per impostazione predefinita. Selezionata, il suggerimento dell'icona nell'area di notifica mostra solo il nome di WinZapp, senza il numero di messaggi non letti. Il titolo della finestra non cambia.
 - Uscita: quando esci da WinZapp con messaggi ancora in attesa di invio, ora chiede prima conferma, e il pulsante predefinito mantiene WinZapp aperto. Nascondere nell'area di notifica e la fine della sessione di Windows non chiedono mai nulla.
 - Copia dei messaggi: dopo aver copiato più messaggi di testo selezionati, WinZapp ora annuncia quanti ne sono stati copiati.
+- Scorciatoie da tastiera: quando il tasto scelto per una funzione è già usato da un'altra, ora WinZapp chiede se toglierlo all'altra funzione e usarlo qui, invece di richiedere di rimuoverlo prima là. Qualsiasi risposta diversa da Sì lascia tutto com'era, e lo scambio vale solo con OK o Applica.
 
 CORREZIONI
 
@@ -356,6 +357,7 @@ CORREZIONI
 - Messaggi fissati: il pulsante dei messaggi fissati compare ora solo in una chat che ha messaggi fissati e non mostra né legge più il numero 0.
 - Righe dei messaggi: ora la riga separa il messaggio da ora, stato, messaggio citato e reazioni con una punteggiatura naturale, senza spazio prima di virgole e punti, e il messaggio citato è una frase a sé, "Messaggio citato: ...". Il testo del messaggio, ciò che copi e ciò che viene inviato non cambiano. Il messaggio citato e le reazioni stanno ciascuno su una riga propria, dentro lo stesso elemento dell'elenco.
 - Gestione archiviazione: il riepilogo mostra ora lo spazio libero dei dischi con i tuoi dati, il programma e i file temporanei, e una nuova scheda Residui misura e rimuove i vecchi pacchetti di aggiornamento e le copie temporanee che WinZapp ha lasciato nella cartella temporanea.
+- Chat archiviate: le scorciatoie dei filtri (tutte, non lette, gruppi, individuali e vai ai filtri) ora funzionano nell'elenco delle archiviate e riportano all'elenco principale con il filtro applicato.
 
 V3.0.1.0
 

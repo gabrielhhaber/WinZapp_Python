@@ -182,6 +182,7 @@ NOVEDADES
 - Bandeja del sistema: en Configuración > Notificaciones, la nueva opción "Ocultar el recuento de mensajes no leídos en la bandeja del sistema (mostrar solo el nombre del programa)" viene desmarcada. Marcada, la descripción del icono de la bandeja muestra solo el nombre de WinZapp, sin el número de mensajes no leídos. El título de la ventana no cambia.
 - Salida: al salir de WinZapp con mensajes aún pendientes de enviar, ahora pregunta antes, y el botón predeterminado mantiene WinZapp abierto. Ocultar en la bandeja y el fin de la sesión de Windows nunca preguntan.
 - Copiar mensajes: después de copiar varios mensajes de texto seleccionados, WinZapp ahora anuncia cuántos se han copiado.
+- Atajos de teclado: cuando la tecla elegida para una función ya la usa otra, WinZapp pregunta ahora si debe quitársela a la otra función y usarla aquí, en lugar de obligarle a quitarla allí primero. Cualquier respuesta distinta de Sí deja todo como estaba, y el cambio solo se aplica con Aceptar o Aplicar.
 
 CORRECCIONES
 
@@ -356,6 +357,7 @@ CORRECCIONES
 - Mensajes fijados: el botón de mensajes fijados ahora aparece solo en un chat que tiene mensajes fijados, y ya no muestra ni lee un número 0.
 - Filas de mensajes: ahora la fila separa el mensaje de su hora, estado, mensaje citado y reacciones con puntuación natural, sin espacio antes de las comas y los puntos, y el mensaje citado es una frase propia, "Mensaje citado: ...". El texto del mensaje, lo que copias y lo que se envía no cambian. El mensaje citado y las reacciones van cada uno en su propia línea, dentro del mismo elemento de la lista.
 - Administrador de almacenamiento: el resumen muestra ahora el espacio libre de los discos donde están sus datos, el programa y los archivos temporales, y una nueva pestaña Restos mide y elimina los paquetes de actualización antiguos y las copias temporales que WinZapp dejó en la carpeta temporal.
+- Chats archivados: los atajos de filtro (todos, no leídos, grupos, individuales e ir a los filtros) funcionan ahora en la lista de archivados y vuelven a la lista principal con el filtro aplicado.
 
 V3.0.1.0
 
