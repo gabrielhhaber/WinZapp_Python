@@ -52,11 +52,12 @@ class TestTheCall:
             core_status_viewers.get_status_viewers(CONNECTION, "3EB0ABC")
         get.assert_called_once()
 
-    def test_a_non_list_response_is_an_empty_list(self, monkeypatch):
+    def test_a_non_list_response_is_unavailable_never_nobody_saw_it(self, monkeypatch):
         get = Mock(return_value=SimpleNamespace(
             status_code=200, json=lambda: {"status": "success", "response": None}))
         monkeypatch.setattr(core_status_viewers, "api_get", get)
-        assert core_status_viewers.get_status_viewers(CONNECTION, "3EB0ABC") == []
+        with pytest.raises(ValueError, match="^unavailable$"):
+            core_status_viewers.get_status_viewers(CONNECTION, "3EB0ABC")
 
     def test_a_timeout_is_unavailable(self, monkeypatch):
         monkeypatch.setattr(core_status_viewers, "api_get", Mock(side_effect=TimeoutError("private")))

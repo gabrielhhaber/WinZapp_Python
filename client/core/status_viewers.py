@@ -25,6 +25,9 @@ def get_status_viewers(connection, status_id) -> list:
         raise ValueError("unavailable") from None
     if response.status_code == 200 and isinstance(body, dict) and body.get("status") == "success":
         viewers = body.get("response")
-        return viewers if isinstance(viewers, list) else []
+        if not isinstance(viewers, list):
+            # An empty list is read out as "nobody saw it", which this does not say.
+            raise ValueError("unavailable")
+        return viewers
     code = body.get("code") if isinstance(body, dict) else None
     raise ValueError(code if isinstance(code, str) and code else "unavailable")
