@@ -14,7 +14,9 @@ import wx
 from core.keyboard_shortcuts import Shortcut, binding_for, conflicts
 from core.shortcut_catalog import SHORTCUTS
 from ui.conversation_panel.archived_panel import ArchivedConversationsPanel
-from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, conflict_parent, shortcut_groups
+from ui.dialogs.shortcuts_tab import (
+    VIRTUAL_BUFFER_KEYS, ShortcutsTabMixin, conflict_parent, shortcut_groups,
+)
 from ui.shortcut_bindings import make_shortcut_table
 
 A = Shortcut("main.a", "main", "a", "label_a", 0, 0)
@@ -667,7 +669,7 @@ def _sharing_tab(monkeypatch, other_id):
     tab, _shown, _dialogs = _accept_tab(monkeypatch, [other], answer=wx.ID_YES)
     tab._sharing = {"shared": {other_id: [2, 49]}, "own": {}, "scope": {},
                     "default_shared": True}
-    for name in ("_stage_shortcut", "_effective_shortcuts"):
+    for name in ("_stage_shortcut", "_effective_shortcuts", "_is_shared_buffer_key"):
         setattr(tab, name, getattr(ShortcutsTabMixin, name).__get__(tab))
     return tab
 
@@ -685,6 +687,17 @@ def test_a_key_taken_for_every_account_leaves_every_account(monkeypatch):
     assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=True) is True
     assert tab._sharing["shared"] == {"main.b": None}
     assert tab._sharing["own"] == {}
+
+
+def test_a_shared_buffer_key_cannot_be_taken_for_one_account_only(monkeypatch):
+    buffer_key = VIRTUAL_BUFFER_KEYS[0]
+    monkeypatch.setitem(TEXT, buffer_key, "Next item")
+    tab, shown, dialogs = _accept_tab(monkeypatch, [buffer_key], answer=wx.ID_YES)
+    tab._is_shared_buffer_key = lambda s: s == buffer_key
+    tab._stage_shortcut = lambda *a, **k: (_ for _ in ()).throw(AssertionError("staged"))
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=False) is False
+    assert shown == ["used by: Next item"]
+    assert dialogs == []
 
 
 # ── The archived list's filter handlers ─────────────────────────────────────
