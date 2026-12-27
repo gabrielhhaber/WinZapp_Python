@@ -21,8 +21,8 @@ def test_probe():
         pytest.skip("CI only")
     out = ""
     for command in ([sys.executable, os.path.abspath(__file__)], _uv("--with", "wxpython==4.2.4")):
-        done = subprocess.run(command, capture_output=True, text=True, timeout=240)
-        out += done.stdout + done.stderr[-1500:] + "\n"
+        done = subprocess.run(command, capture_output=True, text=True, timeout=400)
+        out += done.stdout + done.stderr[-600:] + "\n"
     pytest.fail("PROBE\n" + out, pytrace=False)
 
 
@@ -44,7 +44,6 @@ def main():
     names = {0x87: "GETDLGCODE", 7: "SETFOCUS", 8: "KILLFOCUS", 0xF5: "BM_CLICK", 0x0D: "GETTEXT",
              0x106: "SYSCHAR", 0x201: "LBUTTONDOWN"}
     app = wx.App()
-    print("==== wx", wx.version(), flush=True)
 
     def text(hwnd):
         buffer = ctypes.create_unicode_buffer(64)
@@ -117,30 +116,38 @@ def main():
         del active
         trail = list(seen)
         print(f"{name:34} {origin} -> {text(user32.GetFocus())!r} sel {selected}->{box.GetSelection()} "
-              f"events={events} hooks={hooks}\n      {' '.join(trail)[:900]}", flush=True)
+              f"events={events} hooks={hooks}\n      {' '.join(trail)[:500]}", flush=True)
         dialog.Destroy()
         app.ProcessPendingEvents()
 
-    run("plain")
-    run("plain, from after", start="after")
-    run("plain, from box", start="box")
-    run("other letter, from before", letter="n")
-    run("other letter, from box", letter="n", start="box")
-    run("plain, real key", real=True)
-    for code in (0, 0x2000, 0x2040, 0x40, 0x2100, 0x80):
-        run(f"code {code:#x}", code=code)
-        run(f"code {code:#x}, not a parent", code=code, no_parent=True)
-    run("not a parent", no_parent=True)
-    run("static beside, before the box", static="sibling")
-    run("static beside, from after", static="sibling", start="after")
-    run("static beside, from box", static="sibling", start="box")
-    run("static inside, first", static="child")
-    run("static inside, from after", static="child", start="after")
-    run("static inside, from box", static="child", start="box")
+    variants = [
+        ("plain", {}), ("plain, from after", dict(start="after")), ("plain, from box", dict(start="box")),
+        ("other letter, from before", dict(letter="n")), ("other letter, from box", dict(letter="n", start="box")),
+        ("real key", dict(real=True)), ("real key, from after", dict(real=True, start="after")),
+        ("real key, other letter", dict(real=True, letter="n")),
+        ("static beside", dict(static="sibling")), ("static beside, from after", dict(static="sibling", start="after")),
+        ("static beside, from box", dict(static="sibling", start="box")),
+        ("static beside, real key", dict(static="sibling", real=True)),
+        ("static inside", dict(static="child")), ("static inside, from after", dict(static="child", start="after")),
+        ("not a parent", dict(no_parent=True))]
+    for code in (0, 0x100, 0x2000, 0x2040, 0x40, 0x2100, 0x80):
+        variants.append((f"code {code:#x}", dict(code=code)))
+        variants.append((f"code {code:#x}, not a parent", dict(code=code, no_parent=True)))
+    name, options = variants[int(sys.argv[1])]
+    run(name, **options)
     os._exit(0)
 
 
 if __name__ == "__main__":
     if os.environ.get("GITHUB_ACTIONS") != "true":
         sys.exit("CI only: this opens windows")
-    main()
+    if len(sys.argv) > 1:
+        main()
+    else:
+        import importlib.metadata
+        print("==== wxPython", importlib.metadata.version("wxPython"), flush=True)
+        for index in range(29):
+            one = subprocess.run([sys.executable, os.path.abspath(__file__), str(index)],
+                                 capture_output=True, text=True, timeout=60)
+            print(one.stdout.rstrip() or f"variant {index}: no output", end="", flush=True)
+            print(f"  [exit {one.returncode}] {one.stderr[-300:]}" if one.returncode else "", flush=True)
