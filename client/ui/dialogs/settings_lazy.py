@@ -42,6 +42,8 @@ import types
 
 import wx
 
+from ui import system_accessible
+
 #: unit -> the method that builds it.
 UNITS = {
     "general": "_build_general_controls",
@@ -334,6 +336,19 @@ class LazyUnitsMixin:
         self._load_values(unit)
         if unit == "shortcuts":
             self._refresh_shortcut_rows()
+        self._finish_controls(unit)
+
+    def _finish_controls(self, unit):
+        """What the application gives a window when it is shown, for a page
+        built after that. A window of its own gets it when it is shown."""
+        paint = getattr(self.__dict__.get("main_window"), "paint_built_controls", None)
+        for attribute, page_unit in PAGE_UNITS:
+            page = self.__dict__.get(attribute) if page_unit == unit else None
+            if page is None:
+                continue
+            if paint is not None:
+                paint(page)
+            system_accessible.update_new_controls(page)
 
     def _ensure_page_of_index(self, index):
         """Called before a category is shown."""

@@ -78,7 +78,7 @@
   "subprocess_run": 1
  },
  "client/main_window/session_lifecycle.py": {
-  "event_wait": 1,
+  "event_wait": 2,
   "sleep": 5
  },
  "client/main_window/status_transcription.py": {

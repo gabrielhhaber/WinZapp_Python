@@ -26,7 +26,7 @@ from core.caret_edit import delete_before_caret, insert_at_caret
 from core.mention_suggestions import (
     ALL_JID, insert_suggestion, mention_matches, mention_query, prune_mentions,
 )
-from core.text_surrogates import SurrogateJoiner
+from core.text_surrogates import SurrogateJoiner, typed_code
 from core.utils import normalize_line_separators
 from ui.field_editing import CARET_KEYS, edit_commands, menu_position, paste_message_text, show_menu
 
@@ -238,11 +238,11 @@ class QuickComposerDialog(wx.Dialog):
 
     def _on_list_char(self, event):
         """A printable character typed in the list goes to the field."""
-        unicode_key = event.GetUnicodeKey()
+        unicode_key = typed_code(event)
         if unicode_key == wx.WXK_NONE or unicode_key < 32:
             event.Skip()
             return
-        char = self._joiner.feed(unicode_key)  # an emoji arrives in two halves
+        char = self._joiner.feed(unicode_key)  # an emoji can arrive in two halves
         if not char:
             return
         text = self.field.GetValue()

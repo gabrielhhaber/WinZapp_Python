@@ -15,7 +15,7 @@ from ui.conversation_panel.call_capabilities import can_place_call, can_relocate
 from core.clipboard_files import save_pasted_image
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS, group_too_large_for_call
 from ui.dialogs.emoji_picker import choose_and_insert_emoji
-from core.text_surrogates import SurrogateJoiner
+from core.text_surrogates import SurrogateJoiner, typed_code
 from core.caret_edit import delete_before_caret, insert_at_caret
 from core.attachment_types import DEFAULT_PASTED_AUDIO_AS, pasted_attachment_media_type
 from core.link_preview import (
@@ -818,11 +818,11 @@ class ComposerMixin:
 
     def _on_mention_list_char(self, event):
         """Printable chars typed in the list are redirected to the message field."""
-        uc = event.GetUnicodeKey()
+        uc = typed_code(event)
         if uc == wx.WXK_NONE or uc < 32:
             event.Skip()
             return
-        # An emoji arrives as two events, one per UTF-16 half; inserting each
+        # An emoji can arrive as two events, one per UTF-16 half; inserting each
         # half on its own left loose surrogates that a later slice split and
         # the send could not encode (core/text_surrogates.py).
         joiner = self.__dict__.setdefault("_mention_char_joiner", SurrogateJoiner())

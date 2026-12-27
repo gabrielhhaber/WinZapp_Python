@@ -25,6 +25,7 @@ import sys
 
 import wx
 
+from core.appearance import set_radio_box_text
 from ui.theme_colours import (BUTTON_COLOURS, DARK, HINT_COLOUR, LIGHT, OUTLINE, Palette,
                               check_geometry)
 from ui.theme_win32 import Win32
@@ -258,6 +259,8 @@ def _theme_branch(win, force) -> bool:
         except Exception:
             logging.debug("[theme] %s not recoloured", type(win).__name__, exc_info=True)
         changed = True
+    if isinstance(win, wx.RadioBox):
+        return changed  # wxWidgets 3.4 gives it child buttons; theme_win32 paints them
     for child in win.GetChildren():
         if isinstance(child, wx.TopLevelWindow):
             continue  # themed on its own Show()
@@ -360,7 +363,7 @@ def _theme_one(win, pal: "Palette | None"):
         return
 
     if isinstance(win, wx.RadioBox):
-        win.SetForegroundColour(text)  # its caption; items: theme_native_buttons()
+        set_radio_box_text(win, text, wx.NullColour)  # its caption; items: theme_native_buttons()
         win.Refresh()
         return
 
