@@ -354,6 +354,7 @@ CORREÇÕES
 - Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar uma ligação (botão, atalho, tecla global ou fechar a janela), para investigar ligações que parecem cair sozinhas.
 - Separador de não lidas: quando alguém apaga para todos uma mensagem que você ainda não tinha lido, ela deixa de contar como não lida. Antes, a conversa continuava com 1 mensagem não lida e o separador aparecia antes de uma mensagem que você já tinha lido.
 - Mensagens fixadas: o botão de mensagens fixadas agora aparece só em uma conversa que tem mensagens fixadas e não mostra nem lê mais a quantidade 0.
+- Linhas das mensagens: a linha de cada mensagem agora separa o texto do horário, do status, da mensagem citada e das reações com pontuação natural, sem espaço antes de vírgulas e pontos, e a mensagem citada passa a ser uma frase própria, "Mensagem citada: ...". O texto da mensagem, o que você copia e o que é enviado não mudam. A mensagem citada e as reações ficam cada uma em sua própria linha, dentro do mesmo item da lista.
 
 V3.0.1.0
 

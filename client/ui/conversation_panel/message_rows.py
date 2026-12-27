@@ -243,7 +243,7 @@ def _rows_to_reuse(panel, new_keys, n_added, total):
         if clause:
             if not state:
                 continue
-            again[i] = (reads, clause, f", {i + 1} {of} {total}")
+            again[i] = (reads, clause, f"{i + 1} {of} {total}")
             continue
         if state:
             continue        # recorded without a position, so not under this mode

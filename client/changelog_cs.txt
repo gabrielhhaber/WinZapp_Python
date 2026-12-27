@@ -354,6 +354,7 @@ OPRAVY
 - Hovory (issue 1378): protokol WinZapp nyní zaznamenává, co si vyžádalo zavěšení hovoru (tlačítko, klávesová zkratka, globální klávesa nebo zavření okna), aby bylo možné prozkoumat hovory, které zdánlivě končí samy.
 - Oddělovač nepřečtených: když někdo smaže pro všechny zprávu, kterou jste ještě nečetli, už se nepočítá jako nepřečtená. Dříve v konverzaci zůstávala 1 nepřečtená zpráva a oddělovač se objevil před zprávou, kterou jste už četli.
 - Připnuté zprávy: tlačítko připnutých zpráv se nyní zobrazí jen v chatu, který má připnuté zprávy, a už neukazuje ani nečte počet 0.
+- Řádky zpráv: řádek nyní odděluje zprávu od času, stavu, citované zprávy a reakcí přirozenou interpunkcí, bez mezery před čárkami a tečkami, a citovaná zpráva je samostatná věta "Citovaná zpráva: ...". Text zprávy, to, co kopírujete, a to, co se odesílá, se nemění. Citovaná zpráva a reakce jsou každá na vlastním řádku uvnitř téže položky seznamu.
 
 V3.0.1.0
 
