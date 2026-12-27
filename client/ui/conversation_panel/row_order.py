@@ -10,6 +10,8 @@ names. While it is missing or malformed the row follows the reading profile
 so nobody's row changes until they open the dialog.
 """
 
+from ui.conversation_panel.row_punctuation import close_sentence
+
 MESSAGE = "message"
 SENDER = "sender"
 REPLY = "reply"
@@ -40,17 +42,24 @@ def saved_order(settings):
 
 def compose_row(order, message: str, sender: str, reply: str, time: str, status: str) -> str:
     """The row text for *order*. Empty parts are left out. A colon follows the
-    name or reply reference only when the message comes right after it; every
-    other join is a comma."""
+    name or reply reference only when the message comes right after it; what
+    follows the message starts a new sentence (the message is closed with a full
+    stop unless it already pauses, and no space comes before a mark); every
+    other join is a comma. A row that ends with the status ends with a full
+    stop; one that ends with the message or the time is left as it is."""
     values = {MESSAGE: message, SENDER: sender, REPLY: reply, TIME: time, STATUS: status}
     text = ""
     previous = None
     for field in order:
         value = values.get(field) or ""
-        if not value:
+        if not value.strip():
             continue
-        if previous is not None:
+        if previous == MESSAGE:
+            text = close_sentence(text) + " "
+        elif previous is not None:
             text += ": " if field == MESSAGE and previous in (SENDER, REPLY) else ", "
         text += value
         previous = field
+    if previous == STATUS:
+        text = close_sentence(text)
     return text

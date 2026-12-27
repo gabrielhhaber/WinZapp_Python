@@ -247,7 +247,10 @@ class MacUpdateProgress(wx.Dialog):
                 shutil.rmtree(work, ignore_errors=True)
 
 
-def _do_install(self, new_version, zip_url, sha256sums_url="", signature_url="", is_alpha=False):
+def _do_install(self, new_version, zip_url, sha256sums_url="", signature_url="", is_alpha=False,
+                extracted_dir="", relaunch_app=True):
+    # The last two belong to WinZapp's background download, which the Mac does
+    # not use: MacUpdateProgress always downloads and checks the package itself.
     dlg = MacUpdateProgress(self._mw, new_version, zip_url, sha256sums_url)
     dlg.ShowModal()
     installed = dlg.installed

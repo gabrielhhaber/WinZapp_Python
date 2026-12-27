@@ -27,6 +27,34 @@ def message(mid, pinned=True, timestamp=10):
             "message": {"conversation": f"Content {mid}"}}
 
 
+class Button:
+    """What the panel does to the pinned messages button, recorded."""
+
+    def __init__(self):
+        self.shown, self.focused, self.enabled = False, False, True
+        self.label, self.labels, self.shows = "Pinned messages", [], []
+
+    def IsShown(self):
+        return self.shown
+
+    def Show(self, flag=True):
+        self.shows.append(bool(flag))
+        self.shown = bool(flag)
+
+    def HasFocus(self):
+        return self.focused and self.shown
+
+    def GetLabel(self):
+        return self.label
+
+    def SetLabel(self, label):
+        self.label = label
+        self.labels.append(label)
+
+    def Enable(self, flag):
+        self.enabled = bool(flag)
+
+
 class Panel(PinnedMessagesMixin):
     _find_index_by_msg_id = MessageListMixin._find_index_by_msg_id
     _history_window_for_rebuild = HistoryLoadingMixin._history_window_for_rebuild
@@ -44,8 +72,8 @@ class Panel(PinnedMessagesMixin):
         )
         self.conversation = {"remoteJid": JID, "messages": {"messages": {"records": list(records)}}}
         self.conversation_panel = SimpleNamespace(Layout=Mock(), IsShown=lambda: self.visible)
-        self._pinned_messages_btn = Mock()
-        self._pinned_messages_btn.GetLabel.return_value = "Pinned messages"
+        self._pinned_messages_btn = Button()
+        self.focus_calls = []
         self._pinned_writes = set()
         self.work = []
         self.visible = True
@@ -57,6 +85,10 @@ class Panel(PinnedMessagesMixin):
         self._focus_message_row = Mock()
         self._repaint_or_repopulate = Mock()
         self._begin_pinned_messages_visit()
+
+    def _focus_composer(self):
+        self.focus_calls.append("composer")
+        self._pinned_messages_btn.focused = False
 
     def _is_separator(self, msg):
         return not (msg.get("key") or {}).get("id")
@@ -109,33 +141,48 @@ class TestPinnedOverview:
         old = message("old", False)
         removed = message("removed")
         panel = Panel([old, removed])
+        panel.main_window.settings = {"speech_content": {"announce_pinned_messages": True}}
         panel.main_window.get_pinned_messages.return_value = [message("old"), message("ancient")]
         panel._load_pinned_messages(announce=True)
         assert not panel.main_window.get_pinned_messages.called  # worker-only I/O
         panel.work.pop()()
-        panel._pinned_messages_btn.SetLabel.assert_called_with("Pinned messages (2)")
+        assert panel._pinned_messages_btn.label == "Pinned messages (2)"
+        assert panel._pinned_messages_btn.shown
         panel.main_window.output.assert_called_once_with("Pinned messages: 2")
         assert old["pinInChat"] is True
         assert removed["pinInChat"] is False
         panel._focus_message_row.assert_not_called()
 
-    def test_empty_chat_updates_count_and_stays_silent_on_open(self):
+    def test_empty_chat_has_no_button_and_stays_silent_on_open(self):
         panel = Panel()
+        panel.main_window.settings = {"speech_content": {"announce_pinned_messages": True}}
         panel._load_pinned_messages(announce=True)
         panel.work.pop()()
-        panel._pinned_messages_btn.SetLabel.assert_called_with("Pinned messages (0)")
+        assert not panel._pinned_messages_btn.shown
+        assert panel._pinned_messages_btn.labels == []   # never named "(0)"
         panel.main_window.output.assert_not_called()
 
     def test_the_count_is_not_announced_when_the_setting_is_off(self):
-        """Issue #848: Settings > Spoken content can silence "Pinned messages
-        in this chat: N" on opening a chat; the button still shows it."""
+        """The person's own choice (Settings > Accessibility > Spoken content)
+        is kept: the button still carries the count, nothing is said."""
         panel = Panel()
         panel.main_window.settings = {"speech_content": {"announce_pinned_messages": False}}
         panel.main_window.get_pinned_messages.return_value = [message("old")]
         panel._load_pinned_messages(announce=True)
         panel.work.pop()()
-        panel._pinned_messages_btn.SetLabel.assert_called_with("Pinned messages (1)")
+        assert panel._pinned_messages_btn.label == "Pinned messages (1)"
         panel.main_window.output.assert_not_called()
+
+    @pytest.mark.parametrize("settings", [None, {}, {"speech_content": {}}])
+    def test_without_a_saved_choice_the_original_default_announces_once(self, settings):
+        panel = Panel()
+        if settings is not None:
+            panel.main_window.settings = settings
+        panel.main_window.get_pinned_messages.return_value = [message("old")]
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        assert panel._pinned_messages_btn.label == "Pinned messages (1)"
+        assert panel.main_window.output.call_count == 1
 
     def test_background_open_can_suppress_the_notice(self):
         panel = Panel()
@@ -158,7 +205,7 @@ class TestPinnedOverview:
         elif transition == "shutdown":
             panel.main_window._shutting_down = True
         else:
-            panel._load_pinned_messages()
+            panel._pinned_request = None         # what a pin event does to the running read
         panel.work[0]()
         assert panel._pinned_messages == []
         panel.main_window.output.assert_not_called()
@@ -200,7 +247,8 @@ class TestPinnedOverview:
         assert panel.work == []
         panel._finish_pinned_message_write(second)
         assert len(panel.work) == 1
-        panel._pinned_messages_btn.Enable.assert_called_with(True)
+        assert panel._pinned_messages_btn.enabled is True
+        panel.main_window.settings = {"speech_content": {"announce_pinned_messages": True}}
         panel.work.pop()()
         panel.main_window.output.assert_called_once_with("Pinned messages: 1")
 
@@ -522,3 +570,562 @@ assert.strictEqual((await ctx.writePinnedMessage({messageId:'target',pin:true}))
     result = subprocess.run(["node", "-e", script, str(runtime)], capture_output=True,
                             text=True, timeout=20)
     assert result.returncode == 0, result.stderr
+
+
+class TestPinnedButtonVisibility:
+    """The button exists only for a chat known to have pins, and nothing is
+    said aloud by the app when it comes or goes."""
+
+    @staticmethod
+    def _read(panel, pins):
+        panel.main_window.get_pinned_messages.return_value = pins
+        panel._load_pinned_messages()
+        panel.work.pop()()
+
+    @staticmethod
+    def _spoken(panel):
+        return [call.args[0] for call in panel.main_window.output.call_args_list]
+
+    @pytest.mark.parametrize("count", [0, 1, 2, 5])
+    def test_the_button_follows_the_count_and_names_it_exactly(self, count):
+        panel = Panel()
+        self._read(panel, [message(f"p{i}") for i in range(count)])
+        button = panel._pinned_messages_btn
+        assert button.shown is (count > 0)
+        if count:
+            assert button.label == f"Pinned messages ({count})"
+        else:
+            assert button.labels == []
+        assert self._spoken(panel) == []
+
+    def test_a_chat_not_read_yet_is_not_a_chat_without_pins_and_shows_no_button(self):
+        panel = Panel()
+        assert panel._pinned_snapshot_known is False
+        assert panel._pinned_messages_btn.shown is False
+        assert panel._pinned_messages_btn.labels == []
+
+    def test_a_failed_read_leaves_the_button_out_and_says_nothing(self):
+        panel = Panel()
+        panel.main_window.get_pinned_messages.side_effect = ValueError("bad response")
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        assert panel._pinned_messages_btn.shown is False
+        assert self._spoken(panel) == []
+
+    def test_from_a_chat_with_pins_to_one_without_and_back(self):
+        panel = Panel()
+        self._read(panel, [message("a"), message("b")])
+        assert panel._pinned_messages_btn.label == "Pinned messages (2)"
+        panel._begin_pinned_messages_visit()          # another chat opens
+        assert panel._pinned_messages_btn.shown is False   # the old count is gone at once
+        self._read(panel, [])
+        assert panel._pinned_messages_btn.shown is False
+        panel._begin_pinned_messages_visit()          # and back to the first one
+        self._read(panel, [message("a"), message("b")])
+        assert panel._pinned_messages_btn.shown is True
+        assert panel._pinned_messages_btn.label == "Pinned messages (2)"
+        assert self._spoken(panel) == []
+
+    def test_fast_switching_never_shows_the_count_of_a_chat_that_was_left(self):
+        panel = Panel()
+        panel.main_window.get_pinned_messages.return_value = [message("a")]
+        panel._load_pinned_messages()
+        first = panel.work.pop()
+        panel._begin_pinned_messages_visit()
+        panel._load_pinned_messages()
+        second = panel.work.pop()
+        panel._begin_pinned_messages_visit()
+        first()
+        second()                                      # both answers belong to visits that ended
+        assert panel._pinned_messages_btn.shown is False
+        assert panel._pinned_messages == []
+        assert panel._pinned_messages_btn.shows.count(True) == 0
+
+    def test_late_data_shows_the_button_without_focus_or_speech(self):
+        panel = Panel()
+        panel._pinned_messages_btn.focused = False
+        self._read(panel, [message("a")])
+        assert panel._pinned_messages_btn.shown is True
+        assert panel.focus_calls == [] and panel._focus_message_row.call_count == 0
+        assert self._spoken(panel) == []
+
+    def test_the_first_pin_makes_the_button_appear_quietly(self):
+        panel = Panel()
+        self._read(panel, [])
+        assert panel._pinned_messages_btn.shown is False
+        first = message("new")
+        panel._pinned_message_state_changed(first)    # the person pinned it here
+        assert panel._pinned_messages_btn.shown is True
+        assert panel._pinned_messages_btn.label == "Pinned messages (1)"
+        assert panel.focus_calls == [] and self._spoken(panel) == []
+        panel.conversation_panel.Layout.assert_called()
+
+    def test_removing_the_last_pin_hides_the_button(self):
+        panel = Panel()
+        pin = message("a")
+        self._read(panel, [pin])
+        pin["pinInChat"] = False
+        panel._pinned_message_state_changed(pin)
+        assert panel._pinned_messages_btn.shown is False
+        assert panel.focus_calls == []                # it had no focus: nothing moves
+
+    def test_removing_the_last_pin_with_the_button_focused_moves_focus_to_the_message_field(self):
+        panel = Panel()
+        pin = message("a")
+        self._read(panel, [pin])
+        panel._pinned_messages_btn.focused = True
+        pin["pinInChat"] = False
+        panel._pinned_message_state_changed(pin)
+        assert panel.focus_calls == ["composer"]
+        assert panel._pinned_messages_btn.shown is False
+
+    def test_a_changed_count_changes_the_name_and_not_the_focus(self):
+        panel = Panel()
+        self._read(panel, [message("a"), message("b")])
+        panel._pinned_messages_btn.focused = True
+        other = message("b")
+        other["pinInChat"] = False
+        panel._pinned_message_state_changed(other)
+        assert panel._pinned_messages_btn.label == "Pinned messages (1)"
+        assert panel._pinned_messages_btn.focused is True and panel.focus_calls == []
+
+    def test_after_the_window_closes_without_its_button_the_message_field_gets_the_focus(self):
+        panel = Panel()
+        pin = message("a")
+        self._read(panel, [pin])
+        pin["pinInChat"] = False
+        panel._pinned_message_state_changed(pin)      # unpinned inside the window
+        panel._refocus_after_pinned_window(panel._pinned_visit)
+        assert panel.focus_calls == ["composer"]
+
+    @pytest.mark.parametrize("closed_by", ["other_chat", "shutdown", "hidden"])
+    def test_a_window_closed_by_a_lock_or_the_end_of_the_app_moves_no_focus(self, closed_by):
+        panel = Panel()
+        pin = message("a")
+        self._read(panel, [pin])
+        visit = panel._pinned_visit
+        pin["pinInChat"] = False
+        panel._pinned_message_state_changed(pin)
+        if closed_by == "other_chat":
+            panel._begin_pinned_messages_visit()
+        elif closed_by == "shutdown":
+            panel.main_window._shutting_down = True
+        else:
+            panel.visible = False
+        panel._refocus_after_pinned_window(visit)
+        assert panel.focus_calls == []
+
+    def test_choosing_the_open_chat_again_keeps_its_button_in_place(self):
+        panel = Panel()
+        self._read(panel, [message("a"), message("b")])
+        panel._pinned_messages_btn.focused = True
+        shows = list(panel._pinned_messages_btn.shows)
+        panel._begin_pinned_messages_visit(reset_history=False)
+        assert panel._pinned_messages_btn.shown and panel._pinned_messages_btn.focused
+        assert panel._pinned_messages_btn.shows == shows and panel.focus_calls == []
+        self._read(panel, [message("a")])             # and the new answer still applies
+        assert panel._pinned_messages_btn.label == "Pinned messages (1)"
+
+    def test_an_answer_from_before_choosing_the_open_chat_again_is_dropped(self):
+        panel = Panel()
+        panel.main_window.get_pinned_messages.return_value = [message("old")]
+        panel._load_pinned_messages()
+        stale = panel.work.pop()
+        panel._begin_pinned_messages_visit(reset_history=False)
+        stale()
+        assert panel._pinned_messages == [] and panel._pinned_messages_btn.shown is False
+
+    def test_after_the_window_closes_with_its_button_the_focus_is_left_to_it(self):
+        panel = Panel()
+        self._read(panel, [message("a")])
+        panel._refocus_after_pinned_window(panel._pinned_visit)
+        assert panel.focus_calls == []
+
+    @pytest.mark.parametrize("count", [0, 1, 2, 5])
+    def test_with_the_setting_off_no_count_is_ever_spoken(self, count):
+        panel = Panel()
+        panel.main_window.settings = {"speech_content": {"announce_pinned_messages": False}}
+        panel.main_window.get_pinned_messages.return_value = [message(f"p{i}") for i in range(count)]
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        panel._load_pinned_messages()
+        panel.work.pop()()
+        assert self._spoken(panel) == []
+
+    @pytest.mark.parametrize("count", [0, 3])
+    def test_with_the_setting_on_only_the_opening_notice_speaks_and_never_for_zero(self, count):
+        panel = Panel()
+        panel.main_window.settings = {"speech_content": {"announce_pinned_messages": True}}
+        panel.main_window.get_pinned_messages.return_value = [message(f"p{i}") for i in range(count)]
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        panel._load_pinned_messages()         # a refresh: button text changes, no speech
+        panel.work.pop()()
+        assert len(self._spoken(panel)) == (1 if count else 0)
+
+    def test_a_write_in_progress_disables_the_button_without_hiding_it(self):
+        panel = Panel()
+        self._read(panel, [message("a")])
+        job = panel._begin_pinned_message_write(JID)
+        assert panel._pinned_messages_btn.enabled is False
+        assert panel._pinned_messages_btn.shown is True
+        panel._finish_pinned_message_write(job)
+        assert panel._pinned_messages_btn.enabled is True
+
+
+def test_the_pinned_button_wanted_rule():
+    from ui.conversation_panel.pinned_messages import pinned_button_wanted
+    assert pinned_button_wanted(True, 1) and pinned_button_wanted(True, 7)
+    assert not pinned_button_wanted(True, 0)
+    assert not pinned_button_wanted(False, 3)        # not read yet: unknown, not "3"
+
+
+def test_the_pinned_announcement_keeps_its_original_default_everywhere_it_is_defined():
+    import json
+    from core.utils import DEFAULT_SETTINGS
+    from app_paths import resource_path
+    assert DEFAULT_SETTINGS["speech_content"]["announce_pinned_messages"] is True
+    with open(resource_path("data/settings_default.json"), encoding="utf-8") as handle:
+        assert json.load(handle)["speech_content"]["announce_pinned_messages"] is True
+
+
+def test_the_button_is_created_hidden_so_it_is_not_in_the_tab_order_before_pins_are_known(monkeypatch):
+    from ui.conversation_panel import pinned_messages as module
+    made = []
+
+    class Created:
+        def __init__(self, *args, **kwargs):
+            self.shown, self.events = True, []
+            made.append(self)
+
+        def Bind(self, *args):
+            self.events.append("bind")
+
+        def Hide(self):
+            self.shown = False
+
+    monkeypatch.setattr(module, "OptionalButton", Created)
+    panel = Panel()
+    panel.conversation_panel = object()
+    panel.main_window.i18n = SimpleNamespace(t=lambda key: key)
+    sizer = SimpleNamespace(Add=lambda *args: None)
+    PinnedMessagesMixin._init_pinned_messages_button(panel, sizer)
+    assert made[0].shown is False
+
+
+class TestRecoveryAfterAFailedRead:
+    def _fail(self, panel):
+        panel.main_window.get_pinned_messages.side_effect = RuntimeError("down")
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        panel.main_window.get_pinned_messages.side_effect = None
+
+    def test_a_refresh_of_the_open_chat_asks_again_once_and_shows_the_button_quietly(self):
+        panel = Panel()
+        self._fail(panel)
+        assert panel._pinned_messages_btn.shown is False
+        panel.main_window.get_pinned_messages.return_value = [message("a")]
+        panel.retry_failed_pinned_read()
+        panel.retry_failed_pinned_read()           # the same failure is not retried twice
+        assert len(panel.work) == 1
+        panel.work.pop()()
+        assert panel._pinned_messages_btn.shown is True
+        assert panel._pinned_messages_btn.label == "Pinned messages (1)"
+        assert panel.focus_calls == []
+
+    def test_a_second_failure_waits_for_the_next_event_without_a_loop(self):
+        panel = Panel()
+        self._fail(panel)
+        panel.main_window.get_pinned_messages.side_effect = RuntimeError("still down")
+        panel.retry_failed_pinned_read()
+        panel.work.pop()()
+        assert panel.work == [] and panel._pinned_messages_btn.shown is False
+        panel.main_window.get_pinned_messages.side_effect = None
+        panel.retry_failed_pinned_read()
+        assert len(panel.work) == 1
+
+    def test_a_remote_pin_while_unknown_reads_the_overview_again(self):
+        panel = Panel()
+        self._fail(panel)
+        panel.main_window.get_pinned_messages.return_value = [message("a"), message("b")]
+        panel._pinned_messages_state_changed([message("a")], JID)
+        panel.work.pop()()
+        assert panel._pinned_messages_btn.label == "Pinned messages (2)"
+
+    def test_nothing_is_retried_while_the_first_read_is_still_running_or_known(self):
+        panel = Panel()
+        panel._load_pinned_messages()
+        panel.retry_failed_pinned_read()
+        assert len(panel.work) == 1
+        panel.work.pop()()
+        panel.retry_failed_pinned_read()
+        assert panel.work == []
+
+    def test_a_retry_for_a_chat_left_meanwhile_is_dropped(self):
+        panel = Panel()
+        self._fail(panel)
+        panel.retry_failed_pinned_read()
+        stale = panel.work.pop()
+        panel._begin_pinned_messages_visit()
+        panel.main_window.get_pinned_messages.return_value = [message("a")]
+        stale()
+        assert panel._pinned_messages_btn.shown is False
+
+
+class TestOpeningAnnouncementOrdering:
+    """The opening announcement belongs to the visit, not to one read, and only
+    one read per chat runs at a time: events during it are answered by a single
+    follow-up read, and the announcement says the latest count once."""
+
+    @staticmethod
+    def _spoken(panel):
+        return [call.args[0] for call in panel.main_window.output.call_args_list]
+
+    def _open(self, panel, pins):
+        panel.main_window.get_pinned_messages.return_value = pins
+        panel._load_pinned_messages(announce=True)
+        return panel.work.pop()
+
+    def test_an_event_before_the_answer_still_gives_one_announcement_of_the_latest_count(self):
+        panel = Panel()
+        first = self._open(panel, [message("a")])
+        panel.main_window.get_pinned_messages.return_value = [message("a"), message("b")]
+        panel._pinned_messages_state_changed([message("b")], JID)     # makes `first` stale
+        assert panel.work == []                                       # no second read in parallel
+        first()                                                       # the stale answer arrives
+        assert self._spoken(panel) == [] and panel._pinned_messages_btn.shown is False
+        panel.work.pop()()                                            # the one follow-up read
+        assert self._spoken(panel) == ["Pinned messages: 2"]
+        assert panel._pinned_messages_btn.label == "Pinned messages (2)"
+
+    def test_a_burst_of_events_costs_one_running_read_and_one_follow_up(self):
+        panel = Panel()
+        first = self._open(panel, [message("a")])
+        three = [message("a"), message("b"), message("c")]
+        panel.main_window.get_pinned_messages.return_value = three
+        for mid in "bcbcbc":
+            panel._pinned_messages_state_changed([message(mid)], JID)
+        assert panel.work == []
+        first()
+        assert len(panel.work) == 1
+        panel.work.pop()()
+        assert panel.work == [] and self._spoken(panel) == ["Pinned messages: 3"]
+        assert panel.main_window.get_pinned_messages.call_count == 2
+
+    def test_it_is_said_once_per_visit_even_if_asked_for_again(self):
+        panel = Panel()
+        self._open(panel, [message("a")])()
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        assert self._spoken(panel) == ["Pinned messages: 1"]
+
+    def test_when_the_event_leaves_no_pins_there_is_no_button_and_no_announcement(self):
+        panel = Panel()
+        first = self._open(panel, [message("a")])
+        panel.main_window.get_pinned_messages.return_value = []
+        panel._pinned_messages_state_changed([], JID)
+        first()
+        panel.work.pop()()
+        assert self._spoken(panel) == [] and panel._pinned_messages_btn.shown is False
+
+    def test_the_setting_off_means_no_announcement_however_the_reads_finish(self):
+        panel = Panel()
+        panel.main_window.settings = {"speech_content": {"announce_pinned_messages": False}}
+        first = self._open(panel, [message("a")])
+        panel._pinned_messages_state_changed([message("b")], JID)
+        first()
+        panel.work.pop()()
+        assert self._spoken(panel) == [] and panel._pinned_messages_btn.shown is True
+
+    def test_a_late_answer_of_the_chat_left_speaks_nothing_and_leaves_the_button_alone(self):
+        panel = Panel()
+        late = self._open(panel, [message("a")])
+        panel.conversation = {"remoteJid": "other@s.whatsapp.net", "messages": {"messages": {"records": []}}}
+        panel._begin_pinned_messages_visit()
+        late()
+        assert self._spoken(panel) == [] and panel._pinned_messages_btn.shown is False
+
+    def test_the_other_chats_visit_announces_its_own_count_only(self):
+        panel = Panel()
+        late = self._open(panel, [message("a")])                      # chat A, never answered in time
+        panel.conversation = {"remoteJid": "other@s.whatsapp.net", "messages": {"messages": {"records": []}}}
+        panel._begin_pinned_messages_visit()
+        panel.main_window.get_pinned_messages.return_value = [message("x"), message("y")]
+        panel._load_pinned_messages(announce=True)
+        current = panel.work.pop()
+        late()
+        current()
+        assert self._spoken(panel) == ["Pinned messages: 2"]
+
+    def test_close_and_reopen_the_same_chat_quickly_announces_once_from_the_new_read(self):
+        panel = Panel()
+        old = self._open(panel, [message("a")])
+        panel._begin_pinned_messages_visit()                          # closed and opened again
+        new = self._open(panel, [message("a"), message("b")])
+        new()
+        old()                                                         # answers in reverse order
+        assert self._spoken(panel) == ["Pinned messages: 2"]
+
+    def test_a_failed_opening_read_is_not_announced_by_a_later_retry(self):
+        panel = Panel()
+        panel.main_window.get_pinned_messages.side_effect = RuntimeError("down")
+        panel._load_pinned_messages(announce=True)
+        panel.work.pop()()
+        panel.main_window.get_pinned_messages.side_effect = None
+        panel.main_window.get_pinned_messages.return_value = [message("a")]
+        panel.retry_failed_pinned_read()
+        panel.work.pop()()
+        assert self._spoken(panel) == [] and panel._pinned_messages_btn.shown is True
+
+    def test_an_event_after_the_opening_does_not_announce_again(self):
+        panel = Panel()
+        self._open(panel, [message("a")])()
+        panel._pinned_messages_state_changed([message("b")], JID)
+        assert self._spoken(panel) == ["Pinned messages: 1"]
+
+    def test_an_event_during_the_opening_read_of_an_already_known_chat_still_announces_once(self):
+        panel = Panel()
+        self._open(panel, [message("a")])()
+        panel.main_window.output.reset_mock()
+        panel._begin_pinned_messages_visit(reset_history=False)       # the same chat chosen again
+        first = self._open(panel, [message("a")])
+        panel.main_window.get_pinned_messages.return_value = [message("a"), message("b")]
+        panel._pinned_messages_state_changed([message("b")], JID)
+        first()
+        panel.work.pop()()
+        assert self._spoken(panel) == ["Pinned messages: 2"]
+
+    def test_the_flag_never_waits_to_speak_at_a_later_unrelated_refresh(self):
+        panel = Panel()
+        self._open(panel, [message("a")])()
+        panel.main_window.output.reset_mock()
+        panel._load_pinned_messages(announce=False)
+        panel.work.pop()()
+        panel.retry_failed_pinned_read()
+        assert self._spoken(panel) == []
+
+    def test_opening_the_picker_while_the_opening_read_runs_is_one_read_and_no_announcement(self):
+        panel = Panel()
+        panel._show_pinned_messages_picker = Mock()
+        panel.main_window.get_pinned_messages.return_value = [message("a")]
+        panel._load_pinned_messages(announce=True)
+        opening = panel.work.pop()
+        panel._load_pinned_messages(show=True)                        # joins the running read
+        assert panel.work == []
+        opening()
+        panel._show_pinned_messages_picker.assert_called_once()
+        assert self._spoken(panel) == [] and panel.work == []
+
+    def test_a_plain_reload_asked_during_the_running_read_makes_it_stale_and_runs_once_more(self):
+        """A pin from the phone outside the loaded page asks for a plain reload
+        while the opening read runs: that read may not have seen it."""
+        panel = Panel()
+        first = self._open(panel, [message("a")])
+        panel.main_window.get_pinned_messages.return_value = [message("a"), message("b")]
+        panel._load_pinned_messages(announce=False)
+        assert panel.work == []
+        first()                                           # the old answer is not accepted
+        assert panel._pinned_messages_btn.shown is False and self._spoken(panel) == []
+        panel.work.pop()()                                # the one read that follows
+        assert self._spoken(panel) == ["Pinned messages: 2"]
+        assert panel._pinned_messages_btn.label == "Pinned messages (2)"
+
+    def test_a_plain_reload_during_the_pickers_read_keeps_the_picker(self):
+        panel = Panel()
+        panel.main_window.get_pinned_messages.return_value = [message("a")]
+        panel._show_pinned_messages_picker = Mock()
+        panel._load_pinned_messages(show=True)
+        panel._load_pinned_messages(announce=False)      # a remote pin event
+        panel.work.pop(0)()                               # the stale answer
+        assert len(panel.work) == 1
+        panel.work.pop()()
+        panel._show_pinned_messages_picker.assert_called_once()
+
+    def test_a_read_that_ends_while_the_panel_is_hidden_says_nothing_now_or_later(self):
+        panel = Panel()
+        panel.visible = False
+        self._open(panel, [message("a")])()
+        panel.visible = True
+        panel._load_pinned_messages(announce=False)
+        panel.work.pop()()
+        assert self._spoken(panel) == []
+
+    def test_a_closed_executor_does_not_leave_the_chat_waiting_for_an_answer(self):
+        panel = Panel()
+        panel.main_window._msg_bg_executor = SimpleNamespace(
+            submit=lambda fn: (_ for _ in ()).throw(RuntimeError("closed")))
+        panel._load_pinned_messages(announce=True)
+        assert panel._pinned_inflight is None
+
+    def test_a_failed_running_read_still_answers_what_was_asked_meanwhile(self):
+        panel = Panel()
+        panel.main_window.get_pinned_messages.side_effect = RuntimeError("down")
+        panel._load_pinned_messages(announce=True)
+        failing = panel.work.pop()
+        panel._pinned_messages_state_changed([message("b")], JID)
+        panel.main_window.get_pinned_messages.side_effect = None
+        panel.main_window.get_pinned_messages.return_value = [message("b")]
+        panel._pinned_request = None
+        failing()
+        panel.work.pop()()
+        assert panel._pinned_messages_btn.shown is True
+
+
+class TestEveryCombinationOfSettingAndCount:
+    """What is spoken and shown for each setting and each state of knowledge."""
+
+    @staticmethod
+    def _run(setting, pins, *, fail=False):
+        panel = Panel()
+        if setting is not None:
+            panel.main_window.settings = {"speech_content": {"announce_pinned_messages": setting}}
+        if fail:
+            panel.main_window.get_pinned_messages.side_effect = RuntimeError("down")
+        else:
+            panel.main_window.get_pinned_messages.return_value = [message(f"p{i}") for i in range(pins)]
+        panel._load_pinned_messages(announce=True)
+        return panel
+
+    @pytest.mark.parametrize("setting", [True, None])
+    @pytest.mark.parametrize("pins,said", [(1, ["Pinned messages: 1"]), (4, ["Pinned messages: 4"])])
+    def test_on_with_pins_one_announcement_and_a_named_button(self, setting, pins, said):
+        panel = self._run(setting, pins)
+        panel.work.pop()()
+        assert [c.args[0] for c in panel.main_window.output.call_args_list] == said
+        assert panel._pinned_messages_btn.shown and panel._pinned_messages_btn.label == f"Pinned messages ({pins})"
+
+    @pytest.mark.parametrize("setting", [True, False, None])
+    def test_zero_pins_never_a_button_a_label_or_speech(self, setting):
+        panel = self._run(setting, 0)
+        panel.work.pop()()
+        assert not panel._pinned_messages_btn.shown
+        assert panel._pinned_messages_btn.labels == []
+        panel.main_window.output.assert_not_called()
+
+    @pytest.mark.parametrize("pins", [1, 3])
+    def test_off_with_pins_a_button_and_no_speech(self, pins):
+        panel = self._run(False, pins)
+        panel.work.pop()()
+        assert panel._pinned_messages_btn.shown and panel._pinned_messages_btn.label == f"Pinned messages ({pins})"
+        panel.main_window.output.assert_not_called()
+
+    @pytest.mark.parametrize("setting", [True, False, None])
+    def test_not_known_yet_no_false_zero_and_no_speech(self, setting):
+        panel = self._run(setting, 2)               # the read has not answered
+        assert not panel._pinned_messages_btn.shown and panel._pinned_messages_btn.labels == []
+        panel.main_window.output.assert_not_called()
+
+    @pytest.mark.parametrize("setting", [True, False, None])
+    def test_a_failed_read_no_false_zero_and_no_speech(self, setting):
+        panel = self._run(setting, 0, fail=True)
+        panel.work.pop()()
+        assert not panel._pinned_messages_btn.shown and panel._pinned_messages_btn.labels == []
+        panel.main_window.output.assert_not_called()
+
+    @pytest.mark.parametrize("setting", [True, False])
+    def test_the_label_never_says_zero_even_after_the_last_unpin(self, setting):
+        panel = self._run(setting, 1)
+        panel.work.pop()()
+        panel._pinned_messages_state_changed([dict(message("p0"), pinInChat=False)], JID)
+        assert not panel._pinned_messages_btn.shown
+        assert all("(0)" not in label for label in panel._pinned_messages_btn.labels)

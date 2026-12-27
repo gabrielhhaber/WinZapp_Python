@@ -26,44 +26,44 @@ def parts(**over):
 
 def test_custom_order_places_the_five_parts():
     order = (ro.TIME, ro.MESSAGE, ro.SENDER, ro.REPLY, ro.STATUS)
-    assert compose_row_line(parts(), custom_order=order) == "12:11, hola, Ana, Leído"
+    assert compose_row_line(parts(), custom_order=order) == "12:11, hola. Ana, Leído."
 
 
 def test_name_then_message_keeps_the_colon():
     order = (ro.SENDER, ro.REPLY, ro.MESSAGE, ro.TIME, ro.STATUS)
     assert compose_row_line(parts(replying_to="resp. a Luis"), custom_order=order) == (
-        "Ana, resp. a Luis: hola, 12:11, Leído")
+        "Ana, resp. a Luis: hola. 12:11, Leído.")
 
 
 def test_message_first_then_everything():
     order = (ro.MESSAGE, ro.SENDER, ro.REPLY, ro.TIME, ro.STATUS)
     assert compose_row_line(parts(replying_to="resp. a Luis"), custom_order=order) == (
-        "hola, Ana, resp. a Luis, 12:11, Leído")
+        "hola. Ana, resp. a Luis, 12:11, Leído.")
 
 
 def test_hidden_sender_drops_the_name_part():
     order = (ro.SENDER, ro.MESSAGE, ro.REPLY, ro.TIME, ro.STATUS)
-    assert compose_row_line(parts(hide_sender=True), custom_order=order) == "hola, 12:11, Leído"
+    assert compose_row_line(parts(hide_sender=True), custom_order=order) == "hola. 12:11, Leído."
 
 
 def test_state_clauses_travel_with_the_status_part():
     order = (ro.STATUS, ro.MESSAGE, ro.SENDER, ro.REPLY, ro.TIME)
     assert compose_row_line(parts(edited="Editada"), custom_order=order) == (
-        "Leído, Editada, hola, Ana, 12:11")
+        "Leído, Editada, hola. Ana, 12:11")
 
 
 def test_start_markers_still_open_and_tail_still_follows():
     order = (ro.MESSAGE, ro.SENDER, ro.REPLY, ro.TIME, ro.STATUS)
     line = compose_row_line(
-        parts(pinned="📌 Fijado", quoted=", cita: antes", reactions=". reacciones: 2."),
+        parts(pinned="📌 Fijado", quoted="Cita: antes", reactions="Reacciones: 2."),
         custom_order=order)
-    assert line == "📌 Fijado, hola, Ana, 12:11, Leído , cita: antes. reacciones: 2."
+    assert line == "📌 Fijado, hola. Ana, 12:11, Leído.\nCita: antes.\nReacciones: 2."
 
 
 def test_system_event_reads_without_sender_or_reply():
     order = (ro.SENDER, ro.REPLY, ro.MESSAGE, ro.TIME, ro.STATUS)
     assert compose_row_line(parts(system=True, replying_to="resp. a Luis"),
-                            custom_order=order) == "hola, 12:11, Leído"
+                            custom_order=order) == "hola. 12:11, Leído."
 
 
 def test_a_row_over_the_classic_limit_falls_back_to_the_default_line():

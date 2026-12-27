@@ -174,7 +174,8 @@ def message_row_parts(panel, msg, index: int | None = None, total: int | None = 
         quoted_msg_obj = ctx.get("quotedMessage") or {}
         quoted_preview = panel._get_quoted_preview(quoted_msg_obj)
         if quoted_preview:
-            quoted = f", {i18n.t('quoted_message_label')}: {quoted_preview}"
+            label = i18n.t('quoted_message_label')
+            quoted = f"{label[:1].upper()}{label[1:]}: {quoted_preview}"
 
     # Append reactions if any
     msg_id    = msg.get("key", {}).get("id", "")
@@ -184,7 +185,7 @@ def message_row_parts(panel, msg, index: int | None = None, total: int | None = 
         r_parts = []
         for emoji, count in reactions.items():
             r_parts.append(f"{emoji}, {count} {i18n.t('total_label')}")
-        reactions_clause = f". {i18n.t('reactions_label')} {', '.join(r_parts)}."
+        reactions_clause = f"{i18n.t('reactions_label')}: {', '.join(r_parts)}."
 
     # In listbox mode, native Win32 LISTBOX controls don't announce item position
     # (e.g. "1 de 200") to screen readers. Append position info ONLY when
@@ -206,7 +207,7 @@ def message_row_parts(panel, msg, index: int | None = None, total: int | None = 
             total = len(panel._sorted_messages)
 
         if index is not None and total is not None and total > 0:
-            position_clause = f", {index + 1} {i18n.t('of')} {total}"
+            position_clause = f"{index + 1} {i18n.t('of')} {total}"
             note_position_read(panel, position_clause)
 
     upload_clause = ""

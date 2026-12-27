@@ -583,7 +583,7 @@ class TestReusedTextEqualsTextRenderedFromScratch:
         panel._sorted_messages = page + old
         panel._sync_message_rows(old, page + old, older_page=True)
         assert len(rendered) == 50, "only the new rows; the others only got a new position"
-        assert panel.messages_list.rows[50].endswith(", 51 " + mw.i18n.t("of") + " 250")
+        assert panel.messages_list.rows[50].endswith(". 51 " + mw.i18n.t("of") + " 250")
 
 
 class TestReplaceRowsOnTheRealListBox:
@@ -644,12 +644,12 @@ class TestAPositionRewriteKeepsWhatWasWrittenInPlace:
         panel._sorted_messages = old
         panel._sync_message_rows([], old)
         # written in place, as a reaction arriving does
-        panel.messages_list.rows[3] = panel.messages_list.rows[3].replace(", 4 ", " REACTED, 4 ", 1)
+        panel.messages_list.rows[3] = panel.messages_list.rows[3].replace(". 4 ", ". REACTED 4 ", 1)
         page = [message(i) for i in range(90, 100)]
         panel._sorted_messages = page + old
         panel._sync_message_rows(old, page + old, older_page=True)
         assert "REACTED" in panel.messages_list.rows[13]
-        assert panel.messages_list.rows[13].endswith(", 14 " + mw.i18n.t("of") + " 40")
+        assert panel.messages_list.rows[13].endswith(". REACTED 14 " + mw.i18n.t("of") + " 40")
 
 
 class TestTheFirstFillIsFrozen:

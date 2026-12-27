@@ -40,16 +40,16 @@ def test_name_first_matches_row_lead():
 
 
 def test_time_and_status_follow_in_the_old_orders():
-    assert row(ro.NAME_FIRST) == "Ana: hola, 12:11, Leído"
-    assert row(ro.MESSAGE_FIRST) == "hola, Ana, 12:11, Leído"
+    assert row(ro.NAME_FIRST) == "Ana: hola. 12:11, Leído."
+    assert row(ro.MESSAGE_FIRST) == "hola. Ana, 12:11, Leído."
 
 
 def test_custom_orders():
     assert row((ro.TIME, ro.STATUS, ro.SENDER, ro.MESSAGE, ro.REPLY)) == "12:11, Leído, Ana: hola"
     assert row((ro.STATUS, ro.TIME, ro.MESSAGE, ro.REPLY, ro.SENDER), reply="resp. a Luis") == (
-        "Leído, 12:11, hola, resp. a Luis, Ana")
+        "Leído, 12:11, hola. resp. a Luis, Ana")
     assert row((ro.SENDER, ro.TIME, ro.REPLY, ro.MESSAGE, ro.STATUS), reply="resp. a Luis") == (
-        "Ana, 12:11, resp. a Luis: hola, Leído")
+        "Ana, 12:11, resp. a Luis: hola. Leído.")
 
 
 def test_empty_parts_are_left_out_without_stray_separators():
@@ -62,4 +62,4 @@ def test_empty_parts_are_left_out_without_stray_separators():
 def test_no_part_is_dropped_or_added():
     order = (ro.STATUS, ro.REPLY, ro.TIME, ro.MESSAGE, ro.SENDER)
     text = row(order, reply="R", msg="M", sender="S", time="T", status="E")
-    assert sorted(text.replace(":", "").replace(",", "").split()) == ["E", "M", "R", "S", "T"]
+    assert sorted(text.replace(":", "").replace(",", "").replace(".", "").split()) == ["E", "M", "R", "S", "T"]
