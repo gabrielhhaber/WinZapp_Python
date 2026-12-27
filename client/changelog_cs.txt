@@ -355,6 +355,7 @@ OPRAVY
 - Oddělovač nepřečtených: když někdo smaže pro všechny zprávu, kterou jste ještě nečetli, už se nepočítá jako nepřečtená. Dříve v konverzaci zůstávala 1 nepřečtená zpráva a oddělovač se objevil před zprávou, kterou jste už četli.
 - Připnuté zprávy: tlačítko připnutých zpráv se nyní zobrazí jen v chatu, který má připnuté zprávy, a už neukazuje ani nečte počet 0.
 - Řádky zpráv: řádek nyní odděluje zprávu od času, stavu, citované zprávy a reakcí přirozenou interpunkcí, bez mezery před čárkami a tečkami, a citovaná zpráva je samostatná věta "Citovaná zpráva: ...". Text zprávy, to, co kopírujete, a to, co se odesílá, se nemění. Citovaná zpráva a reakce jsou každá na vlastním řádku uvnitř téže položky seznamu.
+- Správce úložiště: přehled nyní ukazuje volné místo na discích, kde jsou vaše data, program a dočasné soubory, a nová karta Zbytky změří a odstraní staré balíčky aktualizací a dočasné kopie, které WinZapp nechal v dočasné složce.
 
 V3.0.1.0
 

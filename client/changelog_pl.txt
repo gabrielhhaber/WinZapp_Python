@@ -355,6 +355,7 @@ POPRAWKI
 - Separator nieprzeczytanych: gdy ktoś usuwa u wszystkich wiadomość, której jeszcze nie przeczytano, przestaje ona liczyć się jako nieprzeczytana. Wcześniej czat nadal miał 1 nieprzeczytaną wiadomość, a separator pojawiał się przed wiadomością już przeczytaną.
 - Przypięte wiadomości: przycisk przypiętych wiadomości pojawia się teraz tylko w czacie, który ma przypięte wiadomości, i nie pokazuje ani nie odczytuje już liczby 0.
 - Wiersze wiadomości: wiersz oddziela teraz wiadomość od godziny, stanu, cytowanej wiadomości i reakcji naturalną interpunkcją, bez spacji przed przecinkami i kropkami, a cytowana wiadomość jest osobnym zdaniem: "Cytowana wiadomość: ...". Treść wiadomości, to, co kopiujesz, i to, co jest wysyłane, się nie zmieniają. Cytowana wiadomość i reakcje są każde w osobnym wierszu, wewnątrz tej samej pozycji listy.
+- Menedżer pamięci: podsumowanie podaje teraz wolne miejsce na dyskach z Twoimi danymi, programem i plikami tymczasowymi, a nowa karta Pozostałości mierzy i usuwa stare pakiety aktualizacji oraz tymczasowe kopie, które WinZapp zostawił w folderze tymczasowym.
 
 V3.0.1.0
 

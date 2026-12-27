@@ -20564,6 +20564,24 @@ msgid "Filter scope"
 msgstr "Filtre kapsamı"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_data"
+msgid "Free space where your data is kept: {free} of {total}."
+msgstr "Verilerinizin bulunduğu yerdeki boş alan: {free} / {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_program"
+msgid "Free space where the program is: {free} of {total}."
+msgstr "Programın bulunduğu yerdeki boş alan: {free} / {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_temp"
+msgid "Free space of the temporary folder: {free} of {total}."
+msgstr "Geçici klasörün boş alanı: {free} / {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_manager_auxiliary.py
 #, python-brace-format
 msgctxt "storage_held_count"
@@ -20693,6 +20711,120 @@ msgstr ""
 msgctxt "storage_item_label"
 msgid "{name}; {category}; item {number}"
 msgstr "{name}; {category}; öğe {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_confirm"
+msgid ""
+"Remove {count} leftover items, about {size}? They are temporary copies "
+"WinZapp can make again."
+msgstr ""
+"{count} artık öğe kaldırılsın mı, yaklaşık {size}? WinZapp'ın yeniden "
+"oluşturabileceği geçici kopyalardır."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_done"
+msgid ""
+"Removed {removed} items, freed about {size}. Skipped: {skipped}. Not "
+"processed: {left}."
+msgstr ""
+"{removed} öğe kaldırıldı, yaklaşık {size} boşaldı. Atlanan: {skipped}. "
+"İşlenmeyen: {left}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_identity"
+msgid ""
+"Nothing was measured: this folder is on a FAT, exFAT, network or "
+"unrecognized drive, where WinZapp cannot confirm that a file is the one it "
+"measured, so it removes nothing there."
+msgstr ""
+"Hiçbir şey ölçülmedi: bu klasör FAT, exFAT, ağ veya tanınmayan bir sürücüde;"
+" WinZapp orada bir dosyanın ölçtüğü dosya olduğunu doğrulayamadığı için "
+"hiçbir şey kaldırmaz."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_measure"
+msgid "Measure leftovers"
+msgstr "Artıkları ölç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_measuring"
+msgid "Measuring leftovers."
+msgstr "Artıklar ölçülüyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_none"
+msgid "There are no leftovers to remove."
+msgstr "Kaldırılacak artık yok."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_not_measured"
+msgid "Not measured yet. Choose Measure leftovers."
+msgstr "Henüz ölçülmedi. Artıkları ölç'ü seçin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_note"
+msgid ""
+"Temporary files WinZapp left in the system temporary folder: old update "
+"packages, and copies made to play, copy, paste or transcribe. Only items "
+"past their waiting time and not in use are counted. Messages, media and your"
+" own files are never included."
+msgstr ""
+"WinZapp'ın sistemin geçici klasöründe bıraktığı geçici dosyalar: eski "
+"güncelleme paketleri ile oynatmak, kopyalamak, yapıştırmak veya yazıya "
+"dökmek için yapılan kopyalar. Yalnızca bekleme süresini aşmış ve "
+"kullanılmayan öğeler sayılır. İletiler, medya ve kendi dosyalarınız asla "
+"dahil edilmez."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_remove"
+msgid "Remove leftovers"
+msgstr "Artıkları kaldır"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_removing"
+msgid "Removing leftovers."
+msgstr "Artıklar kaldırılıyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_skipped_note"
+msgid ""
+"Skipped items were kept because they changed, were in use, or could not be "
+"confirmed as the ones measured."
+msgstr ""
+"Atlanan öğeler değiştikleri, kullanımda oldukları veya ölçülen öğeler "
+"olduklarından emin olunamadığı için korundu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_manager_views.py
+msgctxt "storage_leftovers_tab"
+msgid "Leftovers"
+msgstr "Artıklar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_temporary"
+msgid "Other temporary files: {count} items, {size}."
+msgstr "Diğer geçici dosyalar: {count} öğe, {size}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed"
+msgid ""
+"{count} more items could not be reviewed and will not be removed. Remove "
+"these, then measure again."
+msgstr ""
+"{count} öğe daha incelenemedi ve kaldırılmayacak. Bunları kaldırın, sonra "
+"yeniden ölçün."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_updates"
+msgid "Update leftovers: {count} items, {size}."
+msgstr "Güncelleme artıkları: {count} öğe, {size}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -21392,6 +21524,7 @@ msgid "Scan now"
 msgstr "Şimdi tara"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
 #: client/ui/dialogs/storage_manager_actions.py
 msgctxt "storage_scan_cancelled"
 msgid "Stopped. Results cover only items measured before cancellation."

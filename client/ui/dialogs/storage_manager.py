@@ -197,6 +197,7 @@ class StorageManagerDialog(StorageActionsMixin, StorageAuxiliaryMixin, wx.Dialog
         busy = self.service.jobs.busy
         self.scan_button.Enable(not busy)
         self.stop_button.Enable(busy)
+        self.leftovers.sync(busy)
         snapshot = self.service.snapshot
         if snapshot is not None and snapshot.id != self._snapshot_marker:
             self._snapshot_marker = snapshot.id

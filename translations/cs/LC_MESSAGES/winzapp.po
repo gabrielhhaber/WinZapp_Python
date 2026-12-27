@@ -20498,6 +20498,24 @@ msgid "Filter scope"
 msgstr "Rozsah filtru"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_data"
+msgid "Free space where your data is kept: {free} of {total}."
+msgstr "Volné místo tam, kde jsou vaše data: {free} z {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_program"
+msgid "Free space where the program is: {free} of {total}."
+msgstr "Volné místo tam, kde je program: {free} z {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_temp"
+msgid "Free space of the temporary folder: {free} of {total}."
+msgstr "Volné místo ve složce pro dočasné soubory: {free} z {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_manager_auxiliary.py
 #, python-brace-format
 msgctxt "storage_held_count"
@@ -20628,6 +20646,119 @@ msgstr ""
 msgctxt "storage_item_label"
 msgid "{name}; {category}; item {number}"
 msgstr "{name}; {category}; položka {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_confirm"
+msgid ""
+"Remove {count} leftover items, about {size}? They are temporary copies "
+"WinZapp can make again."
+msgstr ""
+"Odstranit zbytky, položek {count}, přibližně {size}? Jsou to dočasné kopie, "
+"které WinZapp umí vytvořit znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_done"
+msgid ""
+"Removed {removed} items, freed about {size}. Skipped: {skipped}. Not "
+"processed: {left}."
+msgstr ""
+"Odstraněno položek: {removed}, uvolněno přibližně {size}. Přeskočeno: "
+"{skipped}. Nezpracováno: {left}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_identity"
+msgid ""
+"Nothing was measured: this folder is on a FAT, exFAT, network or "
+"unrecognized drive, where WinZapp cannot confirm that a file is the one it "
+"measured, so it removes nothing there."
+msgstr ""
+"Nic nebylo změřeno: tato složka je na disku FAT, exFAT, síťovém nebo "
+"nerozpoznaném, kde WinZapp nemůže potvrdit, že soubor je ten, který změřil, "
+"a proto tam nic neodstraňuje."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_measure"
+msgid "Measure leftovers"
+msgstr "Změřit zbytky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_measuring"
+msgid "Measuring leftovers."
+msgstr "Měří se zbytky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_none"
+msgid "There are no leftovers to remove."
+msgstr "Není co odstranit."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_not_measured"
+msgid "Not measured yet. Choose Measure leftovers."
+msgstr "Zatím neměřeno. Zvolte Změřit zbytky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_note"
+msgid ""
+"Temporary files WinZapp left in the system temporary folder: old update "
+"packages, and copies made to play, copy, paste or transcribe. Only items "
+"past their waiting time and not in use are counted. Messages, media and your"
+" own files are never included."
+msgstr ""
+"Dočasné soubory, které WinZapp nechal v systémové složce pro dočasné "
+"soubory: staré balíčky aktualizací a kopie vytvořené k přehrání, kopírování,"
+" vložení nebo přepisu. Počítají se jen položky po uplynutí lhůty a "
+"nepoužívané. Zprávy, média a vaše vlastní soubory se nikdy nezahrnují."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_remove"
+msgid "Remove leftovers"
+msgstr "Odstranit zbytky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_removing"
+msgid "Removing leftovers."
+msgstr "Odstraňují se zbytky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_skipped_note"
+msgid ""
+"Skipped items were kept because they changed, were in use, or could not be "
+"confirmed as the ones measured."
+msgstr ""
+"Přeskočené položky zůstaly zachovány, protože se změnily, byly používány, "
+"nebo nešlo potvrdit, že jde o změřené položky."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_manager_views.py
+msgctxt "storage_leftovers_tab"
+msgid "Leftovers"
+msgstr "Zbytky"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_temporary"
+msgid "Other temporary files: {count} items, {size}."
+msgstr "Ostatní dočasné soubory: položek {count}, {size}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed"
+msgid ""
+"{count} more items could not be reviewed and will not be removed. Remove "
+"these, then measure again."
+msgstr ""
+"Dalších položek, které nešlo zkontrolovat: {count}. Nebudou odstraněny. "
+"Odstraňte tyto a změřte znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_updates"
+msgid "Update leftovers: {count} items, {size}."
+msgstr "Zbytky aktualizací: položek {count}, {size}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -21330,6 +21461,7 @@ msgid "Scan now"
 msgstr "Prohledat teď"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
 #: client/ui/dialogs/storage_manager_actions.py
 msgctxt "storage_scan_cancelled"
 msgid "Stopped. Results cover only items measured before cancellation."

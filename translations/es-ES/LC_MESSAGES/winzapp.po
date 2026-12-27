@@ -20764,6 +20764,24 @@ msgid "Filter scope"
 msgstr "Ámbito del filtro"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_data"
+msgid "Free space where your data is kept: {free} of {total}."
+msgstr "Espacio libre donde se guardan sus datos: {free} de {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_program"
+msgid "Free space where the program is: {free} of {total}."
+msgstr "Espacio libre donde está el programa: {free} de {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_temp"
+msgid "Free space of the temporary folder: {free} of {total}."
+msgstr "Espacio libre de la carpeta temporal: {free} de {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_manager_auxiliary.py
 #, python-brace-format
 msgctxt "storage_held_count"
@@ -20895,6 +20913,120 @@ msgstr ""
 msgctxt "storage_item_label"
 msgid "{name}; {category}; item {number}"
 msgstr "{name}; {category}; elemento {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_confirm"
+msgid ""
+"Remove {count} leftover items, about {size}? They are temporary copies "
+"WinZapp can make again."
+msgstr ""
+"¿Eliminar {count} elementos de restos, unos {size}? Son copias temporales "
+"que WinZapp puede volver a crear."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_done"
+msgid ""
+"Removed {removed} items, freed about {size}. Skipped: {skipped}. Not "
+"processed: {left}."
+msgstr ""
+"Se eliminaron {removed} elementos y se liberaron unos {size}. Omitidos: "
+"{skipped}. Sin procesar: {left}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_identity"
+msgid ""
+"Nothing was measured: this folder is on a FAT, exFAT, network or "
+"unrecognized drive, where WinZapp cannot confirm that a file is the one it "
+"measured, so it removes nothing there."
+msgstr ""
+"No se midió nada: esta carpeta está en una unidad FAT, exFAT, de red o no "
+"reconocida, donde WinZapp no puede confirmar que un archivo es el que midió,"
+" así que no elimina nada allí."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_measure"
+msgid "Measure leftovers"
+msgstr "Medir restos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_measuring"
+msgid "Measuring leftovers."
+msgstr "Midiendo restos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_none"
+msgid "There are no leftovers to remove."
+msgstr "No hay restos que eliminar."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_not_measured"
+msgid "Not measured yet. Choose Measure leftovers."
+msgstr "Aún sin medir. Elija Medir restos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_note"
+msgid ""
+"Temporary files WinZapp left in the system temporary folder: old update "
+"packages, and copies made to play, copy, paste or transcribe. Only items "
+"past their waiting time and not in use are counted. Messages, media and your"
+" own files are never included."
+msgstr ""
+"Archivos temporales que WinZapp dejó en la carpeta temporal del sistema: "
+"paquetes de actualización antiguos y copias hechas para reproducir, copiar, "
+"pegar o transcribir. Solo se cuentan los elementos que han pasado su plazo "
+"de espera y no están en uso. Nunca se incluyen mensajes, multimedia ni sus "
+"propios archivos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_remove"
+msgid "Remove leftovers"
+msgstr "Eliminar restos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_removing"
+msgid "Removing leftovers."
+msgstr "Eliminando restos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_skipped_note"
+msgid ""
+"Skipped items were kept because they changed, were in use, or could not be "
+"confirmed as the ones measured."
+msgstr ""
+"Los elementos omitidos se conservaron porque cambiaron, estaban en uso o no "
+"se pudo confirmar que fueran los medidos."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_manager_views.py
+msgctxt "storage_leftovers_tab"
+msgid "Leftovers"
+msgstr "Restos"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_temporary"
+msgid "Other temporary files: {count} items, {size}."
+msgstr "Otros archivos temporales: {count} elementos, {size}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed"
+msgid ""
+"{count} more items could not be reviewed and will not be removed. Remove "
+"these, then measure again."
+msgstr ""
+"No se pudieron revisar {count} elementos más y no se eliminarán. Elimine "
+"estos y mida de nuevo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_updates"
+msgid "Update leftovers: {count} items, {size}."
+msgstr "Restos de actualizaciones: {count} elementos, {size}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -21606,6 +21738,7 @@ msgid "Scan now"
 msgstr "Analizar ahora"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
 #: client/ui/dialogs/storage_manager_actions.py
 msgctxt "storage_scan_cancelled"
 msgid "Stopped. Results cover only items measured before cancellation."

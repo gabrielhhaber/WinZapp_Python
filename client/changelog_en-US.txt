@@ -355,6 +355,7 @@ FIXES
 - Unread separator: when someone deletes for everyone a message you hadn't read yet, it no longer counts as unread. Before, the chat kept 1 unread message and the separator appeared above a message you had already read.
 - Pinned messages: the pinned messages button now appears only in a chat that has pinned messages, and it no longer shows or reads out a count of 0.
 - Message rows: a row now separates the message from its time, status, quoted message and reactions with natural punctuation, with no space before commas or full stops, and the quoted message is its own sentence, "Quoted message: ...". The message text, what you copy and what is sent do not change. The quoted message and the reactions each sit on their own line, inside the same list item.
+- Storage manager: the summary now shows the free space of the disks where your data, the program and the temporary files are, and a new Leftovers tab measures and removes the old update packages and temporary copies WinZapp left in the temporary folder.
 
 V3.0.1.0
 

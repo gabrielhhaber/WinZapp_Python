@@ -20344,6 +20344,24 @@ msgid "Filter scope"
 msgstr "نطاق التصفية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_data"
+msgid "Free space where your data is kept: {free} of {total}."
+msgstr "المساحة الحرة حيث تُحفظ بياناتك: {free} من {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_program"
+msgid "Free space where the program is: {free} of {total}."
+msgstr "المساحة الحرة حيث يوجد البرنامج: {free} من {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_free_temp"
+msgid "Free space of the temporary folder: {free} of {total}."
+msgstr "المساحة الحرة للمجلد المؤقت: {free} من {total}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/storage_manager_auxiliary.py
 #, python-brace-format
 msgctxt "storage_held_count"
@@ -20473,6 +20491,118 @@ msgstr ""
 msgctxt "storage_item_label"
 msgid "{name}; {category}; item {number}"
 msgstr "{name}؛ {category}؛ العنصر {number}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_confirm"
+msgid ""
+"Remove {count} leftover items, about {size}? They are temporary copies "
+"WinZapp can make again."
+msgstr ""
+"هل تريد إزالة {count} عنصر من المخلفات، نحو {size}؟ هي نسخ مؤقتة يستطيع "
+"WinZapp إنشاءها من جديد."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_done"
+msgid ""
+"Removed {removed} items, freed about {size}. Skipped: {skipped}. Not "
+"processed: {left}."
+msgstr ""
+"أُزيل {removed} عنصر وتحرر نحو {size}. المتخطى: {skipped}. غير المعالج: "
+"{left}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_identity"
+msgid ""
+"Nothing was measured: this folder is on a FAT, exFAT, network or "
+"unrecognized drive, where WinZapp cannot confirm that a file is the one it "
+"measured, so it removes nothing there."
+msgstr ""
+"لم يُقَس شيء: هذا المجلد على محرك FAT أو exFAT أو شبكة أو محرك غير معروف، "
+"ولا يستطيع WinZapp هناك التأكد من أن الملف هو نفسه الذي قاسه، لذلك لا يزيل "
+"شيئًا."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_measure"
+msgid "Measure leftovers"
+msgstr "قياس المخلفات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_measuring"
+msgid "Measuring leftovers."
+msgstr "جارٍ قياس المخلفات."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_none"
+msgid "There are no leftovers to remove."
+msgstr "لا توجد مخلفات لإزالتها."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_not_measured"
+msgid "Not measured yet. Choose Measure leftovers."
+msgstr "لم يُقَس بعد. اختر قياس المخلفات."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_note"
+msgid ""
+"Temporary files WinZapp left in the system temporary folder: old update "
+"packages, and copies made to play, copy, paste or transcribe. Only items "
+"past their waiting time and not in use are counted. Messages, media and your"
+" own files are never included."
+msgstr ""
+"ملفات مؤقتة تركها WinZapp في المجلد المؤقت للنظام: حزم تحديث قديمة، ونسخ "
+"أُنشئت للتشغيل أو النسخ أو اللصق أو التفريغ النصي. تُحسب فقط العناصر التي "
+"انتهت مدة انتظارها وغير المستخدمة. لا تُدرج الرسائل ولا الوسائط ولا ملفاتك "
+"الخاصة أبدًا."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_remove"
+msgid "Remove leftovers"
+msgstr "إزالة المخلفات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
+msgctxt "storage_leftovers_removing"
+msgid "Removing leftovers."
+msgstr "جارٍ إزالة المخلفات."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "storage_leftovers_skipped_note"
+msgid ""
+"Skipped items were kept because they changed, were in use, or could not be "
+"confirmed as the ones measured."
+msgstr ""
+"العناصر المتخطاة بقيت لأنها تغيّرت أو كانت قيد الاستخدام أو تعذّر التأكد من "
+"أنها نفسها التي قيست."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_manager_views.py
+msgctxt "storage_leftovers_tab"
+msgid "Leftovers"
+msgstr "المخلفات"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_temporary"
+msgid "Other temporary files: {count} items, {size}."
+msgstr "ملفات مؤقتة أخرى: {count} عنصر، {size}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed"
+msgid ""
+"{count} more items could not be reviewed and will not be removed. Remove "
+"these, then measure again."
+msgstr ""
+"تعذرت مراجعة {count} عنصر إضافي ولن يُزال. أزل هذه العناصر ثم قس مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_updates"
+msgid "Update leftovers: {count} items, {size}."
+msgstr "مخلفات التحديث: {count} عنصر، {size}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -21169,6 +21299,7 @@ msgid "Scan now"
 msgstr "الفحص الآن"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/storage_leftovers.py
 #: client/ui/dialogs/storage_manager_actions.py
 msgctxt "storage_scan_cancelled"
 msgid "Stopped. Results cover only items measured before cancellation."
