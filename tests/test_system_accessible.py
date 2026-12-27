@@ -258,7 +258,6 @@ def test_a_control_newer_than_its_window_is_prepared_when_it_takes_the_focus(wx_
     monkeypatch.setattr(sa, "update_control", seen.append)
     monkeypatch.setattr(sa, "needed", lambda: True)
     monkeypatch.setattr(sa, "_get_hooks", lambda: True)
-    monkeypatch.setattr(sa, "update_window", lambda window: None)
     assert sa.install(wx_app)
     try:
         panel = wx.Panel(frame)
@@ -288,12 +287,39 @@ def test_a_window_is_prepared_when_it_is_shown(monkeypatch, shown, top_level, ex
 def test_a_window_destroyed_meanwhile_is_passed_over():
     def gone():
         raise RuntimeError("deleted")
-    kept = SimpleNamespace(GetChildren=lambda: [], IsTopLevel=lambda: False)
-    dead = SimpleNamespace(GetChildren=gone, IsTopLevel=lambda: False)
-    sa.update_window(SimpleNamespace(GetChildren=lambda: [dead, kept]))
+    visited = []
+    kept = SimpleNamespace(GetChildren=lambda: visited.append(1) or [])
+    dead = SimpleNamespace(GetChildren=gone)
+    sa.update_window(SimpleNamespace(GetChildren=lambda: [kept, dead, kept]))
+    assert visited == [1, 1]
 
 
-def test_the_main_window_installs_it():
-    import inspect
-    from main import MainWindow
-    assert "system_accessible.install(" in inspect.getsource(MainWindow.init_UI)
+def test_a_window_that_comes_back_is_not_walked_again(monkeypatch):
+    """The main window, each time it leaves the tray."""
+    seen = []
+    monkeypatch.setattr(sa, "update_window", seen.append)
+    window = SimpleNamespace(IsTopLevel=lambda: True)
+    for _ in range(3):
+        sa._on_show(SimpleNamespace(
+            Skip=lambda: None, IsShown=lambda: True, GetEventObject=lambda: window))
+    assert seen == [window]
+
+
+def test_new_controls_that_cannot_be_prepared_do_not_stop_their_page(monkeypatch):
+    def fail(window):
+        raise OSError("refused")
+    monkeypatch.setattr(sa, "needed", lambda: True)
+    monkeypatch.setattr(sa, "update_window", fail)
+    sa.update_new_controls(object())
+
+
+def test_the_program_installs_it_before_any_window():
+    """main.py's startup cannot run in a test, so its order is read from the
+    parsed code: after wx.App() and before the main window is made."""
+    import ast
+    import pathlib
+    source = pathlib.Path(sa.__file__).resolve().parents[1] / "main.py"
+    calls = {ast.unparse(node.func): node.lineno
+             for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
+             if isinstance(node, ast.Call)}
+    assert calls["wx.App"] < calls["system_accessible.install"] < calls["MainWindow"]

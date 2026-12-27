@@ -26,6 +26,8 @@ import wx
 WM_GETOBJECT = 0x3D
 OBJID_CLIENT = -4
 _SUBCLASS_ID = 0x57AE
+#: On a window whose controls were all looked at once.
+_PREPARED_ATTR = "_winzapp_answers_prepared"
 
 #: (install, remove) once built, False when this process cannot have it.
 _hooks = None
@@ -134,7 +136,7 @@ def update_window(window) -> None:
         current = pending.pop()
         try:
             update_control(current)
-            pending.extend(c for c in current.GetChildren() if not c.IsTopLevel())
+            pending.extend(c for c in current.GetChildren() if not isinstance(c, wx.TopLevelWindow))
         except RuntimeError:        # destroyed while being walked
             continue
 
@@ -151,10 +153,14 @@ def update_new_controls(window) -> None:
 
 
 def _on_show(event):
+    """Only the first time: the main window comes back from the tray again and
+    again, and what was added since is prepared when it takes the focus."""
     event.Skip()
     try:
         window = event.GetEventObject()
-        if event.IsShown() and window is not None and window.IsTopLevel():
+        if (event.IsShown() and window is not None and window.IsTopLevel()
+                and not getattr(window, _PREPARED_ATTR, False)):
+            setattr(window, _PREPARED_ATTR, True)
             update_window(window)
     except Exception:
         logging.exception("[accessibility] a window that was just shown was not prepared")
@@ -173,12 +179,11 @@ def _on_child_focus(event):
 
 
 def install(app) -> bool:
-    """Once, after the main window is built: every window that exists, is shown
-    later or takes the focus. Returns whether there was anything to do."""
+    """Once, as soon as there is an application, so before any window: each one
+    is prepared when it is shown, and a control again when it takes the focus.
+    Returns whether there was anything to do."""
     if app is None or not needed() or not _get_hooks():
         return False
     app.Bind(wx.EVT_SHOW, _on_show)
     app.Bind(wx.EVT_CHILD_FOCUS, _on_child_focus)
-    for window in list(wx.GetTopLevelWindows()):
-        update_window(window)
     return True

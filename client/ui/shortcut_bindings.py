@@ -1,6 +1,7 @@
 """wx boundary for the command catalog; rebuilding tables never rebinds handlers."""
 import weakref
 import inspect
+import sys
 import wx
 from core.keyboard_shortcuts import (
     SECTION, binding_for, default_binding, logical_key, normalize_key,
@@ -265,11 +266,11 @@ def navigation_shortcut_label(window, row, label):
 def write_item_label(item, label):
     """Give a menu *item* this *label*, exactly as it is written.
 
-    wxWidgets 3.4 respells the shortcut of an item as it is added to a menu
-    ("Alt+Shift+S" is shown and read as "Shift+Alt+S"), unlike the buttons, the
-    shortcuts window and the guide. Setting the label writes it as given, but
-    is ignored when it did not change, hence the first call."""
-    if item.GetItemLabel() == label and '\t' in label:
+    On Windows wxWidgets 3.4 respells the shortcut of an item as it is added to
+    a menu ("Alt+Shift+S" is shown and read as "Shift+Alt+S"), unlike the
+    buttons, the shortcuts window and the guide. Setting the label writes it as
+    given, but is ignored when it did not change, hence the first call."""
+    if sys.platform == 'win32' and item.GetItemLabel() == label and '\t' in label:
         item.SetItemLabel(label.split('\t', 1)[0])
     item.SetItemLabel(label)
 
@@ -349,8 +350,11 @@ def refresh_popup_shortcuts(owner, scope, menu):
         if shortcut is not None:
             binding = binding_for(shortcut, window.settings.get(SECTION, {}), window.i18n.t)
             name = shortcut_name(binding, None)
-            label = label.split('\t', 1)[0] + ('\t' + name if name else '')
-        write_item_label(item, label)
+            write_item_label(item, label.split('\t', 1)[0] + ('\t' + name if name else ''))
+        elif sys.platform == 'win32':
+            # Elsewhere it is left alone: on macOS the label holds the Mac keys
+            # already, and setting it would convert them a second time.
+            write_item_label(item, label)
 
 
 def refresh_mnemonics(window):

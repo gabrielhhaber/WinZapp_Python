@@ -41,11 +41,15 @@ process to a button in a hidden window, wxPython 4.2.4 with a plain
 ## Guarantees
 
 - One page of code for the whole process, written once, then executable and not
-  writable. It is never freed: a window may call it at any time. Nothing is kept
-  per control, so there is nothing to clean up when one is destroyed.
-- Applied to every window when it is shown, to a Settings page when it is built,
-  and to any control when it takes the focus, which also covers what wx creates
-  by itself (the buttons of a radio box, of a standard button row).
+  writable. It is never freed: a window may call it at any time. WinZapp keeps
+  nothing per control, and comctl32 drops its own record with the window: over
+  8000 buttons made and destroyed, private memory grew by 128 KB, less than one
+  record each.
+- Installed right after `wx.App()`, so for every window of the program. All
+  controls of a window are prepared the first time it is shown, those of a
+  Settings page when it is built, and any control when it takes the focus, which
+  also covers what wx creates by itself (the buttons of a radio box, of a
+  standard button row).
 - A control with an accessibility class of WinZapp's keeps it. The check is made
   again at each focus, so a class given later wins.
 - An owner-drawn check box or radio button is left to wx, which knows its role.

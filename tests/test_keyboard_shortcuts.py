@@ -264,7 +264,8 @@ class _NativeItem(_Item):
             self.shown = label
 
 
-def test_a_menu_shows_its_shortcuts_as_winzapp_writes_them():
+def test_a_menu_shows_its_shortcuts_as_winzapp_writes_them(monkeypatch):
+    monkeypatch.setattr('sys.platform', 'win32')
     window = SimpleNamespace(settings={}, i18n=SimpleNamespace(t=translate))
     owner = SimpleNamespace(main_window=window)
     known = _NativeItem('Mute\tAlt+Shift+S')
@@ -272,3 +273,28 @@ def test_a_menu_shows_its_shortcuts_as_winzapp_writes_them():
     refresh_popup_shortcuts(owner, 'chats', _Menu(known, unlisted))
     assert known.shown == 'Mute\tAlt+Shift+S'
     assert unlisted.shown == 'Other\tCtrl+Alt+Shift+F9'
+
+
+class _MacItem(_Item):
+    """An item on macOS, where setting a label turns WinZapp's keys into the
+    Mac's (macos/winzapp_mac/keymap_mac.py): twice gives the wrong keys."""
+
+    def SetItemLabel(self, label):
+        super().SetItemLabel(label.replace('Ctrl+Shift+Alt', 'Ctrl+Alt').replace('Alt+Shift', 'Ctrl+Shift+Alt'))
+
+
+def test_a_label_already_in_mac_keys_is_not_converted_again(monkeypatch):
+    monkeypatch.setattr('sys.platform', 'darwin')
+    window = SimpleNamespace(settings={}, i18n=SimpleNamespace(t=translate))
+    unmatched = _MacItem('Mute\tCtrl+Shift+Alt+F9')
+    refresh_popup_shortcuts(SimpleNamespace(main_window=window), 'chats', _Menu(unmatched))
+    assert unmatched.label == 'Mute\tCtrl+Shift+Alt+F9'
+
+
+def test_a_mac_item_is_set_once(monkeypatch):
+    monkeypatch.setattr('sys.platform', 'darwin')
+    written = []
+    item = _Item('Mute\tAlt+Shift+S')
+    item.SetItemLabel = written.append
+    bindings.write_item_label(item, item.label)
+    assert written == ['Mute\tAlt+Shift+S']

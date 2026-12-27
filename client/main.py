@@ -1509,7 +1509,6 @@ class MainWindow(
         self.create_accelerator_table()
         self.install_font_scale()
         self.install_appearance()
-        system_accessible.install(wx.GetApp())
         logging.info("[init_UI] panels built — building menu bar")
 
         # ── Menu bar ──────────────────────────────────────────────────────────
@@ -2148,6 +2147,7 @@ if __name__ == "__main__":
         logging.info("Creating wx.App...")
         app = wx.App()
         accessible_ab.apply(wx)
+        system_accessible.install(app)
         # WinZapp only ever exits on purpose (real_exit(), the tray, Windows
         # ending the session). wx's default is to end the main loop when the
         # last VISIBLE top-level window goes away — and with the main window
