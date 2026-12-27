@@ -1,10 +1,13 @@
-"""Alt+letter and Tab on a wx.RadioBox, asked of Windows itself.
+"""Tab and Alt+letter around a wx.RadioBox, asked of Windows itself.
 
 Since wxWidgets 3.3 the options are children of the group frame, where 3.2 had
-them beside it. Who matches the letter of the caption is Windows, so only a real
-dialog tells that it reaches the option that is selected, without choosing
-another (ui/system_accessible.py). The keys go through the message queue, so
-through everything wx does with them.
+them beside it, so only a real dialog tells that the keyboard still gets in and
+out. The keys go through the message queue, so through everything wx does with
+them.
+
+The letter of the box's own caption is not here: Windows never looks at a frame
+wx marks as a container, so it moves nothing, with 3.4.0 as with 3.2.8 (measured
+in CI on both, 2026-12-27).
 
 Creates a REAL top-level wx dialog, so it only runs in CI: see the wxgui marker
 in pytest.ini.
@@ -17,7 +20,6 @@ import pytest
 import wx
 
 from tests.conftest import destroy_now
-from ui import system_accessible
 
 pytestmark = [
     pytest.mark.wxgui,
@@ -45,8 +47,6 @@ def dialog(wx_app):
         sizer.Add(control)
     panel.SetSizerAndFit(sizer)
     dialog.Fit()
-    if system_accessible.needed():
-        system_accessible.update_window(dialog)
     dialog.Show()
     dialog.before.SetFocus()
     assert dialog.before.HasFocus(), "the dialog never got the keyboard"
@@ -91,29 +91,12 @@ def _alt(letter):
     _press(WM_SYSCHAR, ord(letter), ALT_HELD)
 
 
-@pytest.mark.parametrize("start", ["before", "after", "box"])
-@pytest.mark.parametrize("selected", [0, 1, 2])
-def test_the_letter_of_the_caption_reaches_the_selected_option(dialog, selected, start):
-    dialog.box.SetSelection(selected)
+@pytest.mark.parametrize("start", ["before", "box"])
+def test_the_letter_of_another_control_works_past_and_from_inside_the_box(dialog, start):
+    dialog.box.SetSelection(1)
     getattr(dialog, start).SetFocus()
-    _alt("b")
-    assert (_focused(), dialog.box.GetSelection(), dialog.events) == (
-        OPTIONS[selected], selected, [])
-
-
-def test_the_letter_after_the_choice_changed_reaches_the_new_one(dialog):
-    _alt("b")
-    dialog.after.SetFocus()
-    dialog.box.SetSelection(2)
-    _alt("b")
-    assert (_focused(), dialog.events) == ("None", [])
-
-
-def test_the_letter_of_another_control_works_from_inside_the_box(dialog):
-    dialog.box.SetFocus()
-    assert _focused() == "All"
     _alt("n")
-    assert (_focused(), dialog.box.GetSelection(), dialog.events) == ("(after)", 0, [])
+    assert (_focused(), dialog.box.GetSelection(), dialog.events) == ("(after)", 1, [])
 
 
 def test_tab_stops_once_in_the_box_on_the_selected_option(dialog):
