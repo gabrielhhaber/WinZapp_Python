@@ -596,25 +596,40 @@ def test_resetting_a_call_key_brings_back_the_shipped_key():
     assert dialog._system_hotkeys['call_end_hotkey'] == CALL_END_HOTKEY
 
 
+def _refuse_swap(monkeypatch):
+    """Answer No to the swap question; returns the questions asked."""
+    asked = []
+
+    class _Question:
+        def __init__(self, *args, **kwargs):
+            asked.append(args)
+
+        def ShowModal(self):
+            return wx.ID_NO
+
+        def Destroy(self):
+            pass
+
+    monkeypatch.setattr(wx, "MessageDialog", _Question)
+    return asked
+
+
 def test_the_two_call_keys_cannot_share_a_key(monkeypatch):
-    warnings = []
-    monkeypatch.setattr(wx, 'MessageBox', lambda *args: warnings.append(args))
+    asked = _refuse_swap(monkeypatch)
     dialog = settings_stub()
     assert not dialog._accept_shortcut(CALL_END, dialog._shortcut_binding(CALL_ANSWER))
-    assert warnings
+    assert asked
 
 
 def test_a_command_cannot_take_a_call_key(monkeypatch):
-    warnings = []
-    monkeypatch.setattr(wx, 'MessageBox', lambda *args: warnings.append(args))
+    asked = _refuse_swap(monkeypatch)
     dialog = settings_stub()
     assert not dialog._accept_shortcut(spec('main.ID_ALT_1'), dialog._shortcut_binding(CALL_ANSWER))
-    assert warnings
+    assert asked
 
 
 def test_a_call_key_cannot_take_the_show_winzapp_key(monkeypatch):
-    warnings = []
-    monkeypatch.setattr(wx, 'MessageBox', lambda *args: warnings.append(args))
+    asked = _refuse_swap(monkeypatch)
     dialog = settings_stub(global_vk=ord('R'))
     assert not dialog._accept_shortcut(CALL_ANSWER, (2, ord('R')))
-    assert warnings
+    assert asked

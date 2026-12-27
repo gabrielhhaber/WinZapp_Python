@@ -13,6 +13,7 @@ import wx
 
 from core.keyboard_shortcuts import Shortcut, binding_for, conflicts
 from core.shortcut_catalog import SHORTCUTS
+from ui.conversation_panel.archived_panel import ArchivedConversationsPanel
 from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, conflict_parent, shortcut_groups
 from ui.shortcut_bindings import make_shortcut_table
 
@@ -656,3 +657,55 @@ def test_changing_the_filter_key_does_not_conflict_with_its_archived_twin():
                      {"chats.ID_FILTER_ALL": [2, 49],
                       "messages.ID_BOOKMARK[1]": None},
                      SHORTCUTS, translate) == []
+
+
+# ── The swap and the install's keys ─────────────────────────────────────────
+
+def _sharing_tab(monkeypatch, other_id):
+    other = Shortcut(other_id, "main", "b", "label_b", 0, 0)
+    monkeypatch.setitem(TEXT, other, "Other")
+    tab, _shown, _dialogs = _accept_tab(monkeypatch, [other], answer=wx.ID_YES)
+    tab._sharing = {"shared": {other_id: [2, 49]}, "own": {}, "scope": {},
+                    "default_shared": True}
+    for name in ("_stage_shortcut", "_effective_shortcuts"):
+        setattr(tab, name, getattr(ShortcutsTabMixin, name).__get__(tab))
+    return tab
+
+
+def test_a_key_taken_by_this_account_alone_stays_in_the_others(monkeypatch):
+    tab = _sharing_tab(monkeypatch, "main.b")
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=False) is True
+    assert tab._sharing["shared"] == {"main.b": [2, 49]}
+    assert tab._sharing["own"] == {"main.b": None}
+    assert tab._sharing["scope"] == {"main.b": False}
+
+
+def test_a_key_taken_for_every_account_leaves_every_account(monkeypatch):
+    tab = _sharing_tab(monkeypatch, "main.b")
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=True) is True
+    assert tab._sharing["shared"] == {"main.b": None}
+    assert tab._sharing["own"] == {}
+
+
+# ── The archived list's filter handlers ─────────────────────────────────────
+
+def _archived_stub():
+    calls = []
+    conversations = SimpleNamespace(
+        _on_accel_conversation_filter=lambda key: calls.append(("filter", key)),
+        _on_accel_focus_conversation_filter=lambda event: calls.append(("focus", event)))
+    window = SimpleNamespace(on_alt_1=lambda event: calls.append(("main list", event)),
+                             conversations_panel=conversations)
+    return SimpleNamespace(main_window=window), calls
+
+
+def test_a_filter_key_from_the_archived_list_shows_the_main_list_first():
+    panel, calls = _archived_stub()
+    ArchivedConversationsPanel._on_accel_conversation_filter(panel, "groups")
+    assert calls == [("main list", None), ("filter", "groups")]
+
+
+def test_the_filter_focus_key_from_the_archived_list_shows_the_main_list_first():
+    panel, calls = _archived_stub()
+    ArchivedConversationsPanel._on_accel_focus_conversation_filter(panel, "event")
+    assert calls == [("main list", "event"), ("focus", "event")]

@@ -182,6 +182,7 @@ YENİLİKLER
 - Sistem tepsisi: Ayarlar > Bildirimler bölümündeki yeni "Okunmamış mesaj sayısını sistem tepsisinde gizle (yalnızca uygulama adını göster)" seçeneği varsayılan olarak işaretli değildir. İşaretlendiğinde tepsi simgesinin ipucu, okunmamış sayısı olmadan yalnızca WinZapp adını gösterir. Pencere başlığı değişmez.
 - Çıkış: WinZapp'tan gönderilmeyi bekleyen mesajlar varken çıktığınızda artık önce soruyor ve varsayılan düğme WinZapp'ı açık tutuyor. Sistem tepsisine gizleme ve Windows oturumunun sona ermesi hiçbir zaman sormaz.
 - Mesajları kopyalama: seçili birkaç metin mesajını kopyaladığınızda WinZapp artık kaç mesajın kopyalandığını duyuruyor.
+- Klavye kısayolları: bir komut için seçtiğiniz tuş başka bir komut tarafından kullanılıyorsa, WinZapp artık önce oradan kaldırmanızı istemek yerine tuşun diğer komuttan alınıp burada kullanılıp kullanılmayacağını soruyor. Evet dışındaki her yanıt her şeyi olduğu gibi bırakır ve değişiklik ancak Tamam veya Uygula ile geçerli olur.
 
 DÜZELTMELER
 
@@ -354,6 +355,7 @@ DÜZELTMELER
 - Aramalar (issue 1378): WinZapp günlüğü artık aramayı neyin kapatmak istediğini kaydediyor (düğme, kısayol, genel tuş veya pencereyi kapatma); böylece kendiliğinden kesiliyor gibi görünen aramalar incelenebilir.
 - Okunmamış ayırıcısı: biri henüz okumadığınız bir mesajı herkesten sildiğinde, mesaj artık okunmamış sayılmıyor. Önceden sohbette 1 okunmamış mesaj kalıyor ve ayırıcı, zaten okuduğunuz bir mesajın önünde görünüyordu.
 - Sabitlenmiş mesajlar: sabitlenmiş mesajlar düğmesi artık yalnızca sabitlenmiş mesajı olan bir sohbette görünür ve 0 sayısını artık göstermez ve okumaz.
+- Arşivlenmiş sohbetler: sohbet filtresi kısayolları (tümü, okunmamış, gruplar, bireysel ve filtrelere gitme) artık arşiv listesinde de çalışıyor ve filtre uygulanmış olarak ana listeye dönüyor.
 
 V3.0.1.0
 

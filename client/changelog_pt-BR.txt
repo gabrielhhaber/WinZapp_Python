@@ -182,6 +182,7 @@ NOVIDADES
 - Bandeja do sistema: em Configurações > Notificações, a nova opção "Ocultar a contagem de mensagens não lidas na bandeja do sistema (mostrar unicamente o nome do programa)" vem desmarcada. Marcada, a dica do ícone da bandeja mostra só o nome do WinZapp, sem o número de mensagens não lidas. O título da janela não muda.
 - Saída: ao sair do WinZapp com mensagens ainda à espera de envio, ele agora pergunta antes, e o botão padrão mantém o WinZapp aberto. Ocultar na bandeja e o fim da sessão do Windows nunca perguntam.
 - Copiar mensagens: depois de copiar várias mensagens de texto selecionadas, o WinZapp agora anuncia quantas foram copiadas.
+- Atalhos de teclado: quando a tecla escolhida para uma função já é usada por outra, o WinZapp agora pergunta se deve tirá-la da outra função e usá-la aqui, em vez de exigir que você a remova lá primeiro. Qualquer resposta diferente de Sim mantém tudo como estava, e a troca só vale com OK ou Aplicar.
 
 CORREÇÕES
 
@@ -354,6 +355,7 @@ CORREÇÕES
 - Ligações (issue 1378): o log do WinZapp agora registra o que pediu para desligar uma ligação (botão, atalho, tecla global ou fechar a janela), para investigar ligações que parecem cair sozinhas.
 - Separador de não lidas: quando alguém apaga para todos uma mensagem que você ainda não tinha lido, ela deixa de contar como não lida. Antes, a conversa continuava com 1 mensagem não lida e o separador aparecia antes de uma mensagem que você já tinha lido.
 - Mensagens fixadas: o botão de mensagens fixadas agora aparece só em uma conversa que tem mensagens fixadas e não mostra nem lê mais a quantidade 0.
+- Conversas arquivadas: os atalhos de filtro (todas, não lidas, grupos, individuais e ir para os filtros) agora funcionam na lista de arquivadas, voltando para a lista principal com o filtro aplicado.
 
 V3.0.1.0
 

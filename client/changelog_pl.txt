@@ -182,6 +182,7 @@ NOWOŚCI
 - Zasobnik systemowy: w Ustawieniach > Powiadomienia nowa opcja "Ukryj liczbę nieprzeczytanych wiadomości w zasobniku systemowym" jest domyślnie odznaczona. Zaznaczona sprawia, że podpowiedź ikony w zasobniku pokazuje tylko nazwę WinZapp, bez liczby nieprzeczytanych wiadomości. Tytuł okna się nie zmienia.
 - Zamykanie: gdy kończysz pracę WinZapp, a wiadomości nadal czekają na wysłanie, program najpierw pyta, a domyślny przycisk zostawia WinZapp otwarty. Ukrycie w zasobniku i koniec sesji Windows nigdy nie pytają.
 - Kopiowanie wiadomości: po skopiowaniu kilku zaznaczonych wiadomości tekstowych WinZapp ogłasza teraz, ile ich skopiowano.
+- Skróty klawiszowe: gdy klawisz wybrany dla polecenia jest już używany przez inne, WinZapp pyta teraz, czy zabrać go tamtemu poleceniu i użyć tutaj, zamiast wymagać wcześniejszego usunięcia go tam. Każda odpowiedź inna niż Tak pozostawia wszystko bez zmian, a zamiana działa dopiero po wybraniu OK lub Zastosuj.
 
 POPRAWKI
 
@@ -354,6 +355,7 @@ POPRAWKI
 - Połączenia (issue 1378): dziennik WinZapp zapisuje teraz, co zażądało rozłączenia (przycisk, skrót, klawisz globalny lub zamknięcie okna), aby można było zbadać połączenia, które wyglądają na samoczynnie zerwane.
 - Separator nieprzeczytanych: gdy ktoś usuwa u wszystkich wiadomość, której jeszcze nie przeczytano, przestaje ona liczyć się jako nieprzeczytana. Wcześniej czat nadal miał 1 nieprzeczytaną wiadomość, a separator pojawiał się przed wiadomością już przeczytaną.
 - Przypięte wiadomości: przycisk przypiętych wiadomości pojawia się teraz tylko w czacie, który ma przypięte wiadomości, i nie pokazuje ani nie odczytuje już liczby 0.
+- Zarchiwizowane czaty: skróty filtrów (wszystkie, nieprzeczytane, grupy, indywidualne i przejście do filtrów) działają teraz na liście zarchiwizowanych i przenoszą na listę główną z włączonym filtrem.
 
 V3.0.1.0
 

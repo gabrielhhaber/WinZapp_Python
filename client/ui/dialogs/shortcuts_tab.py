@@ -572,7 +572,7 @@ class ShortcutsTabMixin:
             # Gone before the conflict warning: a warning raised over a live
             # capture dialog left the focus on the disabled Settings window.
             dialog.Destroy()
-        if not self._accept_shortcut(shortcut, binding):
+        if not self._accept_shortcut(shortcut, binding, shared=shared):
             return
         if shortcut.id == GLOBAL.id:
             self._hotkey_field._vk, self._hotkey_field._mod = vk, binding[0]
@@ -590,12 +590,15 @@ class ShortcutsTabMixin:
                 remove=value == (None if default is None else list(default)))
         self._shortcut_edit_finished()
 
-    def _accept_shortcut(self, shortcut, candidate, translate=None, saving=False):
+    def _accept_shortcut(self, shortcut, candidate, translate=None, saving=False,
+                         shared=None):
         """False (after saying why) when *candidate* collides with a command.
 
         *saving*: the check runs at OK/Apply, where the key was not just
         picked, so the message names the command whose key is in conflict
-        and that key, and not only the commands already holding it."""
+        and that key, and not only the commands already holding it.
+        *shared*: the home the key is being set in (see _stage_shortcut), so
+        a key taken by this account alone is not removed from the others."""
         i18n = self.main_window.i18n
         found = conflicts(shortcut, candidate, self._shortcut_overrides, SHORTCUTS, translate or i18n.t)
         for other in GLOBALS:
@@ -613,11 +616,20 @@ class ShortcutsTabMixin:
                 return False
             # Interactive change: offer to move the key here instead of
             # sending the user to the other command to remove it first.
-            # No is the default (and what Esc/Alt+F4 answer), so a stray
-            # Enter never takes a key away from another command.
+            # No is the default and anything but Yes keeps the old key, so a
+            # stray Enter never takes a key away from another command. Cancel
+            # is there for Esc and Alt+F4, which a Yes/No box ignores.
+            holder_shared = shared
+            if shortcut.id in GLOBAL_IDS:
+                holder_shared = self._is_shared_buffer_key(shortcut)
+            if holder_shared is False and any(map(self._is_shared_buffer_key, found)):
+                # One key for every account: it cannot be taken from only one.
+                wx.MessageBox(i18n.t('shortcut_conflict').format(actions=names),
+                              i18n.t('shortcut_change_title'), wx.OK | wx.ICON_WARNING, parent)
+                return False
             text = i18n.t('shortcut_conflict_swap').format(actions=names)
             question = wx.MessageDialog(parent, text, i18n.t('shortcut_change_title'),
-                                        wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION)
+                                        wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_QUESTION)
             try:
                 swap = question.ShowModal() == wx.ID_YES
             finally:
@@ -634,9 +646,15 @@ class ShortcutsTabMixin:
                     # None disables the key; removing the override would
                     # hand the command its shipped key back, and the
                     # conflict would be right back.
-                    self._stage_shortcut(other.id, None)
+                    self._stage_shortcut(other.id, None,
+                                         shared=False if holder_shared is False else None)
             return True
         return True
+
+    def _is_shared_buffer_key(self, shortcut):
+        """Whether this is a virtual buffer key that every account answers to."""
+        return (SYSTEM_KEYS.get(shortcut.id) in virtual_buffer.HOTKEY_SETTING_KEYS
+                and self._buffer_keys_shared_in_window())
 
     def _remove_shortcut(self, event=None):
         shortcut = self._selected_shortcut()
@@ -667,7 +685,8 @@ class ShortcutsTabMixin:
                 self._shortcut_edit_finished()
             return
         candidate = default_binding(shortcut, self.main_window.i18n.t)
-        if self._accept_shortcut(shortcut, candidate):
+        if self._accept_shortcut(shortcut, candidate,
+                                 shared=self._shortcut_is_shared(shortcut)):
             self._stage_shortcut(shortcut.id, remove=True)
             self._shortcut_edit_finished()
 

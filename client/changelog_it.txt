@@ -182,6 +182,7 @@ NOVITÀ
 - Area di notifica: in Impostazioni > Notifiche, la nuova opzione "Nascondi il conteggio dei messaggi non letti nell'area di notifica (mostra solo il nome dell'app)" è deselezionata per impostazione predefinita. Selezionata, il suggerimento dell'icona nell'area di notifica mostra solo il nome di WinZapp, senza il numero di messaggi non letti. Il titolo della finestra non cambia.
 - Uscita: quando esci da WinZapp con messaggi ancora in attesa di invio, ora chiede prima conferma, e il pulsante predefinito mantiene WinZapp aperto. Nascondere nell'area di notifica e la fine della sessione di Windows non chiedono mai nulla.
 - Copia dei messaggi: dopo aver copiato più messaggi di testo selezionati, WinZapp ora annuncia quanti ne sono stati copiati.
+- Scorciatoie da tastiera: quando il tasto scelto per una funzione è già usato da un'altra, ora WinZapp chiede se toglierlo all'altra funzione e usarlo qui, invece di richiedere di rimuoverlo prima là. Qualsiasi risposta diversa da Sì lascia tutto com'era, e lo scambio vale solo con OK o Applica.
 
 CORREZIONI
 
@@ -354,6 +355,7 @@ CORREZIONI
 - Chiamate (issue 1378): il registro di WinZapp ora annota che cosa ha chiesto di chiudere una chiamata (pulsante, scorciatoia, tasto globale o chiusura della finestra), per indagare sulle chiamate che sembrano cadere da sole.
 - Separatore dei non letti: quando qualcuno elimina per tutti un messaggio che non avevi ancora letto, il messaggio non conta più come non letto. Prima, la chat restava con 1 messaggio non letto e il separatore compariva prima di un messaggio già letto.
 - Messaggi fissati: il pulsante dei messaggi fissati compare ora solo in una chat che ha messaggi fissati e non mostra né legge più il numero 0.
+- Chat archiviate: le scorciatoie dei filtri (tutte, non lette, gruppi, individuali e vai ai filtri) ora funzionano nell'elenco delle archiviate e riportano all'elenco principale con il filtro applicato.
 
 V3.0.1.0
 

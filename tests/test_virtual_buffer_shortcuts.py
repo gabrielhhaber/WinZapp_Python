@@ -62,12 +62,29 @@ def test_reset_all_unbinds_every_buffer_key_and_restores_the_call_keys():
     assert dialog._shortcut_binding(CALL_ANSWER) == (7, wx.WXK_RETURN)
 
 
+def _refuse_swap(monkeypatch):
+    """Answer No to the swap question; returns the questions asked."""
+    asked = []
+
+    class _Question:
+        def __init__(self, *args, **kwargs):
+            asked.append(args)
+
+        def ShowModal(self):
+            return wx.ID_NO
+
+        def Destroy(self):
+            pass
+
+    monkeypatch.setattr(wx, "MessageDialog", _Question)
+    return asked
+
+
 def test_a_buffer_key_cannot_take_a_call_key(monkeypatch):
-    warnings = []
-    monkeypatch.setattr(wx, "MessageBox", lambda *args: warnings.append(args))
+    asked = _refuse_swap(monkeypatch)
     dialog = settings_stub()
     assert not dialog._accept_shortcut(NEXT_ITEM, dialog._shortcut_binding(CALL_ANSWER))
-    assert warnings
+    assert asked
 
 
 def test_the_help_text_lists_the_buffer_keys():

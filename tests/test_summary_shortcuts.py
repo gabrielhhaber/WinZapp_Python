@@ -15,7 +15,8 @@ SHORTCUT_IDS = {
 
 
 def _own(shortcut_id):
-    entries = [s for s in SHORTCUTS if s.id == shortcut_id]
+    # A filter has a second row for the archived list, under the same id.
+    entries = [s for s in SHORTCUTS if s.id == shortcut_id and s.scope != "archived"]
     assert len(entries) == 1
     return entries[0]
 
@@ -36,7 +37,7 @@ def test_the_only_shared_chord_is_the_chat_list_filter_that_the_message_pane_sha
     clashes = [s.id for s in SHORTCUTS
                if s.id != own.id and scopes_overlap(own.scope, s.scope)
                and default_binding(s, lambda key: key) == taken]
-    assert clashes == ["chats.ID_FILTER_INDIVIDUAL"]
+    assert set(clashes) == {"chats.ID_FILTER_INDIVIDUAL"}
     assert _own("chats.ID_FILTER_INDIVIDUAL").scope == "chats"
     source = (ROOT / "client" / "ui" / "conversation_panel" / "accelerators.py").read_text(encoding="utf-8")
     assert "self.SetAcceleratorTable(accel_tbl)" in source
