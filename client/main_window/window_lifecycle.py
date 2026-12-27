@@ -69,6 +69,16 @@ def _arm_hard_exit(seconds: float, reason: str, audit=None) -> threading.Timer:
     return timer
 
 
+def save_drafts_before_exit(window) -> None:
+    """The text typed and not sent, before the process ends. Never raises."""
+    save = getattr(getattr(window, "conversations_panel", None), "flush_message_drafts", None)
+    if callable(save):
+        try:
+            save()
+        except Exception as exc:
+            logging.warning("[shutdown] saving drafts failed: %s", type(exc).__name__)
+
+
 #: How long the teardown waits for the UI thread to run a wx step.
 TEARDOWN_UI_STEP_SECONDS = 5.0
 
@@ -876,12 +886,7 @@ class WindowLifecycleMixin:
                 logging.exception("[shutdown] writing the pending settings failed")
             self._stop_wpp_server()
             self._flush_pending_debounced_saves()
-            flush_drafts = getattr(cp, "flush_message_drafts", None)
-            if callable(flush_drafts):
-                try:
-                    flush_drafts()
-                except Exception as exc:
-                    logging.warning("[shutdown] saving drafts failed: %s", type(exc).__name__)
+            save_drafts_before_exit(self)
             writer = getattr(self, "_server_event_writes", None)
             if writer is not None:
                 try:

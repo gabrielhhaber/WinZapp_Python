@@ -454,6 +454,7 @@ class SessionLifecycleMixin:
             self._leave_after_session_end()
         except Exception:
             logging.exception("[_on_end_session] Failed to arm the exit")
+            self._windows_session_ended = False     # the other timer is all that is left
         # No Skip: wxApp::OnEndSession would run DeleteAllTLWs(), OnExit() and
         # exit() after we have already spent the Windows budget, and the
         # process is normally terminated the moment this returns anyway.
@@ -464,12 +465,23 @@ class SessionLifecycleMixin:
         Living on is not an option since wxWidgets 3.4: once it got that message
         it no longer destroys native windows (gs_gotEndSession in
         src/msw/window.cpp), so every dialog closed later would stay on screen
-        with nothing behind it. The session is already closed by now."""
+        with nothing behind it. The session is already closed by now, but what
+        the user typed or changed since is saved first."""
+        from main_window.window_lifecycle import _arm_hard_exit, save_drafts_before_exit
+
         def _leave():
             self._shutdown_audit("still running after WM_ENDSESSION — leaving")
             # A quit that was already under way may still be stopping Node.
             self._teardown_complete_event.wait(
                 timeout=self._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS)
+            # Before the writes: a stuck one must not keep the process.
+            _arm_hard_exit(self._EXIT_HARD_DEADLINE_SECONDS, "the last saves did not finish",
+                           audit=self._shutdown_audit)
+            try:
+                self._flush_pending_debounced_saves()
+            except Exception:
+                logging.exception("[shutdown] Failed to flush pending debounced saves")
+            save_drafts_before_exit(self)
             self._terminate_process()
 
         timer = threading.Timer(self._SESSION_END_EXIT_SECONDS, _leave)

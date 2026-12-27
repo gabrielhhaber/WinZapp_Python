@@ -20,11 +20,12 @@ wx.App / real Windows session needed).
 
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from main import MainWindow
-from main_window import session_lifecycle
+from main_window import session_lifecycle, window_lifecycle
 
 
 class _Stub:
@@ -170,11 +171,13 @@ class TestTheSessionReallyEnds:
                 self.started = True
 
         monkeypatch.setattr(session_lifecycle.threading, "Timer", _Timer)
+        monkeypatch.setattr(window_lifecycle, "_arm_hard_exit",
+                            lambda seconds, reason, audit=None: self.window.order.append("deadline"))
         return armed
 
-    @staticmethod
-    def _window(**kwargs):
-        s = _Stub(**kwargs)
+    def _window(self, **kwargs):
+        s = self.window = _Stub(**kwargs)
+        s._EXIT_HARD_DEADLINE_SECONDS = 8.0
         s._SESSION_END_EXIT_SECONDS = 8.0
         s._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS = 5
         s._leave_after_session_end = MainWindow._leave_after_session_end.__get__(s)
@@ -182,6 +185,9 @@ class TestTheSessionReallyEnds:
         s._shutdown_audit = lambda msg: s.order.append("audit")
         s._terminate_process = lambda: s.order.append(
             ("quit", s._teardown_complete_event.is_set()))
+        s._flush_pending_debounced_saves = lambda: s.order.append("settings")
+        s.conversations_panel = SimpleNamespace(
+            flush_message_drafts=lambda: s.order.append("drafts"))
         return s
 
     def test_a_process_windows_left_running_quits(self, timers):
@@ -191,7 +197,27 @@ class TestTheSessionReallyEnds:
         assert (leave.seconds, leave.started, leave.daemon) == (8.0, True, True)
         s.order.clear()
         leave.run()
-        assert s.order == ["audit", ("quit", True)]
+        assert s.order == ["audit", "deadline", "settings", "drafts", ("quit", True)]
+
+    def test_a_save_that_fails_does_not_keep_the_process(self, timers):
+        def fail():
+            raise OSError("disk full")
+        s = self._window()
+        s._on_end_session(_FakeEvent())
+        s.order.clear()
+        s._flush_pending_debounced_saves = fail
+        s.conversations_panel.flush_message_drafts = fail
+        timers[-1].run()
+        assert s.order == ["audit", "deadline", ("quit", True)]
+
+    def test_without_that_timer_the_other_recovery_still_works(self, timers):
+        def fail():
+            raise RuntimeError("no thread")
+        s = self._window()
+        s._leave_after_session_end = fail
+        s._on_end_session(_FakeEvent())
+        timers[0].run()
+        assert s.restart_calls == 1 and s._shutting_down is False
 
     def test_it_does_not_cut_a_quit_that_is_still_stopping_the_engine(self, timers):
         s = self._window(already_shutting_down=True)
@@ -204,7 +230,7 @@ class TestTheSessionReallyEnds:
         assert s.order == ["audit"]
         s._teardown_complete_event.set()
         leaving.join(5)
-        assert s.order == ["audit", ("quit", True)]
+        assert s.order == ["audit", "deadline", "settings", "drafts", ("quit", True)]
 
     def test_it_is_not_taken_for_a_cancelled_shutdown(self, timers):
         """Restarting the engine just before the process quits would kill it in
