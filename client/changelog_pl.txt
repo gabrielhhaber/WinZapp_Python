@@ -372,6 +372,7 @@ POPRAWKI
 - Przeczytane czaty (Neonize): przeczytanie czatu w WinZapp dociera teraz do telefonu także wtedy, gdy ostatnią rzeczą w czacie jest powiadomienie grupy, a czat przeczytany na telefonie nie pozostaje już nieprzeczytany, gdy WhatsApp podaje go pod innym adresem.
 - Aktualizacja: aktualizacja przerwana w połowie lub trafiająca na plik w użyciu nie zostawia już WinZappa z plikami dwóch wersji, przez co zamykał się przy uruchamianiu z błędem "The _imaging extension was built for another version of Pillow or PIL". Jeśli nowej wersji nie da się wstawić, wraca poprzednia, a jeśli pliki programu mimo to się pomieszają, WinZapp informuje o tym przy uruchamianiu i wyjaśnia, jak je naprawić.
 - Małe okna z polem na tekst (nazwa listy czatów, etykieta wiadomości, link lub zaproszenie do kanału, uwaga do zamówienia): przyciski OK i Anuluj są teraz w języku WinZappa, a nie zawsze po angielsku.
+- Zmiany w WhatsApp Web (WPPConnect): przez niedawną wersję WhatsApp Web WinZapp nie mógł dodawać uczestników do połączenia, pokazywać, który głos w ankiecie i która odpowiedź na wydarzenie są Twoje, odpowiadać na wiadomości z listą ani potwierdzać informacji o zamówieniu. Wszystko to znów działa.
 
 V3.0.1.0
 

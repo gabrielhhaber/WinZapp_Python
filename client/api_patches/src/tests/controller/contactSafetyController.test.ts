@@ -45,6 +45,21 @@ describe('security code', () => {
     expect(await securityCodeInPage({ contactId: PHONE })).toEqual({ code: '2', alternate: '' });
   });
 
+  it('fetches the drawer that brings the code when the page does not have it yet', async () => {
+    const api = { getIdentityVerificationData: jest.fn(async () => ({ numericCodeV4: '1' })) };
+    const modules: Record<string, any> = {
+      Bootloader: { loadModules: jest.fn((_names: string[], done: () => void) => {
+        modules.WAWebIdentityVerificationApi = api;
+        done();
+      }) },
+    };
+    fakePage(modules);
+    expect(await securityCodeInPage({ contactId: PHONE })).toEqual({ code: '1', alternate: '' });
+    expect(await securityCodeInPage({ contactId: PHONE })).toEqual({ code: '1', alternate: '' });
+    expect(modules.Bootloader.loadModules.mock.calls.map((call: any[]) => call[0]))
+      .toEqual([['WAWebVerificationDrawer.react']]);
+  });
+
   it('says when there is no code yet and when the page has no such function', async () => {
     answering(null);
     expect(await securityCodeInPage({ contactId: PHONE })).toEqual({ error: 'no_keys' });

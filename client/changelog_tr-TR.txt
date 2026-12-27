@@ -372,6 +372,7 @@ DÜZELTMELER
 - Okunan sohbetler (Neonize): bir sohbeti WinZapp'ta okumak, sohbetteki son şey bir grup bildirimi olduğunda da artık telefona ulaşıyor; telefonda okunan bir sohbet de WhatsApp onu başka bir adresle belirttiğinde artık okunmamış kalmıyor.
 - Güncelleme: yarıda kesilen veya kullanımdaki bir dosyaya denk gelen bir güncelleme artık WinZapp'ı iki sürümün dosyalarıyla bırakmıyor; bu, açılışta "The _imaging extension was built for another version of Pillow or PIL" hatasıyla kapanmasına yol açıyordu. Yeni sürüm yerine konamazsa önceki sürüm geri gelir; dosyalar yine de karışırsa WinZapp açılışta bunu söyler ve nasıl onarılacağını açıklar.
 - Metin isteyen küçük pencereler (sohbet listesinin adı, mesaj etiketi, kanal bağlantısı veya daveti, sipariş notu): Tamam ve İptal düğmeleri artık her zaman İngilizce değil, WinZapp'ın dilinde.
+- WhatsApp Web değişiklikleri (WPPConnect): yeni bir WhatsApp Web sürümü yüzünden WinZapp bir aramaya katılımcı ekleyemiyor, bir anketteki hangi oyun ve bir etkinliğe verilen hangi yanıtın size ait olduğunu gösteremiyor, liste mesajlarını yanıtlayamıyor ve sipariş bilgilerini onaylayamıyordu. Bunların hepsi yeniden çalışıyor.
 
 V3.0.1.0
 

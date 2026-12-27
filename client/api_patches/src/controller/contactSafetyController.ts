@@ -19,8 +19,21 @@ export async function securityCodeInPage(request: { contactId: string }): Promis
   const page = globalThis as any;
   const W = page.WPP?.whatsapp;
   if (!W?.WidFactory) return { error: 'unavailable' };
-  let api: any;
-  try { api = page.require('WAWebIdentityVerificationApi'); } catch (_) { api = null; }
+  const load = (name: string) => { try { return page.require(name); } catch (_) { return null; } };
+  let api: any = load('WAWebIdentityVerificationApi');
+  if (!api?.getIdentityVerificationData) {
+    // It comes with the drawer that shows the code: unknown to the page until
+    // that is fetched, which opens nothing (measured 2026-12-26).
+    const module = load('Bootloader');
+    const bootloader = module?.default || module;
+    if (typeof bootloader?.loadModules === 'function') {
+      await new Promise<void>((done) => {
+        const timer = setTimeout(done, 15000);
+        bootloader.loadModules(['WAWebVerificationDrawer.react'], () => { clearTimeout(timer); done(); }, 'WinZapp');
+      });
+      api = load('WAWebIdentityVerificationApi');
+    }
+  }
   if (!api?.getIdentityVerificationData) return { error: 'unavailable' };
   const wid = W.WidFactory.createWid(request.contactId.replace('@s.whatsapp.net', '@c.us'));
   const other = (read: any) => { try { return read?.(wid) ?? null; } catch (_) { return null; } };
