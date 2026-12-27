@@ -34,5 +34,5 @@ def test_move_up_down_and_ends():
 
 def test_example_row_follows_the_order():
     m = _load()
-    assert m.example_row(_I18n(), ro.NAME_FIRST) == "Milo, replying to Ana: Hello, 12:11, Read"
-    assert m.example_row(_I18n(), ro.MESSAGE_FIRST) == "Hello, Milo, replying to Ana, 12:11, Read"
+    assert m.example_row(_I18n(), ro.NAME_FIRST) == "Milo, replying to Ana: Hello. 12:11, Read."
+    assert m.example_row(_I18n(), ro.MESSAGE_FIRST) == "Hello. Milo, replying to Ana, 12:11, Read."

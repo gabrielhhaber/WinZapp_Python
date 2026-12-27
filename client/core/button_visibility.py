@@ -99,7 +99,7 @@ SCREENS = {
         "storage_open_models", "storage_open_backups", "storage_details",
         "storage_refresh_held", "storage_clear_history", "storage_select_visible",
         "storage_protect", "storage_unprotect", "storage_protect_chats", "storage_unprotect_chats",
-        "storage_retire_tokens",
+        "storage_retire_tokens", "storage_leftovers_measure", "storage_leftovers_remove",
     )),
     "call_link": ("call_link_title", _buttons(
         "call_link_copy_button", "call_link_send_button", "call_link_join_button",

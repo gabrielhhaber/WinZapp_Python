@@ -4,9 +4,10 @@
 Pure, no wx: ``_render_message_line()`` gathers the pieces of a row (sender,
 body, time, status, ...) and ``compose_row_line()`` joins them.
 
-* ``default`` is the row WinZapp always read: sender, body, time, status.
-  Nothing about it changes, and tests/test_row_reading.py keeps a copy of the
-  old assembly to prove it.
+* ``default`` is the row WinZapp always read: sender, body, time, status. Its
+  order is unchanged; the marks between the parts come from
+  ui/conversation_panel/row_punctuation.py (the message is closed with a full
+  stop before the time, no space before a comma or a full stop).
 * ``content_first`` puts the message before who sent it, when and its state, so
   the reader says the content at once. The "starred / forwarded / pinned at the
   start" settings are still honoured: the user asked to hear those first. A
@@ -21,6 +22,8 @@ body, time, status, ...) and ``compose_row_line()`` joins them.
 
 from ui.conversation_panel.own_sender import row_lead
 from ui.conversation_panel.row_order import compose_row
+from ui.conversation_panel import row_punctuation
+from ui.conversation_panel.row_punctuation import close_sentence, join_after
 
 DEFAULT = "default"
 CONTENT_FIRST = "content_first"
@@ -77,10 +80,6 @@ def selected_reserve(marker: str, position: str, is_selected: bool) -> int:
     return _units(f"{marker} " if position == "start" else f" {marker}")
 
 
-def _end_of_sentence(text: str) -> bool:
-    return text.rstrip().endswith((".", "!", "?", "…", ":"))
-
-
 def _wrap_prefixes(first: str, parts: dict) -> str:
     """The words the user asked to hear at the very start, outermost last:
     pinned, then starred, then forwarded (the order the row always used)."""
@@ -101,21 +100,31 @@ def _trailing(parts: dict) -> list:
             if parts.get(k)]
 
 
-def _tail_pieces(parts: dict) -> list:
-    """The pieces after the lead: quoted preview, reactions, position, upload."""
-    return [parts[k] for k in ("quoted", "reactions", "position", "upload") if parts.get(k)]
-
-
 def _with_tail(line: str, parts: dict) -> str:
-    """*line* followed by the tail pieces, each after a space. The reactions
-    clause opens with its own full stop (". Reactions ..."), so it joins the
-    sentence directly instead of leaving a space before the dot."""
-    for piece in _tail_pieces(parts):
-        if piece.startswith(". "):
-            line += piece[1:] if line.endswith(".") else piece
-        else:
-            line += " " + piece
+    """*line* followed by the tail pieces, each as a sentence of its own: the
+    line is closed with a full stop unless it already pauses (the user's own
+    ending is kept), and the piece follows after ``LINE_BREAK``. A piece that
+    was a comma clause (position, upload) loses its comma."""
+    for key in ("quoted", "reactions", "position", "upload"):
+        if parts.get(key):
+            # Only the quoted message and the reactions start a new line.
+            separator = row_punctuation.LINE_BREAK if key in ("quoted", "reactions") else " "
+            piece = parts[key].lstrip(", ")
+            if key == "quoted":
+                piece = close_sentence(piece)      # the same rule as for the message itself
+            line = join_after(line, piece, separator)
     return line
+
+
+def _metadata_after(first: str, parts: dict, clauses: list) -> str:
+    """*first* then the metadata (time, status, ...) after the end of the
+    message: ``Ana: Ola. 13:38, Delivered.`` The full stop at the end is
+    there only when a status-like clause was said, so ``Ana: Ola. 13:38``
+    stays as it is, and nothing is added where there is no metadata."""
+    if not clauses:
+        return first
+    line = join_after(first, ", ".join(clauses))
+    return close_sentence(line) if _trailing(parts) else line
 
 
 def _default_line(parts: dict, hide_sender: bool, time_str: str) -> str:
@@ -126,12 +135,8 @@ def _default_line(parts: dict, hide_sender: bool, time_str: str) -> str:
                          parts["body"], hide_sender)
     # The prefixes wrap the lead, the comment count follows it.
     first = _wrap_prefixes(first, parts)
-    pieces = [first]
-    if time_str:
-        pieces.append(f", {time_str}")
-    suffix = "".join(f", {clause}" for clause in _trailing(parts))
-    pieces[-1] += suffix
-    return _with_tail(" ".join(pieces), parts)
+    clauses = ([time_str] if time_str else []) + _trailing(parts)
+    return _with_tail(_metadata_after(first, parts, clauses), parts)
 
 
 def _content_first_line(parts: dict, time_str: str) -> str:
@@ -143,10 +148,8 @@ def _content_first_line(parts: dict, time_str: str) -> str:
             header = f"{header}, {parts['replying_to']}" if header else parts["replying_to"]
     elif not parts.get("system") and parts.get("replying_to"):
         header = parts["replying_to"]
-    tail = ", ".join(x for x in [header, time_str, *_trailing(parts)] if x)
-    if tail:
-        first += (" " if _end_of_sentence(first) else ". ") + tail
-    return _with_tail(first, parts)
+    clauses = [x for x in [header, time_str, *_trailing(parts)] if x]
+    return _with_tail(_metadata_after(first, parts, clauses), parts)
 
 
 def _custom_line(parts: dict, order, time_str: str) -> str:

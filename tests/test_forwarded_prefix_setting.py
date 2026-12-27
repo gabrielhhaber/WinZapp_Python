@@ -87,7 +87,7 @@ class TestDefaultOffKeepsTheTrailingSuffix:
     def test_forwarded_clause_stays_at_the_end(self):
         stub = _Stub(forwarded_prefix_enabled=False)
         line = stub._render_message_line(_forwarded_msg())
-        assert line == "Fulano: corpo da mensagem, Encaminhada"
+        assert line == "Fulano: corpo da mensagem. Encaminhada."
 
     def test_a_non_forwarded_message_gets_no_clause_at_all(self):
         stub = _Stub(forwarded_prefix_enabled=False)
@@ -111,7 +111,7 @@ class TestEnabledMovesItToTheFront:
         stub = _Stub(forwarded_prefix_enabled=True)
         msg = _forwarded_msg(starred=True)
         line = stub._render_message_line(msg)
-        assert line == "Encaminhada, Fulano: corpo da mensagem, Favoritada"
+        assert line == "Encaminhada, Fulano: corpo da mensagem. Favoritada."
 
     def test_a_non_forwarded_message_is_unaffected(self):
         stub = _Stub(forwarded_prefix_enabled=True)
@@ -123,4 +123,4 @@ class TestEnabledMovesItToTheFront:
         stub = _Stub(forwarded_prefix_enabled=True)
         msg = _forwarded_msg(_edited=True)
         line = stub._render_message_line(msg)
-        assert line == "Encaminhada, Fulano: corpo da mensagem, Editada"
+        assert line == "Encaminhada, Fulano: corpo da mensagem. Editada."

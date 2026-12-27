@@ -46,6 +46,43 @@ def _max_age(name: str):
     return None
 
 
+def is_stale_update(path, now=None) -> bool:
+    """Whether this one leftover may go now: ours, past its grace period and not
+    held by an installer. Asked again by the storage manager right before it
+    removes an item, so the answer is never older than the removal."""
+    name = os.path.basename(path)
+    limit = _max_age(name)
+    if limit is None:
+        return False
+    now = time.time() if now is None else now
+    try:
+        if name.startswith(EXTRACT_PREFIX) and not name.endswith(".lease") and package_busy(path):
+            return False
+        return now - os.stat(path).st_mtime >= limit
+    except OSError as exc:
+        logging.warning("Auto-updater: could not examine a stale update temporary (%s)",
+                        type(exc).__name__)
+        return False
+
+
+def stale_update_temporaries(temp_dir=None, now=None):
+    """Yield the path of each update leftover that is old enough to go and not
+    in use. The one answer shared by the sweep and the storage manager's
+    measurement, so what is shown is what would be removed."""
+    try:
+        root = temp_dir or tempfile.gettempdir()
+        now = time.time() if now is None else now
+        names = os.listdir(root)
+    except OSError:
+        return
+    for name in names:
+        if _max_age(name) is None:
+            continue
+        path = os.path.join(root, name)
+        if is_stale_update(path, now):
+            yield path
+
+
 def sweep_stale_update_temporaries(temp_dir=None, now=None) -> int:
     """Delete the update leftovers older than their grace period.
 
@@ -53,23 +90,8 @@ def sweep_stale_update_temporaries(temp_dir=None, now=None) -> int:
     removed as far as it can be and tried again at the next start.
     """
     removed = 0
-    try:
-        root = temp_dir or tempfile.gettempdir()
-        now = time.time() if now is None else now
-        names = os.listdir(root)
-    except OSError:
-        return 0
-    for name in names:
-        limit = _max_age(name)
-        if limit is None:
-            continue
-        path = os.path.join(root, name)
+    for path in stale_update_temporaries(temp_dir, now):
         try:
-            if name.startswith(EXTRACT_PREFIX) and not name.endswith(".lease"):
-                if package_busy(path):
-                    continue
-            if now - os.stat(path).st_mtime < limit:
-                continue
             if os.path.isdir(path) and not os.path.islink(path):
                 failures = []
                 shutil.rmtree(path, onexc=lambda _f, _p, exc: failures.append(exc))

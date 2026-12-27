@@ -28,7 +28,7 @@ def test_manager_builds_native_tabs_without_scanning_or_selecting(wx_app, tmp_pa
     dialog = None
     try:
         dialog = StorageManagerDialog(frame, frame, service)
-        assert dialog.book.GetPageCount() == 6
+        assert dialog.book.GetPageCount() == 7
         assert not calls and not service.jobs.busy and not dialog.selected
         assert not dialog.apply_button.IsEnabled()
         assert dialog.summary.GetWindowStyleFlag() & wx.TE_READONLY

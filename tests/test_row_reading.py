@@ -1,53 +1,17 @@
 """The reading profiles of a message row (ui/conversation_panel/row_reading.py).
 
-The default profile must give the row WinZapp always read: ``legacy_line()``
-below is the assembly as _render_message_line() wrote it before the profiles
-existed, and every combination of its pieces is compared against it.
+The punctuation WinZapp adds between the message and its time, status, quoted
+message and reactions comes from ui/conversation_panel/row_punctuation.py and
+is tested in tests/test_row_punctuation.py; this file pins the shape of each
+profile's row.
 """
 
 import itertools
+import re
 
 import pytest
 
 from ui.conversation_panel import row_reading as rr
-from ui.conversation_panel.own_sender import row_lead
-
-
-def legacy_line(p):
-    """The old assembly, step for step (pieces joined by a space)."""
-    if p.get("system"):
-        pieces = [p["body"]]
-    else:
-        pieces = [row_lead(p["sender"], p["replying_to"], p["body"], p["hide_sender"])]
-    if p.get("pinned"):
-        pieces[0] = f"{p['pinned']}, {pieces[0]}"
-    if p.get("starred_prefix"):
-        pieces[0] = f"{p['starred_prefix']}, {pieces[0]}"
-    if p.get("forwarded_prefix"):
-        pieces[0] = f"{p['forwarded_prefix']}, {pieces[0]}"
-    if p.get("comments"):
-        pieces[0] += f", {p['comments']}"
-    if p.get("time"):
-        pieces.append(f", {p['time']}")
-    if p.get("status"):
-        pieces[-1] += f", {p['status']}"
-    if p.get("edited"):
-        pieces[-1] += f", {p['edited']}"
-    if p.get("forwarded_suffix"):
-        pieces[-1] += f", {p['forwarded_suffix']}"
-    if p.get("starred_suffix"):
-        pieces[-1] += f", {p['starred_suffix']}"
-    line = " ".join(pieces)
-    if p.get("quoted"):
-        line += " " + p["quoted"]
-    if p.get("reactions"):
-        # opens with its own full stop: no space before it
-        line += p["reactions"][1:] if line.endswith(".") else p["reactions"]
-    if p.get("position"):
-        line += " " + p["position"]
-    if p.get("upload"):
-        line += " " + p["upload"]
-    return line
 
 
 BASE = {"body": "See you at six", "sender": "Ana", "replying_to": "", "hide_sender": False,
@@ -62,8 +26,8 @@ OPTIONAL = {
     "edited": "Edited",
     "forwarded_suffix": "Forwarded",
     "starred_suffix": "Starred",
-    "quoted": ", quoted message: Hello",
-    "reactions": ". Reactions \U0001F44D, 1 total.",
+    "quoted": "Quoted message: Hello",
+    "reactions": "Reactions: \U0001F44D, 1 total.",
     "position": ", 4 of 9",
     "upload": ", uploading 50%",
 }
@@ -82,22 +46,37 @@ def all_variants():
             yield parts
 
 
-def test_default_profile_is_the_old_row_in_every_combination():
+#: What WinZapp itself must never leave in a row it composed.
+ARTIFACTS = re.compile(r" ,| \.|\.,|\. \.|,,|\.\.\.\.|\?\.|!\.|:\.|,\.|;\.|  ")
+
+
+@pytest.mark.parametrize("profile", rr.PROFILES)
+def test_no_combination_leaves_a_stray_mark_a_double_space_or_a_dangling_end(profile):
     count = 0
     for parts in all_variants():
-        assert rr.compose_row_line(parts, rr.DEFAULT) == legacy_line(parts), parts
+        line = rr.compose_row_line(parts, profile)
+        assert not ARTIFACTS.search(line), (profile, parts, line)
+        assert not line.endswith((",", " ", ":")), (profile, parts, line)
+        assert parts["body"] in line
         count += 1
     assert count > 400
 
 
-def test_default_is_the_row_of_today():
-    assert rr.compose_row_line(BASE) == "Ana: See you at six , 10:30, Read"
+def test_default_row_closes_the_message_before_the_time_and_status():
+    assert rr.compose_row_line(BASE) == "Ana: See you at six. 10:30, Read."
+
+
+def test_default_row_without_a_status_ends_with_the_time_as_it_is():
+    assert rr.compose_row_line(dict(BASE, status="")) == "Ana: See you at six. 10:30"
+
+
+def test_default_row_without_any_metadata_adds_nothing():
+    assert rr.compose_row_line(dict(BASE, status="", time="")) == "Ana: See you at six"
 
 
 def test_default_ignores_the_repeat_flags_and_the_limit():
-    parts = dict(BASE)
-    wanted = legacy_line(parts)
-    assert rr.compose_row_line(parts, rr.DEFAULT, repeat_sender=True, repeat_time=True,
+    wanted = rr.compose_row_line(BASE)
+    assert rr.compose_row_line(BASE, rr.DEFAULT, repeat_sender=True, repeat_time=True,
                                max_units=5) == wanted
 
 
@@ -113,29 +92,43 @@ def test_a_known_profile_is_kept(profile):
     assert rr.reading_profile({"user_interface": {"message_reading_profile": profile}}) == profile
 
 
+def test_the_example_of_the_report():
+    parts = dict(BASE, body="Itekako znam. Ali ti mo\u017eda nisam pri\u010dao o tome. \U0001F642",
+                 sender="You", replying_to="replying to Kristina", time="13:38", status="Delivered",
+                 quoted="Quoted message: Ne zna\u0161 da odmori\u0161\U0001F643")
+    assert rr.compose_row_line(parts) == (
+        "You, replying to Kristina: Itekako znam. Ali ti mo\u017eda nisam pri\u010dao o tome. "
+        "\U0001F642 13:38, Delivered.\nQuoted message: Ne zna\u0161 da odmori\u0161\U0001F643.")
+
+
+def test_a_message_without_a_status_keeps_the_time_bare():
+    parts = dict(BASE, body="Mislim da nisi", sender="Kristina", time="13:27", status="")
+    assert rr.compose_row_line(parts) == "Kristina: Mislim da nisi. 13:27"
+
+
 # ── Content first ────────────────────────────────────────────────────────────
 
 def test_content_first_says_the_message_before_who_when_and_state():
-    assert rr.compose_row_line(BASE, rr.CONTENT_FIRST) == "See you at six. Ana, 10:30, Read"
+    assert rr.compose_row_line(BASE, rr.CONTENT_FIRST) == "See you at six. Ana, 10:30, Read."
 
 
 def test_content_first_does_not_double_the_end_of_a_sentence():
     parts = dict(BASE, body="Are you coming?")
-    assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == "Are you coming? Ana, 10:30, Read"
+    assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == "Are you coming? Ana, 10:30, Read."
 
 
 def test_content_first_keeps_the_reply_clause_with_the_sender():
     parts = dict(BASE, replying_to="replying to Bob")
     assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == (
-        "See you at six. Ana, replying to Bob, 10:30, Read")
+        "See you at six. Ana, replying to Bob, 10:30, Read.")
 
 
 def test_content_first_without_a_sender_keeps_the_reply_clause():
     parts = dict(BASE, hide_sender=True, replying_to="replying to Bob")
     assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == (
-        "See you at six. replying to Bob, 10:30, Read")
+        "See you at six. replying to Bob, 10:30, Read.")
     assert rr.compose_row_line(dict(BASE, hide_sender=True), rr.CONTENT_FIRST) == (
-        "See you at six. 10:30, Read")
+        "See you at six. 10:30, Read.")
 
 
 def test_content_first_system_event_is_its_text_then_the_time():
@@ -147,21 +140,21 @@ def test_content_first_honours_the_prefixes_the_user_asked_for():
     parts = dict(BASE, forwarded_prefix="Forwarded", starred_prefix="Starred",
                  pinned="\U0001F4CC Pinned", comments="2 comments")
     assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == (
-        "Forwarded, Starred, \U0001F4CC Pinned, See you at six, 2 comments. Ana, 10:30, Read")
+        "Forwarded, Starred, \U0001F4CC Pinned, See you at six, 2 comments. Ana, 10:30, Read.")
 
 
 def test_content_first_trailing_clauses_follow_the_time():
     parts = dict(BASE, edited="Edited", forwarded_suffix="Forwarded", starred_suffix="Starred")
     assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == (
-        "See you at six. Ana, 10:30, Read, Edited, Forwarded, Starred")
+        "See you at six. Ana, 10:30, Read, Edited, Forwarded, Starred.")
 
 
 def test_content_first_keeps_quote_reactions_position_and_upload_after():
-    parts = dict(BASE, quoted=", quoted message: Hello", reactions=". Reactions 1.",
+    parts = dict(BASE, quoted="Quoted message: Hello", reactions="Reactions: 1.",
                  position=", 4 of 9", upload=", uploading 50%")
     assert rr.compose_row_line(parts, rr.CONTENT_FIRST) == (
-        "See you at six. Ana, 10:30, Read , quoted message: Hello. Reactions 1. "
-        ", 4 of 9 , uploading 50%")
+        "See you at six. Ana, 10:30, Read.\nQuoted message: Hello.\nReactions: 1. "
+        "4 of 9. uploading 50%")
 
 
 def test_content_first_message_alone_has_no_dangling_separator():
@@ -174,63 +167,62 @@ def test_content_first_long_row_in_the_classic_list_keeps_the_default_order():
     would be cut off the end: the row keeps the default order instead."""
     parts = dict(BASE, body="x" * 600)
     line = rr.compose_row_line(parts, rr.CONTENT_FIRST, max_units=rr.CLASSIC_ROW_LIMIT)
-    assert line == legacy_line(parts)
+    assert line == rr.compose_row_line(parts, rr.DEFAULT)
     assert line.startswith("Ana: ")
 
 
 def test_content_first_long_row_in_the_listbox_has_no_limit():
     parts = dict(BASE, body="x" * 600)
     line = rr.compose_row_line(parts, rr.CONTENT_FIRST, max_units=None)
-    assert line == "x" * 600 + ". Ana, 10:30, Read"
+    assert line == "x" * 600 + ". Ana, 10:30, Read."
 
 
 def test_content_first_counts_utf16_units_not_characters():
     # 200 emoji outside the BMP are 400 units: they fit with the tail; 300 do not.
     fits = dict(BASE, body="\U0001F600" * 200)
-    assert rr.compose_row_line(fits, rr.CONTENT_FIRST, max_units=511).endswith(". Ana, 10:30, Read")
+    assert rr.compose_row_line(fits, rr.CONTENT_FIRST, max_units=511).endswith(". Ana, 10:30, Read.")
     over = dict(BASE, body="\U0001F600" * 300)
-    assert rr.compose_row_line(over, rr.CONTENT_FIRST, max_units=511) == legacy_line(over)
+    assert rr.compose_row_line(over, rr.CONTENT_FIRST, max_units=511) == rr.compose_row_line(over)
 
 
 def test_content_first_short_row_fitting_the_limit_is_reordered():
     line = rr.compose_row_line(BASE, rr.CONTENT_FIRST, max_units=rr.CLASSIC_ROW_LIMIT)
-    assert line == "See you at six. Ana, 10:30, Read"
+    assert line == "See you at six. Ana, 10:30, Read."
 
 
 # ── Concise ──────────────────────────────────────────────────────────────────
 
 def test_concise_without_repeats_is_the_default_row():
     for parts in all_variants():
-        assert rr.compose_row_line(parts, rr.CONCISE) == legacy_line(parts)
+        assert rr.compose_row_line(parts, rr.CONCISE) == rr.compose_row_line(parts, rr.DEFAULT)
 
 
 def test_concise_drops_a_repeated_sender():
-    assert rr.compose_row_line(BASE, rr.CONCISE, repeat_sender=True) == (
-        "See you at six , 10:30, Read")
+    assert rr.compose_row_line(BASE, rr.CONCISE, repeat_sender=True) == "See you at six. 10:30, Read."
 
 
 def test_concise_drops_a_repeated_time_and_keeps_the_status():
-    assert rr.compose_row_line(BASE, rr.CONCISE, repeat_time=True) == "Ana: See you at six, Read"
+    assert rr.compose_row_line(BASE, rr.CONCISE, repeat_time=True) == "Ana: See you at six. Read."
 
 
 def test_concise_drops_both():
     assert rr.compose_row_line(BASE, rr.CONCISE, repeat_sender=True, repeat_time=True) == (
-        "See you at six, Read")
+        "See you at six. Read.")
 
 
 def test_concise_keeps_the_reply_clause_without_the_sender():
     parts = dict(BASE, replying_to="replying to Bob")
     assert rr.compose_row_line(parts, rr.CONCISE, repeat_sender=True) == (
-        "replying to Bob: See you at six , 10:30, Read")
+        "replying to Bob: See you at six. 10:30, Read.")
 
 
-def test_concise_matches_the_old_row_with_the_repeats_applied_by_hand():
+def test_concise_matches_the_default_with_the_repeats_applied_by_hand():
     for parts in all_variants():
         hand = dict(parts)
         hand["hide_sender"] = True
         hand["time"] = ""
         assert rr.compose_row_line(parts, rr.CONCISE, repeat_sender=True,
-                                   repeat_time=True) == legacy_line(hand)
+                                   repeat_time=True) == rr.compose_row_line(hand, rr.DEFAULT)
 
 
 # ── Same sender ──────────────────────────────────────────────────────────────
@@ -408,34 +400,35 @@ def test_selected_reserve_is_zero_when_not_selected():
 
 @pytest.mark.parametrize("profile", [rr.DEFAULT, rr.CONTENT_FIRST, rr.CONCISE])
 @pytest.mark.parametrize("status", ["Sent", "Delivered", "Read", "Played", ""])
-def test_the_reactions_clause_follows_the_status_without_a_space_before_its_dot(profile, status):
-    parts = dict(BASE, status=status, reactions=". Reactions \U0001F44D, 1 total.")
+def test_the_reactions_clause_follows_the_status_as_a_sentence_of_its_own(profile, status):
+    parts = dict(BASE, status=status, reactions="Reactions: \U0001F44D, 1 total.")
     line = rr.compose_row_line(parts, profile)
-    assert " . Reactions" not in line
-    assert line.endswith(". Reactions \U0001F44D, 1 total.")
-    assert line.count(". Reactions") == 1
+    assert " . " not in line and ". ." not in line
+    assert line.endswith(".\nReactions: \U0001F44D, 1 total.")
+    assert line.count("Reactions:") == 1
 
 
-def test_a_row_without_reactions_is_unchanged():
-    assert rr.compose_row_line(BASE) == "Ana: See you at six , 10:30, Read"
-
-
-def test_the_user_text_is_never_touched_by_the_join():
+def test_the_user_text_is_kept_and_only_trailing_blanks_go():
     body = "Voce tem mais controle, e assim por diante... "
-    parts = dict(BASE, body=body, status="Delivered", reactions=". Reactions 1, 1 total.")
-    assert rr.compose_row_line(parts).startswith("Ana: " + body)
-    assert rr.compose_row_line(parts).endswith("Delivered. Reactions 1, 1 total.")
+    parts = dict(BASE, body=body, status="Delivered", reactions="Reactions: 1, 1 total.")
+    assert rr.compose_row_line(parts).startswith("Ana: " + body.rstrip() + " 10:30")
+    assert rr.compose_row_line(parts).endswith("Delivered.\nReactions: 1, 1 total.")
 
 
 def test_a_sentence_that_already_ends_with_a_full_stop_is_not_doubled():
     parts = {"body": "Ana joined.", "system": True, "sender": "", "replying_to": "",
-             "hide_sender": True, "reactions": ". Reactions 1, 1 total."}
-    assert rr.compose_row_line(parts) == "Ana joined. Reactions 1, 1 total."
+             "hide_sender": True, "reactions": "Reactions: 1, 1 total."}
+    assert rr.compose_row_line(parts) == "Ana joined.\nReactions: 1, 1 total."
 
 
-def test_the_other_tail_pieces_keep_their_spacing_with_reactions_in_the_middle():
-    parts = dict(BASE, quoted=", quoted message: Hi", reactions=". Reactions 1, 1 total.",
+def test_the_tail_pieces_are_sentences_in_their_own_order():
+    parts = dict(BASE, quoted="Quoted message: Hi", reactions="Reactions: 1, 1 total.",
                  position=", 2 of 9", upload=", uploading 5%")
     assert rr.compose_row_line(parts) == (
-        "Ana: See you at six , 10:30, Read , quoted message: Hi. Reactions 1, 1 total. "
-        ", 2 of 9 , uploading 5%")
+        "Ana: See you at six. 10:30, Read.\nQuoted message: Hi.\nReactions: 1, 1 total. "
+        "2 of 9. uploading 5%")
+
+
+def test_a_quoted_message_ending_in_its_own_mark_is_not_closed_again():
+    parts = dict(BASE, quoted="Quoted message: Really?", reactions="Reactions: 1, 1 total.")
+    assert "Really?\nReactions" in rr.compose_row_line(parts)

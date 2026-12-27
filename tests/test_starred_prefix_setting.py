@@ -23,12 +23,12 @@ def _starred(**overrides):
 
 def test_default_keeps_the_word_at_the_end():
     line = _stub(False)._render_message_line(_starred())
-    assert line == "Fulano: corpo da mensagem, Favoritada"
+    assert line == "Fulano: corpo da mensagem. Favoritada."
 
 
 def test_a_missing_setting_counts_as_off():
     stub = _Stub()
-    assert stub._render_message_line(_starred()) == "Fulano: corpo da mensagem, Favoritada"
+    assert stub._render_message_line(_starred()) == "Fulano: corpo da mensagem. Favoritada."
 
 
 def test_enabled_moves_the_word_before_the_sender():
@@ -45,7 +45,7 @@ def test_an_unstarred_message_is_unaffected_either_way():
 
 def test_the_word_stays_after_edited_when_off():
     line = _stub(False)._render_message_line(_starred(_edited=True))
-    assert line == "Fulano: corpo da mensagem, Editada, Favoritada"
+    assert line == "Fulano: corpo da mensagem. Editada, Favoritada."
 
 
 def test_forwarded_still_comes_first_when_both_move_to_the_front():
