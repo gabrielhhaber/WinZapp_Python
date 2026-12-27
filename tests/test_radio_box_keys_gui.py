@@ -5,9 +5,9 @@ them beside it, so only a real dialog tells that the keyboard still gets in and
 out. The keys go through the message queue, so through everything wx does with
 them.
 
-The letter of the box's own caption is not here: Windows never looks at a frame
-wx marks as a container, so it moves nothing, with 3.4.0 as with 3.2.8 (measured
-in CI on both, 2026-12-27).
+The letter of the box's own caption is not here: it moves nothing, with 3.4.0 as
+with 3.2.8 (measured in CI on both, 2026-12-27). Windows does not ask the frame
+for its dialog code while wx marks it as a container (WS_EX_CONTROLPARENT).
 
 Creates a REAL top-level wx dialog, so it only runs in CI: see the wxgui marker
 in pytest.ini.

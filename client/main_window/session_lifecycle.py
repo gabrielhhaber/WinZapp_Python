@@ -395,9 +395,9 @@ class SessionLifecycleMixin:
         # No event.Skip() — see the docstring. Skipping hands the event on to
         # wxApp::OnQueryEndSession, which is the veto.
 
-    # How long to wait after WM_ENDSESSION before assuming the shutdown was
-    # cancelled and undoing _shutting_down. Per Windows docs bEnding can in
-    # principle still be FALSE (another app vetoed the shutdown) — rare, but
+    # How long to wait after WM_QUERYENDSESSION before assuming the shutdown was
+    # cancelled and undoing _shutting_down. Another app can veto the shutdown
+    # after we said yes, and wx delivers nothing then — rare, but
     # this flag is never reset anywhere else, and every logout-detection
     # guard trusts it permanently once set. In the ordinary case the process
     # is long gone within this window; this is a self-healing fallback for
@@ -406,6 +406,16 @@ class SessionLifecycleMixin:
     # _teardown_complete_event must never outlive the timer that would have
     # freed it. Raise one and re-check the other.
     _END_SESSION_UNSTICK_SECONDS = 60.0
+
+    # Set by WM_ENDSESSION, which wx delivers only when the session really ends:
+    # from then on there is no cancelled shutdown to recover from.
+    _windows_session_ended = False
+
+    # How long after WM_ENDSESSION this process may still be running before it
+    # leaves by itself. Windows normally ends it as soon as the handler returns,
+    # and gives a slow one about 5 s, so this passes only when nobody is going
+    # to: an installer closing us through the Restart Manager, for one.
+    _SESSION_END_EXIT_SECONDS = 8.0
 
     def _on_end_session(self, event):
         """Windows is ending the session. The teardown has normally already run.
@@ -430,6 +440,7 @@ class SessionLifecycleMixin:
         # unreadable.
         self._shutdown_audit("WM_ENDSESSION — Windows is ending the session")
         logging.warning("[_on_end_session] Windows is ending the session — stopping WPPConnect.")
+        self._windows_session_ended = True
         try:
             self._run_windows_session_teardown("WM_ENDSESSION")
         except Exception:
@@ -439,9 +450,32 @@ class SessionLifecycleMixin:
             ctypes.windll.user32.ShutdownBlockReasonDestroy(self.GetHandle())
         except Exception:
             pass
+        try:
+            self._leave_after_session_end()
+        except Exception:
+            logging.exception("[_on_end_session] Failed to arm the exit")
         # No Skip: wxApp::OnEndSession would run DeleteAllTLWs(), OnExit() and
         # exit() after we have already spent the Windows budget, and the
-        # process is terminated the moment this returns anyway.
+        # process is normally terminated the moment this returns anyway.
+
+    def _leave_after_session_end(self):
+        """Quit if Windows has not ended this process after WM_ENDSESSION.
+
+        Living on is not an option since wxWidgets 3.4: once it got that message
+        it no longer destroys native windows (gs_gotEndSession in
+        src/msw/window.cpp), so every dialog closed later would stay on screen
+        with nothing behind it. The session is already closed by now."""
+        def _leave():
+            self._shutdown_audit("still running after WM_ENDSESSION — leaving")
+            # A quit that was already under way may still be stopping Node.
+            self._teardown_complete_event.wait(
+                timeout=self._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS)
+            self._terminate_process()
+
+        timer = threading.Timer(self._SESSION_END_EXIT_SECONDS, _leave)
+        timer.name = "winzapp-session-end-exit"
+        timer.daemon = True
+        timer.start()
 
     def _run_windows_session_teardown(self, phase: str):
         """Stop WPPConnect for a Windows session end, once per shutdown.
@@ -514,6 +548,8 @@ class SessionLifecycleMixin:
             with self._teardown_started_lock:
                 if not getattr(self, "_shutting_down", False):
                     return  # somebody already reset it
+                if getattr(self, "_windows_session_ended", False):
+                    return  # not cancelled: _leave_after_session_end() quits
                 self._shutting_down = False
                 # Left set, a later genuinely-new teardown's loser would see
                 # this abandoned attempt's event and wrongly assume it
