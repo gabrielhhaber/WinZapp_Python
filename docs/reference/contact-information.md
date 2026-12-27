@@ -72,7 +72,8 @@ now), `alternate` from the phone numbers, empty when WhatsApp gives one code.
 409 `no_keys` means a device has no key yet: exchange a message first. Any other
 failure is told as a failure, without that advice.
 
-- WPPConnect asks the page (`WAWebIdentityVerificationApi`).
+- WPPConnect asks the page (`WAWebIdentityVerificationApi`), which first fetches
+  the drawer that brings the module, when nothing else has.
 - Neonize computes it (`security_code.py`): for each person, 5200 rounds of
   SHA-512 over the sorted identity keys of all their devices and the
   identifier. The keys come from the engine's own store through

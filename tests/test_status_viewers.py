@@ -70,11 +70,16 @@ class TestFormattingRows:
         names = names or {}
         return SimpleNamespace(
             i18n=i18n,
-            _resolve_contact_name=lambda chat: names.get(chat.get("remoteJid", "")),
+            _normalize_jid=lambda jid: jid.replace("@c.us", "@s.whatsapp.net"),
+            _is_self_jid=lambda jid: jid == "5511900000000@s.whatsapp.net",
+            # as the real one: an unknown number is formatted, an unknown @lid
+            # comes back as it is
+            _resolve_jid_name=lambda jid, resolve_missing: names.get(jid) or (
+                jid if jid.endswith("@lid") else "+" + jid.split("@")[0]),
         )
 
     def test_a_known_contact_is_shown_by_name_never_the_jid(self):
-        mw = self._main_window({"5511911110001@c.us": "Ana"})
+        mw = self._main_window({"5511911110001@s.whatsapp.net": "Ana"})
         rows = _format_viewer_rows(mw, [{"jid": "5511911110001@c.us", "t": 0}])
         assert rows == ["Ana"]
         assert "5511911110001" not in rows[0]
@@ -82,7 +87,19 @@ class TestFormattingRows:
     def test_an_unknown_contact_falls_back_to_a_formatted_number(self):
         mw = self._main_window({})
         rows = _format_viewer_rows(mw, [{"jid": "5511911110001@c.us", "t": 0}])
-        assert rows and rows[0] != ""
+        assert rows == ["+5511911110001"]
+
+    def test_a_lid_with_no_known_number_is_never_read_as_digits(self):
+        rows = _format_viewer_rows(self._main_window(), [{"jid": "123456789012345@lid", "t": 0}])
+        assert rows == ["unnamed_participant"]
+
+    def test_oldest_first_each_person_once_and_never_this_account(self):
+        mw = self._main_window({"1@s.whatsapp.net": "Ana", "2@s.whatsapp.net": "Bia", "3@s.whatsapp.net": "Caio"})
+        mw._lid_to_phone = {"77@lid": "1@s.whatsapp.net"}
+        rows = _format_viewer_rows(mw, [
+            {"jid": "3@c.us", "t": 0}, {"jid": "2@c.us", "t": 1700000200}, {"jid": "77@lid", "t": 1700000300},
+            {"jid": "1@c.us", "t": 1700000100}, {"jid": "5511900000000@c.us", "t": 1700000050}])
+        assert [row.split(" — ")[0] for row in rows] == ["Ana", "Bia", "Caio"]
 
     def test_a_lid_viewer_is_bridged_to_the_phone_before_the_name_lookup(self):
         mw = self._main_window({"5511911110001@s.whatsapp.net": "Ana"})
@@ -91,7 +108,7 @@ class TestFormattingRows:
         assert rows == ["Ana"]
 
     def test_entries_with_no_jid_are_skipped(self):
-        mw = self._main_window({"5511@c.us": "Ana"})
+        mw = self._main_window({"5511@s.whatsapp.net": "Ana"})
         rows = _format_viewer_rows(mw, [{"jid": ""}, {"jid": "5511@c.us", "t": 0}, None])
         assert rows == ["Ana"]
 
@@ -103,7 +120,9 @@ class _Dialog:
         self._mw = SimpleNamespace(
             i18n=SimpleNamespace(t=lambda key: key),
             wpp_server="http://localhost", wpp_port=6300, token="token",
-            _resolve_contact_name=lambda chat: None,
+            _normalize_jid=lambda jid: jid,
+            _is_self_jid=lambda jid: False,
+            _resolve_jid_name=lambda jid, resolve_missing: "Ana",
         )
         self._list = Mock()
         self._list.GetItemCount.return_value = 0
@@ -135,7 +154,7 @@ class TestTheDialog:
         dialog = _Dialog()
         dialog._load_viewers()
         appended = [call.args[0][0] for call in dialog._list.Append.call_args_list]
-        assert appended[-1] != "status_no_viewers"
+        assert appended[-1] == "Ana"
 
     def test_no_viewers_shows_the_empty_state(self, monkeypatch, run_inline):
         monkeypatch.setattr(status_viewers, "get_status_viewers", Mock(return_value=[]))

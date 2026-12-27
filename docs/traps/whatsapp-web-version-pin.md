@@ -70,13 +70,13 @@ names against the page:
 
 | function | was in | is in | what it had broken |
 | --- | --- | --- | --- |
-| `isMeAccount`, `getMeLidUserOrThrow`, `getMePnUserOrThrow_DO_NOT_USE` | `WAWebUserPrefsMeUser` | `WAWebUserUtils` | own poll vote and own event answer not marked, this account not left out of a group call, list answers and order confirmation refused |
+| `isMeAccount`, `getMeLidUserOrThrow`, `getMePnUserOrThrow_DO_NOT_USE` | `WAWebUserPrefsMeUser` | `WAWebUserUtils` | own poll vote and own event answer not marked, this account listed as somebody else in a call, list answers and order confirmation refused |
 | `inviteToCall` | `WAWebVoipStartCall` | `WAWebVoipInviteToCall` | nobody could be added to a call |
 
-Two more had never been right, only never tried on a page that had just opened:
-`WAWebIdentityVerificationApi` (security code) comes with
-`WAWebVerificationDrawer.react` and is unknown until the Bootloader fetches it;
-and `WAWebMsgInfoAction` never had `queryMsgInfo`: who viewed a status is
+Two more were wrong from the start. `WAWebIdentityVerificationApi` (security
+code) comes with `WAWebVerificationDrawer.react` and is unknown until the
+Bootloader fetches it, which a page that had been open for a while hid. And
+`WAWebMsgInfoAction` has no `queryMsgInfo`: who viewed a status is
 `WAWebMsgInfoCollection.MsgInfoCollection.find(msg.id)`, whose `read` is a
 collection, not an array.
 

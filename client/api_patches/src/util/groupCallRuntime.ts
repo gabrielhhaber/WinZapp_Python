@@ -130,8 +130,7 @@ export function installGroupCallRuntimeInPage(): void {
         try { normalized = module('WAWebLidMigrationUtils')?.toPn?.(wid) || wid; } catch (_) { /* Keep the LID. */ }
         const jid = serialized(normalized).replace(/@c\.us$/, '@s.whatsapp.net');
         if (!/^\d+@(?:lid|s\.whatsapp\.net)$/.test(jid)) return;
-        let isSelf = false;
-        try { isSelf = module('WAWebUserPrefsMeUser')?.isMeAccount?.(wid) === true; } catch (_) { /* Unknown identity. */ }
+        const isSelf = isMe(wid);
         const contacts = module('WAWebContactCollection')?.ContactCollection;
         const contact = contacts?.get?.(wid) || contacts?.get?.(normalized);
         const name = [contact?.name, contact?.pushname, contact?.pushName].find(

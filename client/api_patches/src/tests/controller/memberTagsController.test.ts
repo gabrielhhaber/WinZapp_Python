@@ -53,6 +53,14 @@ describe('member tags', () => {
     expect((await memberTagsInPage({ groupId: GROUP })).mine).toBe('Teacher');
   });
 
+  it('finds who we are where an older WhatsApp Web kept it', async () => {
+    fakePage({ me: '2@lid', labels: new Map([['2@lid', { label: 'Student' }]]) });
+    const page = (globalThis as any).require;
+    (globalThis as any).require = (name: string) =>
+      name === 'WAWebUserUtils' ? {} : page(name === 'WAWebUserPrefsMeUser' ? 'WAWebUserUtils' : name);
+    expect((await memberTagsInPage({ groupId: GROUP })).mine).toBe('Student');
+  });
+
   it('answers no tags for a group that never had one, and unavailable without the module', async () => {
     fakePage();
     expect(await memberTagsInPage({ groupId: GROUP })).toEqual({ mine: '', tags: [] });

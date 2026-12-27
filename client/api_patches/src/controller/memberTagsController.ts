@@ -19,13 +19,17 @@ export async function memberTagsInPage(request: { groupId: string }): Promise<an
   const page = globalThis as any;
   const functions = page.WPP?.whatsapp?.functions;
   const factory = page.WPP?.whatsapp?.WidFactory;
-  let job: any, users: any;
+  let job: any;
   try {
     job = page.require('WAWebMemberLabelJob');
-    users = page.require('WAWebUserUtils');
   } catch (_) {
     return { error: 'unavailable' };
   }
+  // Where it is now, then where older builds had it: the old module stays
+  // without the function (docs/traps/whatsapp-web-version-pin.md).
+  const users = ['WAWebUserUtils', 'WAWebUserPrefsMeUser']
+    .map((name) => { try { return page.require(name); } catch (_) { return null; } })
+    .find((found) => typeof found?.getMeLidUserOrThrow === 'function');
   if (!factory || typeof job?.getMemberLabelsForGroups !== 'function') return { error: 'unavailable' };
   const labels: Map<any, any> = (await job.getMemberLabelsForGroups({ chatId: request.groupId })) ?? new Map();
   let me = '', myPhone = '';

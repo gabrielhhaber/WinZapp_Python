@@ -177,6 +177,12 @@ function fresh() {
   active = { id: 'call-1', getState: () => 6, isGroup: true };
   roster = await api.participants('call-1');
   assert.equal(roster.participants.length, 5, 'the connected local user is included once');
+  assert.deepEqual(roster.participants.filter(p => p.isSelf).map(p => p.jid), ['555000099@lid']);
+  // who I am, where an older build keeps it (the module stays, without it, in the new one)
+  const users = modules.WAWebUserUtils;
+  modules.WAWebUserPrefsMeUser = users; modules.WAWebUserUtils = {};
+  assert.deepEqual((await api.participants('call-1')).participants, roster.participants);
+  modules.WAWebUserUtils = users; modules.WAWebUserPrefsMeUser = {};
   record = null;
   await assert.rejects(api.participants('call-1'), /unavailable/, 'never substitute group membership for a roster');
   active = { id: 'individual', peerJid: personChat.id, isGroup: false, getState: () => 6 };
