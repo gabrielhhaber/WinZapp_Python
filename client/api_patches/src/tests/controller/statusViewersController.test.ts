@@ -4,9 +4,9 @@ const STATUS = '3EB0ABCDEF1234567890';
 const own = { id: { id: STATUS, fromMe: true } };
 const theirs = { id: { id: 'OTHER1234567', fromMe: false } };
 const INFO = {
-  reads: [
-    { userJid: { toString: () => '5511911110001@c.us' }, t: 1700000001 },
-    { userJid: { toString: () => '5511911110002@c.us' }, t: 1700000002 },
+  read: [
+    { id: '5511911110001@c.us', t: 1700000001 },
+    { id: '5511911110002@c.us', t: 1700000002 },
   ],
 };
 
@@ -14,12 +14,16 @@ function page({ query = jest.fn().mockResolvedValue(INFO), loaded = true, mine =
                 myStatus = { getAllMsgs: () => [theirs, own], noEarlierMsgs: true } }: any = {}) {
   let available = loaded;
   const bootloader = { loadModules: jest.fn((_names: string[], done: () => void) => { available = true; done(); }) };
-  const functions = {};
-  Object.defineProperty(functions, 'queryMsgInfo', { get: () => (available ? query : undefined) });
+  const apiMessageInfoStore = {};
+  Object.defineProperty(apiMessageInfoStore, 'queryMsgInfo', { get: () => (available ? query : undefined) });
   return {
     query, bootloader, myStatus,
-    WPP: { status: { getMyStatus: jest.fn().mockResolvedValue(mine ? myStatus : null) }, whatsapp: { functions } },
-    require: (name: string) => (name === 'Bootloader' ? bootloader : undefined),
+    WPP: { status: { getMyStatus: jest.fn().mockResolvedValue(mine ? myStatus : null) } },
+    require: (name: string) => {
+      if (name === 'Bootloader') return bootloader;
+      if (name === 'WAWebApiMessageInfoStore') return apiMessageInfoStore;
+      return undefined;
+    },
   };
 }
 
@@ -45,14 +49,14 @@ test('the viewers of the account\'s own status are returned with when', async ()
       { jid: '5511911110002@c.us', t: 1700000002 },
     ],
   });
-  expect(fake.query).toHaveBeenCalledWith(own);
+  expect(fake.query).toHaveBeenCalledWith(own.id);
   expect(fake.bootloader.loadModules).not.toHaveBeenCalled();
 });
 
 test('the message-info module is loaded when nobody opened it yet', async () => {
   const fake = page({ loaded: false });
   expect(await inPage(fake, STATUS)).toEqual({ ok: true, viewers: expect.any(Array) });
-  expect(fake.bootloader.loadModules.mock.calls[0][0]).toEqual(['WAWebMsgInfoAction']);
+  expect(fake.bootloader.loadModules.mock.calls[0][0]).toEqual(['WAWebApiMessageInfoStore']);
 });
 
 test.each([
