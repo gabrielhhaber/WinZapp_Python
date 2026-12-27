@@ -358,6 +358,7 @@ POPRAWKI
 - Wiersze wiadomości: wiersz oddziela teraz wiadomość od godziny, stanu, cytowanej wiadomości i reakcji naturalną interpunkcją, bez spacji przed przecinkami i kropkami, a cytowana wiadomość jest osobnym zdaniem: "Cytowana wiadomość: ...". Treść wiadomości, to, co kopiujesz, i to, co jest wysyłane, się nie zmieniają. Cytowana wiadomość i reakcje są każde w osobnym wierszu, wewnątrz tej samej pozycji listy.
 - Menedżer pamięci: podsumowanie podaje teraz wolne miejsce na dyskach z Twoimi danymi, programem i plikami tymczasowymi, a nowa karta Pozostałości mierzy i usuwa stare pakiety aktualizacji oraz tymczasowe kopie, które WinZapp zostawił w folderze tymczasowym.
 - Zarchiwizowane czaty: skróty filtrów (wszystkie, nieprzeczytane, grupy, indywidualne i przejście do filtrów) działają teraz na liście zarchiwizowanych i przenoszą na listę główną z włączonym filtrem.
+- Układ w stylu WhatsApp: po najechaniu myszą na wiadomości w czacie NVDA odczytuje teraz wskazaną wiadomość. Wcześniej przejście z jednego dymka na drugi nie było ogłaszane.
 
 V3.0.1.0
 
@@ -366,7 +367,6 @@ Ta wersja zawiera poprawki względem wersji 3.0.0.0.
 POPRAWKI
 
 - Przekazywanie: okno przekazywania nie miało limitu odbiorców, a Ctrl+Shift+Spacja zaznaczała wszystkie kontakty naraz, przez co WhatsApp zablokował już konto jednego użytkownika za masowe wysyłanie. Teraz, tak jak w WhatsApp, można przekazać wiadomość naraz najwyżej do 5 czatów. Próba zaznaczenia szóstego (przez Ctrl+Spacja, Spacja, Shift+Strzałka w dół, Shift+Home, Shift+End lub Ctrl+Shift+Spacja) pokazuje informację o limicie. Dotychczasowy wybór pozostaje zaznaczony. Odznacz jeden czat, aby wybrać inny.
-- Układ w stylu WhatsApp: po najechaniu myszą na wiadomości w czacie NVDA odczytuje teraz wskazaną wiadomość. Wcześniej przejście z jednego dymka na drugi nie było ogłaszane.
 
 V3.0.0.0
 

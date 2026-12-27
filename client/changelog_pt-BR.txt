@@ -358,6 +358,7 @@ CORREÇÕES
 - Linhas das mensagens: a linha de cada mensagem agora separa o texto do horário, do status, da mensagem citada e das reações com pontuação natural, sem espaço antes de vírgulas e pontos, e a mensagem citada passa a ser uma frase própria, "Mensagem citada: ...". O texto da mensagem, o que você copia e o que é enviado não mudam. A mensagem citada e as reações ficam cada uma em sua própria linha, dentro do mesmo item da lista.
 - Gerenciador de armazenamento: o resumo agora mostra o espaço livre dos discos com seus dados, o programa e os arquivos temporários, e uma nova aba Resíduos mede e remove os pacotes de atualização antigos e as cópias temporárias que o WinZapp deixou na pasta temporária.
 - Conversas arquivadas: os atalhos de filtro (todas, não lidas, grupos, individuais e ir para os filtros) agora funcionam na lista de arquivadas, voltando para a lista principal com o filtro aplicado.
+- Layout no estilo do WhatsApp: ao passar o mouse sobre as mensagens de uma conversa, o NVDA agora lê a mensagem apontada. Antes, passar de um balão para outro não era anunciado.
 
 V3.0.1.0
 
@@ -366,7 +367,6 @@ Esta versão traz correções sobre a 3.0.0.0.
 CORREÇÕES
 
 - Encaminhar: a janela de encaminhamento não tinha limite de destinos, e Ctrl+Shift+Espaço marcava todos os contatos de uma vez, o que já levou o WhatsApp a bloquear a conta de um usuário por envio em massa. Agora, como no WhatsApp, só dá para encaminhar para no máximo 5 conversas por vez. Ao tentar marcar a sexta (com Ctrl+Espaço, Espaço, Shift+Seta para baixo, Shift+Home, Shift+End ou Ctrl+Shift+Espaço), uma janela avisa do limite e nada é marcado; desmarque uma conversa para poder escolher outra.
-- Layout no estilo do WhatsApp: ao passar o mouse sobre as mensagens de uma conversa, o NVDA agora lê a mensagem apontada. Antes, passar de um balão para outro não era anunciado.
 
 V3.0.0.0
 

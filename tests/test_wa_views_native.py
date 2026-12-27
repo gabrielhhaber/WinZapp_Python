@@ -428,7 +428,8 @@ def test_ctrl_down_reads_on_in_a_message_taller_than_the_list(conversation, fram
 
 def test_each_bubble_is_an_object_of_its_own_under_the_mouse(conversation, frame):
     view = conversation.view
-    reader = BubblesAccessible(view)
+    assert isinstance(view.GetAccessible(), BubblesAccessible)
+    reader = view.GetAccessible()
     for index, y, height in view.scroller.rows()[1:3]:
         status, child, _object = reader.HitTest(view.ClientToScreen(wx.Point(50, y + height // 2)))
         assert (status, child) == (wx.ACC_OK, index + 1)

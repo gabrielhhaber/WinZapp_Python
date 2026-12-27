@@ -33,7 +33,8 @@ class BubblesAccessible(wx.Accessible):
             return wx.ACC_FALSE, 0, None
         index = self.view.hit(point.y)
         child = index + 1 if self._row(index + 1) >= 0 else 0
-        return wx.ACC_OK, child, None
+        # Only the object itself means "the list"; 0 with none means nothing.
+        return wx.ACC_OK, child, None if child else self
 
     def GetChildCount(self):
         return wx.ACC_OK, self.view.lst.GetItemCount()

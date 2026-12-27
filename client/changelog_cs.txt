@@ -358,6 +358,7 @@ OPRAVY
 - Řádky zpráv: řádek nyní odděluje zprávu od času, stavu, citované zprávy a reakcí přirozenou interpunkcí, bez mezery před čárkami a tečkami, a citovaná zpráva je samostatná věta "Citovaná zpráva: ...". Text zprávy, to, co kopírujete, a to, co se odesílá, se nemění. Citovaná zpráva a reakce jsou každá na vlastním řádku uvnitř téže položky seznamu.
 - Správce úložiště: přehled nyní ukazuje volné místo na discích, kde jsou vaše data, program a dočasné soubory, a nová karta Zbytky změří a odstraní staré balíčky aktualizací a dočasné kopie, které WinZapp nechal v dočasné složce.
 - Archivované chaty: zkratky filtrů chatů (všechny, nepřečtené, skupiny, jednotlivci a přechod na filtry) nyní fungují i v seznamu archivovaných a vrátí vás do hlavního seznamu s použitým filtrem.
+- Rozvržení ve stylu WhatsApp: když přejedete myší přes zprávy v chatu, NVDA nyní přečte zprávu pod ukazatelem. Dříve se přechod z jedné bubliny na druhou neohlašoval.
 
 V3.0.1.0
 
@@ -366,7 +367,6 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 OPRAVY
 
 - Přeposílání: okno přeposílání nemělo žádný limit příjemců a Ctrl+Shift+mezerník vybral všechny kontakty najednou, kvůli čemuž už WhatsApp zablokoval účet jednoho uživatele za hromadné odesílání. Nyní, stejně jako ve WhatsAppu, lze přeposlat zprávu najednou nejvýše do 5 chatů. Pokus o výběr šestého (pomocí Ctrl+mezerník, mezerník, Shift+šipka dolů, Shift+Home, Shift+End nebo Ctrl+Shift+mezerník) zobrazí okno s upozorněním na limit a nic se nevybere; zrušte výběr jednoho chatu, abyste mohli vybrat jiný.
-- Rozvržení ve stylu WhatsApp: když přejedete myší přes zprávy v chatu, NVDA nyní přečte zprávu pod ukazatelem. Dříve se přechod z jedné bubliny na druhou neohlašoval.
 
 V3.0.0.0
 

@@ -64,7 +64,7 @@ def test_each_row_is_an_object_of_its_own_with_the_native_text(reader):
 
 
 def test_below_the_last_row_is_the_list(reader):
-    assert hit(reader, 150, 400) == (wx.ACC_OK, 0, None)
+    assert hit(reader, 150, 400) == (wx.ACC_OK, 0, reader)
     assert name(reader, 0) == (wx.ACC_OK, "Messages")
 
 
@@ -74,7 +74,7 @@ def test_outside_the_view_is_nothing(reader):
 
 def test_text_that_is_gone_is_never_given(reader, texts):
     texts.clear()                           # a locked chat was closed
-    assert hit(reader, 150, 210) == (wx.ACC_OK, 0, None)
+    assert hit(reader, 150, 210) == (wx.ACC_OK, 0, reader)
     assert name(reader, 2) == (wx.ACC_OK, "")
 
 

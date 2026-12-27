@@ -358,6 +358,7 @@ CORREZIONI
 - Righe dei messaggi: ora la riga separa il messaggio da ora, stato, messaggio citato e reazioni con una punteggiatura naturale, senza spazio prima di virgole e punti, e il messaggio citato è una frase a sé, "Messaggio citato: ...". Il testo del messaggio, ciò che copi e ciò che viene inviato non cambiano. Il messaggio citato e le reazioni stanno ciascuno su una riga propria, dentro lo stesso elemento dell'elenco.
 - Gestione archiviazione: il riepilogo mostra ora lo spazio libero dei dischi con i tuoi dati, il programma e i file temporanei, e una nuova scheda Residui misura e rimuove i vecchi pacchetti di aggiornamento e le copie temporanee che WinZapp ha lasciato nella cartella temporanea.
 - Chat archiviate: le scorciatoie dei filtri (tutte, non lette, gruppi, individuali e vai ai filtri) ora funzionano nell'elenco delle archiviate e riportano all'elenco principale con il filtro applicato.
+- Layout in stile WhatsApp: passando il mouse sui messaggi di una chat, NVDA ora legge il messaggio indicato. Prima, il passaggio da un fumetto all'altro non veniva annunciato.
 
 V3.0.1.0
 
@@ -366,7 +367,6 @@ Questa versione porta correzioni rispetto alla 3.0.0.0.
 CORREZIONI
 
 - Inoltra: la finestra di inoltro non aveva alcun limite di destinatari, e Ctrl+Shift+Spazio selezionava tutti i contatti in una volta, cosa che ha già portato WhatsApp a bloccare l'account di un utente per invio di massa. Ora, come in WhatsApp, si può inoltrare a un massimo di 5 chat alla volta. Quando si prova a selezionare la sesta (con Ctrl+Spazio, Spazio, Maiusc+Freccia giù, Maiusc+Home, Maiusc+Fine o Ctrl+Shift+Spazio), una finestra avvisa del limite e non viene selezionato nulla; deseleziona una chat per sceglierne un'altra.
-- Layout in stile WhatsApp: passando il mouse sui messaggi di una chat, NVDA ora legge il messaggio indicato. Prima, il passaggio da un fumetto all'altro non veniva annunciato.
 
 V3.0.0.0
 
