@@ -5,25 +5,23 @@ import type { Request, Response } from 'express';
 //
 // WPP (wa-js) exposes a ready wrapper for posting and deleting a status
 // (statusController.ts, statusDeleteController.ts), but no "who viewed this"
-// query — the status player itself is answered by the same mechanism a
-// chat message's own "Message info" panel uses: WAWebApiMessageInfoStore's
-// queryMsgInfo(key), an IQ the client sends and WhatsApp answers with
-// { read: [{id, t}, ...], delivery: [...], played: [...], readRemaining,
-// deliveryRemaining, playedRemaining } — one entry per recipient in `read`
-// is one viewer. `key` is the message's MsgKey (msg.id), NOT the message
-// model itself: passing the model crashes inside wa-js's own grouping code
-// (it reads `key.remote.isGroup()`, and a message model has no top-level
-// `.remote`). Confirmed live via CDP (docs/reference/live-inspection.md,
-// 2026-12-15) against this account's own posted status: queryMsgInfo(msg.id)
-// resolved with real `read` entries ({id: "<digits>@lid", t: <unix seconds>}
-// each), while queryMsgInfo(msg) threw "Cannot read properties of undefined
-// (reading 'isGroup')" every time. WAWebApiMessageInfoStore is already
-// loaded at that point (no Bootloader dance needed in that session), but the
-// loader fallback below is kept for a cold start where it is not yet.
+// query. The status player and a chat message's own "Message info" panel both
+// read WAWebApiMessageInfoStore.queryMsgInfo(key), which answers
+// { read, delivery, played, readRemaining, deliveryRemaining, playedRemaining }:
+// `read` has one { id, t } per viewer (who, and when in seconds), this account
+// left out. It reads the receipts this device keeps in the page's own storage,
+// so nothing is asked of the server.
 //
-// window.WPP.whatsapp.functions.queryMsgInfo (the first thing this file
-// tried) does not exist on this build — confirmed absent live — so that path
-// is gone; require('WAWebApiMessageInfoStore') is the only one that works.
+// `key` is the message's MsgKey (msg.id), NOT the message model: the model has
+// no top-level `.remote`, and the store throws on `key.remote.isGroup()`.
+// Confirmed live over CDP against this account's own posted status:
+// queryMsgInfo(msg.id) resolved with real `read` entries, queryMsgInfo(msg)
+// threw every time. The module was already loaded there; the Bootloader
+// fallback below is for a page where it is not yet.
+//
+// A status nobody saw still has `read: []`. An answer without that array is one
+// this code does not know, so it is 'unavailable', never an empty list, which
+// would say that nobody saw the status.
 export async function getStatusViewers({ statusId }: { statusId: string }): Promise<any> {
   const root = globalThis as any;
   if (typeof statusId !== 'string' || !/^[A-Za-z0-9]{6,80}$/.test(statusId)) {
@@ -104,13 +102,9 @@ export async function getStatusViewers({ statusId }: { statusId: string }): Prom
   } catch (_) {
     return { ok: false, code: 'unavailable' };
   }
-  const reads = Array.isArray(info?.read) ? info.read : [];
-  const viewers = reads
-    .map((entry: any) => ({
-      jid: entry?.id?.toString?.() || entry?.id?._serialized
-        || (typeof entry?.id === 'string' ? entry.id : '') || '',
-      t: Number(entry?.t) || 0,
-    }))
+  if (!Array.isArray(info?.read)) return { ok: false, code: 'unavailable' };
+  const viewers = info.read
+    .map((entry: any) => ({ jid: entry?.id?.toString?.() || '', t: Number(entry?.t) || 0 }))
     .filter((v: any) => v.jid);
   return { ok: true, viewers };
 }

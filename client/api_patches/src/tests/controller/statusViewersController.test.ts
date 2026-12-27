@@ -6,7 +6,7 @@ const theirs = { id: { id: 'OTHER1234567', fromMe: false } };
 const INFO = {
   read: [
     { id: '5511911110001@c.us', t: 1700000001 },
-    { id: '5511911110002@c.us', t: 1700000002 },
+    { id: { toString: () => '5511911110002@lid' }, t: 1700000002 },
   ],
 };
 
@@ -46,7 +46,7 @@ test('the viewers of the account\'s own status are returned with when', async ()
     ok: true,
     viewers: [
       { jid: '5511911110001@c.us', t: 1700000001 },
-      { jid: '5511911110002@c.us', t: 1700000002 },
+      { jid: '5511911110002@lid', t: 1700000002 },
     ],
   });
   expect(fake.query).toHaveBeenCalledWith(own.id);
@@ -80,9 +80,18 @@ test('a failed query is "unavailable", with no native text', async () => {
   expect(JSON.stringify(result)).not.toMatch(/private/);
 });
 
-test('a reply with no reads is an empty viewer list, not a failure', async () => {
-  const fake = page({ query: jest.fn().mockResolvedValue({}) });
+test('a status nobody saw is an empty viewer list, not a failure', async () => {
+  const fake = page({ query: jest.fn().mockResolvedValue({ read: [], delivery: [] }) });
   expect(await inPage(fake, STATUS)).toEqual({ ok: true, viewers: [] });
+});
+
+test.each([
+  ['no list', {}],
+  ['another name for it', { reads: [] }],
+  ['nothing', undefined],
+])('an answer with %s is "unavailable", never "nobody saw it"', async (_name, answer) => {
+  const fake = page({ query: jest.fn().mockResolvedValue(answer) });
+  expect(await inPage(fake, STATUS)).toEqual({ ok: false, code: 'unavailable' });
 });
 
 function response() {
