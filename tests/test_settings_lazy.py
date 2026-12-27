@@ -866,3 +866,34 @@ class TestTheNextPageBuiltAhead:
         SettingsDialog._on_settings_page_changed(stub, types.SimpleNamespace(
             Skip=lambda: None, GetSelection=lambda: 2, GetOldSelection=lambda: 3))
         assert started == [(2, 3)]
+
+
+class TestAPageBuiltAfterTheWindowWasShown:
+    def _dialog(self, monkeypatch, **pages):
+        done = []
+        monkeypatch.setattr(settings_lazy.system_accessible, "update_new_controls",
+                            lambda page: done.append(("answers", page)))
+        dialog = types.SimpleNamespace(
+            main_window=types.SimpleNamespace(
+                paint_built_controls=lambda page: done.append(("paint", page))), **pages)
+        return dialog, done
+
+    def test_every_page_of_the_unit_gets_what_a_shown_window_gets(self, monkeypatch):
+        dialog, done = self._dialog(
+            monkeypatch, _transcription_holder="one", _whisper_holder="two", _ui_page="other")
+        LazyUnitsMixin._finish_controls(dialog, "transcription")
+        assert done == [("paint", "one"), ("answers", "one"), ("paint", "two"), ("answers", "two")]
+
+    def test_a_window_of_its_own_is_left_to_its_show(self, monkeypatch):
+        dialog, done = self._dialog(monkeypatch, _ui_page="other")
+        LazyUnitsMixin._finish_controls(dialog, "shortcuts")
+        assert done == []
+
+    def test_it_runs_once_the_values_are_loaded(self, monkeypatch):
+        calls = []
+        dialog = types.SimpleNamespace(
+            _built_units=set(), _load_values=lambda unit: calls.append("load"),
+            _finish_controls=lambda unit: calls.append("finish"))
+        setattr(dialog, UNITS["interface"], lambda: calls.append("build"))
+        LazyUnitsMixin._build_and_load(dialog, "interface")
+        assert calls == ["build", "load", "finish"]

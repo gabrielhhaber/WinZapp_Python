@@ -262,6 +262,18 @@ def navigation_shortcut_label(window, row, label):
     return text + (' ' + name if name else '')
 
 
+def write_item_label(item, label):
+    """Give a menu *item* this *label*, exactly as it is written.
+
+    wxWidgets 3.4 respells the shortcut of an item as it is added to a menu
+    ("Alt+Shift+S" is shown and read as "Shift+Alt+S"), unlike the buttons, the
+    shortcuts window and the guide. Setting the label writes it as given, but
+    is ignored when it did not change, hence the first call."""
+    if item.GetItemLabel() == label and '\t' in label:
+        item.SetItemLabel(label.split('\t', 1)[0])
+    item.SetItemLabel(label)
+
+
 def refresh_menu_shortcuts(window):
     menubar = window.GetMenuBar() if hasattr(window, 'GetMenuBar') else None
     if menubar is None:
@@ -275,7 +287,7 @@ def refresh_menu_shortcuts(window):
             binding = binding_for(by_id[shortcut_id], window.settings.get(SECTION, {}), window.i18n.t)
             name = shortcut_name(binding, None)
             label = item.GetItemLabel().split('\t', 1)[0]
-            item.SetItemLabel(label + ('\t' + name if name else ''))
+            write_item_label(item, label + ('\t' + name if name else ''))
     for item_id, action in getattr(window, '_accounts_menu_id_map', {}).items():
         shortcut_id = None
         if action.get('switch'):
@@ -289,7 +301,7 @@ def refresh_menu_shortcuts(window):
         if item is not None and shortcut_id in by_id:
             binding = binding_for(by_id[shortcut_id], window.settings.get(SECTION, {}), window.i18n.t)
             name = shortcut_name(binding, None)
-            item.SetItemLabel(item.GetItemLabel().split('\t', 1)[0] + ('\t' + name if name else ''))
+            write_item_label(item, item.GetItemLabel().split('\t', 1)[0] + ('\t' + name if name else ''))
 
 
 def popup_label_chord(label):
@@ -337,7 +349,8 @@ def refresh_popup_shortcuts(owner, scope, menu):
         if shortcut is not None:
             binding = binding_for(shortcut, window.settings.get(SECTION, {}), window.i18n.t)
             name = shortcut_name(binding, None)
-            item.SetItemLabel(label.split('\t', 1)[0] + ('\t' + name if name else ''))
+            label = label.split('\t', 1)[0] + ('\t' + name if name else '')
+        write_item_label(item, label)
 
 
 def refresh_mnemonics(window):

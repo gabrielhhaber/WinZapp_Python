@@ -50,3 +50,26 @@ def test_dark_then_light_gives_the_radio_buttons_their_colours_back(wx_app):
         assert after == before
     finally:
         destroy_now(frame)
+
+
+def test_boxes_made_in_a_window_that_is_already_dark_stay_native(wx_app):
+    """A Settings page is built after its window was painted: its controls
+    inherit the white text, and one with a text colour is owner-drawn."""
+    import wx
+    from core import appearance
+    from ui.theme_win32 import Win32
+
+    frame = hidden_frame()
+    try:
+        page = wx.Panel(frame)
+        appearance.apply_appearance(frame, True, wx.Colour, wx.NullColour)
+        made = [wx.CheckBox(page, label="a"), wx.RadioButton(page, label="b")]
+        box = wx.RadioBox(page, choices=["All", "Unread", "Groups"])
+        box.SetSelection(2)
+        appearance.apply_appearance(page, True, wx.Colour, wx.NullColour)
+        native = Win32()
+        items = native.radio_items(box.GetHandle(), 3)
+        assert len(items) == 3 and box.GetSelection() == 2
+        assert not any(native.is_owner_drawn(h) for h in [c.GetHandle() for c in made] + items)
+    finally:
+        destroy_now(frame)

@@ -192,9 +192,9 @@ class Win32:
             self.user32.SendMessageW(header, 0x031A, 0, 0)  # WM_THEMECHANGED
 
     def theme_native_buttons(self, top_hwnd, pal):
-        """The radio buttons inside every wx.RadioBox under *top_hwnd*: native
-        sub-windows with no wx object to bind a paint handler to. They get
-        the look of install_flat_check() through a window subclass and stay
+        """The radio buttons inside every wx.RadioBox under *top_hwnd*: with
+        wxWidgets 3.2 they have no wx object to bind a paint handler to, and
+        with 3.4 one that wx wraps anew each time. They get the look of install_flat_check() through a window subclass and stay
         native radio buttons."""
         if not self.ok or not top_hwnd:
             return

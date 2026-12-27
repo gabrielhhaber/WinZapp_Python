@@ -248,3 +248,27 @@ class TestPopupLabels:
         assert delete.label != 'Delete chat\tDelete'
         assert plain.label == 'No accelerator'
         assert broken.label == 'Odd\tNot a key+'
+
+
+class _NativeItem(_Item):
+    """A menu item of wxWidgets 3.4: what Windows shows was respelled when the
+    item was added, and an unchanged label is not written again."""
+
+    def __init__(self, label, submenu=None):
+        super().__init__(label, submenu)
+        self.shown = label.replace('Alt+Shift+', 'Shift+Alt+')
+
+    def SetItemLabel(self, label):
+        if label != self.label:
+            super().SetItemLabel(label)
+            self.shown = label
+
+
+def test_a_menu_shows_its_shortcuts_as_winzapp_writes_them():
+    window = SimpleNamespace(settings={}, i18n=SimpleNamespace(t=translate))
+    owner = SimpleNamespace(main_window=window)
+    known = _NativeItem('Mute\tAlt+Shift+S')
+    unlisted = _NativeItem('Other\tCtrl+Alt+Shift+F9')
+    refresh_popup_shortcuts(owner, 'chats', _Menu(known, unlisted))
+    assert known.shown == 'Mute\tAlt+Shift+S'
+    assert unlisted.shown == 'Other\tCtrl+Alt+Shift+F9'

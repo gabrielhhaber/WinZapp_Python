@@ -41,7 +41,8 @@ FIELD_CLASSES = frozenset({
 #: wxMSW a foreground colour on a check box or radio button turns it into an
 #: owner-drawn button, which a screen reader announces as a plain button
 #: (issue #1178); the dark theme (``native.control``) already draws their text
-#: light, so only the background is set.
+#: light, so only the background is set, and a colour inherited from the window
+#: the control was created in is taken off again.
 NATIVE_TEXT_CLASSES = frozenset({"CheckBox", "RadioButton"})
 
 #: Attribute that remembers a window was painted dark, so going back to light
@@ -153,8 +154,8 @@ def _paint(window, dark, colour, null_colour, native, box_painted=False) -> None
             return              # never painted: leave it alone
         if radio_box:
             set_radio_box_text(window, text, null_colour)
-        elif not _has_native_text(window):
-            window.SetForegroundColour(text)
+        else:
+            window.SetForegroundColour(null_colour if _has_native_text(window) else text)
         setattr(window, _PAINTED_ATTR, dark)
         native.control(window, dark)
         window.Refresh()

@@ -1,13 +1,14 @@
 """Emoji that reach Python as two halves (UTF-16 surrogates) instead of one character.
 
 With wxWidgets 3.2 on Windows a character outside the Basic Multilingual Plane
-(almost every emoji) arrives at a ``wx.EVT_CHAR`` handler as TWO events, one per
-UTF-16 half (3.4 sends one, see ``typed_code``): ``chr()`` of each gives a lone surrogate (U+D800-U+DFFF), not the emoji.
-A handler that inserts ``chr(event.GetUnicodeKey())`` itself therefore puts
-two loose halves into the field's value, and any slice by position (Backspace,
-a mention replacing ``@query``) can cut between them. A lone surrogate cannot
-be encoded: the Neonize bridge answered 500 to send-mentioned with
-``UnicodeEncodeError: surrogates not allowed`` and the message never left.
+(almost every emoji) arrives at a ``wx.EVT_CHAR`` handler as TWO events, one
+per UTF-16 half (3.4 sends one, see ``typed_code``): ``chr()`` of each gives a
+lone surrogate (U+D800-U+DFFF), not the emoji. A handler that inserts
+``chr(event.GetUnicodeKey())`` itself therefore puts two loose halves into the
+field's value, and any slice by position (Backspace, a mention replacing
+``@query``) can cut between them. A lone surrogate cannot be encoded: the
+Neonize bridge answered 500 to send-mentioned with ``UnicodeEncodeError:
+surrogates not allowed`` and the message never left.
 
 ``repair_surrogates`` turns adjacent halves back into the one character and
 drops a half that lost its pair (it is not recoverable, and U+FFFD would reach

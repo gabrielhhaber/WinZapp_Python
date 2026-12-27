@@ -68,6 +68,7 @@ from app_paths import resource_path, data_path, global_dir as _global_dir
 from core.message_queue import MessageQueue
 import wx
 
+from ui import system_accessible
 from ui.optional_button import OptionalButton
 import wx.adv
 from ui.dialogs.connect import Connect
@@ -1508,6 +1509,7 @@ class MainWindow(
         self.create_accelerator_table()
         self.install_font_scale()
         self.install_appearance()
+        system_accessible.install(wx.GetApp())
         logging.info("[init_UI] panels built — building menu bar")
 
         # ── Menu bar ──────────────────────────────────────────────────────────

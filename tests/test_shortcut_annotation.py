@@ -15,7 +15,7 @@ import pytest
 
 from core.keyboard_shortcuts import SECTION
 from tests.conftest import destroy_now, hidden_frame
-from ui import shortcut_annotation
+from ui import shortcut_annotation, system_accessible
 from ui.accessible import (
     AccessibleConversationFilter, AccessibleEmojiButton, AccessibleMessagesListControl,
     AccessibleRecordVoiceMessage, AccessibleSearchConversations, CompatListBoxMessagesCtrl,
@@ -217,14 +217,15 @@ def test_windows_reports_the_annotated_shortcut(wx_app):
         button = wx.Button(frame, label="Emoji")
         plain = wx.Button(frame, label="Emoji")
 
-        ours = AccessibleEmojiButton()
-        assert annotate_shortcut(button, ours)
+        assert annotate_shortcut(button, AccessibleEmojiButton())
+        if system_accessible.needed():      # what every window of the app gets
+            system_accessible.update_window(frame)
 
         assert _keyboard_shortcut_windows_reports(button.GetHandle()) == "Ctrl+."
         assert not _keyboard_shortcut_windows_reports(plain.GetHandle())
-        # The point of it all: our wx.Accessible does not answer for the control
-        # (wxWidgets 3.4 may create a plain default one once Windows asked).
-        assert button.GetAccessible() is not ours
+        # The point of it all: no wx.Accessible answering for the control, not
+        # even the one wxWidgets 3.4 makes once a screen reader asks.
+        assert button.GetAccessible() is None
     finally:
         destroy_now(frame)
 

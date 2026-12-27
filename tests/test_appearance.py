@@ -190,11 +190,11 @@ def test_check_boxes_and_radio_buttons_keep_their_own_text_colour():
     native = Native()
     appearance.apply_appearance(root, True, colour, NULL, native)
     assert box.bg == radio.bg == appearance.WINDOW_BACKGROUND
-    assert box.fg is None and radio.fg is None
+    assert box.fg == radio.fg == NULL
     assert field.fg == appearance.TEXT
     assert (box, True) in native.controls and (radio, True) in native.controls
     appearance.apply_appearance(root, False, colour, NULL, native)
-    assert box.bg == NULL and box.fg is None
+    assert box.bg == NULL and box.fg == NULL
 
 
 # ── WhatsApp-style layout ────────────────────────────────────────────────────
@@ -460,3 +460,37 @@ def test_a_light_text_colour_does_not_stay_on_the_buttons_either():
     appearance.apply_appearance(root, True, colour, NULL, native)
     appearance.apply_appearance(root, False, colour, NULL, native)
     assert box.fg == "black" and [b.fg for b in box.children] == [NULL] * 3
+
+
+def test_a_check_box_made_in_a_dark_window_loses_the_colour_it_inherited():
+    """wx gives a new control its parent's colours: on a check box or radio
+    button that is what makes it owner-drawn."""
+    box, radio = CheckBox(), RadioButton()
+    box.fg = radio.fg = appearance.TEXT
+    appearance.apply_appearance(Panel([box, radio]), True, colour, NULL)
+    assert box.fg == radio.fg == NULL
+
+
+# ── Controls made in a window that is already on screen ──────────────────────
+
+@pytest.mark.parametrize("dark,layout,expected", [
+    (True, False, [("page", True)]), (False, False, []), (True, True, [])])
+def test_new_controls_are_painted_only_in_plain_dark_mode(monkeypatch, dark, layout, expected):
+    from main_window import appearance as mixin
+    painted = []
+    window = type("Window", (mixin.AppearanceMixin,), {
+        "_appearance_is_dark": lambda self: dark,
+        "_paint_window": lambda self, page, value: painted.append((page, value))})()
+    window._visual_layout_active = layout
+    window.paint_built_controls("page")
+    assert painted == expected
+
+
+def test_new_controls_that_cannot_be_painted_do_not_stop_the_page():
+    from main_window import appearance as mixin
+
+    def fail(self, page, value):
+        raise RuntimeError("deleted")
+    window = type("Window", (mixin.AppearanceMixin,), {
+        "_appearance_is_dark": lambda self: True, "_paint_window": fail})()
+    window.paint_built_controls("page")
