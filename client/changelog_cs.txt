@@ -379,6 +379,7 @@ OPRAVY
 - Malá okna, která žádají text (název seznamu chatů, štítek zprávy, odkaz nebo pozvánka do kanálu, poznámka k objednávce): tlačítka OK a Zrušit jsou nyní v jazyce WinZappu, ne vždy v angličtině.
 - Změny ve WhatsApp Webu (WPPConnect): nedávná verze WhatsApp Webu bránila WinZappu přidávat účastníky do hovoru, ukázat, který hlas v anketě a která odpověď na událost jsou vaše, odpovídat na zprávy se seznamem a potvrdit údaje objednávky. Vše opět funguje.
 - Rozvržení ve stylu WhatsApp: když přejedete myší přes zprávy v chatu, NVDA nyní přečte zprávu pod ukazatelem. Dříve se přechod z jedné bubliny na druhou neohlašoval.
+- Tmavý režim (PR 1410, od tareh7z): zaškrtávací políčka a přepínače opět sdělují odečítači obrazovky, co jsou zač a zda jsou zaškrtnuté. Dříve se tato informace při zapnutém tmavém režimu ztrácela. WinZapp proto nyní používá wxPython 4.4.0.
 
 V3.0.1.0
 

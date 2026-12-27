@@ -379,6 +379,7 @@ CORRECCIONES
 - Ventanas pequeñas que piden un texto (el nombre de una lista de chats, la etiqueta de un mensaje, el enlace o la invitación de un canal, la nota de un pedido): los botones OK y Cancelar están ahora en el idioma de WinZapp, en lugar de siempre en inglés.
 - Cambios en WhatsApp Web (WPPConnect): una versión reciente de WhatsApp Web impedía a WinZapp añadir participantes a una llamada, mostrar qué voto de una encuesta y qué respuesta a un evento eran tuyos, responder a mensajes de lista y confirmar la información de un pedido. Todo vuelve a funcionar.
 - Diseño al estilo de WhatsApp: al pasar el ratón por los mensajes de un chat, NVDA ahora lee el mensaje señalado. Antes, pasar de una burbuja a otra no se anunciaba.
+- Modo oscuro (PR 1410, de tareh7z): las casillas y los botones de opción vuelven a indicar al lector de pantalla qué son y si están marcados. Antes, con el modo oscuro activado, esa información se perdía. Para ello, WinZapp usa ahora wxPython 4.4.0.
 
 V3.0.1.0
 
