@@ -353,6 +353,7 @@ DÜZELTMELER
 - Yazıya dökme (issue 1386): NVIDIA kartı olan bilgisayarlarda kart artık WinZapp kapatılana kadar fanlar dönerek açık kalmıyor. Yazıya dökmeden önce yapılan kart denetimi artık hemen ardından kapanan ayrı bir işlemde çalışıyor. Aynısı kartı kullanan faster-whisper veya yerel çeviri modeli için de geçerli: model artık ayrı bir işlemde çalışıyor ve serbest bırakıldığında kart yeniden uykuya geçiyor (birkaç dakika kullanılmadıktan sonra; modeli bellekte tutma açıksa yazıya dökme modeli kartta kalır).
 - Aramalar (issue 1378): WinZapp günlüğü artık aramayı neyin kapatmak istediğini kaydediyor (düğme, kısayol, genel tuş veya pencereyi kapatma); böylece kendiliğinden kesiliyor gibi görünen aramalar incelenebilir.
 - Okunmamış ayırıcısı: biri henüz okumadığınız bir mesajı herkesten sildiğinde, mesaj artık okunmamış sayılmıyor. Önceden sohbette 1 okunmamış mesaj kalıyor ve ayırıcı, zaten okuduğunuz bir mesajın önünde görünüyordu.
+- Sabitlenmiş mesajlar: sabitlenmiş mesajlar düğmesi artık yalnızca sabitlenmiş mesajı olan bir sohbette görünür ve 0 sayısını artık göstermez ve okumaz.
 
 V3.0.1.0
 
