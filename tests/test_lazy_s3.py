@@ -17,11 +17,13 @@ def test_s3_is_loaded_only_for_an_upload():
     script = r'''
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const babel = require('./client/api/node_modules/@babel/core');
-const code = babel.transformSync(fs.readFileSync('./client/api_patches/src/util/functions.ts', 'utf8'), {
-  filename: 'functions.ts', babelrc: false, configFile: false,
+const compiled = name => babel.transformSync(fs.readFileSync(`./client/api_patches/src/util/${name}.ts`, 'utf8'), {
+  filename: `${name}.ts`, babelrc: false, configFile: false,
   presets: [require.resolve('./client/api/node_modules/@babel/preset-typescript')],
   plugins: [require.resolve('./client/api/node_modules/@babel/plugin-transform-modules-commonjs')]
 }).code;
+const mediaAddress = {};
+vm.runInNewContext(compiled('mediaAddress'), {exports: mediaAddress, URL});
 let loads = 0, uploads = 0;
 const config = {webhook: {uploadS3: true}, websocket: {},
   aws_s3: {region: 'test', access_key_id: 'test', secret_key: 'test', defaultBucketName: 'bucket'}};
@@ -34,19 +36,30 @@ const load = name => {
       PutObjectCommand: class {}, CreateBucketCommand: class {}, PutPublicAccessBlockCommand: class {}};
   }
   if (name === './bucketAlreadyExists') return {bucketAlreadyExists: async () => true};
+  if (name === './mediaAddress') return mediaAddress;
   if (name === 'mime-types') return {extension: () => 'ogg'};
   if (['fs', 'os', 'path', 'util', 'crypto'].includes(name)) return require(name);
   if (name === '..') return {logger: {error: e => {throw e;}}};
   return {};
 };
-vm.runInNewContext(code, {exports, require: load, Buffer});
+vm.runInNewContext(compiled('functions'), {exports, require: load, Buffer});
 assert.equal(loads, 0);
 (async () => {
   const client = {session: 'test', decryptFile: async () => Buffer.from('media')};
   const req = {serverOptions: {webhook: {uploadS3: false}, websocket: {}}, logger: {error: e => {throw e;}}};
-  const message = {mimetype: 'audio/ogg'};
+  // A media message carries its URL (decryptFile); one without a URL is
+  // downloaded by its ID (WPPConnect Server 2.10.87, #826).
+  const message = {mimetype: 'audio/ogg', clientUrl: 'https://mmg.example/media'};
   await exports.autoDownload(client, req, message);
   assert.equal(message.body, Buffer.from('media').toString('base64'));
+  assert.equal(loads, 0);
+  client.downloadMedia = async id => {
+    assert.equal(id, 'true_123@c.us_ABC');
+    return 'data:audio/ogg;base64,' + Buffer.from('by id').toString('base64');
+  };
+  const withoutUrl = {mimetype: 'audio/ogg', id: 'true_123@c.us_ABC'};
+  await exports.autoDownload(client, req, withoutUrl);
+  assert.equal(withoutUrl.body, Buffer.from('by id').toString('base64'));
   assert.equal(loads, 0);
   req.serverOptions.webhook.uploadS3 = true;
   await exports.autoDownload(client, req, message);

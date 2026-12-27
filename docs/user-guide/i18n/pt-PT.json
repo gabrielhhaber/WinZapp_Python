@@ -59,6 +59,7 @@
   "incoming": "Chamada recebida",
   "channels": "Janela Canais",
   "channel_people": "Administradores e seguidores do canal",
-  "call_participants": "Participantes da chamada"
+  "call_participants": "Participantes da chamada",
+  "starred": "Mensagens marcadas com estrela"
  }
 }

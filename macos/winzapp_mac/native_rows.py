@@ -33,6 +33,11 @@ class chain, so giving a wx view a subclass (isa-swizzling) loops forever.
 Instead two methods are added to wxNSTableView itself, and they only change
 behaviour for tables registered here; every other wx list box keeps its
 stock cell-based behaviour.
+
+A plain wx.ListBox whose rows do something on Space or Enter (Settings,
+Event sounds: Space turns the sound on or off) can be registered too, with
+adopt_listbox(listbox, activate): VO-Space selects the row as a click would
+and calls activate(row), and its SetString() changes that one row in place.
 """
 
 import logging
@@ -238,15 +243,18 @@ class WZRowCell(NSTableCellView):
         return tf.stringValue() if tf is not None else ""
 
     def _select_me(self, ctrl, row):
-        if ctrl.GetFocusedItem() != row:
-            ctrl.Focus(row)
+        if _focused_row(ctrl) != row:
+            _focus_row(ctrl, row)
 
     def accessibilityPerformPress(self):
         ctrl, row = self._ctrl(), self._row()
         if ctrl is None or row < 0:
             return False
         self._select_me(ctrl, row)
-        wx.CallAfter(ctrl.activate_row, row)
+        if hasattr(ctrl, "activate_row"):
+            wx.CallAfter(ctrl.activate_row, row)
+        else:
+            wx.CallAfter(_activate_listbox_row, weakref.ref(ctrl), row)
         return True
 
     def accessibilityPerformShowMenu(self):
@@ -263,7 +271,7 @@ class WZRowCell(NSTableCellView):
         ctrl, row = self._ctrl(), self._row()
         # Only the row the keyboard is on: WinZapp's menu handlers act on
         # the selected row, and VoiceOver's cursor follows it.
-        if ctrl is None or row < 0 or ctrl.GetFocusedItem() != row:
+        if ctrl is None or row < 0 or _focused_row(ctrl) != row:
             return []
         # AppKit asks twice per lookup (the table's cell element forwards
         # to this view and also rolls up its descendants' actions); handing
@@ -293,6 +301,69 @@ class WZRowCell(NSTableCellView):
         name = str(action.name())
         wx.CallAfter(run_menu_action, ctrl, name)
         return True
+
+
+# --------------------------------------------- registered plain ListBoxes --
+
+def _focused_row(ctrl):
+    """The row the keyboard is on: MacListCtrl's focused item, or a plain
+    wx.ListBox's selection."""
+    if hasattr(ctrl, "GetFocusedItem"):
+        return ctrl.GetFocusedItem()
+    return ctrl.GetSelection()
+
+
+def _focus_row(ctrl, row):
+    """Move the keyboard to *row* as a click on it would."""
+    if hasattr(ctrl, "Focus") and hasattr(ctrl, "activate_row"):
+        ctrl.Focus(row)       # MacListCtrl emits its own list events
+        return
+    ctrl.SetSelection(row)
+    # SetSelection() sends no EVT_LISTBOX; a click does, and handlers such as
+    # the event sounds' path field follow the selection through it.
+    evt = wx.CommandEvent(wx.wxEVT_LISTBOX, ctrl.GetId())
+    evt.SetEventObject(ctrl)
+    evt.SetInt(row)
+    evt.SetString(ctrl.GetString(row))
+    ctrl.GetEventHandler().ProcessEvent(evt)
+
+
+def _activate_listbox_row(ref, row):
+    lb = ref()
+    activate = getattr(lb, "_wz_activate", None) if lb else None
+    if activate is None or not (0 <= row < lb.GetCount()):
+        return
+    if lb.GetSelection() != row:
+        _focus_row(lb, row)
+    activate(row)
+
+
+def _set_string_in_place(ref):
+    orig = wx.ListBox.SetString
+
+    def set_string(n, string):
+        lb = ref()
+        if lb is None:
+            return None
+        with row_only(lb, n):
+            return orig(lb, n, string)
+    return set_string
+
+
+def adopt_listbox(listbox, activate):
+    """Give a plain wx.ListBox the native rows MacListCtrl has: VO-Space on a
+    row selects it and calls activate(row) — whatever Space or Enter does
+    there — and SetString() updates that one row instead of reloading the
+    table, so VoiceOver stays on the row and reads its new text."""
+    listbox._wz_activate = activate
+    selected = listbox.GetSelection()
+    adopt(listbox)            # its reload drops the native selection
+    if selected != wx.NOT_FOUND and listbox.GetSelection() != selected:
+        listbox.SetSelection(selected)
+    if getattr(listbox, "_wz_table_ptr", None) is None:
+        return
+    # Instance attribute: only this list box; wx.ListBox itself is untouched.
+    listbox.SetString = _set_string_in_place(weakref.ref(listbox))
 
 
 def _view_for(self, table_view, column, row):

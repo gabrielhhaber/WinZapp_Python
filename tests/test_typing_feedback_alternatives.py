@@ -19,6 +19,7 @@ def test_native_tray_hide_stops_a_long_cue_without_relying_on_wx_events(rig, mon
     w.typing_sound.is_playing = True
     w.tray_icon = SimpleNamespace(update_tooltip=lambda: None)
     w.lock_chat_vault = lambda **kwargs: None
+    w._remember_focus_before_hide = lambda: None
     w._sync_online_presence = lambda: None
     w.GetHandle = lambda: 123
     # Actual source uses Win32 SW_HIDE directly, deliberately bypassing wx's

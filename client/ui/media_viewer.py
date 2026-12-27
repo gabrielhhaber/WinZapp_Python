@@ -12,6 +12,8 @@ from typing import Callable, Optional
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 from core.utils import is_voice_message
@@ -30,6 +32,8 @@ class CenteredBitmapPanel(wx.Panel):
         self._bitmap = None
         self._source_image = None
         self.SetBackgroundColour(wx.BLACK)
+        # Pictures and video stay on black whatever the colours (ui/theme.py).
+        self.winzapp_keep_colours = True
         self.Bind(wx.EVT_PAINT, self._on_paint)
         self.Bind(wx.EVT_SIZE, self._on_size)
 
@@ -284,7 +288,8 @@ class MediaViewerDialog(wx.Dialog):
         # Status-only actions. They stay hidden for conversation media.
         self._status_actions = wx.Panel(self)
         status_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._like_btn = wx.Button(self._status_actions, label=self.i18n.t("status_like"))
+        self._like_btn = OptionalButton(
+            self._status_actions, self.main_window, "media", "status_like", label=self.i18n.t("status_like"))
         self._like_btn.Bind(wx.EVT_BUTTON, self._on_like)
         status_sizer.Add(self._like_btn, 0, wx.RIGHT, 8)
         # A wx.TextCtrl's SetName() alone is not reliably announced by NVDA/
@@ -323,13 +328,15 @@ class MediaViewerDialog(wx.Dialog):
         self._next_btn.Bind(wx.EVT_BUTTON, self._on_next)
         bottom.Add(self._next_btn, 0, wx.RIGHT, 8)
         bottom.AddStretchSpacer(1)
-        self._save_btn = wx.Button(self, label=self.i18n.t("save_as"))
+        self._save_btn = OptionalButton(
+            self, self.main_window, "media", "save_as", label=self.i18n.t("save_as"))
         self._save_btn.SetAccessible(AccessibleSaveAs())
         self._save_btn.Bind(wx.EVT_BUTTON, self._on_save)
         bottom.Add(self._save_btn, 0, wx.RIGHT, 8)
         # Right after Save as, the same place the conversation's action row
         # gives it (Ctrl+Shift+I, reported by its accessible object).
-        self._describe_btn = wx.Button(self, label=self.i18n.t("ai_describe_image_menu"))
+        self._describe_btn = OptionalButton(
+            self, self.main_window, "media", "ai_describe_image_menu", label=self.i18n.t("ai_describe_image_menu"))
         self._describe_btn.SetAccessible(AccessibleDescribeButton())
         self._describe_btn.Bind(wx.EVT_BUTTON, self._on_describe)
         bottom.Add(self._describe_btn, 0, wx.RIGHT, 8)
@@ -360,7 +367,8 @@ class MediaViewerDialog(wx.Dialog):
             # Same combo StatusPanel/ConversationsPanel already use for
             # "save as" — consistent muscle memory across every place media
             # can be saved from.
-            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("S"), self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL, ord("S"), self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("S"), self.ID_CTRL_SHIFT_S),  # the old chord keeps working
             (wx.ACCEL_ALT, ord("V"), self.ID_ALT_V),
             (wx.ACCEL_ALT, ord("A"), self.ID_ALT_A),
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("I"), self.ID_CTRL_SHIFT_I),
@@ -493,7 +501,7 @@ class MediaViewerDialog(wx.Dialog):
                     return
                 wx.CallAfter(self._on_load_failed, generation)
 
-        threading.Thread(target=_load, daemon=True).start()
+        threading.Thread(target=_load, daemon=True, name="media_viewer-show_item").start()
 
     def _on_loaded(self, generation: int, index: int, item: dict, path: str, owned: bool):
         if getattr(self, "_cleaned_up", False) or not bool(self):
@@ -510,7 +518,7 @@ class MediaViewerDialog(wx.Dialog):
         try:
             self._loading_label.Hide()
             self._display_loaded_path(item, path)
-        except (RuntimeError, wx.wxAssertionError, Exception) as exc:
+        except (RuntimeError, wx.wxAssertionError, Exception):
             pass
 
     def _on_load_failed(self, generation: int):
@@ -520,7 +528,7 @@ class MediaViewerDialog(wx.Dialog):
             return
         try:
             self._show_error()
-        except (RuntimeError, wx.wxAssertionError, Exception) as exc:
+        except (RuntimeError, wx.wxAssertionError, Exception):
             pass
 
     def _display_loaded_path(self, item: dict, path: str):

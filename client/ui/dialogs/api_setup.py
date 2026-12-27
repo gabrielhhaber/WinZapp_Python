@@ -47,7 +47,6 @@ Modal result:
   wx.ID_CANCEL — user cancelled or an error occurred; caller should exit
 """
 
-import io
 import json
 import logging
 from core.api_install_timing import timed_call, timed_step, timed_subprocess
@@ -179,6 +178,20 @@ _KEEP_RUNTIME = {"tokens", "wppconnect_tokens", "userDataDir", "wppconnect.log",
 # restoration step. _run_setup() now stashes their content before the clean
 # step and restores it after extraction, mirroring setup_api.py's approach.
 _CUSTOM_SRC_FILES = [
+    "src/config.test.ts",
+    "src/middleware/statusConnection.test.ts",
+    "src/tests/middleware/statusConnection.test.ts",
+    "src/tests/middleware/statusConnectionDedup.test.ts",
+    "src/tests/util/contactToArray.test.ts",
+    "src/tests/util/createSessionUtil.test.ts",
+    "src/tests/fetchablePorts.cjs",
+    "src/tests/util/fetchablePorts.test.ts",
+    "src/tests/controller/checkConnectionState.test.ts",
+    "src/tests/controller/deviceController.test.ts",
+    "src/tests/controller/errorResponseGuards.test.ts",
+    "src/tests/controller/mediaCachePrivacy.test.ts",
+    "src/tests/controller/responseMiddleware.test.ts",
+    "src/tests/controller/sessionLifecycle.test.ts",
     "src/config.ts",
     "src/index.ts",
     "src/util/callMediaBridge.ts",
@@ -199,6 +212,9 @@ _CUSTOM_SRC_FILES = [
     "src/util/messageDeleteBridge.ts",
     "src/util/chatSettingsBridge.ts",
     "src/util/chatTimerBridge.ts",
+    "src/util/mediaAddress.ts",
+    "src/util/mediaReuploadBridge.ts",
+    "src/util/mediaReupload.ts",
     "src/util/messagePinBridge.ts",
     "src/util/chatDeletedBridge.ts",
     "src/util/groupMetadataBridge.ts",
@@ -229,6 +245,8 @@ _CUSTOM_SRC_FILES = [
     "src/tests/controller/statusDeleteController.test.ts",
     "src/controller/statusViewersController.ts",
     "src/tests/controller/statusViewersController.test.ts",
+    "src/controller/statusSeenController.ts",
+    "src/tests/controller/statusSeenController.test.ts",
     "src/controller/pageHeapController.ts",
     "src/tests/controller/pageHeapController.test.ts",
     "src/controller/orderConfirmController.ts",
@@ -249,6 +267,11 @@ _CUSTOM_SRC_FILES = [
     "src/controller/groupOperationsController.ts",
     "src/tests/controller/groupOperationsController.test.ts",
     "src/tests/controller/pinnedMessagesController.test.ts",
+    "src/util/stickersRuntime.ts",
+    "src/controller/stickersController.ts",
+    "src/tests/controller/stickersController.test.ts",
+    "src/tests/controller/mediaReuploadRoute.test.ts",
+    "src/tests/util/mediaAddress.test.ts",
     "src/util/forwardRuntime.ts",
     "src/util/statusReactionRuntime.ts",
     "src/util/quotedMessagePreflight.ts",
@@ -375,7 +398,7 @@ class ApiSetupDialog(wx.Dialog):
         self.Bind(wx.EVT_TIMER, self._on_pulse, self._timer)
         self.Bind(wx.EVT_CLOSE, self._on_cancel)
 
-        t = threading.Thread(target=self._run_setup, daemon=True)
+        t = threading.Thread(target=self._run_setup, daemon=True, name="api_setup-run_setup")
         t.start()
 
         self._timer.Start(self._PULSE_MS)

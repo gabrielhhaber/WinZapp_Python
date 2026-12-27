@@ -20,6 +20,7 @@ import threading
 from collections import OrderedDict
 
 import msgmap
+from redaction import redact
 
 log = logging.getLogger("bridge")
 
@@ -127,6 +128,37 @@ def is_channel(chat) -> bool:
 
 def _store(s):
     return getattr(s, "db", None)
+
+
+def mark_read(s, channel, jid_from_text) -> bool:
+    """Marks *channel* read on the account's other devices (the phone) with
+    the `read-self` receipt, which whatsmeow's MarkRead sends for a channel. A
+    channel has no chat row nor stored messages, so send-seen used to answer
+    [false] for it and send nothing.
+
+    The newest page is asked of WhatsApp first (read(), the cache when it is
+    unreachable): the app opens the channel and marks it read at the same time,
+    so the cache may not have the newest updates yet, or anything at all. False
+    when no update is known or the receipt did not go out, so the app tries
+    again. Runs on a thread."""
+    updates = read(s, channel, PER_REQUEST, None, jid_from_text)
+    if not updates:
+        return False
+    ids = [w["id"]["id"] for w in updates if not w.get("fromMe")]
+    if not ids:
+        return True     # only the account's own posts: nothing to read
+    from neonize.utils import build_jid
+    from neonize.utils.enum import ReceiptType
+    user, _, server = channel.partition("@")
+    try:
+        # no sender: a channel update has no participant
+        s.client.mark_read(*ids, chat=build_jid(user, server), sender=build_jid("", ""),
+                           receipt=ReceiptType.READ_SELF)
+    except Exception as error:
+        log.info("channel read receipt refused (%s)", type(error).__name__)
+        return False
+    log.info("read %d update(s) in %s", len(ids), redact(channel))
+    return True
 
 
 def remember_sent(s, channel, w, server_id, raw=None) -> bool:

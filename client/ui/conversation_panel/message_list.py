@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from core.message_translation import message_text
+from core.reply_audio import playable_reply_audio, reply_as_audio_message
 from core.sticker_sound import sound_as_audio_message
 from core.voice_translation import is_translatable_voice
 from ui.shortcut_bindings import command_key_event, matches
@@ -14,9 +15,8 @@ import logging
 import os
 import threading
 import wx
-from core.group_invitation_link import invitation_code
 from core.polls import POLL_MESSAGE_TYPES
-from core import channel_invites, ui_latency
+from core import channel_invites, group_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
 from core.call_log import (
     call_log_is_video,
@@ -73,6 +73,15 @@ def activate_audio_message(panel, msg: dict) -> None:
         panel._on_menu_transcribe_inline(msg)
         return
     panel._toggle_audio_message_playback(msg)
+
+
+def play_reply_audio(panel, msg: dict) -> bool:
+    """Play/pause the audio of a spoken Muse reply (core/reply_audio.py); False
+    for any other text. A function for the reason given above."""
+    if not playable_reply_audio(panel.main_window, msg):
+        return False
+    panel._toggle_audio_message_playback(reply_as_audio_message(msg))
+    return True
 
 
 def handle_translation_shortcut(self, event):
@@ -217,6 +226,12 @@ class MessageListMixin:
         self._update_mentions_panel(self._extract_mentions(msg))
 
         self._sync_media_action_slot_visibility()
+        # Selecting the row whose sound is loaded (a sticker's, above all:
+        # its selection also shows the thumbnail) keeps its speed button
+        # and duration bar beside the player, whatever hid them since.
+        if (msg_id and msg_id == getattr(self, "_current_audio_id", None)
+                and getattr(self, "_audio_stream", None) is not None):
+            self._show_audio_controls_if_focused(msg_id)
 
     def on_message_activated(self, event):
         """Enter / double-click on a message item."""
@@ -275,24 +290,19 @@ class MessageListMixin:
             return
         msg_type = msg.get("messageType", "")
         msg_obj  = msg.get("message") or {}
-        msg_id   = msg.get("key", {}).get("id", "")
 
         # For text-based messages: open the first link if one is present,
         # otherwise show the full message text popup (same as Alt+C).
         if msg_type in ("conversation", "extendedTextMessage", ""):
+            if play_reply_audio(self, msg):
+                return      # Muse's spoken reply plays; Alt+C still shows its text
             # Full untruncated text — see the matching comment in
             # _on_message_focused() for why GetItemText(index) is wrong here.
             links = self._message_own_links(msg)
             if links:
-                # A WhatsApp group invitation is answered in WinZapp, as it is
-                # from the link control itself (LinksMixin._activate_link()).
-                if invitation_code(links[0]):
-                    self._join_group_from_link(links[0])
-                    return
-                try:
-                    os.startfile(links[0])
-                except Exception:
-                    wx.LaunchDefaultBrowser(links[0])
+                # As from the link control itself: a group invitation or a call
+                # link is answered in WinZapp.
+                self._activate_link(links[0])
                 return
             self._show_message_text_popup(msg)
             return
@@ -355,6 +365,14 @@ class MessageListMixin:
                 from ui.dialogs.group_join_dialog import open_group_chat
                 open_group_chat(self.main_window, channel[0],
                                 channel[1] or self.main_window.i18n.t("channels_unnamed"))
+
+        elif msg_type in group_invites.INVITE_TYPES:
+            # Enter on a group invitation opens the join dialog: it previews
+            # the group and joins only on the button; closing it declines
+            link = group_invites.link_of(msg)
+            if link:
+                from ui.dialogs.group_join_dialog import join_group_by_link
+                join_group_by_link(self.main_window, self, link)
 
         elif msg_type == "contactMessage":
             # Enter on a contact message → open a conversation with that
@@ -428,6 +446,8 @@ class MessageListMixin:
             return True
         if msg_type == "stickerMessage":
             return self._play_sticker_sound(msg)
+        if msg_type in ("conversation", "extendedTextMessage"):
+            return play_reply_audio(self, msg)
         if msg_type in ("videoMessage", "documentMessage") and enter_transcribes(self, msg):
             # Transcribing puts no window on screen, so Space may do it on a
             # file too; opening one stays Enter's (Alt+Shift+N's) alone.
@@ -524,7 +544,7 @@ class MessageListMixin:
                             threading.Thread(
                                 target=self.main_window.mark_conversation_as_read,
                                 args=(jid,),
-                                daemon=True,
+                                daemon=True, name="message_list-mark_conversation_as_read",
                             ).start()
                 # Focus has now genuinely stepped PAST the separator, into the
                 # unread messages themselves, so it anchors an already-read
@@ -556,15 +576,9 @@ class MessageListMixin:
             # using Alt+U or Alt+3. It is reset only when opening/closing conversations.
             pass
 
-        # Show audio controls only when the focused item IS the playing audio.
-        if self._current_audio_id is not None and self._audio_stream is not None:
-            if 0 <= idx < len(self._sorted_messages):
-                m = self._sorted_messages[idx]
-                if (not self._is_separator(m)
-                        and m.get("key", {}).get("id") == self._current_audio_id):
-                    self._show_audio_controls()
-                else:
-                    self._hide_audio_controls()
+        # The speed/progress controls follow the focused row in
+        # _update_focused_row_controls() below (_update_audio_controls_for_row),
+        # the one place that decides them, also after a rebuild.
 
         # Lazy-loading: whenever focus lands on the very first row, pull in
         # the previous page. This used to be handled only in the raw
@@ -581,11 +595,15 @@ class MessageListMixin:
                 self._load_more_messages()
             else:
                 self._load_older_messages()
+            # The load put older rows in front and moved focus onto the row
+            # the user was on, so `idx` (0) is now a different message; the
+            # controls must follow the row that actually has focus.
+            idx = self.messages_list.GetFocusedItem()
 
         self._update_focused_row_controls(idx)
         event.Skip()
 
-    def _update_focused_row_controls(self, idx: int):
+    def _update_focused_row_controls(self, idx: int, *, rebuild_done=False):
         """The controls after the list that belong to the focused row:
         Retornar ligação, Ler mais, the inline poll and Reações.
 
@@ -594,6 +612,7 @@ class MessageListMixin:
         another conversation left the previous one's Reações and Ler mais on
         screen, and Tab from the list reached them."""
         self._update_return_call_button(idx)
+        self._update_audio_controls_for_row(idx, rebuild_done=rebuild_done)
         self._update_read_more_button(idx)
         self._update_inline_poll(idx)
         self._update_reactions_button(idx)

@@ -92,6 +92,7 @@ class Snapshot:
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     duplicates: int = 0
     named_chats: set[str] = field(default_factory=set)
+    volumes: tuple = ()
 
     @property
     def complete(self):

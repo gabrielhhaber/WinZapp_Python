@@ -430,6 +430,7 @@ class TestTheDialogSkipsWhatIsAlreadyDone:
         monkeypatch.setattr(updater, "_is_frozen", lambda: True)
         monkeypatch.setattr(updater, "_run_batch_installer",
                             lambda extract_dir, *a, **kw: launched.append(extract_dir) or True)
+        monkeypatch.setattr("core.update_guard_process.find_guard", lambda package: "guard.exe")
         monkeypatch.setattr(updater.wx, "CallAfter", lambda fn, *a: fn(*a))
         dialog = types.SimpleNamespace(
             _extracted_dir="X:/pkg", _relaunch_app=True, _cancelled=False, _install_ok=False, _error_msg="",

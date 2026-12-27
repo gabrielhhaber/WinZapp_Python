@@ -9,6 +9,18 @@ it here, rather than gating each call site, makes both toggles apply
 everywhere at once.
 """
 
+import time
+
+from core import ui_latency
+
+
+def _record_speech(seconds, action, output):
+    """Report a slow speech call by driver class (``Jaws``, ``NVDA``,
+    ``SAPI5``) and thread; never the text."""
+    driver = type(output).__name__ if output else "none"
+    thread = "UI thread" if ui_latency.on_main_thread() else "worker"
+    ui_latency.speech_reporter.record(seconds, f"{action} {driver}, {thread}")
+
 
 def own_process_has_foreground() -> bool:
     """True when the window the user is working in belongs to this process.
@@ -56,7 +68,10 @@ class AccessibleSpeechOutput:
       no WinZapp window has the foreground (``foreground_getter``, default
       :func:`own_process_has_foreground`), so announcements never interrupt
       work in another application. Applies to every spoken announcement,
-      new-version notices included. ``silence()`` is not gated.
+      new-version notices included. ``silence()`` is not gated. A call
+      passing ``even_in_background=True`` skips this gate only: it answers a
+      key the user pressed for WinZapp from another application (the virtual
+      buffer's system-wide keys), so it interrupts nothing.
 
     ``suppressed_getter``, when given, is polled on every ``output()`` call:
     while it returns True, the call is dropped silently instead of being
@@ -87,15 +102,25 @@ class AccessibleSpeechOutput:
                 return output
         return None
 
-    def output(self, text, **options):
+    def output(self, text, even_in_background=False, **options):
         if self._suppressed_getter is not None and self._suppressed_getter():
             return
         cfg = self._settings_getter().get("accessibility", {})
-        if not cfg.get("speak_in_background", False) and not self._foreground_getter():
+        if (not even_in_background and not cfg.get("speak_in_background", False)
+                and not self._foreground_getter()):
             return
-        output = self._resolve_output()
-        if output:
-            output.speak(text, **options)
+        # Choosing the output asks each screen reader whether it runs (a COM
+        # call for JAWS, an RPC for NVDA) and speaking hands it the text, both
+        # on the calling thread, often the UI one. How long that takes
+        # depends on the screen reader, so it is timed per driver.
+        started = time.monotonic()
+        output = None
+        try:
+            output = self._resolve_output()
+            if output:
+                output.speak(text, **options)
+        finally:
+            _record_speech(time.monotonic() - started, "speak", output)
 
     def speak(self, text, **options):
         self.output(text, **options)
@@ -112,12 +137,14 @@ class AccessibleSpeechOutput:
         # had their screen reader cut off by WinZapp anyway. It also fell
         # through to get_first_available_output(), reaching SAPI even with
         # sapi_fallback_enabled off.
+        started = time.monotonic()
         output = self._resolve_output()
         if output and hasattr(output, "silence"):
             try:
                 output.silence()
             except Exception:
                 pass
+        _record_speech(time.monotonic() - started, "silence", output)
 
     def silence_screen_reader_focus(self):
         """Cancel a native screen-reader focus announcement.

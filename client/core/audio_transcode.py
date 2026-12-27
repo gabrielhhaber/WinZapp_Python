@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def export_audio_as_mp3(ffmpeg: str, content: bytes, destination: str) -> None:
@@ -38,7 +39,31 @@ def export_audio_as_mp3(ffmpeg: str, content: bytes, destination: str) -> None:
                 os.unlink(encoded)
 
 
-def transcode_audio_to_wav(ffmpeg: str, source_path: str) -> str | None:
+def _run_cancellable(command, timeout, creationflags, cancelled=None):
+    """``subprocess.run(..., capture_output=True, timeout=...)`` that also stops
+    when *cancelled()* turns true: the process is killed, reaped, and None is
+    returned. A timeout raises ``subprocess.TimeoutExpired`` as ``run`` does,
+    after the process has been killed."""
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               creationflags=creationflags)
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=0.2)
+                return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+            except subprocess.TimeoutExpired:
+                if cancelled is not None and cancelled():
+                    return None
+                if time.monotonic() >= deadline:
+                    raise
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+
+
+def transcode_audio_to_wav(ffmpeg: str, source_path: str, cancelled=None) -> str | None:
     """Convert any ffmpeg-readable audio stream to PCM WAV for reliable BASS playback.
 
     Originally MP4/M4A-only (hence the old name), this is also the fallback for
@@ -57,15 +82,19 @@ def transcode_audio_to_wav(ffmpeg: str, source_path: str) -> str | None:
         creationflags = subprocess.CREATE_NO_WINDOW
 
     try:
-        result = subprocess.run(
+        result = _run_cancellable(
             [
                 ffmpeg, "-y", "-i", source_path, "-vn",
                 "-c:a", "pcm_s16le", output_path,
             ],
-            capture_output=True,
-            timeout=60,
-            creationflags=creationflags,
+            timeout=60, creationflags=creationflags, cancelled=cancelled,
         )
+        if result is None:      # cancelled: the process is gone, so is its output
+            try:
+                os.unlink(output_path)
+            except OSError:
+                pass
+            return None
         if (
             result.returncode == 0
             and os.path.isfile(output_path)

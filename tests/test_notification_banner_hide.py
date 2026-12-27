@@ -3,7 +3,7 @@ window removes the toast of the conversation that is already open."""
 
 from types import SimpleNamespace
 
-from core.notification_manager import hide_group_banners
+from core.notification_manager import hide_banners_with_tag
 from main_window.window_lifecycle import clear_open_conversation_toast
 
 
@@ -22,7 +22,7 @@ def test_only_banners_of_the_group_are_hidden():
     ours = SimpleNamespace(group="winzapp_msgs")
     other = SimpleNamespace(group="other")
     notifier = _Notifier()
-    assert hide_group_banners([ours, other], notifier, "winzapp_msgs") == 1
+    assert hide_banners_with_tag([ours, other], notifier, "winzapp_msgs") == 1
     assert notifier.hidden == [ours]
 
 
@@ -30,19 +30,19 @@ def test_a_failing_banner_does_not_stop_the_rest():
     a = SimpleNamespace(group="g")
     b = SimpleNamespace(group="g")
     notifier = _Notifier(fail_on=a)
-    assert hide_group_banners([a, b], notifier, "g") == 1
+    assert hide_banners_with_tag([a, b], notifier, "g") == 1
     assert notifier.hidden == [b]
 
 
 def test_no_history_hides_nothing():
-    assert hide_group_banners(None, _Notifier(), "g") == 0
+    assert hide_banners_with_tag(None, _Notifier(), "g") == 0
 
 
 class _Manager:
     def __init__(self):
         self.cleared = []
 
-    def clear_for_chat(self, jid):
+    def clear_for_chat(self, jid, seq=0, force=False):
         self.cleared.append(jid)
 
 

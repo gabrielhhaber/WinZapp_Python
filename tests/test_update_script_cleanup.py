@@ -104,3 +104,15 @@ class TestWhatTheInstallerPassesIt:
         other = tmp_path / "Downloads" / "WinZapp"
         other.mkdir(parents=True)
         assert self._cleanup_dir_for(monkeypatch, tmp_path, other) == ""
+
+
+def test_script_marks_each_stage_with_a_time():
+    """Issue #1294: after a freeze the install log must show the stage."""
+    s = _script(cleanup_dir=EXTRACTED)
+    marks = [s.index(m) for m in (
+        "[stage] waiting for WinZapp to exit", "[stage] WinZapp exited",
+        "[stage] copy started", "[stage] copy finished",
+        "[stage] relaunching", "[stage] cleanup started",
+        "[stage] cleanup finished")]
+    assert marks == sorted(marks)
+    assert "%TIME%" in s

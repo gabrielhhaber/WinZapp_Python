@@ -48,6 +48,25 @@ def test_all_languages_have_the_same_sections():
     assert verify_guide.divergencias_entre_idiomas() == []
 
 
+def _titles(locale):
+    """{section number: its title, without the emoji}"""
+    titles = {}
+    for section in (GUIDE_DIR / "sections" / locale).glob("[0-9]*.html"):
+        first = section.read_text(encoding="utf-8").splitlines()[0]
+        titles[section.name[:2]] = first.removeprefix("<!--nav: ").removesuffix("-->").split(" ", 1)[1]
+    return titles
+
+
+@pytest.mark.parametrize("locale", sorted(set(registered_locale_codes()) - {"en-US"}))
+def test_no_section_title_is_left_in_english(locale):
+    """They are the guide's contents list and headings; the Italian guide had its
+    text translated and twenty titles left behind."""
+    english, titles = _titles("en-US"), _titles(locale)
+    same = {number for number, title in titles.items() if title == english[number]}
+    assert titles.keys() == english.keys()
+    assert same <= {"08"}                   # "Status" is the word in some languages
+
+
 def test_every_registered_language_goes_through_the_guide_checks():
     assert set(verify_guide.generate_guide.IDIOMAS) == set(registered_locale_codes())
 

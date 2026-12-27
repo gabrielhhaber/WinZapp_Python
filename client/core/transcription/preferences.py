@@ -51,7 +51,7 @@ Three rules shape everything below.
 The resolved fields are the ones `TranscriptionJob.__init__` takes, and no
 more. The device the run ends up on and the compute type are deliberately *not*
 here: the job re-probes immediately before it decides, which is the whole point
-of `device.probe_hardware()` never being reused, and a second answer kept here
+of probing at the point of decision (`device.probe_hardware()`), and a second answer kept here
 would only be the older one.
 """
 

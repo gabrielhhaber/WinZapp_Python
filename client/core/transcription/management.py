@@ -706,7 +706,8 @@ def _models_present(root):
 def probe_in_background(on_done, probe=None) -> threading.Thread:
     """Run the hardware probe on its own thread; hand the answer to `on_done`.
 
-    The first `device.probe_hardware()` of a process was measured at 0.67 s on a
+    A `device.probe_hardware()` starts a process on Windows (probe_worker), and
+    in-process it was measured at 0.67 s on a
     machine with *no* graphics card — the ctranslate2 import alone — and on the
     UI thread that is 0.67 s in which NVDA cannot query the tab control the user
     just switched to. The tab wraps `on_done` in `wx.CallAfter`.

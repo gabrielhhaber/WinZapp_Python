@@ -19,6 +19,7 @@ running wx.App, so _ensure_media_on_disk() is exercised as an unbound
 method against a stub — same approach as tests/test_media_failed_ids.py.
 """
 
+import errno
 import types
 
 import pytest
@@ -84,9 +85,8 @@ def _stub(main_window):
     )
     # The download half, split out so the transcription can use it without
     # the report; bound under its real name because the method calls it.
-    stub._download_media_to_disk = types.MethodType(
-        ConversationsPanel._download_media_to_disk, stub
-    )
+    for name in ("_download_media_to_disk", "_attempt_media_download", "_report_media_failure"):
+        setattr(stub, name, types.MethodType(getattr(ConversationsPanel, name), stub))
     return stub
 
 
@@ -155,6 +155,15 @@ class TestDownloadFails:
         assert _stub(mw)._ensure_media_on_disk(_msg(), str(path)) is False
         assert direct_callafter[0][0] == "media_download_failed"
 
+    def test_a_full_disk_is_named_instead_of_blaming_the_link(self, tmp_path, direct_callafter):
+        mw = _FakeMainWindow(downloads_to=None)
+
+        def full(msg, **kwargs):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        mw.handle_media_message = full
+        _stub(mw)._ensure_media_on_disk(_msg(), str(tmp_path / "x.wzmedia"))
+        assert [box[0] for box in direct_callafter] == ["save_as_disk_full"]
+
 
 class TestOffline:
     """Checked before the download, because it has a different answer: the
@@ -178,3 +187,12 @@ class TestOffline:
 
         assert mw.spoken == ["media_download_offline"]
         assert direct_callafter == []
+
+
+def test_a_file_the_cleanup_removed_is_not_blamed_on_the_link(tmp_path, direct_callafter):
+    mw = _FakeMainWindow()
+    mw.is_media_cleaned = lambda msg_id: True
+    mw._say_media_cleaned = lambda: mw.spoken.append("media_cleaned_not_restored")
+    assert _stub(mw)._ensure_media_on_disk(_msg(), str(tmp_path / "gone.wzmedia")) is False
+    assert mw.spoken == ["media_cleaned_not_restored"]
+    assert (mw.media_calls, direct_callafter) == ([], [])

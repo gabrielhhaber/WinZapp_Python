@@ -9,6 +9,8 @@ is replaced by a recorder and the mixin runs on a plain stub.
 import threading
 import types
 
+import wx
+
 import pytest
 
 import ipc
@@ -23,7 +25,7 @@ from core.call_logic import (
     first_answerable_call,
     saved_call_hotkey,
 )
-from main_window.call_hotkeys import CallHotkeysMixin
+from main_window.call_hotkeys import CallHotkeysMixin, hang_up_source
 from main_window.calls import CallsMixin
 
 
@@ -108,7 +110,7 @@ class _Window(CallHotkeysMixin):
     def reject_incoming_call(self, identity):
         self.rejected.append(identity)
 
-    def end_active_call(self, _event=None):
+    def end_active_call(self, _event=None, *, source=""):
         self.ended.append(True)
 
     def output(self, text, interrupt=False):
@@ -217,6 +219,17 @@ class TestTheSavedKeys:
     def test_a_show_winzapp_key_elsewhere_changes_nothing(self):
         general = {"global_hotkey": {"vk": 0x57, "mod": 0x0003}}
         assert call_hotkey_setting(general, "call_answer_hotkey") == CALL_ANSWER_HOTKEY
+
+    def test_a_key_with_no_shipped_default_is_unbound_until_set(self):
+        assert saved_call_hotkey({}, "virtual_buffer_next_item_hotkey") is None
+        assert saved_call_hotkey(
+            {"virtual_buffer_next_item_hotkey": {"vk": 0x27, "mod": 0x0003}},
+            "virtual_buffer_next_item_hotkey") == (0x27, 0x0003)
+
+    def test_the_windows_key_may_join_ctrl_or_alt(self):
+        assert call_hotkey_is_valid({"vk": 87, "mod": 0x0008 | 0x0002})
+        assert call_hotkey_is_valid({"vk": 65, "mod": 0x0008 | 0x0001})
+        assert not call_hotkey_is_valid({"vk": 87, "mod": 0x0008})
 
     def test_every_shipped_key_is_valid(self):
         for vk, mod in CALL_HOTKEY_DEFAULTS.values():
@@ -611,3 +624,13 @@ def test_the_bar_sync_still_works_on_a_window_without_the_mixin():
             pass
 
     _Bare()._sync_incoming_call_bar()
+
+
+def test_a_hang_up_names_the_control_that_asked_for_it():
+    """Issue 1378: a call that drops on its own leaves only the request in the
+    log, so the request says where it came from."""
+    button = types.SimpleNamespace(GetEventType=lambda: wx.wxEVT_BUTTON)
+    shortcut = types.SimpleNamespace(GetEventType=lambda: wx.wxEVT_MENU)
+    assert hang_up_source(button) == "the call window button"
+    assert hang_up_source(shortcut) == "the call window shortcut"
+    assert hang_up_source(None) == "the program"

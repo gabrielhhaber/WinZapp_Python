@@ -4,6 +4,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.call_log import list_update_plan
 from core.call_participants import (
     connected_only, describe_rows, parse_participants, participant_rows)
@@ -153,7 +155,8 @@ class CallParticipantsDialog(ParticipantListMixin, wx.Dialog):
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         if invite_chat:
             # Only for the call this device is in (show_call_participants)
-            add = wx.Button(panel, label=i18n.t("call_participants_add"))
+            add = OptionalButton(
+                panel, main_window, "participants", "call_participants_add", label=i18n.t("call_participants_add"))
             add.Bind(wx.EVT_BUTTON, self._add_participants)
             buttons.Add(add, 0, wx.ALL, 8)
         close = wx.Button(panel, wx.ID_CANCEL, label=i18n.t("close"))

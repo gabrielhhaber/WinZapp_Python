@@ -1,6 +1,7 @@
 """The bridge's copy of the app state entries whatsmeow has no event for."""
 import sys
 import threading
+import time
 import types
 from types import SimpleNamespace as N
 
@@ -71,6 +72,27 @@ def test_a_full_sync_drops_what_it_did_not_resend(tmp_path):
     assert m.seeded("regular") and not m.seeded("regular_high")
 
 
+def test_a_change_that_arrives_during_a_full_sync_is_not_dropped_with_the_stale(tmp_path):
+    m = asm.Mirror(str(tmp_path / "a.db"))
+    m.apply("regular", ["label_edit", "1"], 3, False, b"snapshot", full_sync=True)
+    m.apply("regular", ["label_edit", "2"], 3, False, b"just now")
+    m.full_sync_completed("regular")
+    assert len(m.entries("label_edit")) == 2
+
+
+def test_a_download_forgets_the_one_that_never_completed(tmp_path):
+    from types import SimpleNamespace as N
+    m = asm.Mirror(str(tmp_path / "a.db"))
+    m.apply("regular", ["label_edit", "1"], 3, False, b"gone since", full_sync=True)
+
+    def repair(collection, force):
+        m.apply("regular", ["label_edit", "2"], 3, False, b"kept", full_sync=True)
+        m.full_sync_completed("regular")
+        return True
+    asm._Download(N(app_state=m, app_state_downloads={}, repair_collection=repair), "regular").run()
+    assert m.entries("label_edit") == [(["label_edit", "2"], 3, b"kept")]
+
+
 def test_a_full_sync_with_nothing_of_ours_empties_that_collection(tmp_path):
     m = asm.Mirror(str(tmp_path / "a.db"))
     m.apply("regular", ["label_edit", "1"], 3, False, b"gone")
@@ -82,6 +104,38 @@ def test_seeded_survives_a_restart(tmp_path):
     asm.Mirror(str(tmp_path / "a.db")).full_sync_completed("regular")
     again = asm.Mirror(str(tmp_path / "a.db"))
     assert again.seeded("regular") and again.wait_seeded("regular", 0)
+
+
+def test_an_index_added_later_needs_a_full_sync_of_its_own(tmp_path):
+    """An account linked before favoriteSticker was kept has regular_low marked
+    complete: its older favourites come only with another full sync."""
+    path = str(tmp_path / "a.db")
+    old = asm.Mirror(path)
+    old._conn.execute("INSERT INTO seeded(collection, at) VALUES('regular_low', 1)")
+    old._conn.commit()
+    old.close()
+    m = asm.Mirror(path)
+    assert m.seeded("regular_low") and not m.seeded("regular_low", "favoriteSticker")
+    m.full_sync_completed("regular_low")
+    assert m.seeded("regular_low", "favoriteSticker")
+    assert asm.Mirror(path).seeded("regular_low", "favoriteSticker")
+    assert not m.seeded("regular", "favoriteSticker")
+
+
+def test_seeding_an_index_downloads_a_collection_already_complete_without_it(tmp_path):
+    s = session(tmp_path)
+    mirror = asm.mirror_of(s)
+    mirror._event("regular_low").set()
+
+    def repair(name, force=True):
+        s.repairs.append((name, force))
+        threading.Timer(0.05, mirror.full_sync_completed, (name,)).start()
+        return True
+    s.repair_collection = repair
+    assert asm.ensure_seeded(s, "regular_low") and s.repairs == []
+    for _ in range(2):
+        assert asm.ensure_seeded(s, "regular_low", timeout=2, name="favoriteSticker")
+    assert s.repairs == [("regular_low", True)]
 
 
 class FakeClient:
@@ -160,6 +214,53 @@ def test_seeding_downloads_the_collection_once_and_waits_for_its_events(tmp_path
     assert asm.ensure_seeded(s, "regular", timeout=2)
     assert asm.ensure_seeded(s, "regular", timeout=2)
     assert s.repairs == [("regular", True)]
+
+
+def test_a_slow_download_does_not_hold_the_caller_and_is_shared(tmp_path):
+    """A collection out of sync waits for the phone's copy, past the client's
+    20 s: the picker is answered in time and finds it complete the next time."""
+    s = session(tmp_path)
+    mirror, go = asm.mirror_of(s), threading.Event()
+
+    def repair(name, force=True):
+        s.repairs.append(name)
+        assert go.wait(10)
+        mirror.full_sync_completed(name)
+        return True
+    s.repair_collection = repair
+    assert not asm.ensure_seeded(s, "regular", timeout=0.05)
+    assert not asm.ensure_seeded(s, "regular", timeout=0.05)
+    running = s.app_state_downloads["regular"]
+    go.set()
+    assert running.done.wait(10) and s.app_state_downloads == {}
+    assert asm.ensure_seeded(s, "regular", timeout=0) and s.repairs == ["regular"]
+
+
+@pytest.mark.parametrize("fails", [lambda *a, **k: False, lambda *a, **k: 1 / 0])
+def test_a_failed_download_answers_at_once_and_can_be_tried_again(tmp_path, fails):
+    s = session(tmp_path)
+    s.repair_collection = fails
+    # a minute of patience it must not use
+    began = time.monotonic()
+    assert not asm.ensure_seeded(s, "regular", timeout=60)
+    assert time.monotonic() - began < 30 and s.app_state_downloads == {}
+
+
+def test_learning_starts_the_download_without_waiting(tmp_path, monkeypatch):
+    monkeypatch.setattr(asm, "supported", lambda: True)
+    s = session(tmp_path)
+    go, done = threading.Event(), threading.Event()
+
+    def repair(name, force=True):
+        assert go.wait(10)
+        asm.mirror_of(s).full_sync_completed(name)
+        done.set()
+        return True
+    s.repair_collection = repair
+    asm.learn(s, "regular_low", "favoriteSticker")
+    assert not done.is_set()
+    go.set()
+    assert done.wait(10) and asm.mirror_of(s).seeded("regular_low", "favoriteSticker")
 
 
 def test_seeding_needs_a_connection(tmp_path):
@@ -242,6 +343,54 @@ def test_a_collection_that_fails_to_sync_is_logged(monkeypatch, tmp_path, caplog
     with caplog.at_level(logging.WARNING, logger="bridge"):
         cli.handlers[events.AppStateSyncErrorEv](cli, N(Name="regular_low", FullSync=True, Error="x"))
     assert "regular_low" in caplog.text and "full sync: True" in caplog.text
+
+
+@pytest.mark.parametrize("full, left", [(True, []), (False, [["label_edit", "1"]])])
+def test_a_full_sync_that_failed_protects_nothing_from_the_next(monkeypatch, tmp_path, full, left):
+    """A repair or whatsmeow's own full sync, not only the seeding download. An
+    ordinary sync that failed says nothing about a full one that is running."""
+    events = types.ModuleType("neonize.events")
+    events.AppStateMutationEv = type("AppStateMutationEv", (), {})
+    events.AppStateSyncErrorEv = type("AppStateSyncErrorEv", (), {})
+    package = types.ModuleType("neonize")
+    package.events = events
+    monkeypatch.setitem(sys.modules, "neonize", package)
+    monkeypatch.setitem(sys.modules, "neonize.events", events)
+    cli, s = _Cli(), N(folder=str(tmp_path), name="session")
+    asm.register_events(cli, s)
+    m = asm.mirror_of(s)
+    m.apply("regular", ["label_edit", "1"], 3, False, b"x", full_sync=True)
+    cli.handlers[events.AppStateSyncErrorEv](cli, N(Name="regular", FullSync=full, Error="x"))
+    s.app_state_synced("regular")
+    assert [index for index, _, _ in m.entries("label_edit")] == left
+
+
+def test_a_full_sync_that_failed_beside_the_phones_copy_loses_nothing(tmp_path):
+    """The copy's entries arrive around the error of a poll that asked the
+    server again meanwhile: all of them are still on the phone."""
+    m = asm.Mirror(str(tmp_path / "state.db"))
+    m.copy_asked("regular")
+    m.apply("regular", ["label_edit", "1"], 3, False, b"x", full_sync=True)
+    m.full_sync_failed("regular")
+    m.apply("regular", ["label_edit", "2"], 3, False, b"x", full_sync=True)
+    m.full_sync_completed("regular")
+    assert [index[1] for index, _, _ in m.entries("label_edit")] == ["1", "2"]
+
+
+def test_both_requests_for_the_phones_copy_are_told_to_the_mirror(tmp_path, monkeypatch):
+    import server
+    monkeypatch.setattr(server.time, "sleep", lambda seconds: None)
+    asked = []
+
+    def request(name):
+        asked.append((name, name in asm.mirror_of(s)._copy_asked))
+        raise RuntimeError("stop here")
+    s = N(folder=str(tmp_path), status="CONNECTED", db=N(state_counts=lambda: (0, 0)),
+          client=N(request_app_state_recovery=request))
+    s._request_phone_copy = lambda name: server.Session._request_phone_copy(s, name)
+    server.Session._ask_phone_for_collection(s, "regular")
+    server.Session.request_state_copy(s, names=("regular_low",))
+    assert asked == [("regular", True), ("regular_low", True)]
 
 
 def test_an_older_build_registers_nothing(monkeypatch, tmp_path):

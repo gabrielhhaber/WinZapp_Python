@@ -38,3 +38,78 @@ existing shutdown budget, and destructive resets fence pending generations.
 The synchronous APIs remain for workers and callers that need a committed result.
 
 After a long absence WhatsApp hands the missed messages over the WebSocket *after* the sync round has ended (measured 2026-11-13, Neonize, slow link: about 1,500 `received-message` events in four minutes following a one-second sync; WPPConnect does the same). `main_window/backlog_flood.py` recognises it — several messages sent more than five minutes before they arrive, within a few seconds — and, while it lasts, shows "updating conversations" instead of an idle status and keeps `on_new_message()`, `on_historical_message()` and `on_chat_unread_update()` from touching the chat list, which is rebuilt once at the end (and once a minute if the flood goes on). Data, unread counts and the database are updated as usual. It deliberately does not touch `_sync_completed`: the health checker and the unread gate read that flag. On Neonize the bridge also forwards WhatsApp's own account of the backlog as the Socket.IO event `offline-sync` (`neonize_bridge/offline_sync.py`, from whatsmeow's `OfflineSyncPreview`/`OfflineSyncCompleted`; payload `state` `started` with `messages` and `total`, or `completed` with `count` — only `state` and `messages` are read, the rest is for the logs): `WebSocketClient.on_offline_sync` hands it to `note_offline_sync()`, which starts the hold at the announcement when at least five messages are waiting and tolerates up to 60 s of silence until `completed` (or until that silence, if `completed` never comes). WPPConnect has no such signal. Separately, `core/notification_burst.py` lets the first three message notifications of a burst through and stays quiet until arrivals drop under three per second (three by default; `general.notification_burst_limit`, Settings > General > Notifications) (foreground sound and speech, toast, sound-only alike), counted at the point of emission so a muted chat cannot use up the allowance.
+
+## How a message row is punctuated
+
+Every list row (classic list, list box, virtual buffer, search, starred and pinned
+windows) comes from `MessageRenderingMixin._render_message_line()`, which gathers
+the finished pieces in `message_row_parts()` and hands them to `compose_row_line()`
+(`client/ui/conversation_panel/row_reading.py`). The punctuation WinZapp adds lives
+in one place, `client/ui/conversation_panel/row_punctuation.py`:
+
+- `close_sentence(text)` ends the message with a full stop unless it already ends
+  in a pause (full stop, comma, question or exclamation mark, colon, semicolon,
+  ellipsis, and the Arabic, CJK and fullwidth forms), allowing closing quotes or
+  brackets, emoji and invisible direction marks after it. Only the end of the
+  text is looked at: no regular expression, no cache. The apostrophe, slash,
+  underscore, hyphen and link characters are not pauses; ":)" is a face, not a
+  colon. Trailing blanks are dropped from the row, never from the message.
+- `join_after(text, piece)` puts *piece* after the closed *text* as a sentence of
+  its own. The quoted message ("Quoted message: ...", capital letter added in
+  `message_row_parts()`) and the reactions ("Reactions: ...") are such pieces.
+- `LINE_BREAK` is the separator before the quoted message and the reactions. It
+  is a line feed, chosen after a listening test with NVDA and a braille display.
+  Both list controls keep it inside one item, so one WhatsApp message stays one
+  list item (no extra Tab stop, no change of numbering or selection).
+- The quoted message is closed with `close_sentence` too (so it ends in a pause
+  with or without reactions after it); there is no full stop after its label.
+- The time and status follow the message after a full stop and end with one only
+  when a status-like clause was said ("13:38, Delivered."); a row with neither
+  adds nothing.
+
+The position clause ("14 of 40") carries no comma: `message_rows._rows_to_reuse()`
+rewrites it in place when a page is added above, by matching that exact text, so
+what `_render_message_line()` writes and what the rewrite searches for must stay
+the same string. Nothing here touches the database, what is copied, forwarded,
+sent or searched, or the bubble view, which draws the same parts separately.
+
+### The line before the quoted message
+
+What was measured (`tests/test_row_separators_in_list_controls.py`, real controls
+in a hidden window, nothing shown or focused): both the classic list
+(SysListView32) and the list box (LISTBOX) keep a row whole with LF, CRLF, CR,
+U+2028 or U+2029 inside it; the row is still one item (count, index and text
+unchanged); and the MSAA name of the item (`IAccessible.accName`) carries exactly
+the same text, separator included. Row names are not overridden by
+`AccessibleMessagesListControl` (it answers only for the list, child 0), so what
+a screen reader's IAccessible client reads is the control's own item text.
+
+What was not measured, because it needs a real screen reader and a braille
+display: whether NVDA, JAWS or Narrator pause at the separator, what the braille
+line shows, and how each control draws it (a line feed in a SysListView32 or LISTBOX
+row may show as a box or nothing). Bodies with line feeds already sit in rows, but
+nobody checked how they are read either.
+
+The listening test with NVDA and a braille display chose the line feed, so
+`LINE_BREAK` is `"\n"`. Only the quoted message and the reactions use it
+(`row_reading._with_tail`); the time, status, position and upload always follow the
+message on the same line. One message is still one list item. The tests that fix
+this are `tests/test_row_punctuation.py::TestWithARealLineBreak` and
+`tests/test_row_separators_in_list_controls.py`. A separate accessible name for a
+row (answering `GetName` for each child in `AccessibleMessagesListControl`) was not
+built: the control's own item text already carries the line feed.
+
+The bubble view (`ui/wa_views/`) is left alone because it composes no sentence:
+`content_from_parts()` hands each part (sender, body, quote, meta, reactions) to
+its own drawn element, and its accessible text is still the native row above.
+Applying the row rule there would add full stops to text that is only drawn.
+
+### What the test of the row format guards
+
+`tests/test_row_reading.py` used to compare the default row with a copy of the old
+assembly. That copy is gone because the default row changed on purpose.
+`test_no_combination_leaves_a_stray_mark_a_double_space_or_a_dangling_end` runs the
+same 400+ combinations of parts through the three profiles and fails on any space
+before a comma or full stop, ".,", ". .", ",,", "?.", "!.", ":.", ";.", a double
+space or a row ending in a comma, a colon or a space; the exact rows are pinned
+in the tests next to it and in `tests/test_row_punctuation.py`.

@@ -3,12 +3,15 @@
 import logging
 from datetime import datetime
 import wx
+
+from ui.optional_button import OptionalButton
 from core.group_membership_requests import NotAdmin, list_requests, settle
 from core.locale_format import get_datetime_format
 from core.participant_names import person_name
 from core.utils import is_phone_like
 from ui.accessible import split_mnemonic
 from ui.dialogs.background_work import BackgroundWork
+from core.type_ahead_controls import TypeAheadListBox
 
 _METHODS = {"InviteLink": "group_requests_method_link",
             "LinkedGroupJoin": "group_requests_method_community"}
@@ -17,7 +20,8 @@ _METHODS = {"InviteLink": "group_requests_method_link",
 def add_membership_requests_button(owner, page, sizer):
     """The group data dialog's button. Hidden until the account is known to
     be an admin: nobody else can read the requests."""
-    button = wx.Button(page, label=owner._i18n.t("group_requests_button"))
+    button = OptionalButton(
+        page, owner._mw, "chat_info", "group_requests_button", label=owner._i18n.t("group_requests_button"))
     button.Hide()
 
     def open_dialog(event):
@@ -69,7 +73,7 @@ class GroupMembershipRequestsDialog(BackgroundWork, wx.Dialog):
                          size=(560, 460), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(self, label=i18n.t("group_requests_list")), 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._list = wx.ListBox(self, style=wx.LB_SINGLE)
+        self._list = TypeAheadListBox(self, style=wx.LB_SINGLE)
         self._list.SetName(split_mnemonic(i18n.t("group_requests_list"))[0])
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)

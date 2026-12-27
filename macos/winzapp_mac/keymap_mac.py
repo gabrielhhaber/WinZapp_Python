@@ -74,6 +74,9 @@ _exc([W_CTRL], ["M"], [M_CMD, M_CTRL])
 # Delete: a Mac's delete key is Backspace; Command-Delete deletes items.
 _exc([], ["DELETE"], [M_CMD], "BACK")
 _exc([W_CTRL, W_SHIFT], ["DELETE"], [M_CMD, M_SHIFT], "BACK")
+# Delete button of the delete-message dialog (Alt+D in every language):
+# Command-Option-D shows or hides the Dock.
+_exc([W_ALT], ["D"], [M_CMD, M_OPT], "BACK")
 # Help: Command-? (F1 keeps working too).
 _exc([], ["F1"], [M_CMD, M_SHIFT], "/")
 # Close account: Command-Shift-W.

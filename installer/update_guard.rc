@@ -1,0 +1,30 @@
+// winzapp_update_guard.exe (update_guard.c): its manifest and the version
+// information Windows shows in the file's properties.
+#include <windows.h>
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "update_guard.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  1,0,0,0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "WinZapp"
+            VALUE "FileDescription",  "WinZapp update installer helper"
+            VALUE "FileVersion",      "1.0.0.0"
+            VALUE "InternalName",     "winzapp_update_guard"
+            VALUE "OriginalFilename", "winzapp_update_guard.exe"
+            VALUE "ProductName",      "WinZapp"
+            VALUE "ProductVersion",   "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

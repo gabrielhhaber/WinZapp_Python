@@ -1,4 +1,5 @@
 """Negotiate native PCM off the event loop, under the media lifecycle gate."""
+from call_audio_delivery import counters
 
 
 def served_protocols(calls):
@@ -40,6 +41,8 @@ class CallNativeAudioMixin:
                 return None
             owner.update(media_protocol=1, mic_stream_epoch=stream,
                          native_audio_stream_epoch=stream)
+            # from here the microphone bypasses mic_packets (call_audio_delivery)
+            counters(owner).add("mic_native_transport")
             with self._mic_lock:
                 self._mic.clear()
                 self._mic_owner = None

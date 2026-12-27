@@ -230,6 +230,7 @@ def test_hiding_to_tray_queues_offline_without_waiting_for_activation(method, wo
     window.GetHandle = lambda: 123
     window.tray_icon = SimpleNamespace(update_tooltip=lambda: None)
     window.lock_chat_vault = lambda **kwargs: None
+    window._remember_focus_before_hide = lambda: None
     # Even if wx still reports active/shown, the explicit hidden flag wins.
     monkeypatch.setattr(ctypes, "windll", SimpleNamespace(
         user32=SimpleNamespace(ShowWindow=lambda *args: None)), raising=False)
@@ -318,7 +319,7 @@ def test_restoring_background_window_reapplies_online_after_flags_clear(workers,
     window.background_mode = window._window_hidden = True
     window.GetHandle = lambda: 123
     window._sync_tray_icon_with_setting = lambda: None
-    window._focus_primary_control = lambda: None
+    window._focus_after_restore = lambda *a: None
     user32 = SimpleNamespace(
         ShowWindow=lambda *a: None, SetForegroundWindow=lambda *a: None,
         GetForegroundWindow=lambda: 0, BringWindowToTop=lambda *a: None,
@@ -327,7 +328,7 @@ def test_restoring_background_window_reapplies_online_after_flags_clear(workers,
         user32=user32, kernel32=SimpleNamespace(GetCurrentThreadId=lambda: 1)),
         raising=False)
     queued = []
-    monkeypatch.setattr(window_lifecycle.wx, "CallAfter", lambda fn: queued.append(fn))
+    monkeypatch.setattr(window_lifecycle.wx, "CallAfter", lambda fn, *a: queued.append(lambda: fn(*a)))
     WindowLifecycleMixin.restore_window(window)
     assert not window.background_mode and not window._window_hidden
     for callback in queued:

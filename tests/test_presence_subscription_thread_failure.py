@@ -15,7 +15,7 @@ from tests.test_contact_presence_freshness import Owner, PN, LID, scheduled
 
 def broken_thread(phase, before_failure=lambda: None):
     class Thread:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             assert daemon is True
             if phase == "construct":
                 fail()
@@ -82,7 +82,7 @@ def test_active_refresh_recovers_subscription_and_keeps_success_once(scheduled, 
     posts = []
 
     class SubscriptionThread:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             self.target = target
             if state["fail"] and phase == "construct":
                 raise RuntimeError("synthetic_subscription_thread_failure")

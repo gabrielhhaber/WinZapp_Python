@@ -66,3 +66,17 @@ def test_the_clients_text_stands_in_for_a_message_the_store_lacks():
     for bad in (None, "oi", {}, {"type": "image", "body": "x"}, {"type": "chat", "body": " "},
                 {"type": "chat", "body": 5}):
         assert described(bad) is None
+
+
+def test_plaintext_media_is_the_one_without_a_key():
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+
+    from forwarding import is_plaintext
+    channel = Message()
+    channel.stickerMessage.directPath = "/v/t62/sticker"
+    assert is_plaintext(channel)
+    chat = Message()
+    chat.imageMessage.directPath = "/v/t62/photo"
+    chat.imageMessage.mediaKey = b"k" * 32
+    assert not is_plaintext(chat)
+    assert not is_plaintext(Message(conversation="oi"))

@@ -1,5 +1,6 @@
 """Accessible emoji picker data and native insertion behavior."""
 
+from ui.dialogs import emoji_picker
 from ui.dialogs.emoji_picker import (
     EMOJI_CATEGORIES,
     EmojiPickerDialog,
@@ -96,6 +97,8 @@ class _I18n:
 
 
 def test_native_search_keeps_the_full_value_and_clears_an_invalid_result(wx_app):
+    # Built now: a search made while it is being built waits for it.
+    emoji_picker._search_indexes()
     dialog = EmojiPickerDialog(None, _I18n())
     try:
         assert dialog._search.GetName() == "Buscar emoji"

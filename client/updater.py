@@ -51,7 +51,7 @@ from update_relaunch import (relaunch_environment, relaunch_lines, run_elevated,
 from version import __version__
 from core.update_install_guard import batch_gate, batch_done
 from core.connection_engine import NEONIZE_PORT as BRIDGE_PORT   # the bridge's one fixed port
-from core.neonize_bridge_process import PACKAGED_EXE as BRIDGE_EXE   # shipped inside the install
+from core.neonize_bridge_process import PACKAGED_EXE as BRIDGE_EXE, recorded_bridge_pid   # shipped inside the install
 from core.update_outcome import batch_receipt, batch_success, RESULT_NAME
 
 
@@ -73,6 +73,18 @@ def _find_sha256sums_asset(assets: list) -> str:
 def _find_signature_asset(assets: list) -> str:
     """URL of the release's SHA256SUMS.txt.sig (see core/release_signature.py), or ""."""
     return _find_named_asset(assets, SIGNATURE_ASSET_NAME)
+
+
+def require_success_status(resp) -> None:
+    """Raise unless *resp* is a 2xx answer.
+
+    ``raise_for_status()`` only raises for 4xx/5xx, so a CDN error page with an
+    unusual status (GitHub's "618 jwt-not-provided") would be stored as the
+    file that was asked for and surface later as an integrity failure.
+    """
+    status = getattr(resp, "status_code", 200)
+    if not (isinstance(status, int) and 200 <= status < 300):
+        raise RuntimeError(f"HTTP {status}")
 
 
 def _verify_sha256sums(file_path: str, filename: str, sha256sums_url: str,
@@ -105,6 +117,7 @@ def _verify_sha256sums(file_path: str, filename: str, sha256sums_url: str,
         try:
             resp = tls_trust.get(sha256sums_url, timeout=15)
             resp.raise_for_status()
+            require_success_status(resp)
         except Exception as exc:
             return False, f"Failed to download SHA256SUMS.txt: {exc}"
         manifest = resp.content
@@ -114,6 +127,7 @@ def _verify_sha256sums(file_path: str, filename: str, sha256sums_url: str,
         try:
             sig_resp = tls_trust.get(signature_url, timeout=15)
             sig_resp.raise_for_status()
+            require_success_status(sig_resp)
         except Exception as exc:
             return False, f"Failed to download {SIGNATURE_ASSET_NAME}: {exc}"
         signature_text = sig_resp.text
@@ -654,8 +668,9 @@ def cleanup_lines(cleanup_dir: str, log_path: str) -> str:
     if not cleanup_dir:
         return ""
     return (
+        f'>> "{log_path}" echo [stage] cleanup started %TIME%\n'
         f'if exist "{cleanup_dir}" rmdir /S /Q "{cleanup_dir}" >> "{log_path}" 2>&1\n'
-        f'>> "{log_path}" echo temporary update folder cleaned up (or left for the next start)\n'
+        f'>> "{log_path}" echo [stage] cleanup finished %TIME% - temporary update folder cleaned up (or left for the next start)\n'
     )
 
 
@@ -667,7 +682,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
                             relaunch_handoff: str = "",
                             cleanup_dir: str = "", install_guard=None,
                             result_path: str = "", run_id: str = "",
-                            relaunch_app: bool = True, exit_notice=None,
+                            relaunch_app: bool = True,
                             delete_files: "list[str] | tuple" = ()) -> str:
     """The batch script text. Pure — every path is already console-safe.
 
@@ -696,15 +711,11 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
     a full copy of the release in the user's %TEMP%. A failed copy keeps it
     (like the script itself, it is evidence, and the retry may want it).
     """
-    # An install on exit says how it ended (core/update_exit_notice.py). A
-    # guarded install's waiter says it, outside the guardian's job.
-    notice = exit_notice if (exit_notice and not relaunch_app and not install_guard) else None
+    # An install on exit says how it ended (core/update_exit_notice.py)
+    # through the guarded install's waiter, outside the guardian's job; this
+    # script relaunches or stays quiet.
     relaunch = relaunch_lines(exe_path, log_path, relaunch_handoff,
-                              waiter_required=bool(install_guard), relaunch=relaunch_app,
-                              notice=notice.installed if notice else "")
-    relaunch_failed = relaunch_lines(exe_path, log_path, relaunch_handoff,
-                                     waiter_required=bool(install_guard), relaunch=relaunch_app,
-                                     notice=notice.not_installed if notice else "")
+                              waiter_required=bool(install_guard), relaunch=relaunch_app)
     source_node = os.path.join(source_dir, "node", "node.exe")
     target_node = os.path.join(install_dir, "node", "node.exe")
     # Keep the held payload beside, not inside, source_dir.  xcopy walks the
@@ -744,6 +755,9 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         f'>> "{log_path}" echo source: {source_dir}\n'
         f'>> "{log_path}" echo target: {install_dir}\n'
         + batch_gate(install_guard, log_path) +
+        # Stage marks (issue #1294): when the machine freezes during an
+        # update, these timestamps say which stage it was in.
+        f'>> "{log_path}" echo [stage] waiting for WinZapp to exit %TIME%\n'
         "set /a PARENT_WAIT_SECONDS=0\n"
         ":WAIT\n"
         f'tasklist /FI "PID eq {pid}" 2>NUL | find "{pid}" >NUL\n'
@@ -754,6 +768,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         "    goto WAIT\n"
         ")\n"
         + wait_blocks +
+        f'>> "{log_path}" echo [stage] WinZapp exited %TIME%\n' +
         batch_receipt(result_path, "pending", run_id) +
         ("if errorlevel 1 goto UPDATE_RESULT_FAILED\n" if result_path else "") +
         # Give child processes a moment to exit, then kill stragglers holding file locks.
@@ -783,16 +798,20 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         "    )\n"
         ")\n"
         "set WZ_COPY_STARTED=1\n"
+        f'>> "{log_path}" echo [stage] copy started %TIME%\n'
         f'xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
-        # Retain the existing single retry for copy errors. A sharing
-        # violation does not identify the lock holder or prove it will
-        # release the file within five seconds.
-        # Safe to repeat: xcopy /E /Y /I /H is idempotent — every file it
-        # already wrote is overwritten with the same bytes — so the second
-        # pass either finishes the copy or fails the same way, and only
-        # then is the update declared failed.
-        "if errorlevel 4 (\n"
-        f'    >> "{log_path}" echo xcopy failed - retrying once in 5s\n'
+        # A sharing violation (exit 4) usually means something still holds a
+        # file for a moment: an antivirus scan of the DLL just written, a
+        # helper process still exiting (issue #1282). A single 5 s retry gave
+        # up too soon, so retry for about a minute, logging each time which
+        # processes still have bass.dll loaded, so the holder can be found.
+        # Safe to repeat: xcopy /E /Y /I /H is idempotent, every file it
+        # already wrote is overwritten with the same bytes, so a later pass
+        # either finishes the copy or fails the same way, and only then is
+        # the update declared failed.
+        "for /L %%R in (1,1,12) do if errorlevel 4 (\n"
+        f'    >> "{log_path}" echo xcopy failed - retry %%R of 12 in 5s, processes with bass.dll loaded:\n'
+        f'    tasklist /M bass.dll >> "{log_path}" 2>&1\n'
         "    timeout /t 5 /nobreak >NUL\n"
         f'    xcopy /E /Y /I /H "{source_dir}\\*" "{install_dir}\\" >> "{log_path}" 2>&1\n'
         ")\n"
@@ -804,6 +823,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         f'    if errorlevel 1 >> "{log_path}" echo could not restore the held node.exe\n'
         ")\n"
         "cmd /c exit !XCOPY_RESULT!\n"
+        f'>> "{log_path}" echo [stage] copy finished %TIME%\n'
         f'>> "{log_path}" echo xcopy exit code: !XCOPY_RESULT!\n'
         'if not "!XCOPY_RESULT!"=="0" (\n'
         f'    >> "{log_path}" echo xcopy FAILED\n'
@@ -811,8 +831,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         + batch_receipt(result_path, "failed", run_id, "    ")
         + batch_done(install_guard, "failed", "    ")
         + relaunch_lines(exe_path, log_path, relaunch_handoff, indent="    ",
-                         waiter_required=bool(install_guard), relaunch=relaunch_app,
-                         notice=notice.not_installed if notice else "") +
+                         waiter_required=bool(install_guard), relaunch=relaunch_app) +
         # Deliberately not deleted on failure: the script and its log are the
         # only evidence of what went wrong, and erasing them is what made the
         # original report impossible to diagnose from the user's machine.
@@ -824,6 +843,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         + batch_success(result_path, marker_path, run_id, log_path)
         + batch_done(install_guard, "success") +
         f'>> "{log_path}" echo xcopy OK\n'
+        f'>> "{log_path}" echo [stage] relaunching %TIME%\n'
         + relaunch +
         # After the relaunch, not before: removing a few thousand files takes
         # seconds and the user is waiting for the app to come back.
@@ -836,7 +856,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
             f'echo update failed: another WinZapp account did not exit > "{marker_path}"\n'
             + batch_receipt(result_path, "failed", run_id)
             + batch_done(install_guard, "unchanged")
-            + relaunch_failed +
+            + relaunch +
             "exit /b 1\n"
             if extra_pids else ""
         )
@@ -856,7 +876,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
               + batch_done(install_guard, "unchanged", "    ")
               + ") else (\n" + batch_done(install_guard, "failed", "    ") + ")\n"
               if install_guard else "")
-           + relaunch_failed + "exit /b 1\n"
+           + relaunch + "exit /b 1\n"
            if result_path else "")
     )
 
@@ -930,7 +950,7 @@ def _stage_sound_selection(source_dir: str, install_dir: str) -> list:
 def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pid: int, api_port: int = 6300,
                          extra_pids: "list[int] | tuple" = (), install_guard=None,
                          recovery_text: str = "", relaunch_app: bool = True,
-                         exit_notice=None) -> bool:
+                         exit_notice=None, guard_source=None) -> bool:
     """
     Write a batch script that:
       1. Waits for PID (and every other account's PID in extra_pids) to exit.
@@ -1003,6 +1023,12 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
         bridge_pids += [pid for pid in own_node_pids(bridge_port, (
             resource_path("neonize_bridge", BRIDGE_EXE),
             os.path.join(install_dir, "neonize_bridge", BRIDGE_EXE))) if pid not in bridge_pids]
+    # The bridge this install started, by its own pid file, whatever the
+    # custom API setting and whether or not netstat shows it: a bridge missed
+    # here keeps neonize_bridge\\_internal open and xcopy fails (issue #1255).
+    recorded = recorded_bridge_pid()
+    if recorded and recorded not in bridge_pids:
+        bridge_pids.append(recorded)
     needs_admin = sys.platform == "win32" and _needs_admin()
     if sys.platform == "win32" and not needs_admin and _is_elevated():
         # Not de-elevated on purpose (update_relaunch.py): some people run
@@ -1055,7 +1081,6 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
         result_path=os.path.join(safe_install, RESULT_NAME) if install_guard else "",
         run_id=uuid.uuid4().hex if install_guard else "",
         relaunch_app=relaunch_app,
-        exit_notice=exit_notice,
         delete_files=sounds_to_delete,
     )
     if not _write_installer_script(bat_path, script):
@@ -1068,7 +1093,8 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
             exe_path, install_log, pid, needs_admin, _write_installer_script,
             run_elevated, subprocess.Popen, start_relaunch_waiter,
             relaunch_environment(os.environ), recovery_text=recovery_text,
-            relaunch=relaunch_app, exit_notice=None if relaunch_app else exit_notice)
+            relaunch=relaunch_app, exit_notice=None if relaunch_app else exit_notice,
+            guard_source=guard_source, console_safe=_console_safe_path)
 
     if sys.platform == "win32":
         if needs_admin:
@@ -1287,6 +1313,17 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
             exe_name    = os.path.basename(sys.argv[0]) if sys.argv else "WinZapp.exe"
             pid         = os.getpid()
 
+            # Before any other account is asked to quit: without a guardian the
+            # update is refused, and they would have closed for nothing.
+            from core.update_guard_process import GUARD_EXE, find_guard
+            guard_source = find_guard(extract_dir)
+            if guard_source is None:
+                logging.error("Auto-updater: %s is in neither the install nor the "
+                              "package; not installing", GUARD_EXE)
+                self._error_msg = self._main_window.i18n.t("update_coordination_failed")
+                result = wx.ID_ABORT
+                return
+
             # ── Other accounts ────────────────────────────────────────────────
             # Every account is its own process on the same install dir, so
             # any other one still running keeps WinZapp.exe and its DLLs
@@ -1314,12 +1351,13 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                                             api_port=getattr(self._main_window, "wpp_port", 6300),
                                             extra_pids=other_pids, install_guard=install_guard,
                                             recovery_text=self._main_window.i18n.t("update_recovery_instructions"),
+                                            guard_source=guard_source,
                                             relaunch_app=self._relaunch_app,
                                             exit_notice=None if self._relaunch_app else exit_notice(
                                                 self._main_window.i18n, self._new_version))
             if not launched:
                 self._error_msg = self._main_window.i18n.t(
-                    install_guard.get("error", "update_coordination_failed"))
+                    (install_guard or {}).get("error", "update_coordination_failed"))
                 result = wx.ID_ABORT
                 return
             self._install_ok = True
@@ -1814,7 +1852,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
 
     def start(self):
         """Launch the first check in a background thread."""
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_check(self):
@@ -1824,7 +1862,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if self._retry_timer is not None:
             self._retry_timer.cancel()
             self._retry_timer = None
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_reinstall(self):
@@ -1838,7 +1876,7 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if self._retry_timer is not None:
             self._retry_timer.cancel()
             self._retry_timer = None
-        t = threading.Thread(target=self._fetch_latest_release_for_reinstall, daemon=True)
+        t = threading.Thread(target=self._fetch_latest_release_for_reinstall, daemon=True, name="updater-fetch_latest_release_for_reinstall")
         t.start()
 
     # ── Internal ──────────────────────────────────────────────────────────────
@@ -2354,7 +2392,7 @@ class WppUpdateChecker:
     def start(self):
         """Launch the first check in a background thread."""
         self._stopped = False
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_check(self):
@@ -2363,7 +2401,7 @@ class WppUpdateChecker:
             self._retry_timer.cancel()
             self._retry_timer = None
         self._stopped = False
-        t = threading.Thread(target=self._check_once, daemon=True)
+        t = threading.Thread(target=self._check_once, daemon=True, name="updater-check_once")
         t.start()
 
     def force_reinstall(self):
@@ -2379,7 +2417,7 @@ class WppUpdateChecker:
             self._retry_timer = None
             self._resume_periodic = True
         self._stopped = False
-        t = threading.Thread(target=self._force_reinstall_worker, daemon=True)
+        t = threading.Thread(target=self._force_reinstall_worker, daemon=True, name="updater-force_reinstall_worker")
         t.start()
 
     # ── Internal ──────────────────────────────────────────────────────────────

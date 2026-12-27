@@ -44,8 +44,12 @@ class _Parent:
 
 
 class _Button:
-    def __init__(self):
+    def __init__(self, shown=True):
         self.focused = 0
+        self.shown = shown
+
+    def IsShown(self):
+        return self.shown
 
     def SetFocus(self):
         self.focused += 1
@@ -55,7 +59,7 @@ class _Thread:
     """Queues the target; `_drain()` runs it, as the worker thread would."""
     pending = []
 
-    def __init__(self, target, daemon=None):
+    def __init__(self, target, daemon=None, name=None):
         self._target = target
 
     def start(self):
@@ -81,7 +85,7 @@ def _patch(monkeypatch, data, tmp_path):
     monkeypatch.setattr(ppd.profile_picture, "fetch_profile_picture", fake_fetch)
 
     class _Dialog:
-        def __init__(self, parent, i18n, name, path):
+        def __init__(self, parent, i18n, name, path, *, main_window=None):
             calls["dialogs"].append((name, path))
 
         def ShowModal(self):
@@ -119,6 +123,16 @@ def test_a_known_lid_is_asked_by_its_phone(monkeypatch, tmp_path):
     ppd.show_profile_picture(_Parent(), _MainWindow(), "9@lid", "Ana")
     _drain()
     assert calls["fetch"] == [("http://127.0.0.1:6300", "tok", "5511999990000@s.whatsapp.net")]
+
+
+def test_closing_the_picture_does_not_focus_a_hidden_button(monkeypatch, tmp_path):
+    calls = _patch(monkeypatch, b"\xff\xd8\xff\xe0" + b"\x00" * 16, tmp_path)
+    button = _Button()
+    ppd.show_profile_picture(_Parent(), _MainWindow(), "1@g.us", "Família", button)
+    button.shown = False
+    _drain()
+    assert len(calls["dialogs"]) == 1
+    assert button.focused == 0
 
 
 def test_a_lid_chat_falls_back_to_the_url_stored_under_its_phone(monkeypatch, tmp_path):

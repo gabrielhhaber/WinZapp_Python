@@ -10,6 +10,8 @@ import threading
 import time
 import wx
 from core import deleted_chats
+from core.ordered_db_writes import save_metadata, submit_db_write
+from core.server_event_journal import op_clear, op_delete_chat
 from core.jid_device import strip_device_suffix
 from core.pinned_chat_order import sync_pinned_order
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
@@ -24,6 +26,16 @@ from core.api_client import (
     api_get,
     api_post,
 )
+from core.unread_badge import listed_chat_entries
+
+
+def sends_chat_delete(jid: str, uses_neonize: bool) -> bool:
+    """Whether deleting `jid` in WinZapp is also sent to the phone.
+
+    A group is kept local-only on WPPConnect: its server-side delete exits the
+    group first. Neonize sends the deleteChat app state notice instead, which
+    only removes the conversation from the phone's chat list."""
+    return uses_neonize or not jid.endswith("@g.us")
 
 
 class ChatActionsMixin:
@@ -110,7 +122,7 @@ class ChatActionsMixin:
             if digits_set != self._blocked_contacts:
                 self._blocked_contacts = digits_set
                 if hasattr(self, "db") and self.db is not None:
-                    self.db.set_metadata_json("blocked_contacts", list(self._blocked_contacts))
+                    save_metadata(self, "blocked_contacts", list(self._blocked_contacts))
                 def refresh():
                     if sync_context_is_current(self, context):
                         self._schedule_set_chats()
@@ -133,7 +145,7 @@ class ChatActionsMixin:
         else:
             self._blocked_contacts.discard(digits)
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("blocked_contacts", list(self._blocked_contacts))
+            save_metadata(self, "blocked_contacts", list(self._blocked_contacts))
         self._schedule_set_chats()
 
     def block_contact(self, jid: str, action: str = "block"):
@@ -217,7 +229,7 @@ class ChatActionsMixin:
             else:
                 self._muted_chats[mute_jid] = expiry
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("muted_chats", self._muted_chats)
+            save_metadata(self, "muted_chats", self._muted_chats)
         self._schedule_set_chats()
 
     def mute_chat(self, jid: str, duration_secs: int):
@@ -328,7 +340,7 @@ class ChatActionsMixin:
             except Exception as exc:
                 logging.warning("[mute_chat] request failed for %s: %s", jid, exc)
                 wx.CallAfter(self._on_mute_sync_rejected, jid, duration_secs != 0, rollback_expiry)
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="chat_actions-sync_mute_to_server").start()
 
     def _on_mute_sync_rejected(self, jid: str, attempted_mute: bool, rollback_expiry=None):
         """Revert an optimistic mute/unmute that WhatsApp did not actually
@@ -354,10 +366,14 @@ class ChatActionsMixin:
         once archived chats stopped counting toward the window title.
         """
         deleted = self._deleted_chats
+        # Same listed-only filter as the title and tray: an archived
+        # channel/status entry or hidden @lid/phone copy is not a
+        # conversation the archived list would show either.
         return sum(
-            1 for jid, chat in list(self.chats.items())
-            if jid not in deleted
-            and self.is_chat_archived(jid)
+            1 for jid, chat in listed_chat_entries(
+                self.chats, getattr(self, "settings", None), deleted=deleted,
+                lid_to_phone=getattr(self, "_lid_to_phone", None))
+            if self.is_chat_archived(jid)
             and not getattr(self, "is_chat_locked", lambda _jid: False)(jid)
             and effective_unread_count(chat) > 0
         )
@@ -446,9 +462,8 @@ class ChatActionsMixin:
 
         They disagreeing is a real reported bug, not a theoretical one: an
         archived conversation kept announcing "Nova mensagem de X" with the
-        window open, because on_new_message()'s ``if archived and not
-        is_current_conv: return`` guard was asking this method, and this method
-        was answering False for a chat the user could see under Arquivadas.
+        window open, because on_new_message()'s archived guard was asking this
+        method, and this method was answering False for a chat the user could see under Arquivadas.
 
         Precedence is per candidate and unchanged: a record that states a flag
         settles it, the persisted set only decides when the record says nothing.
@@ -502,14 +517,13 @@ class ChatActionsMixin:
                 chat["archived"] = archived
 
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("archived_chats", list(self._archived_chats))
-            try:
-                for target in targets:
-                    chat = self.chats.get(target)
-                    if chat is not None:
-                        self.db.upsert_chat(target, chat)
-            except Exception as exc:
-                logging.warning("[_set_archived_state] DB update failed for %s: %s", jid, exc)
+            save_metadata(self, "archived_chats", list(self._archived_chats))
+            # The chat rows go through the debounced save, which writes the
+            # state of the moment it runs: one write for a burst of archives,
+            # none of them on this thread.
+            for target in targets:
+                if self.chats.get(target) is not None:
+                    self._schedule_save(dirty_jid=target)
         self._schedule_set_chats()
 
     def archive_chat(self, jid: str):
@@ -574,18 +588,18 @@ class ChatActionsMixin:
             phone_jid = getattr(self, "_lid_to_phone", {}).get(jid)
             if phone_jid and phone_jid not in self._deleted_chats:
                 self._deleted_chats.add(phone_jid)
-        self.chats.pop(jid, None)
+        held = self.chats.pop(jid, None) or {}
+        held_ids = [(m.get("key") or {}).get("id") for m in
+                    (held.get("messages", {}).get("messages", {}).get("records", []) or [])
+                    if isinstance(m, dict)]
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("deleted_chats", list(self._deleted_chats))
+            save_metadata(self, "deleted_chats", list(self._deleted_chats))
             # Drop the row as well, not just the "deleted" marker.  Leaving it
             # in the database meant the conversation was reloaded into
             # self.chats on the next start and only hidden by the marker — so
             # anything that lost or bypassed the marker (as get_remote_chats
             # did, reading it from the wrong place) brought the chat back.
-            try:
-                self.db.delete_chat(jid)
-            except Exception as exc:
-                logging.warning("[delete_chat_local] DB delete failed for %s: %s", jid, exc)
+            submit_db_write(self, op_delete_chat(jid, ids=held_ids))
         self._schedule_save()
         self._schedule_set_chats()
 
@@ -624,9 +638,10 @@ class ChatActionsMixin:
             self.save_settings()
         self._schedule_save(dirty_jid=jid)
         # Recomputes lastMessage/t from the survivors (a kept starred message,
-        # or None/0 if there aren't any) and persists the chat row itself.
+        # or None/0 if there aren't any). The row is written by the debounced
+        # save above, not here on the window's thread.
         previous_t = chat.get("t")
-        self._recompute_chat_last_message(jid)
+        self._recompute_chat_last_message(jid, persist=False)
         if not starred and not chat.get("t"):
             # No survivors means _recompute_chat_last_message() just zeroed
             # chat["t"], which _chat_last_ts() treats as ts=1 — sorting the
@@ -634,22 +649,20 @@ class ChatActionsMixin:
             # the conversation at its current position (only the preview goes
             # away), so restore the pre-clear timestamp for sort purposes.
             chat["t"] = previous_t
-            if hasattr(self, "db") and self.db is not None:
-                try:
-                    self.db.upsert_chat(jid, chat)
-                except Exception as exc:
-                    logging.warning(
-                        "[clear_chat_messages_local] DB upsert failed for %s: %s", jid, exc
-                    )
+            self._schedule_save(dirty_jid=jid)
         if hasattr(self, "db") and self.db is not None:
-            try:
-                keep_ids = [
-                    m.get("key", {}).get("id", "") for m in starred
-                    if m.get("key", {}).get("id")
-                ]
-                self.db.delete_chat_messages_except(jid, keep_ids)
-            except Exception as exc:
-                logging.warning("[clear_chat_messages_local] DB clear failed for %s: %s", jid, exc)
+            keep_ids = [
+                m.get("key", {}).get("id", "") for m in starred
+                if m.get("key", {}).get("id")
+            ]
+            keep_lookup = set(keep_ids)
+            gone_ids = [
+                i for i in ((m.get("key") or {}).get("id") for m in records
+                            if isinstance(m, dict)) if i and i not in keep_lookup
+            ]
+            # Rows before this second plus exactly what was on screen: a
+            # message that arrives while the write waits is in neither group.
+            submit_db_write(self, op_clear(jid, int(time.time()), gone_ids, keep_ids))
         return cutoff
 
     def _announce_starred_clear_unsupported(self):
@@ -682,10 +695,19 @@ class ChatActionsMixin:
             starred_cutoffs[jid] = cutoff
             self.save_settings()
 
+    def deletes_group_on_phone(self) -> bool:
+        """True when deleting a group chat is also sent to the phone.
+
+        Only on Neonize, where the delete is an app-state notice (deleteChat)
+        that removes the conversation from the chat list and leaves the
+        membership alone. WPPConnect's own delete exits the group first, so
+        there a group is only ever deleted locally."""
+        return sends_chat_delete("x@g.us", self._uses_neonize())
+
     def delete_chat(self, jid: str):
-        """Delete chat locally and sync to WPPConnect API."""
+        """Delete chat locally and sync to the server (a group on Neonize only)."""
         self.delete_chat_local(jid)
-        if jid.endswith("@g.us"):
+        if not sends_chat_delete(jid, self._uses_neonize()):
             # NEVER send delete-chat for a group.  WhatsApp has no concept of
             # "delete this group conversation but stay in it": its internal
             # sendDelete on a group you are still a member of exits the group
@@ -693,6 +715,9 @@ class ChatActionsMixin:
             # list found themselves removed from groups.  Deleting a group is
             # therefore local-only here; leaving is a separate, explicit action
             # (leave_group / the "Sair do grupo" menu item).
+            # The Neonize engine is the exception (sends_chat_delete): its
+            # delete-chat is only the app state notice that removes the
+            # conversation from the phone's list, and never leaves the group.
             logging.info("[delete_chat] %s is a group — deleting locally only "
                          "(a server-side delete would leave the group).", jid)
             return
@@ -709,7 +734,7 @@ class ChatActionsMixin:
                     logging.warning("[delete_chat] API error %s for %s: %s", r.status_code, jid, r.text[:200])
             except Exception as exc:
                 logging.warning("[delete_chat] Request failed for %s: %s", jid, exc)
-        threading.Thread(target=_api, daemon=True).start()
+        threading.Thread(target=_api, daemon=True, name="chat_actions-delete_chat").start()
 
     def clear_chat(self, jid: str, keep_starred: bool = True):
         """Clear chat messages locally and sync to WPPConnect API."""
@@ -759,7 +784,7 @@ class ChatActionsMixin:
                         wx.CallAfter(self._announce_starred_clear_unsupported)
             except Exception as exc:
                 logging.warning("[clear_chat] Request failed for %s: %s", jid, exc)
-        threading.Thread(target=_api, daemon=True).start()
+        threading.Thread(target=_api, daemon=True, name="chat_actions-clear_chat").start()
 
     def _resolve_jid_for_chat_state(self, jid: str) -> str:
         """Resolve to the active JID for chat state, preferring @lid if mapped."""
@@ -779,43 +804,58 @@ class ChatActionsMixin:
 
         return jid.replace("@s.whatsapp.net", "@c.us")
 
-    def send_typing_status(self, jid: str, value: bool, is_group: bool = False):
-        """Notify WPPConnect that the user started or stopped typing."""
+    def _post_chat_state(self, kind: str, jid: str, value: bool, is_group: bool):
+        """One typing/recording state to the server, on its own thread."""
         def _api():
             phone = self._resolve_jid_for_chat_state(jid)
-            url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/typing"
+            url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/{kind}"
             headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
+            payload = {"phone": phone, "value": value, "isGroup": is_group}
+            if kind == "recording":
+                payload["duration"] = 0
             try:
-                r = api_post(
-                    url,
-                    json={"phone": phone, "value": value, "isGroup": is_group},
-                    headers=headers,
-                    timeout=10,
-                )
+                r = api_post(url, json=payload, headers=headers, timeout=10)
                 if not r.ok:
-                    logging.warning("[send_typing_status] API error %s: %s", r.status_code, r.text)
+                    logging.warning("[send_%s_status] API error %s: %s", kind, r.status_code, r.text)
             except Exception as exc:
-                logging.warning("[send_typing_status] Request failed: %s", exc)
-        threading.Thread(target=_api, daemon=True).start()
+                logging.warning("[send_%s_status] Request failed: %s", kind, exc)
+        threading.Thread(target=_api, daemon=True, name="chat_actions-post_chat_state").start()
+
+    def _chat_state_keepalive(self):
+        keepalive = getattr(self, "_chatstate_keepalive", None)
+        if keepalive is None:
+            from core.chatstate_keepalive import ChatStateKeepalive
+
+            def send(kind, jid, active, is_group):
+                if getattr(self, "_shutting_down", False):
+                    return
+                self._post_chat_state(kind, jid, active, is_group)
+
+            keepalive = self._chatstate_keepalive = ChatStateKeepalive(send, wx.CallLater)
+        return keepalive
+
+    def _send_chat_state(self, kind: str, jid: str, value: bool, is_group: bool):
+        self._post_chat_state(kind, jid, value, is_group)
+        keepalive = self._chat_state_keepalive()
+        if value:
+            keepalive.start(kind, jid, is_group)
+        else:
+            keepalive.stop(kind)
+
+    def send_typing_status(self, jid: str, value: bool, is_group: bool = False):
+        """Notify the server that the user started or stopped typing; while
+        keys keep arriving it is repeated (note_typing_activity)."""
+        self._send_chat_state("typing", jid, value, is_group)
+
+    def note_typing_activity(self, jid: str, is_group: bool = False):
+        """A keystroke in the message box: keeps "typing" alive, or brings it
+        back after it went idle."""
+        self._chat_state_keepalive().touch("typing", jid, is_group)
 
     def send_recording_status(self, jid: str, value: bool, is_group: bool = False):
-        """Notify WPPConnect that the user started or stopped recording audio."""
-        def _api():
-            phone = self._resolve_jid_for_chat_state(jid)
-            url = f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/recording"
-            headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
-            try:
-                r = api_post(
-                    url,
-                    json={"phone": phone, "duration": 0, "value": value, "isGroup": is_group},
-                    headers=headers,
-                    timeout=10,
-                )
-                if not r.ok:
-                    logging.warning("[send_recording_status] API error %s: %s", r.status_code, r.text)
-            except Exception as exc:
-                logging.warning("[send_recording_status] Request failed: %s", exc)
-        threading.Thread(target=_api, daemon=True).start()
+        """Notify the server that the user started or stopped recording audio;
+        repeated until stopped."""
+        self._send_chat_state("recording", jid, value, is_group)
 
     def _is_cleared_message(self, jid: str, msg: dict) -> bool:
         """
@@ -880,7 +920,7 @@ class ChatActionsMixin:
                 self._pinned_chats.add(alt) if pinned else self._pinned_chats.discard(alt)
 
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("pinned_chats", list(self._pinned_chats))
+            save_metadata(self, "pinned_chats", list(self._pinned_chats))
         sync_pinned_order(self)
         self._schedule_set_chats()
 
@@ -936,7 +976,7 @@ class ChatActionsMixin:
                     wx.CallAfter(self._on_pin_sync_rejected, jid, pinned, previous_order)
             except Exception as exc:
                 logging.warning("[pin_chat] request failed for %s: %s", jid, exc)
-        threading.Thread(target=_do, daemon=True).start()
+        threading.Thread(target=_do, daemon=True, name="chat_actions-sync_pin_to_server").start()
 
     def _on_pin_sync_rejected(self, jid: str, attempted_pinned: bool, previous_order=None):
         """Revert an optimistic pin/unpin that WhatsApp did not actually

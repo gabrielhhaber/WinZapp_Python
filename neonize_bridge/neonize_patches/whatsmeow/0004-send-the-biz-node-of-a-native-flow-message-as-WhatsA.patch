@@ -13,10 +13,10 @@ first button (WAWebSendMsgCreateFanoutStanza).
  1 file changed, 73 insertions(+)
 
 diff --git a/send.go b/send.go
-index 6e879a5..9903364 100644
+index 49f2a72..6ed47aa 100644
 --- a/send.go
 +++ b/send.go
-@@ -1178,10 +1178,83 @@ func (cli *Client) getMessageContent(
+@@ -1162,10 +1162,83 @@ func (cli *Client) getMessageContent(
  				Attrs: getButtonAttributes(message),
  			}},
  		})

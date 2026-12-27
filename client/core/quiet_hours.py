@@ -95,6 +95,7 @@ def _query_notification_state():
         result = ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
         if result != 0:  # S_OK == 0
             return None
+        _last_readings["quns"] = state.value
         return state.value
     except Exception:
         return None
@@ -139,6 +140,9 @@ def _query_wnf_state(low: int, high: int) -> Optional[int]:
             ctypes.byref(buffer_size),
         )
         if status == 0 and buffer_size.value >= ctypes.sizeof(value):
+            # The stamp counts the times Windows published this state: it moves
+            # when the state is published again, even to the same value.
+            _last_readings["wnf_stamp"] = int(change_stamp.value)
             return int(value.value)
     except Exception as exc:
         logging.debug("[quiet_hours] WNF query failed: %s", exc)
@@ -158,6 +162,7 @@ def _query_wnf_quiet_hours() -> Optional[bool]:
     value = _query_wnf_state(low, high)
     if value is None:
         return None
+    _last_readings["wnf"] = value
     return value > 0
 
 
@@ -396,6 +401,7 @@ def _compute_quiet_hours_active() -> bool:
     presents as "WinZapp stopped telling me messages arrive", with no visible
     cause. One line in the log is the difference between diagnosing that in
     minutes and not diagnosing it at all."""
+    _last_readings.clear()
     # 1. Documented Windows notification switches (global, policy, per-app).
     if _query_registry_notifications_disabled():
         logging.info("[quiet_hours] Suppressed via registry check (notifications disabled)")
@@ -408,6 +414,9 @@ def _compute_quiet_hours_active() -> bool:
     #    the live state saying Do Not Disturb is off.
     wnf_state = _query_wnf_quiet_hours()
     if wnf_state is True:
+        # The shell's own answer is read for the log only: it is what shows a
+        # WNF reading that Windows itself does not act on.
+        _query_notification_state()
         logging.info("[quiet_hours] Suppressed via WNF state (Focus Assist / DND active)")
         return True
     if wnf_state is None and _query_registry_dnd_active() is True:
@@ -449,9 +458,32 @@ def _compute_quiet_hours_active() -> bool:
 # how stale an answer can be is _CACHE_TTL_SECONDS, which is far below the time
 # it takes a user to toggle Do Not Disturb and expect the next message to obey.
 _CACHE_TTL_SECONDS = 1.0
+#: The raw numbers behind the last answer, for the log only.
+_last_readings: dict = {}
+_last_reported = None
 _cache_lock = threading.Lock()
 _cached_answer: Optional[bool] = None
 _cached_at: float = 0.0
+
+
+def _report_change(answer: bool) -> None:
+    """One log line when the answer, or what it rests on, changes.
+
+    The numbers are what tells a real Do Not Disturb from a misread one, and
+    they are not worth a line per message. SHQueryUserNotificationState is
+    logged beside the WNF value but is not a second opinion on it: it does not
+    report Focus assist / Do Not Disturb at all (QUNS_QUIET_TIME is only the
+    first hour after a first sign-in or an upgrade).
+    """
+    global _last_reported
+    readings = dict(_last_readings)
+    signature = (answer, readings.get("wnf"), readings.get("quns"))
+    if signature == _last_reported:
+        return
+    _last_reported = signature
+    logging.info(
+        "[quiet_hours] state changed: suppressing=%s wnf_profile=%s wnf_stamp=%s shell_state=%s",
+        answer, readings.get("wnf"), readings.get("wnf_stamp"), readings.get("quns"))
 
 
 def invalidate_cache() -> None:
@@ -482,6 +514,7 @@ def is_quiet_hours_active() -> bool:
     with _cache_lock:
         _cached_answer = answer
         _cached_at = time.monotonic()
+        _report_change(answer)
     return answer
 
 

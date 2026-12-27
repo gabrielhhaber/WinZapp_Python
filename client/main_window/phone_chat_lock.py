@@ -29,6 +29,7 @@ import wx
 from core import phone_chat_lock
 from core.chat_lock_vault import jid_fingerprint
 from main_window.storage_privacy import invalidate as invalidate_storage_visibility
+from ui.wa_views.avatars import forget_stored_picture
 
 
 class PhoneChatLockMixin:
@@ -116,6 +117,8 @@ class PhoneChatLockMixin:
         )
         if flag:
             invalidate_storage_visibility(self, only_if_hidden=True)
+            if changed:
+                forget_stored_picture(self, jid)
         return changed
 
     def is_chat_phone_locked(self, jid: str) -> bool:

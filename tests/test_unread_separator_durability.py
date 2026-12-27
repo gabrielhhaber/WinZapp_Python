@@ -379,6 +379,9 @@ class _FocusStub(_Stub):
     def _update_return_call_button(self, idx):
         pass
 
+    def _update_audio_controls_for_row(self, idx, *, rebuild_done=False):
+        pass
+
     def _update_business_buttons(self, idx):
         pass
 
@@ -439,6 +442,7 @@ class TestSendingDismissesTheSeparator:
 
         def __init__(self):
             super().__init__()
+            self.conversation = {}
             # get_chat devolvendo None faz _register_virtual_msg() retornar
             # logo depois da parte que interessa aqui (largar o separador).
             self.main_window = type("_MW", (), {"get_chat": lambda self, jid: None})()

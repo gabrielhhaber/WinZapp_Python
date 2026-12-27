@@ -122,6 +122,14 @@ def neonize_port(settings) -> int:
     return local_api_port.parse_port(value) or NEONIZE_PORT
 
 
+def port_in_use(main_window, configured):
+    """The port this process talks to: the running Neonize bridge's when it has
+    one (it moves off a taken port), else ``configured``."""
+    if loaded_engine(main_window) != NEONIZE:
+        return configured
+    return getattr(getattr(main_window, "neonize_bridge", None), "port", None) or configured
+
+
 def addresses_editable(engine: str) -> bool:
     """Only the custom engine lets the user type the server, websocket,
     port and key."""

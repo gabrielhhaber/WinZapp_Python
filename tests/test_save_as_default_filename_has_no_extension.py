@@ -162,7 +162,8 @@ class TestConversationsPanelSaveMediaMessage:
         destination = str(tmp_path / "note.mp3")
         panel.main_window.remember_save_folder.assert_called_once_with(destination)
         thread.assert_called_once_with(target=panel._save_message_media,
-                                       args=(msg, destination, True), daemon=True)
+                                       args=(msg, destination, True), daemon=True,
+                                       name="media_files-save_message_media")
         thread.return_value.start.assert_called_once()
 
 

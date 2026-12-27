@@ -400,7 +400,6 @@ class HistoryMixin:
             phone = remote_jid
         else:
             phone = self._resolve_jid_for_msg_key(remote_jid).replace("@s.whatsapp.net", "@c.us")
-        resolved_phone = phone
 
         limit = messages_page_size(self.settings)
         if oldest_msg is not None:
@@ -608,7 +607,7 @@ class HistoryMixin:
                             normalized = self.ws._normalize_wpp_message(wm)
                             if not isinstance(normalized, dict):
                                 continue
-                            self._extract_lid_mapping(normalized)
+                            self._extract_lid_mapping(normalized, from_history=True)
                             readable = True
                             # Same filter as _normalize_fetched_messages() —
                             # scrolling up must not store edit events either.
@@ -663,7 +662,7 @@ class HistoryMixin:
                                 self.db.insert_messages_batch(remote_jid, new_records)
                             except Exception as e:
                                 logging.error(f"[fetch_older_messages] Incremental save failed: {e}")
-                                self.save_data(self.chats, self.contacts)
+                                self._save_data_in_background()
                     return fetched_messages
                 else:
                     return None if history_pending else []

@@ -11,7 +11,7 @@ from ui.dialogs.background_work import BackgroundWork
 
 
 class _Now:
-    def __init__(self, target=None, daemon=None):
+    def __init__(self, target=None, daemon=None, name=None):
         self.target = target
 
     def start(self):

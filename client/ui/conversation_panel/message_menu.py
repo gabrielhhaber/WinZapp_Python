@@ -10,10 +10,12 @@ from ui.shortcut_bindings import popup_item_label, refresh_popup_shortcuts
 import logging
 import os
 import pyperclip
-import tempfile
 import threading
 import wx
+from core.clipboard_files import make_copy_folder
 from core.menu_binds import releases_menu_binds
+from core.message_labels import message_label
+from core.pix_key import is_pix_key_message
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.message_resend import resend_request
@@ -44,6 +46,7 @@ from core.transcription import (
 from core.wrapped_text import (
     original_range,
     selection_offsets,
+    message_viewer_columns,
     message_viewer_wraps,
     switch_wrap,
     viewer_text,
@@ -300,7 +303,7 @@ class MessageMenuMixin:
                     converse_card_item,
                 )
             save_card_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_contact')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_contact')}\tCtrl+S"
             )
             self.Bind(
                 wx.EVT_MENU,
@@ -324,10 +327,16 @@ class MessageMenuMixin:
             comments_item = menu.Append(wx.ID_ANY, i18n.t("community_comments_title"))
             self.Bind(wx.EVT_MENU, lambda e, m=msg: self._show_announcement_comments(m), comments_item)
 
+        # A sticker: send it again, (un)favourite it; a shared pack: its
+        # stickers (ui/conversation_panel/sticker_sending.py).
+        if not is_call:
+            self._append_sticker_menu_items(menu, msg)
+
         # An order: its items and, for a business account that received it,
         # the answer (ui/conversation_panel/commerce.py).
         if self._can_view_order(msg):
-            order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_order"))
+            order_item = menu.Append(wx.ID_ANY, i18n.t("commerce_view_pix") if is_pix_key_message(msg)
+                                     else i18n.t("commerce_view_order"))
             self.Bind(wx.EVT_MENU, lambda e, m=msg: self._show_order(m), order_item)
 
         # ── Group-only: Reply privately / Converse with participant ────────────
@@ -396,6 +405,16 @@ class MessageMenuMixin:
                 star_item,
             )
 
+            # Own label (issue 1125): local text that identifies the message.
+            has_label = bool(message_label(msg))
+            label_item = menu.Append(wx.ID_ANY, i18n.t(
+                "message_label_edit" if has_label else "message_label_add"))
+            self.Bind(wx.EVT_MENU, lambda e, m=msg: self._on_menu_message_label(m), label_item)
+            if has_label:
+                unlabel_item = menu.Append(wx.ID_ANY, i18n.t("message_label_remove"))
+                self.Bind(wx.EVT_MENU, lambda e, m=msg: self._on_menu_remove_message_label(m),
+                          unlabel_item)
+
             # Pin / Unpin in chat (Ctrl+Shift+P) — the real WhatsApp message-pin
             # feature, visible to every participant, unlike the private star
             # above. Shares its accelerator with the recording pause/resume
@@ -431,7 +450,7 @@ class MessageMenuMixin:
             menu.AppendSeparator()
             media_actions_added = True
             save_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_as')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_as')}\tCtrl+S"
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_item)
         elif msg_type == "audioMessage":
@@ -441,7 +460,7 @@ class MessageMenuMixin:
             menu.AppendSeparator()
             media_actions_added = True
             save_audio_item = menu.Append(
-                wx.ID_ANY, f"{i18n.t('save_audio_as')}\tCtrl+Shift+S"
+                wx.ID_ANY, f"{i18n.t('save_audio_as')}\tCtrl+S"
             )
             self.Bind(wx.EVT_MENU, self._on_action_save_as, save_audio_item)
 
@@ -610,7 +629,7 @@ class MessageMenuMixin:
         del_item = menu.Append(wx.ID_ANY, f"{i18n.t('delete_message')}\tDelete")
         self.Bind(
             wx.EVT_MENU,
-            lambda e, i=index: self._on_menu_delete_message(i),
+            lambda e, m=msg: self._delete_messages([m]),
             del_item,
         )
 
@@ -675,8 +694,6 @@ class MessageMenuMixin:
         inner = msg_obj.get(msg_type)
         if not isinstance(inner, dict):
             inner = {}
-        media_data = msg.get("mediaData") or {}
-        is_ptt = bool(inner.get("ptt", False) or inner.get("isPtt", False) or media_data.get("ptt", False))
 
         if msg_type not in ("documentMessage", "imageMessage", "videoMessage", "audioMessage"):
             return
@@ -696,7 +713,7 @@ class MessageMenuMixin:
                     content = decrypt_bytes(fh.read(), self.main_window.key)
 
                 # Write decrypted content to a temp file with original filename
-                tmp_dir = tempfile.mkdtemp(prefix="wz_copy_")
+                tmp_dir = make_copy_folder()
                 target_file = os.path.join(tmp_dir, default_file)
                 with open(target_file, "wb") as fh:
                     fh.write(content)
@@ -721,7 +738,7 @@ class MessageMenuMixin:
                 print(f"[_on_menu_copy_file] Error copying file: {exc}")
                 wx.CallAfter(self.main_window.output, self.main_window.i18n.t("msg_copy_error"))
 
-        threading.Thread(target=_run, daemon=True).start()
+        threading.Thread(target=_run, daemon=True, name="message_menu-on_menu_copy_file").start()
 
     def _on_accel_focus_field(self, event):
         """Alt+<message-label mnemonic>: focus the message field.
@@ -731,7 +748,7 @@ class MessageMenuMixin:
         redirecting focus once its text changed to the reply-mode label.
         """
         if hasattr(self, "message_field"):
-            self.message_field.SetFocus()
+            self._focus_composer()
 
     def _on_accel_focus_list(self, event):
         """Alt+<messages-label mnemonic>: focus the messages list.
@@ -745,13 +762,16 @@ class MessageMenuMixin:
         if hasattr(self, "messages_list"):
             self.messages_list.SetFocus()
 
-    def _on_menu_reply(self, msg: dict):
-        """Enter reply mode: change field label, store quoted message, focus field."""
+    def _reply_refused(self, msg: dict) -> bool:
+        """True (and says why) when *msg* cannot be replied to. Shared with
+        the virtual buffer's Reply key (main_window/virtual_buffer_compose.py)."""
         if refuse_in_channel(self):
-            return
+            return True
+        if self._refuse_when_send_blocked():
+            return True
         if is_call_log(msg):
             self._reject_system_event_action(msg)
-            return
+            return True
         if self._is_system_event(msg):
             # System events ("Fulano tornou Sicrano administrador do grupo",
             # joins/leaves, revokes) carry no quotable content — WhatsApp
@@ -760,23 +780,32 @@ class MessageMenuMixin:
             # Announce the same message the send path already uses for a
             # lost quote and stay out of reply mode entirely.
             self.main_window.output(self.main_window.i18n.t("reply_quote_lost"))
-            return
-        self._quoted_message = msg
+            return True
+        return False
+
+    def _reply_label(self, msg: dict) -> str:
+        """"Reply to <sender>" (in <group>): the field's label in reply mode."""
         i18n      = self.main_window.i18n
         sender    = self._sender_label(msg)
         jid       = self.conversation.get("remoteJid", "") if self.conversation else ""
-        is_group  = jid.endswith("@g.us")
+        if jid.endswith("@g.us") and not msg.get("key", {}).get("fromMe", False):
+            return i18n.t("reply_to_group").format(name=sender, group=self.conversation_name)
+        return i18n.t("reply_to").format(name=sender)
 
-        if is_group and not msg.get("key", {}).get("fromMe", False):
-            group_name = self.conversation_name
-            label = i18n.t("reply_to_group").format(name=sender, group=group_name)
-        else:
-            label = i18n.t("reply_to").format(name=sender)
+    def _on_menu_reply(self, msg: dict):
+        """Enter reply mode: change field label, store quoted message, focus field."""
+        if self._reply_refused(msg):
+            return
+        self._enter_reply_mode(msg)
+        self.message_field.SetFocus()
 
-        set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD', label)
+    def _enter_reply_mode(self, msg: dict):
+        """What is written next quotes *msg*; the focus stays where it is."""
+        self._quoted_message = msg
+        set_shortcut_label(self, self.message_label, 'messages.ID_ALT_FOCUS_FIELD',
+                           self._reply_label(msg))
         self._remove_quote_btn.Show()
         self.conversation_panel.Layout()
-        self.message_field.SetFocus()
 
     def _on_menu_reply_private(self, msg: dict, participant_jid: str):
         """Open a private conversation with the group participant and cite their message."""
@@ -1006,7 +1035,9 @@ class MessageMenuMixin:
         panel = wx.Panel(dlg)
         sizer = wx.BoxSizer(wx.VERTICAL)
         text_ctrl = wx.TextCtrl(
-            panel, value=viewer_text(text, message_viewer_wraps(self.main_window.settings)),
+            panel, value=viewer_text(
+                text, message_viewer_wraps(self.main_window.settings),
+                message_viewer_columns(self.main_window.settings)),
             style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP,
         )
         sizer.Add(text_ctrl, 1, wx.EXPAND | wx.ALL, 8)

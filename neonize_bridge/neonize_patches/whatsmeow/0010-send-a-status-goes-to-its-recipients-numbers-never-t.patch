@@ -54,7 +54,7 @@ index d376829..89d270d 100644
  var DefaultStatusPrivacy = []types.StatusPrivacy{{
 diff --git a/status_recipients.go b/status_recipients.go
 new file mode 100644
-index 0000000..8f5047f
+index 0000000..5879649
 --- /dev/null
 +++ b/status_recipients.go
 @@ -0,0 +1,65 @@
@@ -125,7 +125,7 @@ index 0000000..8f5047f
 +}
 diff --git a/status_recipients_test.go b/status_recipients_test.go
 new file mode 100644
-index 0000000..538e234
+index 0000000..69f6017
 --- /dev/null
 +++ b/status_recipients_test.go
 @@ -0,0 +1,51 @@

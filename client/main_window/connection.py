@@ -10,11 +10,12 @@ import logging
 import os
 import requests
 import subprocess
-import sys
+import sys  # noqa: F401 - reached from tests/test_custom_api_profile_is_remote.py
 import threading
 import time
 import wx
 from core import tls_trust
+from core.call_teardown import end_call_without_connection
 from main_window.http_pool import _http_session
 from core.api_client import (
     api_get,
@@ -106,7 +107,7 @@ class ConnectionMixin:
             event.Skip()
             return
         self._reset_connection_state_for_resume()
-        threading.Thread(target=self._recover_from_suspend, daemon=True).start()
+        threading.Thread(target=self._recover_from_suspend, daemon=True, name="connection-recover_from_suspend").start()
         event.Skip()
 
     def _recover_from_suspend(self):
@@ -366,7 +367,6 @@ class ConnectionMixin:
         A list — possibly empty, which is an answer — or None when the
         process list could not be read at all, which is not.
         """
-        import sys
         if sys.platform != "win32" or not session_name:
             return []
         import connection_state as cs
@@ -433,7 +433,6 @@ class ConnectionMixin:
             return "unknown"
 
     def wait_for_profile_release(self, session_name: str, timeout: float = 20.0) -> bool:
-        import sys
         if not profile_is_local(self):
             # The browser runs on the custom API server, and its release is
             # that server's to wait for. Polling this machine's chrome.exe
@@ -503,7 +502,6 @@ class ConnectionMixin:
         whose --user-data-dir carries THIS session name is touched — never the
         user's own Chrome, never another account's browser.
         """
-        import sys
         if sys.platform != "win32" or not profile_is_local(self):
             return
         import connection_state as cs
@@ -903,16 +901,8 @@ class ConnectionMixin:
                 wx.CallAfter(self._refresh_open_contact_presence)
             else:
                 wx.CallAfter(self._invalidate_contact_presence)
-        if not connected and getattr(self, "_active_voice_call", None):
-            # A call cannot outlive its signaling. No terminal `callstate` can
-            # reach us over a dead socket, so without this the call window
-            # stayed up and CallAudioSession went on reading the microphone
-            # until the app was restarted.
-            logging.info("[call] ending the active call: WhatsApp went offline")
-            try:
-                self._stop_voice_call_audio()
-            except Exception:
-                logging.exception("[call] could not stop call audio while going offline")
+        if not connected:
+            end_call_without_connection(self, "WhatsApp went offline")
         # Nothing to do only when the flag *and* the derived offline state are
         # both already consistent with `connected`. _shutting_down already
         # returned above, so the check below can only mean still-updating or
@@ -1087,7 +1077,7 @@ class ConnectionMixin:
                 # sit for the better part of a minute with the live message
                 # channel still down. Nudge it explicitly instead of waiting.
                 if self.ws is not None and not getattr(self.ws.sio, "connected", False):
-                    threading.Thread(target=self._reconnect_websocket_now, daemon=True).start()
+                    threading.Thread(target=self._reconnect_websocket_now, daemon=True, name="connection-reconnect_websocket_now").start()
             self.trigger_sync_if_needed()
             return
 
@@ -2007,6 +1997,8 @@ class ConnectionMixin:
             # outage is not applicable here.
             self._wa_http_fail_strikes = 0
             if response.status_code in (401, 403):
+                # Also what another install's bridge answers on a port ours left.
+                getattr(self, "_revive_neonize_bridge", lambda: None)()
                 self._handle_local_auth_rejected(response.status_code)
                 return
 
@@ -2110,7 +2102,7 @@ class ConnectionMixin:
                                 def restart_if_owned():
                                     if connection_context_is_owned(self, context):
                                         self._restart_wpp_session()
-                                threading.Thread(target=restart_if_owned, daemon=True).start()
+                                threading.Thread(target=restart_if_owned, daemon=True, name="connection-restart_if_owned").start()
                         self._set_wa_connected(False, "status-session CONNECTED but isConnected() false")
                         return
                     self._dead_browser_strikes = 0

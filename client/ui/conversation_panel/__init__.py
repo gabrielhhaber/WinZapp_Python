@@ -28,12 +28,19 @@ Where to look (and where new code goes):
     message_list             moving in the message list: select, activate, jump
     message_rendering        a message record -> its row text
     message_rows             writing rows into the list one by one, never clearing it
+    list_bulk                deleting many rows at once, for either list control
+    head_release             the oldest rows of a very long open conversation go without a rebuild
+    prepend_steps            a big page of older messages goes in as steps, keys answered between them
     unread_separator         the unread-messages separator row
     typing_row               the temporary "X is typing..." last row (not a message)
     history_loading          loading older history into the open conversation
     message_menu             message context menu and read-only actions
-    message_actions          star, pin, delete, cancel, edit, resend
+    message_actions          star, pin, edit, resend, removing rows by id
+    delete_flow              deleting one or many messages: ask, check again, carry out, report
+    delete_dialog            the one delete dialog
+    pending_cancel           cancelling a message that is still being sent
     message_stars            sequential star jobs, explicit old-star migration
+    message_labels           the user's own label on a message (set, edit, remove)
     message_accels           accelerator handlers for messages
     semantic_jump            next/previous unplayed voice, media, document, poll or link
     row_reading              configurable reading order and concise repeats for message rows
@@ -46,6 +53,7 @@ Where to look (and where new code goes):
     reactions                sending/applying/backfilling reactions
     attachments              attaching files and contacts
     poll_messages            attaching a poll and opening a received one
+    sticker_sending          the sticker picker, sending a sticker again, favourite stickers, shared packs
     event_messages           WhatsApp events: creating, opening, answering
     scheduled_messages       WhatsApp scheduled messages: scheduling, listing, unscheduling
     poll_inline              options list that follows a focused single-answer poll
@@ -73,6 +81,7 @@ Where to look (and where new code goes):
     message_list_proxy       the message list's menu and shortcuts run on a message from a window over it
     channel_conversation     a channel's role (who posts and pins) and its pinned updates
     message_search           search inside the conversation
+    status_bar_context       what the open conversation tells the main window's status bar
     chat_menu                conversations-list context menu and chat actions
     commerce                 a business's catalog and cart, an order's window, a business account's tools
     business_buttons         the buttons of a business's message: reply, link, copy code, phone number
@@ -90,7 +99,8 @@ Where to look (and where new code goes):
     selection_rules          pure chat multi-selection rules
     bulk_copy_plan           which selected messages copy as text, which as files; staged names
     transfer_gauge           the focus-keeping transfer gauge control
-    audio_seek               jump the playing voice message to a second (the transcription's [mm:ss] list)
+    send_notice              the composer's label as a focusable "cannot send here" notice
+    audio_seek               play a voice message from a second (the transcription's [mm:ss] list)
 
 Rules for this package:
 

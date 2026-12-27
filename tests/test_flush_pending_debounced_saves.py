@@ -20,12 +20,18 @@ _perform_shutdown() at all.
 """
 
 import threading
+from types import SimpleNamespace
 
 from main import MainWindow
 
 
 class _Stub:
     _flush_pending_debounced_saves = MainWindow._flush_pending_debounced_saves
+    _flush_pending_settings_save = MainWindow._flush_pending_settings_save
+    _write_pending_settings_file = MainWindow._write_pending_settings_file
+
+    def _flush_global_settings(self):
+        pass
 
     def __init__(self):
         self._save_timer_lock = threading.Lock()
@@ -41,7 +47,9 @@ class _Stub:
         if self.do_save_raises:
             raise RuntimeError("boom")
 
-    def save_settings(self):
+    def save_settings(self, durable=False):
+        # The flush must not have the write queued for another thread.
+        assert durable
         self.save_settings_calls += 1
         if self.save_settings_raises:
             raise RuntimeError("boom")
@@ -53,6 +61,20 @@ class TestNoPendingTimers:
         s._flush_pending_debounced_saves()
         assert s.do_save_calls == 0
         assert s.save_settings_calls == 0
+
+
+class TestQueuedDatabaseWritesAreAwaited:
+    def test_the_bridge_is_waited_on_after_the_chat_save(self):
+        s = _Stub()
+        order = []
+        s._do_save = lambda: order.append("save")
+        s.db = SimpleNamespace(
+            wait_for_event_writes=lambda timeout: order.append(("wait", timeout)))
+        s._save_timer = threading.Timer(999, lambda: None)
+
+        s._flush_pending_debounced_saves()
+
+        assert order == ["save", ("wait", 3.0)]
 
 
 class TestPendingChatSaveIsFlushed:

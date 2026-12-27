@@ -11,6 +11,7 @@ from ui.shortcut_bindings import command_key_event
 import wx
 
 from core.quick_audio_devices import slot_for_digit
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def typed_digit(key_code: int) -> str | None:
@@ -29,7 +30,7 @@ class QuickAudioDeviceDialog(wx.Dialog):
         self.chosen = None  # device name ("" = system default) once picked
 
         sizer = wx.BoxSizer(wx.VERTICAL)
-        self.list = wx.ListBox(self, choices=[label for label, _ in self._rows],
+        self.list = TypeAheadListBox(self, choices=[label for label, _ in self._rows],
                                style=wx.LB_SINGLE)
         self.list.SetName(title)
         sizer.Add(self.list, 1, wx.EXPAND | wx.ALL, 8)

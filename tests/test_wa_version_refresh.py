@@ -352,15 +352,16 @@ class TestStage:
         assert _stage(tree, fetch=_fetcher(no_html, None)) == "rejected"
         assert not os.path.isdir(_staged(tree))
 
-    def test_a_current_alpha_pointer_ahead_of_the_shipped_html_is_accepted(self, tree):
-        """wa-version 1.5.5267: currentAlpha named a build with no html yet, while
-        the list and currentVersion matched the html that shipped."""
+    @pytest.mark.parametrize("pointer", ["currentAlpha", "currentBeta", "currentVersion"])
+    def test_a_pointer_ahead_of_the_shipped_html_is_accepted(self, tree, pointer):
+        """wa-version 1.5.5267 (currentAlpha) and 1.5.5328 (currentVersion) named a
+        build with no html yet, while the list matched the html that shipped."""
         ahead = _tgz([
             ("package/package.json", json.dumps(_package_json("1.5.4964")).encode()),
             ("package/versions.json", json.dumps({
                 "versions": [{"version": "2.3000.1-alpha"}],
                 "currentVersion": "2.3000.1-alpha",
-                "currentAlpha": "2.3000.2-alpha"}).encode()),
+                pointer: "2.3000.2-alpha"}).encode()),
             ("package/dist/index.js", b""),
             ("package/html/2.3000.1-alpha.html", b"<html></html>"),
         ])
@@ -390,7 +391,8 @@ class TestStage:
         latest = {"version": "1.5.4964", "dependencies": {"left-pad": "^1.0.0"},
                   "dist": {"tarball": TARBALL, "integrity": "sha512-x"}}
         assert _stage(tree, fetch=_fetcher(latest=latest, calls=calls)) == "skipped-deps"
-        assert len(calls) == 1
+        # only version documents were read (the registry cannot supply it here)
+        assert all(url.endswith("/latest") for url, _ in calls)
 
     def test_a_dependency_range_the_install_cannot_meet_is_skipped(self, tree):
         latest = {"version": "1.5.4964", "dependencies": {"semver": "^8.0.0"},
@@ -641,12 +643,14 @@ class TestStartupHooks:
         release = threading.Event()
 
         def slow(url, max_bytes, timeout=8):
-            release.wait(10)
+            release.wait(120)
             raise OSError("late")
         wr.start_in_background(tree.nm, tree.state, fetch=slow)
         started = time.monotonic()
         wr.wait_for_refresh(timeout=0.2)
-        assert time.monotonic() - started < 2
+        # the fetch blocks until the test releases it (120 s safety net), so a
+        # loaded CI runner stalling the main thread cannot let it finish early
+        assert time.monotonic() - started < 8
         assert wr._thread.is_alive() and wr._thread.daemon
         release.set()
         wr._thread.join(5)

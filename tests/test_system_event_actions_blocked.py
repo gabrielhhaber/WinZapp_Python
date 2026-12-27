@@ -170,17 +170,19 @@ class TestDeleteKeepsLocalButDropsForEveryone:
     """Deleting a group notice for yourself is legitimate; revoking it for
     everyone is not, on either the fromMe path or the group-admin path."""
 
-    def test_system_event_never_offers_delete_for_everyone(self):
-        src = inspect.getsource(ConversationsPanel._on_menu_delete_message)
+    @pytest.mark.parametrize("mine, admin", [(True, False), (False, True)])
+    def test_system_event_never_offers_delete_for_everyone(self, monkeypatch, mine, admin):
+        from tests.delete_flow_stub import FlowPanel, GROUP, message, run_delete
+        notice = message("n1", mine=mine, jid=GROUP, messageType="groupNotification")
+        panel = FlowPanel(GROUP, messages=[notice], admin=admin)
+        _, shown = run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0))
+        assert not shown[0].can_choose_scope
 
-        assert "is_system = self._is_system_event(msg)" in src
-        assert "can_delete_for_all = from_me and not is_system" in src
-        # The admin fallback below must not hand it back.
-        assert "if not can_delete_for_all and not is_system" in src
-
-    def test_local_delete_is_not_gated(self):
-        src = inspect.getsource(ConversationsPanel._on_menu_delete_message)
-
-        # An early "refuse the whole action" guard would take local delete
-        # away too, which is the one thing that should keep working.
-        assert "_reject_system_event_action" not in src
+    def test_local_delete_is_not_gated(self, monkeypatch):
+        """An early "refuse the whole action" guard would take local delete
+        away too, which is the one thing that should keep working."""
+        from tests.delete_flow_stub import FlowPanel, GROUP, message, run_delete
+        notice = message("n1", mine=False, jid=GROUP, messageType="groupNotification")
+        panel = FlowPanel(GROUP, messages=[notice])
+        run_delete(panel, monkeypatch, lambda: panel._on_menu_delete_message(0))
+        assert panel.removed == [{"n1"}]

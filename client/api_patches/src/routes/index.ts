@@ -31,6 +31,7 @@ import * as GroupOperationsController from '../controller/groupOperationsControl
 import * as LabelsController from '../controller/labelsController';
 import * as MessageController from '../controller/messageController';
 import * as PinnedMessagesController from '../controller/pinnedMessagesController';
+import * as StickersController from '../controller/stickersController';
 import * as PrivacyController from '../controller/privacyController';
 import * as PollController from '../controller/pollController';
 import * as EventController from '../controller/eventController';
@@ -42,6 +43,7 @@ import * as CommunityJoinController from '../controller/communityJoinController'
 import * as PageHeapController from '../controller/pageHeapController';
 import * as StatusDeleteController from '../controller/statusDeleteController';
 import * as StatusViewersController from '../controller/statusViewersController';
+import * as StatusSeenController from '../controller/statusSeenController';
 import * as CommunityAdminController from '../controller/communityAdminController';
 import * as CommerceController from '../controller/commerceController';
 import * as OrderConfirmController from '../controller/orderConfirmController';
@@ -222,6 +224,20 @@ routes.post(
   statusConnection,
   PinnedMessagesController.readPinnedMessages
 );
+// WinZapp: favourite and recent stickers, and sending a sticker already on
+// WhatsApp's servers, sound included (stickersController.ts).
+routes.get('/api/:session/stickers/favorites', verifyToken, statusConnection,
+  StickersController.listFavoriteStickers);
+routes.get('/api/:session/stickers/recent', verifyToken, statusConnection,
+  StickersController.listRecentStickers);
+routes.post('/api/:session/stickers/send', verifyToken, statusConnection,
+  StickersController.sendStickerRoute);
+routes.post('/api/:session/stickers/favorite', verifyToken, statusConnection,
+  StickersController.setStickerFavorite);
+routes.post('/api/:session/stickers/favorite-state', verifyToken, statusConnection,
+  StickersController.stickerFavoriteState);
+routes.post('/api/:session/stickers/recent/remove', verifyToken, statusConnection,
+  StickersController.removeRecentSticker);
 routes.post(
   '/api/:session/poll-votes',
   verifyToken,
@@ -1139,6 +1155,15 @@ routes.get(
   verifyToken,
   statusConnection,
   StatusViewersController.statusViewers
+);
+
+// A contact's status was seen: the READ receipt of the status, so the phone no
+// longer shows it as unread (statusSeenController.ts).
+routes.post(
+  '/api/:session/status/:statusId/seen',
+  verifyToken,
+  statusConnection,
+  StatusSeenController.statusSeen
 );
 
 // Labels

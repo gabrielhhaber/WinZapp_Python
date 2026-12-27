@@ -100,7 +100,7 @@ def test_the_shortcuts_tree_is_built_once_when_settings_open(monkeypatch):
     from ui.dialogs.settings_lazy import LazyUnitsMixin
     build = inspect.getsource(ShortcutsTabMixin._build_shortcuts_page)
     assert "self._refresh_shortcut_rows()" not in build
-    ensure = inspect.getsource(LazyUnitsMixin._ensure_unit)
+    ensure = inspect.getsource(LazyUnitsMixin._build_and_load)
     assert ensure.index("self._load_values(unit)") < ensure.index("self._refresh_shortcut_rows()")
     later = []
     monkeypatch.setattr(wx, "CallAfter", lambda fn, *args: later.append(fn))

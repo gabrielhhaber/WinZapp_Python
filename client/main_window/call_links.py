@@ -21,6 +21,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.call_media_ownership import valid_media_epoch
 from core.call_links import (
     arrivals_announcement,
@@ -151,7 +153,8 @@ class CallLinksMixin:
 
     def _make_call_waiting_room_button(self, panel):
         """The call window's "waiting room" button, shown only in a link call."""
-        button = wx.Button(panel, label=self.i18n.t("call_link_waiting_room_button"))
+        button = OptionalButton(
+            panel, self, "active_call", "call_link_waiting_room_button", label=self.i18n.t("call_link_waiting_room_button"))
         button.Bind(wx.EVT_BUTTON, lambda event: self.show_call_waiting_room())
         button.Hide()
         return button
@@ -163,8 +166,7 @@ class CallLinksMixin:
         record = self._active_call_link()
         is_admin = record is not None and bool(record.get("call_link_admin"))
         button = getattr(self, "voice_call_window_waiting_room_button", None)
-        if button is not None and bool(button.IsShown()) != is_admin:
-            button.Show(is_admin)
+        if button is not None and button.Show(is_admin):
             button.GetParent().Layout()
         timer = getattr(self, "_call_link_room_timer", None)
         if record is None:

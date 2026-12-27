@@ -5,21 +5,26 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+import functools
 import logging
 import os
 import sound_lib.stream as sl_stream
-import tempfile
 import threading
 import wx
 from core import media_failure
 from sound_lib.effects import Tempo
 from app_paths import data_path
 from core.utils import (
-    decrypt_bytes,
     is_voice_message,
 )
-from core.audio_transcode import transcode_audio_to_wav
+from core.audio_prepare import (
+    Cancelled, audio_executor, convert_after_failed_open, discard_prepared, prepare_audio)
+from core.media_link import SavedCopyMissing
+from core.media_save import has_cache_entry, is_usable_cache_file
 from core import playback_controls
+from core.reply_audio import reply_audio
+from core.spoken_duration import spoken_progress
+from ui.conversation_panel.audio_seek import take_start_position
 
 
 
@@ -54,6 +59,40 @@ def pause_voice_for_recording(panel):
         panel.toggle_current_audio_playback(pause_only=True)
 
 
+def answer_as_buffer_key(main_window, func, *args, **kwargs):
+    """Run *func* as a virtual buffer key's answer: what it says is heard
+    from the other program the key was pressed in. For the playback that a
+    buffer key started and that finishes later (after a download), when the
+    key itself has already returned."""
+    before = getattr(main_window, "_virtual_buffer_answering", False)
+    main_window._virtual_buffer_answering = True
+    try:
+        return func(*args, **kwargs)
+    finally:
+        main_window._virtual_buffer_answering = before
+
+
+def _run(func, *args, **kwargs):
+    return func(*args, **kwargs)
+
+
+def end_marks_played(msg) -> bool:
+    """Whether hearing *msg* to the end marks it played, with a receipt to its
+    sender. A sticker's sound and the audio of a spoken Muse reply play under the
+    id of a message that is no voice message: their end sends nothing."""
+    return msg.get("messageType") != "stickerMessage" and not reply_audio(msg)
+
+
+def audio_in_open_chat(panel) -> bool:
+    """Is the loaded audio from the conversation on screen? Audio keeps
+    playing across a chat switch, its controls stay with its own chat. An
+    unknown chat on either side counts as yes (nothing tells them apart)."""
+    playing = getattr(panel, "_audio_conv_jid", "") or ""
+    conversation = getattr(panel, "conversation", None) or {}
+    open_jid = conversation.get("remoteJid", "") if isinstance(conversation, dict) else ""
+    return not playing or not open_jid or playing == open_jid
+
+
 class AudioPlaybackMixin:
     """Playing voice/audio messages: play/pause, chaining, speed, seek and the
     audio controls.
@@ -82,6 +121,7 @@ class AudioPlaybackMixin:
                 if not pause_only and self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
@@ -90,6 +130,7 @@ class AudioPlaybackMixin:
             # Same as the pause in _toggle_playback(): a paused sequence moves
             # no focus, so nothing it parked has a reason to stay unwritten.
             self._release_chain_held_repaints()
+            self._show_audio_controls_if_focused()
         elif not pause_only:
             try:
                 _ctrl.play()
@@ -97,17 +138,33 @@ class AudioPlaybackMixin:
                 if self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
             self._is_audio_playing = True
             self._audio_timer.Start(30)
+            self._show_audio_controls_if_focused()
 
     def _toggle_playback(self, msg_id, duration_seconds, msg, file_path, audio_ext):
         """
         Generic play/pause toggle for both audio messages (voice_messages/)
         and video messages (media/).
         """
+        # A newer request replaces a "Listen from here" still waiting.
+        self._audio_start_at = None
+        if isinstance(msg, dict) and msg.get("soundSticker"):
+            # The row the user activated. A sticker's sound is short and
+            # its row is a channel post more often than not: between Enter
+            # and the download finishing, a channel rebuild can move the
+            # list's focused item (or fire a transient focus event on
+            # another row), so deciding the controls purely by
+            # _focused_msg_id() at play time left the sound playing with
+            # no speed button or duration bar beside it -- never, while a
+            # voice note in a quiet chat always showed them. The anchor
+            # remembers the activation; navigating to another row clears
+            # it (_on_message_focused), stopping clears it (_stop_audio).
+            self._audio_controls_anchor_id = msg_id
         # Same item: toggle play / pause
         if msg_id == self._current_audio_id and self._audio_stream is not None:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
@@ -128,6 +185,7 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
@@ -145,12 +203,19 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
                 self._is_audio_playing = True
                 self._audio_timer.Start(30)
+            # Pause and resume alike: the controls belong beside the focused
+            # row for as long as its sound is loaded, sticker or voice.
+            self._show_audio_controls_if_focused(msg_id)
             return
+
+        if msg_id == getattr(self, "_audio_preparing_id", None):
+            return      # this one is already on its way: never start it twice
 
         # Save position of the outgoing audio before the stream is destroyed so
         # the user can resume it later if they come back to that message.
@@ -164,69 +229,91 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
         self._stop_audio()
+        if isinstance(msg, dict) and msg.get("soundSticker"):
+            self._audio_controls_anchor_id = msg_id
 
         voice_epoch = getattr(self, "_voice_playback_epoch", 0) if is_voice_message(msg) else None
-        if os.path.isfile(file_path):
-            self._play_audio(msg_id, duration_seconds, file_path, audio_ext, voice_epoch=voice_epoch)
+        # Only the local cache is asked here. A link to a Save As copy that is
+        # gone is found out by the worker, which then downloads (*msg*).
+        if has_cache_entry(file_path):
+            self._play_audio(msg_id, duration_seconds, file_path, audio_ext,
+                             voice_epoch=voice_epoch, msg=msg)
         else:
-            if not getattr(self.main_window, "_wa_connected", False):
-                # Attempting the HTTP call while disconnected/still-connecting
-                # just burns the request timeout for a guaranteed failure —
-                # refuse up front with a message that tells the user why,
-                # instead of "baixando..." followed by a generic failure a
-                # minute later.
-                self.main_window.output(self.main_window.i18n.t("media_download_offline"))
-                return
-            if not hasattr(self, "_downloading_audio_ids"):
-                self._downloading_audio_ids = set()
+            self._download_then_play(msg_id, duration_seconds, msg, file_path, audio_ext, voice_epoch)
 
-            if msg_id in self._downloading_audio_ids:
+    def _download_then_play(self, msg_id, duration_seconds, msg, file_path, audio_ext, voice_epoch):
+        """Window thread: fetch the file of *msg* on a worker, then play it."""
+        if not getattr(self.main_window, "_wa_connected", False):
+            # Attempting the HTTP call while disconnected/still-connecting
+            # just burns the request timeout for a guaranteed failure —
+            # refuse up front with a message that tells the user why,
+            # instead of "baixando..." followed by a generic failure a
+            # minute later.
+            self.main_window.output(self.main_window.i18n.t("media_download_offline"))
+            return
+        if not hasattr(self, "_downloading_audio_ids"):
+            self._downloading_audio_ids = set()
+
+        # A sticker's sound is tiny and lands in a blink: announcing
+        # "Baixando..." on every Enter only talked over the sticker
+        # itself, reported live. Voice/audio keep the announcement,
+        # and a failed sticker download still announces below.
+        sticker = isinstance(msg, dict) and bool(msg.get("soundSticker"))
+        if msg_id in self._downloading_audio_ids:
+            if not sticker:
                 self.main_window.output(self.main_window.i18n.t("downloading"))
-                return
+            return
 
-            logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
+        logging.info(f"[UI Audio Playback] File not found local, launching download thread. file_path={file_path}")
+        if not sticker:
             self.main_window.output(self.main_window.i18n.t("downloading"))
-            self._downloading_audio_ids.add(msg_id)
+        self._downloading_audio_ids.add(msg_id)
+        # Pressed as a virtual buffer key: "failed" must reach the other
+        # program as "downloading" did, though the key has returned by then.
+        if getattr(self.main_window, "_virtual_buffer_answering", False):
+            deliver = functools.partial(answer_as_buffer_key, self.main_window)
+        else:
+            deliver = _run
 
-            def _download_and_play():
+        def _download_and_play():
+            try:
+                msg_type = msg.get("messageType", "") if msg else ""
                 try:
-                    msg_type = msg.get("messageType", "") if msg else ""
-                    try:
-                        if msg_type == "audioMessage":
-                            if msg is not None:
-                                logging.info(f"[UI Audio Playback] Calling handle_audio_message for {msg_id}")
-                                self.main_window.handle_audio_message(msg)
-                        else:
-                            if msg is not None:
-                                logging.info(f"[UI Audio Playback] Calling handle_media_message for {msg_id}")
-                                self.main_window.handle_media_message(msg)
-                    except Exception as e:
-                        logging.warning(
-                            "[_download_and_play] download failed for %s: %s", msg_id, e,
-                            exc_info=True,
-                        )
-                    # Only play if the file was actually downloaded (non-empty)
-                    exists = os.path.isfile(file_path)
-                    size = os.path.getsize(file_path) if exists else 0
-                    logging.info(f"[UI Audio Playback] Finished download try. exists={exists}, size={size}")
-                    if exists and size > 16:
-                        wx.CallAfter(
-                            self._play_audio, msg_id, duration_seconds, file_path, audio_ext,
-                            voice_epoch=voice_epoch,
-                        )
+                    if msg_type == "audioMessage":
+                        if msg is not None:
+                            logging.info(f"[UI Audio Playback] Calling handle_audio_message for {msg_id}")
+                            self.main_window.handle_audio_message(msg)
                     else:
-                        # Download silently failed (timeout, expired CDN link,
-                        # WPPConnect error) — the user's last feedback was
-                        # "baixando..." with no follow-up; tell them it failed
-                        # instead of leaving that as the final word.
-                        wx.CallAfter(
-                            self.main_window.output,
-                            self.main_window.i18n.t(media_failure.failure_key(msg)),
-                        )
-                finally:
-                    self._downloading_audio_ids.discard(msg_id)
+                        if msg is not None:
+                            logging.info(f"[UI Audio Playback] Calling handle_media_message for {msg_id}")
+                            self.main_window.handle_media_message(msg)
+                except Exception as e:
+                    logging.warning(
+                        "[_download_and_play] download failed for %s: %s", msg_id, e,
+                        exc_info=True,
+                    )
+                # Only play if the file was actually downloaded (non-empty)
+                exists = is_usable_cache_file(file_path)
+                size = os.path.getsize(file_path) if exists else 0
+                logging.info(f"[UI Audio Playback] Finished download try. exists={exists}, size={size}")
+                if exists and size > 16:
+                    wx.CallAfter(
+                        deliver, self._play_audio, msg_id, duration_seconds, file_path, audio_ext,
+                        voice_epoch=voice_epoch,
+                    )
+                else:
+                    # Download silently failed (timeout, expired CDN link,
+                    # WPPConnect error) — the user's last feedback was
+                    # "baixando..." with no follow-up; tell them it failed
+                    # instead of leaving that as the final word.
+                    wx.CallAfter(
+                        deliver, self.main_window.output,
+                        self.main_window.i18n.t(media_failure.failure_key(msg)),
+                    )
+            finally:
+                self._downloading_audio_ids.discard(msg_id)
 
-            threading.Thread(target=_download_and_play, daemon=True).start()
+        threading.Thread(target=_download_and_play, daemon=True, name="audio_playback-download_and_play").start()
 
     def _open_audio_stream_from_temp_file(self):
         """Open a fresh BASS stream on the already-decrypted
@@ -324,7 +411,9 @@ class AudioPlaybackMixin:
             logging.info("[UI Audio Playback] stream failed (%s); BASS was re-initialised, retrying", first)
             return self._open_audio_stream_from_temp_file()
 
-    def _play_audio(self, msg_id, duration_seconds, file_path, audio_ext=".ogg", *, voice_epoch=None):
+    def _play_audio(self, msg_id, duration_seconds, file_path, audio_ext=".ogg", *, voice_epoch=None, msg=None):
+        """With *msg*, a file that turns out to be a link to a Save As copy that is
+        gone is downloaded; without, that is a failure (it was just tried)."""
         if voice_epoch is not None and voice_epoch != getattr(self, "_voice_playback_epoch", 0):
             return
         if not os.path.isfile(file_path):
@@ -345,99 +434,162 @@ class AudioPlaybackMixin:
         if self._audio_stream is not None and self._current_audio_id != msg_id:
             self._stop_audio()
 
-        # ── Decrypt and write to a temp file ────────────────────────────────
-        try:
-            with open(file_path, "rb") as fh:
-                content = decrypt_bytes(fh.read(), self.main_window.key)
-            logging.info(
-                f"[UI Audio Playback] Decrypted {len(content)} bytes. "
-                f"Header hex: {content[:16].hex()} "
-                f"(OGG magic = 4f676753, Opus head = 4f707573)"
-            )
-            if content.startswith(b"RIFF"):
-                actual_ext = ".wav"
-            elif content.startswith(b"ID3") or (len(content) > 2 and content[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
-                actual_ext = ".mp3"
-            elif b"ftyp" in content[:32]:
-                actual_ext = ".m4a"
-            elif content.startswith(b"OggS"):
-                actual_ext = ".ogg"
-            else:
-                actual_ext = audio_ext
-            tmp = tempfile.NamedTemporaryFile(suffix=actual_ext, delete=False)
-            tmp.write(content)
-            tmp.close()
-            self._audio_temp_file = tmp.name
-            if actual_ext == ".m4a":
-                wav_path = transcode_audio_to_wav(
-                    self.main_window._find_api_ffmpeg(),
-                    self._audio_temp_file,
-                )
-                if wav_path:
-                    os.unlink(self._audio_temp_file)
-                    self._audio_temp_file = wav_path
-                    logging.info(
-                        "[UI Audio Playback] Converted MP4/M4A audio to WAV: %s",
-                        wav_path,
-                    )
+        # The slow part (read, decrypt, temp file, FFmpeg for M4A) runs on a
+        # worker; _on_audio_prepared() continues on the window's thread.
+        job = self._begin_audio_prepare(msg_id, duration_seconds, audio_ext, voice_epoch)
+        job.update(msg=msg, file_path=file_path)
+        mw = self.main_window
+        key, find_ffmpeg = mw.key, mw._find_api_ffmpeg
+
+        def work():
+            try:
+                prepared = prepare_audio(file_path, audio_ext, key, find_ffmpeg,
+                                         wanted=lambda: self._audio_job_is_current(job))
+                outcome = prepared
+            except Cancelled:
+                return
+            except SavedCopyMissing as exc:
+                logging.info("[UI Audio Playback] %s", exc)
+                outcome = exc
+            except Exception as exc:
+                logging.exception("[UI Audio Playback] Error decrypting or creating temp audio file: %s", exc)
+                outcome = exc
+            self._deliver_audio_job(self._on_audio_prepared, job, outcome)
+
+        audio_executor().submit(work)
+
+    # ── preparing off the window's thread ──────────────────────────────────
+
+    def _begin_audio_prepare(self, msg_id, duration_seconds, audio_ext, voice_epoch):
+        """Register what is being prepared; any earlier job stops being current."""
+        self._audio_prepare_token = getattr(self, "_audio_prepare_token", 0) + 1
+        self._audio_preparing_id = msg_id
+        # The chat is the one the request was made in, not the one open when the
+        # file is ready: audio keeps playing across conversation switches.
+        # A buffer key's flag is down again by the time the file is ready.
+        return {"token": self._audio_prepare_token, "msg_id": msg_id,
+                "buffer": getattr(self.main_window, "_virtual_buffer_answering", False),
+                "duration": duration_seconds, "ext": audio_ext, "voice_epoch": voice_epoch,
+                "conv_jid": self.conversation.get("remoteJid", "") if self.conversation else ""}
+
+    def _audio_job_is_current(self, job) -> bool:
+        return (job["token"] == getattr(self, "_audio_prepare_token", None)
+                and not getattr(self.main_window, "_shutting_down", False))
+
+    def _deliver_audio_job(self, handler, job, outcome):
+        """From the worker: continue on the window's thread, unless the panel
+        is gone. A result nobody wants is cleaned up here, not leaked."""
+        def deliver():
+            try:
+                if job.get("buffer"):
+                    answer_as_buffer_key(self.main_window, handler, job, outcome)
                 else:
-                    logging.warning(
-                        "[UI Audio Playback] MP4/M4A audio could not be converted; "
-                        "BASS playback may be unavailable"
-                    )
-        except Exception as e:
-            logging.exception(f"[UI Audio Playback] Error decrypting or creating temp audio file: {e}")
+                    handler(job, outcome)
+            except Exception as exc:
+                # The panel was destroyed with a job pending, or the handler
+                # itself failed: log the type, free the preparing marker so the
+                # message can be started again, and never delete a file that is open.
+                logging.warning("[UI Audio Playback] delivering a prepared file failed: %s",
+                                type(exc).__name__)
+                if getattr(self, "_audio_preparing_id", None) == job.get("msg_id"):
+                    self._audio_preparing_id = None
+                if getattr(outcome, "path", outcome) != getattr(self, "_audio_temp_file", None):
+                    discard_prepared(outcome)
+        try:
+            wx.CallAfter(deliver)
+        except Exception:
+            discard_prepared(outcome)
+
+    def _on_audio_prepared(self, job, outcome):
+        """Window thread: the file is ready (or preparing failed)."""
+        if not self._audio_job_is_current(job):
+            discard_prepared(outcome)
+            return
+        self._audio_preparing_id = None
+        if isinstance(outcome, Exception):
             self._stop_audio()
+            if isinstance(outcome, SavedCopyMissing) and job.get("msg"):
+                if job["voice_epoch"] in (None, getattr(self, "_voice_playback_epoch", 0)):
+                    self._download_then_play(job["msg_id"], job["duration"], job["msg"],
+                                             job["file_path"], job["ext"], job["voice_epoch"])
+                return
             self._announce_audio_failure()
             return
-
+        if job["voice_epoch"] is not None and job["voice_epoch"] != getattr(self, "_voice_playback_epoch", 0):
+            discard_prepared(outcome)
+            return
+        self._audio_temp_file = outcome.path
         try:
             self._audio_stream, self._audio_tempo_ctrl = self._open_stream_recovering_device()
         except Exception as e:
-            # Both the decode+Tempo stream and the plain direct stream failed
-            # (_open_audio_stream_from_temp_file()'s own fallback) — e.g. an
-            # OGG whose codec isn't Opus, or whose bassopus.dll plugin failed
-            # to register, which BASS rejects for both attempts with error 41
-            # "unsupported file format". Re-encode through ffmpeg to PCM WAV,
-            # which sidesteps BASS's codec support entirely, and retry once
-            # from that file rather than giving up on the message.
+            # Both the decode+Tempo stream and the plain direct stream failed,
+            # e.g. an OGG whose codec isn't Opus: BASS rejects it with error
+            # 41. Re-encode through ffmpeg to PCM WAV (off the window's
+            # thread) and retry once from that file.
             logging.info(
                 "[UI Audio Playback] Direct stream also failed (%s); "
-                "trying ffmpeg WAV fallback for %s", e, self._audio_temp_file,
-            )
-            wav_path = transcode_audio_to_wav(
-                self.main_window._find_api_ffmpeg(),
-                self._audio_temp_file,
-            )
-            if wav_path is None:
-                logging.exception(f"[UI Audio Playback] Error creating stream: {e}")
-                self._stop_audio()
-                self._announce_audio_failure()
-                return
-            os.unlink(self._audio_temp_file)
-            self._audio_temp_file = wav_path
-            try:
-                self._audio_stream, self._audio_tempo_ctrl = self._open_audio_stream_from_temp_file()
-            except Exception as e2:
-                logging.exception(
-                    f"[UI Audio Playback] Error creating stream from converted WAV: {e2}"
-                )
-                self._stop_audio()
-                self._announce_audio_failure()
-                return
+                "trying ffmpeg WAV fallback", e)
+            self._audio_preparing_id = job["msg_id"]
+            path, find_ffmpeg = self._audio_temp_file, self.main_window._find_api_ffmpeg
 
+            def work():
+                try:
+                    result = convert_after_failed_open(
+                        find_ffmpeg, path, wanted=lambda: self._audio_job_is_current(job))
+                except Cancelled:
+                    return
+                except Exception as exc:
+                    result = exc
+                self._deliver_audio_job(self._on_audio_fallback_ready, job, result)
+
+            audio_executor().submit(work)
+            return
+        self._start_prepared_audio(job)
+
+    def _on_audio_fallback_ready(self, job, outcome):
+        """Window thread: the FFmpeg WAV fallback finished."""
+        if not self._audio_job_is_current(job):
+            discard_prepared(outcome)
+            return
+        self._audio_preparing_id = None
+        if job["voice_epoch"] is not None and job["voice_epoch"] != getattr(self, "_voice_playback_epoch", 0):
+            # A recording started while FFmpeg ran. The source file is still
+            # there when the conversion failed.
+            discard_prepared(outcome)
+            discard_prepared(self._audio_temp_file)
+            self._audio_temp_file = None
+            return
+        if isinstance(outcome, Exception) or outcome is None:
+            logging.error("[UI Audio Playback] Error creating stream: no usable conversion")
+            self._stop_audio()
+            self._announce_audio_failure()
+            return
+        self._audio_temp_file = outcome
+        try:
+            self._audio_stream, self._audio_tempo_ctrl = self._open_audio_stream_from_temp_file()
+        except Exception as e2:
+            logging.exception(
+                f"[UI Audio Playback] Error creating stream from converted WAV: {e2}")
+            self._stop_audio()
+            self._announce_audio_failure()
+            return
+        self._start_prepared_audio(job)
+
+    def _start_prepared_audio(self, job):
+        msg_id, duration_seconds, voice_epoch = job["msg_id"], job["duration"], job["voice_epoch"]
         # ── Start playback ───────────────────────────────────────────────────
         # When Tempo FX is active the decode stream has no audio output of its
         # own; playback must be started on the Tempo wrapper instead.
         self._audio_stream_duration = int(duration_seconds)
         self._current_audio_id = msg_id
         self._current_audio_is_voice = voice_epoch is not None
-        self._audio_conv_jid   = (
-            self.conversation.get("remoteJid", "") if self.conversation else ""
-        )
+        self._audio_conv_jid = job["conv_jid"]
         playback_ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
         # Restore saved position (e.g. when another audio preempted this one)
         saved_pos = self._audio_positions.pop(msg_id, None)
+        asked = take_start_position(self, msg_id, playback_ctrl)
+        if asked is not None:
+            saved_pos = asked
         if saved_pos:
             try:
                 playback_ctrl.set_position(saved_pos)
@@ -480,12 +632,12 @@ class AudioPlaybackMixin:
         self._is_audio_playing = True
         self._audio_timer.Start(30)
         # Show controls only if the playing message is currently focused in the list.
-        _speed = self._audio_speed_steps[self._audio_speed_index]
-        if self._focused_msg_id() == msg_id:
-            self._show_audio_controls()
-            self.audio_speed_btn.SetLabel(self._format_speed(_speed))
+        self._show_audio_controls_if_focused(msg_id)
 
     def _stop_audio(self):
+        # A job still preparing is no longer wanted: its result is discarded.
+        self._audio_prepare_token = getattr(self, "_audio_prepare_token", 0) + 1
+        self._audio_preparing_id = None
         # A manual stop (or a different audio taking over) invalidates any
         # still-pending auto-chain timers — never let them start a stale audio.
         self._cancel_pending_chain_timers()
@@ -506,6 +658,7 @@ class AudioPlaybackMixin:
             self._audio_stream = None
         self._is_audio_playing = False
         self._current_audio_id = None
+        self._audio_controls_anchor_id = None
         if not getattr(self, "_in_auto_chain_transition", False) and not getattr(self, "_in_auto_timer_stop", False):
             self._is_in_audio_chain = False
             # The sequence is over (user stopped it, started a different audio,
@@ -539,6 +692,8 @@ class AudioPlaybackMixin:
         if self._current_audio_id in msg_ids and self._audio_stream is not None:
             self._stop_audio()
             self._hide_audio_controls()
+        elif getattr(self, "_audio_preparing_id", None) in msg_ids:
+            self._stop_audio()      # still being prepared: it must not start
         if self._current_video_msg_id in msg_ids:
             self._hide_all_media_controls()
 
@@ -561,6 +716,7 @@ class AudioPlaybackMixin:
         # row of the conversation for it was disproportionate.
         if not self._repaint_message_rows([msg_id]):
             self.refresh_active_conversation_messages()
+        self._uncount_revoked_below_separator(msg_id)
 
     def on_audio_timer(self, event):
         if self._current_video_msg_id is not None:
@@ -575,12 +731,14 @@ class AudioPlaybackMixin:
                 pos   = self._video_player.get_position()
                 total = self._video_player.get_length()
                 if total > 0:
-                    self.audio_slider.SetValue(int(pos / total * 1000))
-                    self.audio_slider.Refresh()
+                    self._set_audio_slider(int(pos / total * 1000))
             except Exception:
                 pass
             return
         if self._audio_stream is None:
+            # Nothing is playing any more: a timer left ticking every 30 ms
+            # does nothing but wake the UI thread.
+            self._audio_timer.Stop()
             return
         try:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
@@ -616,9 +774,7 @@ class AudioPlaybackMixin:
                         # the hold is what catches it. See
                         # _release_chain_held_repaints().
                         self._hold_status_repaints_until_chain_ends()
-                    # A sticker's sound plays under the sticker's own id: its
-                    # end is no voice message played, and must send no receipt.
-                    if finished_msg is not None and finished_msg.get("messageType") != "stickerMessage":
+                    if finished_msg is not None and end_marks_played(finished_msg):
                         self.main_window.mark_audio_message_played(
                             finished_msg,
                             # See mark_audio_message_played()'s own docstring:
@@ -638,10 +794,35 @@ class AudioPlaybackMixin:
                             pending_played_msg_id=finished_id if will_chain else None,
                         )
                     return
-                self.audio_slider.SetValue(int(pos / total * 1000))
-                self.audio_slider.Refresh()
+                self._set_audio_slider(int(pos / total * 1000))
+            # Any hide that landed after the sticker started (a rebuild's
+            # transient focus event, a selection event) is undone here
+            # while its sound plays and the user has not moved to another
+            # row: the controls stay beside the player, Tab-reachable.
+            if (getattr(self, "_audio_controls_anchor_id", None)
+                    and self._audio_controls_anchor_id == self._current_audio_id
+                    and self._focused_msg_id() in ("", self._current_audio_id)
+                    and audio_in_open_chat(self)
+                    and not self.audio_speed_btn.IsShown()
+                    and not self.audio_slider.IsShown()
+                    and any(playback_controls.shown(
+                        getattr(self.main_window, "settings", None)))):
+                self._show_audio_controls_if_focused()
         except Exception:
             pass
+
+    def _set_audio_slider(self, value):
+        """Move the playback slider only when its position changes.
+
+        The timer runs every 30 ms, for detecting the end of a voice note in
+        time to chain the next one. Setting the same value 33 times a second
+        still raised a value-changed accessibility event and a repaint each
+        time, for the screen reader to process, while a long voice note's
+        slider moves one step in several ticks.
+        """
+        if self.audio_slider.GetValue() != value:
+            self.audio_slider.SetValue(value)
+            self.audio_slider.Refresh()
 
     def _cancel_pending_chain_timers(self):
         """Cancel any still-scheduled auto-chain wx.CallLater timers.
@@ -926,7 +1107,43 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
         self.main_window.settings.setdefault("audio_playback", {})["audio_default_speed"] = speed
-        self.main_window.save_settings()
+        self.main_window._schedule_save_settings(delay=0.5)
+
+    def audio_progress_seconds(self):
+        """(position, length) in whole seconds of the voice message or video
+        now playing, or None when nothing is."""
+        if self._current_video_msg_id is not None and self._video_player.is_playing:
+            total = self._video_player.get_length_seconds()
+            if total > 0:
+                return int(self._video_player.get_position_seconds()), int(total)
+            return None
+        if self._audio_stream is None or self._audio_stream_duration <= 0:
+            return None
+        _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
+        length = _ctrl.get_length()
+        duration = int(self._audio_stream_duration)
+        if length <= 0:
+            return 0, duration
+        return int(_ctrl.get_position() / length * duration), duration
+
+    def audio_progress_spoken(self) -> str:
+        """The slider's accessible value: "1 minute and 40 seconds of 2 minutes
+        and 29 seconds" in the app's language, "" when nothing is playing."""
+        progress = self.audio_progress_seconds()
+        if progress is None:
+            return ""
+        i18n = self.main_window.i18n
+        return spoken_progress(progress[0], progress[1], i18n.t, i18n.language)
+
+    def _notify_audio_progress_changed(self):
+        """Tell the screen reader the slider's value changed (after a seek)."""
+        try:
+            wx.Accessible.NotifyEvent(
+                wx.ACC_EVENT_OBJECT_VALUECHANGE, self.audio_slider,
+                wx.OBJID_CLIENT, wx.ACC_SELF,
+            )
+        except Exception:
+            pass
 
     def on_audio_slider(self, event):
         if self._current_video_msg_id is not None and self._video_player.is_playing:
@@ -935,6 +1152,7 @@ class AudioPlaybackMixin:
                 total = self._video_player.get_length()
                 if total > 0:
                     self._video_player.set_position(int(val / 1000 * total))
+                    self._notify_audio_progress_changed()
             except Exception:
                 pass
             return
@@ -954,13 +1172,9 @@ class AudioPlaybackMixin:
             val   = self.audio_slider.GetValue()
             total = _ctrl.get_length()
             _ctrl.set_position(int(val / 1000 * total))
+            self._notify_audio_progress_changed()
         except Exception:
             pass
-
-    def _has_active_audio_or_video(self) -> bool:
-        if self._current_video_msg_id is not None and self._video_player.is_playing:
-            return True
-        return self._audio_stream is not None
 
     def seek_active_playback_by(self, delta_seconds: float) -> bool:
         """Seek the currently playing voice message or video by *delta_seconds*
@@ -986,6 +1200,7 @@ class AudioPlaybackMixin:
                     delta_bytes = -delta_bytes
                 new_pos = max(0, min(total - 1, pos + delta_bytes))
                 self._video_player.set_position(new_pos)
+                self._notify_audio_progress_changed()
                 return True
             except Exception:
                 return False
@@ -1002,6 +1217,7 @@ class AudioPlaybackMixin:
                 delta_bytes = -delta_bytes
             new_pos = max(0, min(total - 1, pos + delta_bytes))
             _ctrl.set_position(new_pos)
+            self._notify_audio_progress_changed()
             return True
         except Exception:
             return False
@@ -1033,6 +1249,7 @@ class AudioPlaybackMixin:
                 if total <= 0:
                     return False
                 self._video_player.set_position(max(0, total - 1) if to_end else 0)
+                self._notify_audio_progress_changed()
                 return True
             except Exception:
                 return False
@@ -1044,18 +1261,113 @@ class AudioPlaybackMixin:
             if total <= 0:
                 return False
             _ctrl.set_position(max(0, total - 1) if to_end else 0)
+            self._notify_audio_progress_changed()
             return True
         except Exception:
             return False
 
+    def _order_audio_controls_in_tab(self):
+        """Speed (then the bar) before Describe for a sticker's sound only.
+
+        The describe button ("Ler o texto nesse computador" for a sticker)
+        lives in _media_action_slot, created before the audio controls, so
+        Tab reached it before the speed button -- reported live: beside a
+        sticker's player, speed comes first. The slot and the audio
+        controls are siblings on conversation_panel, so the speed button
+        moves before the slot (and with it before every button inside)
+        while the activated sticker's anchor holds; voice and video keep
+        the creation order, restored here on their next show."""
+        slot = getattr(self, "_media_action_slot", None)
+        move_before = getattr(self.audio_speed_btn, "MoveBeforeInTabOrder", None)
+        move_after = getattr(self.audio_speed_btn, "MoveAfterInTabOrder", None)
+        if slot is None or move_before is None or move_after is None:
+            return
+        anchor = getattr(self, "_audio_controls_anchor_id", None)
+        sticker = bool(anchor) and anchor == getattr(self, "_current_audio_id", None) \
+            and getattr(self, "_current_video_msg_id", None) is None
+        if sticker:
+            move_before(slot)
+        else:
+            # Creation order: after the contact buttons, where
+            # conversations.py builds the audio controls.
+            move_after(getattr(self, "_contact_save_btn", None) or slot)
+        slider_after = getattr(self.audio_slider, "MoveAfterInTabOrder", None)
+        if slider_after is not None:
+            slider_after(self.audio_speed_btn)
+
     def _show_audio_controls(self):
         # Each may be left out in Settings (core/playback_controls.py); the
         # shortcuts act on the stream either way.
+        self._order_audio_controls_in_tab()
         speed, progress = playback_controls.shown(getattr(self.main_window, "settings", None))
         self.audio_speed_btn.Show(speed)
         self.audio_progress_label.Show(progress)
         self.audio_slider.Show(progress)
         self.conversation_panel.Layout()
+        if progress:
+            self._notify_audio_progress_changed()
+
+    def _show_audio_controls_if_focused(self, msg_id=None):
+        """Re-assert the speed/progress controls when the loaded audio's row
+        is the focused one.
+
+        Visibility used to be decided only when playback first started
+        (_play_audio) and when list focus moved (_on_message_focused).
+        Pausing and resuming the same row -- Enter on a sticker with sound,
+        whose whole sound lasts seconds, is the reported case -- returned
+        from the toggle without touching the controls, so any hide in
+        between (navigating away and back by Tab, a selection/rebuild
+        event) left the resumed sound playing with no speed button beside
+        it, unlike a voice note. Every play/pause/resume transition calls
+        this; a row that is not focused still gets no controls. A sticker
+        the user activated is the exception: its anchor (see
+        _toggle_playback) stands in for the focused row, because a channel
+        rebuild between Enter and playback can leave _focused_msg_id()
+        pointing elsewhere through no move of the user's."""
+        if msg_id is None:
+            msg_id = getattr(self, "_current_audio_id", None)
+        if not audio_in_open_chat(self):
+            # Audio keeps playing across a chat switch; its controls stay
+            # with its own chat (navigate_to_conversation re-shows them).
+            return
+        if msg_id and (self._focused_msg_id() == msg_id
+                       or getattr(self, "_audio_controls_anchor_id", None) == msg_id):
+            self._show_audio_controls()
+            self.audio_speed_btn.SetLabel(
+                self._format_speed(self._audio_speed_steps[self._audio_speed_index]))
+
+    def _update_audio_controls_for_row(self, idx: int, *, rebuild_done=False):
+        """Re-decide the speed/progress controls for the row now focused,
+        after a rebuild that may have fired no (or a transient) focus
+        event of its own -- populate_messages() calls this through
+        _update_focused_row_controls(), beside Retornar ligação, Ler mais
+        and Reações, which were already re-decided there while the audio
+        controls were not: a channel refresh while a sticker's sound
+        played hid them and nothing brought them back."""
+        if getattr(self, "_populating_messages", False) and not rebuild_done:
+            # A transient focus event mid-rebuild, on a row the user never
+            # moved to: populate_messages() re-decides with rebuild_done
+            # once the focused row is final.
+            return
+        sorted_messages = getattr(self, "_sorted_messages", [])
+        if not 0 <= idx < len(sorted_messages):
+            return              # no row focused: nothing tells where the user is
+        m = sorted_messages[idx]
+        row_id = "" if self._is_separator(m) else m.get("key", {}).get("id", "")
+        if not rebuild_done and row_id != getattr(self, "_audio_controls_anchor_id", None):
+            # The user moved to another row, or to the separator: the
+            # activated sticker no longer owns the controls -- also while its
+            # sound is still downloading, or it would show them beside this
+            # row when the download lands. A rebuild moving focus on its own
+            # (a channel refresh) is exactly what the anchor outlives.
+            self._audio_controls_anchor_id = None
+        if getattr(self, "_current_audio_id", None) is None \
+                or getattr(self, "_audio_stream", None) is None:
+            return
+        if row_id and row_id == self._current_audio_id:
+            self._show_audio_controls_if_focused()
+        else:
+            self._hide_audio_controls()
 
     def _hide_audio_controls(self):
         focused = wx.Window.FindFocus()

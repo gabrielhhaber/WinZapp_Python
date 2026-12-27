@@ -1,9 +1,65 @@
 """Call-bound ingress and media controls, separate from native lifecycle."""
 
+import logging
+import threading
 import time
+
+log = logging.getLogger("bridge")
+
+
+def hang_up_before_closing(session):
+    """`session`'s calls end while there is still a connection to say so. Never
+    raises: the session closes whatever its calls do."""
+    media = getattr(session, "call_media", None)
+    if media is not None:
+        try:
+            media.hang_up_ours()
+        except Exception:
+            log.exception("hang up before closing")
+
+
+class _Hangup:
+    """One call ended by a closing session."""
+
+    #: how long the end event is waited for after a refused hang-up, in seconds:
+    #: it comes when only the sending failed (the network is down), and it is
+    #: what writes the call's record; it does not when the call is unknown
+    REFUSED_WAIT = 0.3
+
+    def __init__(self, calls, call):
+        self.calls, self.call = calls, call
+        self.ended = threading.Event()      # its end was handled (CallMedia._call_ended)
+        self._refused = False
+        self._thread = threading.Thread(target=self._run, daemon=True, name="call-hangup")
+
+    def start(self):
+        self._thread.start()
+
+    def _run(self):
+        try:
+            asked = self.calls.hangup(self.call["id"])
+        except Exception as error:
+            log.warning("call not hung up while closing (%s)", type(error).__name__)
+            asked = False
+        self._refused = not asked
+
+    def wait(self, deadline):
+        # The call layer reports the end before it sends the hang-up to the
+        # others, so the event alone does not say it went out: the thread does.
+        def left():
+            return max(0.0, deadline - time.monotonic())
+        self._thread.join(left())
+        self.ended.wait(min(left(), self.REFUSED_WAIT) if self._refused else left())
+        recording = self.call.get("recording")
+        if recording is not None:
+            recording.join(left())
 
 
 class CallIngressMixin:
+    # the hang-ups of a closing session (hang_up_ours), None until it closes
+    _hangups = None
+    _hangup_deadline = 0.0
+
     def _publish_ingress_owner_locked(self):
         """Publish one record reference while the model lock is held. Readers
         never wait for that lock; workers revalidate all mutable state."""
@@ -77,6 +133,54 @@ class CallIngressMixin:
         elif kind == 'camera_start':
             self.camera_start(data, expected=owner)
         return True
+
+    #: how long closing a session waits for its hang-ups, in seconds
+    HANGUP_LIMIT = 2.0
+
+    def hang_up_ours(self, limit=None):
+        """Ends the calls this client placed or is in, before the session
+        disconnects: otherwise the others stay in a call with somebody who is
+        gone. One that only rings here is left to the account's other devices.
+
+        Waits until each hang-up went out and its record was written (the
+        phone's call history needs the connection too), all together for `limit`
+        seconds from the first close: a connection that does not answer holds
+        nothing. A second close asks nothing again and waits for the same ones.
+        """
+        with self._lock:
+            if self._closed:
+                return
+            if self._hangups is None:
+                self._hangups = {}
+                self._hangup_deadline = time.monotonic() + (
+                    self.HANGUP_LIMIT if limit is None else limit)
+            for call in self._calls.values():
+                if (call.get("outgoing") or call.get("connected")) and call["id"] not in self._hangups:
+                    hangup = self._hangups[call["id"]] = _Hangup(self.calls, call)
+                    hangup.start()          # under the lock: another close may join it
+            hangups, deadline = list(self._hangups.values()), self._hangup_deadline
+        for hangup in hangups:
+            hangup.wait(deadline)
+
+    def _placed_while_closing(self, call_id):
+        """A call whose offer went out while the session was closing: nobody
+        else is left to end it. True if it was hung up here."""
+        if self._hangups is None:
+            return False
+        try:
+            return bool(self.calls.hangup(call_id))
+        except Exception as error:
+            log.warning("call not hung up while closing (%s)", type(error).__name__)
+            return False
+
+    def _call_ended(self, call, recording):
+        """The end of `call` was handled; `recording` is the thread writing its
+        record, if any."""
+        call["recording"] = recording if isinstance(recording, threading.Thread) else None
+        with self._lock:
+            hangup = (self._hangups or {}).get(call["id"])
+        if hangup is not None and hangup.call is call:
+            hangup.ended.set()
 
     def close(self):
         self._closed = True

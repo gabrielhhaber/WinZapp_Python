@@ -186,7 +186,7 @@ class AcceleratorsMixin:
         self.ID_ALT_SHIFT_L     = wx.NewIdRef()  # announce message status (Alt+Shift+L)
         self.ID_ALT_SHIFT_K     = wx.NewIdRef()  # announce message date   (Alt+Shift+K)
         # ── Conversation-level ───────────────────────────────────────────────
-        self.ID_CTRL_SHIFT_S    = wx.NewIdRef()  # save as / download      (Ctrl+Shift+S)
+        self.ID_CTRL_SHIFT_S    = wx.NewIdRef()  # save as / download      (Ctrl+S, Ctrl+Shift+S)
         self.ID_CTRL_SHIFT_M    = wx.NewIdRef()  # toggle read / unread    (Ctrl+Shift+M)
         self.ID_CTRL_SHIFT_L    = wx.NewIdRef()  # clear conversation      (Ctrl+Shift+L)
         # ── Search / unread jump ─────────────────────────────────────────────
@@ -338,7 +338,8 @@ class AcceleratorsMixin:
             (wx.ACCEL_ALT,     ord("L"),          self.ID_ALT_L),
             (AS,               ord("L"),          self.ID_ALT_SHIFT_L),
             (AS,               ord("K"),          self.ID_ALT_SHIFT_K),
-            (CS,               ord("S"),          self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL,    ord("S"),          self.ID_CTRL_SHIFT_S),
+            (CS,               ord("S"),          self.ID_CTRL_SHIFT_S),  # the old chord keeps working
             (CS,               ord("M"),          self.ID_CTRL_SHIFT_M),
             (CS,               ord("L"),          self.ID_CTRL_SHIFT_L),
             (CS,               ord("F"),          self.ID_CTRL_SHIFT_F),

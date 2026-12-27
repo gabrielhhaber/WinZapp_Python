@@ -9,6 +9,8 @@ fixes that by consulting registry, WNF, WinRT, and SHQueryUserNotificationState,
 isolated behind stubs so these tests never touch real Win32 APIs.
 """
 
+import logging
+
 import pytest
 
 from core import quiet_hours
@@ -390,3 +392,47 @@ class TestTheLegacyApiDoesNotOverrideTheLiveState:
         """The exact reading measured on the machine that reported this: DND
         off everywhere, legacy API saying QUNS_BUSY, banners still appearing."""
         assert self._probe(monkeypatch, wnf=False, legacy_state=2) is False
+
+
+# ── What log.log says about the readings ────────────────────────────────────
+
+
+@pytest.fixture
+def readings(monkeypatch):
+    values = {"wnf": 1, "quns": 5}
+
+    def wnf():
+        quiet_hours._last_readings["wnf"] = values["wnf"]
+        return values["wnf"] > 0
+
+    def quns():
+        quiet_hours._last_readings["quns"] = values["quns"]
+        return values["quns"]
+
+    monkeypatch.setattr(quiet_hours, "_query_registry_notifications_disabled", lambda: False)
+    monkeypatch.setattr(quiet_hours, "_query_wnf_quiet_hours", wnf)
+    monkeypatch.setattr(quiet_hours, "_query_winrt_notification_policy", lambda: None)
+    monkeypatch.setattr(quiet_hours, "_query_notification_state", quns)
+    monkeypatch.setattr(quiet_hours, "_last_reported", None)
+    quiet_hours.invalidate_cache()
+    yield values
+    quiet_hours.invalidate_cache()
+
+
+def test_the_readings_are_reported_once_with_their_numbers(readings, caplog):
+    with caplog.at_level(logging.INFO):
+        assert quiet_hours.is_quiet_hours_active() is True
+        quiet_hours.invalidate_cache()
+        assert quiet_hours.is_quiet_hours_active() is True
+    changes = [r for r in caplog.records if "state changed" in r.getMessage()]
+    assert len(changes) == 1
+    assert "wnf_profile=1" in changes[0].getMessage() and "shell_state=5" in changes[0].getMessage()
+
+
+def test_a_change_of_state_is_reported_again(readings, caplog):
+    with caplog.at_level(logging.INFO):
+        quiet_hours.is_quiet_hours_active()
+        readings["wnf"] = 0
+        quiet_hours.invalidate_cache()
+        assert quiet_hours.is_quiet_hours_active() is False
+    assert len([r for r in caplog.records if "state changed" in r.getMessage()]) == 2

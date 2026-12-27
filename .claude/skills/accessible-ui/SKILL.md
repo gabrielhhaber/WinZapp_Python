@@ -15,8 +15,24 @@ standard menus and dialogs. **Never** a custom-drawn or owner-drawn control:
 it is invisible to a screen reader.
 
 To enrich a standard control, add a `wx.Accessible` subclass to
-`client/ui/accessible.py` (most only answer `GetKeyboardShortcut()`) and wire
-it with `control.SetAccessible(...)`.
+`client/ui/accessible.py`. How it is wired depends on what it answers:
+
+- **Only `GetKeyboardShortcut()`** (most of them): hand it to
+  `annotate_shortcut(control, AccessibleFoo())` from
+  `client/ui/shortcut_annotation.py`. The shortcut is written as a Windows
+  annotation and the class is never installed.
+- **Only a fixed name for the control itself** (the messages list):
+  `annotate_name(control, AccessibleFoo(label))` from the same module; call
+  it again when the label changes language.
+- **Anything else** (a value, a state or a name worked out on the spot):
+  `control.SetAccessible(...)`.
+
+A control with an installed `wx.Accessible` answers every question of the
+screen reader from this process, and NVDA speaks it later on Tab: 43-46 ms
+against 21-24 ms on a fresh start, 126-174 ms after five hours open. So do not
+install one for what an annotation can say.
+`tests/test_setaccessible_wiring.py` fails an annotated class that answers
+more than the shortcut.
 
 ## All speech goes through `speak_output`
 

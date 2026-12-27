@@ -533,3 +533,227 @@ def test_home_on_the_first_row_stays_load_older():
     assert edge_row(wx.WXK_END, 9, 10) is None
     assert edge_row(wx.WXK_HOME, -1, 0) is None
     assert edge_row(wx.WXK_DOWN, 3, 10) is None
+
+
+# ------------------------------------------------- audio position slider --
+# VoiceOver kept reading the time from when focus reached the slider, because
+# the time was its name and only focus refreshed it. Now the name is the
+# visible label and the value is the time, refreshed on every SetValue (the
+# playback timer) and every user move (EVT_SLIDER).
+
+import types  # noqa: E402
+
+
+def _panel(duration=300, loaded=True):
+    return types.SimpleNamespace(
+        _audio_stream=object() if loaded else None,
+        _audio_stream_duration=duration,
+        _format_duration=lambda s: f"{s // 60}:{s % 60:02d}",
+        main_window=types.SimpleNamespace(i18n=types.SimpleNamespace(t=lambda k: k)),
+    )
+
+
+def test_the_position_follows_the_slider_value():
+    from winzapp_mac.audio_slider_mac import position_text
+    acc = types.SimpleNamespace(_panel=_panel(300))
+    assert position_text(acc, 0, 1000) == "0:00 of 5:00"
+    assert position_text(acc, 500, 1000) == "2:30 of 5:00"
+    assert position_text(acc, 1000, 1000) == "5:00 of 5:00"
+
+
+def test_nothing_is_said_without_loaded_audio():
+    from winzapp_mac.audio_slider_mac import position_text
+    assert position_text(types.SimpleNamespace(_panel=_panel(loaded=False)), 10, 1000) == ""
+    assert position_text(types.SimpleNamespace(_panel=_panel(duration=0)), 10, 1000) == ""
+
+
+def _slider(frame):
+    from winzapp_mac import accessibility_mac
+    from ui.accessible import AccessibleAudioSlider
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    sizer.Add(wx.StaticText(frame, label="Audio progress"))
+    slider = wx.Slider(frame, value=0, minValue=0, maxValue=1000)
+    sizer.Add(slider)
+    frame.SetSizer(sizer)
+    slider.SetAccessible(AccessibleAudioSlider(_panel(300)))
+    view = accessibility_mac._ns_views(slider)[0]
+    return slider, view
+
+
+def test_the_name_is_the_label_and_the_value_the_time(frame):
+    slider, view = _slider(frame)
+    assert str(view.accessibilityLabel()) == "Audio progress"
+    assert str(view.accessibilityValueDescription()) == "0:00 of 5:00"
+
+
+def test_playback_moving_the_slider_updates_the_value(frame):
+    slider, view = _slider(frame)
+    slider.SetValue(200)                       # what on_audio_timer() does
+    assert str(view.accessibilityValueDescription()) == "1:00 of 5:00"
+    slider.SetValue(900)
+    assert str(view.accessibilityValueDescription()) == "4:30 of 5:00"
+
+
+def test_a_user_move_updates_the_value_before_any_handler_runs(frame):
+    from winzapp_mac import accessibility_mac
+    slider, view = _slider(frame)
+    accessibility_mac._orig_slider_set_value(slider, 600)   # the native move, no refresh
+    evt = wx.CommandEvent(wx.wxEVT_SLIDER, slider.GetId())
+    evt.SetEventObject(slider)
+    accessibility_mac._Filter.filter(evt)
+    assert str(view.accessibilityValueDescription()) == "3:00 of 5:00"
+
+
+def test_a_slider_without_the_hook_is_left_alone(frame):
+    from winzapp_mac import accessibility_mac
+    slider = wx.Slider(frame, value=10, minValue=0, maxValue=100)
+    assert accessibility_mac._slider_value_text(slider) is None
+
+
+def test_a_video_in_the_conversation_reads_its_time():
+    from winzapp_mac.audio_slider_mac import position_text
+    panel = _panel(loaded=False)
+    panel._current_video_msg_id = "V1"
+    panel._video_player = types.SimpleNamespace(is_playing=True,
+                                                get_length_seconds=lambda: 120.4)
+    assert position_text(types.SimpleNamespace(_panel=panel), 250, 1000) == "0:30 of 2:00"
+
+
+def _viewer(length=240.0):
+    from ui.media_viewer import MediaViewerDialog
+    return types.SimpleNamespace(
+        _player=types.SimpleNamespace(get_length_seconds=lambda: length),
+        _format_time=MediaViewerDialog._format_time,
+        i18n=types.SimpleNamespace(t=lambda k: k),
+    )
+
+
+def test_the_media_viewer_position_reads_in_its_own_time_format():
+    from winzapp_mac.audio_slider_mac import viewer_position_text
+    assert viewer_position_text(_viewer(240.0), 500, 1000) == "02:00 of 04:00"
+    assert viewer_position_text(_viewer(0), 500, 1000) == ""
+
+
+def test_the_media_viewer_slider_keeps_its_label_and_reads_the_time(frame):
+    from winzapp_mac import accessibility_mac
+    from winzapp_mac.audio_slider_mac import viewer_accessible
+    sizer = wx.BoxSizer(wx.HORIZONTAL)
+    sizer.Add(wx.StaticText(frame, label="Position"))
+    slider = wx.Slider(frame, value=0, minValue=0, maxValue=1000)
+    sizer.Add(slider)
+    frame.SetSizer(sizer)
+    slider.SetAccessible(viewer_accessible(_viewer(240.0)))
+    view = accessibility_mac._ns_views(slider)[0]
+    assert str(view.accessibilityLabel()) == "Position"
+    slider.SetValue(250)                      # what _on_progress_timer() does
+    assert str(view.accessibilityValueDescription()) == "01:00 of 04:00"
+
+
+def test_the_media_viewer_gets_the_mac_position_reading(app):
+    from ui.media_viewer import MediaViewerDialog
+    assert MediaViewerDialog.__init__.__module__ == "winzapp_mac.audio_slider_mac"
+
+
+# ------------------------------------------------ number fields, Settings --
+
+def test_a_number_field_is_labelled_where_voiceover_lands(frame):
+    from winzapp_mac import accessibility_mac
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    sizer.Add(wx.StaticText(frame, label="&Repeat interval (seconds):"))
+    spin = wx.SpinCtrl(frame, min=1, max=30, initial=3)
+    sizer.Add(spin)
+    frame.SetSizer(sizer)
+    accessibility_mac._apply(spin)
+    text, stepper = spin.GetChildren()
+    assert str(accessibility_mac._ns_views(text)[0].accessibilityLabel()) == "Repeat interval (seconds)"
+    step_view = accessibility_mac._ns_views(stepper)[0]
+    assert str(step_view.accessibilityLabel()) == "Repeat interval (seconds)"
+    assert str(step_view.accessibilityValueDescription()) == "3"
+    spin.SetValue(7)
+    evt = wx.CommandEvent(wx.wxEVT_SPINCTRL, spin.GetId())
+    evt.SetEventObject(spin)
+    accessibility_mac._Filter.filter(evt)
+    assert str(step_view.accessibilityValueDescription()) == "7"
+
+
+def _settings_page(frame):
+    from ui.dialogs.settings_pages import ScrollingPage
+    page = ScrollingPage(frame)
+    sizer = wx.BoxSizer(wx.VERTICAL)
+    label = wx.StaticText(page, label="Repeat interval (seconds):")
+    spin = wx.SpinCtrl(page, min=1, max=30, initial=3)
+    check = wx.CheckBox(page, label="Silence typing sounds")
+    for w in (label, spin, check):
+        sizer.Add(w)
+    page.SetSizer(sizer)
+    return page, label, spin, check
+
+
+def test_an_option_that_does_not_apply_is_hidden_with_its_label(frame):
+    page, label, spin, check = _settings_page(frame)
+    spin.Enable(False)
+    check.Disable()
+    assert not spin.IsShown() and not label.IsShown() and not check.IsShown()
+    spin.Enable(True)
+    check.Enable()
+    assert spin.IsShown() and label.IsShown() and check.IsShown()
+
+
+def test_a_control_the_code_hid_itself_stays_hidden(frame):
+    page, label, spin, check = _settings_page(frame)
+    check.Hide()
+    check.Disable()
+    check.Enable()
+    assert not check.IsShown()
+
+
+def test_dimming_outside_settings_is_unchanged(frame):
+    button = wx.Button(frame, label="Apply")
+    button.Disable()
+    assert button.IsShown() and not button.IsEnabled()
+
+
+def test_toggling_a_sound_says_its_new_state():
+    from winzapp_mac.settings_rows_mac import announce_sound_event_state
+    said = []
+    lb = types.SimpleNamespace(GetSelection=lambda: 0,
+                               GetString=lambda i: "Message received, Disabled")
+    dialog = types.SimpleNamespace(
+        _sound_events_list=lb,
+        main_window=types.SimpleNamespace(speak_output=types.SimpleNamespace(output=said.append)))
+    announce_sound_event_state(dialog)
+    assert said == ["Disabled"]
+
+
+def test_the_focused_control_is_hidden_only_after_focus_leaves(frame, app, monkeypatch):
+    """A button that disables itself while it works must not vanish from
+    under VoiceOver (review of #1253)."""
+    page, label, spin, check = _settings_page(frame)
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: check))
+    check.Disable()
+    assert check.IsShown() and not check.IsEnabled()
+    monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: None))
+    evt = wx.FocusEvent(wx.wxEVT_KILL_FOCUS, check.GetId())
+    evt.SetEventObject(check)
+    check.GetEventHandler().ProcessEvent(evt)
+    app.ProcessPendingEvents()
+    assert not check.IsShown()
+    check.Enable()
+    assert check.IsShown()
+
+
+def test_the_code_hiding_a_control_takes_it_back(frame):
+    page, label, spin, check = _settings_page(frame)
+    check.Disable()                 # hidden here
+    check.Hide()                    # the code wants it hidden for its own reason
+    check.Enable()
+    assert not check.IsShown()
+
+
+def test_the_code_showing_a_control_takes_it_back(frame):
+    page, label, spin, check = _settings_page(frame)
+    check.Disable()                 # hidden here
+    check.Show()                    # the code shows it, dimmed
+    check.Hide()                    # and later hides it again itself
+    check.Enable()
+    assert not check.IsShown()

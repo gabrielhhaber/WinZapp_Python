@@ -422,3 +422,56 @@ def test_the_sound_of_a_sticker_is_its_own_audio_message():
     plain.stickerMessage.mimetype = "image/webp"
     assert msgmap.sound_of_sticker(plain) is None
     assert msgmap.sound_of_sticker(Message(conversation="hi")) is None
+
+
+def _sticker_build(msg, chat="5551999990000@s.whatsapp.net"):
+    return msgmap.build(chat=chat, from_me=False, id="ST", sender=chat, ts=5, message=msg)
+
+
+def test_a_sticker_says_what_it_shows_and_how_to_send_it_again():
+    msg = Message()
+    sticker = msg.lottieStickerMessage.message.stickerMessage
+    sticker.mimetype = "application/was"
+    sticker.isLottie = True
+    sticker.isAvatar = True
+    sticker.emojis = "😂 🎉"
+    sticker.accessibilityLabel = "A cat laughing"
+    sticker.fileSHA256 = b"\x01" * 32
+    sticker.fileEncSHA256 = b"\x02" * 32
+    sticker.directPath = "/v/t62/st"
+    sticker.width = sticker.height = 512
+    out = _sticker_build(msg)
+    assert out["type"] == "sticker" and out["isLottie"] and out["isAvatar"]
+    assert out["emojis"] == ["😂", "🎉"] and out["accessibilityLabel"] == "A cat laughing"
+    assert out["filehash"] and out["encFilehash"] and out["directPath"] == "/v/t62/st"
+    assert out["width"] == 512 and "isAnimated" not in out
+    assert "associationType" not in out
+
+
+def test_a_sticker_sent_as_a_reaction_points_to_its_message():
+    msg = Message()
+    msg.stickerMessage.mimetype = "image/webp"
+    association = msg.messageContextInfo.messageAssociation
+    association.associationType = msgmap.STICKER_ANNOTATION
+    association.parentMessageKey.ID = "PARENT"
+    association.parentMessageKey.fromMe = True
+    out = _sticker_build(msg)
+    assert out["associationType"] == "STICKER_ANNOTATION"
+    assert out["parentMsgKey"]["_serialized"] == "true_5551999990000@c.us_PARENT"
+
+
+def test_a_shared_sticker_pack_is_a_pack_not_an_unknown_message():
+    msg = Message()
+    pack = msg.stickerPackMessage
+    pack.name, pack.publisher, pack.packDescription = "Cats", "Ana", "Funny cats"
+    pack.stickerPackID = "P1"
+    first = pack.stickers.add()
+    first.fileName, first.mimetype, first.accessibilityLabel = "1.webp", "image/webp", "Cat waving"
+    first.emojis.append("😺")
+    pack.stickers.add().isAnimated = True
+    out = _sticker_build(msg)
+    assert out["type"] == "sticker-pack" and out["filename"] == "Cats"
+    assert out["stickerPackPublisher"] == "Ana" and out["description"] == "Funny cats"
+    assert out["stickers"][0] == {"fileName": "1.webp", "mimetype": "image/webp",
+                                  "emojis": ["😺"], "accessibilityLabel": "Cat waving"}
+    assert out["stickers"][1]["isAnimated"] is True

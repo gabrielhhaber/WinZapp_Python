@@ -14,7 +14,7 @@ import pytest
 
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
 from core.phone_variants import other_brazilian_mobile_jid
-from main_window.chat_aliases import learn_snapshot_alias
+from main_window.chat_aliases import learn_snapshot_alias, link_alias
 
 ROOT = Path(os.environ.get("SENDER_SOURCE_ROOT", Path(__file__).parents[1]))
 ME = "5511991234567@s.whatsapp.net"
@@ -28,9 +28,10 @@ def actual(path, cls, method):
     owner = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls)
     fn = next(n for n in owner.body if isinstance(n, ast.FunctionDef) and n.name == method)
     fn.decorator_list = []
-    ns = {"logging": logging, "lid_phone_pair_allowed": lid_phone_pair_allowed,
+    ns = {"logging": logging, "link_alias": link_alias, "lid_phone_pair_allowed": lid_phone_pair_allowed,
           "retire_cross_self_aliases": retire_cross_self_aliases,
-          "other_brazilian_mobile_jid": other_brazilian_mobile_jid}
+          "other_brazilian_mobile_jid": other_brazilian_mobile_jid,
+          "rename_chat_notification": lambda *args, **kwargs: None}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / path), "exec"), ns)
     return ns[method]
 
@@ -230,7 +231,7 @@ def test_real_merge_keeps_brazilian_phone_variants_and_valid_lids(source, destin
     s.db = SimpleNamespace(merge_or_rename_chat=lambda old, new: moved.append((old, new)))
     # Execute the production closure synchronously against a plain DB stub.
     merge.__globals__["threading"] = SimpleNamespace(
-        Thread=lambda *, target, daemon: SimpleNamespace(start=target))
+        Thread=lambda *, target, daemon, name=None: SimpleNamespace(start=target))
     merge(s, source, destination)
     assert s.chats == {destination: original}
     assert original["remoteJid"] == destination

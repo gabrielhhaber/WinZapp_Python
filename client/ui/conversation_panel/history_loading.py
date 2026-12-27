@@ -5,13 +5,63 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import extra_rows, older_page
 import logging
 import threading
 import wx
+from core.meta_ai import is_meta_ai_jid
 from core.page_size import messages_page_size
+from core.phone_variants import other_brazilian_mobile_jid
 from core.utils import history_window
 from ui.conversation_panel.message_rows import announce_row_focus
+from ui.conversation_panel.prepend_steps import PREPEND_STEP_ROWS, run_prepend_steps, steps_pay_off
 from main_window import history_boundary
+
+
+def read_alias_history_pages(db, storage_jid, alt_jids, loaded_db_count, limit):
+    """Older history stored under the chat's other JIDs, in the order to try.
+
+    A chat may hold rows under its ``@lid``, its phone JID and the other
+    Brazilian 8/9-digit form. Every count and page here waits for the
+    database, so this runs on a worker thread. Returns ``[(jid, rows)]``.
+    """
+    pages = []
+    count_fn = getattr(db, "get_message_count", None)
+    prior_rows = int(count_fn(storage_jid) or 0) if callable(count_fn) else 0
+    for alt_jid in alt_jids:
+        alt_total = int(count_fn(alt_jid) or 0) if callable(count_fn) else -1
+        if alt_total == 0:
+            continue
+        alt_offset = max(0, loaded_db_count - prior_rows)
+        if alt_total > 0 and alt_offset >= alt_total and (alt_offset - alt_total) < limit:
+            alt_offset = max(0, alt_total - limit)
+        logging.info(f"[_load_older_messages] Querying alternate local DB JID {alt_jid} with count={alt_offset}")
+        rows = db.get_messages(alt_jid, limit=limit, offset=alt_offset)
+        logging.info(f"[_load_older_messages] Alternate local DB returned {len(rows) if rows else 0} messages")
+        pages.append((alt_jid, rows))
+        if alt_total > 0:
+            prior_rows += alt_total
+    return pages
+
+
+def read_off_ui_thread(name, read, deliver):
+    """Run ``read()`` on a worker thread, then ``deliver(result)`` on the UI
+    thread; ``deliver(None)`` when the read failed."""
+    def _run():
+        try:
+            result = read()
+        except Exception:
+            logging.exception("[history] background read failed")
+            result = None
+        wx.CallAfter(deliver, result)
+
+    threading.Thread(target=_run, daemon=True, name=name).start()
+
+
+def _row_ids(rows) -> list:
+    """The message id of each row (``None`` for a row without one)."""
+    return [(m.get("key") or {}).get("id") if isinstance(m, dict) else None for m in rows]
 
 
 class HistoryLoadingMixin:
@@ -48,6 +98,22 @@ class HistoryLoadingMixin:
             )
             return mapped_lid
         return remote_jid
+
+    def _history_storage_jids(self, remote_jid: str) -> list[str]:
+        """Return every local DB JID key under which *remote_jid* may have rows."""
+        primary = self._history_storage_jid(remote_jid)
+        out = [primary] if primary else []
+        forms_fn = getattr(self.main_window, "_jid_address_forms", None)
+        extra = tuple(forms_fn(remote_jid)) if callable(forms_fn) else ()
+        for candidate in (remote_jid, *extra):
+            if candidate and candidate not in out:
+                out.append(candidate)
+        for candidate in list(out):
+            if candidate.endswith("@s.whatsapp.net"):
+                br_alt = other_brazilian_mobile_jid(candidate)
+                if br_alt and br_alt not in out:
+                    out.append(br_alt)
+        return out
 
     def _reset_expanded_window(self) -> None:
         """Volta a lista ao messages_page_size normal.
@@ -205,10 +271,14 @@ class HistoryLoadingMixin:
             return
         try:
             jid = self.conversation.get("remoteJid", "")
+            br_jid_alt = other_brazilian_mobile_jid(jid) if jid.endswith("@s.whatsapp.net") else ""
             own = [
                 m for m in older_messages
-                if isinstance(m, dict) and self.main_window._chat_jids_equivalent(
-                    (m.get("key") or {}).get("remoteJid", ""), jid
+                if isinstance(m, dict) and (
+                    self.main_window._chat_jids_equivalent(
+                        (m.get("key") or {}).get("remoteJid", ""), jid
+                    )
+                    or (br_jid_alt and (m.get("key") or {}).get("remoteJid", "") == br_jid_alt)
                 )
             ]
             if len(own) != len(older_messages):
@@ -240,6 +310,10 @@ class HistoryLoadingMixin:
             if not new_records:
                 return
             container["records"] = new_records + records
+            # Not what was painted any more. Compared with it, a head that then
+            # leaves with exactly these records would look like no change, and
+            # its rows would stay (head_release.py).
+            self._messages_signature_cache = None
             # "total" pode ser a contagem real do chat (db.get_message_count()),
             # maior do que o que está carregado, então aqui só sobe. Vale até o
             # próximo sync_chat_messages(), que reescreve com len(all_messages).
@@ -251,6 +325,9 @@ class HistoryLoadingMixin:
                 "nos records (total agora %d)",
                 len(new_records), container["total"],
             )
+            self.main_window.refresh_old_sticker_packs(jid, new_records)
+            if is_meta_ai_jid(jid):
+                self.main_window._refresh_spoken_replies(jid)
         except Exception:
             logging.exception(
                 "[_merge_history_into_records] falha ao mesclar o histórico carregado"
@@ -272,64 +349,173 @@ class HistoryLoadingMixin:
                 1 for m in self._all_sorted_messages if not self._is_separator(m)
                 and (m.get("key") or {}).get("id") not in extra_pins)
             storage_jid = self._history_storage_jid(remote_jid)
+            if hasattr(self, "_history_storage_jids"):
+                candidate_jids = self._history_storage_jids(remote_jid)
+            else:
+                candidate_jids = [storage_jid] if storage_jid else []
+                if remote_jid and remote_jid not in candidate_jids:
+                    candidate_jids.append(remote_jid)
             logging.info(f"[_load_older_messages] Querying local DB for {storage_jid} with count={loaded_db_count}")
-            
-            # Fetch from local DB
-            local_msgs = self.main_window.db.get_messages(storage_jid, limit=limit, offset=loaded_db_count)
-            logging.info(f"[_load_older_messages] Local DB returned {len(local_msgs) if local_msgs else 0} messages")
-            
-            if local_msgs:
-                # We found older messages in the local DB!
-                # Reverse them so they are in ascending chronological order (older first)
-                local_msgs.reverse()
-                displayable = [m for m in local_msgs if self._is_displayable_message(m)]
-                logging.info(f"[_load_older_messages] Displayable local messages count: {len(displayable)}")
-                if displayable:
-                    if extra_pins:
-                        # Pins can lie before a gap in the resident history.
-                        # A normal prepend would put newer rows BEFORE that pin;
-                        # the regular row diff sorts them and preserves focus by ID.
-                        self._merge_history_into_records(displayable)
-                        extra_pins.difference_update(
-                            (m.get("key") or {}).get("id") for m in local_msgs)
-                        self.populate_messages(preserve_focus=True)
-                        self._remember_expanded_window()
-                        self._is_loading_more = False
-                        return
-                    oldest_in_mem = self._all_sorted_messages[0] if self._all_sorted_messages else None
-                    oldest_in_mem_id = oldest_in_mem.get("key", {}).get("id") if oldest_in_mem else "None"
-                    oldest_in_mem_ts = oldest_in_mem.get("timestamp") if oldest_in_mem else "None"
-                    logging.info(f"[_load_older_messages] Oldest in memory: id={oldest_in_mem_id}, ts={oldest_in_mem_ts}")
-                    logging.info(f"[_load_older_messages] Returned oldest from DB: id={displayable[0].get('key', {}).get('id')}, ts={displayable[0].get('timestamp')}")
-                    logging.info(f"[_load_older_messages] Returned newest from DB: id={displayable[-1].get('key', {}).get('id')}, ts={displayable[-1].get('timestamp')}")
-                    self.messages_list.Freeze()
-                    try:
-                        _old_rows = list(self._sorted_messages)
-                        old_count = len(self._sorted_messages)
-                        self._all_sorted_messages = self._deduplicate_messages(displayable + self._all_sorted_messages)
-                        self._sorted_messages     = self._deduplicate_messages(displayable + self._sorted_messages)
-                        self._messages_offset     = 0
-                        n_new = len(self._sorted_messages) - old_count
-                        logging.info(f"[_load_older_messages] Prepend finished. Added {n_new} new unique messages. Rebuilding UI list.")
-                        
-                        if n_new > 0:
-                            self._merge_history_into_records(displayable)
-                            self._remember_expanded_window()
-                            self._recompute_unread_sep_idx()
-                                
-                            self._sync_message_rows(_old_rows, self._sorted_messages)
 
-                            focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
-                            self.messages_list.Focus(focus_idx)
-                            self.messages_list.Select(focus_idx, True)
-                            self.messages_list.EnsureVisible(focus_idx)
-                            self._is_loading_more = False
-                            return
-                        else:
-                            logging.info("[_load_older_messages] No new unique messages found in local DB chunk. Falling through to server fetch.")
-                    finally:
-                        self.messages_list.Thaw()
-            
+            def _try_prepend_local_chunk(raw_msgs: list, *, from_alt_jid: bool = False) -> bool:
+                if not raw_msgs:
+                    return False
+                ordered = list(reversed(raw_msgs))
+                displayable = [m for m in ordered if self._is_displayable_message(m)]
+                logging.info(f"[_load_older_messages] Displayable local messages count: {len(displayable)}")
+                if not displayable:
+                    return False
+                if extra_pins:
+                    # Pins can lie before a gap in the resident history.
+                    # A normal prepend would put newer rows BEFORE that pin;
+                    # the regular row diff sorts them and preserves focus by ID.
+                    self._merge_history_into_records(displayable)
+                    extra_pins.difference_update(
+                        (m.get("key") or {}).get("id") for m in ordered)
+                    self.populate_messages(preserve_focus=True)
+                    self._remember_expanded_window()
+                    return True
+                oldest_in_mem = self._all_sorted_messages[0] if self._all_sorted_messages else None
+                oldest_in_mem_id = oldest_in_mem.get("key", {}).get("id") if oldest_in_mem else "None"
+                oldest_in_mem_ts = oldest_in_mem.get("timestamp") if oldest_in_mem else "None"
+                logging.info(f"[_load_older_messages] Oldest in memory: id={oldest_in_mem_id}, ts={oldest_in_mem_ts}")
+                logging.info(f"[_load_older_messages] Returned oldest from DB: id={displayable[0].get('key', {}).get('id')}, ts={displayable[0].get('timestamp')}")
+                logging.info(f"[_load_older_messages] Returned newest from DB: id={displayable[-1].get('key', {}).get('id')}, ts={displayable[-1].get('timestamp')}")
+                self.messages_list.Freeze()
+                try:
+                    _old_rows = list(self._sorted_messages)
+                    old_count = len(self._sorted_messages)
+                    prev_focus = (
+                        self.messages_list.GetFocusedItem()
+                        if hasattr(self.messages_list, "GetFocusedItem")
+                        else -1
+                    )
+                    prev_focus_id = (
+                        (_old_rows[prev_focus].get("key") or {}).get("id")
+                        if 0 <= prev_focus < old_count and isinstance(_old_rows[prev_focus], dict)
+                        else None
+                    )
+                    merged_all = self._deduplicate_messages(displayable + self._all_sorted_messages)
+                    merged_vis = self._deduplicate_messages(displayable + self._sorted_messages)
+                    n_new = len(merged_vis) - old_count
+                    logging.info(f"[_load_older_messages] Prepend finished. Added {n_new} new unique messages. Rebuilding UI list.")
+
+                    if n_new > 0:
+                        reordered = False
+                        if (
+                            from_alt_jid
+                            and old_count > 0
+                            and getattr(self, "_unread_sep_idx", -1) < 0
+                            and hasattr(self, "_extract_timestamp")
+                        ):
+                            try:
+                                newest_added_ts = self._extract_timestamp(displayable[-1]) or 0
+                                oldest_mem_ts = self._extract_timestamp(self._all_sorted_messages[0]) or 0
+                                if newest_added_ts > oldest_mem_ts > 0:
+                                    merged_all = sorted(
+                                        merged_all,
+                                        key=lambda m: 0 if self._is_separator(m) else (self._extract_timestamp(m) or 0),
+                                    )
+                                    merged_vis = sorted(
+                                        merged_vis,
+                                        key=lambda m: 0 if self._is_separator(m) else (self._extract_timestamp(m) or 0),
+                                    )
+                                    reordered = True
+                            except Exception:
+                                pass
+                        # A big page goes in as steps, with the event loop
+                        # running between them (prepend_steps.py). Only a plain
+                        # prepend can: the rows already shown unchanged and in
+                        # order, the whole list the same as the shown one.
+                        if (
+                            not reordered
+                            and old_count > 0
+                            and n_new > PREPEND_STEP_ROWS
+                            and steps_pay_off(self, _old_rows)
+                            and self._messages_offset == 0
+                            and len(self._all_sorted_messages) == old_count
+                            and _row_ids(merged_vis[n_new:]) == _row_ids(_old_rows)
+                            and _row_ids(merged_all) == _row_ids(merged_vis)
+                        ):
+                            self._merge_history_into_records(displayable)
+                            run_prepend_steps(self, merged_vis[:n_new])
+                            return True
+                        self._all_sorted_messages = merged_all
+                        self._sorted_messages     = merged_vis
+                        self._messages_offset     = 0
+                        self._merge_history_into_records(displayable)
+                        self._remember_expanded_window()
+                        self._recompute_unread_sep_idx()
+
+                        self._sync_message_rows(
+                            _old_rows, self._sorted_messages, older_page=not reordered)
+
+                        focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
+                        if reordered and prev_focus_id:
+                            for idx, row in enumerate(self._sorted_messages):
+                                if isinstance(row, dict) and (row.get("key") or {}).get("id") == prev_focus_id:
+                                    focus_idx = idx
+                                    break
+                        self.messages_list.Focus(focus_idx)
+                        self.messages_list.Select(focus_idx, True)
+                        self.messages_list.EnsureVisible(focus_idx)
+                        return True
+                    logging.info("[_load_older_messages] No new unique messages found in local DB chunk. Trying alternate JIDs / server fetch.")
+                    return False
+                finally:
+                    self.messages_list.Thaw()
+
+            # Fetch from local DB (primary storage JID first, then canonical/alias counterparts).
+            # What queued server-event deletes are about to remove is taken
+            # BEFORE any read and hidden from every page read below.
+            # The offset counts the rows in memory, which the hidden ones are
+            # not among: each read goes that many rows further.
+            queued = pending_snapshot(self.main_window)
+            page_limit = limit + max(
+                (extra_rows(queued, j) for j in (storage_jid, *candidate_jids)), default=0)
+            local_msgs = older_page(
+                queued, storage_jid,
+                self.main_window.db.get_messages(
+                    storage_jid, limit=page_limit, offset=loaded_db_count),
+                self._all_sorted_messages, limit)
+            logging.info(f"[_load_older_messages] Local DB returned {len(local_msgs) if local_msgs else 0} messages")
+            if _try_prepend_local_chunk(local_msgs, from_alt_jid=False):
+                if not getattr(self, "_prepend_steps_pending", False):
+                    self._is_loading_more = False
+                return
+
+            alt_candidates = [j for j in candidate_jids if j and j != storage_jid]
+            if alt_candidates:
+                # The chat's other JIDs: their counts and pages are read on a
+                # worker, never here. _is_loading_more stays set meanwhile,
+                # exactly as while the server fetch below runs.
+                db = self.main_window.db
+                conversation = self.conversation
+
+                def _deliver(pages):
+                    if self.conversation is not conversation:
+                        return  # another chat opened; it reset the flag
+                    try:
+                        for _alt_jid, alt_msgs in pages or ():
+                            alt_msgs = older_page(
+                                queued, _alt_jid, alt_msgs, self._all_sorted_messages, limit)
+                            if _try_prepend_local_chunk(alt_msgs, from_alt_jid=True):
+                                if not getattr(self, "_prepend_steps_pending", False):
+                                    self._is_loading_more = False
+                                return
+                        self._load_older_messages_from_server()
+                    except Exception:
+                        logging.exception("[_load_older_messages] alternate JID history failed")
+                        self._is_loading_more = False
+
+                read_off_ui_thread(
+                    "history_loading-alias_pages",
+                    lambda: read_alias_history_pages(
+                        db, storage_jid, alt_candidates, loaded_db_count, page_limit),
+                    _deliver,
+                )
+                return
+
             # No older messages in local DB, fetch from server
             self._load_older_messages_from_server()
         except Exception as e:
@@ -409,7 +595,7 @@ class HistoryLoadingMixin:
                 logging.exception(f"[_load_older_messages_from_server] thread error: {e}")
                 wx.CallAfter(self._clear_loading_more, phone_jid_val)
 
-        threading.Thread(target=_fetch, daemon=True).start()
+        threading.Thread(target=_fetch, daemon=True, name="history_loading-load_older_messages_from_server").start()
 
     def _set_reached_start(self, requested_jid):
         if not self.conversation or self.conversation.get("remoteJid") != requested_jid:
@@ -495,7 +681,7 @@ class HistoryLoadingMixin:
             
             self._recompute_unread_sep_idx()
 
-            self._sync_message_rows(_old_rows, self._sorted_messages)
+            self._sync_message_rows(_old_rows, self._sorted_messages, older_page=True)
 
             focus_idx = n_new if old_count > 0 else max(0, len(self._sorted_messages) - 1)
             self.messages_list.Focus(focus_idx)
@@ -533,7 +719,7 @@ class HistoryLoadingMixin:
                 self._unread_sep_idx += n_new
 
             # Insert only the older page above what is already listed.
-            self._sync_message_rows(_old_rows, self._sorted_messages)
+            self._sync_message_rows(_old_rows, self._sorted_messages, older_page=True)
 
             # Keep the previously-first item in view (now at index n_new)
             self.messages_list.Focus(n_new)

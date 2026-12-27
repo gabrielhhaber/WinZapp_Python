@@ -96,6 +96,7 @@ def test_every_shortcut_is_reachable_from_its_mac_keys(combo):
     ("Alt+{letter}: focus", "Option-Command-{letter}: focus"),
     ("Ctrl+Tab and Ctrl+Shift+Tab: switch", "Control-Tab and Control-Shift-Tab: switch"),
     ("Delete", "Delete"),
+    ("and Alt+D deletes inside it", "and Option-Command-Delete deletes inside it"),
     ("Ctrl+Shift+3: remove bookmark 3", "Control-Shift-3: remove bookmark 3"),
 ])
 def test_spoken_shortcuts(win, spoken):
@@ -166,6 +167,12 @@ def test_command_delete_outside_text_is_delete():
     evt = _key(wx.WXK_BACK, cmd=True)
     km.translate_key_event(evt)
     assert _state(evt) == (False, False, False, False, False, wx.WXK_DELETE)
+
+
+def test_command_option_delete_arrives_as_alt_d():
+    evt = _key(wx.WXK_BACK, cmd=True, opt=True)
+    km.translate_key_event(evt)
+    assert _state(evt) == (False, True, False, False, False, ord("D"))
 
 
 def test_command_eight_is_the_communities_section_not_a_bookmark():

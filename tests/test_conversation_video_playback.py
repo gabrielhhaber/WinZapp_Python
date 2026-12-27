@@ -23,6 +23,7 @@ class _FakeVideoPlayer:
         self.toggle_pause_calls = 0
         self.stop_calls = 0
         self.load_and_play_calls = []
+        self.owned_calls = []
 
     def toggle_pause(self):
         self.toggle_pause_calls += 1
@@ -31,8 +32,9 @@ class _FakeVideoPlayer:
         self.stop_calls += 1
         self.is_playing = False
 
-    def load_and_play(self, path, speed=1.0):
+    def load_and_play(self, path, speed=1.0, owned=False):
         self.load_and_play_calls.append((path, speed))
+        self.owned_calls.append(owned)
         self.is_playing = True
 
 
@@ -184,6 +186,9 @@ class _FakeSettingsMainWindow(_FakeMainWindow):
         self.settings = {}
         self.save_settings_calls = 0
 
+    def _schedule_save_settings(self, delay=2.0):
+        self.save_settings()  # written later, same outcome
+
     def save_settings(self):
         self.save_settings_calls += 1
 
@@ -195,7 +200,9 @@ class _ControlsStub:
     _is_separator         = ConversationsPanel._is_separator
     _format_speed         = ConversationsPanel._format_speed
     on_audio_timer        = ConversationsPanel.on_audio_timer
+    _set_audio_slider     = ConversationsPanel._set_audio_slider
     on_audio_slider       = ConversationsPanel.on_audio_slider
+    _notify_audio_progress_changed = ConversationsPanel._notify_audio_progress_changed
     _apply_audio_speed    = ConversationsPanel._apply_audio_speed
 
     def __init__(self, sorted_messages, focused=0, current_video_msg_id=None,
@@ -238,6 +245,9 @@ class _FakeTimer:
     def Start(self, interval):
         self.running = True
 
+    def Stop(self):
+        self.running = False
+
 
 class _FakeSlider(_FakeWidget):
     def __init__(self, value=0):
@@ -261,6 +271,8 @@ class TestStartVideoPlaybackShowsSharedControls:
         stub._start_video_playback("/tmp/v1.mp4", 1.5, "v1")
 
         assert stub._video_player.load_and_play_calls == [("/tmp/v1.mp4", 1.5)]
+        # The decrypted copy belongs to the player, which deletes it.
+        assert stub._video_player.owned_calls == [True]
         assert stub.show_audio_controls_calls == 1
         assert stub.audio_speed_btn.label == "1.5×"
 
@@ -320,8 +332,26 @@ class TestOnAudioTimerVideoBranch:
         """No _current_audio_id/_audio_stream in this stub — must return
         early rather than raising on the audio branch it doesn't set up."""
         stub = _ControlsStub([], current_video_msg_id=None)
+        stub._audio_timer.running = True
 
         stub.on_audio_timer(None)  # must not raise
+
+        # Nothing plays: the 30 ms timer stops instead of ticking for nothing.
+        assert stub._audio_timer.running is False
+
+    def test_an_unchanged_position_does_not_touch_the_slider(self):
+        """Each SetValue raises a value-changed event for the screen reader;
+        the timer fires 33 times a second."""
+        stub = _ControlsStub([], current_video_msg_id="v1", video_playing=True)
+        stub._video_player.get_position = lambda: 250
+        stub._video_player.get_length = lambda: 1000
+        stub.on_audio_timer(None)
+        sets = []
+        stub.audio_slider.SetValue = lambda value: sets.append(value)
+
+        stub.on_audio_timer(None)
+
+        assert sets == []
 
 
 class TestOnAudioSliderVideoBranch:
@@ -475,7 +505,7 @@ class _FakeThread:
     its result, is under test here."""
     instances = []
 
-    def __init__(self, target=None, args=(), daemon=None):
+    def __init__(self, target=None, args=(), daemon=None, name=None):
         self.target = target
         self.args = args
         _FakeThread.instances.append(self)

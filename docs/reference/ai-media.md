@@ -496,12 +496,32 @@ Contract sources (checked 2026-10-25):
 [included usage and limits](https://docs.mistral.ai/admin/billing-usage/usage-limits),
 [API pricing](https://docs.mistral.ai/inference/pricing).
 
-## Local models (Ollama, LM Studio)
+## Local models (Ollama, LM Studio, llama.cpp and others)
 
-Design (IA-01). Two providers, `local_ollama` and `local_lm_studio`, are
-entries of `config.PROVIDERS` with `Provider.local=True` and a `default_url`
-(`http://localhost:11434/v1`, `http://localhost:1234/v1`), capabilities
-`{image, text}` only (so photos, stickers, video mosaics, summaries, writing
+Design (IA-01). One table, `local_servers.SERVERS`, lists the servers a person
+can run. Each becomes an entry `local_<id>` of `config.PROVIDERS` with
+`Provider.local=True` and a `default_url`, and an entry `<id>` of
+`message_translation.LOCAL_LLM_URLS`. Adding one is one line there: they all
+speak the OpenAI chat protocol. Usual addresses, checked on 2026-12-21:
+
+| Server | Address | Source |
+|---|---|---|
+| llama.cpp (`llama-server`; llamafile too) | `http://localhost:8080/v1`, key with `--api-key` | tools/server/README.md |
+| Jan | `http://localhost:1337/v1`, key required | jan.ai/docs/desktop/api-server |
+| KoboldCpp | `http://localhost:5001/v1` | third-party setup guides |
+| GPT4All | `http://localhost:4891/v1`, text only here | GPT4All wiki, "Local API Server" |
+| Text Generation WebUI | `http://localhost:5000/v1` | its "OpenAI API" document |
+| LocalAI | `http://localhost:8080/v1`, optional key | localai.io |
+| Lemonade | `http://localhost:13305/api/v1` | lemonade-server.ai |
+| Docker Model Runner | `http://localhost:12434/engines/v1`, host TCP must be enabled | docs.docker.com/ai/model-runner |
+| Foundry Local | none: the port changes at each start | learn.microsoft.com, Foundry Local REST |
+| MLX (mlx-vlm, mlx-lm), Mac only | `http://localhost:8080/v1`; confirmed for mlx-vlm only | mlx-vlm server document |
+| oMLX, Mac only | `http://localhost:8000/v1`, optional key | third-party setup guides |
+
+`local_openai_compatible` ("OpenAI Compatible") takes any other server (vLLM...)
+and, like Foundry Local, starts with no address (`local_status` is `"no_url"`).
+None of the added servers was exercised live. Capabilities are
+`{image, text}` only, `{text}` for GPT4All (so photos, stickers, video mosaics, summaries, writing
 help, quick modes; never voice or PDF). They are entries, not a parallel table,
 because every place that names a provider (`PROVIDERS[p].name`, usage counters,
 streaming, `build_request`, the chain) already reads this table. The ids are
@@ -513,12 +533,12 @@ Audit of what iterates `PROVIDERS`:
 
 | Place | Treatment |
 |---|---|
-| `ai_credentials.CredentialStore._accepts` | `KEYED_PROVIDERS`: a local server never has a key, and an older build reading the vault would call an unknown name a damaged store |
+| `ai_credentials.CredentialStore._accepts` | `KEYED_PROVIDERS`: a local server's key goes to `LocalCredentialStore` (`local_ai_credentials.enc`), because an older build reading the vault would call an unknown name a damaged store |
 | `config.preferences` | order/disabled/models/consents accept them; `local_urls` is new (strict reading, `""` when invalid, never another host); no "recommended model" (`auto_models` lists keyed providers only) |
 | `config.chain` / `offered_kind` / `auto.usable_providers` / summary / writing | a local provider counts when it is on, takes the kind and `local_ready` (address and a chosen model); `has_key` is ignored for it |
-| `providers.build_request` / `parse_answer` | chat-completions shape, `image_url: {url}`, no `Authorization` header, address re-read with `local_url.normalize_url` at build time; `<think>...</think>` at the very start of an answer is dropped (`clean_answer`) |
-| `service.run_chain` | `key_for` is never called for a local provider; the address comes from `endpoints=config.endpoints(config)`; a bad address is `local_url`, which moves on to the next provider |
-| `service.probe_request` / `probe_connection` | local: `GET {base}/models`, no key, no model needed |
+| `providers.build_request` / `parse_answer` | chat-completions shape, `image_url: {url}`, an `Authorization` header only when a key was saved for that server and address, address re-read with `local_url.normalize_url` at build time; `<think>...</think>` at the very start of an answer is dropped (`clean_answer`) |
+| `service.run_chain` | `key_for` gets `local_credential(provider, address)`, never the provider's name; an unreadable store counts as no key; the address comes from `endpoints=config.endpoints(config)`; a bad address is `local_url`, which moves on to the next provider |
+| `service.probe_request` / `probe_connection` | local: `GET {base}/models`, the key if there is one, no model needed |
 | `message_translation` (`PROVIDER_NAMES`, `list_models`), `translation_settings.ORDER` | `KEYED_PROVIDERS`; tested |
 | consent (`ai_result_dialog.needs_consent`/`ask_consent`, writing window, context consent, settings' auto toggle) | `config.outbound(config, providers)`: only providers whose data leaves the computer are named, asked and remembered |
 | `summary_voice_choice` | audio only; local providers do not take audio, so unchanged |
@@ -548,7 +568,9 @@ Privacy and security:
   (`local_status` is `"cloud"`). Moving the model to or from a cloud id drops the
   provider's remembered consent, like a changed address
   (`ai_local_settings.changed_cloud_models`).
-- A local request sends no credential at all, never another provider's key, and
+- A local request sends no credential but the key saved for that server at that
+  address (`ai_credentials.local_credential` hashes both, so changing the address
+  leaves the key behind), never another provider's key, and
   a loopback request ignores the proxy settings of the environment
   (`Request.loopback` -> `session.trust_env = False`), so a proxy never sees it.
 - A locked chat asks nothing when every provider of the chain is on loopback; if
@@ -569,10 +591,11 @@ Privacy and security:
   `Operation(local=True)` adds only the difference to the total, so the online
   providers behind it keep their time. Callers pass `local=config.has_local(providers)`.
 - The model is chosen by the person ("Get models" lists `/models`, or type the
-  id): there is no default, so with no model the provider is not in the chain
+  id; `config.valid_local_model` allows spaces and paths, since the id only travels
+  in the JSON body): there is no default, so with no model the provider is not in the chain
   and the window and the list row say why (`local_status`).
 
-UI: `ai_local_provider_dialog.py` (address, Get models, Model, Test connection;
+UI: `ai_local_provider_dialog.py` (address, optional key, Get models, Model, Test connection;
 reuses `ModelSelectionMixin`, whose `_model_source()` is the hook) and
 `ai_local_settings.py` (the list row and the window's hand-off). Not verified
 live against a running Ollama or LM Studio: shapes follow their OpenAI-compatible

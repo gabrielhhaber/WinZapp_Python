@@ -20,6 +20,9 @@ SHORTCUTS = (
     Shortcut('main.ID_ALT_NAV', 'main', 'ID_ALT_NAV', 'shortcut_alt_nav_label', 1, '@main_nav', 0),
     Shortcut('main.ID_CTRL_COMMA', 'main', 'ID_CTRL_COMMA', 'shortcut_ctrl_comma_label', 2, 44, 0),
     Shortcut('main.ID_CTRL_SHIFT_COMMA', 'main', 'ID_CTRL_SHIFT_COMMA', 'shortcut_ctrl_shift_comma_label', 6, 44, 0),
+    # Settings > Interface > Keyboard shortcuts, opened directly. Ctrl+. is the
+    # emoji picker's key, so this one adds Shift to it.
+    Shortcut('main.ID_CTRL_SHIFT_PERIOD', 'main', 'ID_CTRL_SHIFT_PERIOD', 'shortcut_ctrl_shift_period_label', 6, 46, 0),
     Shortcut('main.ID_F1', 'main', 'ID_F1', 'shortcut_f1_label', 0, 340, 0),
     Shortcut('main.ID_ALT_T', 'main', 'ID_ALT_T', 'shortcut_alt_t_label', 1, 84, 0),
     Shortcut('main.ID_CTRL_ALT_SHIFT_P', 'main', 'ID_CTRL_ALT_SHIFT_P', 'shortcut_ctrl_alt_shift_p_label', 7, 80, 0),
@@ -122,7 +125,8 @@ SHORTCUTS = (
     Shortcut('messages.ID_ALT_L', 'messages', 'ID_ALT_L', 'shortcut_alt_l_label', 1, 76, 0),
     Shortcut('messages.ID_ALT_SHIFT_L', 'messages', 'ID_ALT_SHIFT_L', 'shortcut_alt_shift_l_label', 5, 76, 0),
     Shortcut('messages.ID_ALT_SHIFT_K', 'messages', 'ID_ALT_SHIFT_K', 'shortcut_alt_shift_k_label', 5, 75, 0),
-    Shortcut('messages.ID_CTRL_SHIFT_S', 'messages', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 6, 83, 0),
+    Shortcut('messages.ID_CTRL_SHIFT_S', 'messages', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 2, 83, 0),
+    Shortcut('messages.ID_CTRL_SHIFT_S.1', 'messages', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 6, 83, 1),
     Shortcut('messages.ID_CTRL_SHIFT_M', 'messages', 'ID_CTRL_SHIFT_M', 'shortcut_ctrl_shift_m_label', 6, 77, 0),
     Shortcut('messages.ID_CTRL_SHIFT_L', 'messages', 'ID_CTRL_SHIFT_L', 'shortcut_ctrl_shift_l_label', 6, 76, 0),
     Shortcut('messages.ID_CTRL_SHIFT_F', 'messages', 'ID_CTRL_SHIFT_F', 'shortcut_ctrl_shift_f_label', 6, 70, 0),
@@ -269,6 +273,18 @@ SHORTCUTS = (
              description_key='shortcut_action_unarchive_selected_chats'),
     Shortcut('archived.ID_BULK_READ_CHATS', 'archived', 'ID_BULK_READ_CHATS', 'shortcut_bulk_read_chats_label', 7, 82, 0),
     Shortcut('archived.ID_BULK_UNREAD_CHATS', 'archived', 'ID_BULK_UNREAD_CHATS', 'shortcut_bulk_unread_chats_label', 7, 85, 0),
+    # Conversation filters, shared with the main list: the same id as the
+    # 'chats' originals, so one preference drives both tables and a filter
+    # shortcut reassigned in Settings (or its factory key) works from the
+    # archived list too. The archived list used to have no route for them at
+    # all — its table and its key handler never asked about the 'chats'
+    # scope — so every filter key silently did nothing there. Same label
+    # keys as the originals, so no new translation is needed.
+    Shortcut('chats.ID_FILTER_FOCUS', 'archived', 'ID_FILTER_FOCUS', 'shortcut_alt_shift_f_filter_label', 5, 70, 0),
+    Shortcut('chats.ID_FILTER_ALL', 'archived', 'ID_FILTER_ALL', 'shortcut_filter_all_label', 5, 65, 0),
+    Shortcut('chats.ID_FILTER_UNREAD', 'archived', 'ID_FILTER_UNREAD', 'shortcut_filter_unread_label', 5, 85, 0),
+    Shortcut('chats.ID_FILTER_GROUPS', 'archived', 'ID_FILTER_GROUPS', 'shortcut_filter_groups_label', 5, 71, 0),
+    Shortcut('chats.ID_FILTER_INDIVIDUAL', 'archived', 'ID_FILTER_INDIVIDUAL', 'shortcut_filter_individual_label', 5, 73, 0),
     Shortcut('navigation.messages', 'locked', 'ID_ALT_MESSAGES', 'messages', 1, '@messages', 0,
              description_key='shortcut_action_messages'),
     Shortcut('locked.ID_BULK_UNLOCK_CHATS', 'locked', 'ID_BULK_UNLOCK_CHATS', 'unlock_selected_chats', 7, 84, 0,
@@ -292,7 +308,8 @@ SHORTCUTS = (
              description_key='shortcut_action_discard_voice_message'),
     Shortcut('status.ID_CTRL_PERIOD', 'status', 'ID_CTRL_PERIOD', 'emoji_picker_title', 2, 46, 0,
              description_key='shortcut_action_emoji_picker_title'),
-    Shortcut('status.ID_CTRL_SHIFT_S', 'status', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 6, 83, 0),
+    Shortcut('status.ID_CTRL_SHIFT_S', 'status', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 2, 83, 0),
+    Shortcut('status.ID_CTRL_SHIFT_S.1', 'status', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 6, 83, 1),
     Shortcut('status.ID_CTRL_SHIFT_I', 'status', 'ID_CTRL_SHIFT_I', 'ai_describe_image_menu', 6, 73, 0,
              description_key='shortcut_action_ai_describe_image_menu'),
     Shortcut('status.ID_ALT_SHIFT_T', 'status', 'ID_ALT_SHIFT_T', 'shortcut_status_transcribe_label', 5, 84, 0),
@@ -310,7 +327,8 @@ SHORTCUTS = (
     Shortcut('call_participants.ID_F5', 'call_participants', 'ID_F5', 'shortcut_call_participants_f5_label', 0, 344, 0),
     Shortcut('media.ID_CTRL_LEFT', 'media', 'ID_CTRL_LEFT', 'shortcut_ctrl_left_label', 2, 314, 0),
     Shortcut('media.ID_CTRL_RIGHT', 'media', 'ID_CTRL_RIGHT', 'shortcut_ctrl_right_label', 2, 316, 0),
-    Shortcut('media.ID_CTRL_SHIFT_S', 'media', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 6, 83, 0),
+    Shortcut('media.ID_CTRL_SHIFT_S', 'media', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 2, 83, 0),
+    Shortcut('media.ID_CTRL_SHIFT_S.1', 'media', 'ID_CTRL_SHIFT_S', 'shortcut_ctrl_shift_s_label', 6, 83, 1),
     Shortcut('media.ID_CTRL_SHIFT_I', 'media', 'ID_CTRL_SHIFT_I', 'ai_describe_image_menu', 6, 73, 0,
              description_key='shortcut_action_ai_describe_image_menu'),
     Shortcut('media.ID_ALT_V', 'media', 'ID_ALT_V', 'media_viewer_seek_back', 1, 86, 0,
@@ -345,6 +363,9 @@ SHORTCUTS = (
              description_key='shortcut_action_translation_message'),
     Shortcut('message_list.show_folder', 'message_list', 'show_folder', 'show_in_folder', 2, 13, 0,
              description_key='shortcut_action_show_in_folder'),
+    # The starred messages windows: Enter goes to the message, so Ctrl+Enter plays
+    # or opens its file. Their other keys are the message list's.
+    Shortcut('starred.activate', 'starred', 'activate', 'starred_play_or_open', 2, 13, 0),
     Shortcut('message_list.paste', 'message_list', 'paste', 'shortcut_paste', 2, 86, 0),
     Shortcut('message_list.seek_back', 'message_list', 'seek_back', 'shortcut_shift_left_label', 4, 314, 0),
     Shortcut('message_list.seek_forward', 'message_list', 'seek_forward', 'shortcut_shift_right_label', 4, 316, 0),

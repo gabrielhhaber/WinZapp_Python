@@ -70,6 +70,9 @@ class FontScaleMixin:
                 continue
             except Exception:
                 logging.exception("[font_scale] scaling a window failed")
+        refresh = getattr(self, "refresh_visual_layout", None)
+        if refresh is not None:
+            refresh()       # rows, icons and the chat header are not native text
 
     def change_font_scale(self, direction):
         """Bigger (1), smaller (-1) or the default (0), saved and applied now,
@@ -78,7 +81,7 @@ class FontScaleMixin:
         chosen = font_scale.step(current, direction)
         if chosen != current:
             self.settings.setdefault(font_scale.SECTION, {})[font_scale.SETTING] = chosen
-            self.save_settings()
+            self._schedule_save_settings(delay=0.5)
             self.apply_font_scale()
         self.speak_output.output(self.i18n.t("font_scale_announce").format(percent=chosen))
 

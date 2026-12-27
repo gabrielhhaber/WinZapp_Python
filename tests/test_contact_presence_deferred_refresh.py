@@ -37,7 +37,7 @@ class Clockwork:
                 self.active = False
 
         class Thread:
-            def __init__(self, target, daemon):
+            def __init__(self, target, daemon, name=None):
                 self.target = target
 
             def start(self):
@@ -253,7 +253,7 @@ def test_deferred_thread_failure_releases_inflight_and_leaves_no_retry_loop(loop
     loop.offline()
 
     class Broken:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             if phase == "construct":
                 raise RuntimeError("synthetic")
 

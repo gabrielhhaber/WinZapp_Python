@@ -53,6 +53,17 @@ def assign_quick_reaction(slots, position: int, emoji: str) -> list[str]:
     return rows
 
 
+def swapped_position(slots, position: int, emoji: str):
+    """The 0-based row that *emoji* leaves when put on *position* (the row it
+    swaps with), or None when it is on no other row or the pick changes
+    nothing."""
+    rows = fixed_quick_reactions(slots)
+    if not (0 <= position < len(rows)) or emoji not in rows:
+        return None
+    other = rows.index(emoji)
+    return None if other == position else other
+
+
 def _ranked_by_use(history) -> list[str]:
     recent = _valid_history(history)
     counts = Counter(recent)

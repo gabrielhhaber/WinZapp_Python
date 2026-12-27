@@ -200,6 +200,37 @@ def host_device_response(status, me, lid):
     return 503, {"status": "error", "message": "The WhatsApp session is not connected."}
 
 
+def retire_client(client) -> bool:
+    """Releases an old neonize client's Go side now, so it can never be released later.
+
+    neonize's NewClient registers `weakref.finalize(self, Stop, uuid)`, and the
+    uuid is the session.db path: the same for every client this session ever
+    creates. The client is also in a reference cycle (`self.event = Event(self)`),
+    so dropping the last reference does not free it; Python's cyclic collector
+    does, at whatever moment a heavy allocation (a 7,000-chat list-chats) sets it
+    off. By then the next client holds that uuid, and Stop(uuid) disconnects it:
+    the session reads CLOSED, the WinZapp client restarts it, the client it
+    replaced becomes the next one to be collected, and the account drops every
+    few minutes for as long as the bridge runs (seen live on 2026-12-02: 25
+    drops in three hours, every one a local "Error sending close", never a
+    network error).
+
+    Calling the finalizer runs Stop(uuid) once, while no other client holds
+    the uuid (the caller makes sure of that), and marks it dead, so the
+    collector does nothing afterwards. Stop on a client that was already
+    stopped is a no-op in Go. True when there was a finalizer to run."""
+    finalizer = getattr(client, "_stop_finalizer", None)
+    if finalizer is None or not callable(finalizer):
+        return False
+    try:
+        finalizer()
+    except Exception:
+        # Best effort, like neonize's own: the finalizer is dead either way
+        # (weakref.finalize marks it before calling), which is what matters.
+        pass
+    return True
+
+
 def deletable_status(message) -> bool:
     """True if the stored message is a status of mine (only those does status/{id}/delete delete)."""
     return (isinstance(message, dict) and bool(message.get("fromMe"))

@@ -30,6 +30,10 @@ def _window(custom_api=True, background_mode=False, **overrides):
     window._stop_neonize_bridge = lambda force=False: None
     window._warn_bridge_port_problem = lambda bridge: NeonizeBridgeMixin._warn_bridge_port_problem(
         window, bridge)
+    window.settings = {"connection": {"wpp_port": window.wpp_port}}
+    window.save_settings = lambda: window.__dict__.setdefault("saved", True)
+    window._follow_bridge_port = lambda bridge: NeonizeBridgeMixin._follow_bridge_port(
+        window, bridge)
     window._register_node_lease = lambda: window.__dict__.setdefault("leases", []).append(1)
     window._finish_pending_deletions_on_bridge = lambda: window.__dict__.setdefault(
         "pending_deletions_retried", True)
@@ -43,6 +47,7 @@ class _FakeBridge:
         self.port, self.started, self.stopped = port, False, False
         self.bridge = "somewhere"
         self.raises, self.result = False, True
+        self.moved_from = 0
         _FakeBridge.instances.append(self)
 
     def start(self):
@@ -59,6 +64,7 @@ class _FakeBridge:
 def boxes(monkeypatch):
     _FakeBridge.instances = []
     monkeypatch.setattr(bridge_process, "NeonizeBridge", _FakeBridge)
+    monkeypatch.setattr(bridge_process, "recorded_bridge_pid", lambda *a, **k: 4242)
     shown = []
     monkeypatch.setattr(mixin_module.wx, "MessageBox", lambda *a, **k: shown.append(a))
     # the box waits for the main loop in the app; here it is run at once

@@ -915,7 +915,7 @@ class TestProbeHardware:
     def test_probing_never_raises_and_answers_with_a_probe(self):
         # It loads a driver DLL and calls into the Windows memory API; on a
         # runner with neither, every field is simply unknown.
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert isinstance(probe, device.HardwareProbe)
         assert isinstance(probe.cuda_available, bool)
         assert probe.cuda_device_count >= 0
@@ -938,7 +938,7 @@ class TestProbeHardware:
         # this test is about NVML alone, and on a runner without the CUDA
         # runtime the real check would (correctly) veto the GPU below.
         monkeypatch.setattr(device, "probe_cuda_libraries", lambda: (True, (), None))
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert isinstance(probe, device.HardwareProbe)
         assert probe.cuda_available is True
         assert probe.compute_capability is None
@@ -954,7 +954,7 @@ class TestProbeHardware:
             raise OSError("GlobalMemoryStatusEx exploded")
 
         monkeypatch.setattr(device, "_probe_ram_mb", _boom)
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert probe.total_ram_mb is None
         assert probe.available_ram_mb is None
         assert "GlobalMemoryStatusEx exploded" in probe.driver_error
@@ -970,7 +970,7 @@ class TestProbeHardware:
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr(builtins, "__import__", _refuse)
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert probe.cuda_available is False
         # It lands in the aggregate, and nowhere near the driver-fault field.
         assert "ctranslate2" in probe.driver_error
@@ -988,7 +988,7 @@ class TestProbeHardware:
         monkeypatch.setattr(
             device, "_probe_nvml", lambda: (None, None, None, "nvml: not found")
         )
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert probe.cuda_probe_error == "nvml: not found"
         assert "nvml: not found" in probe.driver_error
         assert probe.total_vram_mb is None and probe.free_vram_mb is None
@@ -1016,7 +1016,7 @@ class TestProbeHardware:
         assert "NVSMI" in paths[2]
 
     def test_a_probe_result_still_yields_a_usable_decision(self):
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         chosen, reason = device.resolve_device(device.PREFERENCE_AUTO, probe)
         assert chosen in (device.DEVICE_CPU, device.DEVICE_CUDA)
         assert reason in device.DEVICE_REASON_I18N_KEYS
@@ -1568,7 +1568,7 @@ class TestProbeReportsTheLibraries:
             device, "probe_cuda_libraries",
             lambda: (False, ("cublas64_12.dll",), "cublas64_12.dll: not found"),
         )
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
 
         assert probe.cuda_available is True and probe.cuda_device_count == 1
         assert probe.cuda_libraries_ok is False
@@ -1593,7 +1593,7 @@ class TestProbeReportsTheLibraries:
             device, "probe_cuda_libraries",
             lambda: calls.append(1) or (True, (), None),
         )
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert calls == []
         assert probe.cuda_libraries_ok is None
         assert probe.missing_cuda_libraries == ()
@@ -1609,7 +1609,7 @@ class TestProbeReportsTheLibraries:
             raise OSError("the loader exploded")
 
         monkeypatch.setattr(device, "probe_cuda_libraries", _boom)
-        probe = device.probe_hardware()
+        probe = device.measure_hardware()
         assert isinstance(probe, device.HardwareProbe)
         assert probe.cuda_libraries_ok is None
         assert "the loader exploded" in probe.driver_error

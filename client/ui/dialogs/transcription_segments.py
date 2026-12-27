@@ -6,11 +6,10 @@ has the rules and why saved transcriptions have none). A list box and two
 buttons, nothing drawn by hand: the arrow keys read row by row, and the
 window's text field above stays the whole text with no times in it.
 
-* **Enter on a row, or "Listen from here", jumps the voice message to that
-  second** — only when that message is the one playing (see
-  ui/conversation_panel/audio_seek.py for why). Otherwise it says how to make
-  it work instead of doing nothing. When the caller has no player to offer
-  (a status), the button is not shown and Enter does nothing, as for a list.
+* **Enter on a row, or "Listen from here", plays the voice message from that
+  second**, playing already or not (ui/conversation_panel/audio_seek.py). When
+  the caller has no player to offer (a status, a video, a file), the button is
+  not shown and Enter does nothing, as for a list.
 * **"Copy with times"** puts every row, stamps included, on the clipboard; the
   window's own Copy stays the clean text.
 * **Nothing is logged**: a row is what was said.
@@ -25,7 +24,10 @@ import logging
 import pyperclip
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.transcription import segment_list
+from ui.conversation_panel.audio_seek import MOVED, STARTING
 
 
 class TranscriptionSegmentList(wx.Panel):
@@ -44,17 +46,21 @@ class TranscriptionSegmentList(wx.Panel):
         # to the list as its accessible name.
         sizer.Add(wx.StaticText(self, label=i18n.t("transcription_segments_label")),
                   0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._list = wx.ListBox(self, choices=segment_list.rows(self._segments),
+        self._list = wx.ListBox(self, choices=segment_list.rows(self._segments),  # no type-ahead: rows are transcript text
                                 size=(520, 130))
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         self._listen_btn = None
         if self._seek is not None:
-            self._listen_btn = wx.Button(self, label=i18n.t("transcription_segments_listen"))
+            self._listen_btn = OptionalButton(
+                self, main_window, "transcription_segments", "transcription_segments_listen",
+                label=i18n.t("transcription_segments_listen"))
             self._listen_btn.Bind(wx.EVT_BUTTON, self._on_listen)
             buttons.Add(self._listen_btn, 0, wx.ALL, 4)
-        self._copy_btn = wx.Button(self, label=i18n.t("transcription_segments_copy"))
+        self._copy_btn = OptionalButton(
+            self, main_window, "transcription_segments", "transcription_segments_copy",
+            label=i18n.t("transcription_segments_copy"))
         self._copy_btn.Bind(wx.EVT_BUTTON, self._on_copy)
         buttons.Add(self._copy_btn, 0, wx.ALL, 4)
         sizer.Add(buttons, 0, wx.ALIGN_RIGHT | wx.RIGHT, 4)
@@ -76,11 +82,14 @@ class TranscriptionSegmentList(wx.Panel):
         seconds = segment_list.start_of(self._segments, self._list.GetSelection())
         if seconds is None or self._seek is None:
             return
-        if self._seek(seconds):
+        outcome = self._seek(seconds)
+        if outcome == MOVED:
             say(self._i18n.t("transcription_segments_playing").format(
                 time=segment_list.format_stamp(seconds)), interrupt=True)
-        else:
-            say(self._i18n.t("transcription_segments_play_first"), interrupt=True)
+        elif outcome != STARTING:
+            # STARTING says nothing: the player announces a download or a
+            # failure itself, and speech here would cover the part asked for.
+            say(self._i18n.t("audio_playback_failed"), interrupt=True)
 
     def _on_copy(self, _event=None):
         say = self._main_window.speak_output.output

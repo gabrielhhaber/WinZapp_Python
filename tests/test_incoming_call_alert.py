@@ -108,6 +108,7 @@ class _MainStub:
     _stop_active_voice_call_if_matches = MainWindow._stop_active_voice_call_if_matches
     on_call_remote_audio = MainWindow.on_call_remote_audio
     on_voice_call_state_event = MainWindow.on_voice_call_state_event
+    _end_ringing_calls_from_state_event = MainWindow._end_ringing_calls_from_state_event
     _stop_incoming_call_audio_monitor = MainWindow._stop_incoming_call_audio_monitor
     _has_answerable_incoming_call = MainWindow._has_answerable_incoming_call
     # The real bridged comparison, not string equality: the whole point of
@@ -960,3 +961,83 @@ def test_an_ended_outgoing_call_has_its_call_record_looked_up():
     })
 
     assert stub.watched_call_logs == [("WA-CALL", "5511999999999@s.whatsapp.net", True)]
+
+
+def test_terminal_callstate_ends_a_ringing_call_declined_on_the_phone():
+    """Issue 1145: the page's activeCall poll reports the end as a `callstate`
+    only, and with no active voice call it used to be dropped."""
+    for state in ("HANDLED_REMOTELY", "REJECTED", "ENDED"):
+        stub = _MainStub()
+        stub.on_incoming_call_event(_offer())
+        stub.on_voice_call_state_event(
+            {"event": "state", "state": state, "id": "call-1",
+             "peerJid": "5511999999999@s.whatsapp.net"})
+        assert stub._active_incoming_calls == {}, state
+        assert stub.call_incoming_sound.stop_calls == 1, state
+        assert ("Ligação encerrada.", True) in stub.announcements, state
+
+
+def test_terminal_callstate_of_another_call_leaves_the_ring_alone():
+    stub = _MainStub()
+    stub.on_incoming_call_event(_offer("call-1"))
+    stub.announcements.clear()
+
+    stub.on_voice_call_state_event({"event": "ended", "state": "ENDED", "id": "call-2"})
+
+    assert set(stub._active_incoming_calls) == {"call-1"}
+    assert stub.call_incoming_sound.stop_calls == 0
+    assert stub.announcements == []
+
+
+def _ringing_private_call(monkeypatch):
+    """A group call invited without its group: it rings as the caller's."""
+    main = _MainStub()
+    main._preview_sender_from_jid = lambda jid: "Ana"
+    main._start_incoming_call_audio_monitor = lambda identity: None
+    main._group_name_cache = {"1203@g.us": "Devs"}
+    main.settings = {"calls": {"popup_enabled": False}}
+    main.on_incoming_call_event({
+        "event": "offer", "state": "INCOMING_RING", "id": "C1",
+        "peerJid": "100@lid", "groupJid": "", "isMultiparty": True,
+    })
+    return main
+
+
+_NAMED = {"event": "group_named", "state": "INCOMING_RING", "id": "C1",
+          "peerJid": "100@lid", "groupJid": "1203@g.us", "isGroup": True}
+
+
+def test_a_ringing_call_takes_the_group_named_after_it(monkeypatch):
+    main = _ringing_private_call(monkeypatch)
+    dialog = main._incoming_call_dialogs["C1"] = _Dialog()
+    main.on_incoming_call_event(dict(_NAMED))
+
+    details = main._incoming_call_details["C1"]
+    assert details["is_group"] and details["group_jid"] == "1203@g.us"
+    assert details["name"] == "Devs"
+    assert dialog.refreshed_messages == ["Chamada em grupo recebida no grupo Devs."]
+    assert main.announcements[-1] == ("Chamada em grupo recebida no grupo Devs.", False)
+    assert main.call_incoming_sound.play_calls == 1
+    # Sent twice (or the group already known): nothing more is said.
+    spoken = len(main.announcements)
+    main.on_incoming_call_event(dict(_NAMED))
+    assert len(main.announcements) == spoken
+
+
+def test_a_late_group_name_never_starts_a_ring_again(monkeypatch):
+    main = _ringing_private_call(monkeypatch)
+    main.stop_incoming_call_alert("C1")
+    spoken = len(main.announcements)
+    main.on_incoming_call_event(dict(_NAMED))
+
+    assert main._active_incoming_calls == {}
+    assert len(main.announcements) == spoken
+    assert main.call_incoming_sound.play_calls == 1
+
+
+def test_a_language_switch_keeps_a_group_call_worded_as_one(monkeypatch):
+    main = _ringing_private_call(monkeypatch)
+    main.on_incoming_call_event(dict(_NAMED))
+    main._refresh_call_language_surfaces()
+
+    assert main.incoming_call_label.text == "Chamada em grupo recebida no grupo Devs."

@@ -14,6 +14,7 @@ from core import commerce
 from core.commerce import ACCEPTED, DECLINED, CommerceError
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.background_work import BackgroundWork
+from core.type_ahead_controls import TypeAheadListBox
 
 _REFUSALS = {"not_business": "commerce_not_business", "own_order": "commerce_not_business",
              "not_an_order": "commerce_order_unavailable"}
@@ -32,7 +33,7 @@ class OrderDialog(BackgroundWork, wx.Dialog):
         def labelled(key, make, proportion):
             return add_labelled(self, sizer, i18n.t(key), make, proportion)
 
-        self._items = labelled("commerce_order_items", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2)
+        self._items = labelled("commerce_order_items", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2)
         self._details = labelled("commerce_order_details", lambda: wx.TextCtrl(
             self, style=wx.TE_READONLY | wx.TE_MULTILINE), 1)
         self._status = wx.StaticText(self, label="")

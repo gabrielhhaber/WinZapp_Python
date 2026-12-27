@@ -6,12 +6,13 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 import os
-import tempfile
 import threading
 import wx
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from ui.shortcut_bindings import command_key_event
+from ui.optional_button import action_available
 from ui.conversation_panel.call_capabilities import can_place_call, can_relocate_call_focus
+from core.clipboard_files import save_pasted_image
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS, group_too_large_for_call
 from ui.dialogs.emoji_picker import choose_and_insert_emoji
 from core.text_surrogates import SurrogateJoiner
@@ -23,16 +24,15 @@ from core.link_preview import (
     find_first_url,
     link_preview_announcement,
 )
-from core.utils import (
-    normalize_line_separators,
-    to_editor_line_endings,
-)
+from core.utils import to_editor_line_endings
 from core.emoticons import (
     caret_value_index,
     native_newline_width,
     native_position,
     platform_counts_utf16,
 )
+from core.wrapped_text import field_max_width, message_field_columns
+from ui.field_editing import CARET_KEYS, edit_commands, menu_position, paste_message_text, show_menu
 from core.spell_checker import (
     spell_check_active,
     windows_spellcheck_enabled,
@@ -57,12 +57,39 @@ def message_field_style(settings) -> int:
     return style
 
 
-# Keys that move the caret in the message field; each may land on a
-# misspelled word.
-_CARET_KEYS = frozenset((
-    wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_UP, wx.WXK_DOWN, wx.WXK_HOME,
-    wx.WXK_END, wx.WXK_PAGEUP, wx.WXK_PAGEDOWN,
-))
+# A run of ordinary lowercase text and spaces: its average character width
+# stands for the characters of a line (a proportional font has no fixed one).
+_WIDTH_SAMPLE = "the quick brown fox jumps over a lazy dog "
+
+
+def message_field_wraps(settings) -> bool:
+    ui = (settings or {}).get("user_interface", {})
+    return isinstance(ui, dict) and ui.get("message_field_wrap", False) is True
+
+
+def wrapped_field_width(field, settings) -> int:
+    """The width, in the field's own font, of a line of the chosen length."""
+    columns = message_field_columns(settings)
+    sample_width = field.GetTextExtent(_WIDTH_SAMPLE)[0]
+    text_width = int(sample_width * columns / len(_WIDTH_SAMPLE))
+    chrome = wx.SystemSettings.GetMetric(wx.SYS_VSCROLL_X, field) + 12
+    return field_max_width(text_width, columns, max(chrome, 0))
+
+
+def add_message_field(sizer, field, settings) -> None:
+    """Put the message field in the conversation sizer. When it wraps, the
+    field is given the width of about ``message_field_wrap_columns``
+    characters (Settings > Messages, 100 by default), whatever the window
+    width: the lines then break at about that many characters, so Up/Down
+    read that much at a time instead of a few words. A window narrower than
+    that clips the field's right edge rather than breaking lines sooner."""
+    if not message_field_wraps(settings):
+        sizer.Add(field, 0, wx.EXPAND | wx.ALL, 5)
+        return
+    field.SetMinSize((wrapped_field_width(field, settings), -1))
+    row = wx.BoxSizer(wx.HORIZONTAL)
+    row.Add(field, 0, wx.EXPAND)
+    sizer.Add(row, 0, wx.EXPAND | wx.ALL, 5)
 
 
 # Pressed on their own, these neither type nor delete anything, so they must
@@ -133,22 +160,7 @@ class ComposerMixin:
         field.SetFocus()
 
     def _spelling_menu_position(self, event) -> int:
-        """Native position the context menu was asked for.
-
-        A right-click carries a screen point, which may be on another word
-        than the caret; the Applications key carries none, so the caret is
-        the target.
-        """
-        field = self.message_field
-        screen = event.GetPosition()
-        if screen != wx.DefaultPosition:
-            try:
-                result, position = field.HitTestPos(field.ScreenToClient(screen))
-            except Exception:
-                result = wx.TE_HT_UNKNOWN
-            if result != wx.TE_HT_UNKNOWN:
-                return position
-        return field.GetInsertionPoint()
+        return menu_position(self.message_field, event)
 
     def _on_message_field_context_menu(self, event):
         """Offer Windows spelling suggestions from Applications/right-click,
@@ -196,20 +208,8 @@ class ComposerMixin:
             menu.Bind(wx.EVT_MENU, lambda e: self._on_writing_help(), writing_item)
         if dictation_offered or quick_writing or writing_offered:
             menu.AppendSeparator()
-        # Keep the standard edit commands next to the suggestions. The labels
-        # come from the locale files: wx stock labels would be English, as the
-        # client never creates a wx.Locale.
-        edit_commands = (
-            (wx.ID_UNDO, t("spell_menu_undo"), field.CanUndo(), field.Undo),
-            (wx.ID_CUT, t("spell_menu_cut"), field.CanCut(), field.Cut),
-            (wx.ID_COPY, t("spell_menu_copy"), field.CanCopy(), field.Copy),
-            (wx.ID_PASTE, t("spell_menu_paste"), field.CanPaste(), field.Paste),
-            (wx.ID_DELETE, t("spell_menu_delete"), field.CanCut(),
-             lambda: field.Remove(*field.GetSelection())),
-            (wx.ID_SELECTALL, t("spell_menu_select_all"), True, field.SelectAll),
-        )
         edit_actions = {}
-        for command_id, label, enabled, action in edit_commands:
+        for command_id, label, enabled, action in edit_commands(field, t):
             menu.Append(command_id, label)
             menu.Enable(command_id, bool(enabled))
             edit_actions[command_id] = action
@@ -226,18 +226,7 @@ class ComposerMixin:
                 command_event.Skip()
 
         menu.Bind(wx.EVT_MENU, on_menu)
-        screen = event.GetPosition()
-        if screen != wx.DefaultPosition:
-            popup_at = field.ScreenToClient(screen)
-        else:
-            popup_at = field.PositionToCoords(field.GetInsertionPoint())
-        try:
-            if popup_at == wx.DefaultPosition:
-                field.PopupMenu(menu)
-            else:
-                field.PopupMenu(menu, popup_at)
-        finally:
-            menu.Destroy()
+        show_menu(field, event, menu)
 
     def on_change_message_field(self, event):
         if hasattr(self, "_sync_writing_help_button"):
@@ -286,6 +275,12 @@ class ComposerMixin:
                 if now_typing != self._is_typing:
                     self._is_typing = now_typing
                     self.main_window.send_typing_status(jid, now_typing, is_group)
+                elif now_typing:
+                    # Keeps "typing" alive (or brings it back after it went
+                    # idle): official apps repeat it while keys keep arriving.
+                    note = getattr(self.main_window, "note_typing_activity", None)
+                    if callable(note):
+                        note(jid, is_group)
         self._on_text_changed_mention_check()
         self._schedule_link_preview_check()
 
@@ -296,8 +291,6 @@ class ComposerMixin:
     def _schedule_link_preview_check(self):
         """Debounce URL detection: re-checked shortly after typing pauses,
         not on every keystroke — a preview fetch is a real HTTP request."""
-        if (getattr(self, "conversation", None) or {}).get("remoteJid", "").endswith("@newsletter"):
-            return      # a channel update carries no link card (sending.py)
         if self._link_preview_debounce_timer is not None:
             self._link_preview_debounce_timer.Stop()
         self._link_preview_debounce_timer = wx.CallLater(
@@ -334,7 +327,7 @@ class ComposerMixin:
                     reason=reason, status=status))
             wx.CallAfter(self._on_link_preview_fetched, token, url, preview, failure)
 
-        threading.Thread(target=_bg_fetch, daemon=True).start()
+        threading.Thread(target=_bg_fetch, daemon=True, name="composer-bg_fetch").start()
 
     def _announce_link_preview(self, kind, failure=None):
         """Say what is happening to the link preview (loading, added or why it
@@ -516,7 +509,7 @@ class ComposerMixin:
             (self._video_call_btn, callable_chat and video_supported and not too_large and not existing),
             (self._group_call_unavailable_btn, callable_chat and voice_supported and too_large and not existing),
         ):
-            if button.IsShown() == shown:
+            if action_available(button) == shown:
                 continue
             hidden_focus |= not shown and button.HasFocus()
             button.Show(shown)
@@ -624,7 +617,7 @@ class ComposerMixin:
             self.message_field.WriteText('\n')
             self.on_change_message_field(None)
             return
-        if kc in _CARET_KEYS:
+        if kc in CARET_KEYS:
             # The caret has not moved yet; check once the control has.
             wx.CallAfter(self._cue_spelling_at_caret)
         event.Skip()
@@ -697,37 +690,7 @@ class ComposerMixin:
         with weird breaks" report. Normalizing the pasted text here makes the
         field, the screen reader and the recipient all agree.
         """
-        if not wx.TheClipboard.Open():
-            event.Skip()
-            return
-        try:
-            if self._paste_clipboard_as_attachment():
-                return
-            if not wx.TheClipboard.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT)):
-                event.Skip()
-                return
-            data = wx.TextDataObject()
-            if not wx.TheClipboard.GetData(data):
-                event.Skip()
-                return
-            text = data.GetText()
-        finally:
-            wx.TheClipboard.Close()
-        target = event.GetEventObject()
-        normalized = normalize_line_separators(text)
-        # Multiline only: a screen reader needs CRLF to navigate the pasted
-        # block line by line, and the send path collapses it back to a bare
-        # newline before anything reaches WhatsApp. The caption field shares
-        # this handler and is multiline too; a single-line control would just
-        # hold the control characters. See to_editor_line_endings().
-        if normalized and getattr(target, "IsMultiLine", None) and target.IsMultiLine():
-            normalized = to_editor_line_endings(normalized)
-        if normalized != text and target is not None:
-            # WriteText() replaces the current selection and fires EVT_TEXT,
-            # keeping the mention check / send-button logic in sync.
-            target.WriteText(normalized)
-            return  # consume — the native paste must not run on top of this
-        event.Skip()
+        paste_message_text(event, self._paste_clipboard_as_attachment)
 
     def _paste_from_messages_list(self) -> bool:
         """Paste clipboard content while the message history has focus.
@@ -811,11 +774,10 @@ class ComposerMixin:
             if wx.TheClipboard.GetData(data):
                 bitmap = data.GetBitmap()
                 if bitmap.IsOk():
-                    tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-                    tmp.close()
-                    if bitmap.SaveFile(tmp.name, wx.BITMAP_TYPE_PNG):
+                    path = save_pasted_image(bitmap, wx.BITMAP_TYPE_PNG)
+                    if path:
                         self._staged_attachments.append(
-                            {"path": tmp.name, "media_type": "image"}
+                            {"path": path, "media_type": "image"}
                         )
                         self._show_attachment_panel()
                         return True

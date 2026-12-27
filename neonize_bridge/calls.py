@@ -30,6 +30,7 @@ from aiohttp import web
 import system_messages
 import msgmap
 import call_log_sync
+import call_trace
 import ongoing_calls
 from redaction import redact
 from call_placement_errors import placement_failure
@@ -160,6 +161,10 @@ def resolve_multiparty_group(s, media, data, creator):
     ongoing_calls.known(media).remember(
         data["id"], ongoing_calls.device_jid(creator), group, data.get("isVideo"))
     log.info("multiparty call: the lobby named its group")
+    # The client rang it as the caller's private call: this renames that ring
+    # (main_window/call_late_group.py), and only a ring still on screen.
+    s.emit("incomingcall", {"session": s.name, "data": {
+        **data, "event": "group_named", "groupJid": group, "isGroup": True}})
     return group
 
 
@@ -524,6 +529,7 @@ def register_events(cli, s):
 
     @cli.event(nev.CallOfferEv)
     def _offer(c, e):
+        call_trace.trace("CallOffer", e)
         try:
             now = time.time()
             data = offer_event(e, now)
@@ -569,6 +575,7 @@ def register_events(cli, s):
 
     @cli.event(nev.CallAcceptEv)
     def _answered(c, e):
+        call_trace.trace("CallAccept", e)
         try:
             meta = e.basicCallMeta
             call_id = meta.callID
@@ -591,6 +598,7 @@ def register_events(cli, s):
 
     @cli.event(nev.CallTerminateEv)
     def _end(c, e):
+        call_trace.trace("CallTerminate", e)
         try:
             data = end_event(e, time.time())
             offer = s.ringing_calls.offer_of(data["id"])

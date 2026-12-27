@@ -394,7 +394,6 @@ class SessionTokensMixin:
             token_name = token.split(":", 1)[0]
             try:
                 url = f"{self.wpp_server}:{self.wpp_port}/api/{token_name}/{self.wpp_api_key}/generate-token"
-                import requests
                 response = api_post(url, timeout=10)
                 if response.status_code in (200, 201):
                     data = response.json()

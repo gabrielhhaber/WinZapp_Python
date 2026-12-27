@@ -1,0 +1,482 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Thu, 24 Dec 2026 01:13:08 -0300
+Subject: [PATCH] End a group call whose media fails, and beat only once it is
+ answered
+
+Since every group call sends the heartbeat, the server no longer drops a
+participant whose media never started: a relay that could not be reached
+left the user in a silent call until they hung up. A group call whose media
+ends with an error, or whose relay never delivers anything for 30 s, now
+ends with the reason media_failed or relay_silent. While it still rings the
+media is only forgotten, so answering starts it again.
+
+The key and the relay can arrive while an incoming group call rings; the
+heartbeat waits for the answer. A switch to video still waiting for the
+other person when a one-to-one call becomes a group call is sent again the
+group way, since nobody accepts it there.
+---
+ engine.go                      |   4 ++
+ engine_call_link.go            |  59 ++++++++++++++-
+ engine_call_link_test.go       |  25 +++++++
+ engine_group_api.go            |   1 +
+ engine_group_control.go        |  25 +++++--
+ engine_group_heartbeat_test.go | 128 ++++++++++++++++++++++++++++++++-
+ engine_media.go                |  16 ++---
+ engine_ongoing_group.go        |   1 +
+ relay_traffic.go               |   7 +-
+ relay_traffic_test.go          |  19 ++++-
+ 10 files changed, 264 insertions(+), 21 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index 94d99bf..a141d30 100644
+--- a/engine.go
++++ b/engine.go
+@@ -725,7 +725,11 @@ func (e *engine) answer(c *Call) error {
+ 			return fmt.Errorf("meowcaller: send group accept: %w", err)
+ 		}
+ 		c.setPhase(CallPhaseConnecting)
++		e.mu.Lock()
++		m.localAnswered = true
++		e.mu.Unlock()
+ 		e.maybeStartMedia(c.id)
++		e.startGroupHeartbeat(c.id) // when its media already ran while it rang
+ 		return nil
+ 	}
+ 	e.mu.Lock()
+diff --git a/engine_call_link.go b/engine_call_link.go
+index c3fca30..44a0020 100644
+--- a/engine_call_link.go
++++ b/engine_call_link.go
+@@ -20,9 +20,10 @@ func (e *engine) startCallLinkHeartbeat(callID string) {
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	m.linkHeartbeatCancel = cancel
+ 	e.mu.Unlock()
+-	e.c.log.Info().Str("call_id", callID).Dur("interval", callLinkHeartbeatInterval).Msg("call heartbeat started")
++	interval := callLinkHeartbeatInterval // read here: a test may restore it while this runs
++	e.c.log.Info().Str("call_id", callID).Dur("interval", interval).Msg("call heartbeat started")
+ 	go func() {
+-		ticker := time.NewTicker(callLinkHeartbeatInterval)
++		ticker := time.NewTicker(interval)
+ 		defer ticker.Stop()
+ 		for {
+ 			select {
+@@ -35,6 +36,60 @@ func (e *engine) startCallLinkHeartbeat(callID string) {
+ 	}()
+ }
+ 
++// inGroupCall reports whether this device takes part in callID as a group call: one
++// placed or joined here, or an incoming one the user answered. The key and the relay
++// can arrive while it still rings, so running media alone does not say so.
++func (e *engine) inGroupCall(callID string) bool {
++	e.mu.Lock()
++	defer e.mu.Unlock()
++	m := e.calls[callID]
++	return m != nil && m.group && (m.direction != CallDirectionIncoming || m.localAnswered)
++}
++
++// startGroupHeartbeat starts the <heartbeat> of a group call this device takes part in
++// and whose media runs. The server drops a participant that sends none (reason
++// user_invisible, about 20 s in, issue #1052); WhatsApp Web sends one every 10 s for the
++// whole call, as in a call-link call. A ringing call sends none: it would tell the
++// server we are in it.
++func (e *engine) startGroupHeartbeat(callID string) {
++	e.mu.Lock()
++	started := e.calls[callID] != nil && e.calls[callID].started
++	e.mu.Unlock()
++	if started && e.inGroupCall(callID) {
++		e.startCallLinkHeartbeat(callID)
++	}
++}
++
++// groupMediaFailed handles a group call whose media ended with an error. The heartbeat
++// keeps this device in the call on the server, so nothing else would end it: the user
++// would sit in a silent call. While it still rings, the media is only forgotten, so that
++// answering starts it again.
++func (e *engine) groupMediaFailed(callID string, call *Call) {
++	e.mu.Lock()
++	m := e.calls[callID]
++	if m == nil || !m.group {
++		e.mu.Unlock()
++		return
++	}
++	if m.direction == CallDirectionIncoming && !m.localAnswered {
++		// Decided under the lock answer() takes to set localAnswered: it either
++		// finds the media forgotten and starts it, or this call ends below.
++		m.started = false
++		if m.cancel != nil {
++			m.cancel()
++			m.cancel = nil
++		}
++		e.mu.Unlock()
++		return
++	}
++	e.mu.Unlock()
++	if call != nil {
++		_ = e.hangupWithReason(call, "media_failed")
++		return
++	}
++	e.finishCall(callID, "media_failed")
++}
++
+ func (e *engine) sendCallLinkHeartbeat(ctx context.Context, callID string) {
+ 	// Source of truth: datasheets/voip-call-link-join.md (heartbeat every 10 s, the whole call)
+ 	e.mu.Lock()
+diff --git a/engine_call_link_test.go b/engine_call_link_test.go
+index 5a66951..916a322 100644
+--- a/engine_call_link_test.go
++++ b/engine_call_link_test.go
+@@ -121,6 +121,31 @@ func TestJoiningACallLinkSendsOneJoinAndNoAccept(t *testing.T) {
+ 	}
+ }
+ 
++// The heartbeat of a link call starts with the join, so a media failure that left the
++// call open would leave the user in it, in silence.
++func TestACallLinkCallWhoseMediaFailsEnds(t *testing.T) {
++	eng, sent := linkTestEngine(linkJoinAck(false))
++	call, err := eng.joinPublicCallLink(context.Background(), "TOKEN", CallLinkOptions{})
++	if err != nil {
++		t.Fatalf("join: %v", err)
++	}
++	reason := ""
++	call.OnEnd(func(r string) { reason = r })
++	if !eng.inGroupCall("LCID") {
++		t.Fatal("a call joined through its link counts as still ringing")
++	}
++	eng.mu.Lock()
++	eng.calls["LCID"].started = true
++	eng.mu.Unlock()
++	eng.groupMediaFailed("LCID", call)
++	if reason != "media_failed" || eng.lookup("LCID") != nil {
++		t.Fatalf("reason %q, call still held: %v", reason, eng.lookup("LCID") != nil)
++	}
++	if tags := sent.tags(); tags[len(tags)-1] != "terminate:" {
++		t.Fatalf("sent %v, want a terminate last", tags)
++	}
++}
++
+ // waitForTags waits (up to a generous deadline, so a loaded machine does not
+ // fail the test) until at least n stanzas went out, and returns their tags.
+ func waitForTags(t *testing.T, sent *linkTestSent, n int) []string {
+diff --git a/engine_group_api.go b/engine_group_api.go
+index cfb6e78..b2907a9 100644
+--- a/engine_group_api.go
++++ b/engine_group_api.go
+@@ -430,6 +430,7 @@ func (e *engine) joinPublicCallLink(
+ 	m.creator = result.CallCreator
+ 	m.from = types.NewJID(result.CallID, "call")
+ 	m.direction = CallDirectionIncoming
++	m.localAnswered = true // the user asked to join it
+ 	m.localVideo = false
+ 	m.remoteVideo = result.Media == callLinkMediaVideo
+ 	m.inviteSelfDevice = groupCallDevice{
+diff --git a/engine_group_control.go b/engine_group_control.go
+index 93e6e30..c61130e 100644
+--- a/engine_group_control.go
++++ b/engine_group_control.go
+@@ -221,12 +221,27 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
+ 	call := m.call
+ 	waitingRoomCancel := m.waitingRoomCancel
+ 	m.waitingRoomCancel = nil
+-	mediaStarted := m.started
++	videoPending := m.localVideo && m.videoGate
+ 	e.mu.Unlock()
+-	if mediaStarted {
+-		// A one-to-one call turned into a group call keeps its media; it now
+-		// needs the group <heartbeat> too (started once, see maybeStartMedia).
+-		e.startCallLinkHeartbeat(update.CallID)
++	// A one-to-one call turned into a group call keeps its media; it now needs the
++	// group <heartbeat> too (started once, see maybeStartMedia).
++	e.startGroupHeartbeat(update.CallID)
++	if videoPending {
++		// Our switch to video was waiting for the other person's acceptance, which
++		// nobody sends in a group call: ask again the group way, which does not wait.
++		go func() {
++			e.mu.Lock()
++			current := e.calls[update.CallID]
++			wanted := current != nil && current.localVideo && current.videoGate
++			e.mu.Unlock()
++			if !wanted {
++				return // the user turned the camera off meanwhile
++			}
++			if err := e.transitionVideo(update.CallID, signaling.VideoStateUpgradeRequestV2); err != nil {
++				e.c.log.Warn().Err(err).Str("call_id", update.CallID).
++					Msg("video switch pending when the call became a group call failed")
++			}
++		}()
+ 	}
+ 	e.c.log.Debug().
+ 		Str("call_id", update.CallID).
+diff --git a/engine_group_heartbeat_test.go b/engine_group_heartbeat_test.go
+index 71cd7e9..f8880bf 100644
+--- a/engine_group_heartbeat_test.go
++++ b/engine_group_heartbeat_test.go
+@@ -1,6 +1,12 @@
+ package meowcaller
+ 
+-import "testing"
++import (
++	"context"
++	"testing"
++	"time"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++)
+ 
+ func heartbeatRunning(eng *engine, callID string) bool {
+ 	eng.mu.Lock()
+@@ -17,6 +23,7 @@ func TestDirectCallTurnedGroupStartsTheHeartbeat(t *testing.T) {
+ 	eng.mu.Lock()
+ 	eng.calls["DIRECT"].group = false
+ 	eng.calls["DIRECT"].started = true
++	eng.calls["DIRECT"].localAnswered = true
+ 	eng.mu.Unlock()
+ 	defer eng.finishCall("DIRECT", "test")
+ 
+@@ -40,3 +47,122 @@ func TestGroupUpdateBeforeMediaStartsNoHeartbeat(t *testing.T) {
+ 		t.Fatal("a ringing group call started the heartbeat before its media")
+ 	}
+ }
++
++// The key and the relay of a group call can arrive while it still rings: its media
++// starts, the heartbeat waits for the user to answer.
++func TestARingingGroupCallWithMediaSendsNoHeartbeatUntilAnswered(t *testing.T) {
++	eng, call, creator := testGroupEngine("GROUP")
++	eng.sendCallNode = func(context.Context, waBinary.Node) error { return nil }
++	defer eng.finishCall("GROUP", "test")
++	eng.mu.Lock()
++	eng.calls["GROUP"].started = true
++	eng.mu.Unlock()
++	if !eng.applyGroupUpdate(groupCallUpdate{CallID: "GROUP", CallCreator: creator, TransactionID: 1}) {
++		t.Fatal("group update not applied")
++	}
++	if heartbeatRunning(eng, "GROUP") {
++		t.Fatal("a call nobody answered sends the heartbeat")
++	}
++	if err := call.Answer(); err != nil {
++		t.Fatalf("Answer: %v", err)
++	}
++	if !heartbeatRunning(eng, "GROUP") {
++		t.Fatal("the answered call sends no heartbeat")
++	}
++}
++
++// With the heartbeat the server no longer drops a participant without media, so a group
++// call whose media failed must be ended here.
++func TestAGroupCallWhoseMediaFailsEnds(t *testing.T) {
++	eng, call, _ := testGroupEngine("GROUP")
++	var sent []string
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		sent = append(sent, node.GetChildren()[0].Tag)
++		return nil
++	}
++	reason := ""
++	call.OnEnd(func(r string) { reason = r })
++	eng.mu.Lock()
++	eng.calls["GROUP"].started = true
++	eng.calls["GROUP"].localAnswered = true
++	eng.mu.Unlock()
++	eng.startGroupHeartbeat("GROUP")
++	eng.groupMediaFailed("GROUP", call)
++	if reason != "media_failed" || eng.lookup("GROUP") != nil {
++		t.Fatalf("reason %q, call still held: %v", reason, eng.lookup("GROUP") != nil)
++	}
++	if len(sent) != 1 || sent[0] != "terminate" {
++		t.Fatalf("sent %v, want one terminate", sent)
++	}
++}
++
++func TestMediaThatFailsWhileAGroupCallRingsIsTriedAgainOnAnswer(t *testing.T) {
++	eng, call, _ := testGroupEngine("GROUP")
++	defer eng.finishCall("GROUP", "test")
++	eng.sendCallNode = func(context.Context, waBinary.Node) error {
++		t.Error("a ringing call was refused by its media failing")
++		return nil
++	}
++	eng.mu.Lock()
++	eng.calls["GROUP"].started = true
++	eng.mu.Unlock()
++	eng.groupMediaFailed("GROUP", call)
++	m := eng.lookup("GROUP")
++	if m == nil || m.started {
++		t.Fatal("the media of a ringing call cannot start again")
++	}
++}
++
++// A one-to-one call's media error keeps doing what it did: nothing here ends it.
++func TestAOneToOneCallIsNotEndedByTheGroupRule(t *testing.T) {
++	eng, call := testEngineWithOutgoingCall()
++	eng.mu.Lock()
++	eng.calls[call.ID()].started = true
++	eng.mu.Unlock()
++	eng.groupMediaFailed(call.ID(), call)
++	if m := eng.lookup(call.ID()); m == nil || !m.started {
++		t.Fatal("a one-to-one call was ended or restarted")
++	}
++}
++
++// Our switch to video waits for the peer in a one-to-one call. Once it is a group call
++// nobody answers it: it is sent again the group way and our video goes out.
++func TestAVideoSwitchPendingWhenTheCallTurnsGroupIsSentAgain(t *testing.T) {
++	eng, call := testEngineWithOutgoingCall()
++	id := call.ID()
++	eng.mu.Lock()
++	m := eng.calls[id]
++	m.localVideo = false
++	m.videoTx = &videoSender{}
++	creator := m.creator
++	eng.mu.Unlock()
++	states := make(chan string, 4)
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		if child := node.GetChildren()[0]; child.Tag == "video" {
++			state, _ := child.Attrs["state"].(string)
++			states <- state
++		}
++		return nil
++	}
++	defer eng.finishCall(id, "test")
++	if err := call.StartVideo(); err != nil {
++		t.Fatalf("StartVideo: %v", err)
++	}
++	if got := <-states; got != "11" {
++		t.Fatalf("one-to-one state %q, want 11", got)
++	}
++	if !eng.applyGroupUpdate(groupCallUpdate{CallID: id, CallCreator: creator, TransactionID: 1}) {
++		t.Fatal("group update not applied")
++	}
++	select {
++	case got := <-states:
++		if got != "3" {
++			t.Fatalf("group state %q, want 3", got)
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("the pending switch was not sent again")
++	}
++	if active, gated := senderVideoState(m.videoTx); !active || gated {
++		t.Fatalf("sender active=%v gated=%v", active, gated)
++	}
++}
+diff --git a/engine_media.go b/engine_media.go
+index 11b7217..bef31d1 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -93,23 +93,20 @@ func (e *engine) maybeStartMedia(callID string) {
+ 	}
+ 	selfLID, peerLID := m.selfLID, m.peerLID
+ 	inbound := m.direction == CallDirectionIncoming
+-	group := m.group
+ 	e.mu.Unlock()
+ 
+ 	if call != nil {
+ 		call.setPhase(CallPhaseConnecting)
+ 	}
+ 	e.c.log.Info().Str("call_id", callID).Msg("starting media")
+-	if group {
+-		// The server drops a group participant that sends no <heartbeat>
+-		// (reason user_invisible, about 20 s in, issue #1052); WhatsApp Web
+-		// sends one every 10 s for the whole call, as in a call-link call.
+-		e.startCallLinkHeartbeat(callID)
+-	}
++	e.startGroupHeartbeat(callID)
+ 	go func() {
+ 		defer clear(callKey)
+ 		if err := e.runMedia(mctx, callID, call, callKey, selfLID, peerLID, rd, inbound); err != nil {
+ 			e.c.log.Warn().Err(err).Str("call_id", callID).Msg("media ended")
++			if mctx.Err() == nil {
++				e.groupMediaFailed(callID, call)
++			}
+ 		}
+ 	}()
+ }
+@@ -502,7 +499,10 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	var relayRx atomic.Uint64
+ 	var traffic relayTraffic
+ 	go traffic.watch(ctx, log, relayTrafficInterval)
+-	go traffic.endWhenSilent(ctx, relaySilenceLimit, time.Second, func() {
++	// A one-to-one call whose relay never delivers anything is moved or ended by the
++	// failover below, which leaves group calls alone.
++	neverIsSilence := func() bool { return e.inGroupCall(callID) }
++	go traffic.endWhenSilent(ctx, relaySilenceLimit, time.Second, neverIsSilence, func() {
+ 		log.Warn().Dur("silent_for", relaySilenceLimit).Msg("relay delivered nothing; ending the call")
+ 		if call != nil {
+ 			_ = e.hangupWithReason(call, "relay_silent")
+diff --git a/engine_ongoing_group.go b/engine_ongoing_group.go
+index bf7029d..700d49f 100644
+--- a/engine_ongoing_group.go
++++ b/engine_ongoing_group.go
+@@ -132,6 +132,7 @@ func (e *engine) joinOngoingGroupCall(ctx context.Context, callID string, creato
+ 	m.creator = creator
+ 	m.from = types.NewJID(callID, "call")
+ 	m.direction = CallDirectionIncoming
++	m.localAnswered = true // the user asked to join it
+ 	m.remoteVideo = video
+ 	m.inviteSelfDevice = groupCallDevice{
+ 		JID: self, CapabilityVersion: 1,
+diff --git a/relay_traffic.go b/relay_traffic.go
+index 4aa4de7..5e1b34b 100644
+--- a/relay_traffic.go
++++ b/relay_traffic.go
+@@ -111,8 +111,9 @@ const relaySilenceLimit = 30 * time.Second
+ // endWhenSilent calls onSilent once when the relay, having delivered something,
+ // then delivers nothing for limit. Reported live: the computer slept through a
+ // call, the server's terminate was lost with the socket, and after waking the
+-// call stayed open on a relay that answered nothing for 25 minutes.
+-func (t *relayTraffic) endWhenSilent(ctx context.Context, limit, tick time.Duration, onSilent func()) {
++// call stayed open on a relay that answered nothing for 25 minutes. A relay that never
++// delivered anything counts as silent only while neverIsSilence says so.
++func (t *relayTraffic) endWhenSilent(ctx context.Context, limit, tick time.Duration, neverIsSilence func() bool, onSilent func()) {
+ 	ticker := time.NewTicker(tick)
+ 	defer ticker.Stop()
+ 	previous := t.counts()
+@@ -124,7 +125,7 @@ func (t *relayTraffic) endWhenSilent(ctx context.Context, limit, tick time.Durat
+ 		case <-ticker.C:
+ 		}
+ 		now := t.counts()
+-		if now == previous && now != (relayTrafficCounts{}) {
++		if now == previous && (now != (relayTrafficCounts{}) || neverIsSilence()) {
+ 			quiet += tick
+ 		} else {
+ 			quiet = 0
+diff --git a/relay_traffic_test.go b/relay_traffic_test.go
+index 731d80d..b76d237 100644
+--- a/relay_traffic_test.go
++++ b/relay_traffic_test.go
+@@ -24,13 +24,28 @@ func TestRelayTrafficCountsEachKindAndTheWindow(t *testing.T) {
+ 	}
+ }
+ 
++func never(isSilence bool) func() bool { return func() bool { return isSilence } }
++
++func TestAGroupRelayThatNeverDeliversAnythingEndsTheCall(t *testing.T) {
++	var traffic relayTraffic
++	ended := make(chan struct{}, 1)
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	go traffic.endWhenSilent(ctx, 30*time.Millisecond, 5*time.Millisecond, never(true), func() { ended <- struct{}{} })
++	select {
++	case <-ended:
++	case <-time.After(2 * time.Second):
++		t.Fatal("a group call stayed open on a relay that never delivered anything")
++	}
++}
++
+ func TestRelaySilenceEndsTheCallOnce(t *testing.T) {
+ 	var traffic relayTraffic
+ 	ended := make(chan struct{}, 2)
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	defer cancel()
+ 	traffic.note(relay.RelayPacketStun)
+-	go traffic.endWhenSilent(ctx, 30*time.Millisecond, 5*time.Millisecond, func() { ended <- struct{}{} })
++	go traffic.endWhenSilent(ctx, 30*time.Millisecond, 5*time.Millisecond, never(false), func() { ended <- struct{}{} })
+ 	select {
+ 	case <-ended:
+ 	case <-time.After(2 * time.Second):
+@@ -47,7 +62,7 @@ func TestRelayTrafficKeepsTheCallAndNothingYetWaits(t *testing.T) {
+ 	var traffic relayTraffic
+ 	ended := make(chan struct{}, 1)
+ 	ctx, cancel := context.WithCancel(context.Background())
+-	go traffic.endWhenSilent(ctx, 30*time.Millisecond, 5*time.Millisecond, func() { ended <- struct{}{} })
++	go traffic.endWhenSilent(ctx, 30*time.Millisecond, 5*time.Millisecond, never(false), func() { ended <- struct{}{} })
+ 	time.Sleep(80 * time.Millisecond) // nothing ever arrived: setup is not silence
+ 	for i := 0; i < 20; i++ {
+ 		traffic.note(relay.RelayPacketStun) // the keepalive answers keep coming

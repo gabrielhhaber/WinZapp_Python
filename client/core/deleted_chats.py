@@ -10,6 +10,7 @@ under the typed number) stayed hidden while it was being used (reported
 """
 import logging
 
+from core.ordered_db_writes import save_metadata
 from core.phone_variants import other_brazilian_mobile_jid
 from core.pii_redaction import redact_phone
 from core.utils import person_dedup_key
@@ -46,7 +47,7 @@ def restore(window, jid):
         return False
     deleted.difference_update(lifted)
     if getattr(window, "db", None) is not None:
-        window.db.set_metadata_json("deleted_chats", list(deleted))
+        save_metadata(window, "deleted_chats", list(deleted))
     logging.info("[chats] %s was deleted locally - restored (%d mark(s) lifted).",
                  redact_phone(str(jid)), len(lifted))
     return True

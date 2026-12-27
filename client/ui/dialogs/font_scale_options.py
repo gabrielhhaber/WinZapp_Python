@@ -7,6 +7,7 @@ new size at once (main_window/font_scale.py)."""
 import wx
 
 from core import font_scale
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def font_scale_choice_labels(i18n):
@@ -20,7 +21,7 @@ class FontScaleOptionsMixin:
         i18n = self.main_window.i18n
         self._font_scale_label = wx.StaticText(parent, label=i18n.t("ui_font_scale_label"))
         sizer.Add(self._font_scale_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._font_scale_choice = wx.Choice(parent, choices=font_scale_choice_labels(i18n))
+        self._font_scale_choice = TypeAheadChoice(parent, choices=font_scale_choice_labels(i18n))
         sizer.Add(self._font_scale_choice, 0, wx.ALL, 8)
 
     # The key is written out (not font_scale.SETTING) so

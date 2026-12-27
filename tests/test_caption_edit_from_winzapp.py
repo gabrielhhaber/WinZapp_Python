@@ -157,7 +157,6 @@ class _Panel:
         self._cancel_edit_btn = _Shown()
         self.conversation_panel = _Shown()
         self._editing_message_id = None
-        self._editing_message_index = -1
         self._pending_mentions = []
         self._pending_mention_display_names = {}
 
@@ -197,7 +196,7 @@ class _Panel:
 
 
 class _InlineThread:
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
         self._run = lambda: target(*args, **(kwargs or {}))
 
     def start(self):

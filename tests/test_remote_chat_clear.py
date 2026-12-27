@@ -36,7 +36,7 @@ class _DB:
     def upsert_chat(self, jid, chat):
         self.calls.append(("upsert", jid))
 
-    def delete_chat_messages_except(self, jid, keep):
+    def delete_chat_messages_through(self, jid, before, ids, keep):
         self.calls.append(("delete", jid, list(keep)))
 
 

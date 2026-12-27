@@ -63,6 +63,26 @@ def test_response_for_a_number_that_exists_uses_the_canonical_id():
                             "_serialized": "551199990000@c.us"}
 
 
+def test_response_for_a_lid_answer_carries_the_mapped_number():
+    """Under LID addressing WhatsApp answers the @lid; the number it maps to
+    goes on as `phoneNumber`, so a number typed with the 9th digit opens the
+    person's own conversation (2026-12-09)."""
+    found = {"jid": "119409536450774@lid", "business": False}
+    output = contacts.number_response("5555981072316", found,
+                                      "555581072316:0@s.whatsapp.net")
+    assert output["id"]["_serialized"] == "119409536450774@lid"
+    assert output["phoneNumber"] == "555581072316@c.us"
+
+
+def test_response_leaves_out_a_missing_or_odd_mapped_number():
+    lid = {"jid": "119409536450774@lid", "business": False}
+    assert "phoneNumber" not in contacts.number_response("5555981072316", lid)
+    assert "phoneNumber" not in contacts.number_response("5555981072316", lid, "77@lid")
+    phone = {"jid": "555581072316@s.whatsapp.net", "business": False}
+    assert "phoneNumber" not in contacts.number_response(
+        "5555981072316", phone, "555581072316@s.whatsapp.net")
+
+
 def test_response_for_a_number_that_does_not_exist():
     output = contacts.number_response("5511999990000", None)
     assert output["numberExists"] is False and output["canReceiveMessage"] is False

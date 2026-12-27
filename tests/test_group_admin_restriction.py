@@ -710,6 +710,8 @@ class _InfoStub(_Stub):
 
     _remember_group_send_perms = MainWindow._remember_group_send_perms
     _record_group_send_perms = MainWindow._record_group_send_perms
+    _note_group_info_participants = lambda self, jid, info: None
+    _note_group_info_refused = lambda self, jid, body: None
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

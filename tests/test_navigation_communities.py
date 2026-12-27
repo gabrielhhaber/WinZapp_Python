@@ -32,6 +32,7 @@ class _List:
 
 class _Nav:
     rebuild_items = NavigationPanel.rebuild_items
+    refresh_visibility = NavigationPanel.refresh_visibility
     refresh_archived_label = NavigationPanel.refresh_archived_label
     on_nav_item_selected = NavigationPanel.on_nav_item_selected
 
@@ -88,3 +89,36 @@ def test_alt0_is_the_catalogs_starred_messages_shortcut():
     from core.shortcut_catalog import SHORTCUTS
     entry = next(s for s in SHORTCUTS if s.id == "main.ID_STARRED")
     assert (entry.mod, entry.key) == (1, ord("0"))
+
+
+def test_hiding_navigation_items_preserves_the_focused_destination_and_settings():
+    nav = _Nav(lock_visible=True)
+    nav.rebuild_items()
+    nav.nav_list.Focus(nav._nav_keys.index("contacts"))
+    ui = nav.main_window.settings["user_interface"] = {
+        "hidden_buttons": ["navigation.archived", "navigation.locked", "navigation.settings"]
+    }
+    nav.refresh_visibility()
+    assert "archived" not in nav._nav_keys and "locked" not in nav._nav_keys
+    assert nav._nav_keys[nav.nav_list.focused] == "contacts"
+    assert nav._nav_keys[-1] == "settings"
+    nav.refresh_archived_label()
+    ui["hidden_buttons"].append("navigation.contacts")
+    nav.refresh_visibility()
+    assert nav._nav_keys[nav.nav_list.focused] == "conversations"
+    ui["hidden_buttons"] = []
+    nav.refresh_visibility()
+    assert {"archived", "locked", "contacts"} <= set(nav._nav_keys)
+
+
+@pytest.mark.parametrize("destination", ["communities", "channels", "starred"])
+def test_each_optional_destination_can_be_hidden_alone_and_restored(destination):
+    nav = _Nav()
+    nav.rebuild_items()
+    original = nav._nav_keys[:]
+    nav.main_window.settings["user_interface"] = {"hidden_buttons": ["navigation." + destination]}
+    nav.refresh_visibility()
+    assert nav._nav_keys == [key for key in original if key != destination]
+    nav.main_window.settings.clear()
+    nav.refresh_visibility()
+    assert nav._nav_keys == original

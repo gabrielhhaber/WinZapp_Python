@@ -39,7 +39,10 @@ you open a matching file; the reasoning is in `docs/traps/` and
    `build_neonize.py` prepares, never site-packages
    (`docs/reference/neonize-build.md`).
 5. **All speech goes through `MainWindow.speak_output`**; plain wx controls
-   only; list mutations inside `Freeze()`/`Thaw()`; titles and rows show
+   only; lists and read-only combos are built with the
+   `core/type_ahead_controls.py` classes (multi-letter type-ahead), except lists of
+   messages; list
+   mutations inside `Freeze()`/`Thaw()`; titles and rows show
    names, never raw JIDs. Skill: `accessible-ui`. **A new module holding a
    window, page or panel reached from Settings goes into `FILES` of
    `tests/settings_controls.py`** (hand-kept; every other window is found by
@@ -51,6 +54,9 @@ you open a matching file; the reasoning is in `docs/traps/` and
    is a plain function with a direct test. A feature over ~150 lines is its
    own module. Delete dead helpers with the feature. Size budgets
    (`tests/test_god_file_split_structure.py`): split, don't raise.
+   **One rule, one place:** search for an existing implementation before writing
+   one, and let every entry point call the common code
+   (`docs/development/reuse-and-single-source-of-truth.md`).
 7. **Local sessions: one agent at a time, one serial test run at a time.**
    A local session runs on the maintainer's own machine, next to a live
    WinZapp (Chrome + Node). Several agents, or any agent running
@@ -69,6 +75,44 @@ you open a matching file; the reasoning is in `docs/traps/` and
    faster: several agents at once, `pytest -n auto` (with `--shard K/N` to
    split further, as CI does), and `uv sync` when the environment needs it.
    Rule 1 still holds there.
+
+## Performance and resources (standing rules)
+
+The full standard is imported below and applies to every change. In short:
+
+- The GUI thread never waits: network, database beyond a point read, large
+  files, encryption of more than a message, search over large sets, audio/video
+  conversion, external processes, AI, sync and backup run off it, and nothing
+  on it calls `Future.result()`, `Thread.join()`, `Event.wait()`,
+  `subprocess.run()` or `time.sleep()`. `uv run python winzapp_tools/risky_patterns.py`
+  lists them; `tests/test_development_standards.py` fails if a GUI file gains one.
+- Loading or paging many items makes no per-row control call, scan or render of
+  rows already shown (section 1 of the standard).
+- Every resource has an owner and is released on success, error, cancel and exit;
+  every cache, queue and per-id map has a bound and an invalidation rule.
+- A stale result is dropped (account, conversation, newest request) and its
+  resources freed; a write that must not be lost survives an exit.
+- Accessibility counts as correctness; it is confirmed only by a screen reader
+  test, otherwise the report says it was not run.
+- Measure before and after on synthetic data; never hide growth with `gc.collect()`.
+- Before calling a task done, answer the checklist in section 10 of the standard,
+  and say which checks could not be run.
+
+@docs/development/performance-and-resource-management.md
+
+@docs/development/reuse-and-single-source-of-truth.md
+
+## Testing by risk (standing rules)
+
+Choose tests by the risk and reach of the change; the full rules are in
+`docs/development/testing-strategy.md`. In short:
+
+- Level 1, documentation, texts and translations: static and localization checks, plus the tests that read the files you changed.
+- Level 2, a small isolated change: the tests of the changed components and their direct dependencies.
+- Level 3, several components: their regression and integration tests.
+- Level 4, architecture, migrations, shared infrastructure, security, final integration: the complete suite when justified or required (locally one serial run, rule 7).
+- Read the diff and the real dependencies first, run the fastest relevant tests first, rerun only what a fix affects, and never repeat the full suite or an unchanged passing check for a small change.
+- If the reach is unclear, test at the next level up. Report targeted and complete runs separately, and say what was not run.
 
 ## What this is
 
@@ -114,6 +158,14 @@ uv run translations-check               # release-ready catalog validation
   Process: `docs/user-guide/PROCESS.md`.
 - A dependency change goes into `pyproject.toml` and `requirements.txt`, then
   `uv lock` (`tests/test_requirements_in_sync.py`).
+- **Never commit compiled or cache files** (`__pycache__/`, `*.pyc`, `*.pyo`,
+  tool caches, `build/`, `dist/`). Before committing, look at `git status` and
+  `git ls-files "*.pyc" "*.pyo"`; if such a file is tracked, untrack it with
+  `git rm -r --cached` (the copy on disk stays) and, if `.gitignore` does not
+  cover it, add it there in the same change. `.gitignore` alone does nothing
+  for a file already tracked. What is committed on purpose stays: the vendored
+  libraries, the compiled `.mo` catalogs and `client/data/help_guide/`.
+  `tests/test_no_bytecode_tracked.py` checks the bytecode part.
 - `client/api/` and `client/node/` are git-ignored and must exist before
   building. The Node version lives in `client/node_download_config.py`.
   Details: `docs/reference/build-and-setup.md`.
@@ -124,6 +176,9 @@ uv run translations-check               # release-ready catalog validation
   `neonize_bridge/neonize_upstream.json`; CI: `.github/workflows/neonize-dll.yml`.
 - `macos/` is a Mac-only layer the Windows build never runs; what it asks of
   a Windows change: `docs/reference/macos.md`.
+  A change to behaviour both platforms have covers both, with one shared rule and
+  a thin adapter each; a system notification defines its whole life
+  (`docs/development/system-notifications-and-platforms.md`).
 
 ## Architecture
 
@@ -147,7 +202,7 @@ uv run translations-check               # release-ready catalog validation
   `build_neonize.py` applies them and builds into the git-ignored
   `neonize_bridge/neonize_build/`.
 - **The big classes are split into mixins.**
-  `client/main.py` (~1,900 lines) keeps `MainWindow.__init__`, `init_UI` and
+  `client/main.py` (~2,300 lines) keeps `MainWindow.__init__`, `init_UI` and
   startup; its methods live under `client/main_window/`.
   `client/ui/conversations.py` (~1,200 lines, `ConversationsPanel`) is split
   into `client/ui/conversation_panel/`, and `client/status_panel.py` into

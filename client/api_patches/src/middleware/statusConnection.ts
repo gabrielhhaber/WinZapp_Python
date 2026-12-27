@@ -112,15 +112,16 @@ export default async function statusConnection(
           wantsGroup ||
           wantsNewsletter ||
           wantsLid ||
-          (typeof contact === 'string' && contact.endsWith('@lid')) ||
+          (typeof contact === 'string' &&
+            /@(lid|g\.us|newsletter)$/.test(contact)) ||
           req.path.endsWith('/typing') ||
           req.path.endsWith('/recording') ||
           req.path.endsWith('/send-seen')
         ) {
           // checkNumberStatus() below expects a phone-number JID it can look
-          // up in WhatsApp's contact directory — it doesn't understand @lid
-          // identifiers. When the caller explicitly says this is a @lid
-          // contact (already resolved via our own lid<->phone cache), skip
+          // up in WhatsApp's contact directory — it doesn't understand @lid,
+          // group or channel identifiers. When the caller explicitly says this
+          // is a @lid contact (already resolved via our own lid<->phone cache), skip
           // the existence check instead of letting it wrongly report the
           // contact as nonexistent.
           localArr[index] = contact;

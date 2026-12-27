@@ -64,7 +64,7 @@ class StatusAIMixin:
 
     def _on_describe_status(self, event=None):
         """Describe button and Ctrl+Shift+I: act on the status being shown."""
-        if self._viewer_panel.IsShown() and self._describe_status_btn.IsShown():
+        if self._viewer_panel.IsShown() and self._status_describe_label(self._current_status):
             self._describe_status(self._current_status)
 
     def _viewer_describe_label(self, item):

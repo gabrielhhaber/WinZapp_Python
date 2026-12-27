@@ -199,6 +199,17 @@ class TestConcurrentCallsAreSerialized:
 
 
 class TestSingleCallStillWorksNormally:
+    def test_old_message_cannot_replace_the_current_phone_owner(self):
+        stub = _Stub()
+        stub._extract_lid_mapping(_msg(0))
+        old = _msg(0)
+        old["key"]["remoteJid"] = "999@lid"
+        stub._extract_lid_mapping(old, from_history=True)
+
+        assert stub._lid_to_phone == {"1000@lid": "2000@s.whatsapp.net"}
+        assert stub._phone_to_lid == {"2000@s.whatsapp.net": "1000@lid"}
+        assert stub.db.mapping_calls == [("1000@lid", "2000@s.whatsapp.net")]
+
     def test_a_lone_call_records_the_mapping(self):
         stub = _Stub()
 

@@ -37,6 +37,8 @@ import {
   probeIsConnected,
 } from '../util/functions';
 import getAllTokens from '../util/getAllTokens';
+import { mediaAddress, withMediaAddress } from '../util/mediaAddress';
+import { recoverMediaFromPhone } from '../util/mediaReupload';
 import { beginOnlinePresenceDiagnostic, finishOnlinePresenceDiagnostic } from '../util/onlinePresenceDiagnostics';
 import { isSessionMaintenanceActive } from '../util/sessionMaintenance';
 import { cleanupSession, clientsArray } from '../util/sessionUtil';
@@ -58,7 +60,7 @@ async function downloadFileFunction(
   logger: Logger
 ) {
   try {
-    const buffer = await client.decryptFile(message);
+    const buffer = await client.decryptFile(withMediaAddress(message));
 
     const filename = `./WhatsAppImages/file${message.t}`;
     if (!fs.existsSync(filename)) {
@@ -636,7 +638,7 @@ export async function downloadMediaByMessage(req: Request, res: Response) {
         message: 'Message does not contain media',
       });
 
-    const buffer = await client.decryptFile(message);
+    const buffer = await client.decryptFile(withMediaAddress(message));
 
     res
       .status(200)
@@ -676,7 +678,7 @@ async function downloadMediaWithProgress(
   message: any
 ): Promise<Buffer> {
   const progressId = req.body?.progressId;
-  const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+  const mediaUrl = mediaAddress(withMediaAddress(message));
   if (!mediaUrl) return await client.decryptFile(message);
 
   try {
@@ -717,7 +719,7 @@ async function downloadMediaWithProgress(
       };
     }
 
-    const response = await axios.get(String(mediaUrl).trim(), options);
+    const response = await axios.get(mediaUrl, options);
     if (response.status !== 200) return await client.decryptFile(message);
     const buffer = Buffer.from(response.data, 'binary');
     return decrypt.magix(buffer, message.mediaKey, message.type, message.size);
@@ -777,7 +779,31 @@ function sendMediaBuffer(
   });
 }
 
+/**
+ * WinZapp patch: the last way to a media whose link is gone, the file asked from
+ * the phone again (util/mediaReupload.ts). True when the request was
+ * answered. The codes are the ones the client words the failure by
+ * (core/media_failure.py).
+ */
+async function answerFromPhone(req: Request, res: Response, client: any, messageId: string, message: any, startedAt: number) {
+  const again: any = await recoverMediaFromPhone(client, messageId, message, req.logger, Date.now() - startedAt);
+  if (again.buffer) {
+    sendMediaBuffer(req, res, again.buffer, message.mimetype);
+    return true;
+  }
+  const failure: any = {
+    gone: [410, 'media_gone_from_phone', 'The phone no longer has this media'],
+    no_answer: [504, 'media_retry_no_answer', 'The phone did not answer'],
+    unreadable: [502, 'media_retry_unreadable', 'What the phone uploaded could not be opened'],
+  };
+  if (!failure[again.reason]) return false;
+  const [status, code, text] = failure[again.reason];
+  res.status(status).json({ status: 'error', code, message: text });
+  return true;
+}
+
 export async function getMediaByMessage(req: Request, res: Response) {
+  const startedAt = Date.now();
   /**
    * #swagger.tags = ["Messages"]
      #swagger.autoBody=false
@@ -838,22 +864,6 @@ export async function getMediaByMessage(req: Request, res: Response) {
       });
     }
 
-    // Normalise clientUrl and directPath from body fields if present
-    if (message) {
-      if (!message.clientUrl && message.url) {
-        message.clientUrl = message.url;
-      }
-      if (!message.clientUrl && message.directPath) {
-        const path = message.directPath.startsWith('/')
-          ? message.directPath
-          : `/${message.directPath}`;
-        message.clientUrl = `https://mmg.whatsapp.net${path}`;
-        req.logger.info(
-          `Reconstructed clientUrl using directPath for message ${cleanMsgId}: ${message.clientUrl}`
-        );
-      }
-    }
-
     if (!message) {
       return res.status(400).json({
         status: 'error',
@@ -872,19 +882,8 @@ export async function getMediaByMessage(req: Request, res: Response) {
       });
     }
 
-    // Reconstruct clientUrl from directPath if clientUrl is missing
-    if (!message.clientUrl && message.directPath) {
-      const path = message.directPath.startsWith('/')
-        ? message.directPath
-        : `/${message.directPath}`;
-      message.clientUrl = `https://mmg.whatsapp.net${path}`;
-      req.logger.info(
-        `Reconstructed clientUrl using directPath for message ${cleanMsgId}: ${message.clientUrl}`
-      );
-    }
-
-    // Ensure it contains media properties or has mimetype
-    const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+    // The file's address, from whichever field has it (util/mediaAddress.ts)
+    const mediaUrl = mediaAddress(message);
     if (!mediaUrl) {
       if (
         typeof (client as any).downloadMedia === 'function' &&
@@ -936,6 +935,7 @@ export async function getMediaByMessage(req: Request, res: Response) {
             `Error in client.downloadMedia fallback: ${downloadErr}`
           );
         }
+        if (await answerFromPhone(req, res, client, messageId, message, startedAt)) return;
       }
       return res.status(400).json({
         status: 'error',
@@ -974,12 +974,6 @@ export async function getMediaByMessage(req: Request, res: Response) {
 
       if (freshMessage) {
         try {
-          if (!freshMessage.clientUrl && freshMessage.directPath) {
-            const path = freshMessage.directPath.startsWith('/')
-              ? freshMessage.directPath
-              : `/${freshMessage.directPath}`;
-            freshMessage.clientUrl = `https://mmg.whatsapp.net${path}`;
-          }
           req.logger.info(
             `Found fresh message in browser for ${cleanMsgId}, attempting decryption...`
           );
@@ -1070,6 +1064,7 @@ export async function getMediaByMessage(req: Request, res: Response) {
             `Error in browser-side downloadMedia recovery: ${downloadErr}`
           );
         }
+        if (await answerFromPhone(req, res, client, messageId, message, startedAt)) return;
       }
       throw decryptErr; // rethrow to trigger the 500 block if all recovery attempts failed
     }

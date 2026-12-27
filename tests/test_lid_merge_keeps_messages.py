@@ -71,7 +71,7 @@ class _FakeFuture:
 class _SyncThread:
     """threading.Thread stand-in that runs the target on .start()."""
 
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
         self._target = target
         self._args = args
         self._kwargs = kwargs or {}

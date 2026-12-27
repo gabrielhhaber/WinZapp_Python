@@ -55,10 +55,10 @@ def _msg(msg_id, name, msg_type="documentMessage"):
 def staged(monkeypatch, tmp_path):
     """Runs CallAfter inline, caches under tmp_path, skips real decryption."""
     calls = []
-    monkeypatch.setattr(
-        bulk_copy_files.tempfile, "mkdtemp",
-        lambda prefix="": str(tmp_path / "staged") if os.makedirs(tmp_path / "staged", exist_ok=True) is None else "",
-    )
+    def _folder():
+        os.makedirs(tmp_path / "staged", exist_ok=True)
+        return str(tmp_path / "staged")
+    monkeypatch.setattr(bulk_copy_files, "make_copy_folder", _folder)
     monkeypatch.setattr(bulk_copy_files.wx, "CallAfter", lambda f, *a: f(*a))
     monkeypatch.setattr(bulk_copy_files, "decrypt_bytes", lambda raw, key: raw)
     monkeypatch.setattr(

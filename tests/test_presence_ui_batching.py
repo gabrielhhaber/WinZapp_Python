@@ -243,7 +243,7 @@ def test_real_http_and_socket_pipeline_refreshes_three_views_with_queued_paint(m
     loop, deliver, rendered, button = pipeline(monkeypatch)
     loop.owner._presence_ui = PresenceUiUpdates(loop.owner, loop.callbacks.append)
     loop.begin()
-    assert rendered() == ("Online", "Online", "Online")
+    assert rendered() == ("Online", "Contact, Online", "Online")
     deliver("denied_event")
     from tests.test_contact_presence_freshness import PN
     assert cached(loop.owner, PN)["restricted"] is True

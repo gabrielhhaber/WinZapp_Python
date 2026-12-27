@@ -42,11 +42,15 @@ SETTINGS_DIALOG = (
 
 #: Saved in _apply_values() but loaded somewhere other than _load_values().
 READ_ELSEWHERE = {
+    ("advanced", "unnamed_contacts_cache_enabled"): "read through core.unnamed_contacts.cache_enabled()",
+    ("advanced", "unnamed_contacts_cache_minutes"): "read through core.unnamed_contacts.cache_minutes(), which keeps it in range",
+    ("user_interface", "hidden_buttons"): "loaded when VisibleButtonsDialog opens; see the hidden_buttons roundtrip",
     ("general", "notification_burst_limit"): "normalized by burst_limit(settings) in _load_values(); behavior covered by test_notification_burst_setting.py",
     ("general", "voice_recording_bitrate"): "normalized by voice_bitrate_kbps(settings) in _load_voice_recording_options(); behavior covered by test_stereo_voice_messages.py",
     ("general", "voice_recording_bitrate_stereo"): "normalized by stereo_voice_bitrate_kbps(settings) in _load_voice_recording_options(); behavior covered by test_stereo_voice_messages.py",
     ("general", "voice_recording_mode"): "normalized by voice_recording_mode(settings) in _load_voice_recording_options(); behavior covered by test_voice_recording_mode.py",
     ("general", "spell_check_mode"): "loaded through spell_check_mode(general) in _apply_spell_check_mode()",
+    ("general", "close_action"): "loaded through resolve_close_action(general) in _load_install_wide_values(), which falls back to the older background_on_close; behavior covered by test_close_action.py",
     ("connection", "wpp_port"): "the field shows main_window.wpp_port, the port this account's API is actually on",
     (None, "sound_events"): "per-pack event settings, loaded by _reload_sound_pack_choices()",
     (None, "active_sound_pack"): "loaded by _reload_sound_pack_choices()",
@@ -70,6 +74,7 @@ ROUNDTRIP_EXEMPT = {
     ("audio_devices", "output_device_name"): "device names come from the machine; the test sound system lists none",
     ("audio_devices", "effects_output_device_name"): "device names come from the machine; the test sound system lists none",
     ("audio_devices", "input_device_name"): "device names come from the machine; the test sound system lists none",
+    ("speech_content", "message_row_order"): "set from the reading-order dialog (a list of five parts, not a control); tests/test_row_order.py covers the rules",
     (None, "sound_events"): "sound-pack machinery with its own file checks",
     (None, "active_sound_pack"): "sound-pack machinery with its own file checks",
 }
@@ -84,11 +89,13 @@ SPLIT_HALVES = {
     "_load_values": ("_load_install_wide_values", "_load_switch_behavior", "_load_voice_recording_options",
                      "_load_open_position_options", "_load_bookmark_removal_options",
                      "_load_message_reading_options", "_load_font_scale_options",
-                     "_load_appearance_options"),
+                     "_load_appearance_options", "_load_tray_restore_focus_options",
+                     "_load_advanced_values", "_load_unnamed_contacts_options"),
     "_apply_values": ("_apply_install_wide_values", "_apply_switch_behavior", "_save_voice_recording_options",
                       "_save_open_position_options", "_save_bookmark_removal_options",
                       "_save_message_reading_options", "_save_font_scale_options",
-                      "_save_appearance_options"),
+                      "_save_appearance_options", "_save_tray_restore_focus_options",
+                      "_apply_advanced_values", "_save_unnamed_contacts_options"),
 }
 
 
@@ -113,6 +120,15 @@ def _class():
     appearance = ast.parse(SETTINGS_DIALOG.with_name("appearance_options.py").read_text(encoding="utf-8"))
     cls.body += next(n.body for n in appearance.body
                      if isinstance(n, ast.ClassDef) and n.name == "AppearanceOptionsMixin")
+    tray_focus = ast.parse(SETTINGS_DIALOG.with_name("tray_restore_focus_options.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in tray_focus.body
+                     if isinstance(n, ast.ClassDef) and n.name == "TrayRestoreFocusOptionsMixin")
+    advanced = ast.parse(SETTINGS_DIALOG.with_name("advanced_tab.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in advanced.body
+                     if isinstance(n, ast.ClassDef) and n.name == "AdvancedTabMixin")
+    unnamed = ast.parse(SETTINGS_DIALOG.with_name("unnamed_contacts_options.py").read_text(encoding="utf-8"))
+    cls.body += next(n.body for n in unnamed.body
+                     if isinstance(n, ast.ClassDef) and n.name == "UnnamedContactsOptionsMixin")
     return cls
 
 
@@ -374,3 +390,16 @@ def test_no_roundtrip_scenario_drives_a_key_that_is_not_saved():
         if p not in WRITES and p not in WRITTEN_ELSEWHERE
     )
     assert stale == [], f"round-trip scenarios for keys _apply_values() no longer saves: {stale}"
+
+
+def _calls(cls, name):
+    return {n.func.attr for n in ast.walk(_method(cls, name))
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+
+
+def test_message_reading_profile_lives_on_the_spoken_content_page():
+    """Issue #1124: how a message row is read is a speech option, so it is built
+    in the Spoken content block of the Accessibility page, not on Interface > Messages."""
+    cls = _class()
+    assert "_build_message_reading_options" in _calls(cls, "_build_spoken_content")
+    assert "_build_message_reading_options" not in _calls(cls, "_build_messages_controls")

@@ -96,7 +96,7 @@ class StatusInteractionsMixin:
                     wx.OK | wx.ICON_ERROR,
                 )
 
-        threading.Thread(target=_do_like, daemon=True).start()
+        threading.Thread(target=_do_like, daemon=True, name="status_interactions-do_like").start()
 
     def _on_like_sent(self, status_id: str, liked: bool = True):
         self._liked_statuses[status_id] = liked
@@ -114,7 +114,7 @@ class StatusInteractionsMixin:
             remembered.remove(status_id)
             settings_changed = True
         if settings_changed:
-            mw.save_settings()
+            mw._schedule_save_settings(delay=0.5)
 
         # The status shown may have changed while the send was in flight
         # (Ctrl+Left/Right) — only touch the button if it's still this one.
@@ -149,7 +149,7 @@ class StatusInteractionsMixin:
         threading.Thread(
             target=self._send_status_reply_bg,
             args=(poster_jid, text, status),
-            daemon=True,
+            daemon=True, name="status_interactions-send_status_reply_bg",
         ).start()
 
     def _send_status_reply_bg(self, poster_jid: str, text: str, status: dict):

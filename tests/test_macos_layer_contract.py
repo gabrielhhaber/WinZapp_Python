@@ -272,6 +272,98 @@ def test_the_layer_names_its_targets_literally(path):
     )
 
 
+# -------------------------------------------------------------------- signatures --
+
+def _function(module, parts):
+    """The FunctionDef ``module.parts...`` names in client/, or None."""
+    if len(parts) > 1 and _module_file(f"{module}.{parts[0]}"):
+        return _function(f"{module}.{parts[0]}", parts[1:])
+    node = _module_globals(_module_file(module)).get(parts[0]) if parts else None
+    if len(parts) == 2 and isinstance(node, ast.ClassDef):
+        node = _bound_names(node.body).get(parts[1])
+    elif len(parts) != 1:
+        return None
+    return node if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) else None
+
+
+def _refused_call(original, replacement):
+    """A way of calling *original* that *replacement* would reject, or ""."""
+    ours, theirs = replacement.args, original.args
+    positional = [a.arg for a in theirs.posonlyargs + theirs.args]
+    accepted = [a.arg for a in ours.posonlyargs + ours.args]
+    if not ours.vararg and len(positional) > len(accepted):
+        return f"takes {len(accepted)} positional arguments, WinZapp's takes {len(positional)}"
+    required = len(accepted) - len(ours.defaults)
+    if required > len(positional) - len(theirs.defaults):
+        return "requires an argument that is optional or absent in WinZapp's"
+    if not ours.kwarg:
+        missing = {a.arg for a in theirs.kwonlyargs} - {
+            a.arg for a in ours.kwonlyargs + ours.args}
+        if missing:
+            return f"does not accept {sorted(missing)}"
+    return ""
+
+
+def _replacements(path):
+    """(line, target, original, replacement) for each ``Owner.name = function``
+    where both sides are plain functions this file and client/ define."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    visitor = _References()
+    visitor.visit(tree)
+    local = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            local.setdefault(node.name, []).append(node)
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Attribute)):
+            continue
+        chain = visitor._chain(node.targets[0])
+        original = _function(*chain) if chain else None
+        if original is None:
+            continue
+        if isinstance(node.value, ast.Lambda):
+            candidates = [node.value]
+        elif isinstance(node.value, ast.Name):
+            candidates = local.get(node.value.id, [])
+        else:
+            candidates = []
+        if len(candidates) == 1:            # two functions of one name: cannot tell which
+            yield node.lineno, ".".join(chain[1]), original, candidates[0]
+
+
+def test_the_signature_scan_sees_the_bass_loader():
+    found = {target for f in _layer_files() for _, target, _, _ in _replacements(f)}
+    assert "SoundSystem._load_bass_plugin" in found
+    assert len(found) > 20
+
+
+@pytest.mark.parametrize("original, replacement, refused", [
+    ("def f(self, name, ctype=None): pass", "def f(self, name): pass", True),
+    ("def f(self, name, ctype=None): pass", "def f(self, name, ctype=None): pass", False),
+    ("def f(self, name, ctype=None): pass", "def f(self, name, ctype): pass", True),
+    ("def f(self, name): pass", "def f(*args, **kwargs): pass", False),
+    ("def f(self, *, force=False): pass", "def f(self): pass", True),
+])
+def test_a_replacement_that_refuses_a_call_is_reported(original, replacement, refused):
+    why = _refused_call(ast.parse(original).body[0], ast.parse(replacement).body[0])
+    assert bool(why) is refused
+
+
+@pytest.mark.parametrize("path", _layer_files(), ids=lambda p: p.name)
+def test_replacements_accept_the_arguments_winzapp_passes(path):
+    """An argument added to a function the layer replaces breaks only the Mac
+    build, with a TypeError when it is called: at startup, for the BASS loader."""
+    problems = [
+        f"{path.name}:{line}: {target} {why}"
+        for line, target, original, replacement in _replacements(path)
+        if (why := _refused_call(original, replacement))
+    ]
+    assert not problems, (
+        "The macOS layer replaces functions whose arguments have changed. Update "
+        "macos/winzapp_mac to match:\n" + "\n".join(problems)
+    )
+
+
 # --------------------------------------------------------------------------- text --
 
 def _translations(locale):

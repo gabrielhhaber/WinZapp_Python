@@ -20,6 +20,11 @@ the bridge's open route ``/winzapp/identity`` who it is and compares the answer
 with ``bridge.pid`` (``identity_matches``); a program that merely took port 6300
 is refused.
 
+A port taken by something else does not leave the client offline: the bridge is
+started on the next free port (``_start_on_free_port``), recorded in
+``bridge.port``, where the other accounts of this install find it. Two copies of
+WinZapp side by side each get a bridge of their own this way.
+
 Everything that touches the system (is the port open, is the pid alive, when
 the process was created, how to spawn, how to kill, what the listener says it
 is) is a parameter, so the rules are tested without processes.
@@ -50,6 +55,8 @@ BRIDGE_PORT_FILE = "bridge.port"
 #: Why the last start() returned False, when the cause is the port (NeonizeBridge.failure).
 FAIL_PORT_BUSY = "port_busy"      # something that is not our bridge listens on it
 FAIL_OTHER_PORT = "other_port"    # our bridge is running, on another port
+#: How many ports above the taken one are tried for the bridge.
+FALLBACK_PORTS = 50
 CLIENTS_DIR = "clients"
 EXTRA_PATH_FILE = "path_extra.txt"    # one folder per line, e.g. another ffmpeg
 OUTPUT_FILE = "bridge.log"
@@ -154,6 +161,21 @@ def port_open(port: int = PORT, host: str = "127.0.0.1", timeout=0.5) -> bool:
         return False
 
 
+# A listening loopback port answered in 11 ms (median) and 15 ms (longest of
+# 150 probes): about ten times shorter than this, so it cannot be cut much more.
+QUICK_PROBE_SECONDS = 0.15
+START_POLL_SECONDS = 0.1
+
+
+def port_open_quick(port: int = PORT, host: str = "127.0.0.1") -> bool:
+    """port_open() for the start of the bridge. Windows tries a refused
+    connection again for about 2 s before it reports it, so a probe of a closed
+    port lasts its whole timeout, and the start makes several plus one per
+    poll. A machine under load can miss a listener with it: where a wrong
+    "closed" does harm, NeonizeBridge._confirmed_open() asks again."""
+    return port_open(port, host, timeout=QUICK_PROBE_SECONDS)
+
+
 def pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
@@ -252,6 +274,33 @@ def fetch_identity(port: int = PORT, host: str = "127.0.0.1",
     except Exception:
         return None
     return body if isinstance(body, dict) else None
+
+
+def port_free(port: int, host: str = "127.0.0.1") -> bool:
+    """Whether ``port`` can be bound right now."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind((host, port))
+        return True
+    except OSError:
+        return False
+
+
+def secret_accepted(port: int, secret: str, timeout: float = IDENTITY_TIMEOUT):
+    """Whether the bridge on ``port`` takes ``secret`` as its own: True, False
+    (it refused it) or None (no clear answer). Loopback, no proxies; the secret
+    is never logged."""
+    import requests
+    try:
+        with requests.Session() as session:
+            session.trust_env = False
+            response = session.get(f"http://127.0.0.1:{port}/api/{secret}/show-all-sessions",
+                                   timeout=timeout)
+            if response.status_code == 200:
+                return True
+            return False if response.status_code in (401, 403) else None
+    except Exception:
+        return None
 
 
 def _is_number(value) -> bool:
@@ -401,6 +450,28 @@ def _read_pid_file(path: str):
         return 0, ""
 
 
+def recorded_bridge_pid(bridge=None, *, alive=None, created=None) -> int:
+    """The pid bridge.pid names when that process is still the bridge this
+    install started (alive, same creation stamp), else 0.
+
+    The updater asks this as well as the port's listener: the listener is
+    found by netstat plus the image path, and a bridge whose path cannot be
+    read, or whose port is already shut, was left running and held
+    neonize_bridge\\_internal open (xcopy sharing violation)."""
+    alive = alive or pid_alive
+    created = created or process_created
+    try:
+        pid, stamp = _read_pid_file(os.path.join(run_dir(bridge or bridge_dir()), BRIDGE_PID_FILE))
+        if not pid or not alive(pid):
+            return 0
+        now = created(pid)
+        if stamp and now and now != stamp:
+            return 0
+        return pid
+    except Exception:
+        return 0
+
+
 def _read_port_file(path: str) -> int:
     """The port in bridge.port; PORT when the file is missing or unreadable (a
     bridge started before the port could be chosen)."""
@@ -410,6 +481,15 @@ def _read_port_file(path: str) -> int:
         return port if 0 < port < 65536 else PORT
     except (OSError, ValueError):
         return PORT
+
+
+def running_port(configured: int, bridge: str = None) -> int:
+    """Where this install's bridge is: the port it recorded when one of ours is
+    running (it may have moved off a taken one), else ``configured``."""
+    bridge = bridge or bridge_dir()
+    if not recorded_bridge_pid(bridge):
+        return configured
+    return _read_port_file(os.path.join(run_dir(bridge), BRIDGE_PORT_FILE))
 
 
 def own_node_listeners(port: int) -> list:
@@ -431,21 +511,28 @@ def other_node_users(my_pid: int) -> list:
 class NeonizeBridge:
     """One client's handle on the shared bridge."""
 
-    def __init__(self, bridge=None, port=PORT, *, is_open=port_open,
+    def __init__(self, bridge=None, port=PORT, *, is_open=port_open_quick,
                  alive=pid_alive, created=process_created, rotate=rotate_output,
                  start_process=spawn, kill=kill_tree, sleep=time.sleep, clock=time.monotonic, my_pid=None,
                  lock=neonize_bridge_lock, identity=fetch_identity, shutdown=request_shutdown,
-                 node_listeners=own_node_listeners, node_users=other_node_users):
+                 node_listeners=own_node_listeners, node_users=other_node_users,
+                 confirm_open=None, is_free=port_free, accepted=secret_accepted):
         self.bridge = bridge or bridge_dir()
         self._node_listeners, self._node_users = node_listeners, node_users
         self._shutdown = shutdown
         self.port = port
         self._is_open, self._alive = is_open, alive
+        # The full probe confirms "closed" where a miss does harm; only the
+        # quick default needs one (a probe a test injects is exact).
+        self._confirm_open = confirm_open or (port_open if is_open is port_open_quick else None)
         self._created, self._rotate = created, rotate
         self._spawn, self._kill = start_process, kill
         self._sleep, self._clock = sleep, clock
         self._lock = lock
         self._identity = identity
+        self._is_free, self._accepted = is_free, accepted
+        #: The port start() gave up on when it started the bridge on another one.
+        self.moved_from = 0
         self.pid = my_pid or os.getpid()
         self.proc = None
         #: Set by start() when it returns False because of the port: FAIL_PORT_BUSY
@@ -520,7 +607,15 @@ class NeonizeBridge:
             isinstance(answer, dict) and identity_matches(answer, 0)
             and not is_bridge_identity(answer))
         if identity_matches(answer, expected_pid) and not self._last_answer_was_a_node:
-            if expected_pid <= 0 and not read_secret(self.bridge):
+            secret = read_secret(self.bridge) if expected_pid <= 0 else ""
+            accepted = self._accepted(self.port, secret) if secret else False
+            if expected_pid <= 0 and accepted is None:
+                # It may be ours, busy: neither use it nor start another bridge
+                # on the same data. The next attempt asks again.
+                log.error("port %s: the bridge there did not say whether it is this "
+                          "install's", self.port)
+                return False
+            if expected_pid <= 0 and not accepted:
                 # A bridge of the right shape that this install never started and
                 # whose secret it does not hold: another WinZapp install's (two
                 # folders sharing the port). Using it would answer 401 to everything.
@@ -588,9 +683,74 @@ class NeonizeBridge:
             self.bridge, data_dir(self.bridge), sibling_running=not self._stop_sibling_bridge())
 
     # -- life cycle
+    def _join_running(self) -> bool:
+        """Use this install's bridge where it already is, when that is not
+        ``self.port``: it moved off a taken port, or the fixed port in Settings >
+        Advanced changed while another account kept it up. One recorded there
+        that does not answer yet is being started by another account, which
+        holds the start lock until it does: wait for it."""
+        if self._join_now():
+            return True
+        if not self._expected_bridge_pid() or _read_port_file(self._port_file) == self.port:
+            return False
+        try:
+            with self._lock(run_dir(self.bridge)):
+                return self._join_now()
+        except LockTimeout:
+            log.error("neonize bridge start: another client held the start lock too long")
+            return False
+
+    def _join_now(self) -> bool:
+        if not self._expected_bridge_pid():
+            return False
+        wanted, running = self.port, _read_port_file(self._port_file)
+        if running == wanted:
+            return False
+        self.port = running
+        if self._confirmed_open() and self._listener_is_the_bridge():
+            return True
+        self.port, self.failure = wanted, ""
+        return False
+
+    def _start_on_free_port(self, cmd) -> bool:
+        """``self.port`` is taken by something else: start the bridge on the next
+        free one. Never while a bridge of this install is alive, which would put
+        two bridges on the same data."""
+        if cmd is None:
+            return False
+        taken = self.port
+        os.makedirs(data_dir(self.bridge), exist_ok=True)
+        try:
+            with self._lock(run_dir(self.bridge)):
+                if self._join_now():           # another account moved it first
+                    self.failure = ""
+                    return True
+                if self._expected_bridge_pid():
+                    return False
+                for port in range(taken + 1, min(taken + 1 + FALLBACK_PORTS, 65536)):
+                    # bind first (instant), then a probe for a listener on
+                    # another address, which the bind can miss
+                    if not self._is_free(port) or self._is_open(port):
+                        continue
+                    log.warning("port %s is taken; starting the neonize bridge on port %s",
+                                taken, port)
+                    self.port, self.failure = port, ""
+                    if self._spawn_and_wait(command(self.bridge, port)):
+                        self.moved_from = taken
+                        return True
+                    # it did not come up: that, not the taken port, is the problem
+                    self.port, self.failure = taken, ""
+                    return False
+        except LockTimeout:
+            log.error("neonize bridge start: another client held the start lock too long")
+        self.port, self.failure = taken, FAIL_PORT_BUSY
+        return False
+
     def start(self) -> bool:
-        """Make sure the bridge answers on its port. False if it could not be
-        started (no bridge in this install, or it never came up)."""
+        """Make sure the bridge answers on ``self.port``, which changes when
+        this install's bridge is, or has to be, on another one. False if it
+        could not be started (no bridge in this install, or it never came up)."""
+        self.failure, self.moved_from = "", 0
         cmd = command(self.bridge, self.port)
         # Folders written under the old names are renamed first (only while no bridge runs).
         self._migrate_legacy_layout()
@@ -613,10 +773,18 @@ class NeonizeBridge:
             return False
         # Before anything is written: an install with no bridge (a packaged
         # build without one) must not leave client files behind.
-        if cmd is None and not self._is_open(self.port):
+        if cmd is None and not self._confirmed_open():
             log.error("no neonize bridge to start in %s", self.bridge)
             return False
         self._register()
+        os.makedirs(run_dir(self.bridge), exist_ok=True)
+        if self._join_running():
+            return True
+        if self._start_on_this_port(cmd):
+            return True
+        return self.failure == FAIL_PORT_BUSY and self._start_on_free_port(cmd)
+
+    def _start_on_this_port(self, cmd) -> bool:
         if self._is_open(self.port):
             if self._listener_is_the_bridge():
                 return True
@@ -639,13 +807,33 @@ class NeonizeBridge:
         # closed and spawn: the loser fails to bind, bridge.pid may name the dead
         # one, and the last client out then never stops the real bridge.
         try:
-            with self._lock(run_dir(self.bridge)):
-                if self._is_open(self.port):       # the other client got there first
-                    return self._listener_is_the_bridge()
-                return self._spawn_and_wait(cmd)
+            for attempt in (1, 2):
+                with self._lock(run_dir(self.bridge)):
+                    # while this one waited, another account may have started
+                    # the bridge elsewhere
+                    if self._join_now():
+                        return True
+                    if not self._confirmed_open():
+                        return self._spawn_and_wait(cmd)
+                    if self._listener_is_the_bridge():  # the other client got there first
+                        return True
+                # Something else holds the port and the quick probe above missed
+                # it. A Node that is closing gets the same wait as when it is
+                # seen at once, outside the lock, and then one more try.
+                if attempt == 2 or not self._port_frees_up():
+                    return False
         except LockTimeout:
             log.error("neonize bridge start: another client held the start lock too long")
-            return False
+        return False
+
+    def _confirmed_open(self) -> bool:
+        """Whether the port is open, where a wrong "closed" costs a second bridge
+        (or a start while the Node still holds the port): the quick probe can
+        miss a listener that is slow to answer, so "closed" is confirmed with the
+        full probe."""
+        if self._is_open(self.port):
+            return True
+        return bool(self._confirm_open and self._confirm_open(self.port))
 
     def _port_frees_up(self) -> bool:
         """The port is held by a WPPConnect Node (the other engine, still closing
@@ -665,7 +853,7 @@ class NeonizeBridge:
     def _waited_port_free(self) -> bool:
         deadline = self._clock() + PORT_FREE_WAIT
         while self._clock() < deadline:
-            if not self._is_open(self.port):
+            if not self._confirmed_open():
                 return True
             self._sleep(0.5)
         return False
@@ -731,7 +919,7 @@ class NeonizeBridge:
                           self.proc.returncode, machine_summary(),
                           output_tail(output) or "(empty or unreadable)")
                 return False
-            self._sleep(0.5)
+            self._sleep(START_POLL_SECONDS)
         log.error("neonize bridge did not open port %s in time (still running: %s) (%s); "
                   "end of its output:\n%s", self.port, self.proc.poll() is None,
                   machine_summary(), output_tail(output) or "(empty or unreadable)")
@@ -776,7 +964,9 @@ class NeonizeBridge:
         middle of a write can leave the encryption state behind what the other
         side saw. True when the process is gone within SHUTDOWN_GRACE seconds."""
         secret = read_secret(self.bridge)
-        if not secret or not self._shutdown(self.port, secret):
+        # where the bridge is, which this handle may not know (its start failed,
+        # or another account moved the bridge since)
+        if not secret or not self._shutdown(_read_port_file(self._port_file), secret):
             return False
         deadline = self._clock() + SHUTDOWN_GRACE
         while self._clock() < deadline:

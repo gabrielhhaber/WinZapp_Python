@@ -340,6 +340,8 @@ class _Panel:
 
 class _Handler:
     _on_menu_resync_conversation = MainWindow._on_menu_resync_conversation
+    _resync_conversation_when_checked = MainWindow._resync_conversation_when_checked
+    _after_connection_check = MainWindow._after_connection_check
     _confirm_resync = MainWindow._confirm_resync
     _normalize_jid = staticmethod(MainWindow._normalize_jid)
 
@@ -373,6 +375,8 @@ def _inline_threads(monkeypatch):
         def start(self):
             self._target(*self._args)
     monkeypatch.setattr(main.threading, "Thread", _Inline)
+    # The connection check answers through wx.CallAfter.
+    monkeypatch.setattr(main.wx, "CallAfter", lambda fn, *a, **k: fn(*a, **k))
 
 
 class TestTheHandler:
@@ -566,6 +570,7 @@ class TestTheShortcutsAsk:
 
         class _F5(_Handler):
             _on_menu_resync_all = MainWindow._on_menu_resync_all
+            _resync_all_when_checked = MainWindow._resync_all_when_checked
 
             def _resync_all_worker(self):
                 self.started.append("all")
@@ -583,6 +588,7 @@ class TestTheShortcutsAsk:
 
         class _F5(_Handler):
             _on_menu_resync_all = MainWindow._on_menu_resync_all
+            _resync_all_when_checked = MainWindow._resync_all_when_checked
 
             def _resync_all_worker(self):
                 self.started.append("all")
@@ -665,6 +671,7 @@ class TestTheOpenConversationGoesThroughThePanel:
 def test_f5_refuses_while_a_shift_f5_is_running(_inline_threads):
     class _F5(_Handler):
         _on_menu_resync_all = MainWindow._on_menu_resync_all
+        _resync_all_when_checked = MainWindow._resync_all_when_checked
 
         def _resync_all_worker(self):
             self.started.append("all")
@@ -714,3 +721,75 @@ class TestOneAnswerCannotEraseHistory:
         assert len(records) == 53
         assert window.db.deleted == []
         assert window.spoken == ["resync_conversation_done"]
+
+
+class TestTheConnectionCheckLeavesTheUiThread:
+    """check_wa_connection_http() is up to four HTTP calls (10, 6, 5 and 10 s)
+    and may wait for _unlink_decision_lock. F5 / Shift+F5 ran it inline and
+    froze the window for as long as a slow Node took to answer."""
+
+    def test_the_check_runs_on_a_named_worker(self, monkeypatch):
+        started = []
+
+        class _Recording:
+            def __init__(self, target=None, args=(), daemon=None, name=None, **_kw):
+                started.append(name)
+
+            def start(self):
+                pass
+
+        monkeypatch.setattr(main.threading, "Thread", _Recording)
+        handler = _Handler({"remoteJid": JID})
+        handler.check_wa_connection_http = lambda: pytest.fail("ran on the UI thread")
+
+        handler._on_menu_resync_conversation()
+
+        assert started == ["sync-resync_connection_check"]
+        assert handler.started == []
+
+    def test_a_second_press_during_the_check_is_refused_out_loud(self, monkeypatch):
+        monkeypatch.setattr(main.threading, "Thread",
+                            lambda **kw: types.SimpleNamespace(start=lambda: None))
+        handler = _Handler({"remoteJid": JID})
+
+        handler._on_menu_resync_conversation()
+        handler._on_menu_resync_conversation()
+
+        assert handler.spoken == ["resync_conversation_busy"]
+
+    def test_a_check_that_raises_still_frees_the_next_press(self, _inline_threads, monkeypatch):
+        boxes = []
+        monkeypatch.setattr(main.wx, "MessageBox", lambda *a, **k: boxes.append(a[0]))
+        handler = _Handler({"remoteJid": JID}, connected=False)
+
+        def _boom():
+            raise OSError("node is gone")
+
+        handler.check_wa_connection_http = _boom
+
+        handler._on_menu_resync_conversation()
+
+        assert handler._resync_connection_check_running is False
+        assert boxes == ["resync_failed_offline"]
+
+    def test_f5_rechecks_a_shift_f5_that_started_during_the_check(self, monkeypatch):
+        pending = []
+        monkeypatch.setattr(main.threading, "Thread",
+                            lambda target=None, **kw: types.SimpleNamespace(
+                                start=lambda: pending.append(target)))
+        monkeypatch.setattr(main.wx, "CallAfter", lambda fn, *a, **k: fn(*a, **k))
+
+        class _F5(_Handler):
+            _on_menu_resync_all = MainWindow._on_menu_resync_all
+            _resync_all_when_checked = MainWindow._resync_all_when_checked
+
+            def _resync_all_worker(self):
+                self.started.append("all")
+
+        handler = _F5()
+        handler._on_menu_resync_all()
+        handler._resyncing_conversations = {JID}     # Shift+F5 started meanwhile
+        pending[0]()
+
+        assert handler.started == []
+        assert handler.spoken == ["resync_conversation_busy"]

@@ -40,6 +40,12 @@ def test_media_is_described_by_its_kind_caption_and_length():
                                        "fromMe": False, "author": IGOR}
 
 
+def test_a_shared_sticker_pack_is_described_by_its_name():
+    pack = {"key": {"id": "P", "fromMe": True}, "message": {"stickerPackMessage": {"name": "Cats"}}}
+    assert quote_fallback(pack)["body"] == "Cats"
+    assert quote_fallback({"key": {"id": "P"}, "message": {"stickerPackMessage": {}}}) is None
+
+
 def test_what_cannot_be_described_is_left_out():
     assert quote_fallback(None) is None
     assert quote_fallback({"key": {"id": "R"}, "message": {"reactionMessage": {}}}) is None

@@ -23,6 +23,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import whatsapp_profile as profile
 from core.remote_own_profile import register_panel, revision, merge_read
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
@@ -51,6 +53,7 @@ class WhatsAppProfilePanel(wx.Panel):
         super().__init__(parent)
         self.main_window = main_window
         self._i18n = i18n = main_window.i18n
+        self._load_started = False  # load() runs once, whenever the page is entered
         self._photo_path = ""
         # What WhatsApp held when the page opened (then, after each Save, what
         # that Save left): a field still equal to it is not sent again. None
@@ -79,7 +82,9 @@ class WhatsAppProfilePanel(wx.Panel):
         # Empty (and so silent) until the read says whether a photo is set.
         self._photo_current = wx.StaticText(self, label="")
         sizer.Add(self._photo_current, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._photo_button = wx.Button(self, label=i18n.t("profile_choose_photo_button"))
+        self._photo_button = OptionalButton(
+            self, main_window, "whatsapp_profile", "profile_choose_photo_button",
+            label=i18n.t("profile_choose_photo_button"))
         self._photo_button.Bind(wx.EVT_BUTTON, self._on_choose_photo)
         sizer.Add(self._photo_button, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         self._photo_label = wx.StaticText(self, label=i18n.t("profile_no_photo_chosen"))
@@ -95,11 +100,19 @@ class WhatsAppProfilePanel(wx.Panel):
         sizer.Add(self._save_button, 0, wx.ALL, 8)
 
         self.SetSizer(sizer)
+        for event in (wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX):
+            self.Bind(event, self._keep_event_here)
         register_panel(self)
 
     def load(self):
         """Read the current profile from WhatsApp (once, when first shown)."""
+        if self._load_started:
+            return
+        self._load_started = True
         self._load_current()
+
+    def _keep_event_here(self, event):
+        """Swallow the change events of this panel's controls (no Skip): the panel sits on a Settings page, and its own button sends to WhatsApp."""
 
     def _say(self, text):
         self.main_window.speak_output.output(text)
@@ -194,7 +207,7 @@ class WhatsAppProfilePanel(wx.Panel):
             # Refused here, not on the server: the person is told what to pick.
             self._show(i18n.t("profile_photo_unsupported"))
             self._say(i18n.t("profile_photo_unsupported"))
-            self._photo_button.SetFocus()
+            (self._photo_button if self._photo_button.IsShown() else self._name_field).SetFocus()
             return
 
         self._save_button.Disable()

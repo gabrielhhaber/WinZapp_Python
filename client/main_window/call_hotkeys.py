@@ -39,11 +39,25 @@ from core.call_logic import (
     first_answerable_call,
 )
 from core.dialog_foreground import force_foreground
+from core.hotkey_sync import release_hotkey_managers, sync_hotkey_managers
 from main_window.win32_helpers import _HotkeyManager
 
 # A call key exists only while a call rings, so a key another account has
 # just let go of is retried every second, not on the 15 s of the show key.
 _CALL_KEY_RETRY_SECONDS = 1.0
+
+
+def hang_up_source(event) -> str:
+    """The control behind a hang-up, for the log: the call window's button and
+    its keyboard shortcut reach end_active_call with different events."""
+    if event is None:
+        return "the program"
+    kind = event.GetEventType()
+    if kind == wx.wxEVT_BUTTON:
+        return "the call window button"
+    if kind == wx.wxEVT_MENU:
+        return "the call window shortcut"
+    return f"event type {kind}"
 
 
 class CallHotkeysMixin:
@@ -89,33 +103,16 @@ class CallHotkeysMixin:
         managers = getattr(self, "_call_hotkey_managers", None)
         if managers is None:
             managers = self._call_hotkey_managers = {}
-        wanted = self._wanted_call_hotkeys()
-        for name in list(managers):
-            manager, key = managers[name]
-            if name not in wanted or wanted[name][0] != key:
-                manager.stop(wait=True)
-                del managers[name]
-        for name, (key, callback) in wanted.items():
-            if name in managers:
-                continue
-            try:
-                managers[name] = (
-                    _HotkeyManager(key[0], key[1], callback,
-                                   retry_seconds=_CALL_KEY_RETRY_SECONDS),
-                    key)
-            except Exception:
-                logging.exception("[call_hotkeys] could not register the %s key", name)
+        sync_hotkey_managers(
+            managers, self._wanted_call_hotkeys(),
+            lambda key, callback: _HotkeyManager(
+                key[0], key[1], callback, retry_seconds=_CALL_KEY_RETRY_SECONDS),
+            "call_hotkeys")
 
     def _release_call_hotkeys(self):
         """Let go of every call key now (shutdown): a key pressed while the
         session is being stopped must not answer a call into a closing app."""
-        managers = getattr(self, "_call_hotkey_managers", None) or {}
-        self._call_hotkey_managers = {}
-        for manager, _key in managers.values():
-            try:
-                manager.stop()
-            except Exception:
-                logging.exception("[call_hotkeys] could not release a call key")
+        release_hotkey_managers(getattr(self, "_call_hotkey_managers", None) or {}, "call_hotkeys")
 
     def _ringing_call_for_hotkey(self):
         identity = first_answerable_call(
@@ -199,7 +196,7 @@ class CallHotkeysMixin:
         if active.get("call_id") != call_id:
             return  # that call ended while the other accounts were asked
         logging.info("[call_hotkeys] end key pressed: hanging up the call")
-        self.end_active_call()
+        self.end_active_call(source="the global end key")
 
     def _ipc_reject_ringing_call(self) -> bool:
         """Another account's end key, pressed while a call rings here. Runs on

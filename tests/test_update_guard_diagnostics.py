@@ -4,11 +4,13 @@ from pathlib import Path
 
 
 @pytest.mark.parametrize("value,expected", [
-    ("stage:compile", "stage:compile"), ("stage:running", "stage:running"),
-    ("error:job_assign:5", "error:job_assign:5"),
+    ("stage:guard_lock", "stage:guard_lock"), ("stage:running", "stage:running"),
+    ("error:job_configure:5", "error:job_configure:5"),
     ("error:guard_lock:32", "error:guard_lock:32"),
     ("completed:0", "completed:0"), ("completed:5", "completed:5"),
-    ("error:compile:0", "error:compile:0"),
+    ("error:process_create:2", "error:process_create:2"),
+    # the PowerShell guardian's stages (issue #968) are no longer reported
+    ("stage:compile", "unavailable"), ("error:process_resume:5", "unavailable"),
     ("error:job_assign:5\nprivate data", "unavailable"),
     ("error:job_assign:4294967296", "unavailable"),
     ("error:unknown:1", "unavailable"), ("stage:arbitrary_path", "unavailable"),
@@ -38,10 +40,15 @@ def test_diagnostic_failures_cannot_hide_an_already_visible_commit(tmp_path, mon
     assert not Path(paths["abort"]).exists()
 
 
-def test_guardian_reports_stage_without_serializing_exception_messages():
-    from core.update_guard_process import guardian_script
-    from core.update_install_guard import guard_paths
-    script = guardian_script("batch", guard_paths("root", "a" * 32))
-    assert "Write-Diagnostic 'stage:compile'" in script
-    assert "Write-Diagnostic ('error:' + $phase + ':0')" in script
-    assert "exception.Message" not in script and "$_" not in script
+def test_the_native_guardian_reports_only_allowlisted_stages():
+    """installer/update_guard.c: every stage it writes is one the log admits,
+    and it writes codes, never a message or a path."""
+    import re
+    from core.update_guard_diagnostics import PHASES
+    source = (Path(__file__).resolve().parents[1] / "installer" / "update_guard.c").read_text(
+        encoding="utf-8")
+    stages = set(re.findall(r'stage = "([a-z_]+)"', source))
+    assert stages and stages <= PHASES
+    assert stages | {"exit_code"} == PHASES
+    assert '"error:%s:%lu"' in source and '"completed:%lu"' in source
+    assert "FormatMessage" not in source

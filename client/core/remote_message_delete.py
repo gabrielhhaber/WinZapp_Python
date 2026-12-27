@@ -1,7 +1,8 @@
 """An explicit account deletion removes one message, never an absent page."""
-import logging
 import wx
 
+from core.ordered_db_writes import submit_db_write
+from core.server_event_journal import op_delete_message
 from core.remote_message_state import message_target, chat_aliases
 
 
@@ -30,13 +31,10 @@ def apply_message_deleted(mw, jid, mid):
             last_id = ((chat.get("lastMessage") or {}).get("key") or {}).get("id")
             if len(kept) != len(records) or last_id == mid:
                 box["records"] = kept
-                mw._recompute_chat_last_message(alias)
+                mw._recompute_chat_last_message(alias, persist=False)
                 mw._schedule_save(dirty_jid=alias)
-        if db is not None:
-            try:
-                db.delete_message(alias, mid)
-            except Exception:
-                logging.exception("[message-deleted-for-me] could not remove stored message")
+    if db is not None:
+        submit_db_write(mw, op_delete_message(aliases, mid))
     mw._schedule_set_chats()
 
 

@@ -99,10 +99,10 @@ def chatwoot_plan(body) -> dict:
             "attachments": attachments}
 
 
-def register_routes(r, *, session, ok, destination_of, store_sent, send_media):
+def register_routes(r, *, session, ok, destination_of, store_sent, send_media,
+                    jid_from_text, jid_text):
     """Wire the routes to the aiohttp router `r`."""
     import contacts
-    from groups import number_forms
 
     async def execute(func, *args):
         return await asyncio.get_running_loop().run_in_executor(None, func, *args)
@@ -119,17 +119,13 @@ def register_routes(r, *, session, ok, destination_of, store_sent, send_media):
         digits = "".join(ch for ch in req.match_info["phone"].split("@")[0] if ch.isdigit())
         if s.client is None or s.status != "CONNECTED":
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
-        if len(digits) < 8:
-            return ok(status="success", response=contacts.number_response(digits, None))
         try:
-            responses = await execute(s.client.is_on_whatsapp,
-                                      *["+" + f for f in number_forms(digits)])
+            answer = await execute(contacts.number_status, s.client, digits, jid_from_text, jid_text)
         except Exception:
             log.exception("profile")
             return web.json_response({"status": "error", "message": "Error on get number profile"},
                                      status=500)
-        found = contacts.found_in_query(responses)
-        return ok(status="success", response=contacts.number_response(digits, found))
+        return ok(status="success", response=answer)
 
     def download(url):
         import requests

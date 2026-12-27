@@ -14,6 +14,8 @@ from core.failure_notice import FailureNotice
 from core.jid_device import strip_device_suffix
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current, schedule_backfill
 from core.database_bridge import DatabaseBridge
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import hide_pending_in_chats
 from core.remote_reconcile import (
     MAX_MIRRORED_DELETIONS,
     outside_rollback_gaps as _outside_rollback_gaps,
@@ -27,6 +29,7 @@ from core.incremental_sync import (
     chat_sync_marker as _chat_sync_marker,
     classify_chat_sync as _classify_chat_sync,
     select_stale_rechecks as _select_stale_rechecks,
+    stale_recheck_budget as _stale_recheck_budget,
 )
 from core.api_client import api_post, sync_throttled
 from core.page_heap import collect_after_batch
@@ -58,6 +61,13 @@ class SyncMixin:
     menu actions and the per-chat sync planning (see docs/traps/sync-
     completion.md).
     """
+
+    def _after_sync_notifications(self):
+        """Main thread, once a sync round has settled."""
+        from core.notification_sync import (
+            reconcile_notifications, sweep_system_notifications)
+        reconcile_notifications(self)
+        sweep_system_notifications(self)
 
     def _on_menu_toggle_offline(self, event=None):
         """Sincronização menu / Ctrl+Alt+Shift+O: toggle offline mode."""
@@ -108,7 +118,45 @@ class SyncMixin:
             self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
             return
         # Ensure we are connected before wiping local data
-        self.check_wa_connection_http()
+        self._after_connection_check(self._resync_all_when_checked)
+
+    def _after_connection_check(self, then, *args):
+        """Run ``check_wa_connection_http()`` on a worker, then ``then(*args)``
+        on the UI thread.
+
+        The check is up to four HTTP calls (10, 6, 5 and 10 s timeouts) and
+        can wait for _unlink_decision_lock; run from the F5 / Shift+F5
+        handlers it froze the window for as long as a slow Node or a filtered
+        network took to answer. A second press while one check runs is
+        refused out loud, like a second resync.
+        """
+        if getattr(self, "_resync_connection_check_running", False):
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
+        self._resync_connection_check_running = True
+
+        def _done():
+            self._resync_connection_check_running = False
+            then(*args)
+
+        def _check():
+            try:
+                self.check_wa_connection_http()
+            except Exception:
+                logging.exception("[resync] connection check failed")
+            finally:
+                wx.CallAfter(_done)
+
+        threading.Thread(target=_check, daemon=True, name="sync-resync_connection_check").start()
+
+    def _resync_all_when_checked(self):
+        """F5, once the connection check has answered (UI thread)."""
+        # The check took time: a sync or a Shift+F5 may have started meanwhile.
+        if getattr(self, "_initial_sync_running", False):
+            return
+        if getattr(self, "_resyncing_conversations", None):
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
         if not getattr(self, "_wa_connected", False):
             self.error_sound.play()
             wx.MessageBox(
@@ -124,7 +172,7 @@ class SyncMixin:
             return
 
         self.output(self.i18n.t("resyncing_all_announcement"), interrupt=True)
-        threading.Thread(target=self._resync_all_worker, daemon=True).start()
+        threading.Thread(target=self._resync_all_worker, daemon=True, name="sync-resync_all_worker").start()
 
     def _confirm_resync(self, setting_key: str, message_key: str, title_key: str) -> bool:
         """Ask before F5 / Shift+F5, unless the user turned that off.
@@ -173,7 +221,17 @@ class SyncMixin:
         if getattr(self, "_initial_sync_running", False) or remote_jid in resyncing:
             self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
             return
-        self.check_wa_connection_http()
+        self._after_connection_check(self._resync_conversation_when_checked, remote_jid)
+
+    def _resync_conversation_when_checked(self, remote_jid: str):
+        """Shift+F5, once the connection check has answered (UI thread)."""
+        resyncing = getattr(self, "_resyncing_conversations", None)
+        if resyncing is None:
+            resyncing = self._resyncing_conversations = set()
+        # The check took time: a sync may have started meanwhile.
+        if getattr(self, "_initial_sync_running", False) or remote_jid in resyncing:
+            self.output(self.i18n.t("resync_conversation_busy"), interrupt=True)
+            return
         if not getattr(self, "_wa_connected", False):
             self.error_sound.play()
             wx.MessageBox(
@@ -383,9 +441,21 @@ class SyncMixin:
         # Another copy's messages are merged on the files, before the
         # database is opened (issue #984).
         self._merge_other_copy_at_startup()
+        self._run_local_history_import_at_startup()
 
         # Initialise DatabaseBridge (async→sync bridge)
         self.db = DatabaseBridge(data_path("messages.db"), self.key)
+        # LID mapping writes a message handler makes on the UI thread run
+        # here, in order (core/ordered_writer.py); shutdown drains it.
+        if getattr(self, "_identity_writer", None) is None:
+            from core.ordered_writer import OrderedWriter
+            self._identity_writer = OrderedWriter("identity-db-writes")
+        # Changes a server event asked for that an earlier run did not finish
+        # writing (core/server_event_journal.py): queued again, reads hide them.
+        try:
+            self._server_event_writes.adopt_journal()
+        except Exception as exc:
+            logging.warning("[prepare_sync] server-event journal: %s", type(exc).__name__)
         logging.info("[prepare_sync] DatabaseBridge open — loading metadata")
         self._load_chat_lock_vault()
         # Load persistent metadata from database with fallback/bootstrap from settings.json
@@ -562,13 +632,23 @@ class SyncMixin:
             for k, v in dict(self.db.get_metadata_json("group_send_perms", {})).items()
             if isinstance(v, dict)
         }
+        self._load_left_groups()
 
         if settings_dirty:
             self.save_settings()
 
         logging.info("[prepare_sync] metadata loaded — loading local chats (bulk DB call, up to 120s)")
+        # Before the chats are read: rows a 1:1 chat took from an old-style group
+        # (#976) go back first, so the chats load already right.
+        from core import misfiled_group_repair
+        returned = misfiled_group_repair.run_at_startup(self)
         #Get Local Chats
+        queued_deletes = pending_snapshot(self)
         self.chats = self.get_chats()
+        # A delete an earlier run did not finish writing stays deleted here too.
+        for jid in hide_pending_in_chats(queued_deletes, self.chats):
+            self._recompute_chat_last_message(jid, persist=False)
+        misfiled_group_repair.refresh_after_return(self, *returned)
         self._reconstruct_last_reactions_from_records()
         logging.info("[prepare_sync] local chats loaded (%d) — loading LID cache", len(self.chats))
         self._load_local_lid_cache()
@@ -582,7 +662,7 @@ class SyncMixin:
             # no-op on most launches anyway.
             time.sleep(120)
             self._maybe_vacuum_database()
-        threading.Thread(target=_db_maintenance, daemon=True).start()
+        threading.Thread(target=_db_maintenance, daemon=True, name="sync-db_maintenance").start()
         self._start_expired_messages_sweep()  # temporary group messages (expired_messages.py)
 
         # Build cache first so deduplicate_chats() can use it as a fallback
@@ -678,7 +758,7 @@ class SyncMixin:
             existing = getattr(self, "sync_thread", None)
             if existing is not None and existing.is_alive():
                 return True
-            self.sync_thread = threading.Thread(target=self.start_sync, daemon=True)
+            self.sync_thread = threading.Thread(target=self.start_sync, daemon=True, name="sync-start_sync")
             self.sync_thread.start()
             return True
 
@@ -1986,6 +2066,10 @@ class SyncMixin:
         elif (len(self.chats) > 0 and getattr(self, "_wa_connected", False)
                 and chat_list_ok and chat_list_settled and message_sync_ok):
             self._sync_completed = True
+            # What the phone read while WinZapp was off or offline is known now:
+            # notifications of read chats go, and with nothing unread the ones
+            # an earlier run left behind (core/notification_sync.py).
+            wx.CallAfter(self._after_sync_notifications)
             self._sync_retry_count = 0
             self._force_full_sync = False
             self._persist_successful_sync_state(
@@ -2268,7 +2352,7 @@ class SyncMixin:
             # so the program never stays stuck on "preparando para sincronizar".
             self.messages_set_completed = True
             self._try_start_sync_thread()
-        threading.Thread(target=_fallback, daemon=True).start()
+        threading.Thread(target=_fallback, daemon=True, name="sync-fallback").start()
 
     _INCREMENTAL_MESSAGE_WINDOW = 50
 
@@ -2353,10 +2437,17 @@ class SyncMixin:
     #:
     #: Five per round against a 60 s poll is 300 chats an hour, so an account
     #: the size of that report is fully re-verified in about the hour this
-    #: bounds staleness to — at a fixed cost per round however large the
-    #: account grows, which is the property a full sweep does not have.
+    #: bounds staleness to. Past that the per-round budget grows with the
+    #: account (see stale_recheck_budget), up to a cap, so the cost per round
+    #: stays bounded, which a full sweep is not.
     _STALE_RECHECK_AFTER = 60 * 60
     _STALE_RECHECK_PER_ROUND = 5
+    #: Floor above. The budget grows with the account (issue 1239):
+    #: ceil(chats * poll / _STALE_RECHECK_AFTER) per round, so the one-hour
+    #: bound no longer stops holding past 300 chats. The cap keeps one round
+    #: from starting an unbounded burst of get-messages (3,600 chats at 60 s).
+    _STALE_RECHECK_MAX_PER_ROUND = 60
+    _STALE_RECHECK_POLL_SECONDS = 60
 
     def _note_chat_verified_now(self, remote_jid: str, started_at=None) -> None:
         """Record that get-messages actually ran for this chat, just now.
@@ -2484,7 +2575,13 @@ class SyncMixin:
                 # the test stubs that bind this method answer any unknown
                 # attribute with a lambda — see the _verified_activity guard
                 # above for the same hazard.
-                SyncMixin._STALE_RECHECK_PER_ROUND,
+                _stale_recheck_budget(
+                    len(getattr(self, "chats", {}) or {}),
+                    SyncMixin._STALE_RECHECK_POLL_SECONDS,
+                    SyncMixin._STALE_RECHECK_AFTER,
+                    SyncMixin._STALE_RECHECK_PER_ROUND,
+                    SyncMixin._STALE_RECHECK_MAX_PER_ROUND,
+                ),
                 SyncMixin._STALE_RECHECK_AFTER,
             ))
             for jid, chat in skipped_chats:

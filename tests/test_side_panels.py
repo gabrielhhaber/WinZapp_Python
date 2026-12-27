@@ -97,7 +97,7 @@ def test_a_new_connection_is_adopted_and_old_answers_dropped(monkeypatch):
     def work():
         gate.wait(5)
         return "old answer"
-    monkeypatch.setattr(bw.threading, "Thread", lambda target, daemon: types.SimpleNamespace(
+    monkeypatch.setattr(bw.threading, "Thread", lambda target, daemon, name=None: types.SimpleNamespace(
         start=lambda: queued.append(("run", target))))
     worker._run_async(work, heard.append)
     assert worker._renew_connection() is False          # nothing changed yet

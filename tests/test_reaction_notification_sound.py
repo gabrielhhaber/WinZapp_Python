@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import pytest
 import wx
 
+from core.notification_ledger import NotificationLedger
 from core.notification_manager import (
     REACTION_SOUND_EVENT, NotificationManager, reaction_notifications_enabled,
     reaction_silenced_now,
@@ -105,7 +106,8 @@ def test_own_other_message_and_removed_reactions_are_silent(payload):
 def test_background_reaction_keeps_sound_identity_and_notification_content(level):
     window = _StubMainWindow(window_active=False)
     window.settings["general"]["notification_content"] = level
-    window.notification_manager = SimpleNamespace(_queue=queue.Queue())
+    window.notification_manager = SimpleNamespace(
+        _queue=queue.Queue(), _ledger=NotificationLedger(), _chat_key=lambda jid: jid)
     window.notification_manager.send = lambda *a, **kw: NotificationManager.send(window.notification_manager, *a, **kw)
     window.notification_manager.send_sound_only = lambda *a, **kw: NotificationManager.send_sound_only(window.notification_manager, *a, **kw)
     window._maybe_notify_reaction(JID, reaction())
@@ -139,6 +141,14 @@ def test_background_reaction_respects_chat_silence(kind):
     window.notification_manager.send_sound_only.assert_not_called()
 
 
+def test_background_reaction_in_an_archived_chat_notifies_when_asked_to():
+    window = _StubMainWindow(window_active=False, archived_jids=[JID])
+    window.settings["general"]["archived_notifications"] = "unmuted"
+    window.notification_manager = Mock()
+    window._maybe_notify_reaction(JID, reaction())
+    window.notification_manager.send.assert_called_once()
+
+
 def manager(toaster=None):
     stub = _Stub(toaster)
     stub.main_window.reaction_received_sound = Mock()
@@ -158,13 +168,13 @@ def test_reaction_dispatch_plays_once_and_never_uses_message_tone(sound_only, ha
 
 
 @pytest.mark.parametrize("sound_only", [True, False])
-def test_do_not_disturb_suppresses_reaction_sound_banner_and_speech(monkeypatch, sound_only):
+def test_do_not_disturb_silences_the_reaction_sound_and_speech_and_leaves_the_banner_to_windows(monkeypatch, sound_only):
     monkeypatch.setattr("core.quiet_hours.is_quiet_hours_active", lambda: True)
     toaster = _Toaster()
     stub = manager(toaster)
     stub._dispatch(None if sound_only else "Name", "Reaction", JID, sound_event="reaction_received")
     stub.main_window.reaction_received_sound.play.assert_not_called()
-    assert toaster.shown == []
+    assert len(toaster.shown) == (0 if sound_only else 1)    # Windows decides what shows
     assert stub.main_window.spoken == []
 
 
@@ -174,6 +184,10 @@ def test_chat_silenced_while_queued_stays_silent(check, sound_only):
     toaster = _Toaster()
     stub = manager(toaster)
     setattr(stub.main_window, check, lambda jid: True)
+    if check == "is_chat_archived":
+        stub.main_window.is_chat_locked = lambda jid: False
+        stub.main_window.is_chat_muted = lambda jid: False
+        stub.main_window.settings = {}
     stub._dispatch(None if sound_only else "Name", "Reaction", JID, sound_event="reaction_received")
     stub.main_window.reaction_received_sound.play.assert_not_called()
     assert toaster.shown == []
@@ -183,7 +197,7 @@ def test_chat_silenced_while_queued_stays_silent(check, sound_only):
 def test_normal_message_keeps_its_conversation_tone():
     stub = manager()
     stub._play_sound(JID)
-    stub.main_window.play_background_notification_sound.assert_called_once_with(JID)
+    stub.main_window.play_background_notification_sound.assert_called_once_with(JID, respect_quiet_hours=False, tid="-")
     stub.main_window.reaction_received_sound.play.assert_not_called()
 
 
@@ -306,6 +320,12 @@ def test_reaction_is_silenced_by_each_late_chat_state(check):
     window = SimpleNamespace(**{check: lambda jid: jid == JID})
     assert reaction_silenced_now(window, JID)
     assert not reaction_silenced_now(window, "other@s.whatsapp.net")
+
+
+def test_an_archived_chat_is_not_silenced_late_when_set_to_unless_muted():
+    window = SimpleNamespace(is_chat_archived=lambda jid: True,
+                             settings={"general": {"archived_notifications": "unmuted"}})
+    assert not reaction_silenced_now(window, JID)
 
 
 def test_reaction_silence_check_tolerates_a_window_without_predicates():

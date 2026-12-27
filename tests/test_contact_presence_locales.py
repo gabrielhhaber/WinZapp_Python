@@ -112,7 +112,8 @@ def test_real_localized_presence_in_button_shortcut_and_dialog(runtime, clock, c
         expected_spoken = owner.i18n.t("presence_last_seen").format(time=seen.strftime(time_format))
         assert expected_note in text.text.splitlines()
 
-    assert button.text == expected_note
+    expected_button = expected_note if case in ("withheld", "expired") else f"Contact, {expected_note}"
+    assert button.text == expected_button
     assert spoken == expected_spoken and spoken != "presence_unavailable"
     assert "{time}" not in spoken and "{date}" not in button.text
     assert button.writes == len(layouts) == 1 and button.focuses == 0
@@ -133,5 +134,5 @@ def test_real_localized_presence_in_button_shortcut_and_dialog(runtime, clock, c
                          "older": f"Son görülme {old} {time}",
                          "withheld": "Şu anda durum bilgisi yok",
                          "expired": "Şu anda durum bilgisi yok"}
-        assert button.text == notes[case]
+        assert button.text == (notes[case] if case in ("withheld", "expired") else f"Contact, {notes[case]}")
         assert spoken == announcements[case]

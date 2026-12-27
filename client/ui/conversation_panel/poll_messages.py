@@ -15,7 +15,6 @@ from ui.conversation_panel.channel_conversation import refuse_in_channel
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
 from core.polls import POLL_MESSAGE_TYPES, apply_vote_result, poll_content
-from ui.conversation_panel.typing_row import append_message_row, message_row_count
 
 
 class PollMessagesMixin:
@@ -56,12 +55,7 @@ class PollMessagesMixin:
                 time.time(), self._sorted_messages),
             "pushName": "",
         }
-        self._clear_empty_placeholder()
-        self._sorted_messages.append(virtual_msg)
-        append_message_row(self, self._render_message_line(virtual_msg))
-        last = message_row_count(self) - 1   # the row just sent, not the typing row
-        if last >= 0:
-            self.messages_list.EnsureVisible(last)
+        self._append_pending_row(virtual_msg)
         pm = PendingMessage(
             local_id, remote_jid,
             poll={"name": question, "options": options, "selectableCount": selectable,
@@ -148,7 +142,7 @@ class PollMessagesMixin:
         self._poll_votes_busy = True
         self._poll_votes_at = time.monotonic()
         threading.Thread(
-            target=self._poll_votes_worker, args=(remote_jid, records), daemon=True
+            target=self._poll_votes_worker, args=(remote_jid, records), daemon=True, name="poll_messages-poll_votes_worker"
         ).start()
 
     def _poll_votes_worker(self, remote_jid: str, records: list) -> None:
@@ -181,7 +175,7 @@ class PollMessagesMixin:
         def work():
             ok = bool(self.main_window.send_poll_vote(msg, local_ids))
             wx.CallAfter(self._poll_vote_done, ok, on_done)
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work, daemon=True, name="poll_messages-send_poll_vote").start()
 
     def _poll_vote_done(self, ok: bool, on_done) -> None:
         if ok:

@@ -23,6 +23,7 @@ from countries import get_countries, get_default_country_index
 from core.number_lookup import resolve_typed_number
 from ui.dialogs.add_member_dialog import typed_number_to_jid
 from ui.dialogs.call_invite_marks import CallInviteMarksMixin
+from core.type_ahead_controls import TypeAheadComboBox, TypeAheadListBox
 
 
 def self_test(mw, own_in_call):
@@ -74,7 +75,7 @@ class CallInviteDialog(CallInviteMarksMixin, wx.Dialog):
         for title in (i18n.t("call_invite_list") if self._group else i18n.t("call_invite_list_contacts"),
                       i18n.t("call_invite_list_conversations")):
             sizer.Add(wx.StaticText(panel, label=title), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-            listbox = wx.ListBox(panel, choices=[], style=wx.LB_SINGLE, name=title)
+            listbox = TypeAheadListBox(panel, choices=[], style=wx.LB_SINGLE, name=title)
             sizer.Add(listbox, 1, wx.EXPAND | wx.ALL, 8)
             self._panes.append({"list": listbox, "rows": [], "labels": []})
         self._list, self._rows = self._panes[0]["list"], self._panes[0]["rows"]
@@ -85,7 +86,7 @@ class CallInviteDialog(CallInviteMarksMixin, wx.Dialog):
         sizer.Add(wx.StaticText(panel, label=i18n.t("add_member_country_label")),
                   0, wx.LEFT | wx.RIGHT, 8)
         self._countries = get_countries(i18n.language)
-        self._country = wx.ComboBox(panel, choices=[c[0] for c in self._countries],
+        self._country = TypeAheadComboBox(panel, choices=[c[0] for c in self._countries],
                                     style=wx.CB_READONLY)
         self._country.SetSelection(get_default_country_index(self._countries, i18n.language))
         sizer.Add(self._country, 0, wx.EXPAND | wx.ALL, 8)

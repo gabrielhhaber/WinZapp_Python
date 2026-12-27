@@ -78,6 +78,16 @@ def test_only_an_expired_link_error_is_retried():
     assert not media_retry.is_expired_error(RuntimeError("connection reset"))
 
 
+def test_a_number_in_the_address_of_a_network_fault_is_not_an_expired_link():
+    """It marked the media as expired for good after a DNS failure."""
+    fault = RuntimeError('Get "https://mmg.whatsapp.net/v/t62.404-24/403_410.enc?oe=404": '
+                         'dial tcp: lookup mmg.whatsapp.net: no such host')
+    assert not media_retry.is_expired_error(fault)
+    assert not media_retry.is_expired_error(RuntimeError("read tcp 10.0.0.2:54041: reset"))
+    assert not media_retry.is_expired_error(RuntimeError("client not found for the given uuid"))
+    assert media_retry.is_expired_error(RuntimeError("download failed with status code 404"))
+
+
 class RetryClient:
     """send_media_retry delivers the answer through `answers` like the event."""
 
@@ -157,6 +167,27 @@ def test_a_failed_retry_keeps_the_original_error():
         assert raised.value is original
 
 
+@pytest.mark.parametrize("stops", ["before", "raises", "answers", "during"])
+def test_a_session_that_stopped_is_not_an_expired_media(stops):
+    """The client remembers a 410 for good, and nobody asked the phone."""
+    import transfers
+    s, client = session_with({"result": "SUCCESS", "direct_path": "/new"})
+    if stops == "before":
+        s.client = None
+    elif stops == "answers":
+        client.send = {"error": "client not found"}
+    else:
+        def send(request):
+            if stops == "during":
+                s.client = None
+                raise AttributeError("no such client")
+            raise RuntimeError("client not found for the given uuid")
+        client.send_media_retry = send
+    with pytest.raises(media_retry.PhoneNotAsked) as raised:
+        run(s, image(), downloads([RuntimeError("404 not found")]))
+    assert transfers.status_for_download_error(raised.value) == 500
+
+
 def test_a_real_fault_is_not_retried():
     s, client = session_with({"result": "SUCCESS", "direct_path": "/new"})
     with pytest.raises(RuntimeError):
@@ -187,9 +218,26 @@ def test_answers_deliver_only_to_who_is_waiting():
     assert not slot["event"].is_set()
     answers.deliver("M1", "answer")
     assert slot["event"].is_set() and slot["answer"] == "answer"
-    answers.forget("M1")
+    answers.forget("M1", slot)
     answers.deliver("M1", "late")
-    assert slot["answer"] == "answer"
+    assert slot["answer"] == "answer" and not answers.waiting("M1")
+
+
+@pytest.mark.parametrize("leaves", [0, 1])
+def test_two_that_wait_for_the_same_message_both_get_the_answer(leaves):
+    """Forwards of one photo to two chats: neither takes the other's place."""
+    answers = media_retry.Answers()
+    slots = [answers.expect("M1"), answers.expect("M1")]
+    answers.deliver("M1", "answer")
+    assert [slot["answer"] for slot in slots] == ["answer", "answer"]
+
+    slots = [answers.expect("M2"), answers.expect("M2")]
+    answers.forget("M2", slots[leaves])         # one gave up: the other still waits
+    assert answers.waiting("M2")
+    answers.deliver("M2", "answer")
+    assert slots[1 - leaves]["answer"] == "answer" and slots[leaves]["answer"] is None
+    answers.forget("M2", slots[1 - leaves])
+    assert not answers.waiting("M2")
 
 
 def test_register_events_hands_the_phone_answer_to_the_waiting_download():
@@ -412,3 +460,53 @@ def test_with_no_time_left_the_second_ask_is_not_made(monkeypatch):
     with pytest.raises(media_retry.RetriedUnreadable):
         run(s, keyed_image(), downloads([RuntimeError("403 forbidden")]))
     assert len(client.sent) == 1
+
+
+# ------------------------------------------- no media record (issue #1242)
+@pytest.mark.parametrize("stored", [{"type": "audio"}, {"type": "ptt"}, {"type": "image"}])
+def test_a_stored_media_message_without_a_record_answers_410_with_a_code(stored):
+    status, body = media_retry.missing_record_answer(stored)
+    assert status == 410
+    assert body["code"] == "media_details_missing"
+    assert media_retry.DETAILS_MISSING_CODE == body["code"]
+
+
+@pytest.mark.parametrize("stored", [None, {"type": "chat"}, {}])
+def test_an_unknown_or_text_message_stays_a_plain_404(stored):
+    status, body = media_retry.missing_record_answer(stored)
+    assert status == 404 and body["message"] == "media not found" and "code" not in body
+
+
+def test_the_fields_of_the_phones_answer_are_logged_without_values(caplog):
+    # issue #1254: whether the phone sent a key the schema does not name
+    import logging
+    s, _ = session_with({"result": "SUCCESS", "direct_path": "/new", "fields": "1:4,2:5,9:33"})
+    with caplog.at_level(logging.INFO, logger="bridge"):
+        assert run(s, image(), downloads([RuntimeError("403 forbidden"), b"data"])) == b"data"
+    assert "fields=1:4,2:5,9:33" in caplog.text
+
+
+def whole_but_wrong_key():
+    # keyed_image: 10 bytes -> 16 padded + 10 MAC (issue #1254)
+    return {"error": "invalid media hmac", "tried": [
+        {"host": "mmg.whatsapp.net", "mms_type": "image", "size": 26, "file_length": 10,
+         "error": "invalid media hmac"}]}
+
+
+def test_padded_size_is_what_aes_cbc_and_the_mac_make_of_the_length():
+    assert [media_retry.padded_size(n) for n in (10, 15, 16, 407539)] == [26, 26, 42, 407562]
+
+
+def test_a_whole_file_under_another_key_is_not_asked_for_again():
+    s, client = retried_session(whole_but_wrong_key())
+    with pytest.raises(media_retry.RetriedUnreadable):
+        run(s, keyed_image(), downloads([RuntimeError("403 forbidden")]))
+    assert len(client.sent) == 1 and len(client.requests) == 1
+
+
+def test_a_wrong_size_unreadable_file_is_still_asked_for_again():
+    wrong = whole_but_wrong_key()
+    wrong["tried"][0]["size"] = 12
+    s, client = retried_session([wrong, {"ok": True}])
+    assert run(s, keyed_image(), downloads([RuntimeError("403 forbidden")])) == b"voice"
+    assert len(client.sent) == 2

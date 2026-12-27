@@ -24,6 +24,7 @@ import tempfile
 import types
 import uuid
 
+import media_retry
 import progress
 
 log = logging.getLogger("bridge")
@@ -217,6 +218,6 @@ def status_for_download_error(error) -> int:
     issue #756): retrying cannot fix it. Anything else is a real fault: 500.
     """
     text = str(error).lower()
-    gone = ("404", "410", "403", "not found", "forbidden",
-            "ciphertext doesn't match", "invalid media hmac", "no url present")
-    return 410 if any(mark in text for mark in gone) else 500
+    gone = ("ciphertext doesn't match", "invalid media hmac", "no url present")
+    return 410 if (media_retry.is_expired_error(error)
+                   or any(mark in text for mark in gone)) else 500

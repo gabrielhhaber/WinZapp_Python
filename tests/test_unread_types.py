@@ -21,6 +21,9 @@ def _msg(kind, ts, mine=False, **message):
 @pytest.mark.parametrize(("kind", "counted", "divider"), [
     ("conversation", True, True), ("audioMessage", True, True),
     ("imageMessage", True, True), ("ciphertext", True, True),       # AMBIENT
+    # a business account's messages (reported 2026-12-14: no separator)
+    ("templateMessage", True, True), ("buttonsMessage", True, True),
+    ("orderMessage", True, True),
     ("message_history_notice", True, False),     # DEFAULT, but not getIsUnreadType
     ("protocolMessage", False, False),           # a deletion for everyone, an edit
     ("groupNotification", False, False), ("reactionMessage", False, False),
@@ -90,3 +93,11 @@ def test_a_failed_or_system_send_is_not_a_reply():
     template = _msg("notification_template", 6, mine=True)
     records = [_msg("conversation", 1), failed, template]
     assert unread_after_own_send(records, 1) == 1
+
+
+def test_a_business_chat_gets_its_separator():
+    """Mercado Livre and other business chats send templates: the divider has
+    to sit above the unread ones, not be missing."""
+    records = [_msg("conversation", 1), _msg("templateMessage", 2),
+               _msg("buttonsMessage", 3)]
+    assert first_unread_index(records, 2) == 1

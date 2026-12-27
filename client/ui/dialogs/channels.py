@@ -19,6 +19,8 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import channels as ch
 from ui.conversation_panel.channel_conversation import (fetch_channel_updates,
                                                         remember_channel_roles)
@@ -27,6 +29,7 @@ from ui.shortcut_bindings import make_shortcut_table
 from ui.dialogs.group_join_dialog import open_group_chat
 from ui.dialogs.labelled_control import add_labelled
 from ui.panel_labels import TranslatedLabels
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 MINE, FIND = 0, 1
 
@@ -167,7 +170,7 @@ class ChannelEditDialog(wx.Dialog):
             self, value=description, style=wx.TE_MULTILINE), 1)
         # never cut without saying so: core/channels.py sends at most this
         self._description.SetMaxLength(ch.DESCRIPTION_LIMIT)
-        self._reactions = add_labelled(self, sizer, i18n.t("channels_reactions"), lambda: wx.Choice(
+        self._reactions = add_labelled(self, sizer, i18n.t("channels_reactions"), lambda: TypeAheadChoice(
             self, choices=[i18n.t(key) for key in self.REACTION_KEYS]))
         if reactions in ch.REACTION_SETTINGS:
             self._reactions.SetSelection(ch.REACTION_SETTINGS.index(reactions))
@@ -225,7 +228,8 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         self._labels.append((self._search, "name", "channels_search"))
         self._search.Bind(wx.EVT_TEXT_ENTER, self._on_search)
         row.Add(self._search, 1, wx.EXPAND)
-        self._search_btn = wx.Button(self, label=i18n.t("channels_search_button"))
+        self._search_btn = OptionalButton(
+            self, main_window, "channels", "channels_search_button", label=i18n.t("channels_search_button"))
         self._keep_label(self._search_btn, "channels_search_button")
         self._search_btn.Bind(wx.EVT_BUTTON, self._on_search)
         row.Add(self._search_btn, 0, wx.LEFT, 8)
@@ -254,7 +258,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         self._keep_choice_label(self._view, "channels_view")
         sizer.Add(row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self._list = self._keep_labelled(add_labelled(
-            self, sizer, i18n.t("channels_list"), lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2),
+            self, sizer, i18n.t("channels_list"), lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2),
             "channels_list")
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._show_selected())
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, self._on_open)
@@ -267,7 +271,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         buttons = wx.WrapSizer(wx.HORIZONTAL)
 
         def button(key, handler):
-            control = wx.Button(self, label=i18n.t(key))
+            control = OptionalButton(self, main_window, "channels", key, label=i18n.t(key))
             control.Bind(wx.EVT_BUTTON, handler)
             buttons.Add(control, 0, wx.ALL, 4)
             return self._keep_label(control, key)
@@ -346,7 +350,7 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
     def _labelled_choice(self, row, label, items):
         text = wx.StaticText(self, label=label)
         row.Add(text, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
-        choice = wx.Choice(self, choices=items)
+        choice = TypeAheadChoice(self, choices=items)
         choice._label_control = text
         choice.SetName(label.replace("&", ""))
         choice.SetSelection(0)

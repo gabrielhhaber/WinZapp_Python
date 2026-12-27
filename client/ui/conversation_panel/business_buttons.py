@@ -85,7 +85,7 @@ class BusinessButtonsMixin:
             except ButtonReplyError:
                 sent = False
             wx.CallAfter(self._business_reply_done, sent, pending, connection, context)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="business_buttons-send_business_reply").start()
 
     def _business_reply_done(self, sent: bool, pending=None, connection=None, context=None):
         if pending is not None and pending is not getattr(self, "_business_pending", None):

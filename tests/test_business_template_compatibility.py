@@ -84,6 +84,7 @@ def normalized(wpp):
     scope = dict(time=time, observe_payload=lambda *a, **k: None,
                  is_view_once_unavailable=lambda m: False,
                  channel_invites=types.SimpleNamespace(WPP_TYPES=()),
+                 group_invites=types.SimpleNamespace(WPP_TYPE="groups_v4_invite"),
                  VIEW_ONCE_UNAVAILABLE_TYPE="view_once_unavailable",
                  CALL_LOG_MESSAGE_TYPE="callLogMessage", ORDER_MESSAGE_TYPE="orderMessage",
                  ORDER_UPDATE_MESSAGE_TYPE="orderUpdateMessage", PRODUCT_MESSAGE_TYPE="productMessage",
@@ -92,12 +93,21 @@ def normalized(wpp):
                  comment_count=lambda m: None, server_id_of=lambda m: None,
                  events=core_events, wpp_message_seconds=wpp_time.wpp_message_seconds,
                  wpp_time_is_real=wpp_time.wpp_time_is_real,
-                 GUESSED_TIMESTAMP=wpp_time.GUESSED_TIMESTAMP)
+                 GUESSED_TIMESTAMP=wpp_time.GUESSED_TIMESTAMP,
+                 old_sticker_packs=types.SimpleNamespace(confirm_text=lambda msg, raw_type: None),
+                 CONTEXT_SUB_KEYS=context_sub_keys())
     fn = method("client/core/websocket_client.py", "_normalize_wpp_message", scope)
     owner = types.SimpleNamespace(_clean_jid=lambda jid: jid.replace("@c.us", "@s.whatsapp.net"))
     payload = {"id": "false_10000000000@c.us_SYNTHETIC123", "type": "template",
                "timestamp": 1000000000, **wpp}
     return fn(owner, payload)
+
+
+def context_sub_keys():
+    utils = ast.parse((ROOT / "client/core/utils.py").read_text(encoding="utf-8"))
+    return next(ast.literal_eval(n.value) for n in utils.body if isinstance(n, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == "CONTEXT_SUB_KEYS"
+                        for target in n.targets))
 
 
 def canonical(content, kind="templateMessage", **fields):
@@ -326,11 +336,9 @@ class TemplateCompatibility(unittest.TestCase):
         self.assertEqual(context["stanzaId"], "SYNTHETICQUOTE")
         self.assertEqual(context["participant"], "10000000001@lid")
         self.assertTrue(context["isForwarded"])
-        get_context = method("client/ui/conversation_panel/message_rendering.py", "_get_context_info")
-        utils = ast.parse((ROOT / "client/core/utils.py").read_text(encoding="utf-8"))
-        keys = next(n.value for n in utils.body if isinstance(n, ast.Assign)
-                    and any(isinstance(target, ast.Name) and target.id == "_FORWARDABLE_SUB_KEYS" for target in n.targets))
-        forwarded = method("client/core/utils.py", "is_message_forwarded", {"_FORWARDABLE_SUB_KEYS": ast.literal_eval(keys)})
+        shared = {"CONTEXT_SUB_KEYS": context_sub_keys()}
+        get_context = method("client/ui/conversation_panel/message_rendering.py", "_get_context_info", shared)
+        forwarded = method("client/core/utils.py", "is_message_forwarded", shared)
         for kind in ("templateMessage", "interactiveMessage"):
             sample = canonical({"contextInfo": context}, kind)
             self.assertEqual(get_context(object(), sample)["stanzaId"], "SYNTHETICQUOTE")
@@ -352,7 +360,7 @@ class TemplateCompatibility(unittest.TestCase):
     def test_one_inflight_reply_no_retry(self):
         jobs, calls, callbacks = [], [], []
         class Thread:
-            def __init__(self, target, daemon):
+            def __init__(self, target, daemon, name=None):
                 jobs.append(target)
             def start(self):
                 pass

@@ -40,6 +40,7 @@ from core.i18n import I18n
 from core.profile_recovery import profile_is_local
 from core.settings_transfer import build_export
 from main import MainWindow
+from tests.settings_dialog_frame import give_settings_write_state
 from main_window import settings as settings_module
 from ui.dialogs.settings_dialog import SettingsDialog
 
@@ -77,6 +78,7 @@ class _Window:
         self._init_tray = Mock()
         self._window_hidden = False
         self.background_mode = False
+        give_settings_write_state(self)
 
     _apply_global_settings = MainWindow._apply_global_settings
     _share_keyboard_shortcuts = MainWindow._share_keyboard_shortcuts
@@ -84,6 +86,17 @@ class _Window:
     _shared_shortcut_mirror = MainWindow._shared_shortcut_mirror
     _compose_shortcuts = MainWindow._compose_shortcuts
     _route_imported_shortcuts = MainWindow._route_imported_shortcuts
+    # The virtual buffer keys an import carries, to the install or the account.
+    _route_imported_virtual_buffer_keys = MainWindow._route_imported_virtual_buffer_keys
+    save_virtual_buffer_keys = MainWindow.save_virtual_buffer_keys
+    _virtual_buffer_shares_keys = MainWindow._virtual_buffer_shares_keys
+    _virtual_buffer_tell_others = MainWindow._virtual_buffer_tell_others
+    _virtual_buffer_install_keys = MainWindow._virtual_buffer_install_keys
+    _virtual_buffer_key_settings = MainWindow._virtual_buffer_key_settings
+    _virtual_buffer_multi_account = MainWindow._virtual_buffer_multi_account
+    _virtual_buffer_import_view = MainWindow._virtual_buffer_import_view
+    _split_imported_virtual_buffer_keys = MainWindow._split_imported_virtual_buffer_keys
+    _virtual_buffer_save_failed = MainWindow._virtual_buffer_save_failed
     shortcut_sharing_state = MainWindow.shortcut_sharing_state
     choose_keyboard_shortcuts = MainWindow.choose_keyboard_shortcuts
     _persist_global_settings = MainWindow._persist_global_settings
@@ -112,6 +125,15 @@ class _Radio:
 
     def GetValue(self):
         return self.value
+
+
+class _Check(_Radio):
+    """A checkbox another one greys out (Enable)."""
+
+    enabled = True
+
+    def Enable(self, enable=True):
+        self.enabled = enable
 
 
 class _Dialog:
@@ -285,6 +307,24 @@ class TestASettingsImportIsWritten:
         assert _stored(tmp_path, "switch_behavior") == "keep_open"
 
 
+    def test_a_shared_accounts_buffer_keys_go_to_the_install(self, tmp_path):
+        """The keys a shared account answers to are the install's: the file's
+        go there, the install's other keys stay, and the account's own copy
+        (its keys if the box is unchecked) is left alone."""
+        nb, ni = "virtual_buffer_next_buffer_hotkey", "virtual_buffer_next_item_hotkey"
+        own = {nb: {"vk": 0x22, "mod": 3}, ni: {"vk": 0x28, "mod": 3}}
+        AppSettings(str(tmp_path)).set("virtual_buffer_hotkeys", {nb: {"vk": 0x21, "mod": 3}})
+        a = _started(tmp_path, general={"keyboard_shortcuts_shared": True, **own})
+
+        error, applied = a.import_settings_from_file(
+            self._export(tmp_path, {ni: {"vk": 0x26, "mod": 3}}))
+
+        assert error == "" and applied
+        assert _stored(tmp_path, "virtual_buffer_hotkeys") == {
+            nb: {"vk": 0x21, "mod": 3}, ni: {"vk": 0x26, "mod": 3}}
+        assert {k: a.settings["general"][k] for k in own} == own
+
+
 class TestFirstRun:
     def test_no_shared_file_is_seeded_from_the_account(self, tmp_path):
         _started(tmp_path, general={"switch_behavior": "keep_open",
@@ -442,6 +482,7 @@ NOT_EDITED_BY_THE_DIALOG = {
     "hotkey_first_run_asked": "set by the first-run questions",
     "api_type_first_run_asked": "set by the first-run questions",
     "neonize_offer_asked": "set when the one-time Neonize notice is shown",
+    "background_on_close": "the older on/off form of close_action, only read while close_action is empty",
     "autostart": ("the box mirrors the Windows Run entry and is applied through "
                   "MainWindow._apply_autostart() only when it differs from it"),
 }
@@ -453,8 +494,8 @@ _ANOTHER_VALUE = {
     "alpha_updates_enabled": True,
     "background_update_downloads": True,
     "update_on_exit": True,
-    "background_on_close": False,
-    "remove_button_shortcuts": True,
+    "start_hidden": True,
+    "close_action": "ask",
     "update_ready_action": "notify",
     "wpp_all_updates": True,
     "show_tray_icon": False,
@@ -491,11 +532,13 @@ class _SettingsDialog(_Dialog):
         self._alpha_updates_check = _Radio()
         self._background_updates_check = _Radio()
         self._update_on_exit_check = _Radio()
-        self._background_on_close_check = _Radio()
+        self._start_hidden_check = _Radio()
+        self._close_action_choice = _Combo()
         self._update_ready_choice = _Combo()
         self._wpp_all_updates_check = _Radio()
         self._tray_icon_check = _Radio()
-        self._remove_shortcuts_check = _Radio()
+        # greyed out with the tray icon off (_update_tray_fields_state)
+        self._hide_tray_unread_check = _Check()
         self._custom_api_check = _Radio()
         self._engine_choice = _Combo()
         self._server_field = _Radio("")
@@ -512,8 +555,11 @@ class _SettingsDialog(_Dialog):
     def _neonize_port_value(self):
         return self._neonize_port
 
+    _close_action_value = SettingsDialog._close_action_value
+    _set_close_action_value = SettingsDialog._set_close_action_value
     _global_control_values = SettingsDialog._global_control_values
     _load_install_wide_values = SettingsDialog._load_install_wide_values
+    _update_tray_fields_state = SettingsDialog._update_tray_fields_state
     _apply_install_wide_values = SettingsDialog._apply_install_wide_values
     _engine_takes_effect_now = SettingsDialog._engine_takes_effect_now
 
@@ -554,6 +600,8 @@ def _set_control(dialog, key, value):
         dialog._neonize_port = value
     elif key == "update_ready_action":
         dialog._update_ready_choice.SetSelection(("ask", "notify").index(value))
+    elif key == "close_action":
+        dialog._close_action_choice.SetSelection(("background", "exit", "ask").index(value))
     elif key == "switch_behavior":
         dialog._switch_behavior_keep_open_rb.SetValue(value == "keep_open")
         dialog._switch_behavior_single_rb.SetValue(value != "keep_open")
@@ -563,10 +611,9 @@ def _set_control(dialog, key, value):
             "alpha_updates_enabled": dialog._alpha_updates_check,
             "background_update_downloads": dialog._background_updates_check,
             "update_on_exit": dialog._update_on_exit_check,
-            "background_on_close": dialog._background_on_close_check,
+            "start_hidden": dialog._start_hidden_check,
             "wpp_all_updates": dialog._wpp_all_updates_check,
             "show_tray_icon": dialog._tray_icon_check,
-            "remove_button_shortcuts": dialog._remove_shortcuts_check,
             "wpp_custom_api": dialog._custom_api_check,
             "wpp_server": dialog._server_field,
             "wpp_ws_server": dialog._ws_server_field,
@@ -833,13 +880,12 @@ class TestADialogChoiceIsExplicit:
 
         assert _stored(tmp_path, key) == chosen
 
-    def test_a_choice_held_off_by_a_running_save_cannot_land_inside_it(self, tmp_path):
+    def test_a_choice_made_during_a_running_save_is_not_pulled_over(self, tmp_path):
         """The TOCTOU: a background save compares a key, reads the file, and
         pulls -- two steps. OK used to write the local copy with no lock, so
         its write could land between them (interleaved here inside app.all(),
-        as the tests above do). It now waits for the save to finish: the
-        local copy the pull sees is untouched, and the choice is written
-        right after."""
+        as the tests above do). The choice now takes effect at once and stays
+        pending until written, so that pull leaves it alone."""
         a = _started(tmp_path, general={"language": "pt-BR"})
         b = _started(tmp_path, general={"language": "pt-BR"})
         dialog = _opened(a)
@@ -861,7 +907,7 @@ class TestADialogChoiceIsExplicit:
         ok_thread[0].join(5)
 
         assert not ok_thread[0].is_alive()
-        assert seen_during_the_pull == ["pt-BR"]
+        assert seen_during_the_pull == ["es-ES"]  # without waiting
         assert _stored(tmp_path, "language") == "es-ES"
         assert a.settings["general"]["language"] == "es-ES"
 
@@ -900,17 +946,16 @@ class TestTheDialogShowsTheSharedValue:
         assert _stored(tmp_path, key) == _ANOTHER_VALUE[key]
 
     def test_opening_does_not_wait_for_a_save_in_progress(self, tmp_path):
-        """save_data() holds _save_lock across a whole database write during
-        a sync (up to database_bridge's 120 s bulk timeout). Reconciling the
-        local copy before loading took that lock on the UI thread, so opening
-        Settings froze the window for as long; the values are read from the
-        shared file instead, under its own lock only."""
+        """Reconciling the local copy before loading took _save_lock on the UI
+        thread, so opening Settings waited for whatever save held it (then
+        also a sync's database write). The values are read from the shared
+        file instead, under its own lock only."""
         a = _started(tmp_path)
         b = _started(tmp_path)
         _change_elsewhere(b, "wpp_server", "http://192.0.2.10")
         opened = []
 
-        with a._save_lock:  # a sync's save_data(), mid-write
+        with a._save_lock:  # a save on another thread, mid-write
             worker = threading.Thread(target=lambda: opened.append(_opened(a)))
             worker.start()
             worker.join(2)
@@ -1269,15 +1314,12 @@ class TestANewEngineWaitsForTheRestart:
         assert ast.unparse(guard.test) == "self._engine_takes_effect_now()"
 
 
-class TestEveryReconciliationHoldsTheSaveLock:
+class TestEveryReconciliationHoldsTheGlobalLock:
     def test_by_source(self):
-        """choose_global_settings() closes the TOCTOU only if every
-        _persist_global_settings() call holds _save_lock -- the first-run
-        questions used to call it bare, right after a save_settings() that had
-        already reconciled. Allowed: inside `with self._save_lock:`, or in
-        _save_settings_locked(), which save_settings() runs under it. Every
-        module MainWindow is made of, so a call added to another mixin is
-        held to the same rule."""
+        """One reconciliation at a time: two interleaving would each write its
+        own snapshot. _reconcile_global_settings() is only ever reached through
+        _persist_global_settings(), under _global_lock. Every module MainWindow
+        is made of, so a call added to another mixin is held to the same rule."""
         package = Path(settings_module.__file__).parent
         modules = sorted(package.glob("*.py")) + [package.parent / "main.py"]
 
@@ -1288,26 +1330,25 @@ class TestEveryReconciliationHoldsTheSaveLock:
 
 
 def _bare_reconciliations(module):
-    """Lines of `_persist_global_settings(...)` calls not under _save_lock."""
+    """Lines of `_reconcile_global_settings(...)` calls not under _global_lock."""
     tree = ast.parse(module.read_text(encoding="utf-8"))
     parents = {child: node for node in ast.walk(tree)
                for child in ast.iter_child_nodes(node)}
     bare = []
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "_persist_global_settings"):
+                and node.func.attr == "_reconcile_global_settings"):
             continue
         up, held = node, False
-        while up in parents:
+        while up in parents and not held:
             up = parents[up]
-            if isinstance(up, ast.With) and any(
-                    ast.unparse(item.context_expr) == "self._save_lock"
-                    for item in up.items):
-                held = True
-                break
-            if isinstance(up, ast.FunctionDef):
-                held = up.name == "_save_settings_locked"
-                break
+            held = (isinstance(up, ast.With) and any(
+                ast.unparse(item.context_expr) == "self._global_lock"
+                for item in up.items)
+                # The exit flush, which takes it with a deadline.
+                or isinstance(up, ast.Try) and any(
+                    ast.unparse(step) == "self._global_lock.release()"
+                    for step in up.finalbody))
         if not held:
             bare.append(node.lineno)
     return bare

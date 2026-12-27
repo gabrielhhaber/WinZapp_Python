@@ -51,6 +51,7 @@ class _FakeConversationsPanel:
 
 class _Stub:
     _apply_remote_revoke = MainWindow._apply_remote_revoke
+    _uncount_revoked_unread = MainWindow._uncount_revoked_unread
     _revoke_stored_copies = MainWindow._revoke_stored_copies
 
     def __init__(self):
@@ -67,7 +68,7 @@ class _FakeDb:
     def __init__(self):
         self.inserted = []
 
-    def insert_message(self, remote_jid, record):
+    def persist_revoked_message(self, remote_jid, record, aliases=()):
         self.inserted.append((remote_jid, dict(record)))
 
     def upsert_chat(self, jid, chat):

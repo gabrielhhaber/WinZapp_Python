@@ -13,6 +13,7 @@ Where to look (and where new code goes):
     call_desktop_audio  desktop audio sharing during voice calls
     window_chrome       menu bar, title, accounts menu, IPC, bookmark/global hotkeys
     window_lifecycle    activation, tray, close/hide/restore, focus, shutdown
+    status_bar          the status bar: customisable items, live values, no speech (#1162)
     shortcuts           accelerator table, Alt+N navigation, output() speech funnel
     settings            first run, settings load/save/migrate/export, sounds
     shortcut_sharing    keyboard shortcuts: the install's or this account's own, per command
@@ -30,6 +31,8 @@ Where to look (and where new code goes):
     history             on-demand older history (fetch_older_messages)
     conversation_sync   sync_chat_messages, remote windows, deletion reconcile
     message_events      on_new_message / on_historical_message, edits, revokes
+    meta_ai_replies     Meta AI's streamed reply re-read until its text is whole (#1122)
+    sent_stamp          a sent message takes the server's time on Neonize (no echo)
     edit_alerts         sounds, speech and notifications of edited messages (#824)
     chat_events         acks, presence, unread counters, archive/pin events
     group_activity      group typing/recording sentence: chat-list preview and spoken announcement
@@ -42,6 +45,8 @@ Where to look (and where new code goes):
     message_actions     edit, delete, forward, resend, mark played
     message_stars       verified WhatsApp star writes, remote star persistence
     message_pins        read the linked device pinned-message overview
+    old_sticker_packs   sticker packs stored as text by older versions, read again
+    sticker_api         the /stickers/ routes: favourite and recent stickers, sending one
     commerce            business account and business chats, read in the background; cart setting
     media               media download, failed ids, base64 fetch, durations
     transcription_store saved voice-message transcriptions: store, delete
@@ -56,13 +61,22 @@ Where to look (and where new code goes):
     contacts            local/remote contacts, self reference
     identity            JID normalization, @lid <-> phone, name resolution
     groups              group metadata, permissions, group management
+    group_membership    whether this account is still in each group (left groups refuse sends)
     group_invitation_links  invitation, chat and call links handed over by Windows, whatsapp: association
     status_transcription    saved transcriptions of statuses, their media and automatic runs
     calls               voice/video calls, call bar, call-log watcher
     call_captions       live captions of a call (ACC-04): command, window, engine glue
     call_participants   explicit connected-participant views for active/joinable calls
     call_links          call links: create, join (also from a message or Windows), the link call's waiting room
+    call_late_group     a ringing call that turns out to be a group's (function, not a mixin)
     call_hotkeys        answer/decline a ringing call from any window (global keys, only while it rings)
+    virtual_buffer      walk the chat and message lists from any program with global keys (Settings > Accessibility)
+    virtual_buffer_accounts  the virtual buffer with several accounts: the Accounts buffer, which account holds its keys, passing them over
+    virtual_buffer_chats  the virtual buffer's Previous / Next chat keys: choose a chat in the background, open it on the first key on its messages or when the window returns
+    virtual_buffer_compose  the virtual buffer's quick composer and voice-message keys
+    virtual_buffer_links  the virtual buffer's Open link key (one link at once, several in a list)
+    virtual_buffer_speech  the virtual buffer speaks incoming messages in the background; its speech mode
+    vb_chat_text        the chat keys' custom announcement of a chat (functions, no mixin)
     default_audio_devices  calls and program sounds on "system default" follow Windows' default (headset plugged in)
     chat_lock           locked-chats vault
     phone_chat_lock     chats locked with WhatsApp Chat Lock on the phone
@@ -80,11 +94,12 @@ Where to look (and where new code goes):
     backlog_flood       old messages still arriving after the sync: status, chat list held still
     history_boundary    older history that is only on the phone (API verdict, probe)
     account_merge_ui    merging the messages of another copy of the account (#984)
+    local_history_import_ui  queued local backup import and safety-backup undo at startup
     history_transfer    spoken progress of the phone's history transfer (Neonize)
     identity_rules      linked phone number, group participant identity
     runtime_setup       legacy API state, npm health marker, restore choice
     wpp_update_validation  HTTP validation and recovery of the previous API after an update
-    win32_helpers       elevation, hotkeys, de-elevated spawn
+    win32_helpers       elevation, hotkeys
     log_files           early log-file plumbing
     http_pool           the pooled requests session
     core.sync_lifecycle   generation/session ownership, backfill handoff, phone budget

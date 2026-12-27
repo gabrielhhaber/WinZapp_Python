@@ -19,6 +19,7 @@ class _I18n:
     _STRINGS = {
         "reactions_slot_row": "Posição {position}: {emoji}",
         "reactions_pick_title": "Emoji da posição {position}",
+        "reactions_swapped": "Trocada com a posição {position}",
     }
 
     def t(self, key):
@@ -81,6 +82,7 @@ class _MainWindow:
     def __init__(self):
         self.i18n = _I18n()
         self.spoken = []
+        self.speak_output = self
 
     def output(self, text, interrupt=False):
         self.spoken.append((text, interrupt))
@@ -167,6 +169,8 @@ def test_choosing_an_emoji_from_another_row_swaps_the_two_rows(monkeypatch):
     stub._on_quick_reaction_slot_activated(_activate(0))
     assert stub._quick_reaction_slots_list.rows[0] == "Posição 1: 👎"
     assert stub._quick_reaction_slots_list.rows[2] == "Posição 3: ❤️"
+    # The row it left is announced: 1-based, the position the emoji came from.
+    assert stub.main_window.spoken[-1][0] == "Trocada com a posição 3"
 
 
 def test_cancelling_the_picker_changes_nothing(monkeypatch):

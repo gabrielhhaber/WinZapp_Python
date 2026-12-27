@@ -16,7 +16,7 @@ and adapts WinZapp's UI to how Mac apps and VoiceOver behave:
 
 | Module | What it does on the Mac |
 |---|---|
-| `listctrl.py`, `native_rows.py` | `wx.ListCtrl` is invisible to VoiceOver on macOS (wxGenericListCtrl, custom-drawn). Every list becomes a native table; rows answer VO-Space (activate, like Enter), VO-Shift-M (the row's context menu) and offer the context-menu items as VoiceOver actions (VO-Command-Space), read from WinZapp's own menu handlers so new items appear automatically. wx rebuilds the whole native table for every row it writes, inserts or deletes (`src/osx/cocoa/listbox.mm`, "TODO optimize"), which threw away the cell VoiceOver was on; those writes now change only that row. |
+| `listctrl.py`, `native_rows.py`, `settings_rows_mac.py` | `wx.ListCtrl` is invisible to VoiceOver on macOS (wxGenericListCtrl, custom-drawn). Every list becomes a native table; rows answer VO-Space (activate, like Enter), VO-Shift-M (the row's context menu) and offer the context-menu items as VoiceOver actions (VO-Command-Space), read from WinZapp's own menu handlers so new items appear automatically. wx rebuilds the whole native table for every row it writes, inserts or deletes (`src/osx/cocoa/listbox.mm`, "TODO optimize"), which threw away the cell VoiceOver was on; those writes now change only that row. A plain `wx.ListBox` whose rows act on Space or Enter (Settings: Event sounds and the search results; `settings_rows_mac.py`) is registered with `native_rows.adopt_listbox`, so VO-Space runs the same action and the row's new text is set in place. |
 | `accessibility_mac.py` | `wx.Accessible` does nothing on macOS; its names, descriptions and shortcuts are bridged to NSAccessibility, and unlabelled fields take the label before them, as NVDA does. |
 | `speech.py` | Speech goes to VoiceOver as NSAccessibility announcements (no AppleScript setting needed); the system voice is the fallback instead of SAPI. |
 | `vo_focus_mac.py` | After a chat opens, VoiceOver is pointed at the message field once the chat list stops changing, and announcements made meanwhile (pinned messages) are spoken after it. |
@@ -54,7 +54,10 @@ only what the server loads at run time (`macos/runtime_prune.py`: the
 packages a Windows end-user install keeps, cut down to what `dist/` and
 `start.js` reach through `package-lock.json`; the build stops if any of
 their imports no longer resolves), about a third of the files: fewer to
-unpack when an update installs, and to copy at the first launch after it. `.github/workflows/build-macos.yml`
+unpack when an update installs, and to copy at the first launch after it. It
+also leaves out the server's own ffmpeg (the app has one in `lib/`), packages
+only another platform needs, and all but the 10 newest WhatsApp Web documents
+of `@wppconnect/wa-version` (`start.js` pins the newest). `.github/workflows/build-macos.yml`
 does this for both architectures on pull requests that touch the Mac build.
 
 The app also carries the Neonize engine: `macos/bridge_bundle.py` freezes the

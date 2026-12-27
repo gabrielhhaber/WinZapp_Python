@@ -1,4 +1,3 @@
-import os
 import sys
 import wx
 
@@ -201,10 +200,19 @@ class AccessibleRecordVoiceMessage(wx.Accessible):
 
 
 class AccessibleSaveAs(wx.Accessible):
-    """Reports Ctrl+Shift+S as the keyboard shortcut for the Save-As button."""
+    """Reports Ctrl+S as the keyboard shortcut for the Save-As button."""
 
     def GetKeyboardShortcut(self, childId):
-        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+Shift+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+S", ('messages.ID_CTRL_SHIFT_S', 'status.ID_CTRL_SHIFT_S', 'media.ID_CTRL_SHIFT_S')))
+
+
+class AccessibleStarredActivate(wx.Accessible):
+    """Reports Ctrl+Enter (whatever the person set under Shortcuts) as the
+    shortcut of the starred messages windows' "Play audio or open the file"
+    button."""
+
+    def GetKeyboardShortcut(self, childId):
+        return (wx.ACC_OK, accessible_shortcut(self, "Ctrl+Enter", ('starred.activate',)))
 
 
 class AccessibleDescribeButton(wx.Accessible):
@@ -358,6 +366,10 @@ class AccessibleEmojiButton(wx.Accessible):
     the name the way it can for Add Attachment/Record Voice Message above —
     both expose their shortcut through this same MSAA property instead of
     their label.
+
+    Like every class here that only answers GetKeyboardShortcut(), it is
+    handed to ui.shortcut_annotation.annotate_shortcut() rather than to
+    SetAccessible(): the screen reader hears the same shortcut, sooner.
     """
 
     def GetKeyboardShortcut(self, childId):
@@ -477,33 +489,6 @@ class AccessibleConversationFilter(wx.Accessible):
         return (wx.ACC_OK, accessible_shortcut(self, "Alt+Shift+F", ('chats.ID_FILTER_FOCUS',)))
 
 
-class AccessibleMessagesList(wx.Accessible):
-    """
-    Custom accessible for the conversation messages ListCtrl.
-
-    The native Win32 ListView control truncates each item's text to ~512
-    characters, both visually and in the MSAA name exposed to screen readers.
-    Long messages (e.g. a paragraph ending in a URL) therefore got cut off and
-    could only be read in full through the Alt+C popup.  This accessible returns
-    the complete, untruncated rendered text for each row so the screen reader
-    always announces the whole message.
-    """
-
-    def __init__(self, conversations_panel):
-        super().__init__()
-        self._panel = conversations_panel
-
-    def GetName(self, childId):
-        # childId 0 is the control itself; rows are 1-based.
-        # We return an empty string for items (childId > 0) to prevent the native OS
-        # MSAA list proxy from announcing the truncated text.
-        # This completely avoids speech duplication and double entries in NVDA history,
-        # allowing our debounced self.main_window.output() to cleanly announce the full message.
-        if childId == 0:
-            return (wx.ACC_NOT_IMPLEMENTED, "")
-        return (wx.ACC_OK, "")
-
-
 class AccessibleMessagesListControl(wx.Accessible):
     """
     Reports a simple, fixed name (e.g. "Mensagens") for the conversation
@@ -518,6 +503,10 @@ class AccessibleMessagesListControl(wx.Accessible):
 
     Per-row announcements (childId > 0) are left untouched (ACC_NOT_IMPLEMENTED)
     so the screen reader keeps reading each message's content normally.
+
+    The conversation's messages list is not given this object: it gets the
+    name alone through ui.shortcut_annotation.annotate_name(), because a
+    screen reader asks a list its role and name again for every row.
     """
 
     def __init__(self, label):
@@ -552,24 +541,27 @@ class AccessibleRecordingVolumeSlider(wx.Accessible):
 
 
 class AccessibleAudioSlider(wx.Accessible):
+    """The playback slider: named "Audio progress", its value the full spoken
+    position, e.g. "1 minute and 40 seconds of 2 minutes and 29 seconds".
+
+    NVDA reads the value from GetValue() verbatim (the native trackbar would
+    say a bare percentage), so the sentence is built in the app's language by
+    core.spoken_duration. Asked on demand, it is always current; seeks send a
+    value-change event (ConversationPanel's _notify_audio_progress_changed).
+    """
+
     def __init__(self, conversations_panel):
         super().__init__()
         self._panel = conversations_panel
 
     def GetName(self, childId):
-        panel = self._panel
-        i18n = panel.main_window.i18n
-        if panel._audio_stream is not None and panel._audio_stream_duration > 0:
-            try:
-                pos = panel._audio_stream.get_position()
-                total = panel._audio_stream.get_length()
-                current_secs = int(pos / total * panel._audio_stream_duration) if total > 0 else 0
-            except Exception:
-                current_secs = 0
-            current_str = panel._format_duration(current_secs)
-            total_str = panel._format_duration(panel._audio_stream_duration)
-            return (wx.ACC_OK, f"{current_str} {i18n.t('of')} {total_str}")
-        return (wx.ACC_OK, "")
+        return (wx.ACC_OK, self._panel.main_window.i18n.t("audio_progress_label"))
+
+    def GetValue(self, childId):
+        try:
+            return (wx.ACC_OK, self._panel.audio_progress_spoken())
+        except Exception:
+            return (wx.ACC_OK, "")
 
 
 class MockListEvent:
@@ -581,7 +573,7 @@ class MockListEvent:
         pass
 
 
-class CompatListBoxMessagesCtrl(wx.ListBox):
+class CompatListBoxMessagesCtrl(wx.ListBox):  # no type-ahead: rows are message text
     """
     Subclass of wx.ListBox that mimics the wx.ListCtrl API used elsewhere in
     the messages list code.
@@ -595,6 +587,14 @@ class CompatListBoxMessagesCtrl(wx.ListBox):
     wx.ListCtrl), which is fully MSAA-accessible out of the box and — unlike
     SysListView32 — does not truncate item text at ~512 characters.
     """
+    # From this many deleted rows the content is replaced in one call.
+    # Measured on a list of 5718 rows: deleting 4794 of them one by
+    # one took 649 ms (the Windows list box costs about 120 microseconds per
+    # LB_DELETESTRING, wx or raw), replacing the content with the 924 that stay
+    # took 13 ms. The screen reader also gets one reset instead of one event per
+    # row. Below the limit the per-row path costs less than copying the list.
+    BULK_REPLACE_ROWS = 200
+
     def __init__(self, parent, style=0):
         super().__init__(parent, style=wx.LB_SINGLE)
         self._activated_handler = None
@@ -610,6 +610,12 @@ class CompatListBoxMessagesCtrl(wx.ListBox):
         # intercepts before that navigation processing, so bind it here
         # unconditionally instead of trying to fold Enter into EVT_KEY_DOWN.
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
+        self.Bind(wx.EVT_SET_FOCUS, self._on_set_focus)
+
+    def _on_set_focus(self, event):
+        # Before Windows says which row has the focus: it says the caret's.
+        self.settle_row()
+        event.Skip()
 
     def set_key_down_handler(self, handler):
         self._key_down_handler = handler
@@ -619,6 +625,7 @@ class CompatListBoxMessagesCtrl(wx.ListBox):
 
     def _on_char_hook(self, event):
         if self.HasFocus():
+            self.settle_row()
             shortcut = getattr(self, "_shortcut_handler", None)
             if shortcut is not None and shortcut(event):
                 return
@@ -738,11 +745,119 @@ class CompatListBoxMessagesCtrl(wx.ListBox):
         if had_focus:
             self.SetFocus()
 
+    def insert_rows(self, pos, texts, quiet=False):
+        """Insert *texts* as one block at *pos*. Same result as calling
+        InsertItem() for each, but the selected row and the focus are restored
+        once: per row, SetSelection() and SetFocus() each raised an event for
+        the screen reader, and a block of 900 older messages stalled the window
+        for seconds.
+
+        *quiet* raises no event when the control moved its selected row by
+        itself, as the Windows list box does, and keeps the same rows on screen.
+        Two things are then behind until settle_row(): the native caret, which
+        the arrow keys start from (a key or the focus coming back settles it first), and the index the
+        screen reader has for the row."""
+        texts = list(texts)
+        if not texts:
+            return
+        selected = self.GetSelection()
+        had_focus = self.HasFocus()
+        top = self.GetTopItem() if quiet else wx.NOT_FOUND
+        try:
+            self.InsertItems(texts, pos)
+            if top != wx.NOT_FOUND and pos <= top:
+                self.SetFirstItem(top + len(texts))
+        finally:
+            if selected != wx.NOT_FOUND:
+                wanted = selected + len(texts) if pos <= selected else selected
+                if not quiet or self.GetSelection() != wanted:
+                    self.SetSelection(wanted)
+            if had_focus and not (quiet and self.HasFocus()):
+                self.SetFocus()
+
+    def settle_row(self):
+        """Bring the native caret to the selected row after quiet inserts. The
+        Windows list box moves its selection with the row and leaves the caret
+        on the old index (measured), so Down would go to another message.
+        Selecting the row again is what moves it: LB_SETCARETINDEX does nothing
+        in a single selection list box. It raises the events of a move, once."""
+        if sys.platform != "win32":
+            return
+        import ctypes
+        lb_getcaretindex, row = 0x019F, self.GetSelection()
+        if row != wx.NOT_FOUND and ctypes.windll.user32.SendMessageW(
+                self.GetHandle(), lb_getcaretindex, 0, 0) != row:
+            self.SetSelection(row)
+
+    def delete_rows(self, rows):
+        """Delete *rows* (indexes, highest first, as plan_row_diff() gives
+        them) with the same result as calling DeleteItem() for each, restoring
+        the selected row and the focus once."""
+        rows = list(rows)
+        if not rows:
+            return
+        count = self.GetCount()
+        selected = self.GetSelection()
+        had_focus = self.HasFocus()
+        restore = selected
+        bulk = len(rows) >= self.BULK_REPLACE_ROWS
+        strings = self.GetStrings() if bulk else None
+        for row in rows:
+            if row < 0 or row >= count:
+                continue
+            if bulk:
+                del strings[row]
+            else:
+                self.Delete(row)
+            count -= 1
+            if restore != wx.NOT_FOUND:
+                if count <= 0:
+                    restore = wx.NOT_FOUND
+                elif restore > row:
+                    restore -= 1
+                elif restore == row:
+                    restore = max(0, row - 1)
+        if bulk:
+            self.Freeze()       # 1000 rows: 92 ms with redraws, 17 ms frozen
+            try:
+                self.SetItems(strings)
+            finally:
+                self.Thaw()
+        if restore != wx.NOT_FOUND and count > 0:
+            self.SetSelection(restore)
+        if had_focus:
+            self.SetFocus()
+
+    def replace_rows(self, texts):
+        """Make the rows exactly *texts* (as many as there are now, or any
+        number) in one call, with the selected row and the focus put back once:
+        the same result as SetString() on each, without the delete and insert
+        of a row per call."""
+        selected = self.GetSelection()
+        had_focus = self.HasFocus()
+        self.Freeze()       # 1000 rows: 92 ms with redraws, 17 ms frozen
+        try:
+            self.SetItems(list(texts))
+        finally:
+            self.Thaw()
+        if selected != wx.NOT_FOUND and selected < len(texts):
+            self.SetSelection(selected)
+        if had_focus:
+            self.SetFocus()
+
+    def get_row_texts(self):
+        """The text of every row in one call."""
+        return self.GetStrings()
+
     def GetFocusedItem(self):
         return self.GetSelection()
 
     def GetFirstSelected(self):
         return self.GetSelection()
+
+    def GetSelectedItemCount(self):
+        """One row is selected at a time on this single-selection control."""
+        return 0 if self.GetSelection() == wx.NOT_FOUND else 1
 
     def Bind(self, event_type, handler, *args, **kwargs):
         if event_type == wx.EVT_LIST_ITEM_ACTIVATED:

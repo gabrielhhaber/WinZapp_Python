@@ -176,7 +176,7 @@ class ContactPresenceMixin:
 
         try:
             job.arm(lambda: expire_presence_read(self, job, scope, revision, recovery))
-            threading.Thread(target=worker, daemon=True).start()
+            threading.Thread(target=worker, daemon=True, name="contact_presence-refresh_open_contact_presence").start()
         except Exception:
             job.cancel_unstarted()
             self._contact_presence_read_job = None

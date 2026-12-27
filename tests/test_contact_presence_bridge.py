@@ -221,7 +221,7 @@ def test_native_snapshot_reaches_all_three_real_views_without_ready_query_loop(m
     event = run(case=case)["sent"][0]["event"]
     loop, _, rendered, button = pipeline(monkeypatch)
     loop.begin()
-    assert rendered() == ("Online", "Online", "Online")
+    assert rendered() == ("Online", "Contact, Online", "Online")
     loop.now = 101
     if case == "hasData-pending":
         loop.answer = None
@@ -234,7 +234,7 @@ def test_native_snapshot_reaches_all_three_real_views_without_ready_query_loop(m
     if case == "t":
         assert all("Seen" in view for view in rendered())
     elif case == "online":
-        assert rendered() == ("Online", "Online", "Online")
+        assert rendered() == ("Online", "Contact, Online", "Online")
     else:
         assert rendered() == ("Unknown", "Contact", "")
     assert len(loop.reads) == 1

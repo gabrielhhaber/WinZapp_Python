@@ -8,6 +8,7 @@ available here.
 import logging
 from main_window.presence_watch import observe_watch
 from core.ack_status import status_rank as _status_rank, reached_status_rank
+from core.activity_session import ENDING_STATES, end_activity, note_activity
 from core.contact_presence import ONLINE, activity, cached, merge, visible_online
 from main_window.presence_visibility import refresh_missing_presence
 from main_window.presence_ui import request_presence_ui
@@ -17,10 +18,11 @@ from core.chat_row_text import name_with_unread, unread_position
 from main_window.typing_feedback import observe_typing_batch
 from main_window.group_activity import announce_group_activity, group_entries, multiple_enabled
 from core.group_activity import group_activity_text
-from core.conversation_view import conversation_in_view
+from core.conversation_view import conversation_in_view, window_is_active_and_running
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import sync_pinned_order
 from main_window.backlog_flood import defer_list_update
+from main_window.chat_row_position import place_chat_row
 from main_window.message_rules import (
     _discount_non_countable_unread,
     note_unread_discount_state,
@@ -207,8 +209,7 @@ class ChatEventsMixin:
         if found_msg and self.settings.get("user_interface", {}).get(
             "show_delivery_status_in_chat_list", True
         ):
-            if not self.move_chat_row_to_top(found_chat_jid):
-                self._schedule_set_chats()
+            place_chat_row(self, found_chat_jid)
 
     def _presence_label_for_chat(
         self,
@@ -323,7 +324,19 @@ class ChatEventsMixin:
             chat = cp._selected_chat_from_list()
         if not chat:
             return
-        self.output(self._presence_announcement_for_chat(chat))
+        self.output(self._presence_announcement_with_name(chat))
+
+    def _presence_announcement_with_name(self, chat: dict) -> str:
+        """Alt+T text: the conversation's name, then its presence, so the
+        user hears who the presence belongs to (also with no presence info)."""
+        announcement = self._presence_announcement_for_chat(chat)
+        try:
+            name = self.chat_display_name(chat)
+        except Exception:
+            name = ""
+        if not name or name.endswith(("@s.whatsapp.net", "@c.us", "@lid", "@g.us")):
+            return announcement
+        return f"{name}, {announcement}"
 
     def _refresh_presence_row_in_list(self, chat_jid_norm: str):
         """Activity suffix only; unread callers retain their normal title work."""
@@ -560,7 +573,7 @@ class ChatEventsMixin:
                         self._presence_timers.pop((cjid, part), None)
                         if getattr(self, "_shutting_down", False):
                             return
-                        announce_group_activity(self, cjid)
+                        announce_group_activity(self, cjid, expired=True)
                         request_presence_ui(self, cjid, row=True)
                         # A missing final push must not leave expired activity
                         # waiting for the next periodic active-chat tick.
@@ -580,10 +593,23 @@ class ChatEventsMixin:
 
             _typing_sound_changes[canonical] = new_lkp
 
+            # The phone repeats composing/recording about every 10 s while
+            # the person keeps going, just after the indicator's own 10 s
+            # expiry: speak only the first event of a continuous session.
+            sessions = getattr(self, "_activity_sessions", None)
+            if sessions is None:
+                sessions = self._activity_sessions = {}
+            if new_lkp in ("composing", "recording"):
+                starts_session = note_activity(sessions, timer_key, new_lkp)
+            else:
+                starts_session = False
+                if data.get("lastKnownPresence") in ENDING_STATES:
+                    end_activity(sessions, timer_key)
+
             # Speak via AO2 only when a composing/recording event starts in the ACTIVE conversation.
             # Events from other chats are intentionally silent to avoid interrupting the user.
             if (not (presence_scope and multiple_enabled(self)) and new_lkp != old_lkp
-                    and new_lkp in ("composing", "recording")):
+                    and starts_session and new_lkp in ("composing", "recording")):
                 speech = self.settings.get("speech_content", {})
                 announce_enabled = (
                     speech.get("announce_typing", True) if new_lkp == "composing"
@@ -597,13 +623,7 @@ class ChatEventsMixin:
                 # Typing/recording indicators are only meaningful while the user
                 # is actually looking at WinZapp — a conversation left open when
                 # the window was minimized to the tray must not keep announcing.
-                window_active = (
-                    not getattr(self, "_shutting_down", False)
-                    and not getattr(self, "_window_hidden", False)
-                    and self.IsShown()
-                    and not self.IsIconized()
-                    and self.IsActive()
-                )
+                window_active = window_is_active_and_running(self)
                 logging.info("[on_presence_update] announce_enabled=%s, is_active_chat=%s, window_active=%s, in_view=%s",
                              announce_enabled, active_match, window_active, in_view)
                 if announce_enabled and active_match and window_active and in_view:
@@ -628,7 +648,13 @@ class ChatEventsMixin:
         # Groups: one announcement of the whole current list per change (the
         # per-participant announcement above is for private chats only).
         if presence_scope:
-            announce_group_activity(self, chat_jid_norm)
+            # A group event is chatstate only: anything but composing/recording
+            # is the person stopping, and forgets the spoken sentence at once.
+            # The indicator's own expiry keeps it for the session window.
+            stopped = any(isinstance(d, dict)
+                          and d.get("lastKnownPresence") not in ("composing", "recording")
+                          for d in presences.values())
+            announce_group_activity(self, chat_jid_norm, expired=not stopped)
             if getattr(self, "_shutting_down", False):
                 return
         # Persist the updated pushName map to database metadata.
@@ -952,6 +978,10 @@ class ChatEventsMixin:
             chat["unreadCount"] = unread_count
             note_unread_discount_state(chat, discounted)
             self._schedule_save(dirty_jid=normalized)
+            if unread_count == 0:
+                manager = getattr(self, "notification_manager", None)
+                if manager is not None:
+                    manager.clear_for_chat(normalized, only_tracked=not _remote_read)
             if not defer_list_update(self):
                 self._schedule_set_chats()
             return
@@ -1019,6 +1049,12 @@ class ChatEventsMixin:
         chat["unreadCount"] = unread_count
         note_unread_discount_state(chat, discounted)
         self._schedule_save(dirty_jid=normalized)
+        if unread_count == 0:
+            # Read on the phone or another device: the notification goes now,
+            # not when the list is next rebuilt (that may be held during a flood).
+            manager = getattr(self, "notification_manager", None)
+            if manager is not None:
+                manager.clear_for_chat(normalized, only_tracked=not _remote_read)
         # A backlog flood holds the list; it is rebuilt once when it ends.
         if not defer_list_update(self):
             self._schedule_set_chats()
@@ -1068,6 +1104,8 @@ class ChatEventsMixin:
             chat["pin"] = is_pinned
 
         if hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("pinned_chats", list(self._pinned_chats))
+            # The latest list wins and is written off this thread, drained at close.
+            write = getattr(self.db, "queue_metadata", None) or self.db.set_metadata_json
+            write("pinned_chats", list(self._pinned_chats))
         sync_pinned_order(self)
         self._schedule_set_chats()

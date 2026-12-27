@@ -34,7 +34,9 @@ import administration
 import authentication
 import call_links
 import call_media
+import call_trace
 import calls
+import pair_code_refresh
 import session_lifecycle
 import video_message
 import comments
@@ -47,6 +49,7 @@ import ongoing_calls
 import quote_fallback
 import receipt_ids
 import status_viewers
+import stickers
 import synthetic_ack
 import undecryptable
 import group_events
@@ -55,6 +58,8 @@ import scheduled_messages
 import contact_events
 import block_events
 import privacy_events
+import media_links
+import media_placeholder
 import media_retry
 import offline_sync
 import app_state_mirror
@@ -66,7 +71,9 @@ import chat_listing
 import chats
 import chat_aliases
 import chat_archive
+import chat_actions
 import chat_timers
+import muse
 import read_receipts
 import phone_chat_delete
 import chat_remaining
@@ -81,6 +88,7 @@ import call_invites
 import channels_panel
 import channel_events
 import channel_media
+import forward_inflight
 import channel_updates
 import cleanup
 import msgmap
@@ -93,6 +101,7 @@ import presence
 import pairing_history
 import key_health
 import pairing_repair
+import broadcast_lists
 import group_receipts
 import message_rules
 import message_state_events
@@ -247,6 +256,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # back to "enviada" after WhatsApp already confirmed delivery.
         self._acked_ids = {}
         self.pairing_repairs = pairing_repair.Budget()
+        self._pair_number = ""      # the number a pairing code was minted for
+        self._code_epoch = 0        # the newest pairing code, so an older one's watch ends
+        self._code_lock = threading.Lock()   # one pairing code is minted at a time
         self.urlcode = None
         self.me = ""                # own JID (user@s.whatsapp.net)
         self.lid = ""
@@ -341,6 +353,24 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # has what the bridge saw: empty does not prove there are no stories.
         return {"myStatus": mine, "myStatusReady": bool(mine),
                 "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()]}
+
+    def mark_status_seen(self, status_id):
+        """Sends the READ receipt of someone else's status, which is what makes
+        the phone (and the poster's viewers list) show it as seen. True if it
+        went out."""
+        author = status_viewers.author_to_mark_seen(self.db.wpp_message(status_id))
+        if not author or self.client is None or self.status != "CONNECTED":
+            return False
+        from neonize.utils import build_jid
+        au, _, asrv = msgmap.jid_whatsmeow(author).partition("@")
+        try:
+            self.client.mark_read(status_id, chat=build_jid("status", "broadcast"),
+                                  sender=build_jid(au, asrv),
+                                  receipt=self.receipt_for("status@broadcast", "READ"))
+        except Exception:
+            log.exception("mark status seen")
+            return False
+        return True
 
     def delete_status(self, status_id):
         """Deletes a status of mine for everyone."""
@@ -437,8 +467,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             ts=original["t"], message=new)
         if w is None:
             return True
-        fields = {"body": w.get("body", "")} if w.get("type") == "chat" \
-            else {"caption": w.get("caption", "")}
+        if w.get("type") == "rich_response":
+            # A Meta AI reply streamed as edits (issue #1122): each edit carries
+            # the reply so far. Writing it as a caption (below) kept the first
+            # words forever, and an empty first copy never got its text.
+            fields = {"type": "rich_response", "body": "",
+                      "richResponse": w.get("richResponse") or {"fragments": []},
+                      "unifiedResponse": w.get("unifiedResponse")}
+        elif w.get("type") == "chat":
+            fields = {"body": w.get("body", "")}
+        else:
+            fields = {"caption": w.get("caption", "")}
         timestamp = msgmap.unwrap(e.Message).protocolMessage.timestampMS or e.Info.Timestamp
         edited = self.mark_edited(target, msgmap.jid_wpp(chat), e.Info.ID,
                                   o.IsFromMe, edit_timestamp=timestamp,
@@ -484,14 +523,25 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                          edit_timestamp=getattr(response, "Timestamp", None), **fields)
         return True
 
-    def message_to_forward(self, serial, keep_voice=False, keep_preview=False, fallback=None):
+    def message_to_forward(self, serial, keep_voice=False, keep_preview=False,
+                           fallback=None, to_channel=False):
         """The stored message, ready to be sent as forwarded, or None if the
         type is not supported yet. `fallback`: the client's description of a
-        text message, used only when the store does not hold the message."""
+        text message, used only when the store does not hold the message.
+        Plaintext media (a channel post) forwarded anywhere but a channel is
+        downloaded and re-uploaded encrypted: re-sending its proto as it is
+        was acked and never delivered."""
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
         import forwarding
         _, _, mid, _ = self.id_parts(serial)
         original = self.db.wpp_message(mid)
+        if original is None:
+            # A channel post never enters msgs (channel_updates.kept_in_store),
+            # but reading the channel cached it, media record included
+            # (media_record below already reads that cache): without this,
+            # forwarding any channel media was refused as not forwardable.
+            post = self.db.channel_post(mid)
+            original = post[1] if post else None
         if original is None:
             original = forwarding.described(fallback)
             if original is None:
@@ -505,6 +555,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             if not field:
                 log.info("forward: stored record without a media field")
                 return None
+            if not to_channel and forwarding.is_plaintext(msg):
+                return forwarding.reupload_forward(self.client, msg, original,
+                                                   keep_voice)
             sub = getattr(msg, field)
             if hasattr(sub, "caption") and original.get("caption"):
                 sub.caption = original["caption"]
@@ -746,6 +799,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
     def _on_connect(self, generation, c, phone_number):
         if not self.lifecycle.current(generation):
+            # the stop() of this generation came before Go knew the client, so it
+            # stopped nothing; only the session's own client: a replaced one
+            # shares the uuid with the client that took its place
+            if c is self.client:
+                self._stop_in_background(c)
             return
         # The Go client only registers itself in its clients map inside
         # the FFI entry (called from connect()), so set_force_active_delivery_receipts
@@ -772,16 +830,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         log.info("connected")
         if not (phone_number and self.simulate_code):   # the simulation notifies after the code
             self.emit("session-logged", {"session": self.name, "status": True})
-        threading.Thread(target=self._load_names, daemon=True).start()
-        threading.Thread(target=self._check_state, daemon=True).start()
+        threading.Thread(target=self._load_names, daemon=True, name="server-load_names").start()
+        threading.Thread(target=self._check_state, daemon=True, name="server-check_state").start()
         media = getattr(self, "call_media", None)
         if media is not None:
             client = c
             media.start_pump(lambda: self.client is client and self.lifecycle.current(generation))
-        threading.Thread(target=self._check_always, daemon=True).start()
-        threading.Thread(target=self._copy_always, daemon=True).start()
-        threading.Thread(target=history_resume.watch, args=(self,), daemon=True).start()
-        threading.Thread(target=recent_conversations.watch, args=(self,), daemon=True).start()
+        threading.Thread(target=self._check_always, daemon=True, name="server-check_always").start()
+        threading.Thread(target=self._copy_always, daemon=True, name="server-copy_always").start()
+        threading.Thread(target=history_resume.watch, args=(self,), daemon=True, name="server-watch").start()
+        threading.Thread(target=recent_conversations.watch, args=(self,), daemon=True, name="server-watch").start()
         self.flush_pending_reads()      # read notices kept while disconnected
 
     def _on_unlinked(self, generation, c):
@@ -838,9 +896,16 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         os.makedirs(self.folder, exist_ok=True)
         # A new NewClient per start, never reused: begin() already waited for the
         # previous thread to finish (connect() only returns after stop()).
-        # Replacing `self.client` releases the old one, and neonize calls Stop(uuid)
-        # when a NewClient is collected (weakref.finalize); that is why the swap
-        # happens here, before the new connect(), and never with the old thread still up.
+        # neonize calls Stop(uuid) when a NewClient is collected (weakref.finalize),
+        # and every client of this session shares that uuid. Dropping the old one
+        # does not collect it (it sits in a reference cycle): the cyclic collector
+        # used to run its Stop minutes later, against the new client. So the old
+        # one's Stop runs here, before the new client exists, and never again
+        # (session_lifecycle.retire_client).
+        previous_client = self.client
+        if previous_client is not None:
+            session_lifecycle.retire_client(previous_client)
+        previous_client = None
         calls_on = call_layer_on()          # before the client: the layer installs on connect
         previous_media = getattr(self, 'call_media', None)
         if previous_media is not None:
@@ -880,14 +945,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
             # the record of the calls placed here and of those hung up here
             # (on a thread: the store must not hold up the next call event)
-            self.call_media.on_finished = lambda info: threading.Thread(
-                target=calls.record_finished, args=(self, info, time.time()),
-                daemon=True, name="call-record").start()
+            self.call_media.on_finished = self._record_call
         # every message to a chat with temporary messages carries its timer
         chat_timers.install(cli, self.chat_timer)
+        # a message to Muse whose secret this session lacks brings it (muse.py)
+        muse.install(cli, lambda name: cli.fetch_app_state(name, full_sync=True))
         # never two app-state operations at once (app_state_recovery.serialize)
         app_state_recovery.serialize(cli, self._app_state_lock)
         calls.register_events(cli, self)
+        call_trace.register_events(cli)
         presence.register_events(cli, self)
         group_events.register_events(cli, self)
         contact_events.register_events(cli, self)
@@ -896,6 +962,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         media_retry.register_events(cli, self)
         offline_sync.register_events(cli, self)
         channel_events.register_events(cli, self)
+        scheduled_messages.register_events(cli, self)
         app_state_mirror.register_events(cli, self)
         pairing_repair.WATCH.add(self, generation, phone_number)
 
@@ -960,66 +1027,90 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.MessageEv)
         def _message(c, e):
             try:
-                if e.UnavailableRequestID:
+                if e.UnavailableRequestID and not media_placeholder.expected(self, e.Info.ID):
                     undecryptable_tally.recovered()
                 _report_undecryptable()
             except Exception:
                 log.exception("undecryptable summary")
             try:
-                o = e.Info.MessageSource
-                if history_resume.received(self, e.Message, bool(o.IsFromMe)):
-                    return      # the phone's answer to a history block request
-                recent_conversations.received(self, e.Message, bool(o.IsFromMe))
-                chat = jid_text(o.Chat)
-                if message_rules.is_channel_chat(chat):
-                    return      # channel posts are not conversations
-                try:
-                    self.observe_timer(chat, e.Message)
-                except Exception:
-                    log.exception("temporary messages timer")
-                if self._reaction_received(chat, o, e):
-                    return
-                if self._vote_received(o, e):
-                    return
-                if events.received(self, chat, o, e, jid_text):   # answer or edit of an event
-                    return
-                if comments.receive(self, chat, o, e):    # announcement comment
-                    return
-                if self._edit_received(chat, o, e):
-                    return
-                if self._pin_received(chat, e):
-                    return
-                w = msgmap.build(
-                    chat=chat, from_me=bool(o.IsFromMe), id=e.Info.ID,
-                    sender=jid_text(o.Sender), ts=e.Info.Timestamp,
-                    message=e.Message, sender_name=e.Info.Pushname)
-                if w is None:
-                    return
-                if w.get("type") == "revoked" and w.get("protocolMessageKey"):
-                    original = self.db.wpp_message(w["protocolMessageKey"]["id"])
-                    if original and original.get("id"):
-                        w["protocolMessageKey"] = dict(original["id"])
-                    # deleted for everyone by whoever sent it: the original becomes deleted too
-                    if not self.db.revocation(chat, w):
-                        return      # unknown original and chat: not a conversation (#762)
-                else:
-                    self.db.message(chat, w, msgmap.media_record_of(e.Message))
-                    if w.get("type") == "event_creation":
-                        events.remember(self, chat, e.Info.ID, bool(o.IsFromMe), o,
-                                        e.Message, jid_text)
-                # a deletion raises the date but is never unread (unread_rule.py)
-                self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
-                try:
-                    chat_archive.on_arrival(self, chat, w)
-                except Exception:
-                    log.exception("archived chat with a new message")
-                if e.Info.Pushname and not o.IsFromMe:
-                    contact_events.store_nickname(c, self, o.Sender, e.Info.Pushname)
-                    contact_events.announce_name(c, self, o.Sender, e.Info.Pushname)
-                self.emit("received-message", {"session": self.name, "response": w})
-                if w.get("type") == "revoked" and w.get("protocolMessageKey"):
-                    self.emit("onrevokedmessage", socket_events.revoked_message(
-                        self.name, w, self.me))
+                # one commit for everything the message writes (store.py, batch)
+                with self.db.batch():
+                    o = e.Info.MessageSource
+                    if history_resume.received(self, e.Message, bool(o.IsFromMe)):
+                        return      # the phone's answer to a history block request
+                    recent_conversations.received(self, e.Message, bool(o.IsFromMe))
+                    chat = jid_text(o.Chat)
+                    if message_rules.is_channel_chat(chat):
+                        return      # channel posts are not conversations
+                    via_list = via_sender = ""
+                    if not o.IsFromMe and chat_listing.is_broadcast(chat):
+                        # a contact's broadcast list: the message belongs to our
+                        # conversation with them (broadcast_lists.py)
+                        via_list, via_sender = chat, jid_text(o.Sender)
+                        chat = broadcast_lists.sender_chat(
+                            self.existing_chat, via_sender,
+                            jid_text(getattr(o, "SenderAlt", None))) or chat
+                    else:       # a list's message says nothing of the chat's timer
+                        try:
+                            self.observe_timer(chat, e.Message)
+                        except Exception:
+                            log.exception("temporary messages timer")
+                    if self._reaction_received(chat, o, e):
+                        return
+                    if self._vote_received(o, e):
+                        return
+                    if events.received(self, chat, o, e, jid_text):   # answer or edit of an event
+                        return
+                    if comments.receive(self, chat, o, e):    # announcement comment
+                        return
+                    if self._edit_received(chat, o, e):
+                        return
+                    if self._pin_received(chat, e):
+                        return
+                    w = msgmap.build(
+                        chat=chat, from_me=bool(o.IsFromMe), id=e.Info.ID,
+                        sender=jid_text(o.Sender), ts=e.Info.Timestamp,
+                        message=e.Message, sender_name=e.Info.Pushname)
+                    if w is None:
+                        return
+                    if via_list:
+                        w["broadcastList"] = msgmap.jid_wpp(via_list)
+                        w["broadcastSender"] = msgmap.jid_wpp(via_sender)
+                    if w.get("type") == "revoked" and w.get("protocolMessageKey"):
+                        original = self.db.wpp_message(w["protocolMessageKey"]["id"])
+                        if original and original.get("id"):
+                            w["protocolMessageKey"] = dict(original["id"])
+                        # deleted for everyone by whoever sent it: the original becomes deleted too
+                        if not self.db.revocation(chat, w):
+                            return      # unknown original and chat: not a conversation (#762)
+                    elif media_placeholder.expected(self, e.Info.ID):
+                        # the phone's copy of a message we asked for (#1242): it is already
+                        # in the app, so only its media record is kept
+                        raw = msgmap.media_record_of(e.Message)
+                        if self.db.wpp_message(e.Info.ID) is not None:
+                            self.db.set_media_record(e.Info.ID, raw)
+                        else:       # the bridge never had it (the app did): store it, quietly
+                            self.db.message(chat, w, raw)
+                        media_placeholder.answers_of(self).deliver(e.Info.ID, e)
+                        return
+                    else:
+                        self.db.message(chat, w, msgmap.media_record_of(e.Message))
+                        if w.get("type") == "event_creation":
+                            events.remember(self, chat, e.Info.ID, bool(o.IsFromMe), o,
+                                            e.Message, jid_text)
+                    # a deletion raises the date but is never unread (unread_rule.py)
+                    self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
+                    try:
+                        chat_archive.on_arrival(self, chat, w)
+                    except Exception:
+                        log.exception("archived chat with a new message")
+                    if e.Info.Pushname and not o.IsFromMe:
+                        contact_events.store_nickname(c, self, o.Sender, e.Info.Pushname)
+                        contact_events.announce_name(c, self, o.Sender, e.Info.Pushname)
+                    self.emit("received-message", {"session": self.name, "response": w})
+                    if w.get("type") == "revoked" and w.get("protocolMessageKey"):
+                        self.emit("onrevokedmessage", socket_events.revoked_message(
+                            self.name, w, self.me))
             except Exception:
                 log.exception("received message")
 
@@ -1057,7 +1148,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
         def read_on_another_device(c, e):
             """Read receipt that comes from myself: I read those messages on the phone."""
-            jid = local_chat(c, e.MessageSource.Chat)
+            jid = broadcast_lists.chat_of_receipt(
+                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
             before = self.db.unread(jid)
             ids = set(e.MessageIDs)
             last = self.db.last_received(jid)
@@ -1070,7 +1162,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
 
         def played_on_another_device(c, e):
             """I played a received voice note on the phone: the app shows 'Played' (onack 4)."""
-            jid = local_chat(c, e.MessageSource.Chat)
+            jid = broadcast_lists.chat_of_receipt(
+                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
             chat_w = msgmap.jid_wpp(jid)
             for mid in e.MessageIDs:
                 self.db.change_message(mid, played=True)
@@ -1175,11 +1268,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     return
                 self.db.delete_chat(jid)
                 chat_id = msgmap.jid_wpp(jid)
-                # Like the WPPConnect observer: only a deletion that states the
-                # range it covers is announced; the client rejects other ids.
-                if covered and chat_id.endswith(("@c.us", "@lid", "@g.us")):
+                # A deletion that states no range is announced with the time the
+                # phone deleted it; the client still refuses to drop a chat that
+                # holds anything newer than `until`.
+                if until and chat_id.endswith(("@c.us", "@lid", "@g.us")):
                     self.emit("chat-deleted", {"session": self.name,
-                        "chatId": chat_id, "until": int(covered)})
+                        "chatId": chat_id, "until": until})
                 log.info("chat deleted on the phone -> app")
             except Exception:
                 log.exception("chat delete on the phone")
@@ -1222,43 +1316,62 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 log.info("receipt %s%s (%d message(s)) in %s -> ack %s ids=%s", kind,
                          " [mine]" if is_mine else "", len(ids), redact(chat), ack,
                          ",".join(ids[:5]))
-                # A READ receipt on status@broadcast with IsFromMe set is not me
-                # reading my own status elsewhere — every status stored there is
-                # already one I posted (status_wpp()'s own fromMe split), so
-                # IsFromMe is set because the STATUS is mine; Sender is the
-                # viewer, not another of my own devices (status_viewers.py).
-                if chat == "status@broadcast" and is_mine:
-                    if kind == "READ":
-                        viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
-                        ts = msgmap.seconds(e.Timestamp)
+                # A READ receipt on status@broadcast is a view of one of MY
+                # statuses by Sender, whether or not IsFromMe is set (it was
+                # missing on a voice status, measured 2026-12-14) — unless
+                # Sender is this account: me reading someone else's status on
+                # the phone, which is neither a viewer nor a self-read of a chat
+                # (status_viewers.py).
+                if chat == "status@broadcast" and kind == "READ":
+                    viewer = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                    own = {groups.user_of(self.me or ""), groups.user_of(self.lid or "")} - {""}
+                    if status_viewers.is_own_receipt(viewer, own):
+                        return
+                    ts = msgmap.seconds(e.Timestamp)
+                    with self.db.batch():
                         status_viewers.record_view(self.db, ids, viewer, ts)
-                        log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
-                        self.emit("status-viewed", {"session": self.name,
-                            "statusIds": ids, "viewer": viewer, "t": ts})
+                    log.info("status viewed by %s (%d status(es))", redact(viewer), len(ids))
+                    self.emit("status-viewed", {"session": self.name,
+                        "statusIds": ids, "viewer": viewer, "t": ts})
                     return
                 # read receipt that comes from me: I read on the phone (or on another device)
                 if kind == "READ_SELF" or (kind == "READ" and is_mine):
-                    read_on_another_device(c, e)
+                    with self.db.batch():
+                        read_on_another_device(c, e)
                     return
                 if kind == "PLAYED_SELF" or (kind == "PLAYED" and is_mine):
-                    played_on_another_device(c, e)
+                    with self.db.batch():
+                        played_on_another_device(c, e)
                     return
                 if ack is None:
                     return
                 kind = self.incoming_receipt_kind(chat, kind)
                 ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
-                if not is_mine:
-                    try:
-                        who = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
-                        stage = {"DELIVERED": "delivered", "READ": "read",
-                                 "PLAYED": "played"}[kind]
-                        self.db.receipts(ids, who, stage,
-                                         msgmap.seconds(e.Timestamp))
-                    except Exception:
-                        log.exception("store receipt")
-                if chat.endswith("@g.us"):
+                group = chat.endswith("@g.us")
+                # one commit for everything the receipt writes (store.py, batch),
+                # and nothing that may ask WhatsApp inside it: the batch holds
+                # the store's lock, so every other reader would wait
+                with self.db.batch():
+                    if not is_mine:
+                        try:
+                            who = msgmap.jid_wpp(jid_text(e.MessageSource.Sender))
+                            stage = {"DELIVERED": "delivered", "READ": "read",
+                                     "PLAYED": "played"}[kind]
+                            self.db.receipts(ids, who, stage,
+                                             msgmap.seconds(e.Timestamp))
+                        except Exception:
+                            log.exception("store receipt")
+                    if not group:
+                        for mid in ids:
+                            self._record_ack(mid, ack)
+                            self.emit("onack", {
+                                "session": self.name, "ack": ack, "to": chat, "from": chat,
+                                "id": {"fromMe": True, "remote": chat, "id": mid,
+                                       "_serialized": f"true_{chat}_{mid}"}})
+                if group:
                     # group: the ack only advances when ALL the members got there
-                    # (group_receipts.py); a single receipt is not enough
+                    # (group_receipts.py); a single receipt is not enough. Outside
+                    # the batch: the member list may have to come from WhatsApp
                     for mid in ids:
                         in_group = self.group_ack_to_emit(chat, mid)
                         if in_group:
@@ -1267,13 +1380,6 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                                 "session": self.name, "ack": in_group, "to": chat, "from": chat,
                                 "id": {"fromMe": True, "remote": chat, "id": mid,
                                        "_serialized": f"true_{chat}_{mid}"}})
-                    return
-                for mid in ids:
-                    self._record_ack(mid, ack)
-                    self.emit("onack", {
-                        "session": self.name, "ack": ack, "to": chat, "from": chat,
-                        "id": {"fromMe": True, "remote": chat, "id": mid,
-                               "_serialized": f"true_{chat}_{mid}"}})
             except Exception:
                 log.exception("receipt")
 
@@ -1294,6 +1400,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                                  "data": qr_data_url(code)})
 
         if phone_number:
+            budget = pair_code_refresh.Budget()
+            pair_code_refresh.register_events(
+                cli, lambda: self._refresh_code(cli, generation, budget))
+
             def _phone_code():
                 from neonize.utils.enum import ClientName, ClientType
                 # waits for the connection to decide: already paired (CONNECTED) needs no code
@@ -1322,8 +1432,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     try:
                         pairing_code = cli.PairPhone(number, True, ClientName.WINDOWS,
                                                      ClientType.EDGE)
-                        self.emit("phoneCode", {"session": self.name, "data": pairing_code})
-                        self._watch_code(generation)
+                        with self._code_lock:
+                            self._pair_number = number
+                            self._code_epoch += 1
+                            epoch = self._code_epoch
+                            self.emit("phoneCode", {"session": self.name, "data": pairing_code})
+                        self._watch_code(generation, epoch=epoch)
                         return
                     except Exception as error:
                         log.warning("pairing code, attempt %d (form %d of %d): %s",
@@ -1334,11 +1448,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                             break           # the quota is the number's: repeating keeps it alive
                         time.sleep(3)
                 self.emit("phoneCodeError", {"session": self.name, **error_info})
-            threading.Thread(target=_phone_code, daemon=True).start()
+            threading.Thread(target=_phone_code, daemon=True, name="server-phone_code").start()
 
         try:
-            connect_until_stopped(cli)      # blocks until stop()
+            # a stop() that came while this client was being prepared found no Go
+            # client to stop: connecting now would leave a closed session online
+            if self.lifecycle.current(generation):
+                connect_until_stopped(cli)      # blocks until stop()
         finally:
+            # whoever drops this session next (a restart, or its removal) leaves
+            # no finalizer behind that could stop another client of this uuid
+            session_lifecycle.retire_client(cli)
             pairing_repair.WATCH.remove(self, generation)
             self._apply(generation, session_lifecycle.THREAD_ENDED)
 
@@ -1412,7 +1532,42 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         self.stop(session_lifecycle.TERMINAL)
         self.emit("phoneCodeError", pairing_repair.give_up_notice(self.name, message))
 
-    def _watch_code(self, generation, lifetime=session_lifecycle.CODE_LIFETIME, step=1.0):
+    def _refresh_code(self, cli, generation, budget):
+        """The phone asked for a new pairing code (PairCodeRefreshEv): mints it
+        for the number that worked and sends it as a `phoneCode`, which the
+        dialog shows in place of the old one. Only while this very pairing is
+        waiting for its code and the phone's requests are within the budget."""
+        from neonize.utils.enum import ClientName, ClientType
+        number = self._pair_number
+        if (not number or not self.lifecycle.current(generation)
+                or self.status != "QRCODE"):
+            return
+        if not self._code_lock.acquire(blocking=False):
+            return                      # a code is being minted: that one is the newest
+        try:
+            if not budget.take():
+                return
+            try:
+                code = cli.PairPhone(number, True, ClientName.WINDOWS, ClientType.EDGE)
+            except Exception as error:
+                log.warning("new pairing code: %s", type(error).__name__)
+                if self.lifecycle.current(generation) and self.status == "QRCODE":
+                    # the phone's old code is dead: its watch must not add a
+                    # second "expired" (and a retry) to this error
+                    self._code_epoch += 1
+                    self.emit("phoneCodeError", {"session": self.name, **pairing.code_error(error)})
+                return
+            if not self.lifecycle.current(generation) or self.status != "QRCODE":
+                return
+            self._code_epoch += 1
+            epoch = self._code_epoch
+            self.emit("phoneCode", {"session": self.name, "data": code})
+        finally:
+            self._code_lock.release()
+        self._watch_code(generation, epoch=epoch)
+
+    def _watch_code(self, generation, lifetime=session_lifecycle.CODE_LIFETIME, step=1.0,
+                    epoch=None):
         """After the phoneCode: if the code expires without pairing, tells the client
         (LinkCodeExpired) so the user is not left with a dead code. Does not
         generate another code: with nobody asking, that spends the per-number
@@ -1421,8 +1576,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         while time.monotonic() < end:
             if not self.lifecycle.current(generation) or self.status != "QRCODE":
                 return                  # paired, closed or restarted: nothing to warn about
+            if epoch is not None and epoch != self._code_epoch:
+                return                  # a newer code replaced this one: it has its own watch
             time.sleep(min(step, max(0.0, end - time.monotonic())))
-        if self.lifecycle.current(generation) and self.status == "QRCODE":
+        if (self.lifecycle.current(generation) and self.status == "QRCODE"
+                and (epoch is None or epoch == self._code_epoch)):
             self.emit("phoneCodeError", session_lifecycle.code_expired_notice(self.name))
 
     def _store_history(self, data):
@@ -1506,7 +1664,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             omitted_chats = []
             for c in batch["conversations"]:
                 jid = getattr(c, "ID", "")
-                if not jid or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+                if not jid or jid == "status@broadcast" or jid.endswith("@newsletter"):
                     continue
                 if getattr(c, "isParentGroup", False):
                     community_ids.add(jid)
@@ -1537,7 +1695,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         known = set()
         for c in data.conversations:
             jid = c.ID
-            if not jid or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+            if not jid or jid == "status@broadcast" or jid.endswith("@newsletter"):
                 continue
             if getattr(c, "isParentGroup", False):
                 community_ids.add(jid)
@@ -1639,6 +1797,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         for name in self.COLLECTIONS:
             self.repair_collection(name, force=False)
         self.reload_names()     # critical_unblock_low carries the saved names
+        # an account linked before the bridge kept the favourite stickers
+        # learns the older ones now: the download can outlast the picker's wait
+        app_state_mirror.learn(self, stickers.FAVORITE_COLLECTION, stickers.FAVORITE_INDEX)
 
     def _check_always(self):
         """Every minute fetches the app state changes that the phone made and the
@@ -1668,7 +1829,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         before = self.db.state_counts()
         for name in names:
             try:
-                self.client.request_app_state_recovery(name)
+                self._request_phone_copy(name)
             except Exception as error:
                 log.info("state copy request %s: %s", name, error)
                 continue
@@ -1800,10 +1961,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             self.flush_pending_reads()
         return recovered
 
+    def _request_phone_copy(self, name):
+        """The one place that asks the phone for its copy of a collection."""
+        app_state_mirror.mirror_of(self).copy_asked(name)
+        self.client.request_app_state_recovery(name)
+
     def _ask_phone_for_collection(self, name):
         log.warning("state %s: asking the phone for a fresh copy", name)
         try:
-            self.client.request_app_state_recovery(name)
+            self._request_phone_copy(name)
         except Exception as error:
             log.warning("could not request the state copy: %s", error)
             return False
@@ -1976,6 +2142,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         from neonize.proto.Neonize_pb2 import MutationInfo, PatchInfo
         if self.client is None or self.status != "CONNECTED":
             return False
+        value = chat_actions.stamp_action(value, time.time() * 1000)
         patch = PatchInfo(Timestamp=time.time_ns(), Type=kind, Mutations=[
             MutationInfo(Index=list(index), Version=version, Value=value)])
         collection = {PatchInfo.REGULAR_LOW: "regular_low",
@@ -2107,8 +2274,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         if from_me or self.client is None or self.status != "CONNECTED":
             return False
         original = self.db.wpp_message(mid) or {}
-        who = author or msgmap.jid_whatsmeow(original.get("author") or original.get("from") or conversation)
-        cu, _, csrv = conversation.partition("@")
+        who = msgmap.jid_whatsmeow(original["broadcastSender"]) if original.get("broadcastSender") \
+            else author or msgmap.jid_whatsmeow(
+                original.get("author") or original.get("from") or conversation)
+        receipt_chat = msgmap.jid_whatsmeow(original.get("broadcastList") or conversation)
+        cu, _, csrv = receipt_chat.partition("@")
         qu, _, qsrv = who.partition("@")
         try:
             self.client.mark_read(mid, chat=build_jid(cu, csrv), sender=build_jid(qu, qsrv),
@@ -2147,14 +2317,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             return build_jid(u, srv)
 
         by_author = {}
-        for mid, author, ts in to_read:
-            by_author.setdefault(author, []).append(mid)
+        for mid, author, ts, via_list in to_read:
+            # a message from a contact's broadcast list is confirmed to the list
+            by_author.setdefault((via_list or conversation, author), []).append(mid)
         sent = True
         # read-self when the account hides its read receipts (read_receipts.py)
         receipt = self.receipt_for(conversation, "READ")
-        for author, ids in by_author.items():
+        for (chat, author), ids in by_author.items():
             try:
-                self.client.mark_read(*ids, chat=jid_of(conversation), sender=jid_of(author),
+                self.client.mark_read(*ids, chat=jid_of(chat), sender=jid_of(author),
                                       receipt=receipt)
             except Exception:
                 log.exception("mark_read")
@@ -2170,10 +2341,19 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         log.info("read %d message(s) in %s", len(to_read), redact(conversation))
         return len(to_read), sent
 
+    def _record_call(self, info):
+        """Writes a finished call's record; returns the thread doing it."""
+        thread = threading.Thread(target=calls.record_finished, args=(self, info, time.time()),
+                                  daemon=True, name="call-record")
+        thread.start()
+        return thread
+
     def stop(self, status=None):
-        """Closes the session: disconnect() closes the socket and stop() cancels
-        Go's context, the only way for the thread's connect() to return. The
-        thread finishes on its own; begin() waits for it. Idempotent."""
+        """Closes the session: the calls this client is in are hung up first
+        (hang_up_ours, 2 s at most), then disconnect() closes the socket and
+        stop() cancels Go's context, the only way for the thread's connect() to
+        return. The thread finishes on its own; begin() waits for it. Idempotent."""
+        call_media.hang_up_before_closing(self)
         with self._lifecycle_lock:
             self.lifecycle.end(status)
             media = getattr(self, 'call_media', None)
@@ -2188,6 +2368,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                         log.exception("stop session")
 
     def leave(self):
+        call_media.hang_up_before_closing(self)
         c = self.client
         if c is not None:
             try:
@@ -2428,7 +2609,7 @@ def create_app(folder, fixed=""):
 
     async def list_chats(req):
         s = session(req)
-        threading.Thread(target=s.fetch_changes, daemon=True).start()
+        threading.Thread(target=s.fetch_changes, daemon=True, name="server-fetch_changes").start()
 
         def listing():
             # All of it off the event loop: the store's reads wait on its lock
@@ -2515,7 +2696,7 @@ def create_app(folder, fixed=""):
             resp, destination = await asyncio.get_running_loop().run_in_executor(None, send)
         except Exception as error:
             log.exception("send-message")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def health(req):
@@ -2602,13 +2783,18 @@ def create_app(folder, fixed=""):
         error = without_connection(s)
         if error is not None:
             return error
+        loop = asyncio.get_running_loop()
+        # a channel is not a stored chat: its updates take a receipt of their own
+        if channel_updates.is_channel(phone) and not body.get("unread"):
+            # not on `marking`: the query it makes would hold other chats' receipts
+            read_ok = await in_thread(channel_updates.mark_read, s, phone, jid_from_text)
+            return ok(status="success", response={"data": [read_ok]})
         # the app only accepts the confirmation in this format: response.data = [true], and
         # only undoes the local read when it is missing. It tries the chat's addresses
         # (number, LID) one by one: what the bridge does not know is [false]
         keys = await in_thread(s.chat_keys, phone) if phone else []
         if not keys:
             return ok(status="success", response={"data": [False]})
-        loop = asyncio.get_running_loop()
         if body.get("unread"):        # "mark as unread"
             await loop.run_in_executor(marking, s.mark_unread, keys[0])
             confirmed = True
@@ -2665,9 +2851,20 @@ def create_app(folder, fixed=""):
         s = session(req)
         parts = req.match_info["msgid"].split("_")
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
-        record = s.db.media_record(msg_id)
+        # the audio of a spoken Muse reply is named inside the reply itself
+        record = s.db.media_record(msg_id) or muse.audio_record(s.db.wpp_message(msg_id))
+        if record is None and s.client is not None and s.status == "CONNECTED" \
+                and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
+            # an old message the store holds without its media details, or does
+            # not hold at all: the phone sends the whole message again (#1242)
+            try:
+                record = await media_placeholder.record_async(s, req.match_info["msgid"])
+            except media_retry.PhoneDidNotAnswer as error:
+                return web.json_response(
+                    {"status": "error", "message": str(error), "code": error.code}, status=504)
         if record is None:
-            return web.json_response({"status": "error", "message": "media not found"}, status=404)
+            status, answer = media_retry.missing_record_answer(s.db.wpp_message(msg_id))
+            return web.json_response(answer, status=status)
         if s.client is None or s.status != "CONNECTED":
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
@@ -2741,6 +2938,13 @@ def create_app(folder, fixed=""):
         asyncio.get_running_loop().call_later(0.6, _emit_ack1)
         return ok(status="success", response=[{"id": serial, "ack": 1}])
 
+    def announce_copy(s, message_id):
+        """Announces a message just sent and stored, as the real server does
+        (received-message): the client appends it to its chat from this event."""
+        copy = s.db.wpp_message(message_id)
+        if copy is not None:
+            s.emit("received-message", {"session": s.name, "response": copy})
+
     def quoted_context(s, quoted, ctx=None, fallback=None):
         """ContextInfo that quotes the message `quoted` (serialized id), or None if
         it is neither stored nor described by the client (`fallback`, see
@@ -2784,6 +2988,8 @@ def create_app(folder, fixed=""):
         if kind in ("audio", "video"):
             if kind == "audio":
                 m, field = audio_message.build(c, file, ptt), "audioMessage"
+                if ptt and audio_message.is_status(destination):
+                    audio_message.paint_status(m)
             else:
                 m, field = video_message.build(c, file, caption or None), "videoMessage"
             if ctx is not None:
@@ -2843,10 +3049,16 @@ def create_app(folder, fixed=""):
                 lambda c: send_media(s, destination, one("type", "document"), path,
                                      one("caption"), one("filename"), mime,
                                      one("isPtt") == "true", ctx, client=c))
-            return store_sent(s, destination, resp)
+            answer = store_sent(s, destination, resp)
+            if one("announce") == "true":
+                # a forward re-sent as a file (to keep its caption): no pending
+                # row of the client's waits for it, so it is announced like a
+                # forward is (see forward_messages)
+                announce_copy(s, resp.ID)
+            return answer
         except Exception as error:
             log.exception("send-file")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         finally:
             if path:
                 try:
@@ -2868,7 +3080,7 @@ def create_app(folder, fixed=""):
                 None, send_media, s, destination, "audio", data, "", "", "", True, ctx)
         except Exception as error:
             log.exception("send-voice-base64")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def publish_status(req, build_and_send):
@@ -2883,7 +3095,7 @@ def create_app(folder, fixed=""):
             resp = await in_thread(build_and_send, s, destination, body)
         except Exception as failure:
             log.exception("publish status")
-            return web.json_response({"status": "error", "message": str(failure)}, status=500)
+            return responses.send_failed(failure)
         chat = jid_text(destination)
         w = msgmap.build(chat=chat, from_me=True, id=resp.ID, sender=s.me,
                          ts=resp.Timestamp or time.time(), message=resp.Message)
@@ -2941,6 +3153,16 @@ def create_app(folder, fixed=""):
         s = session(req)
         viewers = status_viewers.viewers_of(s.db, req.match_info["id"])
         return ok(status="success", response=viewers)
+
+    async def status_seen_route(req):
+        s = session(req)
+        error = without_connection(s)
+        if error is not None:
+            return error
+        done = await in_thread(s.mark_status_seen, req.match_info["id"])
+        if not done:
+            return web.json_response({"status": "error", "code": "not_found"}, status=404)
+        return ok(status="success")
 
     async def delete_status(req):
         s = session(req)
@@ -3030,14 +3252,18 @@ def create_app(folder, fixed=""):
         return await group_action(req, lambda c, jid, body: c.set_group_name(jid, body["title"]))
 
     async def contact_profile(req):
-        """A contact's profile (name, nickname, business account and, for an LID, the number)."""
+        """A contact's profile (name, nickname, business account and, for an LID, the number).
+
+        Answered from this computer's database while disconnected too: `connected`
+        tells the client not to take a missing name for WhatsApp's answer."""
         s = session(req)
         jid = msgmap.jid_whatsmeow(req.match_info["jid"].replace("~", ""))
         user, _, server = jid.partition("@")
         lid = jid if server == "lid" else ""
         phone = "" if server == "lid" else jid
         verified = ""
-        if s.client is not None and s.status == "CONNECTED" and server in ("lid", "s.whatsapp.net"):
+        connected = s.client is not None and s.status == "CONNECTED"
+        if connected and server in ("lid", "s.whatsapp.net"):
             from neonize.utils import build_jid
             loop = asyncio.get_running_loop()
             if lid:
@@ -3062,7 +3288,8 @@ def create_app(folder, fixed=""):
                 except Exception:
                     verified = ""
         found = s.db.contact_of(jid, lid, *contacts.equivalent_jids(phone))
-        return ok(status="success", response=contacts.contact_body(jid, phone, found, verified))
+        return ok(status="success", connected=connected,
+                  response=contacts.contact_body(jid, phone, found, verified))
 
     r.add_get("/api/{tok}/contact/{jid}", contact_profile)
     r.add_get("/api/{tok}/group-info/{jid}", group_info)
@@ -3101,6 +3328,9 @@ def create_app(folder, fixed=""):
     chats.register_routes(r, session=session, ok=ok, wpp_id=wpp_id, destination_of=destination_of,
                           store_sent=store_sent, send_media=send_media,
                           quoted_context=quoted_context)
+    stickers.register_routes(r, session=session, ok=ok, destination_of=destination_of,
+                             store_sent=store_sent, announce_copy=announce_copy,
+                             quoted_context=quoted_context)
     chat_remaining.register_routes(r, session=session, ok=ok, destination_of=destination_of,
                                    quoted_context=quoted_context,
                                    publish_status=publish_status,
@@ -3128,7 +3358,7 @@ def create_app(folder, fixed=""):
                 None, s.client.send_message, destination, message)
         except Exception as error:
             log.exception("send-reply")
-            return web.json_response({"status": "error", "message": str(error)}, status=500)
+            return responses.send_failed(error)
         return store_sent(s, destination, resp)
 
     async def send_reply(req):
@@ -3143,6 +3373,7 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/send-status-voice-base64", send_status_voice)
     r.add_get("/api/{tok}/statuses", statuses)
     r.add_get("/api/{tok}/status/{id}/viewers", status_viewers_route)
+    r.add_post("/api/{tok}/status/{id}/seen", status_seen_route)
     r.add_post("/api/{tok}/status/{id}/delete", delete_status)
     r.add_post("/api/{tok}/send-reply", send_reply)
     r.add_post("/api/{tok}/send-mentioned", send_mentioned)
@@ -3263,8 +3494,7 @@ def create_app(folder, fixed=""):
             resp = await in_thread(send)
         except Exception as send_error:
             log.exception("send-poll-message")
-            return web.json_response({"status": "error", "message": str(send_error)},
-                                     status=500)
+            return responses.send_failed(send_error)
         return store_sent(s, destination, resp)
 
     async def poll_votes(req):
@@ -3327,6 +3557,8 @@ def create_app(folder, fixed=""):
             return web.json_response({"status": "error", "message": "not accepted"}, status=500)
         return ok(status="success", response={"edited": True})
 
+    forwards_in_flight = forward_inflight.InflightForwards()
+
     async def forward_messages(req):
         s = session(req)
         body = await req.json()
@@ -3338,33 +3570,60 @@ def create_app(folder, fixed=""):
         destination = destination_of(phone)
         ids = body["messageId"]
         ids = ids if isinstance(ids, list) else [ids]
+        keep_voice = bool(body.get("keepVoice"))
+        keep_preview = isinstance(body.get("linkPreview"), dict)
+        # The client retries after its timeout while a slow re-upload is still
+        # running: the retry shares this answer instead of sending again
+        # (forward_inflight.py, docs/traps/send-contract.md).
+        key = forward_inflight.forward_key(
+            key_of(req), phone, ids, keep_voice, keep_preview)
+        status, payload = await forwards_in_flight.run(key, lambda: _forward(
+            s, destination, ids, keep_voice, keep_preview, body))
+        return web.json_response(payload, status=status)
+
+    async def _forward(s, destination, ids, keep_voice, keep_preview, body):
+        """(HTTP status, JSON body) of one forward, sends included."""
         sent, new_ids = [], []
         # the client's text for a message the store does not hold (one id per call)
         fallback = body.get("fallback") if len(ids) == 1 else None
         for serial in ids:
-            msg = await in_thread(s.message_to_forward, serial,
-                                  bool(body.get("keepVoice")),
-                                  isinstance(body.get("linkPreview"), dict), fallback)
+            try:
+                # To a channel, plaintext channel media is resent as it is:
+                # channels take only their own unencrypted uploads, so the
+                # re-upload that a person's chat needs does not apply.
+                msg = await in_thread(
+                    s.message_to_forward, serial, keep_voice, keep_preview, fallback,
+                    channel_media.is_channel(destination))
+                if msg is not None and not channel_media.is_channel(destination):
+                    alone = len(ids) == 1       # the client's copy is of one message
+                    msg = await media_links.ready_to_forward(
+                        s, msg, serial, in_thread, alone and bool(body.get("localCopy")),
+                        body.get("copy") if alone else "")
+            except media_links.CopyWanted as wanted:
+                return wanted.status, {"status": "error", "message": str(wanted),
+                                       "code": wanted.code}
+            except Exception as error:
+                # plaintext media is downloaded and re-uploaded on the way
+                # out, and so is a file WhatsApp's server no longer has; a
+                # failure there is an answer, not "not forwardable"
+                log.exception("forward")
+                status, code = media_links.refusal(error)
+                return status, {"status": "error", "message": str(error), "code": code}
             if msg is None:
-                return web.json_response(
-                    {"status": "error", "message": "message type not yet forwardable"},
-                    status=501)
+                return 501, {"status": "error", "message": "message type not yet forwardable"}
             try:
                 resp = await in_thread(s.client.send_message, destination, msg)
             except Exception as send_error:
                 log.exception("forward")
-                return web.json_response({"status": "error", "message": str(send_error)},
-                                         status=500)
+                return responses.send_failure(send_error)
             sent.append(store_sent(s, destination, resp))
             new_ids.append(resp.ID)
             # Announced like the real server does (received-message): the client
             # appends the copy to the destination chat from this event, and
             # without it the copy only showed up after a manual refresh.
-            copy = s.db.wpp_message(resp.ID)
-            if copy is not None:
-                s.emit("received-message", {"session": s.name, "response": copy})
-        return ok(status="success", response=[{"forwarded": len(sent),
-                                               "messageIds": new_ids}])
+            announce_copy(s, resp.ID)
+        return 200, {"status": "success", "response": [{"forwarded": len(sent),
+                                                        "messageIds": new_ids}]}
 
     async def react_message(req):
         s = session(req)

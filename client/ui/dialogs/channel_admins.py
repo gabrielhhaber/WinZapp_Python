@@ -19,12 +19,15 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import channels as ch
 from ui.dialogs.attach_contact_dialog import AttachContactDialog
 from ui.dialogs.background_work import BackgroundWork
 from ui.shortcut_bindings import make_shortcut_table
 from ui.accessible import split_mnemonic
 from ui.dialogs.labelled_control import add_labelled
+from core.type_ahead_controls import TypeAheadListBox
 
 
 def contact_name(entry, i18n) -> str:
@@ -61,12 +64,16 @@ class ChannelAdminsDialog(BackgroundWork, wx.Dialog):
         self._status = wx.StaticText(self, label=i18n.t("loading"))
         sizer.Add(self._status, 0, wx.ALL, 8)
         self._list = add_labelled(self, sizer, i18n.t("channel_people_list"),
-                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+                                  lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 1)
         self._list.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         buttons = wx.WrapSizer(wx.HORIZONTAL)
 
         def button(key, handler, button_id=wx.ID_ANY):
-            control = wx.Button(self, button_id, label=i18n.t(key))
+            label = i18n.t(key)
+            if button_id == wx.ID_ANY:
+                control = OptionalButton(self, main_window, "channel_people", key, label=label)
+            else:
+                control = wx.Button(self, button_id, label=label)
             control.Bind(wx.EVT_BUTTON, handler)
             buttons.Add(control, 0, wx.ALL, 4)
             return control

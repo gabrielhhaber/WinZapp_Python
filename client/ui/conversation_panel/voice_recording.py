@@ -21,6 +21,7 @@ from core.pending_timestamp import pending_send_timestamp
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 from ui.conversation_panel.audio_playback import pause_voice_for_recording
 from main_window.typing_feedback import stop_typing_for_capture
+from core.media_save import write_file_atomically
 from core.message_queue import PendingMessage
 from core.message_resend import RESEND_PATH_KEY
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
@@ -28,6 +29,8 @@ from core.voice_stereo import (
     STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
     stereo_voice_bitrate_kbps,
 )
+from core.voice_level import (
+    is_silent, pcm_peak, reduction_erased)
 from core.voice_recording_mode import (
     voice_recording_mode, recording_output_channels, prepare_voice_pcm,
 )
@@ -35,12 +38,13 @@ from core.voice_nr_send_plan import plan_send_reduction
 from core.voice_nr_options import (
     CLASSIC_ENGINES, effective_nr_on_failure, nr_local_id, voice_nr_engine,
     voice_nr_moment)
-from core import dictation
+from core import dictation, portaudio_session
 from core.focus_cloak import cloak_panel_focus_fallback
 from app_paths import data_path
 from core.utils import decrypt_bytes, encrypt
 from ui.conversation_panel.media_paths import nr_pending_resend_path
 from core.audio_devices import (
+    describe_input_device,
     fallback_input_device_indices,
     find_input_device_index,
     recording_configs_for,
@@ -153,6 +157,10 @@ class VoiceRecordingMixin:
         """
         if getattr(self, "_recording_system_audio", False):
             return
+        if getattr(self.main_window, "_virtual_buffer_answering", False):
+            # A virtual buffer key from another program: WinZapp's focus did
+            # not move, and the burst would cut that program's speech.
+            return
         if not self._voice_recording_focus_suppression_enabled():
             return
         speak_output = getattr(self.main_window, "speak_output", None)
@@ -182,9 +190,13 @@ class VoiceRecordingMixin:
         for delay_ms in (40, 90, 160, 260, 400):
             wx.CallLater(delay_ms, _silence_now)
 
-    def _start_voice_recording(self):
+    def _start_voice_recording(self, report=None):
         """
         Start capturing audio from the default input device.
+
+        *report* takes a failure's message instead of a dialog: the virtual
+        buffer's record key, pressed from another program, says it rather
+        than leave the user in a WinZapp message box.
 
         Quality strategy (highest to lowest preference):
           48 000 Hz stereo → 48 000 Hz mono → 44 100 Hz stereo → 44 100 Hz mono
@@ -207,7 +219,8 @@ class VoiceRecordingMixin:
             # file's own `import pyaudio` — so recording degrades to a
             # clear message instead of crashing on the first pyaudio.*
             # reference below.
-            self.main_window.output(self.main_window.i18n.t("voice_recording_unavailable"))
+            (report or self.main_window.output)(
+                self.main_window.i18n.t("voice_recording_unavailable"))
             return
 
         stop_typing_for_capture(self.main_window)
@@ -244,7 +257,16 @@ class VoiceRecordingMixin:
         # (core/voice_stereo.py).
         if self._recording_pa is None and pyaudio is not None:
             try:
-                self._recording_pa = pyaudio.PyAudio()
+                self._recording_pa = portaudio_session.start(pyaudio)
+            except portaudio_session.PortAudioBusy as exc:
+                # going on would wait for the same turn with no limit
+                logging.error("[audio] PortAudio is busy: %s", exc)
+                sound = getattr(self.main_window, "voicemsg_errorrecording_sound", None)
+                if sound is not None:
+                    sound.play()
+                (report or self.main_window.output)(
+                    self.main_window.i18n.t("voice_recording_device_failed"))
+                return
             except Exception as exc:
                 logging.error("[audio] Failed to initialize PyAudio: %s", exc)
 
@@ -289,7 +311,7 @@ class VoiceRecordingMixin:
                         self._recording_stream = sd_stream
                     except Exception as err:
                         logging.error("[audio] Async sounddevice InputStream error: %s", err)
-                threading.Thread(target=_bg_start_mic, daemon=True).start()
+                threading.Thread(target=_bg_start_mic, daemon=True, name="voice_recording-bg_start_mic").start()
                 return
             except Exception as sd_exc:
                 logging.error("[audio] Failed sounddevice fallback recording: %s", sd_exc)
@@ -318,6 +340,8 @@ class VoiceRecordingMixin:
                         stream_callback=_callback,
                     )
                     s.start_stream()
+                    logging.info("[audio] recording from %s at %s Hz, %s channel(s)",
+                                 describe_input_device(pa, device_index), rate, ch)
                     return s, rate, ch
                 except Exception:
                     continue
@@ -391,6 +415,16 @@ class VoiceRecordingMixin:
             finally:
                 wx.CallAfter(_on_stream_opened, stream, rate, ch, fell_back)
 
+        def _warn(message):
+            if report is not None:
+                report(message)
+                return
+            wx.MessageBox(
+                message,
+                self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
+                wx.OK | wx.ICON_WARNING, self,
+            )
+
         def _on_stream_opened(stream, rate, ch, fell_back):
             # Discard the result if the user cancelled, or switched/closed
             # the conversation, while the stream was still opening.
@@ -417,11 +451,8 @@ class VoiceRecordingMixin:
                     # If it didn't, recording never started at all, and the
                     # message below is the accurate thing to report instead
                     # of two dialogs in a row.
-                    wx.MessageBox(
-                        self.main_window.i18n.t("audio_device_failed_input").format(device=configured_name),
-                        self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
-                        wx.OK | wx.ICON_WARNING, self,
-                    )
+                    _warn(self.main_window.i18n.t("audio_device_failed_input").format(
+                        device=configured_name))
 
             if stream is None:
                 # This used to `return` in silence unless a *configured*
@@ -441,11 +472,7 @@ class VoiceRecordingMixin:
                     "[audio] No input stream could be opened — recording not started."
                 )
                 self.main_window.voicemsg_errorrecording_sound.play()
-                wx.MessageBox(
-                    self.main_window.i18n.t("voice_recording_device_failed"),
-                    self.main_window.i18n.t("error").format(app_name=self.main_window.app_name),
-                    wx.OK | wx.ICON_WARNING, self,
-                )
+                _warn(self.main_window.i18n.t("voice_recording_device_failed"))
                 return
 
             self._recording_stream      = stream
@@ -524,7 +551,7 @@ class VoiceRecordingMixin:
             else:
                 self._focus_recording_button_silently(self._send_voice_btn)
 
-        threading.Thread(target=_bg_open_stream, daemon=True).start()
+        threading.Thread(target=_bg_open_stream, daemon=True, name="voice_recording-bg_open_stream").start()
 
     # ── Incremental neural noise reduction (test branch) ───────────────────
 
@@ -612,7 +639,7 @@ class VoiceRecordingMixin:
                 tmp = tempfile.NamedTemporaryFile(prefix="winzapp-inc-", suffix=".pcm", delete=False)
                 tmp.close()
                 session["spool"] = tmp.name
-                thread = threading.Thread(target=self._incremental_drain, args=(session,), daemon=True)
+                thread = threading.Thread(target=self._incremental_drain, args=(session,), daemon=True, name="voice_recording-incremental_drain")
                 session["thread"] = thread
                 self._incremental_session = session
                 thread.start()
@@ -780,6 +807,8 @@ class VoiceRecordingMixin:
         if event.GetEventObject() is not self:
             event.Skip()
             return
+        from ui.conversation_panel.closed_release import cancel_scheduled_release
+        cancel_scheduled_release(self)
         if getattr(self, "_recording_system_audio", False):
             self._stop_system_audio_recording()
             self._recording_system_audio = False
@@ -794,10 +823,7 @@ class VoiceRecordingMixin:
         # 18:47, contract 2).
         self._nr_invalidate_attempts()
         if self._recording_pa is not None:
-            try:
-                self._recording_pa.terminate()
-            except Exception:
-                pass
+            portaudio_session.stop(self._recording_pa)
             self._recording_pa = None
         if getattr(self, "_video_player", None) is not None:
             self._video_player.stop()
@@ -838,7 +864,7 @@ class VoiceRecordingMixin:
             self._stop_system_audio_recording()
         self.main_window.voicemsg_discard_sound.play()
         if not mixed:
-            threading.Thread(target=self._stop_recording_stream, daemon=True).start()
+            threading.Thread(target=self._stop_recording_stream, daemon=True, name="voice_recording-stop_recording_stream").start()
         self._is_recording     = False
         self._recording_paused = False
         self._recording_frames = []
@@ -1317,17 +1343,11 @@ class VoiceRecordingMixin:
         try:
             msv_path = os.path.join(
                 data_path("voice_messages"), new_local_id + ".msv")
-            with open(msv_path, "wb") as f_out:
-                f_out.write(encrypt(ogg_bytes or pcm_bytes, mw.key))
+            write_file_atomically(msv_path, encrypt(ogg_bytes or pcm_bytes, mw.key))
         except Exception as exc:
             logging.warning("[noise_reduction] could not save the local "
                             "copy of the pending handoff: %s", exc)
-            if msv_path is not None:
-                try:
-                    os.unlink(msv_path)
-                except OSError:
-                    pass
-                msv_path = None
+            msv_path = None
         # Fingerprint of the PROCESSED copy: its own later resend
         # validates it with the same single-stable-read rule. Skipped
         # quietly when unreadable — never claimed mandatory.
@@ -1518,7 +1538,10 @@ class VoiceRecordingMixin:
                 engine = None
                 try:
                     from core.neural_noise_reduction import reduce_voice_noise
+                    before_peak = pcm_peak((data,))
                     data, engine = reduce_voice_noise(data, rate, channels)
+                    if reduction_erased(before_peak, pcm_peak((data,))):
+                        engine = None   # nothing left: the note stays kept
                 except Exception as exc:
                     logging.info("[noise_reduction] kept-pending retry reduction "
                                  "failed again: %s", exc)
@@ -1539,7 +1562,7 @@ class VoiceRecordingMixin:
             self._nr_pending_handoff(msg, remote_jid, tmp_name,
                                      channels, rate, seconds, token)
 
-        threading.Thread(target=_work, daemon=True).start()
+        threading.Thread(target=_work, daemon=True, name="voice_recording-retry_nr_pending").start()
 
     @staticmethod
     def _stage_wav_temp(data, rate, channels):
@@ -1591,7 +1614,7 @@ class VoiceRecordingMixin:
                                      channels, rate, seconds, token,
                                      fail_key=fail_key)
 
-        threading.Thread(target=_work, daemon=True).start()
+        threading.Thread(target=_work, daemon=True, name="voice_recording-stage_pending_and_handoff").start()
 
     def _send_nr_pending_raw(self, msg, remote_jid, path):
         """Send a fourth-option kept-pending note AS RECORDED — no
@@ -1652,7 +1675,7 @@ class VoiceRecordingMixin:
             # recording replacing self._incremental_session cannot steal it.
             threading.Thread(target=self._stop_recording_stream,
                              args=(getattr(self, "_incremental_session", None),),
-                             daemon=True).start()
+                             daemon=True, name="voice_recording-stop_recording_stream").start()
         self._is_recording     = False
         self._recording_paused = False
 
@@ -1787,6 +1810,14 @@ class VoiceRecordingMixin:
             # offline path unchanged.
             incremental_cleaned = False
             audio_data = None
+            # A voice message with no sound looks sent like any other: measure
+            # it and say so (core/voice_level.py).
+            recorded_peak = pcm_peak(frames)
+
+            def _say(key):
+                announce = getattr(mw, "output", None)
+                if announce is not None:
+                    wx.CallAfter(announce, mw.i18n.t(key))
             controller = getattr(mw, "_incremental_controller", None)
 
             def _forget_incremental():
@@ -1914,7 +1945,7 @@ class VoiceRecordingMixin:
                                         controller.release_slot(local_id)
 
                             threading.Thread(target=_reap_switched_drain,
-                                             daemon=True).start()
+                                             daemon=True, name="voice_recording-reap_switched_drain").start()
                     if (not inc_session.get("model_unavailable")
                             and (drain_thread is None
                                  or not drain_thread.is_alive())
@@ -1987,7 +2018,7 @@ class VoiceRecordingMixin:
                                     controller.release_slot(local_id)
 
                         threading.Thread(target=_reap_late_drain,
-                                         daemon=True).start()
+                                         daemon=True, name="voice_recording-reap_late_drain").start()
                     elif not inc_session.get("drain_cleaned"):
                         # The drain EXITED between the worker snapshot and
                         # the aliveness check. Cleanup authority keys on
@@ -2166,7 +2197,7 @@ class VoiceRecordingMixin:
                         if controller is not None:
                             controller.release_slot(local_id)
 
-                    finisher = threading.Thread(target=_finish_incremental, daemon=True)
+                    finisher = threading.Thread(target=_finish_incremental, daemon=True, name="voice_recording-finish_incremental")
                     finisher.start()
                     if inc_session["cancel"]:
                         # A cancel landed before this gate (user revoke,
@@ -2294,6 +2325,12 @@ class VoiceRecordingMixin:
                                 pass
                             if controller is not None:
                                 controller.release_slot(local_id)
+            if incremental_cleaned and reduction_erased(
+                    recorded_peak, pcm_peak((audio_data,))):
+                # Same as a failed finish(): redo it from the raw audio.
+                logging.warning("[noise_reduction] the incremental pass left no sound")
+                incremental_cleaned = False
+                audio_data = None
             if audio_data is None:
                 # Join raw PCM frames.
                 audio_data = b"".join(frames)
@@ -2343,7 +2380,6 @@ class VoiceRecordingMixin:
                 plan = plan_send_reduction(
                     chosen_basic, on_failure, inc_session,
                     slot_busy=lambda: controller is not None and controller.slot_busy())
-                basic_only = plan.basic_only
                 want_pending = plan.want_pending
                 skip_posterior = plan.skip_posterior
                 raw_unprocessed = audio_data if want_pending else None
@@ -2385,6 +2421,7 @@ class VoiceRecordingMixin:
                                  "session may still hold its model or another "
                                  "note owns the slot); no second ONNX pass")
                 else:
+                    unreduced = audio_data
                     try:
                         audio_data, _nr_engine = self._reduce_for_send(
                             mw, audio_data, actual_rate, channels,
@@ -2394,6 +2431,13 @@ class VoiceRecordingMixin:
                         if offline_reserved:
                             controller.release_offline(local_id)
                 logging.info("[VOICE_TIMING] Noise reduction finished (engine: %s)", _nr_engine)
+                if _nr_engine is not None and reduction_erased(
+                        recorded_peak, pcm_peak((audio_data,))):
+                    # A failed reduction, so "keep pending" still applies.
+                    logging.warning("[noise_reduction] %s left no sound", _nr_engine)
+                    audio_data, _nr_engine = unreduced, None
+                    if not want_pending:
+                        _say("noise_reduction_failed")
                 if raw_unprocessed is not None and _nr_engine != "neural":
                     # Fourth option: BOTH neural processings failed (the
                     # incremental one did not clean this note and the
@@ -2492,6 +2536,12 @@ class VoiceRecordingMixin:
                     wx.CallAfter(_mark_kept_pending)
                     return
 
+            sent_peak = pcm_peak((audio_data,))
+            logging.info("[voice] level: recorded peak %d, sent peak %d",
+                         recorded_peak, sent_peak)
+            if is_silent(sent_peak):
+                _say("voice_recording_silent")
+
             # 2. Write WAV temp file (used for ffmpeg conversion, backup, and retry fallback).
             tmp = None
             try:
@@ -2564,8 +2614,8 @@ class VoiceRecordingMixin:
                 voice_messages_dir = data_path("voice_messages")
                 os.makedirs(voice_messages_dir, exist_ok=True)
                 local_audio_path = os.path.join(voice_messages_dir, f"{local_id}.msv")
-                with open(local_audio_path, "wb") as f_out:
-                    f_out.write(encrypt(ogg_bytes or audio_data, enc_key))
+                write_file_atomically(local_audio_path,
+                                      encrypt(ogg_bytes or audio_data, enc_key))
                 logging.info("[VOICE_TIMING] T+%.3fs — .msv saved in %.3fs",
                              _time.perf_counter() - _t0,
                              _time.perf_counter() - _t_msv)
@@ -2646,7 +2696,7 @@ class VoiceRecordingMixin:
         # A worker that waits on an earlier recording holds nothing but its own
         # ticket; later ones are held back by design (order over latency).
         try:
-            threading.Thread(target=_write_and_enqueue, daemon=True).start()
+            threading.Thread(target=_write_and_enqueue, daemon=True, name="voice_recording-write_and_enqueue").start()
         except Exception:
             # No worker will ever complete this ticket: free it.
             voice_dispatcher.complete(remote_jid, ticket, None)
@@ -2656,9 +2706,14 @@ class VoiceRecordingMixin:
         """The M4A bytes of a stereo voice message, or None if it could not be
         encoded."""
         from core.audio_transcode import encode_system_audio_to_m4a
-        m4a_path = encode_system_audio_to_m4a(
-            self.main_window._find_api_ffmpeg(), wav_path,
-            bitrate=bitrate_arg(stereo_voice_bitrate_kbps(self.main_window.settings)))
+        from core.voice_size_fit import MIN_AAC_KBPS, encode_to_fit
+        ffmpeg = self.main_window._find_api_ffmpeg()
+        # The chosen bitrate, or the highest that fits WhatsApp's upload limit.
+        m4a_path = encode_to_fit(
+            lambda kbps: encode_system_audio_to_m4a(
+                ffmpeg, wav_path, bitrate=bitrate_arg(kbps)),
+            wav_path, stereo_voice_bitrate_kbps(self.main_window.settings),
+            MIN_AAC_KBPS)
         if not m4a_path:
             return None
         try:

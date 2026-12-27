@@ -1,4 +1,4 @@
-"""The open conversation's message list is never cleared and rewritten.
+"""The open conversation's message list is never cleared on refresh.
 
 A native ListView row is one MSAA object: DeleteAllItems() plus re-Append()ing
 every row hands NVDA a new list and re-announces the focused message although
@@ -120,6 +120,33 @@ class _Stub:
 
 
 class TestSyncMessageRows:
+    def test_only_a_chat_switch_replaces_disjoint_rows(self, monkeypatch):
+        monkeypatch.setattr("ui.conversation_panel.message_rows.sys.platform", "win32")
+        old, new = [_msg("a"), _msg("b")], [_msg("c"), _msg("d")]
+        panel = _Stub(old)
+        lst = panel.messages_list
+        panel._message_list_mode = "classic"
+        panel._sync_message_rows(old, new)
+        assert [op[0] for op in lst.log] == ["delete", "delete", "insert", "insert"]
+        lst.log.clear()
+        panel._sync_message_rows(new, old, switching_chat=True)
+        assert lst.log == [("delete_all",), ("insert", 0, "a"), ("insert", 1, "b")]
+
+        panel._typing_row_list = lst
+        lst.rows.append("typing")
+        lst.log.clear()
+        panel._sync_message_rows(old, new, switching_chat=True)
+        assert lst.rows == ["c", "d", "typing"]
+        assert ("delete_all",) not in lst.log
+
+        panel._typing_row_list = None
+        lst.rows.pop()
+        panel._message_list_mode = "listbox"
+        lst.log.clear()
+        lst.SetItems = lambda texts: lst.log.append(("replace", texts))
+        panel._sync_message_rows(new, old, switching_chat=True)
+        assert lst.log == [("replace", ["a", "b"])]
+
     def test_nothing_changed_touches_nothing(self):
         rows = [_msg("a"), _msg("b"), _msg("c")]
         stub = _Stub(rows)
@@ -187,12 +214,14 @@ class TestSyncMessageRows:
 class TestNothingElseClearsTheList:
     def test_only_the_resync_fallback_calls_delete_all_on_the_message_list(self):
         """Structural guard: a new DeleteAllItems() on messages_list anywhere in
-        the panel's modules brings the re-announcement bug back."""
+        the panel's modules brings the re-announcement bug back. The rows of
+        a closed conversation are no refresh: the list is hidden and no row is
+        being read (closed_release.py checks that none is open)."""
         offenders = []
         files = [ROOT / "client" / "ui" / "conversations.py"]
         files += sorted((ROOT / "client" / "ui" / "conversation_panel").glob("*.py"))
         for path in files:
-            if path.name == "message_rows.py":
+            if path.name in ("message_rows.py", "closed_release.py"):
                 continue
             lines = path.read_text(encoding="utf-8").splitlines()
             for number, line in enumerate(lines, 1):

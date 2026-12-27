@@ -25,6 +25,8 @@ def test_reservation_binds_current_native_record_and_resets_partial_capture():
     assert opened == [('C',7,123)]
     assert owner['mic_stream_epoch'] == owner['native_audio_stream_epoch'] == 123
     assert owner['media_protocol'] == 1 and media._mic_owner is None
+    # the delivery counters say the microphone left Socket.IO (issue #1052)
+    assert owner['audio_delivery'].summary().get('mic_native_transport') == 1
     with pytest.raises(ValueError):
         media.open_audio_transport(body())
 

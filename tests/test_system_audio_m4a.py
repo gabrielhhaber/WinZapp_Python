@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from core.media_save import write_file_atomically
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('audio_transcode', ROOT / 'client/core/audio_transcode.py')
 transcode = importlib.util.module_from_spec(spec)
@@ -285,13 +287,16 @@ class TestMixedComposer(unittest.TestCase):
         self.p._register_virtual_msg = lambda msg: self.p._outgoing_virtual_messages.update({msg['_local_id']: msg})
         self.p._is_cancelled_pending = lambda local: local in self.p._cancelled_pending_messages
         self.p._stop_system_audio_recording.side_effect = lambda: setattr(self.p, '_recording_system_audio', False)
-        encrypt = functions(ROOT / 'client/core/utils.py', ['encrypt'], {'Fernet': Fernet})['encrypt']
+        from core import chunked_fernet
+        encrypt = functions(ROOT / 'client/core/utils.py', ['encrypt'],
+                            {'Fernet': Fernet, 'chunked_fernet': chunked_fernet})['encrypt']
         from core.voice_stereo import (  # pure; no wx
             STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
             stereo_voice_bitrate_kbps, voice_bitrate_kbps,
         )
         from core.voice_recording_mode import recording_output_channels, prepare_voice_pcm
         from core.voice_nr_send_plan import plan_send_reduction
+        from core import voice_level
         from core.voice_nr_options import effective_nr_on_failure, voice_nr_engine, voice_nr_moment, voice_nr_on_failure
         from ui.conversation_panel.typing_row import append_message_row, message_row_count  # pure; no wx
         from core.pending_timestamp import pending_send_timestamp
@@ -303,6 +308,8 @@ class TestMixedComposer(unittest.TestCase):
                          pending_send_timestamp=pending_send_timestamp, wave=wave, threading=self.threads, wx=fake_wx,
                          recording_output_channels=recording_output_channels,
                          prepare_voice_pcm=prepare_voice_pcm,
+                         **{name: getattr(voice_level, name) for name in (
+                             'is_silent', 'pcm_peak', 'reduction_erased')},
                          encode_as_stereo=encode_as_stereo, bitrate_arg=bitrate_arg,
                          voice_bitrate_kbps=voice_bitrate_kbps,
                          stereo_voice_bitrate_kbps=stereo_voice_bitrate_kbps,
@@ -314,6 +321,7 @@ class TestMixedComposer(unittest.TestCase):
                          drop_empty_side=drop_empty_side,
                          STEREO_MIMETYPE=STEREO_MIMETYPE,
                          encrypt=encrypt, data_path=lambda name: str(self.folder / name),
+                         write_file_atomically=write_file_atomically,
                          PendingMessage=queue_module.PendingMessage,
                          append_message_row=append_message_row,
                          message_row_count=message_row_count)
@@ -531,7 +539,9 @@ class TestMixedComposer(unittest.TestCase):
         self.drain_ui()
         pm = self.p.main_window.message_queue.enqueue.call_args.args[0]
         mw = self.p.main_window
+        mw._virtual_buffer_send_settled = lambda local, outcome: False
         mw._is_cancelled_send = lambda local: False
+        mw._fetch_sent_server_stamp = lambda *args: None
         mw.db = SimpleNamespace(update_message_id=Mock())
         mw.message_sent_sound = SimpleNamespace(play=Mock())
         # No row from the originating chat is visible any more.
@@ -561,7 +571,7 @@ class TestMixedComposer(unittest.TestCase):
         decoded = self.folder / 'playback.wav'
         decoded.write_bytes(b'RIFF' + b'x' * 64)
         seen = []
-        def decode(ffmpeg, path):
+        def decode(ffmpeg, path, **kw):
             seen.append(Path(path))
             self.assertTrue(path.endswith('.m4a'))
             self.assertEqual(Path(path).read_bytes(), self.encoded)
@@ -578,9 +588,25 @@ class TestMixedComposer(unittest.TestCase):
         p._open_audio_stream_from_temp_file = Mock(return_value=(stream, None))
         # _play_audio opens its stream through the device-recovering wrapper now
         p._open_stream_recovering_device = Mock(return_value=(stream, None))
-        bind(p, ['_play_audio'], dict(os=os, tempfile=tempfile, logging=logging,
-             decrypt_bytes=lambda data, key: self.decrypt(data), transcode_audio_to_wav=decode))
-        p._play_audio(pm.local_id, 1, str(cache))
+        from types import MethodType
+        from ui.conversation_panel import audio_playback
+        from ui.conversations import ConversationsPanel
+        from core import audio_prepare
+
+        class _Inline:
+            def submit(self, func):
+                func()
+        for name in ('_play_audio', '_begin_audio_prepare', '_audio_job_is_current',
+                     '_deliver_audio_job', '_on_audio_prepared', '_on_audio_fallback_ready',
+                     '_start_prepared_audio'):
+            setattr(p, name, MethodType(getattr(ConversationsPanel, name), p))
+        p.main_window._shutting_down = False
+        # the preparation runs on a worker in the app; here it runs on the spot
+        with patch.object(audio_playback, 'audio_executor', lambda: _Inline()), \
+             patch.object(audio_playback.wx, 'CallAfter', lambda fn, *a: fn(*a)), \
+             patch.object(audio_prepare, 'decrypt_bytes', lambda data, key: self.decrypt(data)), \
+             patch.object(audio_prepare, 'transcode_audio_to_wav', decode):
+            p._play_audio(pm.local_id, 1, str(cache))
         self.assertEqual(p._audio_temp_file, str(decoded))
         self.assertFalse(seen[0].exists(), 'decrypted M4A must be removed after WAV decoding')
         stream.play.assert_called_once()  # stub only: never opens BASS/device

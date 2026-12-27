@@ -11,7 +11,7 @@ def window(newest=100):
     mw = N(chats={phone: chat, lid: dict(chat)}, _lid_to_phone={lid: phone}, _phone_to_lid={phone: lid},
         _deleted_chats=set(), _forget_chat_lock=lambda jid: calls.append(("forget", jid)),
         _schedule_save=lambda **kw: None, _schedule_set_chats=lambda: None,
-        db=N(delete_chat=lambda jid: calls.append(("delete", jid)), set_metadata_json=lambda *a: calls.append(("metadata", a))))
+        db=N(delete_chat_through=lambda jid, before, ids=(): calls.append(("delete", jid)), set_metadata_json=lambda *a: calls.append(("metadata", a))))
     mw.delete_chat_local = lambda jid: ChatActionsMixin.delete_chat_local(mw, jid)
     mw.i18n = N(t=lambda key: key)
     mw.output = lambda text, interrupt=False: calls.append(("say", text))

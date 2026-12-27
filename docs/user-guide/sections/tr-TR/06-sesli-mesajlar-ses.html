@@ -19,7 +19,8 @@
   <li>Kullanılan mikrofon ve hoparlör Ayarlar &gt; Ses içindedir.</li>
   <li>Neonize ile sesli mesaj Android kullanan kişilere de teslim edilir.</li>
   <li>Bilgisayarın dosya türü kitaplığı (libmagic) yüklenmezse Neonize türü dosyanın kendisinden tanır ve sesli mesaj normal şekilde gönderilir.</li>
-  <li>Mono sesli mesajlar varsayılan olarak 64 kbps, stereo olanlar 128 kbps ile kaydedilir. Ayarlar &gt; Ses içindeki "Sesli mesaj bit hızı (kbps)" (mono) ve "Stereo sesli mesaj bit hızı (kbps)" ile 32 ile 256 kbps arasında seçim yapılır.</li>
+  <li>Mono sesli mesajlar varsayılan olarak 64 kbps, stereo olanlar 128 kbps ile kaydedilir. Ayarlar &gt; Ses içindeki "Sesli mesaj bit hızı (kbps)" (mono) ve "Stereo sesli mesaj bit hızı (kbps)" ile 32 ile 256 kbps arasında seçim yapılır. O bit hızında WhatsApp'ın ses için 16 MB sınırına sığmayacak kadar uzun bir kayıt, sığan en yüksek bit hızıyla gönderilir; böylece boyutu yüzünden asla reddedilmez.</li>
+  <li>Kayıt hiç ses yakalamazsa WinZapp kaydedilen seste hiç ses olmadığını söyler: mikrofonunuzu kontrol edin. Gürültü azaltma, sesi olan bir kaydın tüm sesini silerse bu başarısız azaltma sayılır (seçiminize göre mesaj azaltma uygulanmadan gönderilir veya beklemede kalır).</li>
 </ul>
 
 <h3>Mesaja dikte etme</h3>
@@ -33,8 +34,9 @@
 <ul>
   <li>Sesli mesajlarda ve seslerde <strong>Enter</strong> veya <strong>Boşluk</strong> oynatır ve duraklatır. Ayarlar &gt; Ses içinde sesli mesajları ses dosyalarından ayırabilirsiniz.</li>
   <li><strong>Hız:</strong> Alt+, yavaşlatır ve Alt+. hızlandırır. Varsayılan hız Ayarlar &gt; Ses &gt; Ses oynatma içinde belirlenir.</li>
+  <li><strong>İlerleme:</strong> Ilerleme çubuğuna odaklandığınızda ekran okuyucu konumu kendi dilinizde tam bir cümle olarak okur, örneğin "1 dakika ve 40 saniye, toplam 2 dakika ve 29 saniye" veya "5 dakika, toplam 1 saat, 4 dakika ve 19 saniye"; sıfır olan parçalar söylenmez. Çubukla veya klavyeyle ileri ya da geri sardığınızda güncellenir.</li>
   <li><strong>İleri ve geri:</strong> Shift+Sağ/Sol Ok 5 saniye kaydırır; Shift+Page Down/Up 1 dakika kaydırır; Shift+Home ve Shift+End çalanın başına ve sonuna gider.</li>
-  <li>Sonraki sesli mesajlar sırayla çalınır; "Sesli mesajları otomatik olarak sırayla çal" seçeneğinin işaretini Ayarlar &gt; Kullanıcı arayüzü bölümünde kaldırmadıkça. Sıra sırasında odaktaki satır durumunu güncellemeyi bekler; böylece ekran okuyucu sesin üzerine konuşmaz.</li>
+  <li>Sonraki sesli mesajlar sırayla çalınır; "Sesli mesajları otomatik olarak sırayla çal" seçeneğinin işaretini Ayarlar &gt; Arayüz bölümünde kaldırmadıkça. Sıra sırasında odaktaki satır durumunu güncellemeyi bekler; böylece ekran okuyucu sesin üzerine konuşmaz.</li>
   <li><strong>Ctrl+Alt+Shift+P</strong>, çalan sesi herhangi bir panelden duraklatır veya sürdürür.</li>
   <li>Çıkış cihazı değişirse (örneğin kulaklık çıkarılırsa), WinZapp varsayılan cihaza geçer ve bunu bir kez sesli olarak bildirir. Ayarlar'da seçilen cihaz korunur ve bağlandığı anda yeniden kullanılır; WinZapp başlarken bağlı değilse de.</li>
   <li>Ses kartı kullanılamıyorsa (örneğin bilgisayar uykudan uyandığında), bir oynatma başarısız olduğunda WinZapp ses çıkışını geri yüklemeye çalışır; yine de oynatamazsa bunu ekran okuyucu aracılığıyla bildirir.</li>

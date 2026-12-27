@@ -266,8 +266,10 @@ def test_libretranslate_takes_an_optional_key_and_a_local_address():
                                      "http://[2606:4700::1111]:5000", "http://134744072",
                                      "http://0x08080808", ""])
 def test_a_key_never_crosses_the_internet_in_clear(address):
-    with pytest.raises(DescriptionError):
+    with pytest.raises(DescriptionError) as raised:
         services.service_base(address)
+    # not "check the model identifier": the address is what is wrong
+    assert raised.value.key == "ai_error_translation_url"
 
 
 @pytest.mark.parametrize("address", ["http://localhost:5000", "http://servidor:5000",

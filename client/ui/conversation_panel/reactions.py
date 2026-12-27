@@ -111,14 +111,11 @@ class ReactionsMixin:
                     if toned is not None:
                         emojis[idx] = toned
                         emoji_list.SetItem(idx, 0, toned)
-                        # The screen reader names the emoji, tone included.
-                        self.main_window.output(toned, interrupt=True)
+                        # No explicit speech: the changed focused row is
+                        # already read by the screen reader, tone included;
+                        # speaking it too read it twice (issue 1163).
                         return
             event.Skip()
-
-        def _on_emoji_selected(event):
-            # Single click: just move selection, don't send yet
-            pass
 
         def _on_emoji_checked(event):
             # "Add more reactions" is an action, not a choice: Space would
@@ -156,7 +153,7 @@ class ReactionsMixin:
             threading.Thread(
                 target=self._do_send_reaction,
                 args=(jid, msg_key, emoji),
-                daemon=True,
+                daemon=True, name="reactions-do_send_reaction",
             ).start()
 
     def _on_accel_quick_reaction(self, digit):
@@ -207,7 +204,7 @@ class ReactionsMixin:
         threading.Thread(
             target=self._do_send_reaction,
             args=(jid, msg_key, emoji),
-            daemon=True,
+            daemon=True, name="reactions-do_send_reaction",
         ).start()
 
     def _do_send_reaction(self, jid: str, msg_key: dict, emoji: str):
@@ -218,7 +215,7 @@ class ReactionsMixin:
             # suppressed in on_messages_upsert to avoid double-counting.
             wx.CallAfter(self._on_own_reaction_sent, jid, msg_key, emoji)
 
-    def apply_incoming_reaction(self, remote_jid: str, msg: dict):
+    def apply_incoming_reaction(self, remote_jid: str, msg: dict) -> "dict | None":
         """Apply a reactionMessage that just arrived over the WebSocket.
 
         Persisting is unconditional; only the live redraw is conditional on
@@ -244,7 +241,7 @@ class ReactionsMixin:
         orig_id    = (reaction.get("key") or {}).get("id", "")
         sender_key = self._reactor_key_from_msg(msg)
         if not orig_id or not sender_key:
-            return
+            return None
 
         if self._matches_open_conversation(remote_jid):
             per_msg = self._reaction_map.setdefault(orig_id, {})
@@ -278,7 +275,7 @@ class ReactionsMixin:
         # or _schedule_set_chats() here — main.py's on_new_message() already
         # calls both for every reaction from someone else.
         own_key = msg.get("key", {}) or {}
-        self._persist_reaction_record(
+        return self._persist_reaction_record(
             remote_jid, orig_id, reaction.get("key") or {}, sender_key,
             bool(own_key.get("fromMe")), emoji,
             participant=own_key.get("participant", ""),
@@ -452,7 +449,7 @@ class ReactionsMixin:
         threading.Thread(
             target=self._do_backfill_reactions,
             args=(jid, msg_ids, generation),
-            daemon=True,
+            daemon=True, name="reactions-do_backfill_reactions",
         ).start()
 
     def _do_backfill_reactions(self, jid: str, msg_ids: list, generation: int):

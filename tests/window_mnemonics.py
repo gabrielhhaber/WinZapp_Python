@@ -31,7 +31,7 @@ SKIPPED_DIRS = {"venv", "api", "node", "__pycache__"}
 SPLIT_CLASS = re.compile(r"(Mixin$|^MainWindow$|^ConversationsPanel$|^StatusPanel$)")
 #: wx calls whose label is a control on a screen
 CONTROLS = {"Button", "StaticText", "CheckBox", "RadioButton", "RadioBox", "ToggleButton",
-            "StaticBox", "CommandLinkButton", "HyperlinkCtrl", "CollapsiblePane"}
+            "StaticBox", "CommandLinkButton", "HyperlinkCtrl", "CollapsiblePane", "OptionalButton"}
 MENU_METHODS = {"Append", "AppendCheckItem", "AppendRadioItem", "AppendSubMenu", "Insert",
                 "Prepend", "PrependCheckItem", "InsertCheckItem"}
 #: the unit's own window, for a helper called without a parent
@@ -85,7 +85,9 @@ def _slots(node, keys=frozenset()):
 
 def _call_name(call):
     func = call.func
-    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    # core/type_ahead_controls.py: the same control as its wx base.
+    return name.removeprefix("TypeAhead")
 
 
 #: a sizer is not a window: what is laid out in it is on its window's screen

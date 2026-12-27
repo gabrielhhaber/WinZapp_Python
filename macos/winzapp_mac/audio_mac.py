@@ -32,11 +32,14 @@ class HealingPyAudio(_OrigPyAudio):
         self._healed_since_success = False
 
     def _reinitialise(self):
-        try:
-            super().terminate()
-        except Exception:
-            pass
-        _OrigPyAudio.__init__(self)
+        from core import portaudio_session
+        # One step: no other thread may start or stop PortAudio in between.
+        with portaudio_session.own_turn():
+            try:
+                super().terminate()
+            except Exception:
+                pass
+            _OrigPyAudio.__init__(self)
         logging.info("[audio_mac] PortAudio re-initialised (%d devices)",
                      self.get_device_count())
 

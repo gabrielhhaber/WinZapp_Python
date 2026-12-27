@@ -3,7 +3,6 @@ import time
 from datetime import datetime
 from contextlib import nullcontext
 
-import wx
 
 from core.storage_manager import recovery
 from .storage_presentation import category_text, size_text

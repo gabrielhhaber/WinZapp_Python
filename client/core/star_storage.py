@@ -9,6 +9,7 @@ the first time the window asks (fill_starred_column)."""
 import logging
 
 from core.message_stars import merge_star_state
+from core.old_sticker_packs import recognise
 
 
 async def preserve_stars(manager, conn, jid, messages):
@@ -145,7 +146,7 @@ async def starred_messages(manager, limit=2000, remote_jids=None):
         "ORDER BY timestamp DESC LIMIT ?", (*params, int(limit)))
     result = []
     for row in await cursor.fetchall():
-        msg = manager._decrypt_json(row["message_json"])
+        msg = recognise(manager._decrypt_json(row["message_json"]))
         if msg and msg.get("starred"):
             result.append((row["remote_jid"], msg))
     return result

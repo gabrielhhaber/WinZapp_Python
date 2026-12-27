@@ -5,7 +5,6 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
-import ctypes
 import logging
 import os
 import threading
@@ -246,7 +245,7 @@ class SessionLifecycleMixin:
                 logging.warning("[qr-flood] close-session failed: %s: %s",
                                 type(e).__name__, redact_credentials(str(e)))
 
-        threading.Thread(target=_close, daemon=True).start()
+        threading.Thread(target=_close, daemon=True, name="session_lifecycle-close").start()
 
     def _wait_for_session_flushed(self, token: str, timeout: float = None) -> bool:
         """Poll status-session until WPPConnect reports the session closed, or
@@ -468,6 +467,15 @@ class SessionLifecycleMixin:
 
         stop_typing_sound(self)
         if already_tearing_down:
+            # A preference changed since the owning teardown flushed (its
+            # WM_QUERYENDSESSION, say) is still on its timer.
+            # settings.json only: waiting for the shared files here would come
+            # out of the Windows budget below, and the owning teardown and the
+            # writer threads are already at them.
+            try:
+                self._write_pending_settings_file()
+            except Exception:
+                logging.exception("[%s] Failed to write the pending settings", phase)
             # Do NOT just get out of the way: returning here hands control
             # straight back to Windows, which terminates the process at once
             # - potentially two seconds into a teardown whose flush wait
@@ -531,6 +539,12 @@ class SessionLifecycleMixin:
             logging.exception("[%s] Failed to arm the _shutting_down safety timer",
                               phase)
 
+        try:
+            # First the local file, before the Node budget is spent: Windows
+            # may end the process before the flush below is reached.
+            self._write_pending_settings_file()
+        except Exception:
+            logging.exception("[%s] Failed to write the pending settings", phase)
         try:
             # Deliberately still on this thread: the caller is answering
             # Windows, and Windows may terminate the process the moment it
@@ -1018,7 +1032,7 @@ class SessionLifecycleMixin:
         self._profile_restore_in_flight = True
         self._profile_restore_started_at = time.monotonic()
         try:
-            threading.Thread(target=_restore, daemon=True).start()
+            threading.Thread(target=_restore, daemon=True, name="session_lifecycle-restore").start()
         except Exception:
             # A flag nobody clears blocks every future auto-start for the life
             # of the process — worse than the race it guards against.
@@ -1494,7 +1508,7 @@ class SessionLifecycleMixin:
         self._start_live_snapshot_worker()
 
     def _start_live_snapshot_worker(self):
-        threading.Thread(target=self._refresh_profile_snapshot_live, daemon=True).start()
+        threading.Thread(target=self._refresh_profile_snapshot_live, daemon=True, name="session_lifecycle-refresh_profile_snapshot_live").start()
 
     def _refresh_profile_snapshot_live(self):
         """Worker thread: close the session, copy the released profile, start it.

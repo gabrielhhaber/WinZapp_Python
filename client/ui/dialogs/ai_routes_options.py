@@ -20,6 +20,7 @@ from core.ai_media import config as ai_config
 from core.ai_media import routes as ai_routes
 from ui.accessible import AccessibleReorderButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 
 def row_text(t, name, position, ready) -> str:
@@ -49,7 +50,7 @@ class AIRoutesPanel(wx.Panel):
         sizer = wx.BoxSizer(wx.VERTICAL)
         self.task_label = wx.StaticText(self, label=page._t("ai_route_task_label"))
         sizer.Add(self.task_label, 0, wx.LEFT | wx.TOP, 8)
-        self.task = wx.Choice(self, choices=self._task_names(), name=page._plain("ai_route_task_label"))
+        self.task = TypeAheadChoice(self, choices=self._task_names(), name=page._plain("ai_route_task_label"))
         self.task.SetSelection(0)
         self.task.Bind(wx.EVT_CHOICE, self._task_changed)
         sizer.Add(self.task, 0, wx.EXPAND | wx.ALL, 8)
@@ -58,7 +59,7 @@ class AIRoutesPanel(wx.Panel):
         sizer.Add(self.general, 0, wx.ALL, 8)
         self.list_label = wx.StaticText(self, label=page._t("ai_route_list_label"))
         sizer.Add(self.list_label, 0, wx.LEFT | wx.TOP, 8)
-        self.providers = wx.ListBox(self, name=page._plain("ai_route_list_label"))
+        self.providers = TypeAheadListBox(self, name=page._plain("ai_route_list_label"))
         sizer.Add(self.providers, 1, wx.EXPAND | wx.ALL, 8)
         self.toggle = wx.Button(self, label=page._t("ai_route_toggle_button"))
         self.toggle.Bind(wx.EVT_BUTTON, lambda event: self._toggle())

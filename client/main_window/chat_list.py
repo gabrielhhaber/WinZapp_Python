@@ -9,14 +9,19 @@ import logging
 import threading
 import time
 import wx
-from core import bind_census, channel_invites, ui_census, ui_latency
+from app_paths import resource_path
+from core import (bind_census, channel_invites, gc_pauses, group_invites,
+                  short_stalls, stall_diagnostics, ui_census, ui_latency)
 from core.chat_row_text import name_with_unread, unread_position
+from core.notification_sync import reconcile_notifications
 from core.conversation_view import ARCHIVED
 from core.listed_chats import channels_listed, is_listed_chat
+from core.revoked_record import is_revoke_protocol, is_revoked_record
+from core.unread_badge import covered_by_lid
 from core.unsaved_contact_marker import marked_chat_name
 from core.pinned_chat_order import canonical_pin_jid, keep_pinned_order, pinned_chat_ranks
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
-from core.sticker_sound import label_key
+from core.stickers import kind_key, sticker_pack_line, sticker_pack_title
 from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
     message_label as commerce_message_label,
@@ -33,7 +38,7 @@ from core.utils import (
     format_number,
     is_phone_like,
     is_voice_message,
-    looks_like_binary_blob,
+    has_binary_signature,
     normalize_for_search,
     video_label,
     video_seconds,
@@ -45,6 +50,9 @@ from core.locale_format import (
     preview_time_text,
 )
 from main_window.message_rules import is_countable_message
+from main_window.chat_row_position import (
+    group_start as first_row_of_group, settle_rebuild, still_in_place,
+    update_archived_row, with_rows_placed_meanwhile)
 from main_window.content_panels import hide_side_panels
 
 
@@ -211,25 +219,11 @@ class ChatListMixin:
 
         # Dedup: if both a @lid JID and its corresponding phone JID exist as
         # separate keys in self.chats, only render the one with more content
-        # (prefer @lid since that's the active WPPConnect chat). Build a set of
-        # phone JIDs that are already covered by a @lid entry so we can skip them.
-        # Snapshot, not the live dict: this method runs on a background
-        # thread while _extract_lid_mapping() can be adding pairs on the
-        # Socket.IO one, and iterating the live dict raises "dictionary
-        # changed size during iteration". dict() copies in C under the GIL,
-        # so no lock is needed for a plain copy.
-        lid_to_phone = dict(getattr(self, "_lid_to_phone", {}))
-        phone_to_lid = getattr(self, "_phone_to_lid", {})
-        _covered_by_lid: set[str] = set()
-        for lid_jid, phone_jid in lid_to_phone.items():
-            if lid_jid in self.chats and phone_jid in self.chats:
-                # Both exist — keep the one with more messages (usually lid).
-                lid_msgs = len(self.chats[lid_jid].get("messages", {}).get("messages", {}).get("records", []))
-                phone_msgs = len(self.chats[phone_jid].get("messages", {}).get("messages", {}).get("records", []))
-                if lid_msgs >= phone_msgs:
-                    _covered_by_lid.add(phone_jid)
-                else:
-                    _covered_by_lid.add(lid_jid)
+        # (prefer @lid since that's the active WPPConnect chat) — the same
+        # covered_by_lid() the unread tallies use, so title, tray and list
+        # can never disagree about which copy exists.
+        _covered_by_lid = covered_by_lid(
+            self.chats, getattr(self, "_lid_to_phone", {}))
 
         main_chats, main_names = [], []
         arch_chats, arch_names = [], []
@@ -453,6 +447,7 @@ class ChatListMixin:
             locked_chats, locked_names,
         )
 
+    @ui_latency.timed_event_handler("chat list rebuild")
     def _apply_chat_lists(
         self, main_chats, main_names, arch_chats, arch_names,
         locked_chats, locked_names,
@@ -506,8 +501,17 @@ class ChatListMixin:
             else:
                 self.locked_conversations_panel.set_all_chats([], [])
 
-        if self.IsShown():
+        # The Chats buffer speaks ListCtrl rows but opens chats_list[row].
+        # Keep them aligned even before the window is first shown.
+        if self.IsShown() or self._virtual_buffer_enabled():
             self.add_chats_to_ui()
+        if getattr(self, "_visual_layout_active", False):
+            # Drawn there, not in the row's text: a chat muted or blocked.
+            for panel in (self.archived_conversations_panel, self.locked_conversations_panel):
+                panel.conversations_list.Refresh()
+        # A chat read elsewhere (the phone, another linked device) is read here
+        # too: its notification must not stay in the notification area.
+        reconcile_notifications(self)
         # Refresh title whenever chat list / unread counts change.
         # Tray tooltip is only refreshed while the window is hidden — when
         # visible the title already shows unread counts, and RemoveIcon/SetIcon
@@ -526,7 +530,11 @@ class ChatListMixin:
                 generation, self._chat_list_generation,
             )
             return
-        self._apply_chat_lists(*args)
+        lists = []
+        for chats, names in zip(args[::2], args[1::2]):
+            lists += with_rows_placed_meanwhile(self, chats, names)
+        settle_rebuild(self, generation)
+        self._apply_chat_lists(*lists)
 
     def set_chats(self):
         # NOTE: _build_lid_to_phone_cache() is intentionally NOT called here.
@@ -542,7 +550,8 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[set_chats] Unhandled error during bg set_chats")
-        threading.Thread(target=_bg, daemon=True).start()
+                wx.CallAfter(settle_rebuild, self, generation)
+        threading.Thread(target=_bg, daemon=True, name="chat_list-set_chats").start()
 
     # How often the watchdog pings the wx main loop, and how long a ping may
     # go unanswered before the UI counts as stalled. One second between pings
@@ -591,6 +600,7 @@ class ChatListMixin:
                 last_stack = None
                 next_report = 0.0
                 report_gap = self._UI_WATCHDOG_STALL_SECONDS
+                all_dumps = 0
                 while not pong.wait(self._UI_WATCHDOG_STALL_SECONDS):
                     if getattr(self, "_shutting_down", False):
                         return
@@ -617,6 +627,18 @@ class ChatListMixin:
                         next_report = elapsed + report_gap
                         report_gap = min(report_gap * 2,
                                          self._UI_WATCHDOG_MAX_REPORT_GAP)
+                    # The main stack names what the UI waits on; the other
+                    # threads name who holds it (a sync worker inside the
+                    # database, a speech call, a lock). Written at the start
+                    # of the stall and once more ten seconds in, never for a
+                    # modal dialog, which answers no ping either.
+                    if stall_diagnostics.should_dump_all(all_dumps, elapsed, stack):
+                        all_dumps += 1
+                        count, others = stall_diagnostics.all_thread_stacks(
+                            skip_ids=(main_id, threading.get_ident()))
+                        logging.warning(
+                            "[ui-watchdog] other threads at %.1fs into the stall "
+                            "(%d threads):\n%s", elapsed, count, others)
                 if stalled:
                     logging.warning(
                         "[ui-watchdog] UI thread responsive again after %.1fs.",
@@ -627,17 +649,24 @@ class ChatListMixin:
                     elapsed_ping = time.monotonic() - t0
                     ui_latency.ping_stats.add(elapsed_ping)
                     ui_latency.ping_reporter.record(elapsed_ping)
+                # Slow collections are queued by the gc callback, which must
+                # not log itself; this thread holds no lock, so it writes them.
+                gc_pauses.report_pending()
                 time.sleep(self._UI_WATCHDOG_INTERVAL)
 
+        gc_pauses.install()
         threading.Thread(target=_loop, daemon=True, name="ui-watchdog").start()
         logging.info("[ui-watchdog] started (ping every %.0fs, stall threshold %.0fs).",
                      self._UI_WATCHDOG_INTERVAL, self._UI_WATCHDOG_STALL_SECONDS)
+        short_stalls.start_if_enabled(
+            wx.CallAfter, lambda: getattr(self, "_shutting_down", False))
         # A count of windows and handles every ten minutes (#992): a number
         # that climbs with the hours names what leaks.
         bind_census.install(wx)
         ui_census.start_census(
             lambda: getattr(self, "_shutting_down", False),
-            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible)
+            wx.CallAfter, wx.GetTopLevelWindows, accessible_base=wx.Accessible,
+            engine_root=resource_path())
 
     # Longer than the 300 ms used for content refreshes: this one only ever
     # repaints *names* that background resolution has just filled in, and a
@@ -833,6 +862,25 @@ class ChatListMixin:
             self._set_chats_pending = False
             raise
 
+    def _schedule_title_refresh(self):
+        """Bring the unread counts of the title and of the archived item up to
+        date after a message moved one row only. A burst counts once."""
+        if getattr(self, "_title_refresh_pending", False):
+            return
+        self._title_refresh_pending = True
+
+        def _refresh():
+            self._title_refresh_pending = False
+            self._update_title()
+
+        try:
+            _start_debounce_timer(
+                300, _refresh,
+                on_failure=lambda: setattr(self, "_title_refresh_pending", False))
+        except Exception:
+            self._title_refresh_pending = False
+            raise
+
     def _do_scheduled_set_chats(self):
         """Run heavy computation in background; apply UI changes on main thread."""
         self._set_chats_pending = False
@@ -849,7 +897,8 @@ class ChatListMixin:
                 wx.CallAfter(self._apply_chat_lists_if_current, generation, *result)
             except Exception:
                 logging.exception("[_do_scheduled_set_chats] Unhandled error during scheduled set_chats")
-        threading.Thread(target=_bg, daemon=True).start()
+                wx.CallAfter(settle_rebuild, self, generation)
+        threading.Thread(target=_bg, daemon=True, name="chat_list-do_scheduled_set_chats").start()
 
     def _preview_sender_from_jid(self, jid: str) -> str:
         """
@@ -906,7 +955,7 @@ class ChatListMixin:
     _PREVIEW_MESSAGE_TYPES = frozenset({
         "conversation", "extendedTextMessage", "imageMessage", "videoMessage",
         "audioMessage", "documentMessage", "stickerMessage", "contactMessage",
-        "locationMessage", "liveLocationMessage",
+        "stickerPackMessage", "locationMessage", "liveLocationMessage",
         "pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3",
         "eventMessage",
         "pollUpdateMessage",
@@ -917,6 +966,8 @@ class ChatListMixin:
         ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
         # core/channel_invites.py
         "newsletterFollowerInviteMessage", "newsletterAdminInviteMessage",
+        # core/group_invites.py
+        "groupInviteMessage",
     })
 
     @classmethod
@@ -955,11 +1006,10 @@ class ChatListMixin:
         if m_type not in cls._PREVIEW_MESSAGE_TYPES:
             return False
         if m_type == "protocolMessage":
-            protocol = (m.get("message") or {}).get("protocolMessage") or {}
-            return protocol.get("type") in (3, "REVOKE", "revoke")
+            return is_revoked_record(m)
         return True
 
-    def _recompute_chat_last_message(self, jid: str):
+    def _recompute_chat_last_message(self, jid: str, persist: bool = True):
         """Recompute chat["lastMessage"]/["t"] from the records still present
         after one or more messages were removed (local delete, revoke-for-
         everyone, remote-mirrored deletion). Both the preview and the sort
@@ -976,6 +1026,9 @@ class ChatListMixin:
         latest activity forever, since the only guard it has is a timestamp
         comparison against whatever real message remains, and a reaction
         newer than every remaining message passes that unconditionally.
+
+        persist=False leaves the database write to the caller, for one that
+        already schedules it off the window's thread.
         """
         chat = self.chats.get(jid)
         if not chat:
@@ -1011,7 +1064,7 @@ class ChatListMixin:
             if not still_present:
                 chat.pop("_last_reaction", None)
 
-        if hasattr(self, "db") and self.db is not None:
+        if persist and hasattr(self, "db") and self.db is not None:
             try:
                 self.db.upsert_chat(jid, chat)
             except Exception as exc:
@@ -1019,11 +1072,16 @@ class ChatListMixin:
                     "[_recompute_chat_last_message] DB upsert failed for %s: %s", jid, exc
                 )
 
-    def _last_msg_preview(self, chat: dict) -> str:
+    def _last_msg_preview(self, chat: dict, pieces: "dict | None" = None) -> str:
         """
         Build a compact last-message description for the conversations list.
         Returns "" if no messages are found.
         Format: "[você: ]{content} {timestamp}"
+
+        A dict given as *pieces* receives the parts of a message preview kept
+        apart — ``text``, ``time`` and the ``message`` itself — for the rows of
+        the WhatsApp-style layout (ui/wa_views/row_data.py). It stays empty
+        when the preview is something else (a reaction, a reply) or nothing.
         """
         records_wrapper = chat.get("messages") or {}
         records = []
@@ -1099,7 +1157,9 @@ class ChatListMixin:
                         elif orig_type == "documentMessage":
                             orig_text = i18n.t("document")
                         elif orig_type == "stickerMessage":
-                            orig_text = i18n.t(label_key(orig_obj.get("stickerMessage")))
+                            orig_text = i18n.t(kind_key(orig_obj.get("stickerMessage")))
+                        elif orig_type == "stickerPackMessage":
+                            orig_text = sticker_pack_title(orig_obj.get(orig_type), i18n)
                         elif orig_type == "contactMessage":
                             orig_text = i18n.t("notif_contact")
                         elif orig_type == "locationMessage":
@@ -1162,7 +1222,7 @@ class ChatListMixin:
             content = business_message_text(last, i18n)
         elif msg_type == "conversation":
             content = msg_obj.get("conversation") or ""
-            if looks_like_binary_blob(content):
+            if has_binary_signature(content):
                 # Some senders — the official WhatsApp updates account
                 # ("0@s.whatsapp.net") observed live — deliver a message
                 # whose "conversation" text field is itself a raw base64
@@ -1171,7 +1231,7 @@ class ChatListMixin:
                 content = i18n.t("notif_unsupported")
         elif msg_type == "extendedTextMessage":
             content = (msg_obj.get("extendedTextMessage") or {}).get("text", "") or ""
-            if looks_like_binary_blob(content):
+            if has_binary_signature(content):
                 content = i18n.t("notif_unsupported")
             ext = msg_obj.get("extendedTextMessage") or {}
             mentioned = (
@@ -1256,7 +1316,9 @@ class ChatListMixin:
                 parts.append(size_str)
             content = ", ".join(parts)
         elif msg_type == "stickerMessage":
-            content = i18n.t(label_key(msg_obj.get("stickerMessage")))
+            content = i18n.t(kind_key(msg_obj.get("stickerMessage")))
+        elif msg_type == "stickerPackMessage":
+            content = sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
         elif msg_type == VIEW_ONCE_UNAVAILABLE_TYPE:
             content = i18n.t("view_once_message")
         elif msg_type == "contactMessage":
@@ -1296,14 +1358,14 @@ class ChatListMixin:
         elif msg_type == "listResponseMessage":
             response = msg_obj.get("listResponseMessage") or {}
             content = (response.get("title") or "").strip() or i18n.t("list_reply")
+        elif msg_type in group_invites.INVITE_TYPES:
+            content = group_invites.row_text(i18n, last)
         elif msg_type in channel_invites.INVITE_TYPES:
             # an invitation to follow a channel or to be its admin: the row
             # the conversation shows, not "unsupported message"
             content = channel_invites.row_text(i18n, last)
         elif msg_type == "protocolMessage":
-            protocol = msg_obj.get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            if p_type in (3, "REVOKE", "revoke"):
+            if is_revoke_protocol(msg_obj):
                 content = i18n.t("notif_deleted")
             else:
                 content = i18n.t("notif_system_message")
@@ -1374,6 +1436,8 @@ class ChatListMixin:
                     status_text = ""
                 if status_text:
                     parts.append(status_text)
+        if pieces is not None:
+            pieces.update(text=f"{sender_prefix}{content}", time=time_str, message=last)
         return " ".join(parts)
 
     @staticmethod
@@ -1407,6 +1471,23 @@ class ChatListMixin:
             displayed_names.append(name)
         return displayed_chats, displayed_names
 
+    def _build_archived_item_text(self, chat: dict, name: str) -> str:
+        """Render one row of the archived conversations list."""
+        unread = effective_unread_count(chat)
+        preview = self._last_msg_preview(chat)
+        item_text = name_with_unread(marked_chat_name(self, chat, name), unread, self.i18n,
+                                     unread_position(self.settings))
+        if item_text and preview:
+            item_text += f" {preview}"
+        # Same "selecionado" marker, in the same configured position, as
+        # _build_chat_item_text() gives the conversations list.
+        return append_selected_marker(
+            item_text, self.i18n.t("selected_suffix"),
+            self.settings.get("user_interface", {}).get("selected_announcement_position", "end"),
+            bool(chat.get("remoteJid"))
+            and chat.get("remoteJid") in self.archived_conversations_panel.selected_chats,
+        )
+
     def _refresh_archived_chats_in_ui(self, arch_focused_jid: "str | None" = None):
         """Update the archived conversations list using SetItem when possible.
 
@@ -1432,25 +1513,10 @@ class ChatListMixin:
         new_arch_chats: list = []
         new_arch_names: list = []
         new_arch_texts: list = []
-        _marker_position = self.settings.get("user_interface", {}).get(
-            "selected_announcement_position", "end"
-        )
         for chat, name in zip(filtered_chats, filtered_names):
-            unread = effective_unread_count(chat)
-            preview = self._last_msg_preview(chat)
-            item_text = name_with_unread(marked_chat_name(self, chat, name), unread, self.i18n,
-                                         unread_position(self.settings))
-            if item_text and preview:
-                item_text += f" {preview}"
-            # Same "selecionado" marker, in the same configured position, as
-            # _build_chat_item_text() gives the conversations list.
-            item_text = append_selected_marker(
-                item_text, self.i18n.t("selected_suffix"), _marker_position,
-                bool(chat.get("remoteJid")) and chat.get("remoteJid") in panel.selected_chats,
-            )
             new_arch_chats.append(chat)
             new_arch_names.append(name)
-            new_arch_texts.append(item_text)
+            new_arch_texts.append(self._build_archived_item_text(chat, name))
 
         new_arch_jids = [c.get("remoteJid", "") for c in new_arch_chats]
         _arch_displayed_jids = getattr(panel, '_displayed_jids', None)
@@ -1627,6 +1693,8 @@ class ChatListMixin:
             wanted.add(stored["remoteJid"])
         idx = next((i for i, j in enumerate(displayed) if j in wanted), None)
         if idx is None:
+            if update_archived_row(self, chat_jid):
+                return True
             logging.info("[move_chat_row_to_top] %s: not rendered — full path", chat_jid)
             return False        # not rendered yet — a brand-new chat needs the full path
 
@@ -1640,15 +1708,7 @@ class ChatListMixin:
 
         # Where this chat's group starts: pinned chats occupy the head of the
         # list, so an unpinned chat can only rise to just below them.
-        is_pinned = (chat.get("remoteJid", "") in pinned)
-        if is_pinned:
-            group_start = 0
-        else:
-            group_start = 0
-            while group_start < len(chats_list) and (
-                chats_list[group_start].get("remoteJid", "") in pinned
-            ):
-                group_start += 1
+        group_start = first_row_of_group(self, chats_list, chat)
 
         if idx == group_start:
             # Already at the top of its group — only the text can have changed.
@@ -1657,6 +1717,9 @@ class ChatListMixin:
             return self.refresh_chat_row_text(chat_jid)
 
         incumbent_key = self._chat_sort_key(chats_list[group_start], names[group_start], pinned)
+        if key >= incumbent_key and still_in_place(self, chats_list, names, idx):
+            # A receipt for a chat further down: the text changed, the order did not.
+            return self.refresh_chat_row_text(chat_jid)
         if key >= incumbent_key:
             # Doesn't actually belong at the top (an older message arriving
             # late, a clock skew, an alphabetical tie) — don't guess.

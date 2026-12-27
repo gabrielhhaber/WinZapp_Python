@@ -13,6 +13,8 @@ import threading
 import pyperclip
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.call_links import parse_call_link
 
 
@@ -57,9 +59,12 @@ class CallLinkDialog(wx.Dialog):
         sizer.Add(wx.StaticText(panel, label=t("call_link_explanation")), 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self.copy_button = wx.Button(panel, label=t("call_link_copy_button"))
-        self.send_button = wx.Button(panel, label=t("call_link_send_button"))
-        self.join_button = wx.Button(panel, label=t("call_link_join_button"))
+        self.copy_button = OptionalButton(
+            panel, main_window, "call_link", "call_link_copy_button", label=t("call_link_copy_button"))
+        self.send_button = OptionalButton(
+            panel, main_window, "call_link", "call_link_send_button", label=t("call_link_send_button"))
+        self.join_button = OptionalButton(
+            panel, main_window, "call_link", "call_link_join_button", label=t("call_link_join_button"))
         close_button = wx.Button(panel, wx.ID_CANCEL, label=t("close"))
         for button in (self.copy_button, self.send_button, self.join_button, close_button):
             buttons.Add(button, 0, wx.ALL, 4)

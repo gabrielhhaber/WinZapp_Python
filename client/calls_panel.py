@@ -26,6 +26,8 @@ import logging
 import threading
 
 import wx
+
+from ui.optional_button import OptionalButton
 from core.menu_binds import releases_menu_binds
 
 from core.call_log import (
@@ -45,6 +47,8 @@ from core.call_log import (
     list_update_plan,
 )
 from core.list_row_diff import plan_row_diff
+from core.ordered_db_writes import pending_snapshot
+from core.pending_delete_reads import hide_pending_pairs
 from ui.accessible import (
     AccessibleAltShortcutButton,
     AccessibleReturnCallButton,
@@ -63,6 +67,29 @@ _TAB_LABEL_KEYS = {
     TAB_ANSWERED: "calls_tab_answered",
     TAB_ONGOING: "calls_tab_ongoing",
 }
+
+
+def call_row_parts(calls_panel, entry) -> tuple:
+    """(who, what happened, when, the same as a timestamp) of one row."""
+    mw = calls_panel.main_window
+    if entry.get("ongoing"):
+        key = "call_log_ongoing_video" if entry["ongoing"]["isVideo"] else "call_log_ongoing_voice"
+        return calls_panel._ongoing_call_name(entry), mw.i18n.t(key), "", 0
+    panel = getattr(mw, "conversations_panel", None)
+    msg = entry["msg"]
+    label = call_log_label(
+        msg, mw.i18n, panel._format_duration if panel is not None else (lambda _s: ""))
+    when, ts = "", 0
+    if panel is not None:
+        ts = panel._extract_timestamp(msg)
+        when = panel._format_date(ts) if ts else ""
+    # A one-to-one call that became a group call is named after its people,
+    # as on the phone ("A, B e mais 3 pessoas"), not after the chat it was
+    # filed under (for one placed here, the account's own chat).
+    people = getattr(mw, "call_log_participants_text", None)
+    name = (people(msg, entry["jid"]) if people is not None else "") \
+        or mw.chat_display_name(entry["jid"])
+    return name, label, when, ts or 0
 
 
 class CallsPanel(OngoingCallsMixin, wx.Panel):
@@ -112,14 +139,16 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
 
         # After the notebook, so it is the next Tab stop from the list. Shown
         # only while a returnable missed call is focused, as in a conversation.
-        self._return_call_btn = wx.Button(self, label=i18n.t("return_call_button"))
+        self._return_call_btn = OptionalButton(
+            self, self.main_window, "calls", "return_call_button", label=i18n.t("return_call_button"))
         self._return_call_btn.SetAccessible(AccessibleReturnCallButton())
         self._return_call_btn.Bind(wx.EVT_BUTTON, self._on_return_call)
         sizer.Add(self._return_call_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._return_call_btn.Hide()
         self._init_ongoing_calls(sizer)
         # WhatsApp's "New call link" (ui/call_link_dialog.py); always there.
-        self._call_link_btn = wx.Button(self)
+        self._call_link_btn = OptionalButton(
+            self, self.main_window, "calls", "calls_create_call_link_button")
         self._label_call_link_button()
         self._call_link_btn.Bind(wx.EVT_BUTTON, self._on_create_call_link)
         sizer.Add(self._call_link_btn, 0, wx.LEFT | wx.BOTTOM, 5)
@@ -237,7 +266,8 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
         db = getattr(mw, "db", None)
         if db is not None:
             try:
-                stored = db.get_call_logs(CALLS_TAB_LIMIT)
+                queued = pending_snapshot(mw)
+                stored = hide_pending_pairs(queued, db.get_call_logs(CALLS_TAB_LIMIT))
             except Exception:
                 logging.exception("[calls_tab] reading call records failed")
         entries = collect_call_logs(stored, getattr(mw, "chats", {}))
@@ -256,24 +286,7 @@ class CallsPanel(OngoingCallsMixin, wx.Panel):
     # ── Rows ─────────────────────────────────────────────────────────────────
 
     def _row_text(self, entry) -> str:
-        mw = self.main_window
-        if entry.get("ongoing"):
-            key = "call_log_ongoing_video" if entry["ongoing"]["isVideo"] else "call_log_ongoing_voice"
-            return f'{self._ongoing_call_name(entry)}: {mw.i18n.t(key)}'
-        panel = getattr(mw, "conversations_panel", None)
-        msg = entry["msg"]
-        label = call_log_label(
-            msg, mw.i18n, panel._format_duration if panel is not None else (lambda _s: ""))
-        when = ""
-        if panel is not None:
-            ts = panel._extract_timestamp(msg)
-            when = panel._format_date(ts) if ts else ""
-        # A one-to-one call that became a group call is named after its people,
-        # as on the phone ("A, B e mais 3 pessoas"), not after the chat it was
-        # filed under (for one placed here, the account's own chat).
-        people = getattr(mw, "call_log_participants_text", None)
-        name = (people(msg, entry["jid"]) if people is not None else "") \
-            or mw.chat_display_name(entry["jid"])
+        name, label, when, _seconds = call_row_parts(self, entry)
         return call_row_text(entry, name, label, when)
 
     def _show_placeholder(self, text):

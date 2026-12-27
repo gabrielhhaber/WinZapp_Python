@@ -250,6 +250,79 @@ def sticker_audio(sticker) -> dict:
             "duration": int(a.seconds or 0)}
 
 
+def sticker_fields(sticker) -> dict:
+    """What WhatsApp Web's sticker model says beyond the keys, under its own
+    names: flags, emojis, the author's accessibility label, and the file's
+    hashes and path, which let the sticker be sent again or favourited
+    without downloading it (client/core/stickers.py)."""
+    out = {}
+    for name in ("isAnimated", "isLottie", "isAvatar", "isAiSticker"):
+        if getattr(sticker, name, False):
+            out[name] = True
+    emojis = [e for e in (sticker.emojis or "").split(" ") if e]
+    if emojis:
+        out["emojis"] = emojis
+    if sticker.accessibilityLabel:
+        out["accessibilityLabel"] = sticker.accessibilityLabel
+    if sticker.premium:
+        out["stickerPremiumStatus"] = int(sticker.premium)
+    if sticker.fileSHA256:
+        out["filehash"] = _b64(sticker.fileSHA256)
+    if sticker.fileEncSHA256:
+        out["encFilehash"] = _b64(sticker.fileEncSHA256)
+    if sticker.directPath:
+        out["directPath"] = sticker.directPath
+    if sticker.width and sticker.height:
+        out.update(width=int(sticker.width), height=int(sticker.height))
+    return out
+
+
+def sticker_pack_fields(pack) -> dict:
+    """A sticker pack shared in a chat, in WhatsApp Web's own names
+    (WAWebParseStickerPackMessageProto): type "sticker-pack", the name in
+    `filename`, and what each sticker shows."""
+    stickers = []
+    for item in list(pack.stickers)[:60]:
+        sticker = {"fileName": item.fileName, "mimetype": item.mimetype,
+                   "emojis": [e for e in item.emojis if e]}
+        for name in ("isAnimated", "isLottie"):
+            if getattr(item, name, False):
+                sticker[name] = True
+        if item.accessibilityLabel:
+            sticker["accessibilityLabel"] = item.accessibilityLabel
+        stickers.append(sticker)
+    out = {"type": "sticker-pack", "filename": pack.name,
+           "stickerPackPublisher": pack.publisher, "description": pack.packDescription,
+           "caption": pack.caption, "stickerPackId": pack.stickerPackID,
+           "stickers": stickers, "size": int(pack.fileLength or 0)}
+    if pack.stickerPackSize:
+        out["stickerPackSize"] = int(pack.stickerPackSize)
+    return out
+
+
+#: MessageAssociation.AssociationType of a sticker sent as a reaction
+STICKER_ANNOTATION = 11
+
+
+def sticker_reaction(message, inner, chat_w) -> dict:
+    """A sticker sent as a reaction: WhatsApp Web's associationType and
+    parentMsgKey (the message it reacts to), or {}."""
+    for holder in (message, inner):
+        try:
+            if not holder.HasField("messageContextInfo"):
+                continue
+            association = holder.messageContextInfo.messageAssociation
+        except (AttributeError, ValueError):
+            continue
+        key = association.parentMessageKey
+        if association.associationType == STICKER_ANNOTATION and key.ID:
+            parent_chat = jid_wpp(key.remoteJID) if key.remoteJID else chat_w
+            return {"associationType": "STICKER_ANNOTATION",
+                    "parentMsgKey": message_key(parent_chat, bool(key.fromMe), key.ID,
+                                                jid_wpp(key.participant))}
+    return {}
+
+
 def _content(inner, field, chat_w, out) -> bool:
     """Fills `out` with the type and content of the message; False if it is only
     control/reaction (nothing to show)."""
@@ -284,6 +357,7 @@ def _content(inner, field, chat_w, out) -> bool:
             sound = sticker_audio(m)
             if sound:
                 out["stickerAudio"] = sound
+            out.update(sticker_fields(m))
     elif field == "locationMessage":
         loc = inner.locationMessage
         out.update(type="location", lat=loc.degreesLatitude,
@@ -326,8 +400,12 @@ def _content(inner, field, chat_w, out) -> bool:
     elif field == "eventMessage":
         import events
         out.update(events.event_fields(inner.eventMessage))
+    elif field == "stickerPackMessage":
+        out.update(sticker_pack_fields(inner.stickerPackMessage))
     elif field in CHANNEL_INVITES:
         out.update(channel_invite_fields(field, getattr(inner, field)))
+    elif field == "groupInviteMessage":
+        out.update(group_invite_fields(inner.groupInviteMessage))
     elif field == "orderMessage":
         out.update(commerce_messages.order_fields(inner.orderMessage))
     elif field == "productMessage":
@@ -369,6 +447,17 @@ def channel_invite_fields(field, invite) -> dict:
     if expiration:
         info["inviteExpiration"] = expiration
     return {"type": kind, "body": invite.caption, info_field: info}
+
+
+def group_invite_fields(invite) -> dict:
+    """An invitation to join a group, in the shape WhatsApp Web's model gives
+    it (type groups_v4_invite; client/core/group_invites.py reads it)."""
+    out = {"type": "groups_v4_invite", "body": invite.caption, "caption": invite.caption,
+           "inviteGrp": invite.groupJID, "inviteGrpName": invite.groupName,
+           "inviteCode": invite.inviteCode}
+    if int(invite.inviteExpiration or 0):
+        out["inviteCodeExp"] = int(invite.inviteExpiration)
+    return out
 
 
 def rich_response_fields(rich) -> dict:
@@ -492,6 +581,8 @@ def build(*, chat: str, from_me: bool, id: str, sender: str, ts,
         out["author"] = sender_w
     if not _content(inner, field, chat_w, out):
         return None
+    if field == "stickerMessage":
+        out.update(sticker_reaction(message, inner, chat_w))
     ctx = _ctx_of(inner)
     if ctx is not None:
         out.update(_context(ctx, chat_w))
@@ -515,7 +606,10 @@ def link_preview(options):
             "matchedText": url}
 
 
-def argb_color(text, default=0xFF1B8755):
+STATUS_BACKGROUND = 0xFF1B8755      # opaque ARGB
+
+
+def argb_color(text, default=STATUS_BACKGROUND):
     """'#25D366' -> 0xFF25D366 (background color of the text status)."""
     t = (text or "").lstrip("#")
     try:

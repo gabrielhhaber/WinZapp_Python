@@ -267,6 +267,7 @@ def test_listbox_ctrl_enter_uses_shortcut_instead_of_plain_activation():
     activation_calls = []
     control = type("_CompatStub", (), {})()
     control.HasFocus = lambda: True
+    control.settle_row = lambda: None
     control.GetSelection = lambda: 0
     control._key_down_handler = lambda event: shortcut_calls.append(event)
     control._activated_handler = lambda event: activation_calls.append(event)
@@ -396,7 +397,7 @@ class TestThreeEntryPointsStayInStep:
 
     def test_button_exposes_its_keyboard_shortcut_to_accessibility(self):
         source = inspect.getsource(ConversationsPanel.init_UI)
-        assert "SetAccessible(AccessibleShowInFolder())" in source
+        assert "annotate_shortcut(self._action_show_in_folder_btn, AccessibleShowInFolder())" in source
 
     def test_every_entry_point_calls_one_message_based_action(self):
         assert "show_message_in_folder(" in inspect.getsource(

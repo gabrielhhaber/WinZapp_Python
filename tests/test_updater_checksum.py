@@ -143,6 +143,22 @@ class TestVerifySha256sums:
         assert ok is False
         assert "failed to download" in detail.lower()
 
+    @pytest.mark.parametrize("target", ["manifest", "signature"])
+    def test_a_non_2xx_answer_is_a_download_failure(self, tmp_file, monkeypatch, target):
+        """A CDN error page with an odd status (GitHub's 618) passes
+        raise_for_status(); it must not be stored as the manifest/signature."""
+        monkeypatch.setattr(
+            updater.tls_trust, "get",
+            lambda url, **kw: _FakeResponse("<html>618</html>", 618)
+            if target == "manifest" or url.endswith(".sig") else _FakeResponse("x"))
+
+        ok, detail = updater._verify_sha256sums(
+            tmp_file, "WinZapp.zip", "https://x/SHA256SUMS.txt",
+            signature_url="https://x/SHA256SUMS.txt.sig", stable_keys=(), alpha_keys=())
+
+        assert ok is False
+        assert "failed to download" in detail.lower() and "618" in detail
+
     def test_ignores_asterisk_binary_mode_marker(self, tmp_file, monkeypatch):
         """sha256sum's own output format prefixes the filename with '*' for
         binary mode (e.g. "<hash> *WinZapp.zip") — must still match."""

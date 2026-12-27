@@ -2,6 +2,7 @@
 import wx
 
 from core.typing_feedback import MODES, interval, mode, save_preferences, silence_during_capture
+from core.type_ahead_controls import TypeAheadChoice
 
 
 class TypingFeedbackControls:
@@ -10,7 +11,7 @@ class TypingFeedbackControls:
         i18n = dialog.main_window.i18n
         self.label = wx.StaticText(page, label=i18n.t("typing_feedback_label"))
         sizer.Add(self.label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self.choice = wx.Choice(page, choices=self._labels())
+        self.choice = TypeAheadChoice(page, choices=self._labels())
         sizer.Add(self.choice, 0, wx.EXPAND | wx.ALL, 8)
         self.interval_label = wx.StaticText(page, label=i18n.t("typing_feedback_interval"))
         sizer.Add(self.interval_label, 0, wx.LEFT | wx.RIGHT, 8)
@@ -23,7 +24,6 @@ class TypingFeedbackControls:
         sizer.Add(self.hint, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self.choice.Bind(wx.EVT_CHOICE, self._on_mode)
         self.interval.Bind(wx.EVT_SPINCTRL, dialog._mark_dirty)
-        dialog._announce_typing_check.Bind(wx.EVT_CHECKBOX, self._on_speech)
 
     def _labels(self):
         i18n = self.dialog.main_window.i18n
@@ -46,14 +46,19 @@ class TypingFeedbackControls:
         self.dialog._mark_dirty()
         event.Skip()
 
-    def _on_speech(self, event):
-        # Keep the long-standing checkbox, its location and its saved meaning.
+    def on_speech_changed(self):
+        """The typing row of Accessibility > Announce was toggled."""
+        self._on_speech()
+
+    def _on_speech(self, event=None):
+        # Keep the long-standing switch, its location and its saved meaning.
         audible = self._selected() in ("sound", "both")
         spoken = self.dialog._announce_typing_check.GetValue()
         selected = "both" if audible and spoken else "sound" if audible else "speech" if spoken else "off"
         self.choice.SetSelection(MODES.index(selected))
         self._sync_interval()
-        event.Skip()
+        if event is not None:
+            event.Skip()
 
     def load(self, settings):
         # The typing announcement box may already hold a change made on the

@@ -96,7 +96,7 @@ class _ImmediateThread:
     """threading.Thread stand-in that runs the target synchronously on
     .start(), so tests don't race a real background thread."""
 
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
         self._target = target
         self._args = args
         self._kwargs = kwargs or {}

@@ -654,3 +654,15 @@ def test_a_locked_chats_text_is_never_sent_silently_to_another_provider(wx, monk
     panel._submit_translation(config, "hello", actions.RequestToken(), lambda *a: None)
     assert [work() for work in works] == ["ok", "ok"]
     assert seen == [["gemini"], []]
+
+
+def test_turning_a_chat_on_with_an_address_no_longer_accepted_says_why():
+    from types import SimpleNamespace
+    from ui.conversation_panel.translation_actions import TranslationActionsMixin
+    spoken = []
+    window = SimpleNamespace(i18n=SimpleNamespace(t=lambda key: key), output=spoken.append,
+                             is_chat_locked=lambda jid: False)
+    panel = SimpleNamespace(main_window=window, _translation_chat_key=lambda jid: jid)
+    TranslationActionsMixin._toggle_translation_chat(
+        panel, JID, TranslationSettings("custom_openai", "m", "Portuguese", "https://a.test/x%20y", True))
+    assert spoken == ["ai_error_local_url"]

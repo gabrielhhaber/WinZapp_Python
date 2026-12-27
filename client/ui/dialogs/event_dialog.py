@@ -14,8 +14,11 @@ import time
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core import events as ev
 from ui.accessible import split_mnemonic
+from core.type_ahead_controls import TypeAheadChoice
 
 CALLS = (None, "voice", "video")
 
@@ -67,7 +70,7 @@ class EventDialog(wx.Dialog):
         self._end_time = self._text(panel, sizer, t("event_end_time_label"), end_time)
         self._location = self._text(panel, sizer, t("event_location_label"), e.get("location", ""))
         sizer.Add(wx.StaticText(panel, label=t("event_call_label")), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._call = wx.Choice(panel, choices=[t("event_call_none"), t("event_call_voice"),
+        self._call = TypeAheadChoice(panel, choices=[t("event_call_none"), t("event_call_voice"),
                                                t("event_call_video")])
         self._call.SetName(t("event_call_label").replace("&", ""))
         current = ev.call_type_of(e.get("joinLink"))
@@ -156,7 +159,9 @@ class EventDetailsDialog(wx.Dialog):
         sizer.Add(row, 0, wx.LEFT, 4)
         if from_me and not self._event.get("isCanceled"):
             own = wx.BoxSizer(wx.HORIZONTAL)
-            edit = wx.Button(panel, label=t("event_menu_edit"))
+            edit = OptionalButton(
+                panel, main_window, "event", "event_menu_edit",
+                label=t("event_menu_edit"))
             edit.Bind(wx.EVT_BUTTON, lambda e: self._choose(("edit", None)))
             own.Add(edit, 0, wx.ALL, 4)
             cancel_event = wx.Button(panel, label=t("event_menu_cancel"))

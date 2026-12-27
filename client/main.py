@@ -1,4 +1,3 @@
-import io
 import os
 import sys
 import time
@@ -29,156 +28,55 @@ if sys.platform == 'win32':
 if len(sys.argv) > 1 and sys.argv[1] == "--noise-reducer-worker":
     from core.cuda_components.noise_worker import main as _noise_worker_main
     sys.exit(_noise_worker_main())
+# The same for the transcription's hardware probe, which runs apart so CUDA is
+# never initialised in this process (core/transcription/probe_worker.py).
+if len(sys.argv) > 1 and sys.argv[1] == "--hardware-probe-worker":
+    from core.transcription.probe_worker import main as _probe_worker_main
+    sys.exit(_probe_worker_main())
+# And a model that goes on the graphics card (core/model_process.py).
+if len(sys.argv) > 1 and sys.argv[1] == "--model-worker":
+    from core.model_process import main as _model_worker_main
+    sys.exit(_model_worker_main())
 
-import shutil
-import socket as _socket
+import shutil  # noqa: F401 - reached from tests/test_broken_browser_payload.py
 
 import subprocess
-import tempfile
 import threading
-import textwrap
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 import requests
-import base64
-import socketio
+import socketio  # noqa: F401 - reached from a string in this file
 import atexit
 import ctypes
 import ctypes.wintypes
-import uuid
-from urllib.parse import quote as _url_quote
 from core.speech_backend import outputs
 from core.accessible_speech import AccessibleSpeechOutput
 from core.sound_system import (
-    SoundSystem, Sound, load_sound, SOUND_EVENTS,
-    alert_tone_choice_keys, resolve_alert_tone_path,
-    discover_sound_packs, resolve_sound_event_path, DEFAULT_PACK_ID,
-)
-from core.audio_devices import (
-    find_input_device_index,
-    test_input_device,
-    enumerate_input_devices,
-    repair_stored_input_device_names,
-)
-from core.bulk_read_state import run_bulk_read_state
-from core.call_matching import call_event_matches_active
-from core.conversation_resync import deletions_to_apply, stale_ids_in_fetched_window
-from core.voice_stereo import opus_encode_args
-from core.quote_recovery import (
-    RECOVERED_FROM_QUOTE,
-    UNDECRYPTED_PLACEHOLDER_TYPES,
-    awaits_real_copy,
-    carry_over_known_content,
-    fill_placeholders_from_replies,
-    reply_context,
-)
-from core.message_edit import (
-    apply_caption_edit,
-    carry_over_edited_marker,
-    connection_refused,
-    is_edit_event,
-    response_not_sent,
+    SoundSystem,
 )
 from core.i18n import I18n
 from core import accessible_ab, connection_engine
-from core import log_level
-from core.remote_deletions import (
-    comparable_local_ids,
-    comparable_local_records,
-    message_timestamp_seconds,
-)
-from core.sync_contracts import observe_payload
-from core.remote_reconcile import (
-    deletions_within_remote_window as _deletions_within_remote_window,
-    observe_deletions as _observe_deletions,
-    older_than_window as _older_than_window,
-    oldest_anchor as _oldest_anchor,
-    MAX_MIRRORED_DELETIONS,
-    split_deletions as _split_deletions,
-    add_rollback_gap as _add_rollback_gap,
-    normalize_rollback_gaps as _normalize_rollback_gaps,
-    outside_rollback_gaps as _outside_rollback_gaps,
-)
-from core.incremental_sync import (
-    chat_activity_floor as _chat_activity_floor,
-    timestamp_seconds as _timestamp_seconds,
-    chat_message_records as _chat_message_records,
-    chat_sync_marker as _chat_sync_marker,
-    classify_chat_sync as _classify_chat_sync,
-    select_stale_rechecks as _select_stale_rechecks,
-    messages_overlap as _messages_overlap,
-    next_incremental_limit as _next_incremental_limit,
-)
+from core import log_level, unnamed_contacts
 from core.websocket_client import WebSocketClient
-from core.api_client import api_get, api_post, redact_credentials
+from core.api_client import api_post  # noqa: F401 - reached from tests/god_modules.py
 from core.pii_redaction import redact_phone
-from core.send_contract import accepted_message_id, send_failure_is_ambiguous
-from core.meta_ai import (
-    STATE_ACCEPTED,
-    STATE_NOT_ACCEPTED,
-    is_meta_ai_jid,
-    terms_state,
-)
-from core.wpp_runtime import read_homologated_wpp_version
-from core.utils import reaction_targets_status, encrypt, decrypt, encrypt_json, decrypt_json, generate_and_save_key, retrieve_key, format_number, is_phone_like, looks_like_binary_blob, prune_message_record, prune_chats_messages, effective_unread_count, mute_response_accepted, normalize_for_search, search_normalization_mode, parse_bool_flag as _parse_bool_flag, group_setting_notif_value, DEFAULT_SETTINGS, append_selected_marker, is_message_forwarded, plan_row_updates, display_page_fetch_limit, carry_over_video_durations, video_seconds, MEASURED_SECONDS_KEY, is_voice_message, backfill_missing_defaults, auto_download_allows, migrate_voice_messages_media_types, migrate_voice_message_mode_default, migrate_spell_check_mode, migrate_call_exclusive_mode_split
-from core.utils import clear_chat_applied, clear_chat_keep_starred_echo
-from ui.dialogs.checkbox_confirm import confirm_with_checkbox
+from core.utils import generate_and_save_key, retrieve_key
 from ui.shortcut_bindings import make_shortcut_table
-from core.settings_transfer import connection_runtime as _connection_runtime
-from core.profile_backup import (
-    close_snapshot_max_age as _close_snapshot_max_age,
-    live_snapshot_due as _live_snapshot_due,
-    live_snapshot_policy as _live_snapshot_policy,
-)
-from core.locale_format import get_date_format, get_time_format, get_datetime_format
-from core.quiet_hours import is_quiet_hours_active
-from core.call_logic import (
-    active_call_label_key,
-    incoming_call_can_answer,
-)
-from core.call_log import (
-    CALL_LOG_MESSAGE_TYPE,
-    LEGACY_CALL_LOG_TYPE,
-    call_log_candidate_ids,
-    call_log_label,
-    call_log_refresh_delays,
-    call_log_supersedes,
-    is_call_log,
-    is_call_log_pending,
-    refile_call_log,
-)
-from core import browser_payload
-from core.database_bridge import DatabaseBridge
-from core.chat_lock_vault import (
-    ChatLockVault,
-    VaultStateError,
-    jid_fingerprint,
-    validate_pin,
-    validate_reveal_code,
-)
-from core import token_vault
 from core.transcription import cuda_runtime, temp_sweep
 import update_temp_sweep
-from app_paths import resource_path, data_path, accounts_root, global_dir as _global_dir
-from core.message_queue import MessageQueue, PendingMessage, MessageCancelled
+from core.media_save import start_partial_sweep
+from app_paths import resource_path, data_path, global_dir as _global_dir
+from core.message_queue import MessageQueue
 import wx
+
+from ui.optional_button import OptionalButton
 import wx.adv
-if sys.platform == "win32":
-    from core.tray_manager import TrayIcon
-from core.notification_manager import NotificationManager
 from ui.dialogs.connect import Connect
 from ui.navigation import NavigationPanel
 from ui.conversations import (
-    ConversationsPanel, ArchivedConversationsPanel, probe_media_duration,
+    ConversationsPanel, ArchivedConversationsPanel,
 )
 from ui.chat_lock import (
-    ID_FORGOT_PIN,
-    ChatLockChangePinDialog,
-    ChatLockRecoveryDialog,
-    ChatLockRevealDialog,
-    ChatLockSetupDialog,
-    ChatLockUnlockDialog,
     LockedConversationsPanel,
-    RecoveryKeyDialog,
 )
 from status_panel import StatusPanel
 from calls_panel import CallsPanel
@@ -191,8 +89,6 @@ from ui.accessible import (
     AccessibleCallVideoToggleButton,
 )
 from version import __version__
-from window_title import format_window_title
-import json
 from traceback import format_exc, format_exception
 import pyperclip
 import logging
@@ -269,18 +165,18 @@ from main_window.runtime_setup import (  # noqa: F401
 )
 from main_window.win32_helpers import (  # noqa: F401
     _is_elevated,
-    _Win32Proc,
     _HotkeyManager,
     _vk_mod_to_str,
     _get_short_path_name,
-    _spawn_delevated,
     BOOKMARK_ZERO_HOTKEY_ID,
 )
 from main_window.window_chrome import WindowChromeMixin
+from main_window.status_bar import StatusBarMixin
 from main_window.connection import ConnectionMixin
 from main_window.sync import SyncMixin
 from main_window.updates import UpdatesMixin
 from main_window.wpp_background_update import WppBackgroundUpdateMixin
+from main_window.start_hidden import start_hidden_wanted
 from main_window.window_lifecycle import WindowLifecycleMixin
 from main_window.chat_list import ChatListMixin
 from main_window.chat_lists import WhatsAppListsMixin
@@ -292,10 +188,19 @@ from main_window.call_participants import CallParticipantsMixin
 from main_window.call_links import CallLinksMixin
 from main_window.call_media_stall import CallMediaStallMixin
 from main_window.call_hotkeys import CallHotkeysMixin
+from main_window.virtual_buffer import VirtualBufferMixin
+from main_window.virtual_buffer_accounts import VirtualBufferAccountsMixin
+from main_window.virtual_buffer_chats import VirtualBufferChatsMixin
+from main_window.virtual_buffer_compose import VirtualBufferComposeMixin
+from main_window.virtual_buffer_links import VirtualBufferLinksMixin
+from main_window.virtual_buffer_speech import VirtualBufferSpeechMixin
 from main_window.default_audio_devices import DefaultAudioDevicesMixin
 from main_window.edit_alerts import EditAlertsMixin
 from main_window.identity import IdentityMixin
 from main_window.message_events import MessageEventsMixin
+from main_window.incoming_notification import IncomingNotificationMixin
+from main_window.meta_ai_replies import MetaAiRepliesMixin
+from main_window.sent_stamp import SentStampMixin
 from main_window.wpp_server import WppServerMixin
 from main_window.neonize_bridge import NeonizeBridgeMixin
 from main_window.manual_reconnect import ManualReconnectMixin
@@ -305,7 +210,9 @@ from main_window.poll_sending import PollSendingMixin
 from main_window.session_lifecycle import SessionLifecycleMixin
 from main_window.shortcuts import ShortcutsMixin
 from main_window.settings import SettingsMixin
+from main_window.global_settings_writer import GlobalSettingsWriterMixin
 from main_window.account_merge_ui import AccountMergeMixin
+from main_window.local_history_import_ui import LocalHistoryImportMixin
 from main_window.shortcut_sharing import ShortcutSharingMixin
 from main_window.session_tokens import SessionTokensMixin
 from main_window.chat_lock import ChatLockMixin
@@ -313,6 +220,7 @@ from main_window.phone_chat_lock import PhoneChatLockMixin
 from main_window.account_link import AccountLinkMixin
 from main_window.chats_store import ChatsStoreMixin
 from main_window.groups import GroupsMixin
+from main_window.group_membership import GroupMembershipMixin
 from main_window.group_invitation_links import GroupInvitationLinksMixin
 from main_window.status_transcription import StatusTranscriptionMixin
 from main_window.contacts import ContactsMixin
@@ -335,6 +243,8 @@ from main_window.message_stars import MessageStarsMixin
 from main_window.community_comments import CommunityCommentsMixin
 from main_window.commerce import CommerceMixin
 from main_window.message_pins import MessagePinsMixin
+from main_window.old_sticker_packs import OldStickerPacksMixin
+from main_window.sticker_api import StickerApiMixin
 from main_window.quick_audio_devices import QuickAudioDevicesMixin
 from main_window.quick_chats import QuickChatsMixin
 from main_window.font_scale import FontScaleMixin
@@ -358,6 +268,7 @@ except Exception:
 
 class MainWindow(
     WindowChromeMixin,
+    StatusBarMixin,
     ConnectionMixin,
     SyncMixin,
     UpdatesMixin,
@@ -373,9 +284,18 @@ class MainWindow(
     CallLinksMixin,
     CallMediaStallMixin,
     CallHotkeysMixin,
+    VirtualBufferMixin,
+    VirtualBufferAccountsMixin,
+    VirtualBufferChatsMixin,
+    VirtualBufferComposeMixin,
+    VirtualBufferLinksMixin,
+    VirtualBufferSpeechMixin,
     DefaultAudioDevicesMixin,
     IdentityMixin,
     MessageEventsMixin,
+    IncomingNotificationMixin,
+    MetaAiRepliesMixin,
+    SentStampMixin,
     EditAlertsMixin,
     WppServerMixin,
     NeonizeBridgeMixin,
@@ -389,7 +309,9 @@ class MainWindow(
     FontScaleMixin,
     AppearanceMixin,
     SettingsMixin,
+    GlobalSettingsWriterMixin,
     AccountMergeMixin,
+    LocalHistoryImportMixin,
     ShortcutSharingMixin,
     SessionTokensMixin,
     ChatLockMixin,
@@ -397,6 +319,7 @@ class MainWindow(
     AccountLinkMixin,
     ChatsStoreMixin,
     GroupsMixin,
+    GroupMembershipMixin,
     GroupInvitationLinksMixin,
     StatusTranscriptionMixin,
     ContactsMixin,
@@ -419,6 +342,8 @@ class MainWindow(
     CommunityCommentsMixin,
     CommerceMixin,
     MessagePinsMixin,
+    OldStickerPacksMixin,
+    StickerApiMixin,
     QuickAudioDevicesMixin,
     MessageAckMixin,
     WhatsAppPrivacyMixin,
@@ -477,7 +402,12 @@ class MainWindow(
         from core.incremental_denoise import IncrementalDenoiseController
         self._incremental_controller = IncrementalDenoiseController()
         # Locks and saving state (initialized early to prevent AttributeErrors on early saves/migrations)
-        self._save_lock = threading.Lock()
+        self._save_lock = threading.Lock()        # settings.json
+        self._data_save_lock = threading.Lock()   # save_data() (database)
+        self._init_settings_write_state()         # global/app.json writer
+        # sys.exit() paths do not go through _perform_shutdown().
+        atexit.register(self._flush_pending_settings_save)
+        self._report_shared_save_failures()
         self._save_timer = None
         self._save_timer_lock = threading.Lock()
         # Guards the _shutting_down check-and-set in _perform_shutdown() and
@@ -574,10 +504,11 @@ class MainWindow(
         from core.cuda_components import noise_worker_host
         noise_worker_host.configure_for_window(self)
         # Decrypted audio a run killed mid-way left in %TEMP% (privacy).
-        temp_sweep.sweep_stale_temporaries()
+        temp_sweep.sweep_at_startup()
         # What past updates left in %TEMP% (a full copy of every release
         # installed so far), off the startup path.
         update_temp_sweep.start_background_sweep()
+        start_partial_sweep((data_path("media"), data_path("voice_messages")))
 
         #Initialize sound system
         logging.info("MainWindow: Initializing sound system...")
@@ -619,6 +550,8 @@ class MainWindow(
         self.connect = Connect(self)
         self.i18n = I18n(self)
         self.i18n.get_language()
+        # Needs the shared settings, and the strings a failed write is told with.
+        self._resume_pending_changes()
         # Published as soon as i18n exists, not at the end of __init__: if
         # anything further down this constructor raises (issue #104 — a
         # missing constructor argument deep in a sub-panel's init_UI()), the
@@ -658,6 +591,9 @@ class MainWindow(
         # live API session, so it must never fire while pairing/the
         # initial sync is still settling in.
         wx.CallLater(90000, self._start_wpp_update_checker)
+        # Ctrl+, opens sooner the first time (ui/dialogs/settings_lazy.py).
+        from ui.dialogs.settings_lazy import schedule_warm_up
+        schedule_warm_up()
         if not self.background_mode:
             if getattr(self, "_previous_update_failed", False):
                 # Same delay as the checker: past the startup sound and the
@@ -794,6 +730,7 @@ class MainWindow(
         self._presence_pushname_map = {}
         self._contact_resolution_lock = threading.Lock()
         self._contact_resolution_inflight = set()
+        self._unnamed_contacts = unnamed_contacts.UnnamedContacts()
         self._lid_resolution_queue_lock = threading.Lock()
         self._lid_resolution_queue = set()
         self._lid_resolution_queue_running = False
@@ -853,6 +790,10 @@ class MainWindow(
         # A session belongs to the engine that made it: set aside the one of
         # another engine before anything asks this engine about it.
         self._reconcile_session_engine()
+
+        # Run any queued local history import/undo before API/bridge startup so
+        # the progress dialog appears immediately on relaunch (no-op otherwise).
+        self._run_pending_local_import_early()
 
         # Handle API execution configuration
         if self.wpp_custom_api:
@@ -970,7 +911,8 @@ class MainWindow(
         # Populated from the MessageQueue worker thread immediately after the
         # API returns the real message ID, so it is always populated before the
         # corresponding WebSocket echo event can be processed.
-        self._own_sent_ids: set = set()
+        from core.own_sent_ids import OwnSentIds
+        self._own_sent_ids = OwnSentIds()
         self._own_sent_ids_lock = threading.Lock()
         # Guards _lid_to_phone/_phone_to_lid — the @lid<->phone bridging
         # state. (_extract_lid_mapping() also touches _message_pushname_cache
@@ -1168,6 +1110,17 @@ class MainWindow(
         self._transcription_write_queue = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="transcription-db"
         )
+        # Database writes a server event asks for (a chat cleared or a message
+        # deleted on the phone): one thread, in order, drained before the
+        # database closes (core/ordered_db_writes.py).
+        from core.ordered_db_writes import OrderedDbWrites
+        from core.server_event_journal import Journal
+        from cryptography.fernet import Fernet
+        self._server_event_writes = OrderedDbWrites(
+            get_db=lambda: getattr(self, "db", None),
+            journal=Journal(lambda: data_path("server_event_journal.bin"),
+                            lambda: Fernet(self.key),
+                            lambda: str(getattr(self, "account_id", "") or "")))
         # jid -> Future of the most recent message insert submitted for an
         # @lid chat, so _merge_lid_into_phone() can wait for it before moving
         # that chat's rows to the phone JID (see its own comment). Only @lid
@@ -1416,15 +1369,16 @@ class MainWindow(
         controls = wx.BoxSizer(wx.HORIZONTAL)
         self.voice_call_window_label = wx.StaticText(call_panel, label="")
         self.voice_call_window_end_button = wx.Button(call_panel, label=self.i18n.t("voice_call_end_button"))
-        self.voice_call_window_settings_button = wx.Button(call_panel, label=self.i18n.t("voice_call_settings_button"))
+        self.voice_call_window_settings_button = OptionalButton(
+            call_panel, self, "active_call", "voice_call_settings_button", label=self.i18n.t("voice_call_settings_button"))
         self.voice_call_window_mute_button = wx.Button(call_panel, label=self.i18n.t("voice_call_mute_button"))
         # Only while the call is voice: it turns this call into a video call
         # without hanging up (WhatsApp's own "switch to video").
         self.voice_call_window_promote_button = wx.Button(
             call_panel, label=self.i18n.t("voice_call_promote_video_button"))
         self.voice_call_window_video_button = wx.Button(call_panel, label=self.i18n.t("voice_call_video_off_button"))
-        self.voice_call_window_participants_button = wx.Button(
-            call_panel, label=self.i18n.t("call_participants_button"))
+        self.voice_call_window_participants_button = OptionalButton(
+            call_panel, self, "active_call", "call_participants_button", label=self.i18n.t("call_participants_button"))
         self.voice_call_window_participants_button.Bind(wx.EVT_BUTTON, self._show_active_call_participants)
         self.voice_call_window_video_button.Hide()
         self.voice_call_window_end_button.SetAccessible(AccessibleCallEndButton())
@@ -1550,6 +1504,7 @@ class MainWindow(
         frame_sizer.Add(self.main_panel, 1, wx.EXPAND)
         self.SetSizer(frame_sizer)
 
+        self.install_status_bar()
         self.create_accelerator_table()
         self.install_font_scale()
         self.install_appearance()
@@ -1575,7 +1530,12 @@ class MainWindow(
         # True while the window is physically hidden to tray (set in _on_close,
         # cleared in restore_window).  Used to suppress tray-tooltip redraws
         # while the window is visible — prevents NVDA focus disruption.
-        self._window_hidden = self.background_mode
+        # Also hidden at a start with "start in the tray" on (start_hidden.py).
+        self._start_hidden = (not self.background_mode and not self._just_paired) and start_hidden_wanted(
+            self.settings.get("general", {}),
+            bool(self.settings.get("privateinfo", {}).get("paired")),
+        )
+        self._window_hidden = self.background_mode or self._start_hidden
         logging.info("[init_UI] menu bar built — initializing tray icon")
         self._init_tray()
         logging.info("[init_UI] tray icon initialized")
@@ -1587,6 +1547,7 @@ class MainWindow(
         # ── Global hotkey ─────────────────────────────────────────────────────
         self._hotkey_manager = None
         self._apply_global_hotkey()
+        self._sync_virtual_buffer_hotkeys()
         logging.info("[init_UI] global hotkey applied — showing window")
 
         # Intercept window-close: hide to tray instead of quitting (when tray active)
@@ -1656,10 +1617,16 @@ class MainWindow(
         # of waiting for the next poll cycle.
         self.Bind(wx.EVT_POWER_SUSPENDED, self._on_power_suspended)
         self.Bind(wx.EVT_POWER_RESUME, self._on_power_resume)
+        self.install_visual_layout()
 
         # In background mode the window is intentionally hidden; it can be
         # restored later by a second instance or a future tray-icon action.
-        if not self.background_mode:
+        if self._start_hidden:
+            # Nothing is shown and nothing takes focus; the startup sound
+            # still plays so the person knows WinZapp is running.
+            logging.info("[init_UI] starting hidden in the tray (start_hidden)")
+            self.play_startup_sound()
+        elif not self.background_mode:
             # Reported by several users: the window used to open at wx's
             # computed "best size" (small, based on the sizer contents)
             # instead of maximized, which is especially awkward for the
@@ -1720,6 +1687,12 @@ class MainWindow(
             logging.error("[init_UI] _post_ui_init_fn is MISSING — connection/sync will NOT start! This is a bug.")
 
         self.start_ui_watchdog()
+        # One line naming the machine (RAM, disk, screen reader), so a freeze
+        # report needs no questions about which computer it came from.
+        from core import environment_report
+        environment_report.log_in_background(
+            os.path.dirname(data_path("messages.db")),
+            engine=getattr(self, "wpp_engine", None), app_version=__version__)
         from main_window.storage_runtime import start as start_storage_runtime
         start_storage_runtime(self)
         logging.info("[init_UI] Entering app.MainLoop() — main thread will block here until app exits")
@@ -1921,22 +1894,22 @@ def setup_logging():
         os.makedirs(log_path(), exist_ok=True)
         log_file = log_path("log.log")
 
-        # Remove the log.log.1/.2/.3 backups a previous RotatingFileHandler
-        # left behind. There is deliberately only ONE log file now, holding
-        # only the current run: when diagnosing a startup/pairing problem,
-        # having to work out where the last launch begins inside a 10 MB file
-        # (or which of four files it landed in) is pure friction.
-        for _n in range(1, 10):
-            try:
-                os.remove(f"{log_file}.{_n}")
-            except OSError:
-                pass
+        # Keep the previous run's log as log.log.1 (one backup, replaced at
+        # every launch): a freeze that ends in a restart used to erase the
+        # session that failed (issue #1294). Drops any .2/.3 left by an
+        # earlier RotatingFileHandler.
+        from core.log_rotation import keep_previous_log
+        keep_previous_log(log_file)
 
-        # mode="w" truncates on open, so each launch starts from a clean file.
+        # mode="w" truncates on open, so each launch starts from a clean file
+        # (the previous one is log.log.1 by now).
         # Safe because __main__ only calls setup_logging() after the
         # single-instance mutex is acquired — otherwise a second launch would
         # wipe the log of the instance that is actually running.
-        handler = logging.FileHandler(
+        # Times its own writes: a slow disk or an antivirus can make one log
+        # line freeze whichever thread writes it, the UI included.
+        from core.log_timing import TimedFileHandler
+        handler = TimedFileHandler(
             log_file,
             mode="w",
             encoding="utf-8",
@@ -2172,7 +2145,7 @@ if __name__ == "__main__":
             logging.exception("[startup] connecting all accounts failed")
         logging.info("Creating wx.App...")
         app = wx.App()
-        accessible_ab.apply(wx, enabled_by_setting=accessible_ab.setting_enabled_in(gd))
+        accessible_ab.apply(wx)
         # WinZapp only ever exits on purpose (real_exit(), the tray, Windows
         # ending the session). wx's default is to end the main loop when the
         # last VISIBLE top-level window goes away — and with the main window

@@ -45,19 +45,20 @@ CHANGED_2_10_21_TO_24 = ["CHANGELOG.md", "package.json", "yarn.lock"]
 
 class TestDiscardedUpstreamChanges:
     def test_it_names_the_files_the_restore_overwrites(self, audit):
+        """src/config.test.ts too: WinZapp replaces that test, and what upstream
+        changed in it says what changed in the module it covers."""
         assert audit.discarded_upstream_changes(CHANGED_2_10_18_TO_21) == [
-            "src/config.ts", "src/index.ts",
+            "src/config.test.ts", "src/config.ts", "src/index.ts",
         ]
 
     def test_a_dependency_only_range_discards_nothing(self, audit):
         assert audit.discarded_upstream_changes(CHANGED_2_10_21_TO_24) == []
 
     def test_a_sibling_test_file_is_not_the_patched_file(self, audit):
-        """src/config.test.ts is upstream's own and flows through untouched;
-        reading it as src/config.ts would invent porting work every time."""
-        assert "src/config.test.ts" not in audit.discarded_upstream_changes(
-            CHANGED_2_10_18_TO_21
-        )
+        """A test WinZapp does not replace flows through untouched; reading it
+        as the module beside it would invent porting work every time."""
+        assert "src/index.ts" in audit.patched_paths()
+        assert audit.discarded_upstream_changes(["src/index.test.ts"]) == []
 
     def test_it_reads_the_real_lists_rather_than_a_copy(self, audit):
         """The audit must never answer against a stale restatement of the

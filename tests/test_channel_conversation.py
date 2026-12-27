@@ -90,7 +90,7 @@ def test_a_follower_pressing_pin_hears_why_and_nothing_changes():
     assert "pinInChat" not in msg
 
 
-def test_a_channel_update_goes_out_as_plain_text_to_the_channel(monkeypatch):
+def test_a_channel_update_goes_out_with_its_link_card_to_the_channel(monkeypatch):
     from tests.test_reply_with_mention_keeps_quote import _OK, QUOTED, _Response, _Stub, _answer
     calls = _answer(monkeypatch, _Response(201, _OK))
     _Stub().send_text_message(CHANNEL, "Novidade", quoted=QUOTED,
@@ -100,6 +100,7 @@ def test_a_channel_update_goes_out_as_plain_text_to_the_channel(monkeypatch):
     assert route == "send-message"
     assert payload["phone"] == [CHANNEL] and payload["isNewsletter"] is True
     assert "messageId" not in payload and "mentioned" not in payload
+    assert payload["options"]["linkPreview"]["title"] == "x"
 
 
 class SendPanel(Panel):
@@ -158,6 +159,7 @@ def test_a_voice_note_in_a_channel_is_refused_with_the_reason():
 class ReadPanel(Panel):
     from ui.conversation_panel.pinned_messages import PinnedMessagesMixin
     _load_pinned_messages = PinnedMessagesMixin._load_pinned_messages
+    _submit_pinned_read = PinnedMessagesMixin._submit_pinned_read
 
     def _finish_channel_pins_read(self, *args):
         pass
@@ -165,6 +167,8 @@ class ReadPanel(Panel):
     def __init__(self):
         super().__init__()
         self._pinned_writes, self._pinned_visit = set(), object()
+        self._pinned_inflight = self._pinned_followup = None
+        self._pinned_announce_pending = self._pinned_announce_done = False
         self.submitted = []
         self.main_window._msg_bg_executor = SimpleNamespace(submit=self.submitted.append)
         self.main_window.get_pinned_messages = lambda jid: (_ for _ in ()).throw(AssertionError)
@@ -209,3 +213,17 @@ def test_a_failed_read_is_only_logged():
         raise OSError("down")
     mw = SimpleNamespace(chats={CHANNEL: {"remoteJid": CHANNEL}}, sync_chat_messages=fails)
     fetch_channel_updates(mw, CHANNEL).join(5)
+
+
+def test_a_failure_in_the_channel_finish_still_ends_the_running_read(monkeypatch):
+    from ui.conversation_panel.pinned_messages import PinnedMessagesMixin
+    panel = ReadPanel()
+    ended = []
+
+    def boom(jid, channel):
+        raise RuntimeError("bad channel data")
+    monkeypatch.setattr(panel, "_channel_pins_from", boom, raising=False)
+    monkeypatch.setattr(panel, "_finish_pinned_messages_read",
+                        lambda jid, visit, request, messages, show: ended.append(messages), raising=False)
+    PinnedMessagesMixin._finish_channel_pins_read(panel, CHANNEL, panel._pinned_visit, object(), None, False)
+    assert ended == [None]

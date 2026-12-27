@@ -45,6 +45,8 @@ from core.incremental_sync import (
 from urllib.parse import quote as _url_quote
 from core.api_client import api_get
 from core.disconnect_skips import note_skipped_while_disconnected
+from core.ack_status import carry_over_reached_status
+from core.notification_decision import carry_over_decided
 from core.message_edit import (
     carry_over_edited_marker,
     is_edit_event,
@@ -746,7 +748,7 @@ class ConversationSyncMixin:
 
         # After fetching, update chat messages
         for msg in all_messages:
-            self._extract_lid_mapping(msg)
+            self._extract_lid_mapping(msg, from_history=True)
         # Learn sender names from the synced history as well.  Without this,
         # every group message fetched by the initial sync had no resolvable
         # sender (its participant is usually a bare @lid), and only messages
@@ -804,6 +806,7 @@ class ConversationSyncMixin:
             if carried_edits:
                 logging.info("[sync_chat_messages] %s: kept %d edited marker(s)",
                              remote_jid, carried_edits)
+            carry_over_decided(all_messages, local_records)
             # And for any content WinZapp already knows (a text recovered from
             # a quote, a message sent from the other engine) whose server copy
             # is still a ciphertext and would otherwise wipe it.
@@ -811,6 +814,12 @@ class ConversationSyncMixin:
             if carried_known:
                 logging.info("[sync_chat_messages] %s: kept %d known message(s) over a ciphertext",
                              remote_jid, carried_known)
+            # And the furthest delivery stage (read, played) a live receipt
+            # recorded, which the server's own ack may not have reached yet.
+            carried_status = carry_over_reached_status(all_messages, local_records)
+            if carried_status:
+                logging.info("[sync_chat_messages] %s: kept %d delivery stage(s)",
+                             remote_jid, carried_status)
             api_ids = {r.get("key", {}).get("id") for r in all_messages}
             # A copy an edit event was once stored as is local-only by
             # construction — keeping it is the duplicate (core/message_edit.py).
@@ -1089,10 +1098,9 @@ class ConversationSyncMixin:
         # What retiring buys is exactly that drain, and nothing more. It does
         # NOT stop the chat being queried: a phantom has no stored records and
         # a nonzero `t`, which is _plan_message_sync()'s "missing-local-history"
-        # case, so it is re-selected as a full target every round regardless of
-        # this latch. That costs one get-messages per round per phantom and is
-        # deliberately left alone — narrowing missing-local-history is a change
-        # to the planner, and the planner is not what was broken here.
+        # case. The planner stops re-selecting it once a fetch has answered
+        # for its current `t` (incremental_sync.activity_already_fetched()),
+        # not this latch.
         #
         # Retiring is also safe in the other direction: nothing marks the chat
         # as skippable, so if it ever becomes real, both its activity marker
@@ -1166,6 +1174,15 @@ class ConversationSyncMixin:
             logging.info("[message-refresh] %s: mode=%s fetched=%d new_to_cache=%d "
                          "newer_than_cache=%d latest_fetched=%s latest_cached=%s persisted=%s",
                          remote_jid, sync_mode, *refresh_summary, persist_ok)
+
+        # Old Meta AI replies the bulk page gave no text for (issue #1122).
+        try:
+            synced = (self.chats.get(remote_jid) or {}).get("messages", {})
+            self._refresh_textless_meta_replies(
+                remote_jid, synced.get("messages", {}).get("records", []))
+        except Exception as exc:
+            logging.info("[sync_chat_messages] text-less reply refresh skipped: %s",
+                         type(exc).__name__)
 
         # Reports whether this chat's sync FAILED, which neither an empty delta
         # nor a chat_not_found did: the retry for those is carried by

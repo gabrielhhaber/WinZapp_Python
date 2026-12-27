@@ -77,8 +77,8 @@ class _FakeDB:
     def __init__(self):
         self.deleted = []
 
-    def delete_message(self, jid, msg_id):
-        self.deleted.append((jid, msg_id))
+    def delete_messages(self, jid, ids):
+        self.deleted.extend((jid, mid) for mid in ids)
 
 
 class _FakeMainWindowForRemoval:
@@ -86,7 +86,10 @@ class _FakeMainWindowForRemoval:
         self.db = db
         self.recompute_calls = []
 
-    def _recompute_chat_last_message(self, jid):
+    def _schedule_save(self, dirty_jid=None):
+        pass
+
+    def _recompute_chat_last_message(self, jid, persist=True):
         self.recompute_calls.append(jid)
 
     def _schedule_set_chats(self):

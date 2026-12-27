@@ -20,7 +20,7 @@ class _MissingTranslation(gettext.NullTranslations):
         raise ValueError(f"MO is missing context {context}")
 
 
-def updated_catalogs(root: Path, folder: Path | None = None) -> dict[Path, polib.POFile]:
+def updated_catalogs(root: Path, folder: Path | None = None, *, optional_buttons=None) -> dict[Path, polib.POFile]:
     folder = folder or root / "translations"
     names = language_names(root)
     paths = {po_path(folder, locale) for locale in names}
@@ -28,7 +28,7 @@ def updated_catalogs(root: Path, folder: Path | None = None) -> dict[Path, polib
     if extra:
         raise ValueError(f"Unregistered PO catalogs: {sorted(str(p) for p in extra)}")
     source = load_po(po_path(folder, SOURCE_LOCALE))
-    template = make_template(source, source_references(root))
+    template = make_template(source, source_references(root, optional_buttons=optional_buttons))
     result = {Path("winzapp.pot"): template}
     for locale in sorted(names):
         path = po_path(folder, locale)

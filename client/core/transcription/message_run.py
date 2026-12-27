@@ -63,11 +63,11 @@ Four rules this file keeps:
 from __future__ import annotations
 
 import logging
-import os
 import threading
 import time
 import traceback
 
+from core.media_save import is_usable_cache_file
 from core.transcription import (
     backend as backend_module,
     device,
@@ -455,7 +455,7 @@ class MessageTranscription:
         that would appear on top of the modal progress dialog, and the
         transcription would then have to stay silent about its own failure.
         """
-        if os.path.isfile(media_path):
+        if is_usable_cache_file(media_path):
             self.media_status = MEDIA_PRESENT
             return
         # Before the connection check: the file is written locally whether or
@@ -489,7 +489,7 @@ class MessageTranscription:
         # The download is one blocking call; a cancel that came in during it
         # is honoured now, whatever it produced.
         self._check_cancel()
-        if fetched and os.path.isfile(media_path):
+        if fetched and is_usable_cache_file(media_path):
             self.media_status = MEDIA_PRESENT
             return
         self.media_status = MEDIA_FAILED

@@ -7,19 +7,22 @@ from ui.shortcut_bindings import refresh_popup_shortcuts
 from ui.shortcut_bindings import command_key_event
 from ui.shortcut_bindings import matches
 from ui.shortcut_bindings import make_shortcut_table
+from ui.shortcut_annotation import annotate_shortcut
 import os
 import pyperclip
 import threading
 import wx
 from core.menu_binds import releases_menu_binds
 from ui.list_column_fit import bind_single_column_fit
+from ui.debounced_search import bind_debounced_search
 from ui.accessible import (
     AccessibleMessagesListControl,
     AccessibleSearchConversations,
 )
 from ui.dialogs.clear_chat_confirm import confirm_clear_chat
-from ui.dialogs.delete_chat_confirm import confirm_delete_chat
+from ui.dialogs.delete_chat_confirm import confirm_delete_chat, delete_confirm_key
 from core.conversation_view import ARCHIVED, mnemonic_letter
+from core.list_ctrl_type_ahead import bind_list_ctrl_type_ahead
 from core.utils import format_number
 from ui.conversation_panel.chat_menu import ChatMenuMixin
 from ui.conversation_panel.chat_list_selection import ChatListSelectionMixin
@@ -106,9 +109,10 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         sizer.Add(self.search_label, 0, wx.LEFT | wx.TOP, 5)
 
         self.search_field = wx.TextCtrl(self, style=wx.TE_DONTWRAP)
-        self.search_field.Bind(wx.EVT_TEXT, self.on_search_query_changed)
+        self._search_debouncer = bind_debounced_search(
+            self.search_field, lambda: self.on_search_query_changed(None))
         self.search_field.Bind(wx.EVT_KEY_DOWN, self._on_search_field_key_down)
-        self.search_field.SetAccessible(AccessibleSearchConversations("Ctrl+F"))
+        annotate_shortcut(self.search_field, AccessibleSearchConversations("Ctrl+F"))
         sizer.Add(self.search_field, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
         self.conversations_list = wx.ListCtrl(
@@ -131,6 +135,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         )
         self.conversations_list.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._on_arch_row_focused)
         self.conversations_list.Bind(wx.EVT_KEY_DOWN, self._on_arch_list_key_down)
+        bind_list_ctrl_type_ahead(self.conversations_list)
         sizer.Add(self.conversations_list, 1, wx.EXPAND | wx.ALL, 5)
 
         self.SetSizer(sizer)
@@ -171,6 +176,14 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self.ID_LOCK_LIST        = wx.NewIdRef()
         self.ID_PIN_LIST         = wx.NewIdRef()
         self.ID_ALT_MESSAGES     = wx.NewIdRef()
+        # Conversation filters (Alt+Shift+F/A/U/G/I): the main list owns the
+        # filter, so these entries only route the key here — the handler
+        # switches to the main list first and applies the filter there.
+        self.ID_FILTER_FOCUS      = wx.NewIdRef()
+        self.ID_FILTER_ALL        = wx.NewIdRef()
+        self.ID_FILTER_UNREAD     = wx.NewIdRef()
+        self.ID_FILTER_GROUPS     = wx.NewIdRef()
+        self.ID_FILTER_INDIVIDUAL = wx.NewIdRef()
         # Mass actions (only act while chats are selected) — the same
         # letters as the conversations list's, with "archive" meaning
         # "unarchive" here, like Ctrl+Shift+Q does.
@@ -202,6 +215,11 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             (CS,              ord("T"),      self.ID_LOCK_LIST),
             (wx.ACCEL_CTRL,   ord("P"),      self.ID_PIN_LIST),
             (wx.ACCEL_ALT,    ord(messages_letter), self.ID_ALT_MESSAGES),
+            (AS,              ord("F"),      self.ID_FILTER_FOCUS),
+            (AS,              ord("A"),      self.ID_FILTER_ALL),
+            (AS,              ord("U"),      self.ID_FILTER_UNREAD),
+            (AS,              ord("G"),      self.ID_FILTER_GROUPS),
+            (AS,              ord("I"),      self.ID_FILTER_INDIVIDUAL),
             (CAS,             ord("L"),      self.ID_BULK_CLEAR_CHATS),
             (CS,              wx.WXK_DELETE, self.ID_BULK_DELETE_CHATS),
             (CAS,             ord("A"),      self.ID_BULK_UNARCHIVE_CHATS),
@@ -222,6 +240,12 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self.Bind(wx.EVT_MENU, self._on_accel_unarchive,          id=self.ID_UNARCHIVE_LIST)
         self.Bind(wx.EVT_MENU, self._on_accel_lock,               id=self.ID_LOCK_LIST)
         self.Bind(wx.EVT_MENU, self._on_accel_pin,                id=self.ID_PIN_LIST)
+        self.Bind(wx.EVT_MENU, self._on_accel_focus_conversation_filter, id=self.ID_FILTER_FOCUS)
+        for _id, _key in (
+            (self.ID_FILTER_ALL, 'all'), (self.ID_FILTER_UNREAD, 'unread'),
+            (self.ID_FILTER_GROUPS, 'groups'), (self.ID_FILTER_INDIVIDUAL, 'individual'),
+        ):
+            self.Bind(wx.EVT_MENU, lambda event, key=_key: self._on_accel_conversation_filter(key), id=_id)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_clear_chats,   id=self.ID_BULK_CLEAR_CHATS)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_delete_chats,  id=self.ID_BULK_DELETE_CHATS)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_unarchive_chats, id=self.ID_BULK_UNARCHIVE_CHATS)
@@ -243,6 +267,23 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         jid = chat.get("remoteJid", "") if chat else ""
         if jid:
             self.main_window.lock_chat(jid)
+
+    def _on_accel_conversation_filter(self, filter_key):
+        """A filter shortcut from the archived list: back to the main list
+        first, then apply the filter there. The main panel owns the filter —
+        this panel's own radio only filters the archived list — so applying
+        it here would change a hidden list and nothing visible would happen.
+        on_alt_1 is synchronous (Show/Hide plus focus restore), so the main
+        list is on screen by the time the filter runs. None is fine for its
+        event argument: on_alt_1 never reads it."""
+        self.main_window.on_alt_1(None)
+        self.main_window.conversations_panel._on_accel_conversation_filter(filter_key)
+
+    def _on_accel_focus_conversation_filter(self, event):
+        """Alt+Shift+F from the archived list: back to the main list, then
+        focus its filter radio buttons."""
+        self.main_window.on_alt_1(event)
+        self.main_window.conversations_panel._on_accel_focus_conversation_filter(event)
 
     def _on_accel_delete(self, event):
         if self._bulk_shortcuts_enabled() and self.selected_chats:
@@ -359,6 +400,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         """Down arrow in the search field moves focus to the first archived
         conversation — mirrors ConversationsPanel._on_search_field_key_down()."""
         if event.GetKeyCode() == wx.WXK_DOWN:
+            self._search_debouncer.flush()
             lst = self.conversations_list
             if lst.GetItemCount() > 0:
                 lst.SetFocus()
@@ -567,7 +609,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         threading.Thread(
             target=self.main_window.mark_conversation_as_read,
             args=(jid,),
-            daemon=True,
+            daemon=True, name="archived_panel-mark_conversation_as_read",
         ).start()
 
     def _on_mark_unread(self, jid: str):
@@ -594,7 +636,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             msg, mw.i18n.t(title_key), wx.YES_NO | wx.ICON_QUESTION, self,
         ) == wx.YES:
             threading.Thread(
-                target=mw.block_contact, args=(jid, action), daemon=True,
+                target=mw.block_contact, args=(jid, action), daemon=True, name="archived_panel-block_contact",
             ).start()
 
     def _on_copy_number(self, jid: str):
@@ -649,10 +691,11 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         i18n = self.main_window.i18n
         # Mirrors ConversationsPanel._on_menu_delete_chat: delete_chat() (not
         # delete_chat_local()) is what actually sends the delete to the
-        # WPPConnect API for a non-group chat. Using the local-only variant
+        # server for a non-group chat (and for a group on Neonize). Using the
+        # local-only variant
         # here meant a deleted archived 1:1 conversation reappeared on the
         # next full sync, since the server was never told about it.
-        confirm_key = "delete_group_confirm_msg" if jid.endswith("@g.us") else "delete_confirm_msg"
+        confirm_key = delete_confirm_key(jid, self.main_window.deletes_group_on_phone())
         if confirm_delete_chat(
             self, self.main_window,
             i18n.t(confirm_key),

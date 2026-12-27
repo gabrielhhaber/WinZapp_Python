@@ -35,6 +35,7 @@ class _Stub:
     _update_focused_row_controls = ConversationsPanel._update_focused_row_controls
     _update_reactions_button = ConversationsPanel._update_reactions_button
     _update_read_more_button = ConversationsPanel._update_read_more_button
+    _update_audio_controls_for_row = ConversationsPanel._update_audio_controls_for_row
     _is_separator = ConversationsPanel._is_separator
 
     def __init__(self, messages, reactions=None):
@@ -91,4 +92,5 @@ def test_an_empty_conversation_takes_them_off_too():
 def test_the_rebuild_re_decides_all_of_them():
     source = inspect.getsource(list_refresh)
     body = source[source.index("    def populate_messages(self"):]
-    assert "self._update_focused_row_controls(self.messages_list.GetFocusedItem())" in body
+    call = body[body.index("self._update_focused_row_controls("):][:200]
+    assert "self.messages_list.GetFocusedItem(), rebuild_done=True)" in call

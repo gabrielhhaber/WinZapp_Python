@@ -13,8 +13,10 @@ import tempfile
 import threading
 import wave
 import wx
+from core import portaudio_session
 from core.audio_devices import (
     RECORDING_SAMPLE_CONFIGS,
+    describe_input_device,
     fallback_input_device_indices,
     find_input_device_index,
 )
@@ -22,11 +24,21 @@ import requests
 
 from core.api_client import api_post
 from core.focus_cloak import cloak_panel_focus_fallback
+from core.voice_level import is_silent, pcm_peak
 from status_tab.status_rules import STATUS_POST_UNCONFIRMED, status_upload_timeout
 try:
     import pyaudio
 except ImportError:
     pyaudio = None
+
+
+def _say_recording_failed(panel):
+    """No microphone could be opened: the sound, then the reason."""
+    if hasattr(panel.main_window, "voicemsg_errorrecording_sound"):
+        panel.main_window.voicemsg_errorrecording_sound.play()
+    wx.MessageBox(
+        panel.main_window.i18n.t("voice_recording_device_failed"),
+        panel.main_window.app_name, wx.OK | wx.ICON_WARNING, panel)
 
 
 class StatusVoiceMixin:
@@ -87,9 +99,10 @@ class StatusVoiceMixin:
 
         if self._recording_pa is None:
             try:
-                self._recording_pa = pyaudio.PyAudio()
+                self._recording_pa = portaudio_session.start(pyaudio)
             except Exception as exc:
                 logging.error("[status audio] Failed to initialize PyAudio: %s", exc)
+                _say_recording_failed(self)
                 return
         pa = self._recording_pa
 
@@ -102,6 +115,8 @@ class StatusVoiceMixin:
                         frames_per_buffer=4096, stream_callback=_callback,
                     )
                     s.start_stream()
+                    logging.info("[status audio] recording from %s at %s Hz, %s channel(s)",
+                                 describe_input_device(pa, device_index), rate, ch)
                     return s, rate, ch
                 except Exception:
                     continue
@@ -185,13 +200,7 @@ class StatusVoiceMixin:
                 logging.warning(
                     "[status audio] No input stream could be opened — recording not started."
                 )
-                if hasattr(self.main_window, "voicemsg_errorrecording_sound"):
-                    self.main_window.voicemsg_errorrecording_sound.play()
-                wx.MessageBox(
-                    self.main_window.i18n.t("voice_recording_device_failed"),
-                    self.main_window.app_name,
-                    wx.OK | wx.ICON_WARNING, self,
-                )
+                _say_recording_failed(self)
                 return
 
             self._recording_stream   = stream
@@ -218,7 +227,7 @@ class StatusVoiceMixin:
             self.Layout()
             self._focus_recording_button_silently(self._voice_send_btn)
 
-        threading.Thread(target=_bg_open_stream, daemon=True).start()
+        threading.Thread(target=_bg_open_stream, daemon=True, name="status_voice-bg_open_stream").start()
 
     def _voice_recording_silence_enabled(self):
         """Whether all WinZapp spoken content is muted during recording."""
@@ -406,6 +415,11 @@ class StatusVoiceMixin:
         if not self._recording_frames:
             return
 
+        peak = pcm_peak(self._recording_frames)
+        logging.info("[status audio] level: recorded peak %d", peak)
+        if is_silent(peak):
+            self.main_window.output(
+                self.main_window.i18n.t("voice_recording_silent"))
         pcm_data = b"".join(self._recording_frames)
         self._recording_frames = []
 
@@ -429,7 +443,7 @@ class StatusVoiceMixin:
             target=self._send_status_voice_bg,
             args=(temp_wav,),
             kwargs={"is_temp_file": True},
-            daemon=True,
+            daemon=True, name="status_voice-send_status_voice_bg",
         ).start()
 
     def _send_status_voice_bg(self, path: str, is_temp_file: bool = False, report_result: bool = True):

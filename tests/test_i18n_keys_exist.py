@@ -16,12 +16,14 @@ Only literal calls are checked (``i18n.t("some_key")``). Keys built at runtime
 scope — the same limit any static check of this shape has.
 """
 
+import functools
 import pathlib
 import re
 
 import pytest
 
 _CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
+from tests.client_sources import client_sources
 from tests.locales import load_strings, registered_locale_codes
 
 #: Read from language_map.json — the same source tests/test_language_files_in_sync.py
@@ -37,21 +39,12 @@ _LOCALES = registered_locale_codes()
 #: dict lookups like `msg.get("caption")` are not mistaken for translations.
 _CALL = re.compile(r'\bi18n\.t\(\s*"([a-zA-Z0-9_]+)"')
 
-#: Directories that are not WinZapp's own UI code.
-_SKIP_PARTS = {"api", "api2", "node", "venv", "__pycache__"}
 
-
-def _iter_sources():
-    for path in _CLIENT.rglob("*.py"):
-        if _SKIP_PARTS & set(path.parts):
-            continue
-        yield path
-
-
+@functools.lru_cache(maxsize=1)
 def _used_keys() -> dict[str, set[str]]:
     """key -> set of files that ask for it."""
     used: dict[str, set[str]] = {}
-    for path in _iter_sources():
+    for path in client_sources():
         text = path.read_text(encoding="utf-8", errors="ignore")
         for key in _CALL.findall(text):
             used.setdefault(key, set()).add(str(path.relative_to(_CLIENT)))

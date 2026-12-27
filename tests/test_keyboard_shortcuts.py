@@ -13,7 +13,7 @@ from core.keyboard_shortcuts import (
 from core.shortcut_catalog import SHORTCUTS
 from ui import shortcut_bindings as bindings
 from ui.shortcut_bindings import popup_label_chord, refresh_popup_shortcuts
-from ui.dialogs.shortcut_capture import capture_error, classify_chord
+from ui.dialogs.shortcut_capture import capture_error, classify_chord, clears_hotkey
 
 
 def translate(key):
@@ -162,6 +162,19 @@ class TestCapture:
     def test_global_key_needs_control_or_alt(self):
         assert capture_error(0, wx.WXK_F8, True)
         assert capture_error(2, wx.WXK_F8, True) == ''
+
+    def test_global_key_waits_when_a_modifier_comes_first(self):
+        # Shift first on the way to Shift+Ctrl+W must wait, not complain.
+        assert capture_error(4, wx.WXK_SHIFT, True) == 'shortcut_capture_wait'
+        assert capture_error(0, wx.WXK_CONTROL, True) == 'shortcut_capture_wait'
+        assert capture_error(4, ord('W'), True) == 'shortcut_capture_modifier_required'
+
+    def test_general_hotkey_clears_only_on_unmodified_delete_or_backspace(self):
+        assert clears_hotkey(0x2E, False)
+        assert clears_hotkey(0x08, False)
+        assert not clears_hotkey(0x08, True)
+        assert not clears_hotkey(0x2E, True)
+        assert not clears_hotkey(ord('W'), False)
 
     def test_system_reserved_keys_are_refused(self):
         assert capture_error(1, wx.WXK_F4) == 'shortcut_capture_reserved'

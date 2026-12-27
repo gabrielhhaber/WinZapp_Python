@@ -329,7 +329,7 @@ class TestShortcut:
 
     def test_alt_shift_u_stays_the_chat_list_filter(self):
         filters = [s for s in SHORTCUTS if default_binding(s, lambda key: key) == (ALT | SHIFT, ord("U"))]
-        assert [s.id for s in filters] == ["chats.ID_FILTER_UNREAD"]
+        assert {s.id for s in filters} == {"chats.ID_FILTER_UNREAD"}
 
     def test_the_label_names_the_new_key_in_every_locale(self):
         import polib
@@ -385,7 +385,7 @@ def test_the_summary_button_announces_the_configured_shortcut():
     accessible = (root / "accessible.py").read_text(encoding="utf-8")
     assert "class AccessibleSummarizeUnread" in accessible
     assert "'messages.ID_SUMMARIZE_UNREAD'" in accessible and '"Ctrl+Shift+U"' in accessible
-    assert "self._summary_btn.SetAccessible(AccessibleSummarizeUnread())" in (
+    assert "annotate_shortcut(self._summary_btn, AccessibleSummarizeUnread())" in (
         root / "conversations.py").read_text(encoding="utf-8")
 
 

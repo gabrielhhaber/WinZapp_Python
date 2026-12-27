@@ -207,11 +207,15 @@ class _Stub:
             {"remoteJid": GROUP} if open_conversation else None)
         self._lid_to_phone = {}
         self._phone_to_lid = {}
-        self.recomputed = []
+        self.recomputed, self.persisted, self.saved = [], [], []
         self.set_chats_calls = 0
 
-    def _recompute_chat_last_message(self, jid):
+    def _schedule_save(self, dirty_jid=None):
+        self.saved.append(dirty_jid)
+
+    def _recompute_chat_last_message(self, jid, persist=True):
         self.recomputed.append(jid)
+        self.persisted.append(persist)
 
     def _schedule_set_chats(self):
         self.set_chats_calls += 1
@@ -241,7 +245,7 @@ class TestDropProtocolEdit:
 
         assert stub._drop_protocol_edit(GROUP, msg) is True
         assert stub.records == []
-        assert stub._dropped_edit_event_ids == {EDIT_ID}
+        assert set(stub._dropped_edit_event_ids) == {EDIT_ID}
 
     def test_a_copy_stored_before_the_fix_is_removed(self):
         stub = _Stub(records=[_row(ORIGINAL), _row(EDIT_ID)])
@@ -252,6 +256,8 @@ class TestDropProtocolEdit:
         assert [r["key"]["id"] for r in stub.records] == [ORIGINAL]
         assert stub.db.deleted == [(GROUP, EDIT_ID)]
         assert stub.recomputed == [GROUP]
+        # By the debounced save, never by a write the window's thread waits for.
+        assert stub.persisted == [False] and stub.saved == [GROUP]
         assert stub.set_chats_calls == 1
 
     def test_an_ordinary_message_is_left_alone(self):
@@ -305,7 +311,7 @@ class TestFetchedPages:
         out = stub._normalize_fetched_messages([_raw_reply(), _raw_edit()], GROUP)
 
         assert [m["key"]["id"] for m in out] == [ORIGINAL]
-        assert stub._dropped_edit_event_ids == {EDIT_ID}
+        assert set(stub._dropped_edit_event_ids) == {EDIT_ID}
         # Purge of the stored copy is handed to the main thread.
         assert [(fn.__name__, a) for fn, a in call_after] == [
             ("_purge_materialized_edit_rows", (GROUP, {EDIT_ID}))]

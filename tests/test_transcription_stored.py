@@ -332,6 +332,10 @@ class _OpeningDb:
     def get_message_count(self, jid):
         return len(self.rows)
 
+    def get_messages_page(self, jid, limit):
+        # The window asks for both at once (one wait for the database).
+        return self.get_messages(jid, limit=limit), self.get_message_count(jid)
+
 
 class _OpeningWindow:
     def __init__(self, rows):
@@ -897,7 +901,7 @@ class TestMergingTwoChatsKeepsIt:
 @pytest.fixture
 def synchronous_merge(monkeypatch):
     class _SyncThread:
-        def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+        def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
             self._run = lambda: target(*args, **(kwargs or {}))
 
         def start(self):
@@ -1441,6 +1445,7 @@ class _RevokeStub:
         pass
 
     _apply_remote_revoke = MainWindow._apply_remote_revoke
+    _uncount_revoked_unread = MainWindow._uncount_revoked_unread
 
 
 def _revoke(existing):

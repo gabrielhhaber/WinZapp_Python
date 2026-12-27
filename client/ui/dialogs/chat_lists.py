@@ -4,7 +4,9 @@ import re
 
 import wx
 from core.chat_lists import list_contains
+from ui.optional_button import OptionalButton
 from ui.conversation_panel.chat_lists import list_completion_text
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def _manage_title(i18n):
@@ -33,22 +35,22 @@ class WhatsAppListsDialog(wx.Dialog):
         explanation.Wrap(460)
         sizer.Add(explanation, 0, wx.EXPAND | wx.ALL, 8)
         sizer.Add(wx.StaticText(self, label=i18n.t("wa_lists_filter")), 0, wx.LEFT, 8)
-        self._choice = wx.Choice(self)
+        self._choice = TypeAheadChoice(self)
         self._choice.SetName(i18n.t("wa_lists_filter"))
         self._choice.Bind(wx.EVT_CHOICE, self._on_list_selected)
         sizer.Add(self._choice, 0, wx.EXPAND | wx.ALL, 8)
         self._status = wx.StaticText(self, label="")
         sizer.Add(self._status, 0, wx.EXPAND | wx.ALL, 8)
         self._buttons = {}
-        for action, label, handler in (
-            ("reload", i18n.t("wa_lists_reload"), self._reload_lists),
-            ("create", i18n.t("wa_lists_create"), self._create_list),
-            ("rename", i18n.t("wa_lists_rename"), self._rename_list),
-            ("remove", i18n.t("wa_lists_delete"), self._delete_list),
-            ("addChats", i18n.t("wa_lists_add"), self._add_list_chats),
-            ("removeChats", i18n.t("wa_lists_remove"), self._remove_list_chats),
+        for action, key, handler in (
+            ("reload", "wa_lists_reload", self._reload_lists),
+            ("create", "wa_lists_create", self._create_list),
+            ("rename", "wa_lists_rename", self._rename_list),
+            ("remove", "wa_lists_delete", self._delete_list),
+            ("addChats", "wa_lists_add", self._add_list_chats),
+            ("removeChats", "wa_lists_remove", self._remove_list_chats),
         ):
-            button = wx.Button(self, label=label)
+            button = OptionalButton(self, self._mw, "list_manager", key, label=i18n.t(key))
             button.Bind(wx.EVT_BUTTON, handler)
             self._buttons[action] = button
             sizer.Add(button, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)

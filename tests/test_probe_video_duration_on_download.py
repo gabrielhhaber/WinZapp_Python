@@ -83,7 +83,7 @@ class _FakePanel:
 
 
 class _SyncThread:
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
+    def __init__(self, target=None, args=(), kwargs=None, daemon=None, name=None):
         self._target, self._args, self._kwargs = target, args, kwargs or {}
 
     def start(self):

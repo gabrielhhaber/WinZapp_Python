@@ -96,6 +96,9 @@ class _FakeConversationsPanel:
     def on_incoming_message(self, remote_jid, msg):
         pass
 
+    def refresh_messages_if_changed(self):
+        pass
+
     def _matches_open_conversation(self, remote_jid):
         if not self.conversation:
             return False
@@ -124,6 +127,8 @@ class _StubMainWindow:
     _is_self_jid = MainWindow._is_self_jid
     _phone_digits_equivalent = staticmethod(MainWindow._phone_digits_equivalent)
     _is_reply_or_mention_of_me = MainWindow._is_reply_or_mention_of_me
+    _is_open_conversation = MainWindow._is_open_conversation
+    _sound_and_speak_incoming = MainWindow._sound_and_speak_incoming
 
     def __init__(
         self, *, open_jid="", archived_jids=None, muted_jids=None,
@@ -215,7 +220,7 @@ class _StubMainWindow:
     def _learn_sender_name(self, msg, live=False):
         return False
 
-    def _extract_lid_mapping(self, msg):
+    def _extract_lid_mapping(self, msg, *, from_history=False):
         pass
 
     def _apply_group_settings_change(self, remote_jid, chat, msg):
@@ -292,8 +297,27 @@ class TestArchivedChatSoundAndTTS(unittest.TestCase):
         self.assertIn("Olá, tudo bem?", stub.spoken[0])
         self.assertEqual(len(stub.notification_manager.sent), 0)
 
-    def test_closed_archived_chat_stays_silent_when_window_active(self):
-        """When an archived conversation is NOT open, incoming message must stay silent even if window is active."""
+    def test_closed_archived_chat_is_announced_when_set_to_unless_muted(self):
+        """"Notify unless muted": an archived chat announces from any panel."""
+        stub = _StubMainWindow(
+            open_jid="5511999990000@s.whatsapp.net",
+            archived_jids=[self.ARCHIVED_JID],
+            window_active=True,
+        )
+        stub.settings["general"]["archived_notifications"] = "unmuted"
+        stub.on_new_message({
+            "key": {"remoteJid": self.ARCHIVED_JID, "id": "MSG_D", "fromMe": False},
+            "messageType": "conversation",
+            "message": {"conversation": "Mensagem em chat arquivado"},
+            "pushName": "Contato Arquivado",
+            "messageTimestamp": int(time.time()),
+        })
+
+        self.assertEqual(stub.message_foreground_sound.play_count, 1)
+        self.assertEqual(len(stub.spoken), 1)
+
+    def test_closed_archived_chat_stays_silent_by_default(self):
+        """When an archived conversation is NOT open, the default keeps it quiet even with the window active."""
         stub = _StubMainWindow(
             open_jid="5511999990000@s.whatsapp.net",
             archived_jids=[self.ARCHIVED_JID],
@@ -318,8 +342,8 @@ class TestArchivedChatSoundAndTTS(unittest.TestCase):
         self.assertEqual(len(stub.spoken), 0)
         self.assertEqual(len(stub.notification_manager.sent), 0)
 
-    def test_archived_chat_in_background_does_not_notify(self):
-        """When window is in background, archived chat messages must not toast or speak."""
+    def test_archived_chat_in_background_does_not_notify_by_default(self):
+        """The default: no toast and no speech from the background."""
         stub = _StubMainWindow(
             open_jid=self.ARCHIVED_JID,
             archived_jids=[self.ARCHIVED_JID],

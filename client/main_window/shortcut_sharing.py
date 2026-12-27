@@ -19,6 +19,7 @@ import logging
 
 import wx
 
+from app_settings import UI_LOCK_TIMEOUT
 from core import shared_shortcuts as sharing
 from core.keyboard_shortcuts import SECTION, sanitize_overrides
 from core.shortcut_catalog import SHORTCUTS
@@ -75,8 +76,8 @@ class ShortcutSharingMixin:
         A pull otherwise waits for this account's next save, and an account
         hidden in the tray saves little: switching to it with a key just
         changed in the other account found it still on the old one -- the
-        very report the shared shortcuts fix. Without _save_lock (a sync can
-        hold it for minutes) and without waiting on another process's writer:
+        very report the shared shortcuts fix. Without _save_lock (a save
+        on another thread holds it) and without waiting on another process's writer:
         a change of this account's own not saved yet is left for the save to
         write (core.shared_shortcuts.shortcuts_to_pull()).
 
@@ -97,8 +98,10 @@ class ShortcutSharingMixin:
                                                app.get_snapshot(SECTION))
             if pulled is None:
                 return
-            mirror[SECTION] = pulled
-            snapshot[SECTION] = copy.deepcopy(pulled)
+            with self._choices_lock:
+                mirror[SECTION] = pulled
+                # Read again: a reconciliation replaces the dict.
+                self._global_settings_snapshot[SECTION] = copy.deepcopy(pulled)
             self._compose_shortcuts()
             from ui.shortcut_bindings import refresh_shortcuts
             refresh_shortcuts(self)
@@ -115,7 +118,7 @@ class ShortcutSharingMixin:
     def _route_imported_shortcuts(self):
         """An imported settings file set settings[SECTION] whole: send each
         command to the home its check box names, so the save that follows
-        writes the install's part and keeps the account's. Under _save_lock."""
+        writes the install's part and keeps the account's. Under _choices_lock."""
         mirror = self._shared_shortcut_mirror()
         if SECTION not in mirror:
             return
@@ -161,25 +164,31 @@ class ShortcutSharingMixin:
         account's own save and leave the dialog open on half-applied memory.
         """
         written_ok = True
-        with self._save_lock:
+        written = None
+        if state["shared"] != shared_before:
+            # A copy: the write may be held and run later (AppSettings.update()).
+            before, after = copy.deepcopy(shared_before), copy.deepcopy(state["shared"])
+            try:
+                written = self._app_settings.update(SECTION, lambda current: sanitize_overrides(
+                    sharing.apply_changes(sanitize_overrides(current, SHORTCUTS),
+                                          before, after), SHORTCUTS),
+                    timeout=UI_LOCK_TIMEOUT)
+            except Exception:
+                logging.exception("[shortcuts] writing the install's shortcuts failed")
+                written_ok = False
+        # Memory only under this lock: a save takes its snapshot under it, and
+        # a reconciliation reads the mirror under it.
+        with self._choices_lock:
             settings = self.settings
             settings.setdefault("general", {})[sharing.SHARED_FLAG] = bool(state["default_shared"])
             settings[sharing.SCOPE_KEY] = {k: v for k, v in state["scope"].items()
                                            if isinstance(v, bool)}
             settings[sharing.OWN_KEY] = sanitize_overrides(state["own"], SHORTCUTS)
-            if state["shared"] != shared_before:
-                try:
-                    written = self._app_settings.update(SECTION, lambda current: sanitize_overrides(
-                        sharing.apply_changes(sanitize_overrides(current, SHORTCUTS),
-                                              shared_before, state["shared"]), SHORTCUTS))
-                except Exception:
-                    logging.exception("[shortcuts] writing the install's shortcuts failed")
-                    written_ok = False
-                else:
-                    self._shared_shortcut_mirror()[SECTION] = written
-                    snapshot = getattr(self, "_global_settings_snapshot", None)
-                    if snapshot is not None:
-                        snapshot[SECTION] = copy.deepcopy(written)
+            if written is not None:
+                self._shared_shortcut_mirror()[SECTION] = written
+                snapshot = getattr(self, "_global_settings_snapshot", None)
+                if snapshot is not None:
+                    snapshot[SECTION] = copy.deepcopy(written)
             self._compose_shortcuts()
         if not written_ok:
             self.output(self.i18n.t("shortcuts_shared_save_failed"), interrupt=True)

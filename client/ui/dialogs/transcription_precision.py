@@ -24,13 +24,13 @@ the backend picker, the warning field).
 
 import wx
 
-from core.combo_search import bind_incremental_search
 from core.transcription import (
     backend as transcription_backend,
     device as transcription_device,
     precision,
     preferences as transcription_preferences,
 )
+from core.type_ahead_controls import TypeAheadComboBox
 
 #: Shown in the warning field when the choice cannot run on the device
 #: selected above. Formatted with the two names, at render time, so a language
@@ -59,8 +59,7 @@ class TranscriptionPrecisionMixin:
             page, label=i18n.t("transcription_precision_label")
         )
         sizer.Add(self._transcription_precision_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._transcription_precision_combo = wx.ComboBox(page, style=wx.CB_READONLY)
-        bind_incremental_search(self._transcription_precision_combo)
+        self._transcription_precision_combo = TypeAheadComboBox(page, style=wx.CB_READONLY)
         sizer.Add(self._transcription_precision_combo, 0, wx.EXPAND | wx.ALL, 8)
         self._populate_transcription_precision_choices()
         self._transcription_precision_combo.Bind(

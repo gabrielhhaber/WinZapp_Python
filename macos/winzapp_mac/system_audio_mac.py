@@ -381,7 +381,7 @@ def prepare():
 class MacBackend:
     def __init__(self):
         import pyaudio
-        self._pyaudio = pyaudio.PyAudio
+        self._pyaudio = pyaudio
         self._owned = []
 
     @staticmethod
@@ -389,8 +389,9 @@ class MacBackend:
         return clock()
 
     def open_microphone(self, name, rate, channels):
+        from core import portaudio_session
         from core.audio_devices import find_input_device_index
-        pa = self._pyaudio()
+        pa = portaudio_session.start(self._pyaudio)
         self._owned.append(pa)
         return PortAudioCapture(pa, find_input_device_index(name, pa), rate, channels)
 
@@ -411,11 +412,9 @@ class MacBackend:
                      for excluded, only in choices)
 
     def close(self):
+        from core import portaudio_session
         for pa in self._owned:
-            try:
-                pa.terminate()
-            except Exception:
-                logging.debug("[system_audio_mac] PortAudio close failed", exc_info=True)
+            portaudio_session.stop(pa)
         self._owned.clear()
         threading.Thread(target=prepare, daemon=True).start()
 

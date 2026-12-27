@@ -253,3 +253,19 @@ def test_the_offer_keeps_the_portables_own_language(tmp_path):
     (portable / "global" / "app.json").write_text(json.dumps({"language": "pt-BR"}))
     own = _I18n()
     assert copy._offer_i18n(own, str(install), str(portable)) is own
+
+
+def test_a_change_the_installed_copy_still_owes_app_json_comes_along(tmp_path):
+    install = make_install(tmp_path / "install")
+    for folder, name in (("pending_changes", "app.json--1-a.change"),
+                         ("pending_removals", "app.json--2-b.json"),
+                         ("pending_changes", "ai_credentials.enc--3-c.change")):
+        directory = install / "data" / "global" / folder
+        directory.mkdir(exist_ok=True)
+        (directory / name).write_text("{}", encoding="utf-8")
+    portable = tmp_path / "portable" / "data"
+
+    copy.copy_accounts(str(install), str(portable), copy.paired_accounts(str(install)))
+
+    copied = sorted(p.name for p in (portable / "global").glob("pending_*/*"))
+    assert copied == ["app.json--1-a.change", "app.json--2-b.json"]

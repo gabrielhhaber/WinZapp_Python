@@ -110,7 +110,7 @@ def test_every_field_of_the_dialog_has_its_own_label_right_before_it():
     needs a label of its own."""
     import inspect
     src = inspect.getsource(call_invite.CallInviteDialog.__init__)
-    country_field = src.index("self._country = wx.ComboBox")
+    country_field = src.index("self._country = TypeAheadComboBox")
     phone_label = src.index('i18n.t("add_member_phone_number_label")')
     number_field = src.index("self._number = wx.TextCtrl")
     assert country_field < phone_label < number_field

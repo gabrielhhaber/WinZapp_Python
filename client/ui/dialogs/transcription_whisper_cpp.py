@@ -42,6 +42,7 @@ from ui.dialogs.transcription_tab import (
     _transcription_action_states,
     _whisper_cpp_build_name,
 )
+from core.type_ahead_controls import TypeAheadComboBox
 
 # The four buttons, (action, label key, state key) as in the tab's two rows.
 _WHISPER_CPP_ACTION_BUTTONS = (
@@ -152,7 +153,7 @@ class WhisperCppMixin:
             page, label=i18n.t("transcription_whisper_cpp_label")
         )
         sizer.Add(self._whisper_cpp_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._whisper_cpp_combo = wx.ComboBox(page, style=wx.CB_READONLY)
+        self._whisper_cpp_combo = TypeAheadComboBox(page, style=wx.CB_READONLY)
         sizer.Add(self._whisper_cpp_combo, 0, wx.EXPAND | wx.ALL, 8)
         self._whisper_cpp_combo.Bind(wx.EVT_COMBOBOX, self._on_whisper_cpp_build_change)
         self._build_transcription_action_row(

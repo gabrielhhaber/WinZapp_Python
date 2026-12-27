@@ -18,7 +18,8 @@
 import pytest
 
 from main import MainWindow
-from core.utils import looks_like_binary_blob
+from core.utils import looks_like_binary_blob, quoted_message_text
+from ui.conversation_panel.message_rendering import MessageRenderingMixin
 from core.notification_manager import format_notification_body, _extract_msg_text
 
 _BLOB = (
@@ -160,6 +161,22 @@ class TestOfficialWhatsAppAccountName:
 
 
 class TestBinaryBlobNeverShownAsMessageText:
+    @pytest.mark.parametrize("kind", ["conversation", "extendedTextMessage"])
+    def test_standalone_code_is_readable(self, kind):
+        code = "4/" + "Ab123456" * 9
+        body = {kind: code if kind == "conversation" else {"text": code}}
+        msg = {
+            "messageType": kind, "message": body,
+            "key": {"id": "1", "fromMe": False}, "messageTimestamp": 1700000000,
+        }
+        mw = _MainWindowStub(app_name="WinZapp", settings={})
+        panel = MessageRenderingMixin()
+        panel.main_window = mw
+        assert panel._get_message_content(msg) == code
+        assert code in mw._last_msg_preview({"messages": {"messages": {"records": [msg]}}})
+        assert format_notification_body(msg, None, mw.i18n) == code
+        assert quoted_message_text(body) == code
+
     def test_looks_like_binary_blob_detects_the_reported_payload(self):
         assert looks_like_binary_blob(_BLOB) is True
         assert looks_like_binary_blob("Oi, tudo bem?") is False

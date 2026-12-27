@@ -636,8 +636,8 @@ class TestFlushAndBarriers(CaptureHarness, unittest.TestCase):
 class TestUiWiring(unittest.TestCase):
     def test_button_is_created_and_added_immediately_after_record(self):
         src = CONVERSATIONS.read_text(encoding='utf-8')
-        self.assertIn('self._record_voice_system_btn = wx.Button(', src)
-        start = src.index('self.record_voice_message_btn = wx.Button(')
+        self.assertIn('self._record_voice_system_btn = OptionalButton(', src)
+        start = src.index('self.record_voice_message_btn = OptionalButton(')
         end = src.index('# ── Attachment staging panel', start)
         block = src[start:end]
         self.assertIn('label=i18n.t("record_voice_message_system_audio")', block)
@@ -662,18 +662,13 @@ class TestUiWiring(unittest.TestCase):
         self.assertIn('self._record_voice_system_btn.SetLabel(i18n.t("record_voice_message_system_audio"))', src)
 
     def test_settings_interface_build_load_save_retranslate(self):
-        path = ROOT / 'client/ui/dialogs/settings_dialog.py'
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'SettingsDialog')
-        sources = [ast.unparse(n) for n in cls.body if isinstance(n, ast.FunctionDef)]
-        for marker in ['self._warn_system_audio_cb = wx.CheckBox',
-                       'self._warn_system_audio_cb.SetValue',
-                       'self._warn_system_audio_cb.GetValue',
-                       'self._warn_system_audio_cb.SetLabel']:
-            matches = [s for s in sources if marker in s]
-            self.assertTrue(matches, marker)
-            for source in matches:
-                self.assertIn('system_audio', source)
+        from ui.dialogs import confirmations_checklist as checklist
+        rows = dict(checklist.CONFIRMATIONS)
+        self.assertEqual(rows["warn_system_audio_recording"], "ui_warn_system_audio_recording")
+        src = (ROOT / 'client/ui/dialogs/settings_dialog.py').read_text(encoding='utf-8')
+        for call in ('confirmations_checklist.build(', 'confirmations_checklist.load(',
+                     'confirmations_checklist.store(', 'confirmations_checklist.relabel('):
+            self.assertIn(call, src)
 
     def test_late_mic_only_callback_cannot_write_into_new_mixed_buffer(self):
         _, _, start = find_function('_start_voice_recording')

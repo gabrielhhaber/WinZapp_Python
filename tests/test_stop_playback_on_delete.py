@@ -70,7 +70,7 @@ class _FakeMessagesList:
 
 
 class _FakeDB:
-    def delete_message(self, jid, msg_id):
+    def delete_messages(self, jid, ids):
         pass
 
 
@@ -80,7 +80,10 @@ class _FakeMainWindow:
         self.recompute_calls = []
         self.set_chats_calls = 0
 
-    def _recompute_chat_last_message(self, jid):
+    def _schedule_save(self, dirty_jid=None):
+        pass
+
+    def _recompute_chat_last_message(self, jid, persist=True):
         self.recompute_calls.append(jid)
 
     def _schedule_set_chats(self):
@@ -99,6 +102,7 @@ class _Stub:
 
     _stop_playback_for_removed_messages = ConversationsPanel._stop_playback_for_removed_messages
     on_message_revoked = ConversationsPanel.on_message_revoked
+    _uncount_revoked_below_separator = staticmethod(lambda msg_id: None)
     remove_messages_by_id = ConversationsPanel.remove_messages_by_id
     _focused_msg_id = ConversationsPanel._focused_msg_id
     _is_separator = ConversationsPanel._is_separator

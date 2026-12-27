@@ -49,6 +49,8 @@ import re
 import pyperclip
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.save_location import resolve_save_dialog_folder
 from core.transcription import errors, segment_list
 from ui.dialogs.transcription_segments import TranscriptionSegmentList
@@ -129,8 +131,9 @@ class TranscriptionResultDialog(wx.Dialog):
                  spoken="", default_file="", can_insert=True,
                  segments=(), duration=None, seek=None):
         # `segments`/`duration`: only a result that has just been transcribed
-        # has them (transcription_segments.py). `seek(seconds) -> bool` jumps
-        # the playing voice message; None offers no "Listen from here".
+        # has them (transcription_segments.py). `seek(seconds)` plays the voice
+        # message from there and answers audio_seek's MOVED, STARTING or
+        # FAILED; None offers no "Listen from here".
         self._segments = tuple(segments or ())
         self._duration = duration
         self._seek = seek
@@ -187,8 +190,10 @@ class TranscriptionResultDialog(wx.Dialog):
             sizer.Add(self._segment_list, 0, wx.EXPAND)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._copy_btn = wx.Button(self, label=i18n.t("transcription_result_copy"))
-        self._save_btn = wx.Button(self, label=i18n.t("transcription_result_save"))
+        self._copy_btn = OptionalButton(
+            self, self._main_window, "transcription", "transcription_result_copy", label=i18n.t("transcription_result_copy"))
+        self._save_btn = OptionalButton(
+            self, self._main_window, "transcription", "transcription_result_save", label=i18n.t("transcription_result_save"))
         self._insert_btn = wx.Button(self, label=i18n.t("transcription_result_insert"))
         # wx.ID_CANCEL is what makes Escape close the dialog: wxDialog turns the
         # key into a click on the button carrying that id, and with no handler

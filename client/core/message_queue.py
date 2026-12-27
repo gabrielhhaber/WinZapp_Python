@@ -167,6 +167,17 @@ class MessageQueue:
         with self._lock:
             return bool(self._pending or self._in_flight)
 
+    def pending_count(self) -> int:
+        """Messages still waiting in the queue, including the one a worker has picked
+        up until its outcome is known (the status bar's count)."""
+        with self._lock:
+            return len(self._pending)
+
+    def media_count(self) -> int:
+        """Of those, the ones carrying a file: the uploads under way."""
+        with self._lock:
+            return sum(1 for msg in self._pending.values() if self._is_media(msg))
+
     def wait_until_idle(self, timeout: float) -> bool:
         """Wait for sends already on the wire to finish. True when none is left.
 
@@ -274,12 +285,8 @@ class MessageQueue:
         if not isinstance(real_id, str):
             return
         with self.main_window._own_sent_ids_lock:
+            # Bounded: the structure drops the oldest id past its limit.
             self.main_window._own_sent_ids.add(real_id)
-            # Prevent unbounded growth — keep at most 500 IDs.
-            if len(self.main_window._own_sent_ids) > 500:
-                self.main_window._own_sent_ids.discard(
-                    next(iter(self.main_window._own_sent_ids))
-                )
 
     def _report_cancelled_outcome(self, msg: PendingMessage, real_id,
                                   ambiguous: bool, quote_lost: bool):

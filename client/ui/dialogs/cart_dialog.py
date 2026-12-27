@@ -11,6 +11,7 @@ from core import commerce
 from core.commerce import CommerceError
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.background_work import BackgroundWork
+from core.type_ahead_controls import TypeAheadListBox
 
 _REFUSALS = {"cart_disabled": "commerce_cart_disabled", "product_unavailable": "commerce_product_unavailable",
              "cart_empty": "commerce_cart_empty"}
@@ -33,9 +34,9 @@ class CartDialog(BackgroundWork, wx.Dialog):
         def labelled(key, make, proportion):
             return add_labelled(self, sizer, i18n.t(key), make, proportion)
 
-        self._products = labelled("commerce_products_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 2)
+        self._products = labelled("commerce_products_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 2)
         self._products.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
-        self._items = labelled("commerce_cart_list", lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+        self._items = labelled("commerce_cart_list", lambda: TypeAheadListBox(self, style=wx.LB_SINGLE), 1)
         self._items.Bind(wx.EVT_LISTBOX, lambda event: self._update_buttons())
         self._note = labelled("commerce_cart_note", lambda: wx.TextCtrl(self), 0)
         self._note.SetMaxLength(commerce.NOTE_LIMIT)

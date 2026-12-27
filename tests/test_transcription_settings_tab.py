@@ -149,6 +149,8 @@ class _AppSettings:
         self.unreadable = None
 
     def get(self, key):
+        if key == "ai_media":      # the AI preferences: none stored here
+            return {}
         if key not in self._values:
             raise KeyError(key)
         if self.unreadable is not None and key == external_models.EXTERNAL_MODELS_SETTING:
@@ -430,7 +432,7 @@ def tab(wx_app, tmp_path, no_hardware_probe):
     """A built local Transcription tab, on an off-screen parent, with an empty folder."""
     frame = hidden_frame()
     owner = _TabOwner(_MainWindow(app_settings=_AppSettings(str(tmp_path))))
-    owner._transcription_page = owner._build_transcription_page(frame)
+    owner._transcription_page = owner._build_transcription_page(frame, frame)
     # The dialog binds EVT_TEXT to _mark_dirty at dialog level and relies on
     # command-event propagation to catch every text control. Without the same
     # binding here, a field written with SetValue() — which fires EVT_TEXT even
@@ -500,25 +502,26 @@ class TestTheTabIsAppendedAtTheEnd:
 
     def test_transcription_is_the_last_page_added_before_shortcuts_mixin(self):
         pages = self._add_pages()
-        assert pages[-4:] == ["tab_transcription", "wa_settings_dialog_title",
-                              "tab_connection", "tab_advanced"]
+        assert pages[-6:] == ["tab_transcription", "tab_whisper", "tab_whatsapp_privacy",
+                              "tab_whatsapp_profile", "tab_connection", "tab_advanced"]
 
     def test_the_retranslation_enumerates_every_page_at_its_own_index(self):
         """Missing line = a tab caption that never follows a language change.
 
         Every inline AddPage but the last three is retranslated at a fixed index.
         Those are the AI page, Transcription and Connection, after the conditional
-        "Locked chats" tab — Transcription's index is 15 or 16 depending on
+        "Locked chats" tab — Transcription's index is 16 or 17 depending on
         whether that tab is shown — so each is looked up with FindPage()
         instead of numbered (the AI page's own line is pinned by
         tests/test_ai_media_wiring.py). Shortcuts is appended and retranslated
         separately by ShortcutsTabMixin; the real notebook order is checked
         in tests/test_settings_files_saving_tab.py."""
         added = self._add_pages()
-        assert added[-5:] == ["tab_ai_accessibility", "tab_transcription",
-                              "wa_settings_dialog_title", "tab_connection", "tab_advanced"]
-        assert [key for _index, key in self._page_texts()] == added[:-5]
-        assert [index for index, _key in self._page_texts()] == list(range(len(added) - 5))
+        assert added[-7:] == ["tab_ai_accessibility", "tab_transcription", "tab_whisper",
+                              "tab_whatsapp_privacy", "tab_whatsapp_profile",
+                              "tab_connection", "tab_advanced"]
+        assert [key for _index, key in self._page_texts()] == added[:-7]
+        assert [index for index, _key in self._page_texts()] == list(range(len(added) - 7))
         assert re.search(
             r"SetPageText\(\s*self\._notebook\.FindPage\(self\._transcription_holder\),"
             r"\s*i18n\.t\(\"tab_transcription\"\),?\s*\)",
@@ -896,14 +899,12 @@ class TestThePrecisionPicker:
         return device.HardwareProbe(total_ram_mb=16_384, available_ram_mb=12_288,
                                     cpu_compute_types=self._INTEL)
 
-    def test_it_opens_the_advanced_options_window(self, tab):
-        """Tab order is creation order: the precision first in Advanced
-        options (transcription_windows.py), then the other two options."""
-        children = list(tab._transcription_advanced_panel.GetChildren())
+    def test_the_precision_is_on_the_whisper_page(self, tab):
+        """The precision sits on the Whisper page, label then combo, and the
+        Transcription page does not hold it."""
+        children = list(tab._whisper_page.GetChildren())
         label = children.index(tab._transcription_precision_label)
-        assert label == 0
         assert children.index(tab._transcription_precision_combo) == label + 1
-        assert children.index(tab._transcription_keep_loaded_check) > label + 1
         assert tab._transcription_precision_combo not in tab._transcription_page.GetChildren()
 
     def test_automatic_by_default_and_everything_listed_before_the_probe(self, tab):
@@ -992,7 +993,7 @@ class TestTheModelsFolder:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=_AppSettings("")))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             assert owner._transcription_models_dir == ""
             assert owner._transcription_models_dir_field.GetValue() == (
                 model_store.default_models_dir()
@@ -1032,7 +1033,7 @@ class TestTheModelsFolder:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=None))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             owner._load_transcription_values()
             owner._apply_transcription_values()
             assert owner._transcription_models_dir == ""
@@ -1267,7 +1268,7 @@ class TestOpeningTheDialogProbesNoHardware:
         frame = hidden_frame()
         try:
             owner = _TabOwner(_MainWindow(app_settings=_AppSettings(str(tmp_path))))
-            owner._transcription_page = owner._build_transcription_page(frame)
+            owner._transcription_page = owner._build_transcription_page(frame, frame)
             owner._load_transcription_values()
             assert probes == [] and started == []
 
@@ -1570,6 +1571,9 @@ class _PageChangedEvent:
     def GetSelection(self):
         return self._index
 
+    def GetOldSelection(self):
+        return wx.NOT_FOUND
+
 
 class _EventfulNotebook:
     """wx.Notebook's two ways of selecting a page, with wx's difference.
@@ -1618,6 +1622,9 @@ class _DialogOpenedOnTheTab:
 
     def _enter_transcription_page(self):
         self.timeline.append("entered")
+
+    def _build_ahead_later(self, index, previous):
+        pass
 
     def ShowModal(self):
         self.timeline.append("shown")
@@ -3485,7 +3492,7 @@ def tab_with(wx_app, tmp_path, no_hardware_probe):
         owner = _TabOwner(_MainWindow(
             app_settings=_AppSettings(str(tmp_path), references)
         ))
-        owner._transcription_page = owner._build_transcription_page(frame)
+        owner._transcription_page = owner._build_transcription_page(frame, frame)
         frame.Bind(wx.EVT_TEXT, owner._mark_dirty)
         return owner
 

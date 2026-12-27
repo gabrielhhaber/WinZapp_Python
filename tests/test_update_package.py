@@ -79,6 +79,25 @@ def _fetch(**kw):
         "https://example.invalid/SHA256SUMS.txt.sig", "2.0.0.1", False, _I18n(), **kw)
 
 
+class TestAFetchThatFails:
+    def test_a_non_2xx_answer_raises_and_leaves_no_zip(self, release, temp_files, monkeypatch):
+        class _Bad(_Response):
+            status_code = 618
+
+        monkeypatch.setattr(update_package.tls_trust, "get",
+                            lambda url, **kw: _Bad(b"<html>618</html>"))
+        with pytest.raises(RuntimeError, match="618"):
+            _fetch()
+        assert not [n for n in os.listdir(temp_files) if n.endswith(".zip")]
+
+    def test_a_body_that_is_not_a_zip_raises_a_download_error(self, release, temp_files):
+        release["payload"] = b"<html>error page</html>"
+        with pytest.raises(RuntimeError, match="not a ZIP"):
+            _fetch()
+        assert not release["seen"]
+        assert not [n for n in os.listdir(temp_files) if n.endswith(".zip")]
+
+
 class TestAFetchThatWorks:
     def test_it_returns_the_directory_to_install_from(self, release, temp_files):
         package = _fetch()

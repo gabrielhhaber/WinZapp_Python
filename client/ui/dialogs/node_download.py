@@ -9,11 +9,9 @@ The user never needs to install Node.js manually.
 """
 
 import hashlib
-import io
 import logging
 import os
 import shutil
-import sys
 import tempfile
 import threading
 import zipfile
@@ -88,7 +86,7 @@ class NodeDownloadDialog(wx.Dialog):
         self.Bind(wx.EVT_TIMER, self._on_pulse, self._timer)
         self.Bind(wx.EVT_CLOSE, self._on_cancel)
 
-        t = threading.Thread(target=self._run_download, daemon=True)
+        t = threading.Thread(target=self._run_download, daemon=True, name="node_download-run_download")
         t.start()
 
         self._timer.Start(self._PULSE_MS)

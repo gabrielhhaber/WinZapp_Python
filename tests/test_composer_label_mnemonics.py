@@ -1,14 +1,6 @@
 from tests.locales import load_strings, registered_locale_codes
 
-COMPOSER_LABELS = ("type_message", "type_message_group", "group_admins_only")
-
-SIBLING_BUTTONS = (
-    "add_attachment",
-    "record_voice_message",
-    "send_message",
-    "emoji_button",
-    "cancel_edit",
-)
+COMPOSER_LABELS = ("type_message", "type_message_group")
 
 
 def _locales():
@@ -35,20 +27,20 @@ class TestTheComposerKeyDoesNotMoveWithGroupState:
                 assert _mnemonic(translations[key]) is not None, (name, key)
 
 
-class TestNoCollisionWithTheComposerButtons:
-    def test_the_restricted_label_key_is_not_claimed_by_a_button(self):
-        for name, translations in _locales():
-            field = _mnemonic(translations["group_admins_only"])
-            for key in SIBLING_BUTTONS:
-                assert _mnemonic(translations.get(key, "")) != field, (
-                    name, key, field,
-                )
-
-
 class TestTheDisabledChannelLabelHasNoKey:
     def test_a_key_on_a_disabled_field_would_do_nothing(self):
         for name, translations in _locales():
             assert _mnemonic(translations["channel_read_only"]) is None, name
+
+
+class TestTheNoticeLabelsHaveNoKey:
+    """When a group takes no message the label is the notice, shown where the
+    hidden field was: an Alt key on it would only jump to the next control."""
+
+    def test_the_notices_carry_no_mnemonic(self):
+        for name, translations in _locales():
+            for key in ("group_admins_only", "group_send_blocked_left"):
+                assert _mnemonic(translations[key]) is None, (name, key)
 
 
 class TestTheAttachButtonHasNoAltKey:

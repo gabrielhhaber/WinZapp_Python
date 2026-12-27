@@ -212,15 +212,18 @@ def test_the_pin_still_satisfies_the_servers_own_declared_range():
 
     The pristine upstream package.json is read out of git rather than off
     disk, because the live copy is the one both installers already merged the
-    pin into — it can only ever agree with itself.
+    pin into — it can only ever agree with itself. And at the homologated tag,
+    not HEAD: setup_api.py checks out the newest *approved* server
+    (tag_to_install), which may be ahead of the pin and declare a newer range.
     """
     api_dir = ROOT / "client" / "api"
+    tag = "v" + (ROOT / "client" / "wpp_minimum_version.txt").read_text("utf-8").strip().lstrip("v")
     if not (api_dir / ".git").exists():
         pytest.skip("client/api not cloned")
 
     try:
         upstream = subprocess.run(
-            ["git", "show", "HEAD:package.json"],
+            ["git", "show", f"{tag}:package.json"],
             cwd=api_dir,
             capture_output=True,
             text=True,

@@ -1,0 +1,130 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp <winzapp@localhost>
+Date: Fri, 4 Dec 2026 21:03:16 -0300
+Subject: [PATCH] Send the call heartbeat in every group call, not only in
+ call-link calls
+
+The server drops a group participant that sends no <heartbeat> about 20 s
+after the media starts (reason user_invisible, issue #1052). WhatsApp Web
+sends one every 10 s for the whole call; meowcaller only did so for a
+call-link call. Start it when a group call's media starts, and when a
+one-to-one call whose media runs becomes a group call. A failed heartbeat is
+now a warning.
+---
+ engine_call_link.go            |  3 ++-
+ engine_group_control.go        |  6 +++++
+ engine_group_heartbeat_test.go | 42 ++++++++++++++++++++++++++++++++++
+ engine_media.go                |  7 ++++++
+ 4 files changed, 57 insertions(+), 1 deletion(-)
+ create mode 100644 engine_group_heartbeat_test.go
+
+diff --git a/engine_call_link.go b/engine_call_link.go
+index 28a68e4..c3fca30 100644
+--- a/engine_call_link.go
++++ b/engine_call_link.go
+@@ -20,6 +20,7 @@ func (e *engine) startCallLinkHeartbeat(callID string) {
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	m.linkHeartbeatCancel = cancel
+ 	e.mu.Unlock()
++	e.c.log.Info().Str("call_id", callID).Dur("interval", callLinkHeartbeatInterval).Msg("call heartbeat started")
+ 	go func() {
+ 		ticker := time.NewTicker(callLinkHeartbeatInterval)
+ 		defer ticker.Stop()
+@@ -58,6 +59,6 @@ func (e *engine) sendCallLinkHeartbeat(ctx context.Context, callID string) {
+ 		node = built
+ 	}
+ 	if err := e.transmitCallNode(ctx, node); err != nil && ctx.Err() == nil {
+-		e.c.log.Debug().Err(err).Str("call_id", callID).Msg("call-link heartbeat failed")
++		e.c.log.Warn().Err(err).Str("call_id", callID).Msg("call heartbeat failed")
+ 	}
+ }
+diff --git a/engine_group_control.go b/engine_group_control.go
+index 5e2bd19..93e6e30 100644
+--- a/engine_group_control.go
++++ b/engine_group_control.go
+@@ -221,7 +221,13 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
+ 	call := m.call
+ 	waitingRoomCancel := m.waitingRoomCancel
+ 	m.waitingRoomCancel = nil
++	mediaStarted := m.started
+ 	e.mu.Unlock()
++	if mediaStarted {
++		// A one-to-one call turned into a group call keeps its media; it now
++		// needs the group <heartbeat> too (started once, see maybeStartMedia).
++		e.startCallLinkHeartbeat(update.CallID)
++	}
+ 	e.c.log.Debug().
+ 		Str("call_id", update.CallID).
+ 		Uint32("transaction_id", update.TransactionID).
+diff --git a/engine_group_heartbeat_test.go b/engine_group_heartbeat_test.go
+new file mode 100644
+index 0000000..71cd7e9
+--- /dev/null
++++ b/engine_group_heartbeat_test.go
+@@ -0,0 +1,42 @@
++package meowcaller
++
++import "testing"
++
++func heartbeatRunning(eng *engine, callID string) bool {
++	eng.mu.Lock()
++	defer eng.mu.Unlock()
++	m := eng.calls[callID]
++	return m != nil && m.linkHeartbeatCancel != nil
++}
++
++// A one-to-one call whose media already runs and that becomes a group call
++// starts the group <heartbeat>: without it the server drops the participant
++// about 20 s later with reason user_invisible (issue #1052).
++func TestDirectCallTurnedGroupStartsTheHeartbeat(t *testing.T) {
++	eng, _, creator := testGroupEngine("DIRECT")
++	eng.mu.Lock()
++	eng.calls["DIRECT"].group = false
++	eng.calls["DIRECT"].started = true
++	eng.mu.Unlock()
++	defer eng.finishCall("DIRECT", "test")
++
++	if !eng.applyGroupUpdate(groupCallUpdate{CallID: "DIRECT", CallCreator: creator, TransactionID: 1}) {
++		t.Fatal("group update not applied")
++	}
++	if !heartbeatRunning(eng, "DIRECT") {
++		t.Fatal("a call turned group with media running sends no heartbeat")
++	}
++}
++
++// Before its media starts the call sends no heartbeat yet: maybeStartMedia
++// starts it, so a ringing call is never kept alive on the server by us.
++func TestGroupUpdateBeforeMediaStartsNoHeartbeat(t *testing.T) {
++	eng, _, creator := testGroupEngine("GROUP")
++	defer eng.finishCall("GROUP", "test")
++	if !eng.applyGroupUpdate(groupCallUpdate{CallID: "GROUP", CallCreator: creator, TransactionID: 1}) {
++		t.Fatal("group update not applied")
++	}
++	if heartbeatRunning(eng, "GROUP") {
++		t.Fatal("a ringing group call started the heartbeat before its media")
++	}
++}
+diff --git a/engine_media.go b/engine_media.go
+index cd816cf..11b7217 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -93,12 +93,19 @@ func (e *engine) maybeStartMedia(callID string) {
+ 	}
+ 	selfLID, peerLID := m.selfLID, m.peerLID
+ 	inbound := m.direction == CallDirectionIncoming
++	group := m.group
+ 	e.mu.Unlock()
+ 
+ 	if call != nil {
+ 		call.setPhase(CallPhaseConnecting)
+ 	}
+ 	e.c.log.Info().Str("call_id", callID).Msg("starting media")
++	if group {
++		// The server drops a group participant that sends no <heartbeat>
++		// (reason user_invisible, about 20 s in, issue #1052); WhatsApp Web
++		// sends one every 10 s for the whole call, as in a call-link call.
++		e.startCallLinkHeartbeat(callID)
++	}
+ 	go func() {
+ 		defer clear(callKey)
+ 		if err := e.runMedia(mctx, callID, call, callKey, selfLID, peerLID, rd, inbound); err != nil {

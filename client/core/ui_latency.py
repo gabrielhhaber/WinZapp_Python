@@ -4,12 +4,16 @@ The UI watchdog (``MainWindow.start_ui_watchdog``) only reports a stall past
 two seconds, so a UI that answers every key 300 ms late (a screen reader then
 speaking late, issue #992) leaves nothing in the log. This module keeps the
 smaller delays: a ping that came back slowly, and a handler that ran long.
+It also names the usual suspects behind them, each on its own line: a
+database call made from the UI thread, a speech call, a message event handler.
 
 Pure, no wx: callers pass the clock readings. Each report is rate-limited and
 carries only counts and milliseconds, never a JID, a name or a message.
 """
 
+import functools
 import logging
+import threading
 import time
 from contextlib import contextmanager
 
@@ -17,6 +21,12 @@ from contextlib import contextmanager
 SLOW_PING_SECONDS = 0.25
 #: A focus or key handler running longer than this is worth a line.
 SLOW_HANDLER_SECONDS = 0.08
+#: A database call made from the UI thread that waits longer than this.
+SLOW_UI_DATABASE_SECONDS = 0.1
+#: A speech call (choosing the screen reader and handing it the text).
+SLOW_SPEECH_SECONDS = 0.1
+#: A message event handler (on_new_message and friends) on the UI thread.
+SLOW_EVENT_HANDLER_SECONDS = 0.1
 #: Minimum gap between two lines of the same kind.
 REPORT_GAP_SECONDS = 30.0
 
@@ -58,6 +68,47 @@ class LatencyReporter:
         return True
 
 
+class KeyedLatencyReporter:
+    """One ``LatencyReporter`` per key (a database method, a speech driver, a
+    handler), so a slow one is never hidden behind another's line.
+
+    Thread-safe: speech and database calls come from any thread. Keys are a
+    fixed vocabulary (method and class names), never user data; past
+    ``max_keys`` the rest share one ``other`` line.
+    """
+
+    def __init__(self, threshold, label, gap=REPORT_GAP_SECONDS, clock=time.monotonic,
+                 max_keys=64):
+        self._threshold = threshold
+        self._label = label
+        self._gap = gap
+        self._clock = clock
+        self._max_keys = max_keys
+        self._reporters = {}
+        self._lock = threading.Lock()
+
+    def record(self, seconds, key, what=""):
+        """Note one sample for *key*; returns True when a line was written."""
+        if seconds < self._threshold:
+            return False
+        with self._lock:
+            reporter = self._reporters.get(key)
+            if reporter is None:
+                if len(self._reporters) >= self._max_keys:
+                    key = "other"
+                    reporter = self._reporters.get(key)
+                if reporter is None:
+                    reporter = self._reporters[key] = LatencyReporter(
+                        self._threshold, f"{self._label} [{key}]",
+                        gap=self._gap, clock=self._clock)
+            return reporter.record(seconds, what)
+
+
+def on_main_thread():
+    """True on the thread that runs the wx main loop (the Python main thread)."""
+    return threading.current_thread() is threading.main_thread()
+
+
 class PingStats:
     """Every watchdog ping's answer time, summed up once per census interval.
 
@@ -95,6 +146,11 @@ def ping_stats_line(summary):
 ping_stats = PingStats()
 ping_reporter = LatencyReporter(SLOW_PING_SECONDS, "main loop answered a ping late")
 handler_reporter = LatencyReporter(SLOW_HANDLER_SECONDS, "handler ran long")
+ui_database_reporter = KeyedLatencyReporter(
+    SLOW_UI_DATABASE_SECONDS, "database call on the UI thread")
+speech_reporter = KeyedLatencyReporter(SLOW_SPEECH_SECONDS, "speech call ran long")
+event_handler_reporter = KeyedLatencyReporter(
+    SLOW_EVENT_HANDLER_SECONDS, "event handler ran long")
 
 
 @contextmanager
@@ -106,3 +162,14 @@ def timed_handler(name, reporter=None):
         yield
     finally:
         reporter.record(time.monotonic() - started, name)
+
+
+def timed_event_handler(name, reporter=None):
+    """Decorator: time every call of a UI event handler under *name*."""
+    def decorate(fn):
+        @functools.wraps(fn)
+        def timed(*args, **kwargs):
+            with timed_handler(name, reporter or event_handler_reporter):
+                return fn(*args, **kwargs)
+        return timed
+    return decorate

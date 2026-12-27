@@ -8,7 +8,8 @@ A modeless top-level window like the call window. What matters here:
   command (``focus_list()``), reads the rows like any list, and leaves with
   Escape or Close.
 * **Rows are only appended.** A finished phrase is one new row, never an
-  edit of an old one (a screen reader reads a rewritten focused row aloud).
+  edit of an old one (the one exception is the "no captions yet" row, which
+  the first phrase replaces) (a screen reader reads a rewritten focused row aloud).
   Appending runs inside ``Freeze()``/``Thaw()``.
 * **Nothing is saved or copied but by a button.** The text lives in memory
   until the window closes; Copy and Save act on the user's request.
@@ -23,6 +24,8 @@ import logging
 import time
 
 import wx
+
+from ui.optional_button import OptionalButton
 
 from core import call_captions as cc
 from core.transcription import errors
@@ -47,8 +50,9 @@ class CallCaptionsWindow(wx.Frame):
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=i18n.t("call_captions_list_label")),
                   0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)
+        self._list = wx.ListBox(panel, style=wx.LB_SINGLE)  # no type-ahead: rows are caption text
         sizer.Add(self._list, 1, wx.EXPAND | wx.ALL, 8)
+        self._show_placeholder()
         self._status = wx.StaticText(panel, label=i18n.t("call_captions_status_listening"))
         sizer.Add(self._status, 0, wx.LEFT | wx.RIGHT, 8)
         self._speak = wx.CheckBox(panel, label=i18n.t("call_captions_speak"))
@@ -57,8 +61,10 @@ class CallCaptionsWindow(wx.Frame):
         self._speak.Bind(wx.EVT_CHECKBOX, self._on_speak_toggled)
         sizer.Add(self._speak, 0, wx.ALL, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        copy = wx.Button(panel, label=i18n.t("transcription_result_copy"))
-        save = wx.Button(panel, label=i18n.t("transcription_result_save"))
+        copy = OptionalButton(
+            panel, main_window, "captions", "transcription_result_copy", label=i18n.t("transcription_result_copy"))
+        save = OptionalButton(
+            panel, main_window, "captions", "transcription_result_save", label=i18n.t("transcription_result_save"))
         close = wx.Button(panel, label=i18n.t("close"))
         copy.Bind(wx.EVT_BUTTON, self._on_copy)
         save.Bind(wx.EVT_BUTTON, self._on_save)
@@ -69,6 +75,14 @@ class CallCaptionsWindow(wx.Frame):
         panel.SetSizer(sizer)
         self.Bind(wx.EVT_CLOSE, self._on_close)
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char)
+
+    def _show_placeholder(self) -> None:
+        """A sentence in the list until the first phrase: a screen reader
+        reads an empty list box as "unknown". It is not a caption, so it is
+        not in ``_entries`` and is never copied or saved."""
+        self._list.Append(self._mw.i18n.t("call_captions_empty"))
+        self._list.SetSelection(0)
+        self._placeholder = True
 
     # ── What the call shows ──────────────────────────────────────────────────
 
@@ -88,9 +102,15 @@ class CallCaptionsWindow(wx.Frame):
             return
         self._list.Freeze()
         try:
+            replacing = self._placeholder
+            if replacing:
+                self._list.Delete(0)
+                self._placeholder = False
             for entry in entries:
                 self._entries.append(entry)
                 self._list.Append(cc.format_row(entry))
+            if replacing:
+                self._list.SetSelection(0)
         finally:
             self._list.Thaw()
         if self._speak.GetValue():
@@ -134,7 +154,7 @@ class CallCaptionsWindow(wx.Frame):
             self._speech.clear()
         try:
             self._mw.settings.setdefault("calls", {})["captions_speak"] = bool(on)
-            self._mw.save_settings()
+            self._mw._schedule_save_settings(delay=0.5)
         except Exception as exc:
             logging.warning("[call_captions] could not save the speak choice: %s",
                             type(exc).__name__)

@@ -6,7 +6,11 @@ available here.
 """
 
 from ui.shortcut_bindings import make_shortcut_table
+import logging
+import time
+
 import wx
+from core.call_logic import incoming_call_announcement
 from core.conversation_view import ARCHIVED, MAIN
 from main_window.content_panels import hide_side_panels
 
@@ -28,6 +32,7 @@ class ShortcutsMixin:
         self.ID_ALT_NAV    = wx.NewIdRef()
         self.ID_CTRL_COMMA = wx.NewIdRef()
         self.ID_CTRL_SHIFT_COMMA = wx.NewIdRef()
+        self.ID_CTRL_SHIFT_PERIOD = wx.NewIdRef()
         self.ID_F1         = wx.NewIdRef()
         self.ID_ALT_T      = wx.NewIdRef()
         self.ID_CTRL_ALT_SHIFT_P = wx.NewIdRef()
@@ -68,6 +73,8 @@ class ShortcutsMixin:
             # File > WhatsApp settings, on the same key as WinZapp's own
             # settings with Shift added. Not Ctrl+.: that is the emoji picker.
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord(','), self.ID_CTRL_SHIFT_COMMA),
+            # File > Keyboard shortcut settings; Ctrl+. alone is the emoji picker.
+            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord('.'), self.ID_CTRL_SHIFT_PERIOD),
             (wx.ACCEL_NORMAL, wx.WXK_F1,  self.ID_F1),
             (wx.ACCEL_ALT,    ord('T'),    self.ID_ALT_T),
             (wx.ACCEL_CTRL | wx.ACCEL_ALT | wx.ACCEL_SHIFT, ord('P'), self.ID_CTRL_ALT_SHIFT_P),
@@ -100,6 +107,7 @@ class ShortcutsMixin:
         self.Bind(wx.EVT_MENU, self._on_alt_nav,    id=self.ID_ALT_NAV)
         self.Bind(wx.EVT_MENU, self.on_ctrl_comma,  id=self.ID_CTRL_COMMA)
         self.Bind(wx.EVT_MENU, self.open_whatsapp_settings, id=self.ID_CTRL_SHIFT_COMMA)
+        self.Bind(wx.EVT_MENU, self.open_shortcut_settings, id=self.ID_CTRL_SHIFT_PERIOD)
         self.Bind(wx.EVT_MENU, self.on_f1,          id=self.ID_F1)
         self.Bind(wx.EVT_MENU, self._on_global_alt_t, id=self.ID_ALT_T)
         self.Bind(wx.EVT_MENU, self._on_global_toggle_audio_playback, id=self.ID_CTRL_ALT_SHIFT_P)
@@ -186,22 +194,45 @@ class ShortcutsMixin:
     def on_ctrl_comma(self, event):
         self.open_settings()
 
-    def open_settings(self, whatsapp=False):
+    def open_shortcut_settings(self, event=None):
+        """File > Keyboard shortcut settings: Settings, already on the shortcuts."""
+        self.open_settings(shortcuts=True)
+
+    def open_settings(self, whatsapp=False, shortcuts=False):
+        started = time.perf_counter()
         # A hidden vault can only expose its Settings tab while its secret-code
         # session is still unlocked. Preserve that existing session; only start
         # Settings from a locked state when the vault was not already open.
         was_unlocked = bool(getattr(self, "_chat_lock_unlocked", False))
-        if not was_unlocked:
-            self.lock_chat_vault(silent=True, show_conversations=False)
-        from ui.dialogs.settings_dialog import SettingsDialog
-        if was_unlocked:
-            # The frame's key hook never sees input while this modal is up, so
-            # the inactivity timer would lock the vault under the open tab and
-            # Apply would drop the vault edits without a word. Pause it here.
-            self._cancel_chat_lock_timeout()
-        dlg = SettingsDialog(self)
+        from ui.dialogs.settings_lazy import call_profiled, ui_thread_first
+
+        def build():
+            if not was_unlocked:
+                self.lock_chat_vault(silent=True, show_conversations=False)
+            from ui.dialogs.settings_dialog import SettingsDialog
+            if was_unlocked:
+                # The frame's key hook never sees input while this modal is up,
+                # so the inactivity timer would lock the vault under the open
+                # tab and Apply would drop the vault edits without a word.
+                # Pause it here.
+                self._cancel_chat_lock_timeout()
+            return SettingsDialog(self)
+
+        # With the log at DEBUG, where the opening's time went.
+        with ui_thread_first():
+            dlg = call_profiled(build, "the settings window", lines=45)
+        built = time.perf_counter()
         if whatsapp:
             dlg.show_whatsapp_settings()
+        elif shortcuts:
+            dlg.show_shortcut_settings()
+        # Runs once the window is up and the page it opens on is built: how
+        # long Ctrl+, took, for a report.
+        # (No wx.App: a test driving this method on a stub.)
+        if wx.GetApp() is not None:
+            wx.CallAfter(lambda: logging.info(
+                "[settings] opened with its first page in %.0f ms (window built in %.0f ms).",
+                (time.perf_counter() - started) * 1000, (built - started) * 1000))
         dlg.ShowModal()
         dlg.Destroy()
         # If Settings itself authenticated a previously locked vault, close
@@ -220,12 +251,9 @@ class ShortcutsMixin:
             if not isinstance(details, dict):
                 continue
             name = details.get("name") or self.i18n.t("unknown_contact")
-            announcement_key = (
-                "incoming_video_call_announcement"
-                if details.get("is_video")
-                else "incoming_call_announcement"
-            )
-            message = self.i18n.t(announcement_key).format(name=name)
+            message = incoming_call_announcement(
+                self.i18n, name, is_group=bool(details.get("is_group")),
+                is_video=bool(details.get("is_video")))
             details["message"] = message
             dialog = dialogs.get(identity)
             refresh = getattr(dialog, "refresh_labels", None)
@@ -282,6 +310,9 @@ class ShortcutsMixin:
                 panel.refresh_labels()
 
         self._refresh_call_language_surfaces()
+        refresh_layout = getattr(self, "refresh_visual_layout", None)
+        if refresh_layout is not None:
+            refresh_layout()
 
         # Message rows and chat-list previews contain translated runtime text
         # ("Mensagem apagada", media labels, delivery/status wording, dates,
@@ -369,6 +400,12 @@ class ShortcutsMixin:
         self.show_locked_chats_panel()
 
     def output(self, text, interrupt=False):
+        # A virtual buffer key is pressed from another program: what the
+        # reused code says in answer (a refusal, "no chat open") must be
+        # heard there too, as the buffer's own speech is.
+        if getattr(self, "_virtual_buffer_answering", False):
+            self.speak_output.output(text, interrupt=interrupt, even_in_background=True)
+            return
         self.speak_output.output(text, interrupt=interrupt)
 
     def _voice_recording_silence_active(self):
@@ -385,5 +422,7 @@ class ShortcutsMixin:
             return True
         # Mixed capture intentionally includes screen-reader speech and must
         # also announce device failures while the partial take stays open.
+        # Paused, the microphone keeps no frames: speech cannot end up in it.
         return bool(cp is not None and getattr(cp, "_is_recording", False)
+                    and not getattr(cp, "_recording_paused", False)
                     and not getattr(cp, "_recording_system_audio", False))

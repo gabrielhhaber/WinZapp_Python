@@ -2,7 +2,7 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  setupFilesAfterEnv: ['<rootDir>/test/jest-setup.cjs'],
+  setupFilesAfterEnv: ['<rootDir>/test/jest-setup.cjs', '<rootDir>/src/tests/fetchablePorts.cjs'],
   roots: ['<rootDir>/src'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
 };

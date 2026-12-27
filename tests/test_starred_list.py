@@ -110,6 +110,8 @@ class _UnstarWindow:
         self.shown_with.append(keep)
         self._shown = list(self._entries)
 
+    _remove_row = starred.StarredMessagesDialog._remove_row
+
 
 def test_delete_drops_the_row_only_when_the_unstar_started():
     mw = MainWindow()

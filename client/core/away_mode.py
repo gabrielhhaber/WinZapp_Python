@@ -24,6 +24,14 @@ def away_enabled(settings) -> bool:
     return bool((settings or {}).get(ENABLED_KEY, DEFAULT_ENABLED))
 
 
+def should_mark_open_chat_read(*, enabled: bool, away: bool, window_active: bool,
+                               focused_seconds: float) -> bool:
+    """With Away mode, virtual buffer keys count as activity even outside WinZapp."""
+    if enabled:
+        return not away
+    return window_active and focused_seconds >= 5.0
+
+
 def away_minutes(settings) -> int:
     """Minutes of inactivity before the person is away, kept inside the range."""
     try:

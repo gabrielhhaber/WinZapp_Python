@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled
 from core.page_size import messages_page_size
 import logging
 import time
@@ -16,6 +17,8 @@ from ui.conversation_panel.typing_row import (
     message_row_count,
     sync_typing_row,
 )
+from ui.conversation_panel.head_release import drop_released_head
+from core.meta_ai import shows_edited_marker
 
 
 class ListRefreshMixin:
@@ -426,8 +429,24 @@ class ListRefreshMixin:
         # for a chat the user is not currently looking at. See
         # apply_incoming_reaction().
         if msg.get("messageType") == "reactionMessage":
-            self.apply_incoming_reaction(remote_jid, msg)
-            return  # Don't add reaction as a separate row
+            record = self.apply_incoming_reaction(remote_jid, msg)
+            # Only with "show received reactions as separate rows" on does a
+            # reaction get a row of its own (core/reaction_rows.py); it is
+            # the persisted record that is appended, so the live row is the
+            # very dict a later rebuild finds.
+            if (not record or not panel_reaction_rows_enabled(self)
+                    or not self._matches_open_conversation(remote_jid)):
+                return
+            record_id = (record.get("key") or {}).get("id", "")
+            if any(not self._is_separator(m) and (m.get("key") or {}).get("id") == record_id
+                   for m in self._sorted_messages):
+                # The same sender changed or removed their reaction: the row
+                # already exists, so let the debounced rebuild repaint it.
+                self.main_window._schedule_refresh_messages()
+                return
+            if not is_reaction_row(record, True):
+                return
+            msg = record
 
         if self.conversation is None:
             return
@@ -599,7 +618,7 @@ class ListRefreshMixin:
                 m.get("status", ""),
                 bool(m.get("starred")),
                 bool(m.get("pinInChat")),
-                bool(m.get("_edited")),
+                shows_edited_marker(m),
                 bool(m.get("_local_pending")),
                 self._extract_timestamp(m) or 0,
                 self._get_message_content(m) or "",
@@ -1125,6 +1144,13 @@ class ListRefreshMixin:
             return
         cached = getattr(self, "_messages_signature_cache", None)
         try:
+            cached = drop_released_head(self, cached, sig)
+            if cached == sig:
+                return
+        except Exception:
+            logging.exception("[refresh_messages_if_changed] releasing the head failed — full path")
+            cached = None
+        try:
             if self._append_new_tail_rows(cached, sig):
                 return
         except Exception:
@@ -1157,7 +1183,7 @@ class ListRefreshMixin:
         self._messages_signature_cache = sig
         self.populate_messages(preserve_focus=True)
 
-    def populate_messages(self, preserve_focus: bool = False):
+    def populate_messages(self, preserve_focus: bool = False, *, switching_chat=False):
         """Rebuild the messages list from self.conversation.
 
         preserve_focus=True keeps whatever message is currently focused
@@ -1245,9 +1271,8 @@ class ListRefreshMixin:
             self._refresh_expanded_window_before_rebuild()
         except Exception:
             logging.exception("[populate_messages] failed to record the window before rebuilding")
-        # What the control shows now. The rows are written below by
-        # _sync_message_rows(), which only touches the ones that differ — the
-        # list is never cleared (see message_rows.py for why).
+        # Only a switch to another chat can discard the current native rows.
+        # Refreshes preserve their identity for screen readers (message_rows.py).
         _old_rows = list(self._sorted_messages)
         self.messages_list.Freeze()
         try:
@@ -1294,7 +1319,7 @@ class ListRefreshMixin:
 
             self._sorted_messages = paginated
 
-            self._sync_message_rows(_old_rows, paginated)
+            self._sync_message_rows(_old_rows, paginated, switching_chat=switching_chat)
 
             # Restore scroll position if preserve_focus is True and we tracked a top visible message
             scrolled = False
@@ -1409,7 +1434,8 @@ class ListRefreshMixin:
             # focus event of its own, so the controls that follow it
             # (Retornar ligação, Ler mais, the poll, Reações) are re-decided here.
             try:
-                self._update_focused_row_controls(self.messages_list.GetFocusedItem())
+                self._update_focused_row_controls(
+                    self.messages_list.GetFocusedItem(), rebuild_done=True)
             except Exception:
                 logging.exception("[populate_messages] failed to update the focused row's controls")
             _rebuild_ms = (time.monotonic() - _rebuild_started) * 1000.0

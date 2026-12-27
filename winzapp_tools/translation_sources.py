@@ -85,7 +85,20 @@ def active_entries(catalog: polib.POFile) -> dict[str, polib.POEntry]:
     return entries
 
 
-def source_references(root: Path) -> dict[str, list[tuple[str, str]]]:
+def optional_button_id(node):
+    """Read a static OptionalButton declaration. Loops register at runtime."""
+    if not isinstance(node, ast.Call) or len(node.args) < 4:
+        return None
+    name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+    if name != "OptionalButton":
+        return None
+    screen, key = node.args[2:4]
+    if all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in (screen, key)):
+        return screen.value, key.value
+    return None
+
+
+def source_references(root: Path, *, optional_buttons=None) -> dict[str, list[tuple[str, str]]]:
     """AST scan handles single quotes and multiline calls without importing UI.
 
     References name the file only, never the line: a line number moves whenever
@@ -98,6 +111,8 @@ def source_references(root: Path) -> dict[str, list[tuple[str, str]]]:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
+            if optional_buttons is not None and (pair := optional_button_id(node)):
+                optional_buttons.add(pair)
             if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                     and node.func.attr == "t" and node.args):
                 continue

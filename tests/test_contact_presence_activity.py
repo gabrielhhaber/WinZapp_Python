@@ -67,7 +67,7 @@ def test_all_three_views_show_activity_without_fabricating_online(state, online)
     announcement = ChatEventsMixin._presence_announcement_for_chat(owner, panel.conversation)
     ConversationDataDialog._populate_personal_unsafe(dialog, {})
     expected = "typing_indicator" if state == "composing" else "recording_indicator"
-    assert button.text == announcement == expected and expected in text.text
+    assert announcement == expected and button.text == f"Contact, {expected}" and expected in text.text
     assert "Online" not in text.text
 
 
@@ -91,6 +91,11 @@ def test_real_event_path_announces_once_and_clears_activity_without_online(state
     timers[-1]()
     assert owner._composing_chats[PN] == {}
     assert presence.cached(owner, PN)["lastKnownPresence"] == "unavailable"
+    # The phone's ~10 s repeat just after the expiry is the same session.
+    owner.on_presence_update(LID, payload)
+    assert len(owner.speak_output.outputs) == 1
+    # After 30 s without a repeat it is a new start.
+    clock[0] = 150
     owner.on_presence_update(LID, payload)
     assert len(owner.speak_output.outputs) == 2
 

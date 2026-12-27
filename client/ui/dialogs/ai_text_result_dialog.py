@@ -11,6 +11,8 @@ stores or sends any media.
 """
 import wx
 
+from ui.optional_button import OptionalButton
+
 from app_paths import active_account_id
 from core.ai_credentials import CredentialError
 from core.ai_media import config as ai_config
@@ -59,8 +61,9 @@ class TextAIResultDialog(wx.Dialog):
         self.replace = None
         if self.has_replace:
             self.replace = self._button(buttons, "writing_replace", self._replace)
-        self.copy = self._button(buttons, "ai_copy_answer", self._copy)
-        self.regenerate = self._button(buttons, self._regenerate_key(), self._regenerate)
+        self.copy = self._button(buttons, "ai_copy_answer", self._copy, visibility_key="ai_copy_answer")
+        self.regenerate = self._button(
+            buttons, self._regenerate_key(), self._regenerate, visibility_key="ai_regenerate")
         self.cancel = self._button(buttons, "cancel", self._cancel)
         close = wx.Button(self, wx.ID_CANCEL, label=plain(self.i18n, "close"))
         close.Bind(wx.EVT_BUTTON, self._close)
@@ -150,8 +153,13 @@ class TextAIResultDialog(wx.Dialog):
 
     # ── window machinery ────────────────────────────────────────────────────
 
-    def _button(self, row, key, handler):
-        button = wx.Button(self, label=plain(self.i18n, key))
+    def _button(self, row, key, handler, *, visibility_key=None):
+        label = plain(self.i18n, key)
+        if key != "cancel":
+            button = OptionalButton(
+                self, self.main_window, "text_answer", visibility_key or key, label=label)
+        else:
+            button = wx.Button(self, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         row.Add(button, 0, wx.ALL, 5)
         return button

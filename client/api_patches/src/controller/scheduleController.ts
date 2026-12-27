@@ -9,6 +9,11 @@ import { readScheduledMessages, scheduleMessage, unscheduleMessage } from '../ut
 const MESSAGE_ID = /^(true|false)_[\w.:-]+@[\w.]+_[\w]+(_[\w.:@-]+)?$/;
 const CHAT_ID = /^[\w.:-]+@(c\.us|s\.whatsapp\.net|lid|g\.us)$/;
 const MAX_TEXT = 65536;
+// A photo or video travels as base64 in the JSON body (50 MB cap in index.ts).
+const MEDIA_TYPES = ['image', 'video'];
+const MAX_BASE64 = 45 * 1024 * 1024;
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const MIMETYPE = /^(image|video)\/[\w.+-]{1,40}$/;
 
 function pageOf(req: Request) {
   const page = (req.client as any)?.page;
@@ -28,11 +33,22 @@ export function scheduleFields(body: any) {
   const chatId = String(body?.phone || body?.chatId || '');
   const text = body?.message ?? body?.text;
   const scheduledTime = body?.scheduledTime;
-  if (!CHAT_ID.test(chatId) || typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT
-      || !Number.isSafeInteger(scheduledTime) || scheduledTime <= 0) {
+  const hasMedia = body?.base64 !== undefined && body?.base64 !== null && body?.base64 !== '';
+  if (!CHAT_ID.test(chatId) || typeof text !== 'string' || (!hasMedia && !text.trim())
+      || text.length > MAX_TEXT || !Number.isSafeInteger(scheduledTime) || scheduledTime <= 0) {
     return null;
   }
-  return { chatId, text, scheduledTime };
+  if (!hasMedia) return { chatId, text, scheduledTime };
+  const data = body.base64;
+  const type = String(body?.type || '');
+  const mimetype = String(body?.mimetype || '') || (type === 'image' ? 'image/jpeg' : 'video/mp4');
+  if (typeof data !== 'string' || data.length > MAX_BASE64 || !BASE64.test(data)
+      || !MEDIA_TYPES.includes(type) || !MIMETYPE.test(mimetype)
+      || !mimetype.startsWith(type + '/')) {
+    return null;
+  }
+  const filename = String(body?.filename || type).replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 120);
+  return { chatId, text, scheduledTime, media: { type, base64: data, mimetype, filename } };
 }
 
 export async function scheduleMessageRoute(req: Request, res: Response) {

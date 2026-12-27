@@ -166,7 +166,7 @@ def _force_reinstall(monkeypatch, pending_timer):
     calls, retries, started = [], [], []
     monkeypatch.setattr(updater.wx, "CallAfter", lambda fn, *a: calls.append(a))
     monkeypatch.setattr(updater.threading, "Thread",
-                        lambda target, daemon: type("T", (), {"start": lambda s: started.append(target)})())
+                        lambda target, daemon, name=None: type("T", (), {"start": lambda s: started.append(target)})())
     checker = WppUpdateChecker.__new__(WppUpdateChecker)
     checker._stopped = False
     checker._resume_periodic = False

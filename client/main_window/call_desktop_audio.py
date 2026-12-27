@@ -4,11 +4,14 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.call_desktop_audio import (
     DEFAULT_VOLUME, desktop_audio_supported, share_button_visible,
     should_auto_retry_desktop_audio,
 )
 from core.desktop_audio_sources import load_audio_apps
+from core.type_ahead_controls import TypeAheadChoice
 
 
 def stop_call_desktop_audio(window):
@@ -25,7 +28,8 @@ def call_desktop_share_settings(window):
 
 class DesktopCallAudioMixin:
     def _make_call_desktop_audio_button(self, panel):
-        button = wx.Button(panel, label=self.i18n.t("call_desktop_share"))
+        button = OptionalButton(
+            panel, self, "active_call", "call_desktop_share", required=lambda: getattr(getattr(self, "_call_audio_session", None), "desktop_audio", None) is not None, label=self.i18n.t("call_desktop_share"))
         button.Bind(wx.EVT_BUTTON, self._toggle_call_desktop_audio)
         button.Hide()
         return button
@@ -63,7 +67,7 @@ class DesktopCallAudioMixin:
         # control after the static text preceding it in creation order, and
         # the label's Alt letter moves focus to that next control.
         layout.Add(wx.StaticText(dialog, label=self.i18n.t("call_desktop_source")), 0, wx.LEFT | wx.TOP, 10)
-        source = wx.Choice(dialog, choices=[
+        source = TypeAheadChoice(dialog, choices=[
             self.i18n.t("call_desktop_no_app"), self.i18n.t("call_desktop_system"),
             *[f"{app.name} ({app.pid})" for app in apps],
         ])

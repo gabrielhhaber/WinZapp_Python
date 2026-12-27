@@ -68,16 +68,16 @@ class TestLinkPreviewText:
             "description": "Uma descrição",
         }
         assert link_preview_text(ext, ext["text"]) == (
-            "Título. Uma descrição. https://example.com/a"
+            "Título. example.com. Uma descrição. https://example.com/a"
         )
 
     def test_title_alone_still_renders(self):
         ext = {"text": "https://example.com", "title": "Título"}
-        assert link_preview_text(ext, ext["text"]) == "Título. https://example.com"
+        assert link_preview_text(ext, ext["text"]) == "Título. example.com. https://example.com"
 
     def test_description_alone_still_renders(self):
         ext = {"text": "https://example.com", "description": "Descrição"}
-        assert link_preview_text(ext, ext["text"]) == "Descrição. https://example.com"
+        assert link_preview_text(ext, ext["text"]) == "example.com. Descrição. https://example.com"
 
     def test_whitespace_only_fields_count_as_absent(self):
         ext = {"text": "https://example.com", "title": "   ", "description": "\n"}
@@ -100,7 +100,9 @@ class TestLinkPreviewText:
         """Callers with no window in reach must get the same default the
         setting itself has (on), not an AttributeError."""
         ext = {"text": "https://example.com", "title": "Título"}
-        assert link_preview_text(ext, ext["text"], None) == "Título. https://example.com"
+        assert link_preview_text(ext, ext["text"], None) == (
+            "Título. example.com. https://example.com"
+        )
 
     def test_a_non_dict_payload_is_returned_unchanged(self):
         assert link_preview_text(None, "texto") == "texto"

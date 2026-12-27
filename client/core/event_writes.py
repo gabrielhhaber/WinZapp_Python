@@ -1,5 +1,6 @@
 """Coalesce UI event persistence on the database loop, with close/reset fences."""
 import asyncio
+import logging
 from copy import deepcopy
 from itertools import count
 
@@ -30,6 +31,19 @@ class EventWritesMixin:
 
     def queue_metadata(self, key, value):
         self._queue_event_write({("metadata", key): value})
+
+    def wait_for_event_writes(self, timeout: float = 3.0) -> bool:
+        """Wait for the queued writes without closing the database, for a
+        Windows shutdown that may still be cancelled. False if they did not
+        finish in time; they keep running."""
+        if not self._event_writes.has_uncommitted:
+            return True
+        try:
+            self._call(self._event_writes.flush(), timeout=timeout)
+        except Exception as exc:
+            logging.warning("[event-writes] still pending: %s", type(exc).__name__)
+            return False
+        return True
 
     def _queue_event_write(self, changes):
         # Admission and runner accounting use the same close gate as _call().

@@ -187,3 +187,8 @@ class TestGetQuotedPreviewResolvesMentions:
             }
         }
         assert s._get_quoted_preview(quoted) == "oi @Ana bom dia"
+
+
+def test_a_quoted_sticker_pack_keeps_what_it_is():
+    assert _slim_quoted_message({"stickerPackMessage": {"name": "Cats"}}) == {
+        "stickerPackMessage": {}}

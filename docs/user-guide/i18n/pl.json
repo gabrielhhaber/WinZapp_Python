@@ -60,6 +60,7 @@
   "incoming": "Połączenie przychodzące",
   "channels": "Okno Kanały",
   "channel_people": "Administratorzy i obserwujący kanału",
-  "call_participants": "Uczestnicy połączenia"
+  "call_participants": "Uczestnicy połączenia",
+  "starred": "Wiadomości oznaczone gwiazdką"
  }
 }

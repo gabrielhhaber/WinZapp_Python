@@ -607,3 +607,10 @@ def set_clipboard_text(text):
     import wx
 
     return set_clipboard_data(lambda: wx.TextDataObject(text))
+
+
+# No test opens a program or the browser on the machine it runs on. Set for the
+# whole run and not per test: a link is opened on a thread (core/open_link.py)
+# that can outlive the test, and with it a monkeypatch.
+if hasattr(os, "startfile"):
+    os.startfile = lambda *args, **kwargs: None

@@ -54,20 +54,25 @@ FILES = (
     "transcription_model_marks.py", "transcription_options.py", "transcription_precision.py",
     "transcription_queue.py", "transcription_result_field.py", "transcription_reuse.py",
     "transcription_tab.py", "transcription_whisper_cpp.py", "transcription_windows.py",
-    "advanced_tab.py", "ai_auto_options.py", "ai_kinds_options.py", "ai_usage_options.py", "ai_routes_options.py", "reading_position_options.py", "message_reading_options.py", "copy_format_options.py", "copy_format_dialog.py",
-    "noise_reducer_dialog.py", "noise_model_section.py", "noise_reducer_options.py", "voice_recording_options.py", "font_scale_options.py", "appearance_options.py",
-    "neteq_component_dialog.py",
+    "advanced_tab.py", "unnamed_contacts_options.py", "ai_usage_options.py", "ai_routes_options.py", "reading_position_options.py", "message_reading_options.py", "message_row_order_dialog.py", "copy_format_options.py", "copy_format_dialog.py",
+    "noise_reducer_dialog.py", "noise_model_section.py", "noise_reducer_options.py", "voice_recording_options.py", "font_scale_options.py", "appearance_options.py", "status_bar_options.py", "tray_restore_focus_options.py",
+    "neteq_component_dialog.py", "vb_chat_announcement_dialog.py",
+    "visible_buttons_dialog.py", "local_history_import_dialog.py",
+    "local_history_import_chats_dialog.py",
+    "local_history_import_backups_dialog.py",
 )
 
 LABELLED = {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox", "StaticText",
-            "CommandLinkButton"}
+            "CommandLinkButton", "OptionalButton"}
 #: Fields named by the StaticText created just before them (settings_pages.py's
 #: own search reads them the same way). A StaticText before anything else is a
 #: note or a status line, not a label.
 CAPTIONED = {"TextCtrl", "Choice", "ComboBox", "SpinCtrl", "SpinCtrlDouble", "ListBox",
-             "ListCtrl", "Slider", "CheckListBox", "TreeCtrl", "_HotkeyCapture"}
+             "ListCtrl", "ChecklistCtrl", "Slider", "CheckListBox", "TreeCtrl", "_HotkeyCapture",
+             "make_number_field"}      # ui/dialogs/numeric_fields.py: a wx.SpinCtrl
 CONTROLS = CAPTIONED | {"Button", "CheckBox", "RadioButton", "ToggleButton", "RadioBox",
-                        "StaticText", "StaticBox", "BitmapButton", "Gauge", "HyperlinkCtrl"}
+                        "StaticText", "StaticBox", "BitmapButton", "Gauge", "HyperlinkCtrl",
+                        "OptionalButton"}
 #: Helpers that make one labelled control from a literal key (ai_settings_page.py).
 HELPERS = {"_caption", "_text", "_choice", "_button", "_label", "_check", "_field"}
 SETTINGS = "SettingsDialog"
@@ -99,7 +104,12 @@ def _module_constants():
 def _ctor(node):
     if isinstance(node, ast.Call):
         func = node.func
-        return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        module = getattr(func.value, "id", "") if isinstance(func, ast.Attribute) else ""
+        if name == "build" and module.endswith(("checklist", "checklists")):
+            return "ChecklistCtrl"      # spoken_content_checklists.build(...) and the like
+        # core/type_ahead_controls.py: the same control as its wx base.
+        return name.removeprefix("TypeAhead")
     return ""
 
 
@@ -130,6 +140,8 @@ def _label_node(call, ctor):
     for kw in call.keywords:
         if kw.arg == "label":
             return kw.value
+    if ctor == "OptionalButton":
+        return None
     if len(call.args) >= 3:
         return call.args[2]
     if len(call.args) == 2 and ctor in ("StaticText", "Button", "CheckBox", "RadioButton",
@@ -392,14 +404,34 @@ class _Source:
         return found
 
 
-def _labels_from_data():
-    """{window: [(key, ctor, where)]} for labels a window reads from data
-    rather than from its own source: Privacy's dropdowns, one per
-    core.whatsapp_privacy.PRIVACY_FIELDS entry."""
+def _labels_from_elsewhere():
+    """{window: [(key, ctor, where)]} for labels a window does not take from its
+    own source: Privacy's dropdowns, one per core.whatsapp_privacy.PRIVACY_FIELDS
+    entry, and the rows made by a module that gets the page as an argument and
+    is no class of the dialog's. The second kind is hand-kept;
+    tests/test_settings_search_names.py finds one missing."""
     from core import whatsapp_privacy
-    return {"window self._whatsapp_privacy_dialog": [
-        (field.label_key, "StaticText", "core/whatsapp_privacy.py:PRIVACY_FIELDS")
-        for field in whatsapp_privacy.PRIVACY_FIELDS]}
+    typing = "typing_feedback_controls.py:TypingFeedbackControls"
+    files = "sound_event_files.py:SoundEventFiles"
+    front = "foreground_sound_choice.py:ForegroundSoundChoice"
+    return {
+        "page self._whatsapp_page": [
+            (field.label_key, "StaticText", "core/whatsapp_privacy.py:PRIVACY_FIELDS")
+            for field in whatsapp_privacy.PRIVACY_FIELDS],
+        "page self._ai_holder": [
+            ("ai_auto_daily_limit_used", "StaticText", "ai_settings_page.py:_auto_limit_text")],
+        "page self._conn_page": [
+            ("connection_engine_label", "StaticText", "engine_picker.py:build_row")],
+        "page self._sound_events_page": [
+            ("sound_event_browse", "Button", files),
+            ("sound_event_reset", "Button", files),
+            ("sound_event_preview", "Button", files),
+            ("foreground_sound_active_label", "StaticText", front),
+            ("foreground_sound_other_label", "StaticText", front),
+            ("typing_feedback_label", "StaticText", typing),
+            ("typing_feedback_interval", "StaticText", typing),
+            ("typing_feedback_silence_capture", "CheckBox", typing)],
+    }
 
 
 def collect():
@@ -411,7 +443,7 @@ def collect():
         for window, keys in source.windows(parent, spec):
             for key in keys:
                 windows[window].append((key, ctor, where))
-    for window, items in _labels_from_data().items():
+    for window, items in _labels_from_elsewhere().items():
         windows[window].extend(items)
     return dict(windows)
 

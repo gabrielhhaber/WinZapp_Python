@@ -32,6 +32,7 @@ class _Stub:
     _normalize_jid = staticmethod(MainWindow._normalize_jid)
     _presence_label_for_chat = MainWindow._presence_label_for_chat
     _presence_announcement_for_chat = MainWindow._presence_announcement_for_chat
+    _presence_announcement_with_name = MainWindow._presence_announcement_with_name
     _on_global_alt_t = MainWindow._on_global_alt_t
 
     def __init__(self):
@@ -48,6 +49,9 @@ class _Stub:
 
     names = None
 
+    def chat_display_name(self, chat):
+        return chat.get("name", "")
+
     def _resolve_jid_name(self, jid_norm, chat_jid_norm=""):
         if self.names is not None:
             return self.names.get(jid_norm, "")
@@ -55,7 +59,7 @@ class _Stub:
 
 
 def _chat(jid, is_group=False):
-    return {"remoteJid": jid}
+    return {"remoteJid": jid, "name": "Filipe Maia"}
 
 
 class TestPresenceAnnouncementContent:
@@ -151,7 +155,7 @@ class TestAltTHandler:
 
         stub._on_global_alt_t(None)
 
-        assert stub.outputs == ["Online"]
+        assert stub.outputs == ["Filipe Maia, Online"]
 
     def test_falls_back_to_selected_chat_in_list(self):
         stub = _Stub()
@@ -168,7 +172,7 @@ class TestAltTHandler:
 
         stub._on_global_alt_t(None)
 
-        assert stub.outputs == ["Online"]
+        assert stub.outputs == ["Filipe Maia, Online"]
 
     def test_no_conversation_and_no_selection_does_nothing(self):
         stub = _Stub()
@@ -189,3 +193,23 @@ class TestAltTHandler:
         stub._on_global_alt_t(None)
 
         assert stub.outputs == []
+
+
+class TestNameBeforePresence:
+    def test_name_is_spoken_before_presence(self):
+        stub = _Stub()
+        jid = "5511999999999@s.whatsapp.net"
+        stub._presence_cache[jid] = {"lastKnownPresence": "available", "lastSeen": None}
+        assert stub._presence_announcement_with_name(_chat(jid)) == "Filipe Maia, Online"
+
+    def test_name_is_spoken_when_no_presence_info(self):
+        stub = _Stub()
+        jid = "5511999999999@s.whatsapp.net"
+        assert (stub._presence_announcement_with_name(_chat(jid))
+                == "Filipe Maia, No presence information available")
+
+    def test_raw_jid_is_never_spoken_as_a_name(self):
+        stub = _Stub()
+        jid = "5511999999999@s.whatsapp.net"
+        chat = {"remoteJid": jid, "name": jid}
+        assert stub._presence_announcement_with_name(chat) == "No presence information available"

@@ -40,7 +40,6 @@ import numpy as np
 from core.call_audio_resampling import StreamingMonoResampler
 
 MODEL_RATE = 48_000
-MODEL_FILENAME = "dpdfnet2_48khz_hr.onnx"
 WINDOW = 960
 HOP = WINDOW // 2
 # Output lags input by this many hops; measured on synthetic signals, not documented upstream.

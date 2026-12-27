@@ -8,12 +8,18 @@ ConversationsPanel.__init__/init_UI is available here.
 import logging
 import threading
 import time
+from core.system_record import is_system_record
+from core.revoked_record import is_revoke_protocol, is_revoked_record
+from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
+from core.message_labels import message_label
+from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
-from core.sticker_sound import label_key
+from core.stickers import sticker_line, sticker_pack_line
+from core.reply_audio import KEY as REPLY_AUDIO, playable_reply_audio
 from core.polls import POLL_MESSAGE_TYPES, poll_content, poll_row_text
-from core import channel_invites
+from core import channel_invites, group_invites
 from core import events
 from core.call_log import (
     CALL_LOG_MESSAGE_TYPE,
@@ -25,12 +31,15 @@ from core.commerce import (
     ORDER_MESSAGE_TYPE, ORDER_UPDATE_MESSAGE_TYPE, PRODUCT_MESSAGE_TYPE,
     message_label as commerce_message_label,
 )
+from core.message_id_index import (
+    messages_with_id, note_list_read, note_position_read, note_previous_row_read)
 from core.quote_recovery import RECOVERED_FROM_QUOTE
 from core.profile_names import freshest_profile_name
 from core.message_sender_labels import (
     hide_unnamed_sender_numbers_enabled, message_sender_label, quoted_sender_label,
 )
 from core.utils import (
+    CONTEXT_SUB_KEYS,
     parse_bool_flag as _parse_bool_flag,
     append_selected_marker,
     format_number,
@@ -38,17 +47,19 @@ from core.utils import (
     is_phone_like,
     is_voice_message,
     link_preview_text,
-    looks_like_binary_blob,
+    has_binary_signature,
     reaction_targets_status,
     video_label,
     video_seconds,
 )
 from core.transcription import stored as stored_transcription
 from ui.conversation_panel.own_sender import should_hide_sender
+from ui.conversation_panel.row_order import saved_order
 from ui.conversation_panel.row_reading import (
     CLASSIC_ROW_LIMIT, CONCISE, compose_row_line, reading_profile, same_sender,
     selected_reserve,
 )
+from core.meta_ai import shows_edited_marker
 
 
 def _inline_clauses(main_window, msg, i18n) -> list:
@@ -65,6 +76,173 @@ def _inline_clauses(main_window, msg, i18n) -> list:
 def _with_inline_text(main_window, msg, line: str, i18n) -> str:
     """`line` followed by the clauses of `_inline_clauses()`."""
     return ", ".join([line, *_inline_clauses(main_window, msg, i18n)])
+
+
+
+def newest_push_name(self, candidates) -> str:
+    """The push name carried by the newest row of the open conversation
+    sent by one of *candidates*. During a rows pass the answer comes from a
+    map built once; a scan per unresolved sender made the pass quadratic."""
+    mw = self.main_window
+    rows = getattr(self, "_sorted_messages", None) or []
+    if getattr(self, "_row_id_index", None) is None:
+        for m in reversed(rows):
+            if not isinstance(m, dict):
+                continue
+            m_part = m.get("key", {}).get("participant") or m.get("participant")
+            if m_part and mw._normalize_jid(m_part) in candidates:
+                push = m.get("pushName", "")
+                if push and not mw._is_bad_contact_name(push):
+                    return push
+        return ""
+    index = getattr(self, "_row_push_index", None)
+    if index is None:
+        index = {}
+        for position, m in enumerate(rows):
+            if not isinstance(m, dict):
+                continue
+            m_part = m.get("key", {}).get("participant") or m.get("participant")
+            push = m.get("pushName", "") if m_part else ""
+            if push and not mw._is_bad_contact_name(push):
+                index[mw._normalize_jid(m_part)] = (position, push)
+        self._row_push_index = index
+    best = max((index[c] for c in set(candidates) if c in index), default=None)
+    return best[1] if best else ""
+
+
+def message_row_parts(panel, msg, index: int | None = None, total: int | None = None,
+                      include_quoted_preview: bool = True, pin_marker: bool = True) -> tuple:
+    """(parts, time) of one message: the finished strings compose_row_line()
+    puts together. The WhatsApp-style bubbles draw the same ones
+    (ui/wa_views/message_content.py), with ``quoted_text`` and
+    ``reaction_counts`` for the two that are drawn, not read, in another
+    form."""
+    ts       = panel._extract_timestamp(msg)
+    time_str = panel._format_date(ts) if ts else ""
+    body     = (panel._get_message_content(msg) or "")
+    # The cached translation (translation_actions.py); a panel without
+    # that mixin renders the original.
+    translated_row = getattr(panel, "_translated_row_body", None)
+    if include_quoted_preview and translated_row is not None:
+        body = translated_row(msg, body)
+    sender   = message_sender_label(
+        panel._sender_label(msg), msg, panel.main_window, panel.main_window.i18n
+    )
+    status   = panel._map_status(msg)
+    i18n     = panel.main_window.i18n
+
+    # Check for quoted/reply context
+    ctx           = panel._get_context_info(msg)
+    quoted_sender = panel._get_quoted_sender(ctx, msg) if ctx else ""
+    if ctx:
+        quoted_sender = quoted_sender_label(quoted_sender, ctx, msg, panel)
+
+    # A call record is the exception: "Ligação de voz efetuada" alone left
+    # the user unsure who had called whom (reported on the test build), so
+    # it reads "Eu: Ligação de voz efetuada" like any other message.
+    # System events ("Carlos saiu do grupo", "Ana alterou o nome do
+    # grupo") already name whoever acted, inside the sentence. Prefixing
+    # them with the sender produced "Carlos: Carlos saiu do grupo",
+    # which a screen reader reads out twice.
+    system_event = panel._is_system_event(msg) and not is_call_log(msg)
+    replying_to = ""
+    hide_sender = False
+    if not system_event:
+        replying_to = i18n.t('replying_to').format(name=quoted_sender) if quoted_sender else ""
+        hide_sender = (should_hide_sender(msg, panel.main_window.settings)
+                       or (not sender and hide_unnamed_sender_numbers_enabled(
+                           panel.main_window.settings)))
+    is_forwarded = not panel._is_system_event(msg) and panel._is_message_forwarded(msg)
+    ui_settings = panel.main_window.settings.get("user_interface", {})
+    # Settings > User interface > "Announce 'Starred' at the start of the
+    # message" (default off): off keeps the word as a trailing clause,
+    # like "Edited". On moves it to the front, before the sender.
+    is_starred = bool(msg.get("starred"))
+    starred_prefix = is_starred and ui_settings.get("starred_prefix_enabled", False)
+    # Settings > Interface do usuário > "Anunciar 'Encaminhada' no início
+    # da mensagem" (default off). Off keeps the long-standing trailing
+    # ", Encaminhada" clause, same position as "Editada" and the delivery
+    # status. On moves it to the very front — ahead of the sender, the
+    # starred word and the pin marker — so a screen reader user arrowing
+    # quickly through a busy forwarded chat hears it first.
+    forwarded_prefix = is_forwarded and ui_settings.get("forwarded_prefix_enabled", False)
+    replies = comment_count(msg.get("replyCount"))
+
+    # Append quoted message preview (if this is a reply)
+    quoted = quoted_preview = ""
+    if ctx and include_quoted_preview:
+        quoted_msg_obj = ctx.get("quotedMessage") or {}
+        quoted_preview = panel._get_quoted_preview(quoted_msg_obj)
+        if quoted_preview:
+            label = i18n.t('quoted_message_label')
+            quoted = f"{label[:1].upper()}{label[1:]}: {quoted_preview}"
+
+    # Append reactions if any
+    msg_id    = msg.get("key", {}).get("id", "")
+    reactions = panel._reaction_counts(msg_id)
+    reactions_clause = ""
+    if reactions:
+        r_parts = []
+        for emoji, count in reactions.items():
+            r_parts.append(f"{emoji}, {count} {i18n.t('total_label')}")
+        reactions_clause = f"{i18n.t('reactions_label')}: {', '.join(r_parts)}."
+
+    # In listbox mode, native Win32 LISTBOX controls don't announce item position
+    # (e.g. "1 de 200") to screen readers. Append position info ONLY when
+    # enabled in User Interface settings ("show_listbox_item_count", default False).
+    show_count = False
+    if hasattr(panel, "main_window") and hasattr(panel.main_window, "settings"):
+        show_count = panel.main_window.settings.get("user_interface", {}).get(
+            "show_listbox_item_count", False
+        )
+
+    position_clause = ""
+    if show_count and getattr(panel, "_message_list_mode", "classic") == "listbox":
+        if index is None and hasattr(panel, "_sorted_messages"):
+            try:
+                index = panel._sorted_messages.index(msg)
+            except ValueError:
+                index = None
+        if total is None and hasattr(panel, "_sorted_messages"):
+            total = len(panel._sorted_messages)
+
+        if index is not None and total is not None and total > 0:
+            position_clause = f"{index + 1} {i18n.t('of')} {total}"
+            note_position_read(panel, position_clause)
+
+    upload_clause = ""
+    local_id = str(msg.get("_local_id") or "")
+    if local_id and (msg.get("_local_pending") or msg.get("_awaiting_sent_ack")):
+        pct = max(0, min(100, round(
+            panel._media_upload_progress.get(local_id, 0.0) * 100
+        )))
+        upload_clause = f", {i18n.t('uploading_progress').format(pct=pct)}"
+        note_list_read(panel)        # progress of the moment
+
+    # A starred message ends with the word "Starred", like "Edited" and
+    # "Forwarded" (or opens with it, see above). It used to open with a
+    # star glyph, which screen readers skip or read differently depending
+    # on the symbol level.
+    parts = {
+        "body": body, "sender": sender, "replying_to": replying_to,
+        "hide_sender": hide_sender, "system": system_event,
+        "pinned": f"📌 {i18n.t('message_pinned')}" if msg.get("pinInChat") and pin_marker else "",
+        "starred_prefix": i18n.t('status_starred') if starred_prefix else "",
+        "forwarded_prefix": i18n.t('status_forwarded') if forwarded_prefix else "",
+        "comments": i18n.t('community_comments_count').format(count=replies) if replies else "",
+        "time": time_str, "status": status,
+        "edited": (i18n.t('status_edited')
+                   if shows_edited_marker(msg) and not panel._is_system_event(msg) else ""),
+        "forwarded_suffix": (i18n.t('status_forwarded')
+                             if is_forwarded and not forwarded_prefix else ""),
+        "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",
+        "label": (i18n.t('message_label_clause').format(label=message_label(msg))
+                  if message_label(msg) and not panel._is_system_event(msg) else ""),
+        "quoted": quoted, "reactions": reactions_clause,
+        "position": position_clause, "upload": upload_clause,
+        "quoted_text": quoted_preview, "reaction_counts": reactions,
+    }
+    return parts, time_str
 
 
 class MessageRenderingMixin:
@@ -162,6 +340,12 @@ class MessageRenderingMixin:
         if reaction_targets_status(msg):
             emoji = ((msg_obj.get("reactionMessage") or {}).get("text") or "").strip()
             return i18n.t("status_reaction_received").format(emoji=emoji)
+        if msg_type == "reactionMessage":
+            reaction = msg_obj.get("reactionMessage") or {}
+            chat_jid = (getattr(self, "conversation", None) or {}).get("remoteJid", "")
+            preview = self.main_window._reacted_message_preview(
+                chat_jid, (reaction.get("key") or {}).get("id", ""))
+            return reaction_row_text(i18n, reaction.get("text", ""), preview)
 
         if not isinstance(msg_obj, dict):
             return i18n.t("unsupported_message").format(
@@ -204,10 +388,21 @@ class MessageRenderingMixin:
             return (f"{i18n.t('message_recovered_from_quote_label')} "
                     f"{self._get_message_content(unmarked)}")
 
+        # A spoken Muse reply says it has audio before its text: a classic row
+        # is cut at 511 characters, so a trailing mark would be lost.
+        spoken = playable_reply_audio(self.main_window, msg)
+        if spoken:
+            written = {**msg, "message": {k: v for k, v in msg_obj.items() if k != REPLY_AUDIO}}
+            dur = self._format_duration(spoken.get("seconds"))
+            label = i18n.t("message_type_audio")
+            if dur:
+                label = f"{label}, {i18n.t('duration')}: {dur}"
+            return f"{label}, {self._get_message_content(written)}"
+
         # ── Text ────────────────────────────────────────────────────────────
         if msg_type == "conversation":
             text = msg_obj.get("conversation", "")
-            if looks_like_binary_blob(text):
+            if has_binary_signature(text):
                 # Some senders — the official WhatsApp updates account
                 # ("0@s.whatsapp.net") observed live — deliver a message
                 # whose "conversation" text field is itself a raw base64
@@ -221,7 +416,7 @@ class MessageRenderingMixin:
             # extendedTextMessage.text holds the body; .description is link preview
             ext  = msg_obj.get("extendedTextMessage") or {}
             text = ext.get("text", "") or ""
-            if looks_like_binary_blob(text):
+            if has_binary_signature(text):
                 return i18n.t("unsupported_message").format(
                     app_name=self.main_window.app_name
                 )
@@ -288,8 +483,12 @@ class MessageRenderingMixin:
 
         # ── Sticker ──────────────────────────────────────────────────────────
         if msg_type == "stickerMessage":
-            label = i18n.t(label_key(msg_obj.get("stickerMessage")))
+            label = sticker_line(msg_obj.get("stickerMessage"), i18n)
             return _with_inline_text(self.main_window, msg, label, i18n)
+
+        # ── Sticker pack shared in the chat ──────────────────────────────────
+        if msg_type == "stickerPackMessage":
+            return sticker_pack_line(msg_obj.get("stickerPackMessage"), i18n)
 
         # ── Video / GIF ──────────────────────────────────────────────────────
         if msg_type == "videoMessage":
@@ -316,6 +515,9 @@ class MessageRenderingMixin:
         if msg_type in channel_invites.INVITE_TYPES:
             return channel_invites.row_text(i18n, msg)
 
+        if msg_type in group_invites.INVITE_TYPES:
+            return group_invites.row_text(i18n, msg)
+
         if msg_type == "contactsArrayMessage":
             arr = msg_obj.get("contactsArrayMessage") or {}
             contacts = arr.get("contacts") or []
@@ -334,9 +536,7 @@ class MessageRenderingMixin:
 
         # ── Revoked / Protocol Message ───────────────────────────────────────
         if msg_type == "protocolMessage":
-            protocol = msg_obj.get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            if p_type in (3, "REVOKE", "revoke"):
+            if is_revoke_protocol(msg_obj):
                 return i18n.t("notif_deleted")
             return i18n.t("notif_system_message")
 
@@ -522,6 +722,9 @@ class MessageRenderingMixin:
         # moment the conversation was opened.
         if reaction_targets_status(m):
             return True
+        # Settings > Interface > Messages: a received reaction also gets a row.
+        if is_reaction_row(m, panel_reaction_rows_enabled(self)):
+            return True
 
         # Whitelist of user-visible/displayable message types
         allowed_types = (
@@ -532,6 +735,7 @@ class MessageRenderingMixin:
             "audioMessage",
             "documentMessage",
             "stickerMessage",
+            "stickerPackMessage",
             "contactMessage",
             "locationMessage",
             "liveLocationMessage",
@@ -572,9 +776,7 @@ class MessageRenderingMixin:
 
         if msg_type == "protocolMessage":
             # Only display if it's a revoke/delete message
-            protocol = (m.get("message") or {}).get("protocolMessage") or {}
-            p_type = protocol.get("type")
-            return p_type in (3, "REVOKE", "revoke")
+            return is_revoked_record(m)
         if msg_type == "groupNotification":
             # Pure protocol/device-resync housekeeping WhatsApp exchanges
             # between clients to keep a group's participant hash in sync —
@@ -615,82 +817,9 @@ class MessageRenderingMixin:
         return bool(chat_jid) and self.main_window._is_self_jid(chat_jid)
 
     def _map_status(self, msg, chat_jid: "str | None" = None) -> str:
-        i18n = self.main_window.i18n
-        # Locally-queued messages have their own pending status.
-        if msg.get("_local_pending"):
-            return i18n.t("status_pending")
-        if msg.get("_send_failed"):
-            return i18n.t("status_failed")
-        # Send timed out: we never learned whether WhatsApp accepted it, and it
-        # is deliberately not retried (retrying an ambiguous send is what used to
-        # deliver dozens of duplicates at once). Saying "sent" here would be a
-        # guess, and the wrong one often enough to matter.
-        if msg.get("_send_unconfirmed"):
-            return i18n.t("status_unconfirmed")
-
-        statuses = []
-        latest = ""          # newest entry of MessageUpdate — the current verdict
-        updates = msg.get("MessageUpdate")
-        if isinstance(updates, list) and updates:
-            for u in updates:
-                if isinstance(u, dict):
-                    st = str(u.get("status") or "").upper()
-                    statuses.append(st)
-                    if st:
-                        latest = st
-
-        # Fallback: check status directly on the message (2=sent, 3=delivered, 4=read, 5=played)
-        root_status = msg.get("status")
-        if root_status is not None:
-            statuses.append(str(root_status).upper())
-            
-        # Fallback: check ack directly on the message (WPPConnect format: 1=sent, 2=delivered, 3=read, 4=played)
-        root_ack = msg.get("ack")
-        if root_ack is not None:
-            status_map = {1: 2, 2: 3, 3: 4, 4: 5}
-            mapped_ack = status_map.get(root_ack, root_ack)
-            statuses.append(str(mapped_ack).upper())
-
-        from_me = msg.get("key", {}).get("fromMe", False)
-
-        # The "Me" chat has only one participant — there is no one else to
-        # deliver to, read or play the message for, so "Enviada"/"Entregue"/
-        # "Lida"/"Reproduzida" are never a real receipt there, only a stale/
-        # misleading ack WPPConnect still happens to report (issue #95).
-        # Pending/failed below are left untouched: they are not receipts,
-        # they describe whether the send itself worked.
-        is_self_chat = self._receipts_are_meaningless(chat_jid)
-
-        if not is_self_chat:
-            for s in statuses:
-                if "PLAYED" in s or s == "5":
-                    return i18n.t("status_played")
-
-        if not from_me:
-            # Received messages only show status if they were played
-            return ""
-
-        # A negative status is WhatsApp telling us the send failed (ACK.FAILED
-        # and the more specific -2..-7 variants). Only the newest verdict counts:
-        # a message can legitimately be acked as sent and *then* reported as
-        # failed, and the checks below would otherwise still call it "sent"
-        # because they scan for any positive status anywhere in the history.
-        if latest.startswith("-") or str(msg.get("status", "")).startswith("-"):
-            return i18n.t("status_failed")
-
-        if is_self_chat:
-            return ""
-
-        for s in statuses:
-            if "READ" in s or s == "4":
-                return i18n.t("status_read")
-        for s in statuses:
-            if "DELIVERED" in s or "DELIVERY_ACK" in s or s == "3":
-                return i18n.t("status_delivered")
-        for s in statuses:
-            if "SENT" in s or "ACK" in s or s == "2":
-                return i18n.t("status_sent")
-        return ""
+        """The delivery status in words; the decision is core/message_stage.py."""
+        stage = message_stage(msg, lambda: self._receipts_are_meaningless(chat_jid))
+        return self.main_window.i18n.t(STAGE_KEYS[stage]) if stage else ""
 
     def _classify_status_entry(self, raw) -> str:
         """Classify one raw MessageUpdate status value into a single stage
@@ -958,6 +1087,7 @@ class MessageRenderingMixin:
                 "video": "video",
                 "document": "document",
                 "sticker": "sticker",
+                "sticker-pack": "sticker_pack",
                 "contact": "contact_label",
             }
             if msg_type_raw in _wpp_type_map:
@@ -983,6 +1113,7 @@ class MessageRenderingMixin:
             ("videoMessage",    "video"),
             ("documentMessage", "document"),
             ("stickerMessage",  "sticker"),
+            ("stickerPackMessage", "sticker_pack"),
             ("contactMessage",  "contact_label"),
         ]
         for key, i18n_key in _type_map:
@@ -1007,12 +1138,7 @@ class MessageRenderingMixin:
         msg_obj = msg.get("message") or {}
         if not isinstance(msg_obj, dict):
             return None
-        for sub_key in (
-            "extendedTextMessage", "audioMessage", "imageMessage",
-            "videoMessage", "documentMessage", "stickerMessage",
-            "locationMessage", "contactMessage", "buttonsMessage",
-            "listMessage", "templateMessage", "interactiveMessage",
-        ):
+        for sub_key in CONTEXT_SUB_KEYS:
             sub = msg_obj.get(sub_key)
             if isinstance(sub, dict):
                 ctx = sub.get("contextInfo")
@@ -1074,7 +1200,7 @@ class MessageRenderingMixin:
             # quoted message's OWN recorded sender instead of guessing.
             stanza_id = ctx.get("stanzaId", "")
             if stanza_id:
-                for m in self._sorted_messages:
+                for m in messages_with_id(self, stanza_id):
                     if m.get("key", {}).get("id") == stanza_id:
                         if m.get("key", {}).get("fromMe", False):
                             return mw.self_reference_label()
@@ -1153,13 +1279,11 @@ class MessageRenderingMixin:
         These render as a complete sentence that already contains the name of
         whoever triggered them, so they must not be prefixed with a sender.
         """
-        if not isinstance(msg, dict):
-            return False
         # A call record is WhatsApp's too: it cannot be replied to, reacted
         # to, forwarded, starred or pinned. Unlike a group notice its sentence
         # does not say who called, so it keeps its sender prefix (see
         # _render_message_line()).
-        return msg.get("messageType") == "groupNotification" or is_call_log(msg)
+        return is_system_record(msg)
 
     def _reject_system_event_action(self, msg) -> bool:
         """Announce and refuse a message action that cannot apply to a system event.
@@ -1193,6 +1317,7 @@ class MessageRenderingMixin:
         ``_sorted_messages``; a message not in it yet (a send still pending) is
         the next one after the last. A separator or placeholder above counts
         as nothing, so the first message after "N unread" keeps its sender."""
+        note_previous_row_read(self)
         rows = getattr(self, "_sorted_messages", None) or []
         if index is None:
             # By identity: list.index() compares dicts, which is linear in
@@ -1251,144 +1376,35 @@ class MessageRenderingMixin:
                 if total is None and hasattr(self, "_sorted_messages"):
                     total = len(self._sorted_messages)
                 if index is not None and total is not None and total > 0:
+                    note_list_read(self)
                     i18n = self.main_window.i18n
                     line += f", {index + 1} {i18n.t('of')} {total}"
             return line
-        ts       = self._extract_timestamp(msg)
-        time_str = self._format_date(ts) if ts else ""
-        body     = (self._get_message_content(msg) or "")
-        # The cached translation (translation_actions.py); a panel without
-        # that mixin renders the original.
-        translated_row = getattr(self, "_translated_row_body", None)
-        if include_quoted_preview and translated_row is not None:
-            body = translated_row(msg, body)
-        sender   = message_sender_label(
-            self._sender_label(msg), msg, self.main_window, self.main_window.i18n
-        )
-        status   = self._map_status(msg)
-        i18n     = self.main_window.i18n
-
-        # Check for quoted/reply context
-        ctx           = self._get_context_info(msg)
-        quoted_sender = self._get_quoted_sender(ctx, msg) if ctx else ""
-        if ctx:
-            quoted_sender = quoted_sender_label(quoted_sender, ctx, msg, self)
-
-        # A call record is the exception: "Ligação de voz efetuada" alone left
-        # the user unsure who had called whom (reported on the test build), so
-        # it reads "Eu: Ligação de voz efetuada" like any other message.
-        # System events ("Carlos saiu do grupo", "Ana alterou o nome do
-        # grupo") already name whoever acted, inside the sentence. Prefixing
-        # them with the sender produced "Carlos: Carlos saiu do grupo",
-        # which a screen reader reads out twice.
-        system_event = self._is_system_event(msg) and not is_call_log(msg)
-        replying_to = ""
-        hide_sender = False
-        if not system_event:
-            replying_to = i18n.t('replying_to').format(name=quoted_sender) if quoted_sender else ""
-            hide_sender = (should_hide_sender(msg, self.main_window.settings)
-                           or (not sender and hide_unnamed_sender_numbers_enabled(
-                               self.main_window.settings)))
-        is_forwarded = not self._is_system_event(msg) and self._is_message_forwarded(msg)
-        ui_settings = self.main_window.settings.get("user_interface", {})
-        # Settings > User interface > "Announce 'Starred' at the start of the
-        # message" (default off): off keeps the word as a trailing clause,
-        # like "Edited". On moves it to the front, before the sender.
-        is_starred = bool(msg.get("starred"))
-        starred_prefix = is_starred and ui_settings.get("starred_prefix_enabled", False)
-        # Settings > Interface do usuário > "Anunciar 'Encaminhada' no início
-        # da mensagem" (default off). Off keeps the long-standing trailing
-        # ", Encaminhada" clause, same position as "Editada" and the delivery
-        # status. On moves it to the very front — ahead of the sender, the
-        # starred word and the pin marker — so a screen reader user arrowing
-        # quickly through a busy forwarded chat hears it first.
-        forwarded_prefix = is_forwarded and ui_settings.get("forwarded_prefix_enabled", False)
-        replies = comment_count(msg.get("replyCount"))
-
-        # Append quoted message preview (if this is a reply)
-        quoted = ""
-        if ctx and include_quoted_preview:
-            quoted_msg_obj = ctx.get("quotedMessage") or {}
-            quoted_preview = self._get_quoted_preview(quoted_msg_obj)
-            if quoted_preview:
-                quoted = f", {i18n.t('quoted_message_label')}: {quoted_preview}"
-
-        # Append reactions if any
-        msg_id    = msg.get("key", {}).get("id", "")
-        reactions = self._reaction_counts(msg_id)
-        reactions_clause = ""
-        if reactions:
-            r_parts = []
-            for emoji, count in reactions.items():
-                r_parts.append(f"{emoji}, {count} {i18n.t('total_label')}")
-            reactions_clause = f". {i18n.t('reactions_label')} {', '.join(r_parts)}."
-
-        # In listbox mode, native Win32 LISTBOX controls don't announce item position
-        # (e.g. "1 de 200") to screen readers. Append position info ONLY when
-        # enabled in User Interface settings ("show_listbox_item_count", default False).
-        show_count = False
-        if hasattr(self, "main_window") and hasattr(self.main_window, "settings"):
-            show_count = self.main_window.settings.get("user_interface", {}).get(
-                "show_listbox_item_count", False
-            )
-
-        position_clause = ""
-        if show_count and getattr(self, "_message_list_mode", "classic") == "listbox":
-            if index is None and hasattr(self, "_sorted_messages"):
-                try:
-                    index = self._sorted_messages.index(msg)
-                except ValueError:
-                    index = None
-            if total is None and hasattr(self, "_sorted_messages"):
-                total = len(self._sorted_messages)
-
-            if index is not None and total is not None and total > 0:
-                position_clause = f", {index + 1} {i18n.t('of')} {total}"
-
-        upload_clause = ""
-        local_id = str(msg.get("_local_id") or "")
-        if local_id and (msg.get("_local_pending") or msg.get("_awaiting_sent_ack")):
-            pct = max(0, min(100, round(
-                self._media_upload_progress.get(local_id, 0.0) * 100
-            )))
-            upload_clause = f", {i18n.t('uploading_progress').format(pct=pct)}"
-
-        # A starred message ends with the word "Starred", like "Edited" and
-        # "Forwarded" (or opens with it, see above). It used to open with a
-        # star glyph, which screen readers skip or read differently depending
-        # on the symbol level.
-        parts = {
-            "body": body, "sender": sender, "replying_to": replying_to,
-            "hide_sender": hide_sender, "system": system_event,
-            "pinned": f"📌 {i18n.t('message_pinned')}" if msg.get("pinInChat") and pin_marker else "",
-            "starred_prefix": i18n.t('status_starred') if starred_prefix else "",
-            "forwarded_prefix": i18n.t('status_forwarded') if forwarded_prefix else "",
-            "comments": i18n.t('community_comments_count').format(count=replies) if replies else "",
-            "time": time_str, "status": status,
-            "edited": (i18n.t('status_edited')
-                       if msg.get("_edited") and not self._is_system_event(msg) else ""),
-            "forwarded_suffix": (i18n.t('status_forwarded')
-                                 if is_forwarded and not forwarded_prefix else ""),
-            "starred_suffix": i18n.t('status_starred') if is_starred and not starred_prefix else "",
-            "quoted": quoted, "reactions": reactions_clause,
-            "position": position_clause, "upload": upload_clause,
-        }
+        parts, time_str = message_row_parts(
+            self, msg, index, total, include_quoted_preview=include_quoted_preview, pin_marker=pin_marker)
         profile = reading_profile(self.main_window.settings)
+        # A reading order saved in Settings > Accessibility > Spoken content
+        # wins over the profile; without one the profile decides.
+        custom = saved_order(self.main_window.settings)
         repeat_sender = repeat_time = False
         if profile == CONCISE and not standalone:
             repeat_sender, repeat_time = self._repeats_previous_row(
-                msg, index, time_str, system_event)
+                msg, index, time_str, parts["system"])
         classic = getattr(self, "_message_list_mode", "classic") != "listbox"
+        msg_id = msg.get("key", {}).get("id", "")
         is_selected = bool(msg_id) and msg_id in getattr(self, "selected_messages", ())
+        if is_selected:
+            note_list_read(self)        # the selection of the moment
         position = self.main_window.settings.get("user_interface", {}).get(
             "selected_announcement_position", "end"
         )
-        marker = i18n.t("selected_suffix")
+        marker = self.main_window.i18n.t("selected_suffix")
         # The "selected" marker is added after the row is composed, so the
         # limit must leave room for it (and its separator) or a row that just
         # fits would lose its time and status to the 511-unit cut.
         line = compose_row_line(
             parts, profile, repeat_sender=repeat_sender, repeat_time=repeat_time,
+            custom_order=custom,
             max_units=(CLASSIC_ROW_LIMIT - selected_reserve(marker, position, is_selected)
                        if classic else None))
         return append_selected_marker(line, marker, position, is_selected)
@@ -1470,16 +1486,10 @@ class MessageRenderingMixin:
         # Fallback 2: scan sorted messages in the current conversation
         # Newest first: the name an old message carries is the one its sender
         # had back then.
-        for m in reversed(getattr(self, "_sorted_messages", None) or []):
-            if not isinstance(m, dict):
-                continue
-            m_part = m.get("key", {}).get("participant") or m.get("participant")
-            if m_part:
-                m_part = mw._normalize_jid(m_part)
-                if m_part in candidates:
-                    push = m.get("pushName", "")
-                    if push and not mw._is_bad_contact_name(push):
-                        return push
+        note_list_read(self)
+        push = newest_push_name(self, candidates)
+        if push:
+            return push
         # Fallback 3: check self._group_participants_cache
         for pname, p_jid in getattr(self, "_group_participants_cache", []):
             if p_jid in candidates:
@@ -1516,7 +1526,7 @@ class MessageRenderingMixin:
             threading.Thread(
                 target=mw.resolve_lid_jids_via_api,
                 args=([participant_jid],),
-                daemon=True,
+                daemon=True, name="message_rendering-resolve_lid_jids_via_api",
             ).start()
         # No phone mapping for this @lid — return just the local part (strip "@lid")
         # so the display shows the raw identifier without the domain suffix.

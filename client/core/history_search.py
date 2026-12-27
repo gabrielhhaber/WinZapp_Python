@@ -25,6 +25,7 @@ selects every message of that chat, which is a list, not a search.
 Tested in test_history_search.py. Never log the query or a result.
 """
 import json
+import re
 from dataclasses import dataclass
 
 from core.transcription import stored
@@ -42,6 +43,23 @@ DONE, LIMIT_REACHED, CANCELLED = "done", "limit", "cancelled"
 #: Types with nothing to search in (a reaction, a deletion notice, a vote, a
 #: message not decrypted yet); the SQL leaves them out so they cost no read.
 SKIPPED_TYPES = ("reactionMessage", "protocolMessage", "pollUpdateMessage", "ciphertext")
+
+
+#: The kinds the search can be narrowed to, in the order the window lists
+#: them; "all" keeps every message. "people" is not a kind of message: the
+#: window lists chats and contacts for it (core/people_search.py), and
+#: message_is_kind() treats it like "all".
+KINDS = ("all", "people", "links", "photos", "videos", "audio", "documents")
+
+#: kind -> the stored message types of that kind
+_KIND_TYPES = {
+    "photos": ("imageMessage",),
+    "videos": ("videoMessage",),
+    "audio": ("audioMessage", "pttMessage"),
+    "documents": ("documentMessage", "documentWithCaptionMessage"),
+}
+
+_LINK = re.compile(r"https?://|(?<![a-z0-9])www\.", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -91,6 +109,11 @@ def message_texts(msg) -> list:
         media = body.get(key)
         if isinstance(media, dict):
             texts += _strings(media.get("caption"), media.get("fileName"))
+    sticker, pack = body.get("stickerMessage"), body.get("stickerPackMessage")
+    if isinstance(sticker, dict):
+        texts += _strings(sticker.get("accessibilityLabel"))
+    if isinstance(pack, dict):
+        texts += _strings(*(pack.get(k) for k in ("name", "publisher", "caption", "description")))
     for key in ("pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3"):
         poll = body.get(key)
         if isinstance(poll, dict):
@@ -165,6 +188,29 @@ def find_in_message(msg, words, mode, chat_name="", self_label=""):
     return _snippet(texts[best], words, mode)
 
 
+def _has_link(msg) -> bool:
+    body = _body(msg)
+    extended = body.get("extendedTextMessage")
+    if isinstance(extended, dict) and _strings(extended.get("matchedText"),
+                                               extended.get("canonicalUrl")):
+        return True
+    return any(_LINK.search(text) for text in message_texts(msg))
+
+
+def message_is_kind(msg, kind) -> bool:
+    """Whether *msg* belongs to *kind* (one of KINDS; anything unknown, like
+    "all", keeps every message)."""
+    if kind == "links":
+        return _has_link(msg)
+    types = _KIND_TYPES.get(kind)
+    if types is None:
+        return True
+    if not isinstance(msg, dict):
+        return False
+    body = _body(msg)
+    return msg.get("messageType") in types or any(t in body for t in types)
+
+
 def _timestamp(msg) -> int:
     for value in (msg.get("messageTimestamp"), msg.get("timestamp")):
         try:
@@ -176,7 +222,8 @@ def _timestamp(msg) -> int:
 
 def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=None,
                  self_label="", limit=RESULT_LIMIT, cancelled=lambda: False,
-                 on_hits=None, batch_size=BATCH_SIZE) -> ScanResult:
+                 on_hits=None, batch_size=BATCH_SIZE, kind="all",
+                 is_deleted=lambda _jid, _msg: False) -> ScanResult:
     """Walk the history newest row first and report what matches *words*.
 
     read_page(before_rowid, size) -> [(rowid, jid, token)] (before_rowid None
@@ -184,8 +231,10 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
     dict or falsy; is_hidden(jid) -> True for a chat that must not be opened;
     chat_name(jid) -> its name for the name match. on_hits(list of Hit) is
     called after each page that had any. Stops at *limit* hits (LIMIT_REACHED)
-    or when cancelled() turns true (CANCELLED); a message found under two
-    addresses of a chat is reported once.
+    or when cancelled() turns true (CANCELLED); *kind* (one of KINDS) leaves
+    out every message that is not of that kind; a message found under two
+    addresses of a chat is reported once. is_deleted(jid, message) -> True for
+    a row whose delete has not reached the database yet.
     """
     chat_name = chat_name or (lambda _jid: "")
     seen, found, before = set(), 0, None
@@ -206,7 +255,9 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
             if hidden[jid]:
                 continue
             msg = decrypt(token)
-            if not isinstance(msg, dict):
+            if not isinstance(msg, dict) or is_deleted(jid, msg):
+                continue
+            if not message_is_kind(msg, kind):
                 continue
             snippet = find_in_message(msg, words, mode, chat_name(jid), self_label)
             if snippet is None:
@@ -226,3 +277,38 @@ def scan_history(read_page, decrypt, words, *, mode="nfd", is_hidden, chat_name=
             return ScanResult(LIMIT_REACHED, found)
         if cancelled():
             return ScanResult(CANCELLED, found)
+
+
+def scan_chat(read_page, decrypt, words, *, mode="nfd", cancelled=lambda: False,
+              batch_size=BATCH_SIZE, is_deleted=lambda _jid, _msg: False) -> list:
+    """Every stored message of ONE chat that matches *words*, oldest first.
+
+    read_page(before_rowid, size) must already be narrowed to the chat. No
+    result limit: the search inside an open conversation shows them all, the
+    way WhatsApp does, however far back they are. Returns the Hits found so
+    far when cancelled."""
+    hits = []
+    scan_history(read_page, decrypt, words, mode=mode, is_hidden=lambda _jid: False,
+                 limit=1 << 60, cancelled=cancelled, on_hits=hits.extend,
+                 batch_size=batch_size, is_deleted=is_deleted)
+    hits.sort(key=lambda hit: hit.timestamp)
+    return hits
+
+
+def merge_chat_results(loaded, stored) -> list:
+    """Message ids in time order. *loaded* and *stored* are lists of
+    (message_id, timestamp): what matched in the rows on screen, and what
+    matched in the database. A message in both is listed once, and the
+    on-screen match wins its place (its text includes the quoted message)."""
+    seen, merged = set(), []
+    for mid, ts in list(loaded) + list(stored):
+        if mid and mid not in seen:
+            seen.add(mid)
+            merged.append((ts, mid))
+    merged.sort(key=lambda pair: pair[0])
+    return [mid for _ts, mid in merged]
+
+
+def message_timestamp(msg) -> int:
+    """The message's time in seconds, 0 when it has none."""
+    return _timestamp(msg) if isinstance(msg, dict) else 0

@@ -5,6 +5,7 @@ import threading
 import wx
 
 from core.dialog_foreground import message_box
+from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.message_stars import (
     STAR_FIELDS, confirmed_star_state, is_local_star, local_unstar_state, merge_star_state,
 )
@@ -49,7 +50,7 @@ class StarActionsMixin:
             # One message gets one short outcome instead (_star_outcome_text).
             mw.output(mw.i18n.t("star_sync_running"), interrupt=True)
         threading.Thread(target=self._star_batch_worker,
-                         args=(jid, items, bool(star), job), daemon=True).start()
+                         args=(jid, items, bool(star), job), daemon=True, name="message_stars-star_batch_worker").start()
         return True
 
     def _star_batch_worker(self, jid, items, star, job):
@@ -143,7 +144,7 @@ class StarActionsMixin:
             mw._star_sync_job = None
             return
         mw.output(mw.i18n.t("star_sync_scanning"), interrupt=True)
-        threading.Thread(target=self._collect_local_stars, args=(jid, job), daemon=True).start()
+        threading.Thread(target=self._collect_local_stars, args=(jid, job), daemon=True, name="message_stars-collect_local_stars").start()
 
     def _on_cancel_star_sync(self):
         job = getattr(self.main_window, "_star_sync_job", None)
@@ -155,8 +156,9 @@ class StarActionsMixin:
         messages, seen, offset = [], set(), 0
         try:
             while self._star_job_valid(jid, job):
+                queued = pending_snapshot(self.main_window)
                 page = self.main_window.db.get_messages(jid, limit=500, offset=offset)
-                for message in page:
+                for message in hide_pending_deletes(queued, jid, page):
                     mid = (message.get("key") or {}).get("id")
                     if (mid and mid not in seen and is_local_star(message)
                             and not self._is_system_event(message)):

@@ -241,6 +241,10 @@ class _Db:
     def get_message_count(self, jid):
         return len(self.rows)
 
+    def get_messages_page(self, jid, limit):
+        # The window asks for both at once (one wait for the database).
+        return self.get_messages(jid, limit=limit), self.get_message_count(jid)
+
 
 class _OpeningStub(_Stub):
     _load_conversation_page_from_db = ConversationsPanel._load_conversation_page_from_db
@@ -302,7 +306,7 @@ class TestWiring:
     def test_opening_remembers_the_old_one_and_arms_the_new_one(self):
         src = conversations_method_source("navigate_to_conversation")
         assert src.index("_remember_reading_position()") < src.index("self.conversation = conversation\n        self._restore_message_draft()")
-        assert src.index("_arm_reading_resume(") < src.index("self.populate_messages()")
+        assert src.index("_arm_reading_resume(") < src.index("self.populate_messages(")
         assert "_disarm_reading_resume()" in src
 
     def test_the_opening_rebuild_lands_on_it(self):

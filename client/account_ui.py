@@ -19,6 +19,7 @@ current window stays open (accounts run in the background, choice 1b).
 from __future__ import annotations
 
 import logging
+from core.type_ahead_controls import TypeAheadListBox
 
 # ── pure helpers (unit-tested, no wx) ────────────────────────────────────────
 
@@ -170,7 +171,7 @@ def _wx():
     return wx
 
 
-def _relabel_stock_buttons(dlg, i18n):
+def relabel_stock_buttons(dlg, i18n):
     """wx.TextEntryDialog (and other stock wx.GenericValidationDialog-style
     dialogs) build their own OK/Cancel buttons internally with no way to pass
     a label at construction time — they always show wx's own built-in stock
@@ -206,7 +207,7 @@ class SwitchAccountDialog:
         vbox = wx.BoxSizer(wx.VERTICAL)
         label = wx.StaticText(panel, label=i18n.t("acc_switch_label"))
         vbox.Add(label, 0, wx.ALL, 8)
-        self.listbox = wx.ListBox(panel, style=wx.LB_SINGLE)
+        self.listbox = TypeAheadListBox(panel, style=wx.LB_SINGLE)
         for slot, acc in accelerator_slots(self._accounts):
             self.listbox.Append(f"{slot}. {acc.get('name', acc['id'])}", acc)
         # accounts beyond slot 9 (no hotkey) still listed
@@ -292,7 +293,7 @@ class UnpairedStartDialog:
             label=i18n.t("acc_unpaired_label").format(name=current_account_name),
         )
         vbox.Add(label, 0, wx.ALL, 8)
-        self.listbox = wx.ListBox(panel, style=wx.LB_SINGLE)
+        self.listbox = TypeAheadListBox(panel, style=wx.LB_SINGLE)
         for acc in self._options:
             self.listbox.Append(acc.get("name", acc["id"]), acc)
         if self.listbox.GetCount():
@@ -535,7 +536,7 @@ class AccountManagerDialog:
         wx = _wx()
         dlg = wx.TextEntryDialog(self.dlg, self.i18n.t("acc_add_prompt"),
                                  self.i18n.t("acc_btn_add").replace("&", ""))
-        _relabel_stock_buttons(dlg, self.i18n)
+        relabel_stock_buttons(dlg, self.i18n)
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 name = dlg.GetValue().strip()
@@ -573,7 +574,7 @@ class AccountManagerDialog:
             return
         dlg = wx.TextEntryDialog(self.dlg, self.i18n.t("acc_rename_prompt"),
                                  self.i18n.t("acc_btn_rename").replace("&", ""), acc.get("name", ""))
-        _relabel_stock_buttons(dlg, self.i18n)
+        relabel_stock_buttons(dlg, self.i18n)
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 name = dlg.GetValue().strip()

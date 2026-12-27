@@ -141,7 +141,6 @@ class ApiStartBehindWindowMixin:
         self._api_start_failed = False
         self._api_start_settled = threading.Event()
         self._wpp_log_path = None
-        self._wpp_log_fh = None
         threading.Thread(target=self._api_start_behind_window_worker,
                          name="api-start-behind-window", daemon=True).start()
 
@@ -266,7 +265,6 @@ class ApiStartBehindWindowMixin:
         """
         self._ensure_wpp_port_still_free()
         self._wpp_log_path = None
-        self._wpp_log_fh = None
         wx.CallAfter(self._enter_starting_wppconnect_status)
         self._start_wpp_background_after_catalogue()
         if wx.IsMainThread():

@@ -17,10 +17,23 @@ import sys
 import time
 
 import media_probe
+from msgmap import STATUS_BACKGROUND      # the text status's default
 
 WAVEFORM_SAMPLES = 64
 WAVEFORM_RATE = 8000        # the decode rate; enough to draw 64 bars
 M4A_MIMETYPES = ("audio/x-m4a", "audio/m4a")
+
+
+def is_status(destination):
+    return (getattr(destination, "User", "") == "status"
+            and getattr(destination, "Server", "") == "broadcast")
+
+
+def paint_status(message):
+    """Gives a voice status the background color WhatsApp's own apps send with
+    one. A voice status without it reached the account's own iPhone, which
+    acknowledged it and did not list it."""
+    message.audioMessage.backgroundArgb = STATUS_BACKGROUND
 
 
 def waveform_of_pcm(pcm):

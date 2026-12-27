@@ -23,6 +23,7 @@ class _FakeI18n:
     _STRINGS = {
         "channel_read_only": "Canal somente leitura",
         "group_admins_only": "Somente administradores podem enviar mensagens",
+        "group_send_blocked_left": "Você saiu do grupo",
         "type_message_group": "Digite uma mensagem para o grupo",
         "type_message": "Digite uma mensagem para",
         "phone_label": "Telefone",
@@ -57,12 +58,16 @@ class _FakeMainWindow:
     def _is_group_send_restricted(self, chat):
         return chat.get("remoteJid", "") in self._restricted
 
+    def _is_group_left(self, jid):
+        return False
+
 
 class _Panel:
     """Stub carrying exactly what the three methods under test touch."""
 
     _conversation_note_text = ConversationsPanel._conversation_note_text
     _message_label_text = ConversationsPanel._message_label_text
+    _send_block_reason = ConversationsPanel._send_block_reason
     _channel_role = ConversationsPanel._channel_role
     _channel_admin = ConversationsPanel._channel_admin
     update_conversation_name = ConversationsPanel.update_conversation_name

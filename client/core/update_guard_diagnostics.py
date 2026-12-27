@@ -1,11 +1,14 @@
-"""Allowlisted guardian diagnostics; never permission to install/relaunch."""
+"""Allowlisted guardian diagnostics; never permission to install/relaunch.
+
+The guardian (installer/update_guard.c) writes one line: the stage it reached,
+or the stage that failed with its Win32 error code, or the batch's exit code.
+"""
 import re
 
 from core.update_install_guard import read_signal
 
-PHASES = frozenset(("compile", "guard_lock", "package_lock", "job_create",
-                    "job_configure", "process_create", "job_assign", "process_resume",
-                    "ready", "running", "exit_code"))
+PHASES = frozenset(("guard_lock", "package_lock", "job_create", "job_configure",
+                    "process_create", "ready", "running", "exit_code"))
 
 
 def diagnostic_summary(path):
@@ -20,12 +23,3 @@ def diagnostic_summary(path):
     if completed and int(completed[1]) <= 0xFFFFFFFF:
         return value
     return "unavailable"
-
-
-def powershell_reporter(path_literal):
-    """The caller supplies a quoted PS literal; diagnostics are best-effort."""
-    return (
-        "function Write-Diagnostic([string]$value) {\n"
-        f"  try {{ [IO.File]::WriteAllText({path_literal}, $value, [Text.Encoding]::ASCII) }} catch {{}}\n"
-        "}\n"
-    )

@@ -114,9 +114,11 @@ async def _open(tmp_path, sessions, client, seen_when=None):
     return bridge
 
 
-def _send_file(upload_id=None):
+def _send_file(upload_id=None, announce=False):
     form = FormData()
     form.add_field("phone", PN)
+    if announce:
+        form.add_field("announce", "true")
     form.add_field("type", "document")
     if upload_id is not None:
         form.add_field("uploadId", upload_id)
@@ -244,6 +246,81 @@ async def test_get_media_with_a_download_error_still_answers_410(tmp_path, sessi
 
 
 @pytest.mark.asyncio
+async def test_get_media_of_a_stored_message_without_a_record_says_the_details_are_missing(
+        tmp_path, sessions):
+    """Issue #1242: an old history message stored with no media record."""
+    bridge = await _open(tmp_path, sessions, ForkClient(threading.Event()))
+    try:
+        s = bridge.s
+        s.db.chat(PN, name="Ana")
+        s.db.message(PN, {"id": {"id": "OLD1", "fromMe": False, "remote": PN,
+                                 "_serialized": f"false_{PN}_OLD1"},
+                          "fromMe": False, "t": 100, "timestamp": 100, "type": "ptt",
+                          "body": "", "from": PN, "to": ME})
+        response = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_OLD1"), json={})
+        body = await response.json()
+        assert response.status == 410 and body["code"] == "media_details_missing"
+        unknown = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_NOPE"), json={})
+        assert unknown.status == 404
+    finally:
+        await bridge.http.close()
+
+
+def _old_image():
+    return {"id": {"id": "OLD1", "fromMe": False, "remote": PN,
+                   "_serialized": f"false_{PN}_OLD1"},
+            "fromMe": False, "t": 100, "timestamp": 100, "type": "image",
+            "body": "", "from": PN, "to": ME}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("answers", "stored"), [(True, True), (False, True), (True, False)])
+async def test_get_media_asks_the_phone_for_a_message_without_a_record(
+        tmp_path, sessions, monkeypatch, answers, stored):
+    """Issue #1242: the phone sends the message again, or does not answer."""
+    import media_placeholder
+    monkeypatch.setattr(media_placeholder, "TIMEOUT", 0.3)
+    monkeypatch.setattr(media_placeholder, "_jid", lambda text: text)
+    client = ForkClient(threading.Event())
+    asked = []
+
+    def build(chat, sender, msg_id):
+        asked.append((chat, sender, msg_id))
+        return "request"
+
+    def send_peer(request):
+        if answers:        # what the message handler does when the copy arrives
+            raw = Message(imageMessage=ImageMessage(fileLength=len(CONTENT))).SerializeToString()
+            if stored:
+                bridge.s.db.set_media_record("OLD1", raw)
+            else:       # the handler stores a message the bridge never had
+                bridge.s.db.message(PN, _old_image(), raw)
+            media_placeholder.answers_of(bridge.s).deliver("OLD1", object())
+    client.build_unavailable_message_request = build
+    client.send_peer_message = send_peer
+    bridge = await _open(tmp_path, sessions, client,
+                         lambda e, d: e == "media-download-progress" and d["progress"] == 0.5)
+    try:
+        s = bridge.s
+        s.db.chat(PN, name="Ana")
+        if stored:
+            s.db.message(PN, _old_image())
+        response = await bridge.http.post(
+            bridge.url(f"get-media-by-message/false_{PN}_OLD1"), json={"progressId": "M1"},
+            headers={"Accept": "application/octet-stream"})
+        assert asked == [(PN, PN, "OLD1")]
+        if answers:
+            assert response.status == 200 and await response.read() == CONTENT
+        else:
+            assert response.status == 504
+            assert (await response.json())["code"] == "media_retry_no_answer"
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("error", "status", "code"), [
     ("no_answer", 504, "media_retry_no_answer"),
     ("unreadable", 410, "media_retry_unreadable"),
@@ -313,5 +390,33 @@ async def test_get_media_of_a_sticker_with_sound_downloads_the_sound_only_when_a
         assert response.status == 200
         assert seen[0].HasField("audioMessage") is sound
         assert seen[0].HasField("stickerMessage") is not sound
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_file_of_a_forward_announces_the_stored_copy(tmp_path, sessions):
+    """A forward re-sent as a file has no pending row of the client's waiting for
+    it: without the announcement it only showed up after a resync (Shift+F5)."""
+    bridge = await _open(tmp_path, sessions, ClientWithoutFork())
+    try:
+        response = await bridge.http.post(bridge.url("send-file"),
+                                          data=_send_file(announce=True))
+        assert response.status == 200
+        assert [(e, d["response"]["id"]["id"]) for e, d in bridge.events
+                if e == "received-message"] == [("received-message", "NEW1")]
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_file_of_an_ordinary_send_is_not_announced(tmp_path, sessions):
+    """The client's own pending row is bound to the answer; announcing it too
+    would add the message twice."""
+    bridge = await _open(tmp_path, sessions, ClientWithoutFork())
+    try:
+        response = await bridge.http.post(bridge.url("send-file"), data=_send_file())
+        assert response.status == 200
+        assert not [e for e, _ in bridge.events if e == "received-message"]
     finally:
         await bridge.http.close()

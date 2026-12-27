@@ -17,11 +17,16 @@ Design notes that are easy to undo by accident:
 * Keys, deletions and the reset are staged until Apply/OK, like every other
   setting in this dialog; Cancel discards them.
 """
+import copy
+from types import SimpleNamespace
+
 import wx
+from app_settings import UI_LOCK_TIMEOUT
 from wx.lib.scrolledpanel import ScrolledPanel
 
 from app_paths import global_dir
 from app_settings import AppSettings
+from coord_locks import LockTimeout
 from core.ai_credentials import (
     CredentialStore, CredentialError, apply_with_translation, store_for_translation,
 )
@@ -32,7 +37,7 @@ from core.ai_media import auto as ai_auto
 from core.transcription import auto_queue
 from core.ai_media import config as ai_config
 from core.ai_media.config import (
-    KEYED_PROVIDERS, PROFILES, PROVIDERS, preferences, supports, valid_model,
+    KEYED_PROVIDERS, PROFILES, PROVIDERS, preferences, supports, valid_model_for,
 )
 from core.ai_media.errors import DescriptionError
 from core.ai_media.service import RequestToken, probe_connection, submit
@@ -40,13 +45,16 @@ from .ai_local_settings import (
     AILocalSettingsMixin, changed_addresses, changed_cloud_models,
 )
 from .ai_provider_models import ModelSelectionMixin
-from .ai_auto_options import AIAutoOptionsPanel, window_title
-from .ai_kinds_options import AIKindsPanel
+from .ai_auto_options import window_title
+from . import ai_auto_options as auto_options
+from . import ai_kinds_checklists as kinds_checklists
 from .ai_usage_options import AIUsagePanel
 from .ai_routes_options import AIRoutesPanel
 from .settings_pages import SubPageDialog
 from ui.accessible import AccessibleReorderButton
+from ui.optional_button import OptionalButton
 from ui.reorder_keys import MOVE_DOWN, MOVE_UP, bind_reorder_keys
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 #: i18n key naming each kind, for the "handles" line of the provider window.
 KIND_NAMES = (("image", "ai_kind_image"), ("sticker", "ai_kind_sticker"), ("video", "ai_kind_video"),
@@ -189,12 +197,16 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
 
     def _choice(self, body, key, choices):
         self._caption(body, key)
-        control = wx.Choice(body, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(body, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 
     def _button(self, body, key, handler):
-        button = wx.Button(body, label=self._t(key))
+        label = self._t(key)
+        if key not in {"ai_show_key", "ai_delete_key"}:
+            button = OptionalButton(body, self.main_window, "ai_provider", key, label=label)
+        else:
+            button = wx.Button(body, label=label)
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
         return button
@@ -300,11 +312,11 @@ class AIProviderDialog(ModelSelectionMixin, wx.Dialog):
             submit(lambda: probe_connection(provider, model, key, token),
                    lambda result, error: wx.CallAfter(self._tested, generation, error))
         except (DescriptionError, CredentialError) as exc:
-            self.status.ChangeValue(self._t(str(exc)))
+            self._tell(self._t(str(exc)))
 
     def _tested(self, generation, error):
         if self._alive and generation == self._probe_generation:
-            self.status.ChangeValue(self._t(error or "ai_connection_ok"))
+            self._tell(self._t(error or "ai_connection_ok"))
 
     def _cancel_probe(self):
         self._probe_generation += 1
@@ -356,7 +368,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.sizer = wx.BoxSizer(wx.VERTICAL)
         self.enabled = self._check("ai_accessibility_enabled_label", config["enabled"])
         self._label("ai_provider_list_label")
-        self.providers = wx.ListBox(self, name=self._plain("ai_provider_list_label"))
+        self.providers = TypeAheadListBox(self, name=self._plain("ai_provider_list_label"))
         self.providers.Bind(wx.EVT_LISTBOX_DCLICK, self._configure)
         self.sizer.Add(self.providers, 0, wx.EXPAND | wx.ALL, 8)
         self.configure_button = self._button("ai_provider_configure_button", self._configure)
@@ -367,42 +379,42 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.up_button.SetAccessible(AccessibleReorderButton(MOVE_UP, self._t("accessible_alt_up")))
         self.down_button.SetAccessible(AccessibleReorderButton(MOVE_DOWN, self._t("accessible_alt_down")))
         bind_reorder_keys(self.providers, self._move)
-        # The kinds of media, in a window of their own (ai_kinds_options.py):
-        # on the page they left no letter for the translation button.
-        self.kinds_button = self._button("ai_kinds_button", lambda event: self.open_kinds())
-        self.kinds_dialog = SubPageDialog(
-            self.GetTopLevelParent(), window_title(self._t("ai_kinds_button")), self._t("ok"),
-            on_change=lambda event: self._on_change())
-        self.kinds_panel = AIKindsPanel(self.kinds_dialog, self, config["kinds"],
-                                        config["video_frames"] == "several",
-                                        config["context_caption"], config["context_quote"],
-                                        config["ai_streaming"], config["summary_hierarchy"])
-        self.kinds_dialog.set_body(self.kinds_panel)
-        self.toggles = self.kinds_panel.toggles
-        self.several_frames = self.kinds_panel.several_frames
-        self.context_caption = self.kinds_panel.context_caption
-        self.context_quote = self.kinds_panel.context_quote
-        self.streaming = self.kinds_panel.streaming
-        self.hierarchy = self.kinds_panel.hierarchy
+        # Which media the AI handles, and how it answers: two checklists on
+        # the page (ai_kinds_checklists.py).
+        self._label("ai_kinds_caption")
+        self.kinds_list = kinds_checklists.build(
+            self, self.sizer, self.main_window.i18n, kinds_checklists.KIND_ROWS,
+            lambda: self._on_change(), 150)
+        self.kinds_list.set_checked(kinds_checklists.checked_kinds(config["kinds"]))
+        self._label("ai_kinds_options_caption")
+        self.kinds_options_list = kinds_checklists.build(
+            self, self.sizer, self.main_window.i18n, kinds_checklists.OPTION_ROWS,
+            lambda: self._on_change(), 150)
+        self.kinds_options_list.set_checked(kinds_checklists.checked_options(config))
         self.profile = self._choice("ai_profile", self._profile_labels())
         self.profile.SetSelection(PROFILES.index(config["profile"]))
-        self.read_answers = self._check("ai_read_answers", config["read_answers"])
-        self.hide_action_button = self._check("ai_hide_action_button", config["hide_action_button"])
-        # The automatic options, in a window of their own (ai_auto_options.py).
-        # Its parent is the settings dialog, not this page: _show_options()
-        # shows and hides every child of the page.
-        self.auto_button = self._button("ai_auto_button", lambda event: self.open_auto())
-        self.auto_dialog = SubPageDialog(
-            self.GetTopLevelParent(), window_title(self._t("ai_auto_button")), self._t("ok"),
-            on_change=lambda event: self._on_change())
-        self.auto_panel = AIAutoOptionsPanel(self.auto_dialog, self, config)
-        self.auto_dialog.set_body(self.auto_panel)
-        self.auto_transcribe = self.auto_panel.transcribe
-        self.auto_describe = self.auto_panel.describe
-        self.auto_scope = self.auto_panel.scope
-        self.auto_max_age = self.auto_panel.max_age
-        self.auto_limit = self.auto_panel.limit
-        self.auto_used = self.auto_panel.used
+        # The automatic options, on the page (ai_auto_options.py).
+        self._label("ai_auto_caption")
+        self.auto_list = kinds_checklists.build(
+            self, self.sizer, self.main_window.i18n, auto_options.ROWS,
+            self._on_auto_list_changed, 70)
+        self.auto_list.set_checked(auto_options.checked_rows(config))
+        self._auto_before = set(self.auto_list.get_checked())
+        self.auto_transcribe = auto_options.RowSwitch(self.auto_list, "transcribe")
+        self.auto_describe = auto_options.RowSwitch(self.auto_list, "describe")
+        self.auto_scope = self._choice("ai_auto_scope", self._scope_labels())
+        self.auto_scope.SetSelection(
+            1 if conversation_auto_ai.scope(self.main_window.settings)
+            == conversation_auto_ai.SCOPE_SELECTED else 0)
+        self.auto_max_age = self._choice("ai_auto_max_age", self._age_labels())
+        self.auto_max_age.SetSelection(auto_queue.AGE_CHOICES_MINUTES.index(
+            int(auto_queue.max_age_seconds(self.main_window.settings) // 60)))
+        self._auto_spent = ai_auto.spent_today(config)
+        self._auto_limit_label = wx.StaticText(self, label=self._auto_limit_text())
+        self.sizer.Add(self._auto_limit_label, 0, wx.LEFT | wx.TOP, 8)
+        self.auto_limit = wx.SpinCtrl(self, min=0, max=10000, initial=config["auto_daily_limit"],
+                                      name=self._plain("ai_auto_daily_limit_used").split(" (")[0])
+        self.sizer.Add(self.auto_limit, 0, wx.ALL, 8)
         # The usage counters, in a window of their own (ai_usage_options.py).
         self.usage_button = self._button("ai_usage_button", lambda event: self.open_usage())
         self.usage_dialog = SubPageDialog(
@@ -417,12 +429,13 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             on_change=lambda event: self._on_change())
         self.routes_panel = AIRoutesPanel(self.routes_dialog, self, config)
         self.routes_dialog.set_body(self.routes_panel)
-        self.auto_transcribe.Bind(wx.EVT_CHECKBOX, self._on_auto_toggle)
-        self.auto_describe.Bind(wx.EVT_CHECKBOX, self._on_auto_toggle)
         self.auto_limit.Bind(wx.EVT_SPINCTRL, lambda event: (self._on_change(), event.Skip()))
         #: Set by SettingsDialog: asks before this replaces the local
         #: automatic transcription; True when it may go ahead.
         self.confirm_replaces_local = None
+        # Called after a row of the automatic list changed (the Transcription
+        # tab's choice follows the transcribe row).
+        self.on_auto_transcribe_changed = None
         self._auto_consent = set()  # providers consented to by turning an option on
         self._label("ai_settings_help")
         self.notice = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(-1, 155))
@@ -442,13 +455,8 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         self.enabled.Bind(wx.EVT_CHECKBOX, self._on_enabled_toggle)
         self._show_options(self.enabled.GetValue())
 
-    def open_kinds(self, control=None):
-        """The window of the kinds of media, on *control* when given."""
-        self.kinds_dialog.open(control)
-
-    def open_auto(self, control=None):
-        """The window of the automatic options, on *control* when given."""
-        self.auto_dialog.open(control)
+    def _auto_limit_text(self):
+        return self._t("ai_auto_daily_limit_used").format(used=self._auto_spent)
 
     def open_usage(self, control=None):
         """The window of the usage counters, read afresh each time it opens."""
@@ -466,7 +474,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
                 child.Show(shown)
         # The automatic options' window too: the settings search reads its
         # controls (add_subpage), and must not offer them with AI turned off.
-        for panel in (self.auto_panel, self.kinds_panel, self.usage_panel, self.routes_panel):
+        for panel in (self.usage_panel, self.routes_panel):
             for child in panel.GetChildren():
                 child.Show(shown)
             panel.Layout()
@@ -496,7 +504,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
 
     def _choice(self, key, choices):
         self._label(key)
-        control = wx.Choice(self, choices=choices, name=self._plain(key))
+        control = TypeAheadChoice(self, choices=choices, name=self._plain(key))
         self.sizer.Add(control, 0, wx.EXPAND | wx.ALL, 8)
         return control
 
@@ -508,7 +516,11 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         return control
 
     def _button(self, key, handler):
-        button = wx.Button(self, label=self._t(key))
+        label = self._t(key)
+        if key not in {"ai_provider_configure_button", "ai_reset_keys"}:
+            button = OptionalButton(self, self.main_window, "ai_settings", key, label=label)
+        else:
+            button = wx.Button(self, label=label)
         self._labels.append((button, key))
         button.Bind(wx.EVT_BUTTON, handler)
         self.sizer.Add(button, 0, wx.ALL, 8)
@@ -525,13 +537,22 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
         selection = self.profile.GetSelection()
         self.profile.SetItems(self._profile_labels())
         self.profile.SetSelection(selection)
-        self.auto_panel.refresh_labels()
-        self.kinds_panel.refresh_labels()
+        kinds_checklists.relabel(self.auto_list, auto_options.ROWS, self.main_window.i18n)
+        self._auto_limit_label.SetLabel(self._auto_limit_text())
+        self.auto_limit.SetName(self._plain("ai_auto_daily_limit_used").split(" (")[0])
+        for choice, items in ((self.auto_scope, self._scope_labels()),
+                              (self.auto_max_age, self._age_labels())):
+            selection = choice.GetSelection()
+            choice.SetItems(items)
+            choice.SetSelection(max(selection, 0))
+        self.auto_scope.SetName(self._plain("ai_auto_scope"))
+        self.auto_max_age.SetName(self._plain("ai_auto_max_age"))
+        kinds_checklists.relabel(self.kinds_list, kinds_checklists.KIND_ROWS, self.main_window.i18n)
+        kinds_checklists.relabel(self.kinds_options_list, kinds_checklists.OPTION_ROWS,
+                                 self.main_window.i18n)
         self.usage_panel.refresh_labels()
         self.routes_panel.refresh_labels()
         self.routes_dialog.SetTitle(window_title(self._t("ai_routes_button")))
-        self.kinds_dialog.SetTitle(window_title(self._t("ai_kinds_button")))
-        self.auto_dialog.SetTitle(window_title(self._t("ai_auto_button")))
         self.usage_dialog.SetTitle(window_title(self._t("ai_usage_button")))
         self.notice.SetName(self._plain("ai_settings_help"))
         self.notice.ChangeValue(self._t("ai_settings_notice"))
@@ -647,7 +668,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
                          wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING, self) != wx.YES:
             return
         self._reset = True
-        self._deleted = set(KEYED_PROVIDERS)  # a local server has no key to reset
+        self._deleted = set(KEYED_PROVIDERS)  # the local servers' keys go with the reset itself
         self._drafts.clear()
         self._refresh_list(self.providers.GetSelection())
         self._on_change()
@@ -663,6 +684,27 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
 
     def _scope_labels(self):
         return [self._t("ai_auto_scope_all"), self._t("ai_auto_scope_selected")]
+
+    def _on_auto_list_changed(self):
+        """A row of the automatic checklist was toggled: ask about each one
+        turned on, as a check box did (_on_auto_toggle)."""
+        after = set(self.auto_list.get_checked())
+        turned_on = auto_options.newly_checked(self._auto_before, after)
+        self._auto_before = after
+        if not turned_on:
+            self._on_change()
+            self._auto_transcribe_changed()
+            return
+        for key in turned_on:
+            switch = self.auto_transcribe if key == "transcribe" else self.auto_describe
+            self._on_auto_toggle(SimpleNamespace(GetEventObject=lambda switch=switch: switch,
+                                                 Skip=lambda: None))
+        self._auto_before = set(self.auto_list.get_checked())
+        self._auto_transcribe_changed()
+
+    def _auto_transcribe_changed(self):
+        if callable(self.on_auto_transcribe_changed):
+            self.on_auto_transcribe_changed()
 
     def _on_auto_toggle(self, event):
         """Turning an automatic option on: replace the local automatic
@@ -693,7 +735,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
                 # The same provider notices as the consent before one request.
                 text = "\n\n".join([text, *(self._t(key) for key in ai_config.notice_keys(needed, order))])
                 answer = wx.MessageBox(text, self._plain("ai_auto_consent_title"),
-                                       wx.YES_NO | wx.ICON_WARNING, self.auto_dialog)
+                                       wx.YES_NO | wx.ICON_WARNING, self)
                 if answer != wx.YES:
                     control.SetValue(False)
                     return
@@ -726,7 +768,7 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             if not model.strip():
                 self._models[provider] = PROVIDERS[provider].model
         # A local provider may have no model yet ("": it is then not used).
-        if any(model and not valid_model(model) for model in self._models.values()):
+        if any(model and not valid_model_for(name, model) for name, model in self._models.items()):
             self.status.ChangeValue(self._t("ai_error_request"))
             self.providers.SetFocus()
             return False
@@ -736,53 +778,63 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             apply_with_translation(self.store, changes, reset=self._reset)
             # Re-entering a key removes it from _deleted, but must not undo
             # the consent revocation requested by an install-wide reset.
-            removed = set(PROVIDERS) if self._reset else set(self._deleted)
+            removed = set(PROVIDERS) if self._reset else self._deleted & set(PROVIDERS)
             # A consent given for one address does not carry over to another.
             removed |= changed_addresses(preferences(self.app)["local_urls"], self._local_urls)
             removed |= changed_cloud_models(preferences(self.app)["models"], self._models)
 
+            # Read off the controls now: the write may run later, on another
+            # thread (AppSettings.update()).
+            chosen = dict(
+                enabled=self.enabled.GetValue(), order=list(self._order),
+                routes=self.routes_panel.routes(),
+                disabled=sorted(self._disabled),
+                models={name: "" if name in self._auto else model
+                        for name, model in self._models.items()},
+                local_urls=dict(self._local_urls),
+                # Only a choice that differs from the default: like an
+                # automatic vision model, the default may move later.
+                transcribe_models={name: model for name, model in self._voice_models.items()
+                                   if model != PROVIDERS[name].transcribe_model},
+                **kinds_checklists.chosen(self.kinds_list.get_checked(),
+                                          self.kinds_options_list.get_checked()),
+                profile=PROFILES[self.profile.GetSelection()],
+                auto_transcribe=self.auto_transcribe.GetValue(),
+                auto_describe=self.auto_describe.GetValue(),
+                auto_daily_limit=int(self.auto_limit.GetValue()))
+            consents = (set(self._auto_consent)
+                        if chosen["auto_transcribe"] or chosen["auto_describe"] else None)
+
             def merge(old):
                 value = dict(old) if isinstance(old, dict) else {}
-                value.update(
-                    enabled=self.enabled.GetValue(), order=list(self._order),
-                    routes=self.routes_panel.routes(),
-                    disabled=sorted(self._disabled),
-                    models={name: "" if name in self._auto else model
-                            for name, model in self._models.items()},
-                    local_urls=dict(self._local_urls),
-                    # Only a choice that differs from the default: like an
-                    # automatic vision model, the default may move later.
-                    transcribe_models={name: model for name, model in self._voice_models.items()
-                                       if model != PROVIDERS[name].transcribe_model},
-                    kinds={kind: check.GetValue() for kind, check in self.toggles.items()},
-                    profile=PROFILES[self.profile.GetSelection()],
-                    video_frames="several" if self.several_frames.GetValue() else "one",
-                    context_caption=self.context_caption.GetValue(),
-                    context_quote=self.context_quote.GetValue(),
-                    ai_streaming=self.streaming.GetValue(),
-                    summary_hierarchy=self.hierarchy.GetValue(),
-                    read_answers=self.read_answers.GetValue(),
-                    hide_action_button=self.hide_action_button.GetValue(),
-                    auto_transcribe=self.auto_transcribe.GetValue(),
-                    auto_describe=self.auto_describe.GetValue(),
-                    auto_daily_limit=int(self.auto_limit.GetValue()))
+                value.update(copy.deepcopy(chosen))
                 consented = value.get("consented", [])
-                if self.auto_transcribe.GetValue() or self.auto_describe.GetValue():
+                if consents is not None:
                     value["consented"] = sorted(
                         (set(consented) if isinstance(consented, list) else set())
-                        | self._auto_consent)
+                        | consents)
                 return ai_config.drop_consents(value, removed)
-            self.app.update("ai_media", merge)
+            if removed:  # written down first: it must survive a quit
+                self.app.revoke("ai_media", drop_consents=removed)
+            self.app.update("ai_media", merge, timeout=UI_LOCK_TIMEOUT)
             if self._translation is not None or self._reset:
+                translation_saved = (self._translation.saved()
+                                     if self._translation is not None else {})
+                reset = self._reset
+
                 def merge_translation(old):
                     updated = dict(old) if isinstance(old, dict) else {}
-                    if self._translation is not None:
-                        updated.update(self._translation.saved())
-                    if self._reset:
+                    updated.update(translation_saved)
+                    if reset:
                         updated.update(automatic=False, all_accounts_confirmed=False)
                     return updated
 
-                saved_translation = self.app.update("message_translation", merge_translation)
+                withdrawn = {name: False for name in ("automatic", "all_accounts_confirmed")
+                             if reset or translation_saved.get(name) is False}
+                if withdrawn:
+                    self.app.revoke("message_translation", values=withdrawn)
+                saved_translation = self.app.update(
+                    "message_translation", merge_translation, timeout=UI_LOCK_TIMEOUT)
                 translation = settings_from_translation(saved_translation)
                 panel = getattr(self.main_window, "conversations_panel", None)
                 update_view = getattr(panel, "_set_translation_view", None)
@@ -807,6 +859,10 @@ class AISettingsPage(AILocalSettingsMixin, ScrolledPanel):
             resume = getattr(self.main_window, "resume_auto_ai_media", None)
             if callable(resume):
                 resume()
+        except LockTimeout as exc:
+            self.status.ChangeValue(
+                f'{self.main_window.i18n.t("settings_save_failed")} {type(exc).__name__}')
+            return False
         except (CredentialError, OSError, RuntimeError):
             self.status.ChangeValue(self._t("ai_error_credentials"))
             return False

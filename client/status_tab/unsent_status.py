@@ -195,7 +195,7 @@ class UnsentStatusMixin:
             target, args = self._send_text_status_bg, (post["text"],)
         else:
             target, args = self._send_all_media_statuses_bg, ([post["path"]], post["caption"])
-        threading.Thread(target=target, args=args, daemon=True).start()
+        threading.Thread(target=target, args=args, daemon=True, name="unsent_status-retry_unsent_status").start()
 
     def _discard_unsent_status(self, post_id):
         posts = getattr(self, "_unsent_status_posts", [])

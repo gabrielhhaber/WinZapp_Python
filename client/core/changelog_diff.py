@@ -19,6 +19,7 @@ does not have is shown whole, as the changelog shows it.
 An item reworded keeps its place as one change (paired by similarity, as a
 person would read it) instead of reading as one removal and one addition. An
 item moved to another heading of the same version, unchanged, is not news.
+Nor is a version whose English text was only translated since.
 
 Pure: no wx, no file, no network. Used by Help > "What's new since you last
 looked" (core/changelog_seen.py) and by the updater's "What's new?"
@@ -32,6 +33,9 @@ from dataclasses import dataclass
 _VERSION_RE = re.compile(r"^V(\d+(?:\.\d+)+[A-Za-z]*)\s*$")
 #: The heading of a version's opening paragraphs, which come before any heading.
 SUMMARY = ""
+#: The headings of the English changelog, which a locale's copy keeps in the
+#: versions nobody has translated yet.
+ENGLISH_HEADINGS = frozenset({"WHAT'S NEW", "IMPROVEMENTS", "FIXES"})
 
 ADDED = "added"
 CHANGED = "changed"
@@ -39,6 +43,9 @@ REMOVED = "removed"
 
 #: How alike an old and a new item must be to read as one item reworded.
 SIMILAR = 0.6
+#: The share of words from which two items are taken to be in one language.
+#: Translations of these notes share less: names, numbers and keys.
+SAME_LANGUAGE = 0.4
 
 
 @dataclass(frozen=True)
@@ -120,7 +127,51 @@ def _by_heading(version):
     return found
 
 
+def _translated(old, new) -> bool:
+    """Whether `old` is the version still in English and `new` its translation:
+    its headings changed language. A locale whose items are translated under
+    headings left in English would read as news: translate both together."""
+    before = {heading for heading, _items in old.sections}
+    after = {heading for heading, _items in new.sections}
+    return (len(old.sections) == len(new.sections) and bool(before & ENGLISH_HEADINGS)
+            and not after & ENGLISH_HEADINGS)
+
+
+def _in_the_new_language(old, new):
+    """`old` under the headings of `new`, its translation. In a section with as
+    many items in both, an item in the place of an unlike one is its translation,
+    so it is taken as already read. One replaced in the same step as the
+    translation is therefore not reported."""
+    sections = []
+    for (_heading, before), (heading, after) in zip(old.sections, new.sections):
+        if len(before) == len(after):
+            before = tuple(
+                now if _is_translation(was, now, before, after) else was
+                for was, now in zip(before, after))
+        sections.append((heading, before))
+    return Version(old.number, tuple(sections), old.text)
+
+
+def _is_translation(was: str, now: str, before, after) -> bool:
+    """Whether `now`, in the place of `was`, is it in another language: neither
+    is kept elsewhere in the section and they share few words. By words, not
+    letters: hundreds of items are asked."""
+    return (was not in after and now not in before
+            and difflib.SequenceMatcher(None, was.split(), now.split()).ratio() < SAME_LANGUAGE)
+
+
+def _alike(one: str, other: str) -> float:
+    """How alike two items are; 0 when they cannot reach SIMILAR, which the
+    upper bounds tell without the slow exact answer."""
+    matcher = difflib.SequenceMatcher(None, one, other)
+    if matcher.real_quick_ratio() < SIMILAR or matcher.quick_ratio() < SIMILAR:
+        return 0.0
+    return matcher.ratio()
+
+
 def _compare_version(old, new) -> list:
+    if _translated(old, new):
+        old = _in_the_new_language(old, new)
     old_items, new_items = _by_heading(old), _by_heading(new)
     headings = list(new_items) + [h for h in old_items if h not in new_items]
     changes = []
@@ -134,7 +185,7 @@ def _compare_version(old, new) -> list:
         for item in list(after):
             best, score = None, SIMILAR
             for candidate in before:
-                ratio = difflib.SequenceMatcher(None, candidate, item).ratio()
+                ratio = _alike(candidate, item)
                 if ratio >= score:
                     best, score = candidate, ratio
             if best is not None:

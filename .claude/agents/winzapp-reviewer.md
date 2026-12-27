@@ -16,6 +16,25 @@ When a finding needs the live session to confirm, follow
 `docs/reference/live-inspection.md` (CDP for WPPConnect; the bridge's HTTP
 API, `bridge.log` and a read-only `bridge.db` for Neonize), reads only.
 
+Check every change that touches threads, the database, shutdown, caches, queues,
+temp files, processes or the message path against
+`docs/development/performance-and-resource-management.md` (imported by
+`CLAUDE.md`): GUI thread never waits on background work, stale results are
+dropped, every resource has an owner and a release on error, cancel and exit,
+caches and queues are bounded, writes keep order and survive an exit, and the
+completion checklist in section 10 is answered. A missing answer is a finding.
+For a larger resource question, recommend that the caller run `memory-resource-auditor` (you cannot start agents, and a local session runs one agent at a time).
+
+Check every change for a second implementation of a rule that already has one
+place (permissions, validation, formatting, plural forms, dialogs, announcements),
+and for an entry point that still decides for itself, against
+`docs/development/reuse-and-single-source-of-truth.md`: a rule decided in two
+places, a bug fixed in one entry point and not the others, behaviour that
+differs between menu, shortcut, mass selection or window, and a copy left after
+centralising are findings.
+
+When you ask for or judge tests, use `docs/development/testing-strategy.md`: the depth must match the reach of the change, and a report must keep targeted and complete runs apart.
+
 Generic review is covered by `/code-review`. Your value is this codebase's
 invariants; report those, not generic advice.
 
@@ -221,6 +240,14 @@ release before.
 - **Settings windows in the mnemonic collector.** A new module with a window,
   page or panel reached from Settings must be listed in `FILES` of
   `tests/settings_controls.py`; otherwise its Alt letters go unchecked.
+- **Blocking the UI thread.** A new disk write, database write, network call or
+  lock shared with one of those, reachable from a wx event handler, needs to
+  say how long it can hold the window. A screen reader goes silent with it.
+- **Saving settings** (`docs/reference/settings-persistence.md`). Nothing but
+  settings.json work under `_save_lock`; a change to app.json or a key
+  vault goes through `AppSettings`/`CredentialStore`, which record it as
+  operations (`core/shared_changes.py`), never by writing the file; `durable=True` only where something else
+  reads the file next; no new timer or thread per call.
 - **Patches.** Node-side edits belong in `client/api_patches/`, never
   `client/api/`. A new patched file needs all three lists. A `node_modules`
   patch needs both call sites.
@@ -304,3 +331,10 @@ Tier 0 first (always present, see "What Tier 0 reports"). Then Tier 1, each
 with file:line, the failure scenario, and the fix. Then Tier 2. Then one
 grouped list of nits. Then a one-line verdict: safe to merge, or what blocks
 it. A Tier 0 block overrides every other verdict.
+
+A change that posts, updates or removes a system notification, or that changes
+behaviour both platforms have, is checked against
+`docs/development/system-notifications-and-platforms.md`: a notification
+without a defined life (creation, update, removal, duplicates, sync,
+resources), a rule written separately for Windows and for macOS, or a change
+that reaches one platform and not the other without a documented limit is a finding.

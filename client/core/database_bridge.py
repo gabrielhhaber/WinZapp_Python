@@ -30,17 +30,18 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
+from core import ui_latency
 from core.database import DatabaseManager
 from core.latest_metadata import LatestMetadataWrite
 from core.event_writes import EventWritesMixin
 from core.message_drafts import METADATA_KEY
+from core.old_sticker_packs import recognise
 
 log = logging.getLogger(__name__)
-
-_DEFAULT_DB_PATH = "messages.db"
 
 # Every synchronous DB call from wx (frequently the UI thread itself) blocks on
 # this for as long as the coroutine takes.  Without a bound, a stuck coroutine
@@ -206,6 +207,15 @@ class DatabaseBridge(EventWritesMixin):
         ``_closing``/``_inflight`` bookkeeping) already happened in the
         caller; this only runs it and translates a timeout.
         """
+        # A UI-thread call waits behind every write queued before it on the
+        # one connection, so on a slow disk this is where the window freezes.
+        # Timed only there; a worker waiting freezes nothing.
+        on_ui = ui_latency.on_main_thread()
+        name = getattr(coro, "__qualname__", "?") if on_ui else ""
+        started = time.monotonic() if on_ui else 0.0
+        # _inflight already counts this call: the rest were there first, and
+        # the single connection serves them before this one.
+        ahead = max(0, self._inflight - 1) if on_ui else 0
         future = asyncio.run_coroutine_threadsafe(coro, self._loop)
         try:
             return future.result(timeout=timeout)
@@ -221,6 +231,11 @@ class DatabaseBridge(EventWritesMixin):
             raise DatabaseBridgeTimeout(
                 f"Database call timed out after {timeout:.0f}s"
             ) from exc
+        finally:
+            if on_ui:
+                ui_latency.ui_database_reporter.record(
+                    time.monotonic() - started, name,
+                    f"{ahead} other calls in flight when it started")
 
     async def _create_db(self) -> DatabaseManager:
         """Factory: connect a new DatabaseManager on the event loop."""
@@ -286,6 +301,12 @@ class DatabaseBridge(EventWritesMixin):
         DatabaseManager.import_from_dict()'s own docstring for when that
         matters (an F5 resync should not also discard those).
         """
+        if clear_first and not clear_metadata:
+            # The kept metadata may still have a newer value queued, which the
+            # reset below would discard. Waited for outside it: a flush inside
+            # the reset would wait on the reset itself.
+            self.wait_for_event_writes(timeout=_DEFAULT_CALL_TIMEOUT)
+
         def operation():
             return self._db.import_from_dict(data, clear_first=clear_first, clear_metadata=clear_metadata)
         reset_operation = (lambda: self._reset_metadata_writers(operation)) if clear_metadata else operation
@@ -330,13 +351,13 @@ class DatabaseBridge(EventWritesMixin):
         return self._call(self._db.get_starred_messages(limit, remote_jids),
                           timeout=_BULK_CALL_TIMEOUT)
 
-    def get_message_rows_page(self, before_rowid, limit: int) -> list:
-        return self._call(self._db.get_message_rows_page(before_rowid, limit))
+    def get_message_rows_page(self, before_rowid, limit: int, remote_jid: str = "") -> list:
+        return self._call(self._db.get_message_rows_page(before_rowid, limit, remote_jid))
 
     def decrypt_message_json(self, token: str):
         """One stored row's message, decrypted on the calling thread (Fernet
         is stateless; no event-loop round trip per row of a history scan)."""
-        return self._db._decrypt_json(token)
+        return recognise(self._db._decrypt_json(token))
 
     def get_message_count(self, remote_jid: str) -> int:
         return self._call(self._db.get_message_count(remote_jid))
@@ -345,6 +366,11 @@ class DatabaseBridge(EventWritesMixin):
         self, remote_jid: str, limit: int = 200, offset: int = 0
     ) -> list[dict]:
         return self._call(self._db.get_messages(remote_jid, limit, offset))
+
+    def get_messages_page(self, remote_jid: str, limit: int = 200) -> tuple:
+        """``(newest messages, newest-first; total count)``: count and page, two waits in
+        the queue, for the UI thread opening a conversation."""
+        return self._call(self._db.get_messages_page(remote_jid, limit))
 
     def get_messages_asc(
         self, remote_jid: str, limit: int = 200, offset: int = 0
@@ -379,6 +405,12 @@ class DatabaseBridge(EventWritesMixin):
     def insert_message(self, remote_jid: str, msg: dict) -> None:
         return self._call(self._db.insert_message(remote_jid, msg))
 
+    def persist_revoked_message(self, remote_jid: str, msg: dict, aliases=()) -> None:
+        """The tombstone over every stored row of the message (core/revoked_rows.py)."""
+        from core.revoked_rows import persist_revoked_message, revoke_candidate_jids
+        jids = revoke_candidate_jids(self._db, remote_jid, aliases)
+        return self._call(persist_revoked_message(self._db, jids, msg))
+
     def insert_messages_batch(
         self, remote_jid: str, msgs: list[dict]
     ) -> None:
@@ -401,6 +433,9 @@ class DatabaseBridge(EventWritesMixin):
             self._db.update_message_id(remote_jid, old_id, new_id)
         )
 
+
+    def settle_old_sticker_packs(self, remote_jids, found: dict) -> int:
+        return self._call(self._db.settle_old_sticker_packs(remote_jids, found))
 
     def set_message_transcription(
         self, remote_jids, message_id: str, value: dict
@@ -441,6 +476,11 @@ class DatabaseBridge(EventWritesMixin):
     def merge_or_rename_chat(self, old_jid: str, new_jid: str) -> None:
         return self._call(self._db.merge_or_rename_chat(old_jid, new_jid))
 
+    def return_misfiled_group_messages(self) -> tuple:
+        """Rows a 1:1 chat holds that belong to an old-style group (#976)."""
+        from core.misfiled_group_repair import return_to_groups
+        return self._call(return_to_groups(self._db), timeout=120)
+
 
     def has_message(self, remote_jid: str, message_id: str) -> bool:
         return self._call(self._db.has_message(remote_jid, message_id))
@@ -448,11 +488,22 @@ class DatabaseBridge(EventWritesMixin):
     def delete_message(self, remote_jid: str, message_id: str) -> None:
         return self._call(self._db.delete_message(remote_jid, message_id))
 
+    def delete_messages(self, remote_jid: str, message_ids) -> None:
+        return self._call(self._db.delete_messages(remote_jid, list(message_ids)))
+
     def delete_chat_messages(self, remote_jid: str) -> None:
         return self._call(self._db.delete_chat_messages(remote_jid))
 
     def delete_chat_messages_except(self, remote_jid: str, keep_message_ids) -> None:
         return self._call(self._db.delete_chat_messages_except(remote_jid, keep_message_ids))
+
+    def delete_chat_messages_through(self, remote_jid: str, before_ts: int,
+                                     delete_ids=(), keep_message_ids=()) -> None:
+        return self._call(self._db.delete_chat_messages_through(
+            remote_jid, before_ts, delete_ids, keep_message_ids))
+
+    def delete_chat_through(self, jid: str, before_ts: int, delete_ids=()) -> None:
+        return self._call(self._db.delete_chat_through(jid, before_ts, delete_ids))
 
     def upsert_contact(self, jid: str, data: dict) -> None:
         return self._call(self._db.upsert_contact(jid, data))

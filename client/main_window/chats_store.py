@@ -18,6 +18,8 @@ from core.group_jid import is_legacy_hyphenated_group
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
+from core.channel_chats import add_followed_channels
+from core.ordered_db_writes import save_metadata
 from core.listed_chats import channels_listed, is_listed_chat
 from core.unsaved_contact_marker import mark_unsaved_name
 from core.pinned_chat_order import keep_pinned_order, reset_pinned_order, sync_pinned_order
@@ -41,6 +43,7 @@ from main_window.message_rules import (
 from core.utils import (
     parse_bool_flag as _parse_bool_flag,
     carry_over_video_durations,
+    is_phone_like,
     looks_like_binary_blob,
 )
 from core.api_client import api_post
@@ -48,7 +51,11 @@ from app_paths import data_path
 from traceback import format_exc
 from core.sync_contracts import observe_payload
 from core.transcription import stored as stored_transcription
+from core.notification_sync import rename_chat_notification
 from main_window.chat_list import ChatListMixin
+
+#: Guards the background fallback save's running / run-again flags.
+_FALLBACK_SAVE_LOCK = threading.Lock()
 
 
 
@@ -91,7 +98,7 @@ class ChatsStoreMixin:
                 self.db.upsert_status_update(participant, msg)
             except Exception as exc:
                 logging.warning("[_store_status_update] DB write failed: %s", exc)
-        threading.Thread(target=_save_status, daemon=True).start()
+        threading.Thread(target=_save_status, daemon=True, name="chats_store-save_status").start()
         # Transcribed on arrival when the setting asks for it (off by default).
         self._maybe_auto_transcribe_status(msg)
         # Refresh the Status tab if it is currently visible
@@ -99,7 +106,7 @@ class ChatsStoreMixin:
             if hasattr(self, "navigation_panel"):
                 sp = getattr(self.navigation_panel, "status_panel", None)
                 if sp and sp.IsShown():
-                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True).start())
+                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
         except Exception:
             pass
 
@@ -124,7 +131,7 @@ class ChatsStoreMixin:
         if removed and refresh:
             sp = getattr(getattr(self, "navigation_panel", None), "status_panel", None)
             if sp:
-                threading.Thread(target=sp._load_statuses, daemon=True).start()
+                threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start()
 
     # How many individual "could not delete this file" lines the media sweep
     # below may write per folder before it falls back to the count alone.
@@ -216,6 +223,9 @@ class ChatsStoreMixin:
             self._unresolvable_names.clear()
         else:
             self._unresolvable_names = set()
+        unnamed = getattr(self, "_unnamed_contacts", None)
+        if unnamed is not None:
+            unnamed.clear()
         if hasattr(self, "_resolving_lids"):
             self._resolving_lids.clear()
         else:
@@ -356,7 +366,10 @@ class ChatsStoreMixin:
         # already-empty media/voice_messages (a per-file no-op, each entry
         # already missing) before reaching the key drop again. Nothing is
         # ever orphaned; at worst one redundant pass runs on the next launch.
-        for subdir in ("media", "voice_messages"):
+        avatars = getattr(self, "_wa_avatars", None)
+        if avatars is not None:
+            avatars.clear()     # before its folder goes, so nothing is written back
+        for subdir in ("media", "voice_messages", "avatars"):
             path = data_path(subdir)
             if not os.path.exists(path):
                 continue
@@ -531,11 +544,16 @@ class ChatsStoreMixin:
             chat = self.get_chat(jid) or {"remoteJid": jid}
         jid = chat.get("remoteJid", "")
         is_group = jid.endswith("@g.us")
+        is_bad = getattr(self, "_is_bad_contact_name", is_phone_like)
+        raw_name = chat.get("name", "")
+        raw_push = "" if is_group else chat.get("pushName", "")
+        safe_chat_name = raw_name if (is_group or not is_bad(raw_name)) else ""
+        safe_chat_push = raw_push if (raw_push and not is_bad(raw_push)) else ""
         name = (
             self._resolve_contact_name(chat)
             or self.find_name_through_messages(chat)
-            or chat.get("name", "")
-            or ("" if is_group else chat.get("pushName", ""))
+            or safe_chat_name
+            or safe_chat_push
             or self.find_jid_through_messages(chat)
             or self._format_jid_for_display(jid)
             or (self.i18n.t("unknown_group") if is_group else self.i18n.t("unknown_contact"))
@@ -545,7 +563,7 @@ class ChatsStoreMixin:
     def get_chats(self, limit: int = 200):
         try:
             return self.db.get_chats(limit=limit)
-        except Exception as e:
+        except Exception:
             self.error_sound.play()
             wx.MessageBox(f"{self.i18n.t('chat_load_failed')} {format_exc()}", self.i18n.t("error").format(app_name=self.app_name), wx.OK | wx.ICON_ERROR)
             return {}
@@ -778,6 +796,12 @@ class ChatsStoreMixin:
                 # chat with no title. Returns the list untouched — see
                 # core/sync_contracts.py.
                 observe_payload(response_data, "list-chats")
+                if channels_listed(self.settings):
+                    # the engine lists only the channels it holds as chats
+                    added = add_followed_channels(
+                        (self.wpp_server, self.wpp_port, self.token), response_data)
+                    if added:
+                        logging.info("[get_remote_chats] added %d followed channel(s)", added)
 
                 # How many chats the *server* returned this time.  Callers use
                 # it to tell "the API is warmed up and gave us the whole
@@ -1334,10 +1358,10 @@ class ChatsStoreMixin:
                                     db_changed = True
 
                 if db_changed and hasattr(self, "db") and self.db is not None:
-                    self.db.set_metadata_json("muted_chats", self._muted_chats)
-                    self.db.set_metadata_json("pinned_chats", list(self._pinned_chats))
+                    save_metadata(self, "muted_chats", self._muted_chats)
+                    save_metadata(self, "pinned_chats", list(self._pinned_chats))
                 if archive_changed and hasattr(self, "db") and self.db is not None:
-                    self.db.set_metadata_json("archived_chats", list(self._archived_chats))
+                    save_metadata(self, "archived_chats", list(self._archived_chats))
                 if phone_lock_changed:
                     self._persist_phone_locked_chats()
 
@@ -1445,8 +1469,6 @@ class ChatsStoreMixin:
                 if attempt < _ATTEMPTS - 1:
                     time.sleep(_RETRY_SLEEP)
                     continue
-            else:
-                break
 
         self._last_chat_fetch_error = last_error
         if last_error and notify_errors:
@@ -1484,7 +1506,7 @@ class ChatsStoreMixin:
                 phone_lock_changed = True
             normalized[key] = chat
         if db_changed and hasattr(self, "db") and self.db is not None:
-            self.db.set_metadata_json("archived_chats", list(self._archived_chats))
+            save_metadata(self, "archived_chats", list(self._archived_chats))
         if phone_lock_changed:
             self._persist_phone_locked_chats()
         return normalized
@@ -1604,6 +1626,7 @@ class ChatsStoreMixin:
                             "[deduplicate_chats] Failed to merge/rename self-chat artifact in DB (%s)",
                             type(db_err).__name__,
                         )
+                rename_chat_notification(self, cand_jid, my_jid, merged=my_jid in chats)
                 if my_jid in chats:
                     dst_records = (
                         chats[my_jid]
@@ -1635,6 +1658,7 @@ class ChatsStoreMixin:
                 if other_chat is None:
                     continue
                 records = other_chat.get("messages", {}).get("messages", {}).get("records", [])
+                rename_chat_notification(self, other_jid, my_jid, merged=my_jid in chats)
                 if my_jid in chats:
                     dst_records = (
                         chats[my_jid]
@@ -1663,6 +1687,7 @@ class ChatsStoreMixin:
                 except Exception as db_err:
                     logging.error(f"[deduplicate_chats] Failed to merge/rename {cus_jid} to {normalized} in DB: {db_err}")
 
+            rename_chat_notification(self, cus_jid, normalized, merged=normalized in chats)
             if normalized in chats:
                 # Both exist — merge messages into the @s.whatsapp.net entry
                 dst_records = (
@@ -1720,6 +1745,7 @@ class ChatsStoreMixin:
                 .get("messages", {})
                 .get("records", [])
             )
+            rename_chat_notification(self, lid_jid, alt_jid, merged=alt_jid in chats)
             if alt_jid in chats:
                 # Both exist — merge @lid messages into the @s.whatsapp.net entry
                 dst_records = (
@@ -1840,8 +1866,9 @@ class ChatsStoreMixin:
     def save_data(self, chats, contacts):
         """Write chat+contact data to SQLite via DatabaseBridge.
 
-        Protected by _save_lock so concurrent callers never write at the
-        same time.  Replaces the old messages.dat blob with a transactional
+        Protected by _data_save_lock so concurrent callers never write at the
+        same time. Not the settings' _save_lock: a database write can last
+        seconds, and saving a setting from the UI thread would wait for it.  Replaces the old messages.dat blob with a transactional
         full-state import.
         """
         # Root-level safety net: save_data() is reachable from several
@@ -1854,7 +1881,7 @@ class ChatsStoreMixin:
         if not hasattr(self, "db") or self.db is None:
             logging.warning("[save_data] Called before self.db exists — skipping.")
             return
-        with self._save_lock:
+        with self._data_save_lock:
             try:
                 lid_to_phone = getattr(self, "_lid_to_phone", {})
                 unresolvable_lids = list(getattr(self, "_unresolvable_lids", set()))
@@ -1892,6 +1919,40 @@ class ChatsStoreMixin:
                         self.i18n.t("error").format(app_name=self.app_name),
                         wx.OK | wx.ICON_ERROR,
                     )
+
+    def _save_data_in_background(self):
+        """``save_data()`` on a worker: the fallback when an incremental
+        write failed.
+
+        The incremental writes fail mostly because the database is slow (a
+        20 s ``DatabaseBridgeTimeout`` behind a sync's writes). Running the
+        full save right there put it on the UI thread when the caller was a
+        message handler: another wait for ``_data_save_lock``, then up to
+        120 s of writing into the same slow queue, with the window frozen.
+        Failures that arrive while a save runs ask for one more pass, not
+        one each, so a burst never stacks up full saves.
+        """
+        with _FALLBACK_SAVE_LOCK:
+            if getattr(self, "_fallback_save_running", False):
+                self._fallback_save_again = True
+                return
+            self._fallback_save_running = True
+            self._fallback_save_again = False
+
+        def _run():
+            while True:
+                try:
+                    self.save_data(self.chats, self.contacts)
+                except Exception:
+                    logging.exception("[save_data] Background fallback save failed")
+                with _FALLBACK_SAVE_LOCK:
+                    if not self._fallback_save_again:
+                        self._fallback_save_running = False
+                        return
+                    self._fallback_save_again = False
+
+        threading.Thread(target=_run, daemon=True,
+                         name="chats_store-fallback_full_save").start()
 
     def _do_save(self):
         """Timer callback: incrementally persist dirty chats and contacts.
@@ -2003,7 +2064,7 @@ class ChatsStoreMixin:
             if pruned_memory and hasattr(self, "navigation_panel"):
                 sp = getattr(self.navigation_panel, "status_panel", None)
                 if sp and sp.IsShown():
-                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True).start())
+                    wx.CallAfter(lambda: threading.Thread(target=sp._load_statuses, daemon=True, name="chats_store-load_statuses").start())
         except Exception as exc:
             logging.warning("[status_updates] failed to prune expired stories: %s", exc)
 

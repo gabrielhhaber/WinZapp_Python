@@ -7,7 +7,7 @@ added in exactly one place.
 from dataclasses import dataclass
 import re
 
-from . import local_url
+from . import local_servers, local_url
 
 #: Media kinds the feature handles. A sticker is described like an image.
 KINDS = ("image", "sticker", "video", "audio", "pdf")
@@ -43,7 +43,8 @@ class Provider:
     # Voice-message models the person may choose instead of transcribe_model
     # (which must be one of them): see TranscribeModel.
     transcribe_choices: tuple = ()
-    # A language model server the person runs (Ollama, LM Studio): no key, no
+    # A language model server the person runs (local_servers.py): a key only if
+    # that server asks for one (ai_credentials.LocalCredentialStore), no
     # default model (only the person knows what is installed) and an address
     # that, while it is this computer, never sends anything out
     # (core/ai_media/local_url.py, docs/reference/ai-media.md "Local models").
@@ -100,14 +101,13 @@ PROVIDERS = {
         # The major alias, not "-latest": a new OCR generation may change the
         # answer's shape, and a minor id is retired within months (OCR 4.0).
         ocr_model="mistral-ocr-4", model_note="ai_mistral_model_note"),
-    # Local servers speak the OpenAI chat protocol and take pictures and text
-    # (a vision model for pictures). The ids are not "ollama"/"lm_studio": message
-    # translation already uses those for its own, separate setting.
-    "local_ollama": Provider("Ollama", "", "", "", "", frozenset({"image", "text"}),
-                             local=True, default_url="http://localhost:11434/v1"),
-    "local_lm_studio": Provider("LM Studio", "", "", "", "", frozenset({"image", "text"}),
-                                local=True, default_url="http://localhost:1234/v1"),
 }
+# Local servers speak the OpenAI chat protocol. The ids are not "ollama"/
+# "lm_studio": message translation already uses those for its own, separate setting.
+PROVIDERS.update({
+    f"local_{server.id}": Provider(server.name, "", "", "", "", server.capabilities,
+                                   local=True, default_url=server.url)
+    for server in (*local_servers.available(), local_servers.OTHER)})
 #: The providers that need an API key (the credential store and message
 #: translation know these only).
 KEYED_PROVIDERS = {p: spec for p, spec in PROVIDERS.items() if not spec.local}
@@ -167,6 +167,7 @@ def output_tokens(provider, kind):
 #: Largest response body read.
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_QUESTION_CHARS = 2000
+MAX_LOCAL_MODEL_CHARS = 300
 MAX_TURNS = 8
 MAX_REQUESTS = 12
 
@@ -225,7 +226,7 @@ def preferences(app_settings):
     chosen = {}
     for provider, spec in PROVIDERS.items():
         model = models.get(provider)
-        chosen[provider] = model if valid_model(model) else spec.model
+        chosen[provider] = model if valid_model_for(provider, model) else spec.model
     # A local server's address: the default until the person saves one; a saved
     # address that does not pass the strict reading is "" (the provider then
     # stays out of the chain) instead of falling back to another host.
@@ -355,6 +356,18 @@ def valid_model(model):
         and ".." not in model and "//" not in model
 
 
+def valid_local_model(model):
+    """A model id of a server the person runs. It only ever travels inside the
+    JSON body, never in an address, and these servers name models freely: GPT4All
+    with spaces, llama.cpp and MLX sometimes with the path of the file."""
+    return (isinstance(model, str) and 0 < len(model) <= MAX_LOCAL_MODEL_CHARS
+            and model == model.strip() and model.isprintable())
+
+
+def valid_model_for(provider, model):
+    return valid_local_model(model) if is_local(provider) else valid_model(model)
+
+
 def transcribe_model(provider, model):
     """The voice-message model ``provider`` gets: ``model`` when it is on that
     provider's reviewed list, else its default. Whatever the settings file or
@@ -410,12 +423,13 @@ def sends_out(config, provider):
 
 
 def local_status(config, provider):
-    """Why a local provider is, or is not, in the chain: ``"bad_url"`` (no
-    usable address), ``"no_model"`` (none chosen), ``"remote"`` (ready, but the
+    """Why a local provider is, or is not, in the chain: ``"no_url"`` (a server
+    with no usual address, and none typed yet), ``"bad_url"`` (no usable
+    address), ``"no_model"`` (none chosen), ``"remote"`` (ready, but the
     address is not this computer), ``"cloud"`` (ready, but the model runs in
     Ollama's cloud) or ``"ready"`` (ready, on this computer)."""
     if not (config.get("local_urls") or {}).get(provider):
-        return "bad_url"
+        return "bad_url" if PROVIDERS[provider].default_url else "no_url"
     if not (config.get("models") or {}).get(provider):
         return "no_model"
     if cloud_model(config, provider):
@@ -531,7 +545,7 @@ TITLE_KEY = {"image": "ai_result_description_title", "sticker": "ai_result_descr
 NOTICE_KEY = {"gemini": "ai_gemini_notice", "mistral": "ai_mistral_notice",
               # Only an outbound local provider reaches a consent (``outbound``):
               # its address is a server that is not this computer.
-              "local_ollama": "ai_local_remote_notice", "local_lm_studio": "ai_local_remote_notice"}
+              **{p: "ai_local_remote_notice" for p, spec in PROVIDERS.items() if spec.local}}
 
 
 def notice_keys(providers, config=None):

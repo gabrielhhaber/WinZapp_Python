@@ -32,8 +32,6 @@ WPP_TYPE = "event_creation"
 
 GOING, NOT_GOING, MAYBE = 1, 2, 3
 RESPONSES = (GOING, MAYBE, NOT_GOING)          # the order they are read in
-CALL_TYPES = ("voice", "video")
-
 #: What the canonical eventMessage carries.
 EVENT_FIELDS = ("name", "description", "location", "joinLink", "startTime", "endTime",
                 "isCanceled", "extraGuestsAllowed", "isScheduleCall", "hasReminder",

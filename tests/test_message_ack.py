@@ -495,7 +495,7 @@ class TestWiring:
 
     def test_the_call_never_runs_on_the_ui_thread(self):
         source = _read("ui", "conversation_panel", "message_data.py")
-        assert "threading.Thread(target=work, daemon=True).start()" in source
+        assert "threading.Thread(target=work, daemon=True, name=" in source
         assert source.index("mw.fetch_message_ack(") > source.index("def work()")
 
 

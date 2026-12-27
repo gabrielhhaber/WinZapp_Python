@@ -12,6 +12,8 @@ from app_paths import resource_path
 
 _FALLBACK_LANGUAGE = "pt-BR"
 
+OFFICIAL_PAGE_URL = "https://blind-center.com.br/projects/winzapp/"
+
 
 def find_help_guide_path(language, path_for=resource_path, exists=os.path.isfile):
     """Return the guide file for `language`, falling back to pt-BR, or None."""
@@ -37,3 +39,11 @@ def open_help_guide(language, open_file=None):
         logging.warning("[help_guide] The guide could not be opened.", exc_info=True)
         return False
     return True
+
+
+def open_official_page(open_url=None):
+    """Help > Official page: open the WinZapp website in the default browser."""
+    if open_url is None:
+        import wx
+        open_url = wx.LaunchDefaultBrowser
+    return bool(open_url(OFFICIAL_PAGE_URL))

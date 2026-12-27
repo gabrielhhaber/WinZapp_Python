@@ -21,13 +21,13 @@ MainWindow: the arrival hook, building the run, and storing the result.
 """
 
 import logging
-import os
 import threading
 import time
 
 import wx
 
 from app_paths import data_path
+from core.media_save import is_usable_cache_file
 from core.transcription import (
     auto_queue,
     errors as transcription_errors,
@@ -253,7 +253,7 @@ class AutoTranscriptionMixin:
         if will_be_fetched:
             deadline = time.monotonic() + _DOWNLOAD_WAIT_SECONDS
             while time.monotonic() < deadline:
-                if os.path.isfile(media_path):
+                if is_usable_cache_file(media_path):
                     return True
                 if not getattr(self, "_wa_connected", False):
                     break
@@ -266,7 +266,7 @@ class AutoTranscriptionMixin:
         except Exception as exc:
             logging.info("[transcription] an automatic download raised: %s",
                          type(exc).__name__)
-        return os.path.isfile(media_path)
+        return is_usable_cache_file(media_path)
 
     def _auto_transcription_failed(self, error, resolution=None) -> None:
         """A run that did not produce text: log the code; pause on a setup

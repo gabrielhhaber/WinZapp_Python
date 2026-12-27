@@ -26,6 +26,7 @@ import config from '../config';
 import { convert } from '../mapper/index';
 import { ServerOptions } from '../types/ServerOptions';
 import { WhatsAppServer } from '../types/WhatsAppServer';
+import { mediaAddress, withMediaAddress } from './mediaAddress';
 
 let mime: any, crypto: any; //, aws: any;
 if (config.webhook.uploadS3) {
@@ -35,6 +36,15 @@ if (config.webhook.uploadS3) {
 if (config?.websocket?.uploadS3) {
   mime = config.websocket.uploadS3 ? mimetypes : null;
   crypto = config.websocket.uploadS3 ? Crypto : null;
+}
+
+// A suffix the caller wrote is what the id is. Only "@s.whatsapp.net", the phone
+// form this library does not use, and anything unknown become "@c.us".
+const CONTACT_DOMAINS = ['g.us', 'lid', 'newsletter'];
+
+function writtenDomain(contact: any): string {
+  const domain = typeof contact === 'string' ? contact.split('@')[1] : '';
+  return CONTACT_DOMAINS.includes(domain) ? domain : 'c.us';
 }
 
 function splitDelimited(value: string): string[] {
@@ -68,43 +78,29 @@ export function contactToArray(
   const wantsNewsletter =
     isNewsletter === true || (isNewsletter as any) === 'true';
   const wantsLid = isLid === true || (isLid as any) === 'true';
-  if (Array.isArray(number)) {
-    for (let contact of number) {
-      const isLidContact =
-        typeof contact === 'string' && contact.endsWith('@lid');
-      wantsGroup || wantsNewsletter
-        ? (contact = contact.split('@')[0])
-        : (contact = contact.split('@')[0]?.replace(/[^\w ]/g, ''));
-      if (contact !== '')
-        if (wantsGroup) (localArr as any).push(`${contact}@g.us`);
-        else if (wantsNewsletter)
-          (localArr as any).push(`${contact}@newsletter`);
-        else if (wantsLid || isLidContact)
-          (localArr as any).push(`${contact}@lid`);
-        else (localArr as any).push(`${contact}@c.us`);
-    }
-  } else {
-    // number can arrive as a non-string (e.g. a bare number) via
-    // multipart/form-data field coercion — String(...) guards .split()
-    // from throwing on it instead of only ever expecting a real string.
-    const arrContacts =
-      typeof number === 'string'
-        ? splitDelimited(number)
-        : [String(number ?? '')];
-    for (let contact of arrContacts) {
-      const isLidContact =
-        typeof contact === 'string' && contact.endsWith('@lid');
-      wantsGroup || wantsNewsletter
-        ? (contact = contact.split('@')[0])
-        : (contact = contact.split('@')[0]?.replace(/[^\w ]/g, ''));
-      if (contact !== '')
-        if (wantsGroup) (localArr as any).push(`${contact}@g.us`);
-        else if (wantsNewsletter)
-          (localArr as any).push(`${contact}@newsletter`);
-        else if (wantsLid || isLidContact)
-          (localArr as any).push(`${contact}@lid`);
-        else (localArr as any).push(`${contact}@c.us`);
-    }
+  // number can arrive as a non-string (e.g. a bare number) via
+  // multipart/form-data field coercion — String(...) guards .split()
+  // from throwing on it instead of only ever expecting a real string.
+  const contacts = Array.isArray(number)
+    ? number
+    : typeof number === 'string'
+    ? splitDelimited(number)
+    : [String(number ?? '')];
+  for (const contact of contacts) {
+    const domain = wantsGroup
+      ? 'g.us'
+      : wantsNewsletter
+      ? 'newsletter'
+      : wantsLid
+      ? 'lid'
+      : writtenDomain(contact);
+    const written = contact.split('@')[0];
+    // The id of an older group has a hyphen; a phone number is only formatted.
+    const local =
+      domain === 'g.us' || domain === 'newsletter'
+        ? written
+        : written?.replace(/[^\w ]/g, '');
+    if (local !== '') (localArr as any).push(`${local}@${domain}`);
   }
 
   return localArr;
@@ -257,10 +253,10 @@ export async function autoDownload(client: any, req: any, message: any) {
         message.autoDownloadSkipped = true;
         return;
       }
-      const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+      const mediaUrl = mediaAddress(message);
       let buffer: Buffer;
       if (mediaUrl) {
-        buffer = await client.decryptFile(message);
+        buffer = await client.decryptFile(withMediaAddress(message));
       } else {
         if (typeof message.id !== 'string' || !message.id) {
           throw new Error('Cannot download media without a URL or message ID.');

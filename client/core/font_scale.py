@@ -97,6 +97,17 @@ def _scale_window(window, percent) -> None:
     window.SetFont(font)
 
 
+def set_base_size(window, points, percent, bold=False) -> None:
+    """Make *points* the size *window* has at 100 %, and show it at *percent*."""
+    setattr(window, _BASE_ATTR, points)
+    font = window.GetFont()
+    _set_pt(font, scaled_point_size(points, percent))
+    if bold:
+        font.MakeBold()
+    if font != window.GetFont():
+        window.SetFont(font)
+
+
 def _position_pairs(window):
     """(getter, setter) of what a list keeps: the selected row of a list box or
     choice, the focused row of a list control. A text control's GetSelection

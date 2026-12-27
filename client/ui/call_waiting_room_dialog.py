@@ -10,6 +10,7 @@ each person by name, never by number.
 import wx
 
 from core.call_links import person_label
+from core.type_ahead_controls import TypeAheadListBox
 
 
 class CallWaitingRoomDialog(wx.Dialog):
@@ -23,7 +24,7 @@ class CallWaitingRoomDialog(wx.Dialog):
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("call_link_waiting_list_label")), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        self.people_list = wx.ListBox(panel, size=(360, 160), style=wx.LB_SINGLE)
+        self.people_list = TypeAheadListBox(panel, size=(360, 160), style=wx.LB_SINGLE)
         sizer.Add(self.people_list, 1, wx.EXPAND | wx.ALL, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         self.admit_button = wx.Button(panel, label=t("call_link_admit_button"))

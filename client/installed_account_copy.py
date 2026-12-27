@@ -17,7 +17,8 @@ copied, per account:
   caches left behind), its token files, and the Neonize session
   ``data/global/neonize_bridge/data/<session>/``;
 * ``data/global/app.json`` (the engine and the API key the token was minted
-  with, the language), only when the portable has none of its own.
+  with, the language) and the changes still waiting to be put in it, only when
+  the portable has none of its own.
 
 Both copies are the same linked device. They must never run at the same
 time, and the copy is only consistent when the installed WinZapp is closed
@@ -28,6 +29,7 @@ The registry, the message boxes and the clock are parameters: the tests run
 this on temporary folders, never on the machine's real installation.
 """
 
+import glob
 import json
 import logging
 import os
@@ -35,6 +37,7 @@ import shutil
 import sys
 
 from accounts import is_valid_account_id
+from core import shared_changes
 
 UNINSTALL_KEY = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WinZapp"
 INSTALLED_MARKER = "installed_files.dat"
@@ -260,15 +263,28 @@ def copy_accounts(install_dir, data_root, accounts, written=None) -> None:
     try:
         for account in accounts:
             copy_account(install_dir, data_root, account["id"], written)
-        app_source = os.path.join(install_dir, "data", "global", "app.json")
-        app_target = os.path.join(data_root, "global", "app.json")
-        if os.path.isfile(app_source) and not os.path.exists(app_target):
-            os.makedirs(os.path.dirname(app_target), exist_ok=True)
-            written.append(app_target)
-            shutil.copy2(app_source, app_target)
+        _copy_app_settings(install_dir, data_root, written)
     except Exception:
         _remove(written)
         raise
+
+
+def _copy_app_settings(install_dir, data_root, written) -> None:
+    """app.json and the changes it is still owed (core/shared_changes.py): a
+    withdrawn consent must not come back in the copy."""
+    source = os.path.join(install_dir, "data", "global")
+    target = os.path.join(data_root, "global")
+    if os.path.exists(os.path.join(target, "app.json")):
+        return
+    names = ["app.json"]
+    for folder, suffix in (shared_changes.PENDING, shared_changes.PREVIOUS_REMOVALS):
+        pattern = os.path.join(glob.escape(source), folder, "app.json--*" + suffix)
+        names += [os.path.relpath(path, source) for path in glob.glob(pattern)]
+    for name in names:
+        if os.path.isfile(os.path.join(source, name)):
+            os.makedirs(os.path.dirname(os.path.join(target, name)), exist_ok=True)
+            written.append(os.path.join(target, name))
+            shutil.copy2(os.path.join(source, name), os.path.join(target, name))
 
 
 def foreground_account(install_dir, accounts):

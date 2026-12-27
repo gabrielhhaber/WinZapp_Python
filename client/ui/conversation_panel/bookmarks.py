@@ -10,6 +10,7 @@ import threading
 import wx
 
 from core.bookmark_settings import remove_after_use
+from core.pending_delete_reads import stored_message
 
 
 class BookmarksMixin:
@@ -47,7 +48,7 @@ class BookmarksMixin:
             def read():
                 try:
                     for address in forms:
-                        message = mw.db.get_message_by_id(address, msg_id)
+                        message = stored_message(mw, address, msg_id)
                         if message:
                             break
                     else:
@@ -57,7 +58,7 @@ class BookmarksMixin:
                 else:
                     wx.CallAfter(finish, message, False)
 
-            threading.Thread(target=read, daemon=True).start()
+            threading.Thread(target=read, daemon=True, name="bookmarks-read").start()
             return
         if idx < 0 and loaded and not loaded.get("isDeleted"):
             idx = self._resident_message_index(loaded)

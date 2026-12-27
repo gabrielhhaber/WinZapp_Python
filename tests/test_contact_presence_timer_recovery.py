@@ -64,7 +64,7 @@ class TestTimerRecovery:
 
         def thread_factory(worker_kind):
             class Thread:
-                def __init__(self, target, daemon):
+                def __init__(self, target, daemon, name=None):
                     assert daemon is True
                     self.target = target
                     if state["fail"] and kind == worker_kind and phase == "construct":

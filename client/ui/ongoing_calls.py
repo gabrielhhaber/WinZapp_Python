@@ -3,6 +3,8 @@ import logging
 import threading
 
 import wx
+
+from ui.optional_button import OptionalButton, action_available
 from core.menu_binds import releases_menu_binds
 
 from core.call_log import TAB_ALL, TAB_ONGOING
@@ -21,11 +23,13 @@ class OngoingCallsMixin:
         self._ongoing_confirmed = None
         self._ongoing_timer = None
         self._ongoing_inflight = None
-        self._ongoing_join_btn = wx.Button(self, label=self.main_window.i18n.t("group_call_join_button"))
+        self._ongoing_join_btn = OptionalButton(
+            self, self.main_window, "calls", "group_call_join_button", label=self.main_window.i18n.t("group_call_join_button"))
         self._ongoing_join_btn.Bind(wx.EVT_BUTTON, self._join_ongoing_call)
         sizer.Add(self._ongoing_join_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._ongoing_join_btn.Hide()
-        self._ongoing_participants_btn = wx.Button(self, label=self.main_window.i18n.t("call_participants_button"))
+        self._ongoing_participants_btn = OptionalButton(
+            self, self.main_window, "calls", "call_participants_button", label=self.main_window.i18n.t("call_participants_button"))
         self._ongoing_participants_btn.Bind(wx.EVT_BUTTON, self._show_ongoing_participants)
         sizer.Add(self._ongoing_participants_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._ongoing_participants_btn.Hide()
@@ -168,7 +172,7 @@ class OngoingCallsMixin:
             label = self.main_window.i18n.t(key)
             if button.GetLabel() != label:
                 button.SetLabel(label)
-        if button.IsShown() != (entry is not None):
+        if action_available(button) != (entry is not None):
             button.Show(entry is not None)
         participants = self._ongoing_participants_btn
         if entry is None and participants.HasFocus():
@@ -176,7 +180,7 @@ class OngoingCallsMixin:
         label = self.main_window.i18n.t("call_participants_button")
         if participants.GetLabel() != label:
             participants.SetLabel(label)
-        if participants.IsShown() != (entry is not None):
+        if action_available(participants) != (entry is not None):
             participants.Show(entry is not None)
 
     def _show_ongoing_participants(self, _event=None):

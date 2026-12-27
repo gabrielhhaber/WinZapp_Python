@@ -141,7 +141,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of=N
                     store_sent=None, send_media=None):
     """Wire the remaining routes to the aiohttp router `r`."""
     maintenance.register_routes(r, session=session, ok=ok, destination_of=destination_of,
-                                store_sent=store_sent, send_media=send_media)
+                                store_sent=store_sent, send_media=send_media,
+                                jid_from_text=jid_from_text, jid_text=jid_text)
     community_membership.register_routes(r, session=session)
     channel_admin.register_routes(r, session=session)
     status_privacy.register_routes(r, session=session)

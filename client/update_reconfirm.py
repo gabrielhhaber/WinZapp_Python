@@ -22,7 +22,7 @@ class ReconfirmMixin:
         opening a second prompt beside this one."""
         self._install_pending = True
         offered = (remote_version, zip_url, sha256sums_url, signature_url, is_alpha)
-        threading.Thread(target=self._reconfirm_worker, args=offered, daemon=True).start()
+        threading.Thread(target=self._reconfirm_worker, args=offered, daemon=True, name="update_reconfirm-reconfirm_worker").start()
 
     def _reconfirm_worker(self, *offered):
         import updater

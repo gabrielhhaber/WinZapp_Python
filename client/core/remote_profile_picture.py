@@ -12,11 +12,15 @@ def apply_picture_changed(mw, jid, context=None):
         return
     if context is not None and not sync_context_is_current(mw, context):
         return
-    changed = {}
+    avatars = getattr(mw, "_wa_avatars", None)      # the WhatsApp-style layout's
+    if avatars is not None:
+        avatars.forget(jid)
+    changed, previous = {}, {}
     contacts = mw.contacts
     for alias in chat_aliases(mw, jid):
         key = find_contact_key(contacts, alias)
         if key and contacts[key].get("profilePicUrl"):
+            previous[key] = contacts[key]
             record = dict(contacts[key], profilePicUrl="")
             contacts[key] = changed[key] = record
         chat = getattr(mw, "chats", {}).get(alias)
@@ -28,11 +32,19 @@ def apply_picture_changed(mw, jid, context=None):
                     removed = True
             if removed:
                 mw._schedule_save(dirty_jid=alias)
-    if changed and getattr(mw, "db", None) is not None:
+    db = getattr(mw, "db", None)
+    if changed and db is not None:
+        # Not a write from this thread: the bridge's contact queue keeps the
+        # observed "before", so a newer edit of the same contact is never
+        # overwritten by this one (core/event_write_storage.apply_contact_batch).
         try:
-            mw.db.upsert_contacts_batch(changed)
-        except Exception:
-            logging.exception("[profile-picture-changed] could not invalidate stored URLs")
+            if hasattr(db, "queue_contacts"):
+                db.queue_contacts(changed, previous)
+            else:
+                db.upsert_contacts_batch(changed)
+        except Exception as exc:
+            logging.warning("[profile-picture-changed] could not invalidate stored URLs: %s",
+                            type(exc).__name__)
     if getattr(mw, "_is_self_jid", lambda _jid: False)(jid):
         from core.remote_own_profile import photo_changed
         photo_changed(mw, jid)

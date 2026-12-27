@@ -56,3 +56,56 @@ def test_the_forward_request_carries_it(monkeypatch):
              "message": {"imageMessage": {"caption": "foto"}}}
     _Window().forward_message(SOURCE, media["key"], TARGET, source_msg=media)
     assert "fallback" not in posted[1]
+
+
+def _forward_photo(monkeypatch, answers, neonize=True):
+    """Forwards a photo against `answers` (the engine's replies, in order)."""
+    from tests.god_modules import patch_main_global
+    from tests.test_forward_keep_link_preview import SOURCE, TARGET, _Window
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    timeouts, left = [], list(answers)
+
+    def _post(url, json=None, headers=None, timeout=None):
+        timeouts.append(timeout)
+        answer = left.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    patch_main_global(monkeypatch, "api_post", _post)
+    media = {"key": {"id": "IMG1", "remoteJid": SOURCE, "fromMe": False},
+             "message": {"imageMessage": {}}}
+    done = _Window(neonize).forward_message(SOURCE, media["key"], TARGET, source_msg=media)
+    return done, timeouts, media
+
+
+def _refusal(status, text):
+    from types import SimpleNamespace
+    return SimpleNamespace(status_code=status, text=text)
+
+
+def test_a_media_gives_the_engine_time_to_ask_the_phone(monkeypatch):
+    done, timeouts, _ = _forward_photo(monkeypatch, [_refusal(200, "{}")])
+    assert done and timeouts[0] > 55
+
+
+def test_wppconnect_never_asks_the_phone_and_is_not_waited_for(monkeypatch):
+    done, timeouts, _ = _forward_photo(monkeypatch, [_refusal(200, "{}")], neonize=False)
+    assert done and timeouts == [20]
+
+
+def test_a_file_that_cannot_be_had_is_asked_once_and_the_reason_kept(monkeypatch):
+    from core import media_failure
+    done, timeouts, media = _forward_photo(
+        monkeypatch, [_refusal(504, '{"code": "media_retry_no_answer"}')])
+    assert not done and len(timeouts) == 1
+    assert media_failure.failure_key(media) == "media_download_phone_no_answer"
+
+
+def test_any_other_failure_is_still_tried_again_and_drops_an_old_reason(monkeypatch):
+    from core import media_failure
+    media_failure.note("IMG1", '{"code": "media_gone_from_phone"}')
+    done, timeouts, media = _forward_photo(
+        monkeypatch, [_refusal(500, "{}"), OSError("reset")])
+    assert not done and len(timeouts) == 2
+    assert media_failure.failure_key(media) == media_failure.GENERIC_KEY

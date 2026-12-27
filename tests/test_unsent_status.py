@@ -89,7 +89,7 @@ class _Panel(UnsentStatusMixin):
 @pytest.fixture
 def inline(monkeypatch):
     class _Thread:
-        def __init__(self, target, args=(), daemon=True):
+        def __init__(self, target, args=(), daemon=True, name=None):
             self._run = lambda: target(*args)
 
         def start(self):

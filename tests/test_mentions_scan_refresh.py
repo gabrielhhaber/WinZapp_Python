@@ -71,7 +71,7 @@ class _Stub:
         # exactly why it must not be what this test relies on.
         self.resolved_lid_batches.append(list(jids))
 
-    def get_contact_profile(self, jid):
+    def get_contact_profile(self, jid, with_about=True):
         self.profile_lookups.append(jid)
         return {"response": {"name": "Alguém"}}
 
@@ -273,3 +273,24 @@ class TestTheBulkPushNamePassForcesAFullRepaint:
         stub.bulk_learns_names = False
         stub.scan_all_cached_messages_for_mentions()
         assert stub.message_refresh_jids == [{LID, PHONE}]
+
+
+def test_people_known_to_have_no_name_cost_the_scan_no_pause(monkeypatch):
+    """With thousands of them the 0.1 s between requests held the scan for
+    minutes although nothing was asked."""
+    from core import unnamed_contacts
+
+    other = "5511888888888@s.whatsapp.net"
+    chat = {"remoteJid": "1@g.us", "messages": {"messages": {"records": [
+        {"key": {"id": "m1", "remoteJid": "1@g.us"},
+         "contextInfo": {"mentionedJid": [PHONE, other]}}]}}}
+    stub = _make({"1@g.us": chat})
+    stub.settings = {}
+    stub.db = types.SimpleNamespace(upsert_contacts_batch=lambda contacts: None)
+    stub._unnamed_contacts = unnamed_contacts.UnnamedContacts()
+    stub._unnamed_contacts.remember(PHONE)
+    pauses = []
+    monkeypatch.setattr(main.time, "sleep", pauses.append)
+    stub.scan_all_cached_messages_for_mentions()
+    assert stub.profile_lookups == [other]
+    assert pauses.count(0.1) == 1

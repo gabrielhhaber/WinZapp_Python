@@ -2,26 +2,23 @@ import os
 import sys
 import time
 import threading
-import socketio
 import wx
-import requests
 from core.api_client import (api_get, api_post, redact_api_error,
                              redact_api_url, redact_token)
 from core.i18n import I18n
 from main_window.identity_rules import linked_number_differs
 from core.websocket_client import WebSocketClient
-from app_paths import data_path, resource_path
+from app_paths import data_path
 from traceback import format_exc
-import json
 import base64
 from io import BytesIO
 from countries import get_countries, get_default_country_index
-from core.combo_search import bind_incremental_search
 from core import app_restart, connection_engine, neonize_bridge_process
 from ui.dialogs import connect_engine, connect_history
 from ui.dialogs.connect_dialog_placement import bring_to_front, connection_dialog_parent
 from core import qr_geometry
 import logging
+from core.type_ahead_controls import TypeAheadComboBox
 
 
 def _resolve_protected_edit(
@@ -63,16 +60,6 @@ def _resolve_protected_edit(
     if target < prefix_len:
         return None
     return (insertion_point, insertion_point)
-
-
-# Events forwarded to the WinZapp client via Socket.IO
-_WEBSOCKET_EVENTS = [
-    "CALL", "APPLICATION_STARTUP", "QRCODE_UPDATED",
-    "MESSAGES_SET", "MESSAGES_UPSERT", "MESSAGES_UPDATE", "MESSAGES_DELETE",
-    "SEND_MESSAGE", "CONTACTS_SET", "CONTACTS_UPSERT", "CONTACTS_UPDATE",
-    "PRESENCE_UPDATE", "CHATS_SET", "CHATS_UPSERT", "CHATS_UPDATE", "CHATS_DELETE",
-    "CONNECTION_UPDATE", "GROUPS_UPSERT", "GROUP_UPDATE", "GROUP_PARTICIPANTS_UPDATE",
-]
 
 
 # Terminal status-session readings: no session is coming up at all, so there
@@ -223,12 +210,6 @@ class Connect:
                 return token
             raise exc
 
-    def _setup_websocket_for_instance(self, token):
-        """
-        No-op for WPPConnect Server as Socket.io events are active by default.
-        """
-        return True
-
     def _cleanup_orphan_sessions(self, keep_token: str = "") -> None:
         """Close ONLY this account's own, explicitly-abandoned WPPConnect
         sessions (plan Zad 3.2, GPT r2/r5). Never touches another account's
@@ -283,7 +264,7 @@ class Connect:
                 except Exception:
                     pass
 
-            threading.Thread(target=_clean_single, args=(full_token, sess_name), daemon=True).start()
+            threading.Thread(target=_clean_single, args=(full_token, sess_name), daemon=True, name="connect-clean_single").start()
 
 
 
@@ -405,7 +386,7 @@ class Connect:
                                 logging.info("[check_connection_status] Closed orphaned session: %s", s)
                             except Exception:
                                 pass
-                        threading.Thread(target=_close, daemon=True).start()
+                        threading.Thread(target=_close, daemon=True, name="connect-close").start()
                     return False
 
             # Fallback/Safety Check: also check general status-session
@@ -501,7 +482,7 @@ class Connect:
                             )
                         except Exception:
                             pass
-                    threading.Thread(target=_close, daemon=True).start()
+                    threading.Thread(target=_close, daemon=True, name="connect-close").start()
                 return False
         except Exception as exc:
             # Connection-level failures (timeout, refused, DNS) almost always
@@ -614,7 +595,7 @@ class Connect:
             self.phone_panel, label=self.i18n.t("country_label")
         )
         self._countries = get_countries(self.i18n.language)
-        self.country_combo = wx.ComboBox(
+        self.country_combo = TypeAheadComboBox(
             self.phone_panel,
             style=wx.CB_READONLY,
             choices=[c[0] for c in self._countries],
@@ -628,13 +609,7 @@ class Connect:
         default_idx = get_default_country_index(self._countries, self.i18n.language)
         self.country_combo.SetSelection(default_idx)
         self._current_dial_code = self._countries[default_idx][1]
-        # Routed through bind_incremental_search()'s on_select rather than
-        # a direct Bind(wx.EVT_COMBOBOX, ...) — see that function's own
-        # docstring: wx calls every handler bound to the same event on the
-        # same control regardless of Skip(), so a separately-bound handler
-        # here would react to the search's momentarily-wrong native jump
-        # before it gets corrected on a multi-character search.
-        bind_incremental_search(self.country_combo, on_select=self.on_country_changed)
+        self.country_combo.Bind(wx.EVT_COMBOBOX, self.on_country_changed)
 
         # ── Phone number field ────────────────────────────────────────────
         self.phone_number_label = wx.StaticText(
@@ -860,7 +835,7 @@ class Connect:
             if sync:
                 _close_api_session()
             else:
-                threading.Thread(target=_close_api_session, daemon=True).start()
+                threading.Thread(target=_close_api_session, daemon=True, name="connect-close_api_session").start()
 
     def on_switch_to_phone(self, event):
         # _close_active_session() below clears WA_token — capture it first so
@@ -998,7 +973,6 @@ class Connect:
         out wiping a history that was working a moment ago, never claims the
         new scan is provably the same account.
         """
-        self.qrcode_connection_started = True
         # Mark pairing as actively in flight for the WHOLE QR flow. Without this,
         # the ~30s health poll (check_wa_connection_http) saw the expected QRCODE
         # "scan me" state as a logout and wiped the session ~1s after the QR
@@ -1070,7 +1044,7 @@ class Connect:
                         logging.info("[start_qrcode_connection] Closed previous QR session: %s", _prev_session)
                     except Exception:
                         pass
-                threading.Thread(target=_close_prev, daemon=True).start()
+                threading.Thread(target=_close_prev, daemon=True, name="connect-close_prev").start()
             self._last_started_qr_token = self.main_window.token
 
             # Always (re)start the session so WPPConnect launches Chrome and
@@ -1310,14 +1284,6 @@ class Connect:
         except Exception:
             pass
         self.main_window.output(self.i18n.t("qrcode_not_generated"))
-
-    def reconnect_websocket(self):
-        """Reconnects WebSocket for QR-CODE mode (instance already created)."""
-        try:
-            self.main_window.connect_websocket()
-        except Exception:
-            self.main_window.error_sound.play()
-            wx.MessageBox(f"{self.i18n.t('websocket_init_failed')} {format_exc()}", self.i18n.t("connection_error"), wx.OK | wx.ICON_ERROR)
 
     @staticmethod
     def _is_same_account(privateinfo: dict, phone_number: str) -> bool:
@@ -1579,7 +1545,7 @@ class Connect:
                     finally:
                         close_done.set()
 
-                threading.Thread(target=_close_and_signal, daemon=True).start()
+                threading.Thread(target=_close_and_signal, daemon=True, name="connect-close_and_signal").start()
 
                 close_done.wait(timeout=45)
 
@@ -1640,7 +1606,7 @@ class Connect:
                         # Signal the event so the main thread doesn't wait forever.
                         ws_ref._phone_code_event.set()
 
-                threading.Thread(target=_call_start_session, daemon=True).start()
+                threading.Thread(target=_call_start_session, daemon=True, name="connect-call_start_session").start()
 
                 # Connect the WebSocket
                 try:
@@ -1696,7 +1662,7 @@ class Connect:
                 self.main_window.save_settings()
                 wx.CallAfter(self._on_pairing_code_exception, str(exc))
 
-        threading.Thread(target=_bg_pairing_flow, daemon=True).start()
+        threading.Thread(target=_bg_pairing_flow, daemon=True, name="connect-bg_pairing_flow").start()
 
     def _on_pairing_code_success(self, pairing_code):
         if not self or not isinstance(self, wx.Window) or RuntimeError:
@@ -2112,7 +2078,7 @@ class Connect:
                     # the exception message carries the token-bearing URL.
                     logging.error("[cleanup_pairing_session] Error sending close-session request: %s",
                                   redact_api_error(e))
-            threading.Thread(target=_close_api_session, daemon=True).start()
+            threading.Thread(target=_close_api_session, daemon=True, name="connect-close_api_session").start()
 
     # Bounded grace given to a JUST-STARTED pairing attempt before honoring
     # a Quit/close that lands while Chrome is still opening WhatsApp Web for

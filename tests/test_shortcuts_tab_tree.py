@@ -11,8 +11,13 @@ from types import SimpleNamespace
 
 import wx
 
-from core.keyboard_shortcuts import Shortcut
-from ui.dialogs.shortcuts_tab import ShortcutsTabMixin, shortcut_groups
+from core.keyboard_shortcuts import Shortcut, binding_for, conflicts
+from core.shortcut_catalog import SHORTCUTS
+from ui.conversation_panel.archived_panel import ArchivedConversationsPanel
+from ui.dialogs.shortcuts_tab import (
+    VIRTUAL_BUFFER_KEYS, ShortcutsTabMixin, conflict_parent, shortcut_groups,
+)
+from ui.shortcut_bindings import make_shortcut_table
 
 A = Shortcut("main.a", "main", "a", "label_a", 0, 0)
 B = Shortcut("main.b", "main", "b", "label_b", 0, 0)
@@ -371,3 +376,349 @@ def test_typing_a_name_or_clearing_ends_the_search_by_keys():
     tab._search_shortcut_keys((2, 70))
     tab._clear_shortcut_keys()
     assert tab._shortcut_chord is None and tab.keys_value == ""
+
+
+# ── Save-time conflict message (issue 1100) ─────────────────────────────────
+
+class _I18n:
+    def t(self, key):
+        return {
+            "shortcut_conflict_save": "{command} ({keys}) is used by: {actions}",
+            "shortcut_conflict": "used by: {actions}",
+            "shortcut_conflict_swap": "swap the key used by: {actions}",
+            "shortcut_change_title": "Change shortcut",
+        }.get(key, key)
+
+
+class _SwapDialog:
+    """Enough of a wx.MessageDialog for the swap question."""
+
+    answer = wx.ID_NO
+
+    def __init__(self, parent, message, title, style=None):
+        self.parent = parent
+        self.message = message
+        self.title = title
+        self.style = style
+
+    def ShowModal(self):
+        return _SwapDialog.answer
+
+    def Destroy(self):
+        pass
+
+
+def _accept_tab(monkeypatch, found, answer=wx.ID_NO):
+    shown = []
+    dialogs = []
+    _SwapDialog.answer = answer
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox", lambda *a: shown.append(a[0]))
+
+    def _dialog(*args, **kwargs):
+        dialog = _SwapDialog(*args, **kwargs)
+        dialogs.append(dialog)
+        return dialog
+
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageDialog", _dialog)
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.conflicts", lambda *a: list(found))
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.GLOBALS", [])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.action_text", lambda s, t: TEXT[s])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.shortcut_name", lambda b, i: "Ctrl+Alt+Shift+1")
+    tab = SimpleNamespace(main_window=SimpleNamespace(i18n=_I18n()), _shortcut_overrides={})
+    return tab, shown, dialogs
+
+
+def test_the_save_time_conflict_names_the_command_and_its_key(monkeypatch):
+    tab, shown, _dialogs = _accept_tab(monkeypatch, [B])
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True) is False
+    assert shown == ["Open chats: Alt+1 (Ctrl+Alt+Shift+1) is used by: Ábrir áudio: Ctrl+P"]
+
+
+def test_the_change_dialog_conflict_offers_to_swap_the_key(monkeypatch):
+    staged = []
+    tab, shown, dialogs = _accept_tab(monkeypatch, [B], answer=wx.ID_YES)
+    tab._stage_shortcut = lambda sid, binding=None, **k: staged.append((sid, binding))
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is True
+    assert [d.message for d in dialogs] == ["swap the key used by: Ábrir áudio: Ctrl+P"]
+    assert [d.title for d in dialogs] == ["Change shortcut"]
+    assert staged == [("main.b", None)]
+    assert shown == []
+
+
+def test_the_change_dialog_conflict_no_leaves_everything(monkeypatch):
+    staged = []
+    tab, shown, dialogs = _accept_tab(monkeypatch, [B], answer=wx.ID_NO)
+    tab._stage_shortcut = lambda sid, binding=None, **k: staged.append((sid, binding))
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is False
+    assert len(dialogs) == 1
+    assert staged == []
+    assert shown == []
+
+
+def test_the_swap_clears_a_global_key_instead_of_a_command(monkeypatch):
+    from ui.dialogs.shortcuts_tab import GLOBAL
+    monkeypatch.setitem(TEXT, GLOBAL, "Show WinZapp")
+    tab, _shown, dialogs = _accept_tab(monkeypatch, [], answer=wx.ID_YES)
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.GLOBALS", [GLOBAL])
+    tab._shortcut_binding = lambda s: (7, 49)
+    hotkey = SimpleNamespace(_vk=7, _mod=49, value="Ctrl+Alt+Shift+1")
+    hotkey.SetValue = lambda value: setattr(hotkey, "value", value)
+    tab._hotkey_field = hotkey
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49)) is True
+    assert (hotkey._vk, hotkey._mod) == (0, 0)
+    assert hotkey.value == ""
+    assert [d.message for d in dialogs] == ["swap the key used by: Show WinZapp"]
+
+
+def test_the_conflict_warning_belongs_to_the_open_shortcuts_window():
+    settings = SimpleNamespace(name="settings")
+    page = SimpleNamespace(IsShown=lambda: True)
+    assert conflict_parent(settings, page) is page
+    assert conflict_parent(settings, page, saving=True) is settings
+    assert conflict_parent(settings, SimpleNamespace(IsShown=lambda: False)) is settings
+    assert conflict_parent(settings, None) is settings
+
+
+def test_the_change_dialog_conflict_is_parented_to_the_shortcuts_window(monkeypatch):
+    parents = []
+    tab, _shown, dialogs = _accept_tab(monkeypatch, [B])
+    monkeypatch.setattr("ui.dialogs.shortcuts_tab.wx.MessageBox",
+                        lambda *a: parents.append(a[3]))
+    page = SimpleNamespace(IsShown=lambda: True)
+    tab._shortcuts_dialog = page
+    ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49))
+    ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), saving=True)
+    assert [d.parent for d in dialogs] == [page]
+    assert parents == [tab]
+
+
+class _FocusTree:
+    """Two categories; the row ids are the node ids."""
+
+    def __init__(self, rows):
+        self.rows = rows  # {category: [Shortcut, ...]}
+        self.expanded = []
+
+    def GetRootItem(self):
+        return "root"
+
+    def GetFirstChild(self, node):
+        if node == "root":
+            kids = list(self.rows)
+        else:
+            kids = [s.id for s in self.rows[node]]
+        return (kids[0] if kids else None, 0)
+
+    def GetNextSibling(self, node):
+        for category, items in self.rows.items():
+            if node == category:
+                cats = list(self.rows)
+                i = cats.index(category) + 1
+                return cats[i] if i < len(cats) else None
+            ids = [s.id for s in items]
+            if node in ids:
+                i = ids.index(node) + 1
+                return ids[i] if i < len(ids) else None
+
+    def GetItemData(self, node):
+        return next((s for items in self.rows.values() for s in items if s.id == node), None)
+
+    def Expand(self, node):
+        self.expanded.append(node)
+
+
+def _focus_tab(rows):
+    shown = []
+    tab = SimpleNamespace(
+        _shortcut_chord=(1, 2), _shortcut_pending_item="stale", _shortcuts_page="page",
+        _shortcut_keys=SimpleNamespace(ChangeValue=lambda v: None),
+        _shortcut_keys_clear=SimpleNamespace(Enable=lambda v: None),
+        _shortcut_search=SimpleNamespace(ChangeValue=lambda v: None),
+        _shortcut_list=_FocusTree(rows), _refresh_shortcut_rows=lambda: None,
+        _show_page=lambda page, control: shown.append((page, control)))
+    return tab, shown
+
+
+def test_the_conflicting_command_is_left_pending_on_the_shortcuts_page():
+    tab, shown = _focus_tab({"Navigation": [A, B], "Status": [C]})
+    # IsOk() is called on the nodes: give plain strings that method.
+    class N(str):
+        def IsOk(self):
+            return True
+    tree = tab._shortcut_list
+    orig_first, orig_next = tree.GetFirstChild, tree.GetNextSibling
+    tree.GetFirstChild = lambda n: (N(orig_first(n)[0]) if orig_first(n)[0] else _Bad(), 0)
+    tree.GetNextSibling = lambda n: N(orig_next(n)) if orig_next(n) else _Bad()
+    ShortcutsTabMixin._focus_conflicting_shortcut(tab, C)
+    assert tab._shortcut_pending_item == "status.c" and tab._shortcut_chord is None
+    assert shown == [("page", tree)]
+
+
+class _Bad(str):
+    def IsOk(self):
+        return False
+
+
+def test_a_command_missing_from_the_tree_still_shows_the_page():
+    tab, shown = _focus_tab({"Navigation": [A]})
+
+    class N(str):
+        def IsOk(self):
+            return True
+    tree = tab._shortcut_list
+    orig_first, orig_next = tree.GetFirstChild, tree.GetNextSibling
+    tree.GetFirstChild = lambda n: (N(orig_first(n)[0]) if orig_first(n)[0] else _Bad(), 0)
+    tree.GetNextSibling = lambda n: N(orig_next(n)) if orig_next(n) else _Bad()
+    ShortcutsTabMixin._focus_conflicting_shortcut(tab, D)
+    assert tab._shortcut_pending_item is None and shown == [("page", tree)]
+
+
+# ── Filter shortcuts from the archived list ─────────────────────────────────
+
+def _archived_filter_owner(overrides):
+    """A stand-in archived panel: the filter wx ids plus a main window.
+
+    The owner is its own window (settings plus i18n), as
+    make_shortcut_table expects; only the filter ids resolve, the panel's
+    other rows are skipped, exactly as an unknown command is skipped.
+    A plain class, not SimpleNamespace: the table keeps a weak reference
+    to its target, which SimpleNamespace cannot take.
+    """
+    class _Owner:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    window = _Owner(
+        settings={"keyboard_shortcuts": dict(overrides)},
+        i18n=_Owner(t=lambda key: key),
+    )
+    return _Owner(
+        settings=window.settings,
+        i18n=window.i18n,
+        ID_FILTER_FOCUS=1001,
+        ID_FILTER_ALL=1002,
+        ID_FILTER_UNREAD=1003,
+        ID_FILTER_GROUPS=1004,
+        ID_FILTER_INDIVIDUAL=1005,
+    )
+
+
+_ARCHIVED_FILTER_ENTRIES = [
+    (5, 70, 1001), (5, 65, 1002), (5, 85, 1003), (5, 71, 1004), (5, 73, 1005),
+]
+
+
+def _archived_filter_bindings(overrides):
+    owner = _archived_filter_owner(overrides)
+    make_shortcut_table(owner, "archived", _ARCHIVED_FILTER_ENTRIES)
+    translate = lambda key: key
+    return {s.id: binding_for(s, overrides, translate)
+            for s, _ in owner._configured_shortcut_rows}
+
+
+def test_the_archived_panel_table_uses_the_current_filter_binding():
+    bindings = _archived_filter_bindings({
+        "chats.ID_FILTER_ALL": [2, 49],
+        "chats.ID_FILTER_GROUPS": [2, 50],
+        "chats.ID_FILTER_INDIVIDUAL": [2, 51],
+    })
+    assert bindings["chats.ID_FILTER_ALL"] == (2, 49)
+    assert bindings["chats.ID_FILTER_GROUPS"] == (2, 50)
+    assert bindings["chats.ID_FILTER_INDIVIDUAL"] == (2, 51)
+    assert bindings["chats.ID_FILTER_FOCUS"] == (5, 70)
+    assert bindings["chats.ID_FILTER_UNREAD"] == (5, 85)
+
+
+def test_the_archived_panel_table_uses_the_factory_filter_keys():
+    bindings = _archived_filter_bindings({})
+    assert bindings == {
+        "chats.ID_FILTER_FOCUS": (5, 70),
+        "chats.ID_FILTER_ALL": (5, 65),
+        "chats.ID_FILTER_UNREAD": (5, 85),
+        "chats.ID_FILTER_GROUPS": (5, 71),
+        "chats.ID_FILTER_INDIVIDUAL": (5, 73),
+    }
+
+
+def test_the_archived_filter_twins_share_the_main_lists_preference():
+    overrides = {"chats.ID_FILTER_ALL": [2, 49]}
+    translate = lambda key: key
+    twins = [s for s in SHORTCUTS if s.id == "chats.ID_FILTER_ALL"]
+    assert {s.scope for s in twins} == {"chats", "archived"}
+    assert {binding_for(s, overrides, translate) for s in twins} == {(2, 49)}
+
+
+def test_changing_the_filter_key_does_not_conflict_with_its_archived_twin():
+    translate = lambda key: key
+    shortcut = next(s for s in SHORTCUTS
+                    if s.id == "chats.ID_FILTER_ALL" and s.scope == "chats")
+    found = conflicts(shortcut, (2, 49), {}, SHORTCUTS, translate)
+    assert any(s.id == "messages.ID_BOOKMARK[1]" for s in found)
+    assert all(s.id != "chats.ID_FILTER_ALL" for s in found)
+    assert conflicts(shortcut, (2, 49),
+                     {"chats.ID_FILTER_ALL": [2, 49],
+                      "messages.ID_BOOKMARK[1]": None},
+                     SHORTCUTS, translate) == []
+
+
+# ── The swap and the install's keys ─────────────────────────────────────────
+
+def _sharing_tab(monkeypatch, other_id):
+    other = Shortcut(other_id, "main", "b", "label_b", 0, 0)
+    monkeypatch.setitem(TEXT, other, "Other")
+    tab, _shown, _dialogs = _accept_tab(monkeypatch, [other], answer=wx.ID_YES)
+    tab._sharing = {"shared": {other_id: [2, 49]}, "own": {}, "scope": {},
+                    "default_shared": True}
+    for name in ("_stage_shortcut", "_effective_shortcuts", "_is_shared_buffer_key"):
+        setattr(tab, name, getattr(ShortcutsTabMixin, name).__get__(tab))
+    return tab
+
+
+def test_a_key_taken_by_this_account_alone_stays_in_the_others(monkeypatch):
+    tab = _sharing_tab(monkeypatch, "main.b")
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=False) is True
+    assert tab._sharing["shared"] == {"main.b": [2, 49]}
+    assert tab._sharing["own"] == {"main.b": None}
+    assert tab._sharing["scope"] == {"main.b": False}
+
+
+def test_a_key_taken_for_every_account_leaves_every_account(monkeypatch):
+    tab = _sharing_tab(monkeypatch, "main.b")
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=True) is True
+    assert tab._sharing["shared"] == {"main.b": None}
+    assert tab._sharing["own"] == {}
+
+
+def test_a_shared_buffer_key_cannot_be_taken_for_one_account_only(monkeypatch):
+    buffer_key = VIRTUAL_BUFFER_KEYS[0]
+    monkeypatch.setitem(TEXT, buffer_key, "Next item")
+    tab, shown, dialogs = _accept_tab(monkeypatch, [buffer_key], answer=wx.ID_YES)
+    tab._is_shared_buffer_key = lambda s: s == buffer_key
+    tab._stage_shortcut = lambda *a, **k: (_ for _ in ()).throw(AssertionError("staged"))
+    assert ShortcutsTabMixin._accept_shortcut(tab, A, (7, 49), shared=False) is False
+    assert shown == ["used by: Next item"]
+    assert dialogs == []
+
+
+# ── The archived list's filter handlers ─────────────────────────────────────
+
+def _archived_stub():
+    calls = []
+    conversations = SimpleNamespace(
+        _on_accel_conversation_filter=lambda key: calls.append(("filter", key)),
+        _on_accel_focus_conversation_filter=lambda event: calls.append(("focus", event)))
+    window = SimpleNamespace(on_alt_1=lambda event: calls.append(("main list", event)),
+                             conversations_panel=conversations)
+    return SimpleNamespace(main_window=window), calls
+
+
+def test_a_filter_key_from_the_archived_list_shows_the_main_list_first():
+    panel, calls = _archived_stub()
+    ArchivedConversationsPanel._on_accel_conversation_filter(panel, "groups")
+    assert calls == [("main list", None), ("filter", "groups")]
+
+
+def test_the_filter_focus_key_from_the_archived_list_shows_the_main_list_first():
+    panel, calls = _archived_stub()
+    ArchivedConversationsPanel._on_accel_focus_conversation_filter(panel, "event")
+    assert calls == [("main list", "event"), ("focus", "event")]

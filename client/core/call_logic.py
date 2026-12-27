@@ -64,7 +64,7 @@ def active_call_label_key(active: dict | None) -> str:
 
 
 # Windows RegisterHotKey modifier bits and virtual-key codes.
-_MOD_ALT, _MOD_CONTROL, _MOD_SHIFT = 0x0001, 0x0002, 0x0004
+_MOD_ALT, _MOD_CONTROL, _MOD_SHIFT, _MOD_WIN = 0x0001, 0x0002, 0x0004, 0x0008
 _VK_BACK, _VK_RETURN = 0x08, 0x0D
 
 # System-wide keys that answer, and reject / hang up, from any program. They
@@ -96,17 +96,18 @@ def call_hotkey_is_valid(value) -> bool:
         return True
     if not 0 < vk < 256:
         return False
-    if mod & ~(_MOD_ALT | _MOD_CONTROL | _MOD_SHIFT):
+    if mod & ~(_MOD_ALT | _MOD_CONTROL | _MOD_SHIFT | _MOD_WIN):
         return False
     return bool(mod & (_MOD_CONTROL | _MOD_ALT))
 
 
 def saved_call_hotkey(general, key):
     """The (vk, mod) saved under ``general[key]``; the shipped key when nothing
-    usable is saved; None once the user removed the shortcut."""
+    usable is saved; None once the user removed the shortcut. A key with no
+    shipped default (the virtual buffer's) is None until the user binds it."""
     value = (general or {}).get(key)
     if not call_hotkey_is_valid(value):
-        return CALL_HOTKEY_DEFAULTS[key]
+        return CALL_HOTKEY_DEFAULTS.get(key)
     if not value["vk"]:
         return None
     return value["vk"], value["mod"]
@@ -138,3 +139,13 @@ def first_answerable_call(active_calls, details_map) -> str:
         if incoming_call_can_answer((details_map or {}).get(identity)):
             return identity
     return ""
+
+
+def incoming_call_announcement(i18n, name: str, *, is_group: bool, is_video: bool) -> str:
+    """What a ringing call says: the announcement, popup and bar text."""
+    if is_group:
+        key = "incoming_group_call_announcement"
+    else:
+        key = ("incoming_video_call_announcement" if is_video
+               else "incoming_call_announcement")
+    return i18n.t(key).format(name=name)

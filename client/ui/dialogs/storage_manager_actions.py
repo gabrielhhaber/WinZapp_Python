@@ -1,5 +1,4 @@
 """Storage view actions: explicit selection, protection, preview and application."""
-import wx
 
 from core.storage_manager.policy import eligibility
 from core.storage_manager.transactions import PlanTooLarge

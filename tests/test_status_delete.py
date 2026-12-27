@@ -96,7 +96,7 @@ class _Dialog:
 def run_inline(monkeypatch):
     """The worker thread and CallAfter run where they are called."""
     class _Thread:
-        def __init__(self, target, daemon=True):
+        def __init__(self, target, daemon=True, name=None):
             self._target = target
 
         def start(self):

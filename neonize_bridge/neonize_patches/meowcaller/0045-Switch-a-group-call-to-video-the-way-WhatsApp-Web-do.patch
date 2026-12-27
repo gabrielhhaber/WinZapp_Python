@@ -1,0 +1,161 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 5 Dec 2026 01:31:30 -0300
+Subject: [PATCH] Switch a group call to video the way WhatsApp Web does
+
+A voice group call's switch to video sent the 1:1 state 11 without dec,
+which the server refused with 403, and gated our video on an acceptance
+nobody sends in a group call. Send state 3 with dec=H264 and
+voip_settings=video, as WhatsApp Web does, and send video at once.
+---
+ engine.go                    |  7 +++--
+ engine_video_refused.go      | 17 ++++++++--
+ engine_video_refused_test.go | 61 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 81 insertions(+), 4 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index 092b524..94d99bf 100644
+--- a/engine.go
++++ b/engine.go
+@@ -286,10 +286,13 @@ func (e *engine) transitionVideo(callID string, transition int) error {
+ 	}
+ 	to, creator, sender := m.from, m.creator, m.videoTx
+ 	localVideoActive := m.localVideo
++	// In a group call nobody accepts our switch: the others answer state 6 (their
++	// own camera off), so a gate waiting for 4 or 1 would hold our video forever.
++	gated := !m.group
+ 	switch transition {
+ 	case signaling.VideoStateUpgradeRequestV2:
+ 		m.localVideo = true
+-		m.videoGate = true
++		m.videoGate = gated
+ 	case signaling.VideoStateUpgradeAccept:
+ 		if !m.peerVideoUpgrade {
+ 			e.mu.Unlock()
+@@ -308,7 +311,7 @@ func (e *engine) transitionVideo(callID string, transition int) error {
+ 		if transition == signaling.VideoStateStopped {
+ 			sender.disable()
+ 		} else if transition == signaling.VideoStateUpgradeRequestV2 {
+-			sender.enable(true)
++			sender.enable(gated)
+ 		}
+ 	}
+ 
+diff --git a/engine_video_refused.go b/engine_video_refused.go
+index 9f3cd1e..eec9646 100644
+--- a/engine_video_refused.go
++++ b/engine_video_refused.go
+@@ -5,6 +5,8 @@ import (
+ 	"strconv"
+ 
+ 	waBinary "go.mau.fi/whatsmeow/binary"
++
++	"github.com/purpshell/meowcaller/signaling"
+ )
+ 
+ // maxVideoStateIDs bounds the ids remembered; a call sends a handful.
+@@ -83,7 +85,11 @@ func (e *engine) videoStateRefused(callID, errCode string) {
+ }
+ 
+ // groupVideoStateNode reshapes a <call><video/></call> state stanza the way WhatsApp
+-// Web sends it in a group call.
++// Web sends it in a group call. A voice call's switch to video there is state 3 with
++// dec and voip_settings (live, 2026-12-05: WhatsApp Web's <video state=3
++// device_orientation=0 dec=H264 voip_settings=video transaction-id=1/> to
++// <call-id>@call, acked without error and answered by the server's group_update
++// carrying <av_upgrade> and the call's new relay); the 1:1 state 11 drew a 403.
+ func groupVideoStateNode(node waBinary.Node, transaction int) waBinary.Node {
+ 	children, ok := node.Content.([]waBinary.Node)
+ 	if !ok || len(children) != 1 || children[0].Tag != "video" {
+@@ -94,7 +100,14 @@ func groupVideoStateNode(node waBinary.Node, transaction int) waBinary.Node {
+ 	for key, value := range video.Attrs {
+ 		attrs[key] = value
+ 	}
+-	delete(attrs, "dec")
++	if state, _ := attrs["state"].(string); state == strconv.Itoa(signaling.VideoStateUpgradeRequestV2) ||
++		state == strconv.Itoa(signaling.VideoStateUpgradeRequest) {
++		attrs["state"] = strconv.Itoa(signaling.VideoStateUpgradeRequest)
++		attrs["dec"] = signaling.VideoStateDecH264
++		attrs["voip_settings"] = "video"
++	} else {
++		delete(attrs, "dec")
++	}
+ 	if _, set := attrs["device_orientation"]; !set {
+ 		attrs["device_orientation"] = "0"
+ 	}
+diff --git a/engine_video_refused_test.go b/engine_video_refused_test.go
+index b542e1e..352d576 100644
+--- a/engine_video_refused_test.go
++++ b/engine_video_refused_test.go
+@@ -5,6 +5,8 @@ import (
+ 	"errors"
+ 	"testing"
+ 
++	"go.mau.fi/whatsmeow/types"
++
+ 	waBinary "go.mau.fi/whatsmeow/binary"
+ )
+ 
+@@ -82,3 +84,62 @@ func TestAVideoStateThatWasNotSentIsNotRemembered(t *testing.T) {
+ 		t.Fatalf("the id of a stanza that was never sent is remembered: %v", eng.videoStateIDs)
+ 	}
+ }
++
++func TestAGroupCallSwitchesToVideoTheWayWhatsAppWebDoes(t *testing.T) {
++	// Live capture of WhatsApp Web (2026-12-05): a voice group call turned to video
++	// sends <video state=3 device_orientation=0 dec=H264 voip_settings=video
++	// transaction-id=1/> to <call-id>@call; the 1:1 state 11 drew a 403.
++	eng, call := testEngineWithOutgoingCall()
++	m := eng.calls[call.ID()]
++	m.group = true
++	m.from = types.NewJID("CID", "call")
++	m.localVideo = false
++	m.videoTx = &videoSender{}
++	var sent []waBinary.Node
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		sent = append(sent, node)
++		return nil
++	}
++	if err := call.StartVideo(); err != nil {
++		t.Fatalf("StartVideo: %v", err)
++	}
++	if len(sent) != 1 {
++		t.Fatalf("%d stanzas sent, want 1", len(sent))
++	}
++	if to := sent[0].AttrGetter().JID("to"); to.String() != "CID@call" {
++		t.Fatalf("sent to %s", to)
++	}
++	video := sent[0].GetChildren()[0]
++	want := map[string]string{"state": "3", "dec": "H264", "voip_settings": "video",
++		"device_orientation": "0", "transaction-id": "1"}
++	for key, value := range want {
++		if got, _ := video.Attrs[key].(string); got != value {
++			t.Fatalf("%s=%q, want %q (attrs %v)", key, got, value, video.Attrs)
++		}
++	}
++	// nobody accepts a switch in a group call: our video goes out at once
++	if active, gated := senderVideoState(m.videoTx); !active || gated || m.videoGate {
++		t.Fatalf("sender active=%v gated=%v, call gate %v", active, gated, m.videoGate)
++	}
++}
++
++func TestAOneToOneSwitchStillWaitsForThePeer(t *testing.T) {
++	eng, call := testEngineWithOutgoingCall()
++	m := eng.calls[call.ID()]
++	m.localVideo = false
++	m.videoTx = &videoSender{}
++	var sent []waBinary.Node
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		sent = append(sent, node)
++		return nil
++	}
++	if err := call.StartVideo(); err != nil {
++		t.Fatalf("StartVideo: %v", err)
++	}
++	if got, _ := sent[0].GetChildren()[0].Attrs["state"].(string); got != "11" {
++		t.Fatalf("1:1 state %q, want 11", got)
++	}
++	if _, gated := senderVideoState(m.videoTx); !gated || !m.videoGate {
++		t.Fatal("a 1:1 switch must wait for the peer's acceptance")
++	}
++}

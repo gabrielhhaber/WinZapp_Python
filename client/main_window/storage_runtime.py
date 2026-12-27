@@ -9,7 +9,6 @@ class StorageRuntime:
         self.window, self.service, self.context = window, service, context
         self.schedule = Schedule()
         self.closed = False
-        self.last_notice = None
         self.last_notice_at = None
 
     def tick(self, event=None):
@@ -38,7 +37,6 @@ class StorageRuntime:
             self.last_notice_at = now
         if not any(notice):
             self.last_notice_at = None
-        self.last_notice = notice
         keys = service.automatic_selection(cached=True)
         if keys:
             # Only an enabled cache-only automatic rule can enter this path.

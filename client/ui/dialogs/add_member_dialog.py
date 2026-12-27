@@ -12,8 +12,11 @@ identically.
 
 import threading
 import wx
+
+from ui.optional_button import OptionalButton
 from ui.dialogs.contact_list_picker import ContactListPicker
 from countries import get_countries
+from core.type_ahead_controls import TypeAheadComboBox
 
 
 def _focused_window():
@@ -132,7 +135,7 @@ class AddMemberDialog(wx.Dialog):
         num_box_sizer.Add(country_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
 
         self._countries = get_countries(self._i18n.language)
-        self._country_combo = wx.ComboBox(
+        self._country_combo = TypeAheadComboBox(
             self, choices=[c[0] for c in self._countries],
             style=wx.CB_READONLY,
         )
@@ -149,7 +152,9 @@ class AddMemberDialog(wx.Dialog):
         self._phone_field.Bind(wx.EVT_TEXT_ENTER, self._on_add_typed_number)
         num_sizer.Add(self._phone_field, 1, wx.EXPAND | wx.RIGHT, 6)
 
-        self._add_number_btn = wx.Button(self, label=i18n.t("add_member_custom_number_button"))
+        self._add_number_btn = OptionalButton(
+            self, self._mw, "group_member", "add_member_custom_number_button",
+            label=i18n.t("add_member_custom_number_button"))
         self._add_number_btn.Bind(wx.EVT_BUTTON, self._on_add_typed_number)
         num_sizer.Add(self._add_number_btn, 0)
 
@@ -237,7 +242,7 @@ class AddMemberDialog(wx.Dialog):
         self._ok_btn.Disable()
         self._add_number_btn.Disable()
         threading.Thread(
-            target=self._do_add, args=(jids,), daemon=True
+            target=self._do_add, args=(jids,), daemon=True, name="add_member_dialog-do_add"
         ).start()
 
     def _do_add(self, jids: list):
@@ -356,7 +361,7 @@ class SelectGroupDialog(wx.Dialog):
         group_jid = self._group_jids[idx]
         self._ok_btn.Disable()
         threading.Thread(
-            target=self._do_add, args=(group_jid,), daemon=True
+            target=self._do_add, args=(group_jid,), daemon=True, name="add_member_dialog-do_add"
         ).start()
 
     def _do_add(self, group_jid: str):

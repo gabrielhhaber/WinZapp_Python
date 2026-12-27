@@ -133,7 +133,10 @@ class TestOnMessageSentForwardsQuoteLost:
 
     class _Stub:
         _on_message_sent = MainWindow._on_message_sent
+        _virtual_buffer_send_settled = MainWindow._virtual_buffer_send_settled
         _is_cancelled_send = MainWindow._is_cancelled_send
+        _fetch_sent_server_stamp = MainWindow._fetch_sent_server_stamp
+        _uses_neonize = lambda self: False
 
         def __init__(self):
             self.conversations_panel = TestOnMessageSentForwardsQuoteLost._FakeConversationsPanel()

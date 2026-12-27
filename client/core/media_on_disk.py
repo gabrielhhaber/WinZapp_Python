@@ -12,9 +12,8 @@ it "66 de 69": what is left to download.
 
 Tested in test_media_on_disk.py.
 """
-import os
-
 from app_paths import data_path
+from core.media_save import has_cache_entry
 
 
 def stored_id(raw_id) -> str:
@@ -36,7 +35,7 @@ def stored_path(msg, message_type, path=data_path) -> str:
     return path("media", f"{media_id}.wzmedia")
 
 
-def already_stored(msg, message_type, path=data_path, isfile=os.path.isfile) -> bool:
+def already_stored(msg, message_type, path=data_path, isfile=has_cache_entry) -> bool:
     """False too when the data folder cannot be resolved (no active account):
     the download checks the file again before fetching."""
     try:

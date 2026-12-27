@@ -32,17 +32,25 @@ class _WxStub(types.ModuleType):
 wx_stub = _WxStub("wx")
 WX_CALLS = []
 wx_stub.CallAfter = lambda fn, *a, **k: WX_CALLS.append((fn, a, k))
-# setdefault only wins when nothing imported the real wx first. On a Windows
-# CI shard another test module imports the installed wx earlier, the real wx
-# stays in sys.modules, the module under test binds it, and wx.CallAfter then
-# fails with "No wx.App created yet". The autouse fixture below forces the
-# recorder onto whichever wx object the module under test actually holds, and
-# monkeypatch restores it afterwards.
-sys.modules.setdefault("wx", wx_stub)
-_sound_lib = types.ModuleType("sound_lib")
-_sound_lib.stream = types.ModuleType("sound_lib.stream")
-sys.modules.setdefault("sound_lib", _sound_lib)
-sys.modules.setdefault("sound_lib.stream", _sound_lib.stream)
+# The installed wx and sound_lib win over the stand-ins, whichever test module
+# is collected first: a stub left in sys.modules breaks every module collected
+# after this one (`sound_lib.output` "is not a package"). With the real wx,
+# wx.CallAfter would fail with "No wx.App created yet": the autouse fixture
+# below forces the recorder onto whichever wx object the module under test
+# actually holds, and monkeypatch restores it afterwards.
+try:
+    import wx  # noqa: F401
+except ImportError:
+    sys.modules["wx"] = wx_stub
+try:
+    import sound_lib.stream  # noqa: F401
+except ImportError:
+    _sound_lib = types.ModuleType("sound_lib")
+    for _name in ("stream", "output", "effects"):
+        _part = types.ModuleType(f"sound_lib.{_name}")
+        setattr(_sound_lib, _name, _part)
+        sys.modules[f"sound_lib.{_name}"] = _part
+    sys.modules["sound_lib"] = _sound_lib
 
 from core.incremental_denoise import (  # noqa: E402
     CANCELLED, IncrementalDenoiseController,
@@ -463,6 +471,8 @@ import wave  # noqa: E402
 
 from main_window import message_events as me  # noqa: E402
 from ui.conversation_panel import message_actions as ma  # noqa: E402
+from ui.conversation_panel import delete_flow as df  # noqa: E402
+from ui.conversation_panel import pending_cancel as pc  # noqa: E402
 
 
 class _FakeQueue:
@@ -529,7 +539,7 @@ class _FakeSendMW:
 
 
 class _SendPanel:
-    _record_position = staticmethod(ma.MessageActionsMixin._record_position)
+    _record_position = staticmethod(pc.PendingCancelMixin._record_position)
 
     """Fake conversation panel exposing the REAL mixin methods the send
     path calls on self."""
@@ -757,6 +767,98 @@ def test_send_basic_only_note_goes_straight_to_gate(send_env, monkeypatch):
     assert controller.acquire_slot("other", {"cancel": False})
 
 
+@pytest.mark.parametrize("raw,said,sent_raw", [
+    (b"\x00\x10\x00\xf0" * 240, "noise_reduction_failed", True),   # erased by the model
+    (b"\x00\x00" * 480, "voice_recording_silent", False),             # nothing captured
+])
+def test_send_never_lets_a_silent_note_out_unnoticed(send_env, monkeypatch,
+                                                    raw, said, sent_raw):
+    import core.neural_noise_reduction as nnr
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    controller = IncrementalDenoiseController()
+    mw = _FakeSendMW(controller)
+    mw.settings["general"]["voice_nr_moment"] = "send"
+    mw.output = lambda *a, **k: None
+    panel = _SendPanel(mw, [raw], None)
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    assert mw.message_queue.event.wait(10)
+    pm = mw.message_queue.enqueued[0]
+    assert _wav_payload(pm.audio_path) == (raw if sent_raw else b"\x00" * len(raw))
+    assert [args[0] for fn, args, _ in WX_CALLS if fn is mw.output] == [said]
+
+
+def test_send_keeps_pending_a_note_the_model_erased(send_env, monkeypatch):
+    import core.neural_noise_reduction as nnr
+    from core import noise_model
+    monkeypatch.setattr(noise_model, "is_installed", lambda: True)
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    controller = IncrementalDenoiseController()
+    mw = _FakeSendMW(controller)
+    mw.settings["general"].update(voice_nr_moment="send",
+                                  voice_nr_on_failure="keep_pending")
+    kept = threading.Event()
+    panel = _SendPanel(mw, [b"\x00\x10\x00\xf0" * 240], None)
+    panel._nr_finish_kept_pending = lambda *a: kept.set()
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    deadline = time.monotonic() + 10
+    while not WX_CALLS and time.monotonic() < deadline:
+        time.sleep(0.01)
+    for fn, args, kwargs in list(WX_CALLS):
+        fn(*args, **kwargs)
+    assert kept.is_set()
+    assert mw.message_queue.enqueued == []
+
+
+def test_send_redoes_an_incremental_pass_that_left_no_sound(send_env, monkeypatch):
+    import core.neural_noise_reduction as nnr
+    raw = b"\x00\x10\x00\xf0" * 240
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (data, "neural"))
+    controller = IncrementalDenoiseController()
+    spool = str(send_env / "spool.pcm")
+    open(spool, "wb").write(b"\x00" * len(raw))
+
+    class _Worker:
+        def finish(self):
+            return spool, "neural"
+
+        def abort(self):
+            pass
+
+    session = _send_session(controller, [raw], worker=_Worker(), spool=spool,
+                            stream=_FakeStream())
+    mw = _FakeSendMW(controller)
+    panel = _SendPanel(mw, [raw], session)
+    WX_CALLS.clear()
+    vr.VoiceRecordingMixin._send_voice_message(panel, None)
+    assert mw.message_queue.event.wait(10)
+    assert _wav_payload(mw.message_queue.enqueued[0].audio_path) == raw
+
+
+def test_a_retry_that_erases_the_note_keeps_it_pending(monkeypatch):
+    import core.neural_noise_reduction as nnr
+    monkeypatch.setattr(nnr, "reduce_voice_noise",
+                        lambda data, rate, ch, **kw: (b"\x00" * len(data), "neural"))
+    announced = threading.Event()
+    calls = []
+    panel = types.SimpleNamespace(
+        main_window=types.SimpleNamespace(_incremental_controller=None, settings={}),
+        _nr_attempt_tokens={},
+        _nr_begin_action=lambda msg, jid: ("m1", "token"),
+        _read_nr_pending=lambda msg, path: (b"\x00\x10\x00\xf0" * 240, 48000, 1, 1),
+        _nr_pending_announce=lambda *a: (calls.append(a[-1]), announced.set()),
+        _stage_wav_temp=lambda *a: pytest.fail("a silent note was staged"),
+        _nr_pending_row_alive=lambda local_id: True)
+    vr.VoiceRecordingMixin._retry_nr_pending(
+        panel, {"key": {"id": "m1"}}, "peer@s.whatsapp.net", "kept")
+    assert announced.wait(10)
+    assert calls == ["noise_reduction_kept_pending"]
+
+
 def test_send_waits_for_confirmed_close_and_includes_late_callback(send_env, monkeypatch):
     import core.neural_noise_reduction as nnr
     monkeypatch.setattr(nnr, "reduce_voice_noise",
@@ -911,87 +1013,46 @@ def test_send_finish_timeout_falls_back_and_late_result_is_discarded(send_env, m
 # fake selves — same headless pattern as the send harness above.
 
 from ui.conversation_panel import message_actions as ma  # noqa: E402
+from ui.conversation_panel import delete_flow as df  # noqa: E402
+from ui.conversation_panel import pending_cancel as pc  # noqa: E402
 from main_window import message_events as me  # noqa: E402
 import threading  # noqa: E402
 
 
-class _FakeWxDialog:
-    """Stands in for wx.Dialog: always confirmed (ID_OK)."""
-
-    def __init__(self, parent, title=None, style=None):
-        pass
-
-    def ShowModal(self):
-        return 5100  # wx.ID_OK
-
-    def Destroy(self):
-        pass
-
-    def SetSizer(self, sizer):
-        pass
-
-    def Fit(self):
-        pass
-
-    def CentreOnParent(self):
-        pass
-
-    def Bind(self, *args, **kwargs):
-        pass
-
-
-class _FakeWxWidget:
-    def __init__(self, *a, **k):
-        self._value = False
-
-    def SetValue(self, v):
-        self._value = v
-
-    def GetValue(self):
-        return self._value
-
-    def SetSizer(self, sizer):
-        pass
-
-    def Add(self, *a, **k):
-        pass
-
-    def AddButton(self, *a, **k):
-        pass
-
-    def Realize(self):
-        pass
-
-
 @pytest.fixture
 def delete_wx(monkeypatch):
-    """Real dialog classes on the wx stub: the stub's classes cannot be
-    instantiated with args, so the delete dialog gets plain fakes."""
-    monkeypatch.setattr(ma.wx, "Dialog", _FakeWxDialog)
-    monkeypatch.setattr(ma.wx, "Panel", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "BoxSizer", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "RadioButton", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "StdDialogButtonSizer", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "Button", _FakeWxWidget)
-    monkeypatch.setattr(ma.wx, "DEFAULT_DIALOG_STYLE", 0, raising=False)
-    monkeypatch.setattr(ma.wx, "VERTICAL", 1, raising=False)
-    monkeypatch.setattr(ma.wx, "ALL", 2, raising=False)
-    monkeypatch.setattr(ma.wx, "LEFT", 4, raising=False)
-    monkeypatch.setattr(ma.wx, "RIGHT", 8, raising=False)
-    monkeypatch.setattr(ma.wx, "BOTTOM", 16, raising=False)
-    monkeypatch.setattr(ma.wx, "EXPAND", 32, raising=False)
-    monkeypatch.setattr(ma.wx, "RB_GROUP", 64, raising=False)
-    monkeypatch.setattr(ma.wx, "ID_OK", 5100, raising=False)
-    monkeypatch.setattr(ma.wx, "ID_CANCEL", 5101, raising=False)
+    """The one delete dialog answers "Delete" without a window."""
+    from ui.conversation_panel.delete_dialog import DeleteDecision
+    monkeypatch.setattr(df, "show_delete_dialog",
+                        lambda parent, i18n, plan, msgs, media_default:
+                        DeleteDecision(True, False, True))
 
 
 class _DeletePanel:
-    """Fake conversation panel for the REAL _on_menu_delete_message."""
+    """Fake conversation panel running the REAL delete flow."""
+
+    _delete_messages = df.DeleteFlowMixin._delete_messages
+    _carry_out_delete = df.DeleteFlowMixin._carry_out_delete
+    _live_record = df.DeleteFlowMixin._live_record
+    _live_index = df.DeleteFlowMixin._live_index
+    _pending_revokes = df.DeleteFlowMixin._pending_revokes
+    _finish_revoke = df.DeleteFlowMixin._finish_revoke
+    _apply_confirmed_revoke = df.DeleteFlowMixin._apply_confirmed_revoke
+    _remove_keyless_row = df.DeleteFlowMixin._remove_keyless_row
+    _send_delete_requests = df.DeleteFlowMixin._send_delete_requests
+    _report_delete_outcome = df.DeleteFlowMixin._report_delete_outcome
+    _cancel_unsent_message = df.DeleteFlowMixin._cancel_unsent_message
+    _delete_context = df.DeleteFlowMixin._delete_context
+    _delete_target_jid = df.DeleteFlowMixin._delete_target_jid
+    _delete_media_default = df.DeleteFlowMixin._delete_media_default
+    _on_menu_delete_message = df.DeleteFlowMixin._on_menu_delete_message
 
     def __init__(self, controller, msg):
         self.main_window = types.SimpleNamespace(
             i18n=_FakeI18n(),
+            settings={"user_interface": {}},
             _is_self_jid=lambda jid: False,
+            _am_group_admin=lambda chat: False,
             _incremental_controller=controller,
         )
         self.conversation = {"remoteJid": "peer@s.whatsapp.net"}
@@ -1008,9 +1069,6 @@ class _DeletePanel:
     def _is_system_event(self, msg):
         return False
 
-    def _add_delete_media_checkbox(self, panel, sizer, msgs):
-        return None
-
     def remove_messages_by_id(self, ids, focus_previous=False):
         self.calls.append(("remove_messages_by_id", set(ids), focus_previous))
 
@@ -1019,16 +1077,6 @@ class _DeletePanel:
 
     def _cancel_pending_message(self, msg, local_id, hold_for_echo=True):
         self.calls.append(("cancel_pending", local_id, hold_for_echo))
-
-    def _delete_message_for_me_only(self, *a, **k):
-        self.calls.append(("for_me_only",))
-
-    def _delete_message_for_everyone_keep_row(self, *a, **k):
-        self.calls.append(("for_everyone",))
-
-    def _confirm_local_delete(self, msgs):
-        self.calls.append(("confirm_local",))
-        return True, True
 
 
 def _pending_voice_msg(local_id):
@@ -1045,16 +1093,16 @@ def test_delete_handler_revoke_wins_removes_incremental_note(delete_wx, monkeypa
     """H1: real delete handler, incremental branch — the note is still held
     by the NR machinery (PREPARING), revoke() wins, plain local removal."""
     discarded = []
-    monkeypatch.setattr(ma, "discard_local_media_cache",
+    monkeypatch.setattr(df, "discard_local_media_cache",
                         lambda *a: discarded.append(a))
-    monkeypatch.setattr(ma, "data_path", lambda name: "/tmp/dp/" + name)
+    monkeypatch.setattr(df, "data_path", lambda name: "/tmp/dp/" + name)
     controller = IncrementalDenoiseController()
     session = {"revoked": False, "cancel": False}
     controller.register("LID1", session)
     msg = _pending_voice_msg("LID1")
     panel = _DeletePanel(controller, msg)
 
-    ma.MessageActionsMixin._on_menu_delete_message(panel, 0)
+    panel._on_menu_delete_message(0)
 
     # Revocation reached the session flags atomically.
     assert session["revoked"] and session["cancel"]
@@ -1066,21 +1114,20 @@ def test_delete_handler_revoke_wins_removes_incremental_note(delete_wx, monkeypa
     assert panel._media_transfer_started == set()
     assert discarded == [("/tmp/dp/voice_messages", "/tmp/dp/media", "LID1")]
     # NOT the queue-cancel path and NOT a normal delete.
-    assert not any(c[0] in ("cancel_pending", "for_me_only", "for_everyone")
-                   for c in panel.calls)
+    assert not any(c[0] == "cancel_pending" for c in panel.calls)
 
 
 def test_delete_handler_revoke_lost_falls_to_queue_cancel(delete_wx, monkeypatch):
     """H1: same handler, but the send thread already transferred the note
     (or never registered it): revoke() is False and the existing
     _cancel_pending_message path applies, holding the record for the echo."""
-    monkeypatch.setattr(ma, "discard_local_media_cache", lambda *a: None)
-    monkeypatch.setattr(ma, "data_path", lambda name: "/tmp/dp/" + name)
+    monkeypatch.setattr(df, "discard_local_media_cache", lambda *a: None)
+    monkeypatch.setattr(df, "data_path", lambda name: "/tmp/dp/" + name)
     controller = IncrementalDenoiseController()
     msg = _pending_voice_msg("LID2")
     panel = _DeletePanel(controller, msg)
 
-    ma.MessageActionsMixin._on_menu_delete_message(panel, 0)
+    panel._on_menu_delete_message(0)
 
     assert panel.calls == [("cancel_pending", "LID2", True)]
 
@@ -1110,7 +1157,7 @@ def _echo_window(controller, jid, records):
         _lid_to_phone={},
         _phone_to_lid={},
         _redirect_self_chat_artifact=lambda rj, key, fm: (rj, fm),
-        _extract_lid_mapping=lambda msg: None,
+        _extract_lid_mapping=lambda msg, *, from_history=False: None,
         _drop_protocol_edit=lambda rj, msg: False,
         _deleted_chats=set(),
         chats={jid: {"t": 0, "messages": {"messages": {"records": records}}}},
@@ -2599,7 +2646,7 @@ def _kept_note(send_env, raw, local_id="m9"):
 
 
 class _RetryPanel:
-    _record_position = staticmethod(ma.MessageActionsMixin._record_position)
+    _record_position = staticmethod(pc.PendingCancelMixin._record_position)
 
     """Fake panel for the REAL _retry_nr_pending (voice-note handoff)."""
 

@@ -14,7 +14,13 @@
 
 **Only the focused row and the row the chain leaves are parked, never the conversation (2026-10-12).** The first version of the hold parked *every* queued row for as long as a sequence was alive, and a sequence stays alive while its audio is paused. Measured in a session log: a chain armed at 23:27:41, its third voice note paused at 23:29:01 to record a reply, and the receipts of the two replies sent next (`status=2`, `status=4` within a second of each send) written to no row until a later playback ended the sequence — the row showed no status at all while the message data window, which asks WhatsApp directly, said "read". The rule now lives in `client/core/chain_repaint_guard.py` (`ChainRepaintGuard`), and it asks one thing of a row about to be rewritten while a sequence runs: **does it have list focus?** Which message is playing does not matter — the user can leave the audio playing and walk the list, and Settings > Interface can stop the chain from moving focus at all, so the focused row may be the voice note playing, one that already played, or a message of their own; it is the row the screen reader would read over the audio either way. One row is parked without focus: the one the chain has just moved focus off (`_chain_moving_focus_off()`, called *before* `Focus()`), kept until the release because NVDA handles a batch's name changes before that batch's focus change, so "written after the focus move" is still a bet. Every other row is written when its receipt arrives. A row parked for having focus gets a second look when focus moves (`_on_message_focused()` → `_recheck_parked_chain_repaints()`, through the coalescing timer, never written on top of the move) and on every later repaint pass. Pausing releases: a paused sequence plays nothing a row read aloud could talk over, and the next voice note to end arms the hold again. `_auto_chain_next_audio()`'s early exits (conversation changed, finished message gone, not a voice note) also release, or the hold would outlive a sequence the user walked away from.
 
-## The message list is never cleared (2026-10-01)
+## The message list is never cleared on refresh (2026-10-01)
+
+On Windows, switching to a different chat (#1173) can replace the rows in
+one pass. ListBox uses `SetItems` and Classic clears once before inserting.
+Only navigation knows that the old rows belong to another chat. Never infer
+that from disjoint message IDs or from focus state. A refresh can replace
+all messages while the screen reader is still on the same conversation.
 
 `messages_list` is written only through `MessageRowsMixin._sync_message_rows()`
 (`ui/conversation_panel/message_rows.py`, planner in `core/list_row_diff.py`):
@@ -28,6 +34,24 @@ accepted the mix), or after the user's own send (a pending row with no id is
 typing/recording presence. A structural test fails if a new
 `messages_list.DeleteAllItems` appears in the panel's modules. Focus is restored
 only when the control does not already hold it on the right row.
+
+The list box (`CompatListBoxMessagesCtrl`) has block writes, `insert_rows`,
+`delete_rows` and `replace_rows`: from 200 rows the last two write its whole
+content with one `SetItems`, because each row written alone restored the
+selection and raised an event. They put the selected row back once. The classic
+list has no such call and is written row by row, however many
+(`list_bulk.py`). A page of older messages goes in as quiet steps
+(`prepend_steps.py`): the Windows list box moves its selected row by itself, so
+no step raises an event, and the last one raises one focus event for the row.
+Only the selection moves by itself: the native caret stays on the old index
+(measured, `LB_GETCARETINDEX`), and the arrow keys start from it. After a quiet
+insert `settle_row()` brings it along, before a key or the focus reaches the
+list and at the end of the page.
+
+The oldest rows of a very long open conversation leave in a block, deleted
+without a rebuild (`head_release.py`), and the row the user is on is announced
+once at its new index. The block waits while the user is on one of its rows,
+plays one or has one selected; at twice the size it goes, by a rebuild.
 
 The control may hold one row past `_sorted_messages`: the temporary
 "X is typing..." row (`ui/conversation_panel/typing_row.py`), always last and

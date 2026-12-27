@@ -43,6 +43,10 @@ UNREAD_MESSAGE_TYPES = frozenset({
     "locationMessage", "liveLocationMessage",
     "pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3",
     "eventMessage", "interactiveMessage", "listMessage",
+    # What a business account sends: a template (the reported Mercado Livre
+    # chats arrive as templateMessage), buttons and an order. Left out, the
+    # divider found no unread message in such a chat and never appeared.
+    "templateMessage", "buttonsMessage", "orderMessage",
     "productMessage", "groupInviteMessage", "groups_v4_invite",
     "newsletterFollowerInviteMessage", "newsletterAdminInviteMessage",
     "ciphertext", "album", "stickerPackMessage",
@@ -96,6 +100,30 @@ def first_unread_index(displayable, unread_count: int) -> int:
             if seen == unread_count:
                 return idx
     return -1
+
+
+def unread_after_revoke(records, message, unread_count: int) -> int:
+    """*unread_count* once *message*, as it was before the deletion, has been
+    deleted for everyone by its sender.
+
+    A deleted message is not one of the unread ones (the divider skips it), so
+    a count that still includes it lands the divider one message further back,
+    on one already read: "1 unread" above a message the user had replied to
+    after, with the deleted one two rows below (reported 2026-12-25). The
+    count only goes down when this message was among the unread: fewer than
+    *unread_count* counted messages arrived after it. *records* are the
+    chat's (any order) and may hold *message* itself.
+    """
+    if unread_count <= 0 or not counted_on_arrival(message):
+        return unread_count
+    msg_id = (message.get("key") or {}).get("id")
+    ordered = sorted((m for m in records or () if isinstance(m, dict)),
+                     key=_arrival_order)
+    for index in range(len(ordered) - 1, -1, -1):
+        if (ordered[index].get("key") or {}).get("id") == msg_id:
+            newer = sum(1 for m in ordered[index + 1:] if counted_on_arrival(m))
+            return unread_count - 1 if newer < unread_count else unread_count
+    return unread_count
 
 
 def unread_after_own_send(records, unread_count: int) -> int:

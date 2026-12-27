@@ -1,31 +1,17 @@
 from ui.shortcut_bindings import make_shortcut_table
-import base64
-import logging
-import mimetypes
-import os
-import tempfile
+import os  # noqa: F401 - reached from tests/test_status_voice.py
 import threading
-import time
-import wave
 import wx
-import requests
-import sound_lib.stream as sl_stream
+
+from ui.optional_button import OptionalButton, action_available
+import sound_lib.stream as sl_stream  # noqa: F401 - reached from tests/test_status_voice.py
+import requests  # noqa: F401 - reached from tests/test_status_voice.py
 from ui.accessible import (
     AccessibleStatusPrev, AccessibleStatusNext, AccessibleStatusCopyText, AccessibleSaveAs,
     AccessibleRecordVoiceMessage, AccessibleDiscardVoiceMessage, AccessiblePauseResumeRecording,
     AccessibleSendVoiceMessage, AccessiblePlayRecordedAudio, AccessibleDescribeButton,
 )
-from core.api_client import api_get, api_post, redact_api_url
-from core.save_location import resolve_save_dialog_folder
-from core.save_dialog_selection import schedule_deselect_extension
-from core.utils import format_number, normalize_line_separators, is_voice_message
 from core.video_player import VideoPlayer
-from core.focus_cloak import cloak_panel_focus_fallback
-from core.audio_devices import (
-    find_input_device_index, fallback_input_device_indices, RECORDING_SAMPLE_CONFIGS,
-)
-from ui.dialogs.emoji_picker import choose_and_insert_emoji
-from ui.media_viewer import MediaViewerDialog
 
 # StatusPanel is assembled from the mixins in status_tab/ (one module per
 # responsibility — see status_tab/__init__.py for the map). The helpers and
@@ -147,7 +133,8 @@ class StatusPanel(
         self._add_status_btn.Bind(wx.EVT_BUTTON, self._on_add_status)
         header_sizer.Add(self._add_status_btn, 0, wx.RIGHT, 5)
 
-        self._refresh_status_btn = wx.Button(self, label=i18n.t("status_refresh"))
+        self._refresh_status_btn = OptionalButton(
+            self, self.main_window, "status", "status_refresh", label=i18n.t("status_refresh"))
         self._refresh_status_btn.Bind(wx.EVT_BUTTON, self._on_refresh_status_btn)
         header_sizer.Add(self._refresh_status_btn, 0, wx.RIGHT, 5)
 
@@ -200,25 +187,29 @@ class StatusPanel(
         viewer_sizer.Add(self._play_pause_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._play_pause_btn.Hide()
 
-        self._like_btn = wx.Button(self._viewer_panel, label=i18n.t("status_like"))
+        self._like_btn = OptionalButton(
+            self._viewer_panel, self.main_window, "status", "status_like", label=i18n.t("status_like"))
         self._like_btn.Bind(wx.EVT_BUTTON, self._on_like_status)
         viewer_sizer.Add(self._like_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._like_btn.Hide()
 
-        self._copy_text_btn = wx.Button(self._viewer_panel, label=i18n.t("status_copy_text"))
+        self._copy_text_btn = OptionalButton(
+            self._viewer_panel, self.main_window, "status", "status_copy_text", label=i18n.t("status_copy_text"))
         self._copy_text_btn.SetAccessible(AccessibleStatusCopyText())
         self._copy_text_btn.Bind(wx.EVT_BUTTON, self._on_copy_status_text)
         viewer_sizer.Add(self._copy_text_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._copy_text_btn.Hide()
 
-        self._save_media_btn = wx.Button(self._viewer_panel, label=i18n.t("status_save_media"))
+        self._save_media_btn = OptionalButton(
+            self._viewer_panel, self.main_window, "status", "status_save_media", label=i18n.t("status_save_media"))
         self._save_media_btn.SetAccessible(AccessibleSaveAs())
         self._save_media_btn.Bind(wx.EVT_BUTTON, self._on_save_status_media)
         viewer_sizer.Add(self._save_media_btn, 0, wx.LEFT | wx.BOTTOM, 5)
         self._save_media_btn.Hide()
 
         # Right after Save media, like the conversation's action row.
-        self._describe_status_btn = wx.Button(self._viewer_panel, label=i18n.t("ai_describe_image_menu"))
+        self._describe_status_btn = OptionalButton(
+            self._viewer_panel, self.main_window, "status", "ai_describe_image_menu", label=i18n.t("ai_describe_image_menu"))
         self._describe_status_btn.SetAccessible(AccessibleDescribeButton())
         self._describe_status_btn.Bind(wx.EVT_BUTTON, self._on_describe_status)
         viewer_sizer.Add(self._describe_status_btn, 0, wx.LEFT | wx.BOTTOM, 5)
@@ -261,8 +252,8 @@ class StatusPanel(
         )
         post_sizer.Add(self._post_text_field, 0, wx.EXPAND | wx.ALL, 5)
 
-        self._post_emoji_btn = wx.Button(
-            self._post_panel, label=i18n.t("emoji_button")
+        self._post_emoji_btn = OptionalButton(
+            self._post_panel, self.main_window, "status", "emoji_button", label=i18n.t("emoji_button")
         )
         self._post_emoji_btn.Bind(wx.EVT_BUTTON, self._on_open_post_emoji_picker)
         post_sizer.Add(self._post_emoji_btn, 0, wx.LEFT | wx.BOTTOM, 5)
@@ -297,7 +288,8 @@ class StatusPanel(
         self._media_attachments_list_panel.SetSizer(self._media_attachments_list_sizer)
         media_sizer.Add(self._media_attachments_list_panel, 0, wx.EXPAND | wx.LEFT | wx.TOP, 5)
 
-        self._media_add_more_btn = wx.Button(self._media_post_panel, label=i18n.t("add_more_files"))
+        self._media_add_more_btn = OptionalButton(
+            self._media_post_panel, self.main_window, "status", "add_more_files", label=i18n.t("add_more_files"))
         self._media_add_more_btn.Bind(wx.EVT_BUTTON, self._on_add_more_media_files)
         media_sizer.Add(self._media_add_more_btn, 0, wx.LEFT | wx.TOP | wx.BOTTOM, 5)
 
@@ -436,9 +428,10 @@ class StatusPanel(
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("D"),      self.ID_CTRL_SHIFT_D),
             (wx.ACCEL_CTRL,                    ord("."),      self.ID_CTRL_PERIOD),
             # Same combo ConversationsPanel already uses for "save as"
-            # (client/ui/conversations.py's ID_CTRL_SHIFT_S) — consistent
+            # (client/ui/conversations.py's ID_CTRL_SHIFT_S, now Ctrl+S) — consistent
             # muscle memory across both places media can be saved from.
-            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("S"),      self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL,                    ord("S"),      self.ID_CTRL_SHIFT_S),
+            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("S"),      self.ID_CTRL_SHIFT_S),  # the old chord keeps working
             (wx.ACCEL_CTRL | wx.ACCEL_SHIFT,   ord("I"),      self.ID_CTRL_SHIFT_I),
             # The conversation's own two transcription keys, on an audio or
             # video status (status_tab/status_transcription.py).
@@ -494,7 +487,7 @@ class StatusPanel(
 
     def on_show(self):
         """Called when the panel becomes visible — refresh the status list."""
-        threading.Thread(target=self._load_statuses, daemon=True).start()
+        threading.Thread(target=self._load_statuses, daemon=True, name="status_panel-load_statuses").start()
 
     def _on_panel_show(self, event):
         """Stop any playing video the moment this panel is hidden (Alt+1/
@@ -527,7 +520,7 @@ class StatusPanel(
         self._reply_label.SetLabel(i18n.t("status_reply_label"))
         self._reply_send_btn.SetLabel(i18n.t("status_reply_send"))
         # Like button label depends on current state; only refresh if visible
-        if self._like_btn.IsShown():
+        if action_available(self._like_btn):
             if self._selected_contact_idx >= 0:
                 entry    = self._status_contacts[self._selected_contact_idx]
                 statuses = entry.get("statuses", [])

@@ -259,6 +259,21 @@ def messages_overlap(fetched: list, local_records: list) -> bool:
     return any(message_id(message) in local_ids for message in (fetched or []))
 
 
+def activity_already_fetched(chat: dict, verified_activity: int) -> bool:
+    """A get-messages already answered for *chat*'s current activity.
+
+    A chat the server lists with activity but whose messages never arrive
+    (a group whose history this device cannot read, an event that is never
+    stored) has no local page, so it was "missing-local-history" and fetched
+    in full on every round, every minute, always answering nothing. Once a
+    fetch has answered for this exact activity, asking again can only bring
+    something when the activity moves. *verified_activity* is per session,
+    so every launch still asks once.
+    """
+    activity = _seconds((chat or {}).get("t", 0))
+    return activity > 0 and _seconds(verified_activity) >= activity
+
+
 def classify_chat_sync(
     chat: dict,
     baseline: dict,
@@ -275,12 +290,33 @@ def classify_chat_sync(
         return "full", "new-chat"
     if repair_needed:
         return "full", "history-repair"
-    if int(baseline.get("record_count", 0) or 0) == 0 and server_claims_content:
+    if (int(baseline.get("record_count", 0) or 0) == 0 and server_claims_content
+            and not activity_already_fetched(chat, verified_activity)):
         return "full", "missing-local-history"
     reason = chat_sync_change_reason(chat, baseline, verified_activity)
     if reason:
         return "incremental", reason
     return "skip", "unchanged"
+
+
+def stale_recheck_budget(chat_count, poll_seconds, after, minimum, maximum):
+    """How many stale chats to re-check per round so the bound holds.
+
+    A fixed budget only keeps "at most `after` seconds without looking at a
+    chat" up to `minimum * after / poll_seconds` chats. Past that the budget
+    has to grow with the account: ceil(chats * poll / after) per round clears
+    every chat once per `after`. `maximum` caps the burst of get-messages a
+    single round can start; an account so large that the cap binds falls back
+    to the longer interval the cap allows.
+    """
+    try:
+        count = max(0, int(chat_count or 0))
+        poll = max(1, int(poll_seconds or 1))
+        window = max(1, int(after or 1))
+    except (TypeError, ValueError):
+        return max(0, int(minimum))
+    needed = -(-count * poll // window)
+    return max(0, min(int(maximum), max(int(minimum), needed)))
 
 
 def select_stale_rechecks(candidates, verified_at, now, per_round, after):

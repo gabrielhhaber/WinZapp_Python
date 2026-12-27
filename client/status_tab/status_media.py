@@ -14,6 +14,7 @@ from status_tab.status_rules import (
     _download_status_media,
     _status_media_save_info,
 )
+from core.audio_sniff import status_media_suffix
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 
@@ -64,13 +65,14 @@ class StatusMediaMixin:
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
                 self.Layout()
-            self._video_player.load_and_play(self._video_local_path)
+            self._video_player.load_and_play(
+                self._video_local_path, audio_only=msg_type == "audioMessage")
             self._update_play_pause_label()
             return
         threading.Thread(
             target=self._download_and_play_video,
             args=(self._current_status, status_id, msg_type),
-            daemon=True,
+            daemon=True, name="status_media-download_and_play_video",
         ).start()
 
     def _download_and_play_video(self, status, status_id: str, msg_type: str = "videoMessage"):
@@ -78,7 +80,7 @@ class StatusMediaMixin:
         # Audio statuses arrive as Opus/OGG (same as voice messages), never
         # .mp4 — the suffix only matters for BASS's own format sniffing
         # fallback and for a sensible temp filename, not correctness.
-        suffix = ".mp4" if msg_type == "videoMessage" else ".ogg"
+        suffix = status_media_suffix(msg_type)
         try:
             content = _download_status_media(mw, status)
             if not bool(self):
@@ -126,7 +128,7 @@ class StatusMediaMixin:
             if msg_type == "videoMessage":
                 self._video_bitmap.Show()
                 self.Layout()
-            self._video_player.load_and_play(path)
+            self._video_player.load_and_play(path, audio_only=msg_type == "audioMessage")
             self._update_play_pause_label()
         except (RuntimeError, wx.wxAssertionError, Exception) as exc:
             logging.warning("[StatusPanel] _start_downloaded_video error: %s", exc)
@@ -194,7 +196,7 @@ class StatusMediaMixin:
         threading.Thread(
             target=self._save_status_media_bg,
             args=(status, save_path),
-            daemon=True,
+            daemon=True, name="status_media-save_status_media_bg",
         ).start()
 
     def _save_status_media_bg(self, status, save_path: str):

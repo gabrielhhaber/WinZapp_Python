@@ -30,6 +30,8 @@ import threading
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from coord_locks import LockTimeout
 from core import call_captions as cc
 from core import dictation
@@ -71,7 +73,8 @@ def _after_stop(window, state, why):
 
 class CallCaptionsMixin:
     def _make_call_captions_button(self, panel):
-        button = wx.Button(panel, label=self.i18n.t("call_captions_button"))
+        button = OptionalButton(
+            panel, self, "active_call", "call_captions_button", label=self.i18n.t("call_captions_button"))
         button.Bind(wx.EVT_BUTTON, self._on_call_captions_command)
         button.Hide()
         return button

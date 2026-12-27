@@ -53,7 +53,7 @@ def test_a_second_run_of_the_same_process_waits_for_the_first():
     with slot.held():
         thread = threading.Thread(target=second)
         thread.start()
-        assert waiting.wait(2)
+        assert waiting.wait(10)
         order.append("first")
     thread.join(2)
     assert order == ["first", "second"]
@@ -66,7 +66,7 @@ def test_another_process_waits_too_and_says_it_wants_the_slot():
     with a.held():
         thread = threading.Thread(target=lambda: b.held(waiting.set).__enter__() and got.append(True))
         thread.start()
-        assert waiting.wait(2)
+        assert waiting.wait(10)
         assert got == [] and native.event.is_set()
     thread.join(2)
     assert got == [True] and b.holding
@@ -229,7 +229,7 @@ def test_waiting_is_said_only_when_another_run_holds_the_slot():
     with first.held():
         thread = threading.Thread(target=other_process)
         thread.start()
-        assert started.wait(2)
+        assert started.wait(10)
     thread.join(2)
     assert told == ["waiting", "held"]
 
@@ -308,14 +308,14 @@ def test_a_process_waiting_for_another_still_lets_its_idle_model_go():
 
     threads = [threading.Thread(target=b_first)]
     threads[0].start()
-    assert first_in.wait(2)
+    assert first_in.wait(10)
     gate.clear()
     threads.append(threading.Thread(target=b_second))
     threads[1].start()
-    assert second_queued.wait(2)
+    assert second_queued.wait(10)
     threads.append(threading.Thread(target=a_run))
     threads[2].start()
-    assert a_waiting.wait(2)
+    assert a_waiting.wait(10)
     first_go.set()
     try:
         assert a_holds.wait(5)

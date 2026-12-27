@@ -308,6 +308,28 @@ reached meanwhile:
 - The Settings tab takes its first probe through
   `management.probe_in_background()`, never on opening the dialog.
 
+**The probe runs in a child process (issue #1386).** Counting CUDA devices
+initialises the NVIDIA driver until the process ends, which kept a laptop's card
+powered, fans running, until WinZapp was closed. On Windows
+`device.probe_hardware()` starts WinZapp with `--hardware-probe-worker`
+(`client/core/transcription/probe_worker.py`) and reads the figures back;
+`measure_hardware()` is the in-process half, never called from WinZapp itself.
+If the child cannot start, the probe falls back to this process (card awake
+beats a silent CPU run); if it times out or dies, it does not, and the run says
+the card could not be checked. The answer is reused for
+`probe_worker.REUSE_SECONDS` (dictation and call captions ask several times in a
+row) and dropped when the CUDA libraries change. `stop_for_exit()` kills a
+running child, which would otherwise hold the program files during an update.
+
+**A model on the card lives in a child too (`client/core/model_process.py`,
+`--model-worker`).** faster-whisper and local translation reach it through
+`RemoteWhisperModel`/`RemoteTranslator`, which answer the calls made on the
+real classes; releasing the model ends the process. The child's exceptions are
+raised again with their type name and text, so `classify_backend_error()` reads
+them as before, and a child that dies becomes `CUDA_UNAVAILABLE` (processor
+offered). If the child cannot start, the model loads in WinZapp. A new call on
+either class needs its request in `model_process.Worker`.
+
 ## Threads and modal dialogs
 
 **Callbacks cross only through `wx.CallAfter`.** Run and job callbacks fire on
@@ -927,10 +949,12 @@ transcription skips a model chosen explicitly whose cache is off (it would run f
   `ui/dialogs/transcription_segments.py`) shows only for the window of a result just produced
   and longer than 2 minutes. `stored.record_from_result` still keeps no segments, so a stored
   transcription reopened has none. "Listen from here" goes through
-  `ui/conversation_panel/audio_seek.py`, which moves a playback only if that message is the one
-  loaded in the player (starting one would mean the whole of `_toggle_playback()`, and the saved
-  resume position is in bytes of a stream that does not exist yet). Otherwise the window says to
-  play it first. A status's flow offers the list with no "Listen from here"
+  `ui/conversation_panel/audio_seek.py` (`listen_from`): a loaded message is moved; any other one
+  is started through `_toggle_audio_message_playback()`, and the second waits in
+  `_audio_start_at` until the stream exists (positions are in bytes). Any new `_toggle_playback()`
+  drops a waiting second. A loaded stream that cannot be moved is stopped and started again,
+  never toggled (that would only pause it). The button is offered only for `audioMessage`: the
+  conversation's player plays neither videos nor files, and a status's flow has none
   (`_offers_seek = False`).
 
 ## Videos

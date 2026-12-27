@@ -41,6 +41,7 @@ class _FakeSound:
 
 class _Stub:
     _on_message_failed = MainWindow._on_message_failed
+    _virtual_buffer_send_settled = MainWindow._virtual_buffer_send_settled
     _is_cancelled_send = MainWindow._is_cancelled_send
 
     def __init__(self):

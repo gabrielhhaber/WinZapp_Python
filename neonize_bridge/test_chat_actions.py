@@ -270,3 +270,46 @@ def test_a_mutation_goes_out_with_its_whole_index_to_the_regular_collection():
     assert list(sent[0].Mutations[0].Index) == ["call_log", "7@lid", "C1", "1"]
     assert server.Session.send_mutation(N(client=None, status="CONNECTED"), ["x"], 1,
                                         PatchInfo.REGULAR, None) is False
+
+
+def test_a_chat_notice_is_summarised_without_ids(caplog):
+    import logging
+    from neonize.proto.waCommon.WACommon_pb2 import MessageKey
+    from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
+        SyncActionMessage, SyncActionMessageRange)
+    range_ = SyncActionMessageRange(lastMessageTimestamp=1000, lastSystemMessageTimestamp=1005)
+    range_.messages.append(SyncActionMessage(
+        key=MessageKey(remoteJID="9@lid", fromMe=True, ID="SECRETID"), timestamp=1000))
+    range_.messages.append(SyncActionMessage(
+        key=MessageKey(remoteJID="9@lid", fromMe=False, ID="OTHERID"), timestamp=999))
+    text = ca.notice_summary("deleteChat", "9@lid", 1002, range_, True)
+    assert text == ("deleteChat notice: chat=lid accepted=True range_last=1000 last_system=1005 "
+                    "keys=2 (own 1) newest_stored=1002")
+    assert "SECRETID" not in text and "9@lid" not in text
+    assert "newest_stored=none" in ca.notice_summary("clearChat", "1@g.us", 0, range_, False)
+    assert "chat=group" in ca.notice_summary("clearChat", "1@g.us", 0, range_, False)
+
+    asked = []
+    s = N(chat_keys=lambda jid: ["9@lid", "55@s.whatsapp.net"],
+          db=N(messages=lambda keys, n: asked.append(keys) or [{"t": 1002}]))
+    with caplog.at_level(logging.INFO, logger="bridge"):
+        ca.log_notice(s, "deleteChat", "9@lid", range_, True)
+    assert "newest_stored=1002" in caplog.text
+    assert asked == [["9@lid", "55@s.whatsapp.net"]]
+    caplog.clear()
+    ca.log_notice(N(chat_keys=lambda jid: [], db=N(messages=lambda keys, n: 1 / 0)),
+                  "deleteChat", "9@lid", range_, True)
+    assert "deleteChat notice summary" in caplog.text
+
+
+def test_a_state_notice_carries_the_time_it_was_made():
+    action = N(timestamp=0)
+    assert ca.stamp_action(action, 1_700_000_000_123.9) is action
+    assert action.timestamp == 1_700_000_000_123
+    assert ca.stamp_action(None, 5) is None
+
+
+def test_a_timestamp_already_set_is_kept():
+    action = N(timestamp=42)
+    ca.stamp_action(action, 99)
+    assert action.timestamp == 42

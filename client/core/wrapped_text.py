@@ -1,6 +1,6 @@
 """Word wrapping for read-only text views that must still copy the original.
 
-The message text popup (Alt+C) wraps long lines at ~100 characters so a
+The message text popup (Alt+C) wraps long lines at 100 characters by default (Settings > Messages) so a
 screen reader user navigating line by line is not handed one enormous line.
 Those breaks are a *view* of the text, not part of it: copying a selection
 must return the message exactly as it was written, with only its own line
@@ -12,6 +12,47 @@ a newline. The wrapped string is exactly as long as the original, so any
 range selected in it maps to the same range of the original — which is what
 ``original_range()`` returns.
 """
+
+
+DEFAULT_WRAP_COLUMNS = 100
+WRAP_COLUMNS_RANGE = (20, 1000)
+
+
+def wrap_columns(value, default: int = DEFAULT_WRAP_COLUMNS) -> int:
+    """A characters-per-line setting, as a whole number inside
+    ``WRAP_COLUMNS_RANGE``; *default* for anything that is not one (a
+    hand-edited settings file)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return default
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    low, high = WRAP_COLUMNS_RANGE
+    return max(low, min(number, high))
+
+
+def message_field_columns(settings) -> int:
+    """Characters per line of the message field when its Up/Down move by
+    line (``user_interface.message_field_wrap_columns``, 100 by default)."""
+    section = (settings or {}).get("user_interface")
+    value = section.get("message_field_wrap_columns") if isinstance(section, dict) else None
+    return wrap_columns(value)
+
+
+def message_viewer_columns(settings) -> int:
+    """Characters per line of the message text window (Alt+C),
+    ``user_interface.message_viewer_wrap_columns``, 100 by default."""
+    section = (settings or {}).get("user_interface")
+    value = section.get("message_viewer_wrap_columns") if isinstance(section, dict) else None
+    return wrap_columns(value)
+
+
+def field_max_width(text_width: int, columns: int, chrome: int) -> int:
+    """Pixel width of a text field that fits about *columns* characters per
+    line: *text_width* is the measured width of *columns* average
+    characters, *chrome* the border and scroll bar around them."""
+    return max(0, int(text_width)) + max(0, int(chrome))
 
 
 def normalize_newlines(text: str) -> str:
@@ -57,11 +98,11 @@ def message_viewer_wraps(settings) -> bool:
     return section.get("message_viewer_word_wrap", True) is not False
 
 
-def viewer_text(text: str, wrap: bool = True) -> str:
+def viewer_text(text: str, wrap: bool = True, width: int = DEFAULT_WRAP_COLUMNS) -> str:
     """What the message text window shows: the wrap, or the message with only
     its own line breaks. Both keep the original's length, so
     ``original_range()`` serves either."""
-    return word_wrap(text) if wrap else normalize_newlines(text)
+    return word_wrap(text, width) if wrap else normalize_newlines(text)
 
 
 def native_position(shown: str, offset: int) -> int:
@@ -80,7 +121,7 @@ def switch_wrap(settings, text: str, wrap: bool, offset: int):
     control position of string *offset* in it, so the reading position stays
     on the same character in the other view."""
     settings.setdefault("user_interface", {})["message_viewer_word_wrap"] = bool(wrap)
-    shown = viewer_text(text, wrap)
+    shown = viewer_text(text, wrap, message_viewer_columns(settings))
     return shown, native_position(shown, offset)
 
 

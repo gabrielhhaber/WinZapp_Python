@@ -175,6 +175,15 @@ class TestAQuotedSendThatFailsAmbiguously:
         assert result["quote_lost"] is True
 
 
+    def test_a_reply_muse_cannot_take_is_not_sent_again_without_its_quote(self, monkeypatch):
+        """The Neonize bridge refuses every form of it for want of the same secret."""
+        calls = _answer(monkeypatch, _Response(409, {
+            "status": "error", "code": "muse_secret_missing", "sendAttempted": False}))
+        result = _Stub().send_text_message("1@bot", "oi", quoted=QUOTED)
+        assert [c.rsplit("/", 1)[-1] for c in calls] == ["send-reply"]
+        assert result["ok"] is False and result.get("ambiguous") is not True
+
+
 class TestAPlainSendThatFailsAmbiguously:
     def test_it_is_not_handed_back_as_retryable(self, monkeypatch):
         """No quote involved, so only the third decision point applies — and on

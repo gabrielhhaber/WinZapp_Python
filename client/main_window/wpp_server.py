@@ -797,7 +797,7 @@ class WppServerMixin:
         # ── Something is older/other than what this build expects ─────────────
         from ui.dialogs.api_version_check import (
             ApiVersionOutdatedDialog,
-            RESULT_UPDATE, RESULT_EXIT, RESULT_CONTINUE,
+            RESULT_EXIT, RESULT_CONTINUE,
         )
 
         def _show_outdated_dlg():
@@ -954,7 +954,7 @@ class WppServerMixin:
             )
             self.settings.setdefault("connection", {})["wpp_port"] = new_port
             try:
-                self.save_settings()
+                self.save_settings(durable=True)
             except Exception:
                 logging.exception(
                     "[node-port] persisting re-resolved port failed (non-fatal)"
@@ -1024,7 +1024,7 @@ class WppServerMixin:
             if conn.get("wpp_port") != fixed:
                 self.settings.setdefault("connection", {})["wpp_port"] = fixed
                 try:
-                    self.save_settings()
+                    self.save_settings(durable=True)
                 except Exception:
                     logging.exception("[node-port] persisting the fixed port failed (non-fatal)")
             logging.info("[node-port] account %s → fixed WPPConnect port %s",
@@ -1058,7 +1058,7 @@ class WppServerMixin:
             if conn.get("wpp_port") != port:
                 self.settings.setdefault("connection", {})["wpp_port"] = port
                 try:
-                    self.save_settings()
+                    self.save_settings(durable=True)
                 except Exception:
                     logging.exception(
                         "[node-port] persisting resolved port failed (non-fatal)"
@@ -1330,7 +1330,6 @@ class WppServerMixin:
             # can overwrite the file once WinZapp exits (only node.exe holds a
             # lock while it is running — we don't need it on the Python side).
             log_fh.close()
-            self._wpp_log_fh = None
             atexit.register(self._stop_wpp_server)
 
             # Register our per-account node-lease so shutdown coordination knows
@@ -1818,7 +1817,6 @@ class WppServerMixin:
             return
 
         self._wpp_log_path = None
-        self._wpp_log_fh   = None
 
         # A WPPConnect left listening by a previous run (a crash, or an exit
         # that never got to force-kill it) is already serving this port.

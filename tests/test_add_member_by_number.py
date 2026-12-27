@@ -103,7 +103,7 @@ class _Stub:
 
 
 class _InlineThread:
-    def __init__(self, target, args=(), daemon=None):
+    def __init__(self, target, args=(), daemon=None, name=None):
         self._target, self._args = target, args
 
     def start(self):
@@ -128,7 +128,7 @@ class TestAddTypedNumber:
         started = []
         monkeypatch.setattr(
             "ui.dialogs.add_member_dialog.threading.Thread",
-            lambda target, args=(), daemon=None: type("T", (), {"start": lambda self: started.append(args)})(),
+            lambda target, args=(), daemon=None, name=None: type("T", (), {"start": lambda self: started.append(args)})(),
         )
         stub = _Stub("51 99999-8888")
         stub._on_add_typed_number(None)
@@ -149,7 +149,7 @@ class TestAddTypedNumber:
         monkeypatch.setattr(wx, "MessageBox", lambda *a, **kw: wx.OK)
         monkeypatch.setattr(
             "ui.dialogs.add_member_dialog.threading.Thread",
-            lambda target, args=(), daemon=None: type("T", (), {"start": lambda self: None})(),
+            lambda target, args=(), daemon=None, name=None: type("T", (), {"start": lambda self: None})(),
         )
         stub = _Stub("51 99999-8888")
         focused = _Field()

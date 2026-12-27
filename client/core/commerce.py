@@ -15,11 +15,13 @@ Pure: no wx, no main window.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from urllib.parse import quote
 
 from core.api_client import api_get, api_post
+from core.pix_key import is_pix_key_message, pix_description, pix_from_params, pix_label, zero_amount_shape
 
 ORDER_MESSAGE_TYPE = "orderMessage"
 # The seller's follow-ups to an order: its details with the amount to pay, and
@@ -327,7 +329,8 @@ def should_read_buyer(msg, message_id):
     someone else sent, with an id to ask about. The account's own order
     message has nothing for it to answer."""
     key = (msg.get("key") or {}) if isinstance(msg, dict) else {}
-    return bool(message_id) and key.get("fromMe") is not True
+    # A Pix key is nobody's order: there is nothing to confirm.
+    return bool(message_id) and key.get("fromMe") is not True and not is_pix_key_message(msg)
 
 
 def read_buyer_order(connection, message_id):
@@ -492,16 +495,28 @@ def order_update_payload(wpp_msg):
     payment = data.get("payment") if isinstance(data.get("payment"), dict) else {}
     status = order.get("status")
     paid = payment.get("status") or data.get("payment_status")
-    return {
+    pix = pix_from_params(data)
+    result = {
         "reference": data["reference_id"].strip()[:64],
         "status": status if status in ORDER_STATUSES else "",
         "payment": paid if paid in PAYMENT_STATUSES else "",
         "total": _scaled(data.get("total_amount")),
         "currency": _text(data.get("currency")),
         "subtotal": _scaled(order.get("subtotal")),
-        "items": _update_items(order),
+        # A Pix key carries one empty placeholder item: nothing to list.
+        "items": [] if pix else _update_items(order),
         "method": data.get("payment_method") if data.get("payment_method") in PAYMENT_METHODS else "",
     }
+    if pix:
+        # A key somebody shared, not an order (core/pix_key.py).
+        result["pix"] = pix
+    else:
+        shape = zero_amount_shape(data)
+        if shape:
+            # A zero-amount follow-up that is not a Pix key: said without
+            # any value, so a Pix key WhatsApp sends in another shape shows.
+            logging.info("[commerce] zero_amount_order_update %s", shape)
+    return result
 
 
 def is_order_message(msg):
@@ -540,6 +555,8 @@ def order_label(msg, i18n):
 
 def order_update_label(msg, i18n):
     """ "Order update, reference ABC: shipped, payment: paid, total R$ 15,00" """
+    if is_pix_key_message(msg):
+        return pix_label(msg, i18n)
     data = (msg.get("message") or {}).get(ORDER_UPDATE_MESSAGE_TYPE) or {}
     parts = []
     if data.get("status") in ORDER_STATUSES:
@@ -562,7 +579,7 @@ def order_update_item_labels(msg, i18n):
     stored before the items were kept has none."""
     data = (msg.get("message") or {}).get(ORDER_UPDATE_MESSAGE_TYPE) or {}
     labels = []
-    for item in data.get("items") or ():
+    for item in () if is_pix_key_message(msg) else data.get("items") or ():
         if not isinstance(item, dict):
             continue
         name = _text(item.get("name")) or i18n.t("commerce_unnamed_product")
@@ -578,6 +595,8 @@ def order_update_item_labels(msg, i18n):
 def order_update_description(msg, i18n):
     """The details of an order update, one fact per line: what the row says,
     then how many items and the subtotal when it differs from the total."""
+    if is_pix_key_message(msg):
+        return pix_description(msg, i18n)
     data = (msg.get("message") or {}).get(ORDER_UPDATE_MESSAGE_TYPE) or {}
     lines = [order_update_label(msg, i18n)]
     items = [item for item in data.get("items") or () if isinstance(item, dict)]

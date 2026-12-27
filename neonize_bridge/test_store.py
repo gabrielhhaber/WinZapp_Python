@@ -1,4 +1,5 @@
 from store import Store
+import pytest
 import sqlite3
 
 
@@ -74,7 +75,7 @@ def test_received_to_read_only_the_last_unread(tmp_path):
         a.message("c", w)
     a.chat("c", unread=3)
     found = a.received_to_read("c")
-    assert [i for i, _, _ in found] == ["m6", "m7", "m8"]     # m9 is mine
+    assert [i for i, _, _, _ in found] == ["m6", "m7", "m8"]     # m9 is mine
     assert a.chats()[0]["unread"] == 0
     assert a.received_to_read("c") == []                          # already read
 
@@ -408,3 +409,102 @@ def test_contacts_in_batch_keep_pushname_does_not_replace_a_stored_nickname(tmp_
     a.contacts_in_batch([("p1", "", "Velho"), ("p2", "", "Outro")], keep_pushname=True)
     assert a.contact_of("p1")["pushname"] == "Novo"
     assert a.contact_of("p2")["pushname"] == "Outro"
+
+
+def test_set_media_record_changes_only_the_record(tmp_path):
+    db = Store(str(tmp_path / "s.db"))
+    db.message("a@s.whatsapp.net", {"id": {"id": "M1"}, "t": 1, "star": True})
+    assert db.media_record("M1") is None
+    assert db.set_media_record("M1", b"raw") is True
+    assert db.media_record("M1") == b"raw"
+    assert db.wpp_message("M1")["star"] is True
+    assert db.set_media_record("M1", None) is False
+    assert db.set_media_record("NOPE", b"raw") is False
+
+
+def _reader(path):
+    return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=0)
+
+
+def test_a_batch_commits_once_at_its_end(tmp_path):
+    path = tmp_path / "bridge.db"
+    store = Store(str(path))
+    reader = _reader(path)
+    try:
+        with store.batch():
+            store.message("c", _msg("m1", 10))
+            store.on_arrival("c", 10, False)
+            store.contact("5511@s.whatsapp.net", pushname="Ana")
+            # nothing reached the disk yet: one commit (one disk sync) at the end
+            assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 0
+        assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 1
+        assert reader.execute("SELECT unread FROM chats WHERE jid='c'").fetchone()[0] == 1
+    finally:
+        reader.close()
+        store.close()
+
+
+def test_a_batch_that_raises_keeps_what_it_wrote(tmp_path):
+    path = tmp_path / "bridge.db"
+    store = Store(str(path))
+    try:
+        try:
+            with store.batch():
+                store.message("c", _msg("m1", 10))
+                raise RuntimeError("handler failed half way")
+        except RuntimeError:
+            pass
+        # as before the batch, each write already done stays written
+        store.message("c", _msg("m2", 11))
+    finally:
+        store.close()
+    reopened = Store(str(path))
+    try:
+        assert [m["body"] for m in reopened.messages("c")] == ["m1", "m2"]
+    finally:
+        reopened.close()
+
+
+def test_a_nested_batch_commits_with_the_outer_one(tmp_path):
+    path = tmp_path / "bridge.db"
+    store = Store(str(path))
+    reader = _reader(path)
+    try:
+        with store.batch():
+            with store.batch():
+                store.message("c", _msg("m1", 10))
+            assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 0
+        assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 1
+        store.message("c", _msg("m2", 11))      # outside: committed at once again
+        assert reader.execute("SELECT COUNT(*) FROM msgs").fetchone()[0] == 2
+    finally:
+        reader.close()
+        store.close()
+
+
+@pytest.mark.parametrize("deleted, left", [("m3", 0), ("m1", 1)])
+def test_deleting_an_unread_message_lowers_the_unread_count(tmp_path, deleted, left):
+    a = Store(str(tmp_path / "x.db"))
+    for n, mine in ((1, False), (2, True), (3, False)):
+        w = _msg(f"m{n}", 100 + n)
+        w.update(fromMe=mine, type="chat")
+        a.message("c", w)
+    a.on_arrival("c", 103, False)        # one unread: m3
+    notice = _msg("notice", 104)
+    notice.update(type="revoked", protocolMessageKey={"id": deleted})
+    for _ in range(2):                   # a second delivery takes nothing more
+        assert a.revocation("c", notice)
+    assert a.unread("c") == left
+
+
+def test_deleting_a_message_keeps_a_manual_unread_mark(tmp_path):
+    a = Store(str(tmp_path / "x.db"))
+    w = _msg("m1", 101)
+    w.update(fromMe=False, type="chat")
+    a.message("c", w)
+    a.on_arrival("c", 101, False)
+    a.chat("c", marked_unread=1)
+    notice = _msg("notice", 102)
+    notice.update(type="revoked", protocolMessageKey={"id": "m1"})
+    assert a.revocation("c", notice)
+    assert a.unread("c") == 1

@@ -8,25 +8,87 @@ import shutil
 import sys
 import time
 import tempfile
+import threading
 import zipfile
 import wx
+
+
+def _prefer_bundled_bass_dlls():
+    """Point sound_lib at the shipped lib/ folder before it loads BASS.
+
+    sound_lib loads bass.dll (and every pybass_* plugin) from its own
+    package folder, which in the frozen app is _internal/sound_lib/
+    lib/x64 — the 2.4.16 core from 2021, and its 2.4.2 bassopus. The
+    installer build stages the whole sound_lib DLL set in lib/, then
+    puts client/lib's bass.dll (2.4.18, the generation of the updated
+    bassopus 2.4.3) and bassopus.dll over it (build.py,
+    stage_bundled_bass_core), so redirect sound_lib.external.paths
+    there before any sound_lib import loads a DLL: sound_lib then runs
+    the 2.4.18 core and registers only the updated plugin. Importing
+    sound_lib.external.paths normally would run that package's
+    __init__, which imports pybassopus and loads the old DLLs first —
+    load paths.py directly and register it in sys.modules so the later
+    package import reuses it.
+
+    Only an app with a full lib/ next to the executable is redirected
+    (the installer's onedir build). A source checkout's client/lib has
+    no bass_fx.dll for Tempo, and the onefile build has no lib/ next
+    to the executable, so both keep sound_lib's own core; there
+    SoundSystem.start() loads the updated plugin on that core and
+    retires sound_lib's (core/bass_plugins.py).
+
+    Logging is not configured yet when this runs at import, so the
+    outcome is returned and SoundSystem.start() logs it.
+    """
+    if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+        return None
+    lib_dir = os.path.join(os.path.dirname(sys.executable), 'lib')
+    if not (os.path.isfile(os.path.join(lib_dir, 'bass.dll'))
+            and os.path.isfile(os.path.join(lib_dir, 'bass_fx.dll'))):
+        return None
+    try:
+        import importlib.util
+        spec = importlib.util.find_spec('sound_lib')
+        if spec is None or not spec.submodule_search_locations:
+            return None
+        paths_file = os.path.join(
+            spec.submodule_search_locations[0], 'external', 'paths.py')
+        paths_spec = importlib.util.spec_from_file_location(
+            'sound_lib.external.paths', paths_file)
+        paths = importlib.util.module_from_spec(paths_spec)
+        paths_spec.loader.exec_module(paths)
+        paths.x64_path = lib_dir
+        paths.x86_path = lib_dir
+        sys.modules['sound_lib.external.paths'] = paths
+        return f"sound_lib DLLs redirected to {lib_dir}"
+    except Exception as _e:
+        return f"could not redirect sound_lib DLLs: {_e}"
+
+
+_BASS_REDIRECT_NOTE = _prefer_bundled_bass_dlls()
+
 import sound_lib, sound_lib.output
 from sound_lib import stream
 from sound_lib.main import bass_call
 import sound_lib.main as _bass_main
 
+from core.bass_plugins import (
+    BASS_CTYPE_STREAM_AAC, BASS_CTYPE_STREAM_OPUS, loaded_plugin_handle,
+    retire_other_opus_plugins,
+)
 from core.audio_devices import find_output_device_index, find_default_output_device_index
 from core.alert_tones import (
-    ALERT_TONE_COUNT, alert_tone_choice_keys, discover_alert_tone_choices,
-    resolve_alert_tone_path,
+    discover_alert_tone_choices,  # noqa: F401 - reached from the alert dialogs
+    resolve_alert_tone_path,  # noqa: F401 - reached from the alert dialogs
 )
 
 
-# ── Import plugin modules (early, so their symbols are available) ─────────────
-try:
-    import sound_lib.external.pybassopus as _pybassopus
-except Exception as _e:
-    _pybassopus = None
+# Any sound_lib import runs sound_lib/external/__init__.py, which imports
+# pybassopus and registers sound_lib's bassopus.dll with BASS: 2.4.2 from
+# its own folder, or the updated 2.4.3 from lib/ when the redirect above
+# applied. Not importing pybassopus here changes nothing. What makes the
+# updated plugin decode is start(): it loads it on sound_lib's own core and
+# retires any other Opus plugin (core/bass_plugins.py).
 
 try:
     import sound_lib.external.pybass_aac as _pybass_aac
@@ -35,6 +97,64 @@ except Exception as _e:
 
 
 class SoundSystem:
+    #: The stream of the last sound replayed after a failure (see Sound.play()).
+    #: At most one is held, and whoever takes it out of this slot owns it and is
+    #: the only one to free it: a new one, a device change, the end of the
+    #: sound and shutdown all go through _take_retry_stream().
+    _retry_stream = None
+    #: Guards only the swap of the slot (never held across a BASS call), so the
+    #: GUI thread and the shutdown thread cannot both take the same stream.
+    _retry_lock = threading.Lock()
+
+    def _take_retry_stream(self, replacement=None, only_if=None):
+        """Put *replacement* in the slot and hand back what was in it, or None
+        when *only_if* is given and is no longer the held stream."""
+        with self._retry_lock:
+            held = self._retry_stream
+            if only_if is not None and held is not only_if:
+                return None
+            self._retry_stream = replacement
+        return held
+
+    def hold_retry_stream(self, retry) -> None:
+        """Keep *retry* alive while it plays (sound_lib frees a channel when its
+        object is collected) and let go of the one before it."""
+        self._free_once(self._take_retry_stream(retry))
+
+    def release_retry_stream(self) -> None:
+        self._free_once(self._take_retry_stream())
+
+    def release_finished_retry_stream(self) -> None:
+        """Free the held stream once its sound has ended; asked at the next
+        sound, so a finished stream never outlives the next playback."""
+        held = self._retry_stream
+        if held is None:
+            return
+        try:
+            if held.is_playing:
+                return
+        except Exception:
+            pass                            # its handle is gone: nothing to wait for
+        self._free_once(self._take_retry_stream(only_if=held))
+
+    @staticmethod
+    def _free_once(stream_to_free) -> None:
+        """Free a stream its caller owns. sound_lib's Channel.__del__ frees the
+        handle again when the object is collected, so the handle is zeroed
+        afterwards: the second call then fails on handle 0 and cannot free a
+        stream BASS has given the same number since."""
+        if stream_to_free is None:
+            return
+        try:
+            stream_to_free.free()
+        except Exception as exc:    # its handle died with a reinitialised device
+            logging.debug("[sound_system] replacement stream already gone: %s", exc)
+        finally:
+            try:
+                stream_to_free.handle = 0
+            except Exception:
+                pass
+
     def __init__(self, main_window, sound_dir):
         self.enabled = False
         self.main_window = main_window
@@ -60,14 +180,49 @@ class SoundSystem:
         self._configured_effects_device = ""
         logging.info("[sound_system] sound_dir = %s (exists=%s)", sound_dir, os.path.isdir(sound_dir))
 
-    def _load_bass_plugin(self, dll_name: str) -> bool:
-        """Load a BASS plugin DLL via BASS_PluginLoad with an absolute path.
+    @staticmethod
+    def _log_plugin_formats(bass_dll, handle, dll_name: str) -> None:
+        """Log the file extensions a loaded BASS plugin registers.
 
-        Called after BASS Output() is initialised so both the logger and BASS
-        device are ready. pybassopus/pybass_aac may import without error even
-        when their internal libloader search fails silently — so we always call
-        this explicitly with the real path.
+        A plugin can load fine yet never be chosen for a file whose
+        extension it did not register (voice notes saved as .ogg were
+        rejected with error 41 while bassopus only claimed .opus), and
+        without this line the log cannot tell that apart from a broken
+        DLL. Best-effort: any failure here must not break playback.
         """
+        try:
+            class _PluginForm(ctypes.Structure):
+                _fields_ = [("ctype", ctypes.c_ulong),
+                            ("name", ctypes.c_char_p),
+                            ("exts", ctypes.c_char_p)]
+
+            class _PluginInfo(ctypes.Structure):
+                _fields_ = [("version", ctypes.c_ulong),
+                            ("formatc", ctypes.c_ulong),
+                            ("formats", ctypes.POINTER(_PluginForm))]
+
+            get_info = bass_dll.BASS_PluginGetInfo
+            get_info.restype = ctypes.POINTER(_PluginInfo)
+            get_info.argtypes = [ctypes.c_ulong]
+            info = get_info(handle)
+            if not info:
+                return
+            formats = []
+            for i in range(info.contents.formatc):
+                form = info.contents.formats[i]
+                name = (form.name or b"").decode("utf-8", "replace")
+                exts = (form.exts or b"").decode("utf-8", "replace")
+                formats.append(f"{name} [{exts}]")
+            logging.info(
+                "[sound_system] %s plugin version=%#x formats: %s",
+                dll_name, info.contents.version, "; ".join(formats),
+            )
+        except Exception as _e:
+            logging.debug("[sound_system] plugin info for %s failed: %s", dll_name, _e)
+
+    @staticmethod
+    def _plugin_candidate_dirs() -> list:
+        """Where _load_bass_plugin looks for a plugin DLL, in order."""
         candidates_dirs = []
         if getattr(sys, 'frozen', False):
             exe_dir = os.path.dirname(sys.executable)
@@ -76,6 +231,25 @@ class SoundSystem:
             candidates_dirs += [sys._MEIPASS, os.path.join(sys._MEIPASS, 'lib')]
         _src_lib = os.path.join(os.path.dirname(__file__), '..', 'lib')
         candidates_dirs.append(os.path.normpath(_src_lib))
+        return candidates_dirs
+
+    def _load_bass_plugin(self, dll_name: str, ctype=None) -> bool:
+        """Load a BASS plugin DLL via BASS_PluginLoad with an absolute path.
+
+        Called after BASS Output() is initialised so both the logger and BASS
+        device are ready. pybassopus/pybass_aac may import without error even
+        when their internal libloader search fails silently — so we always call
+        this explicitly with the real path.
+
+        The plugin is registered with sound_lib's own core
+        (sound_lib.main.bass_module), the one every stream is opened on. A
+        bass.dll loaded by path would be a second, never-initialised core
+        whenever its file is not the one sound_lib loaded: the plugin would
+        land there and never decode anything. `ctype` is the stream type the
+        plugin declares, to find its handle when sound_lib registered the same
+        file first (BASS_ERROR_ALREADY, core/bass_plugins.py).
+        """
+        candidates_dirs = self._plugin_candidate_dirs()
 
         logging.info("[sound_system] Looking for %s in: %s", dll_name, candidates_dirs)
 
@@ -120,38 +294,45 @@ class SoundSystem:
                 except Exception as _e:
                     logging.debug("[sound_system] WinDLL pre-load for %s: %s", path, _e)
 
-                # Use sound_lib's internal bass instance or WinDLL
-                bass_dll = getattr(_bass_main, "bass", None) or ctypes.WinDLL(os.path.join(d, "bass.dll") if os.path.isfile(os.path.join(d, "bass.dll")) else "bass.dll")
-                BASS_PluginLoad = getattr(bass_dll, "BASS_PluginLoad", None)
-                if not BASS_PluginLoad:
-                    bass_dll = ctypes.WinDLL("bass.dll")
-                    BASS_PluginLoad = bass_dll.BASS_PluginLoad
-                
-                # 1) Try standard UTF-8 string
-                BASS_PluginLoad.restype  = ctypes.c_ulong
-                BASS_PluginLoad.argtypes = [ctypes.c_char_p, ctypes.c_ulong]
-                handle = BASS_PluginLoad(dll_name.encode('utf-8'), 0)
-                
-                # 2) Try Unicode (BASS_UNICODE = 0x80000000) with full path if relative UTF-8 failed
-                if not handle:
-                    BASS_UNICODE = 0x80000000
-                    BASS_PluginLoad.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong]
-                    handle = BASS_PluginLoad(path, BASS_UNICODE)
+                bass_dll = getattr(_bass_main, "bass_module", None)
+                if bass_dll is None:
+                    logging.warning("[sound_system] sound_lib has no BASS core; %s not loaded", dll_name)
+                    return False
+                BASS_PluginLoad = bass_dll.BASS_PluginLoad
 
-                # 3) Try relative path UTF-8
+                # 1) Full path, Unicode (BASS_UNICODE = 0x80000000). The
+                # bare filename must never go first: it can resolve to a
+                # same-named DLL bundled elsewhere (sound_lib ships its
+                # own old bassopus.dll) instead of the one in lib/.
+                BASS_PluginLoad.restype  = ctypes.c_ulong
+                BASS_UNICODE = 0x80000000
+                BASS_PluginLoad.argtypes = [ctypes.c_wchar_p, ctypes.c_ulong]
+                handle = BASS_PluginLoad(path, BASS_UNICODE)
+
+                # 2) Full path, UTF-8
                 if not handle:
                     BASS_PluginLoad.argtypes = [ctypes.c_char_p, ctypes.c_ulong]
                     handle = BASS_PluginLoad(path.encode('utf-8'), 0)
 
-                if handle:
-                    logging.info("[sound_system] BASS_PluginLoad OK: %s (handle=%s)", path, handle)
-                    return True
-                else:
+                err = 0
+                if not handle:
                     try:
                         err = bass_dll.BASS_ErrorGetCode()
                     except Exception:
                         err = "?"
-                    logging.warning("[sound_system] BASS_PluginLoad=0 for %s (BASS error=%s)", path, err)
+                loaded, handle = loaded_plugin_handle(
+                    handle, err, ctype, _bass_main.BASS_PluginGetInfo)
+                if loaded:
+                    if err:
+                        logging.info("[sound_system] %s already registered by sound_lib (handle=%s)",
+                                     path, handle or "?")
+                    else:
+                        logging.info("[sound_system] BASS_PluginLoad OK: %s (handle=%s)", path, handle)
+                    self._last_plugin_handle = handle
+                    if handle:
+                        self._log_plugin_formats(bass_dll, handle, dll_name)
+                    return True
+                logging.warning("[sound_system] BASS_PluginLoad=0 for %s (BASS error=%s)", path, err)
             except Exception as _ex:
                 logging.warning("[sound_system] BASS_PluginLoad exception for %s: %s", path, _ex)
             finally:
@@ -217,25 +398,55 @@ class SoundSystem:
 
         wx.CallAfter(_speak)
 
+    @staticmethod
+    def _log_bass_version() -> None:
+        """Log the loaded BASS core version.
+
+        Which bass.dll actually loaded decides whether the updated
+        bassopus plugin can open voice notes at all (error 41 with the
+        old 2.4.16 core), and without this line a log cannot tell the
+        two apart. Best-effort: any failure here must not break
+        playback.
+        """
+        try:
+            bass_dll = (getattr(_bass_main, "bass_module", None)
+                        or getattr(_bass_main, "bass", None))
+            if bass_dll is None:
+                return
+            bass_dll.BASS_GetVersion.restype = ctypes.c_ulong
+            version = bass_dll.BASS_GetVersion()
+            logging.info(
+                "[sound_system] BASS version=%d.%d.%d.%d",
+                (version >> 24) & 0xFF, (version >> 16) & 0xFF,
+                (version >> 8) & 0xFF, version & 0xFF,
+            )
+        except Exception as _e:
+            logging.debug("[sound_system] BASS version log failed: %s", _e)
+
     def start(self):
         self.enabled = True
+        if _BASS_REDIRECT_NOTE:
+            logging.info("[sound_system] %s", _BASS_REDIRECT_NOTE)
+        self._log_bass_version()
         self.output, silent = self._create_output()
         if silent:
             self._announce_no_sound_fallback()
         # Load BASS plugins AFTER Output() so BASS device is initialised
-        opus_loaded = self._load_bass_plugin('bassopus.dll') or self._load_bass_plugin('bass_opus.dll')
-        if not opus_loaded and _pybassopus is not None:
+        self._last_plugin_handle = 0
+        opus_loaded = (self._load_bass_plugin('bassopus.dll', BASS_CTYPE_STREAM_OPUS)
+                       or self._load_bass_plugin('bass_opus.dll', BASS_CTYPE_STREAM_OPUS))
+        if opus_loaded:
+            # sound_lib registered its own older bassopus at import, and BASS
+            # asks plugins in registration order (core/bass_plugins.py).
             try:
-                if hasattr(_pybassopus, "BASS_OpusInit"):
-                    _pybassopus.BASS_OpusInit()
-                    opus_loaded = True
-                    logging.info("[sound_system] pybassopus.BASS_OpusInit OK")
-            except Exception as _e:
-                logging.debug("[sound_system] pybassopus.BASS_OpusInit failed: %s", _e)
+                retire_other_opus_plugins(self._last_plugin_handle)
+            except Exception:
+                logging.exception("[sound_system] retiring sound_lib's Opus plugin failed")
 
         if not opus_loaded:
             logging.warning("[sound_system] bassopus.dll not loaded — OGG Opus playback will fail")
-        if not (self._load_bass_plugin('bass_aac.dll') or self._load_bass_plugin('bassaac.dll')):
+        if not (self._load_bass_plugin('bass_aac.dll', BASS_CTYPE_STREAM_AAC)
+                or self._load_bass_plugin('bassaac.dll', BASS_CTYPE_STREAM_AAC)):
             logging.warning("[sound_system] bass_aac.dll not loaded")
 
     def _switch_to_default_device(self, force: bool = False):
@@ -354,6 +565,7 @@ class SoundSystem:
             # unplugged, its index still cached — fails the health check and
             # falls through to the reinit, which is the whole point.
             return True
+        self.release_retry_stream()     # BASS_Free() ends every stream, this one too
         try:
             self.output.free()
         except Exception as exc:
@@ -640,7 +852,7 @@ class SoundSystem:
 SOUND_EVENTS: list[tuple[str, str]] = [
     ("startup", "startup.ogg"),
     ("error", "error.ogg"),
-    ("spelling_error", "textError.ogg"),
+    ("spelling_error", "spelling_error.ogg"),
     ("typing", "typing.ogg"),
     ("qrcode_loaded", "qrcode_loaded.ogg"),
     ("waiting_pairing", "waiting_pairing.ogg"),
@@ -667,6 +879,18 @@ SOUND_EVENTS: list[tuple[str, str]] = [
     ("audio_transition_next", "audio_transition_next.ogg"),
     ("audio_transition_end", "audio_transition_end.ogg"),
 ]
+
+_VIRTUAL_BUFFER_SOUND_EVENT_LABEL_KEYS: dict[str, str] = {
+    "message_foreground": "sound_event_message_foreground_virtual_buffer",
+    "message_background": "sound_event_message_background_virtual_buffer",
+}
+
+
+def sound_event_label_key(event_key: str, virtual_buffer: bool = False) -> str:
+    """The i18n key for *event_key*'s name in Settings > Event sounds."""
+    if virtual_buffer and event_key in _VIRTUAL_BUFFER_SOUND_EVENT_LABEL_KEYS:
+        return _VIRTUAL_BUFFER_SOUND_EVENT_LABEL_KEYS[event_key]
+    return f"sound_event_{event_key}"
 
 # An event a pack may not define sounds like the event it was derived from:
 # the pack's file for that event, and the user's own file for it when the
@@ -973,7 +1197,7 @@ def import_soundpack(source_path, sounds_root: str):
 
 class NullSound:
     """Returned when a sound file can't be loaded — all methods are no-ops."""
-    def play(self): pass
+    def play(self): return None
     def stop(self): pass
 
 
@@ -996,6 +1220,8 @@ class Sound(stream.FileStream):
         super().__init__(*args, file=self.file, **kwargs)
 
     def play(self):
+        """Start the sound. True when the audio engine accepted it, False when
+        it did not (or the event is switched off); BASS confirms nothing more."""
         # Guarded, and it has to be: this is a BASS_ChannelStop on a handle
         # that may have been freed underneath us — the single commonest way
         # this whole class fails. Outside the try it escaped `play()` entirely,
@@ -1012,6 +1238,10 @@ class Sound(stream.FileStream):
         # a failure worth propagating — the caller asked for a sound, and the
         # try below is what knows how to deliver one.
         try:
+            self.sound_system.release_finished_retry_stream()
+        except Exception as exc:
+            logging.debug("[sound_system] finished replacement stream: %s", exc)
+        try:
             super().stop()
         except Exception as exc:
             logging.debug("[sound_system] stop() before play: %s", exc)
@@ -1023,7 +1253,7 @@ class Sound(stream.FileStream):
             events = self.sound_system.main_window.settings.get("sound_events", {})
             pack_events = events.get(self.pack_id, {})
             if not sound_event_enabled(pack_events.get(self.event_key), self.event_key):
-                return
+                return False
         try:
             # Route this effect channel to the pinned effects output device
             # (None = play on the current process device, legacy behaviour).
@@ -1046,9 +1276,12 @@ class Sound(stream.FileStream):
             # play, which is exactly the "sounds like only one message
             # arrived" bug this was reported as.
             super().play(restart=True)
-        except Exception:
+            return True
+        except Exception as exc:
+            logging.warning("[sound_system] PLAY_FAILED %s (event %s)",
+                            type(exc).__name__, self.event_key or "-")
             if not getattr(self, "allow_device_recovery", True):
-                return  # A request-owned stream must remain stoppable by its owner.
+                return False  # A request-owned stream must remain stoppable by its owner.
             # The configured output device may have gone away mid-session
             # (unplugged, disabled) after having worked fine earlier — fall
             # back to the system default. Retrying super().play() on `self`
@@ -1061,11 +1294,33 @@ class Sound(stream.FileStream):
             # Sound Events sound via main_window.load_sounds(), so future
             # calls to those (e.g. self.main_window.startup_sound) recover
             # on their own without going through this fallback again.
-            if self.sound_system.handle_playback_failure():
-                try:
-                    stream.FileStream(file=self.file).play()
-                except Exception:
-                    pass
+            # Inside the recovery's cooldown the device was just rebuilt by an
+            # earlier failure: this stream is dead with the old one, but a new
+            # one is not, so it is opened either way instead of losing the sound.
+            recovered = self.sound_system.handle_playback_failure()
+            try:
+                retry = stream.FileStream(file=self.file)
+            except Exception as retry_exc:
+                logging.warning("[sound_system] PLAY_RETRY_FAILED %s (device recovered: %s)",
+                                type(retry_exc).__name__, recovered)
+                return False
+            try:
+                retry.play()
+            except Exception as retry_exc:
+                SoundSystem._free_once(retry)       # opened but never played: ours to free
+                logging.warning("[sound_system] PLAY_RETRY_FAILED %s (device recovered: %s)",
+                                type(retry_exc).__name__, recovered)
+                return False
+            # sound_lib frees a channel when its object is collected, which
+            # would cut the sound off at once: hold it until the next retry.
+            try:
+                self.sound_system.hold_retry_stream(retry)
+            except Exception as hold_exc:
+                logging.debug("[sound_system] could not hold the replacement stream: %s", hold_exc)
+            logging.info("[sound_system] sound replayed on a new stream (device recovered: %s)",
+                         recovered)
+            return True
+        return False
 
 
 def load_sound(sound_system, file, event_key=None, pack_id=None, looping=False,

@@ -63,7 +63,7 @@ class BackgroundWork:
             if not closed.is_set():
                 wx.CallAfter(self._deliver, done, result, closed)
         try:
-            threading.Thread(target=run, daemon=True).start()
+            threading.Thread(target=run, daemon=True, name="background_work-run_async").start()
         except Exception:
             self._deliver(done, None, closed)
 

@@ -3,7 +3,7 @@
 read1 returns available bytes, rather than waiting for an entire chunk while a
 slow peer keeps the socket alive. Only public urllib3 APIs are used.
 """
-from urllib3.exceptions import HTTPError, TimeoutError
+from urllib3.exceptions import HTTPError, TimeoutError  # noqa: F401 - reached from client/core/ai_media/errors.py
 
 
 class BodyTooLarge(ValueError):

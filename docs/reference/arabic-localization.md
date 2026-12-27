@@ -22,6 +22,10 @@ interface label it quotes comes from the PO, and the guide checks in
 `docs/user-guide/PROCESS.md` cover it like the other seven guides. Further
 Arabic-speaking review is welcome here too.
 
+The release notes (`client/changelog_ar.txt`) are in Arabic for every version,
+including the ones released before Arabic was added. The old ones were also
+translated with AI assistance and have not had a native-speaker review yet.
+
 ## Terms the guide follows
 
 The PO decides, and these are the words it uses most. Where the PO is mixed the

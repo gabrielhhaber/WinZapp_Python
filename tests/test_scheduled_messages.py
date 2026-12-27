@@ -58,8 +58,8 @@ def test_the_list_is_normalized_and_soonest_first():
         {"id": "", "text": "no id"}, "junk", None,
     ])
     assert got == [
-        {"id": "a", "text": "antes", "scheduledTime": 100, "status": "failed"},
-        {"id": "b", "text": "depois", "scheduledTime": 200, "status": "pending"},
+        {"id": "a", "text": "antes", "kind": "text", "scheduledTime": 100, "status": "failed"},
+        {"id": "b", "text": "depois", "kind": "text", "scheduledTime": 200, "status": "pending"},
     ]
     assert sm.normalize(None) == []
 
@@ -114,6 +114,74 @@ def test_a_refused_request_raises_its_code_and_a_missing_route_says_unavailable(
     monkeypatch.setattr(sm, "api_post", _answer(404, {}))      # the Neonize bridge
     with pytest.raises(ValueError, match="schedule_unavailable"):
         sm.list_pending(CONNECTION, "1@g.us")
+
+
+# ------------------------------------------------------- photos and videos
+@pytest.mark.parametrize("path, kind", [
+    ("a.JPG", "image"), ("b.png", "image"), ("c.webp", "image"),
+    ("d.mp4", "video"), ("e.MOV", "video"),
+    ("f.gif", ""), ("g.ogg", ""), ("h.pdf", ""), ("noext", ""), ("", "")])
+def test_only_what_whatsapp_web_schedules_is_offered(path, kind):
+    assert sm.media_kind(path) == kind
+
+
+def test_a_file_must_be_a_photo_or_video_of_a_reasonable_size():
+    assert sm.attachment_problem("a.mp4", 10) == ""
+    assert sm.attachment_problem("a.mp4", sm.MAX_MEDIA_BYTES) == ""
+    assert sm.attachment_problem("a.mp4", sm.MAX_MEDIA_BYTES + 1) == "schedule_media_too_large"
+    assert sm.attachment_problem("a.ogg", 10) == "schedule_media_unsupported"
+    assert sm.attachment_problem("missing-file.mp4") == "schedule_media_unsupported"
+
+
+def test_a_media_needs_no_caption_but_a_text_does(tmp_path):
+    video = tmp_path / "a.mp4"
+    video.write_bytes(b"x")
+    assert sm.validate("", NOW + 3600, NOW) == "schedule_text_required"
+    assert sm.validate("", NOW + 3600, NOW, str(video)) == ""
+    assert sm.validate("", NOW + 3600, NOW, "a.ogg") == "schedule_media_unsupported"
+    assert sm.validate("", NOW + 599, NOW, str(video)) == "schedule_error_window"
+    assert sm.error_key("schedule_media_too_large", "x") == "schedule_media_too_large"
+
+
+def test_a_media_row_says_what_it_is_then_its_caption():
+    class I18n(_I18n):
+        texts = {**_I18n.texts, "schedule_kind_image": "Foto", "schedule_kind_video": "Vídeo"}
+    when = int(datetime.datetime(2030, 5, 1, 14, 30).timestamp())
+    base = {"id": "a", "scheduledTime": when, "status": "pending"}
+    got = sm.normalize([{**base, "kind": "image", "text": "praia"}, {**base, "id": "b", "kind": "weird"}])
+    assert [i["kind"] for i in got] == ["image", "text"]
+    assert sm.row_text(got[0], I18n(), "%d/%m/%Y", "%H:%M") == "01/05/2030 14:30: Foto. praia"
+    assert sm.item_text({"kind": "video", "text": ""}, I18n()) == "Vídeo"
+    assert sm.item_text({"kind": "text", "text": "oi"}, I18n()) == "oi"
+
+
+def test_scheduling_a_file_sends_it_as_base64_with_its_caption(monkeypatch, tmp_path):
+    photo = tmp_path / "praia.png"
+    photo.write_bytes(b"\x89PNGdata")
+    seen = {}
+
+    def post(url, json=None, headers=None, timeout=None):
+        seen.update(json=json, timeout=timeout)
+        return SimpleNamespace(status_code=200, json=lambda: {"status": "success", "response": {"id": "i"}})
+    monkeypatch.setattr(sm, "api_post", post)
+    assert sm.schedule(CONNECTION, "1@g.us", "legenda", NOW + 3600, str(photo)) == "i"
+    body = seen["json"]
+    assert body["message"] == "legenda" and body["type"] == "image"
+    assert body["filename"] == "praia.png" and body["mimetype"] == "image/png"
+    assert __import__("base64").b64decode(body["base64"]) == b"\x89PNGdata"
+    assert seen["timeout"] > 45          # an upload is slower than a text
+
+
+def test_several_chats_get_the_same_file():
+    calls = []
+    done, failed = sm.schedule_many(
+        CONNECTION, [("a@g.us", "A"), ("b@g.us", "B")], "", NOW + 3600,
+        lambda *args: calls.append(args), attachment="x.mp4")
+    assert (done, failed) == (2, []) and [c[1] for c in calls] == ["a@g.us", "b@g.us"]
+    assert all(c[-1] == "x.mp4" for c in calls)
+    calls.clear()
+    sm.schedule_many(CONNECTION, [("a@g.us", "A")], "oi", NOW + 3600, lambda *args: calls.append(args))
+    assert len(calls[0]) == 4         # a text keeps the old call
 
 
 # ------------------------------------------------------------ the panel
@@ -294,18 +362,18 @@ def test_several_chats_say_how_many_were_scheduled_and_where_it_failed(monkeypat
     module, panel, spoken = _panel(monkeypatch)
     monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
     targets = [("a@g.us", "Ana"), ("b@g.us", "Bia")]
-    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when: (2, []))
+    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when, attachment=None: (2, []))
     panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
     assert spoken == ["schedule_done_many"]
     assert panel.message_field.value == ""                       # the draft was scheduled
 
     panel.message_field.value = "oi"
-    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when: (1, [("Bia", "schedule_limit")]))
+    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when, attachment=None: (1, [("Bia", "schedule_limit")]))
     panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
     assert spoken[-1] == "schedule_partly_done"
 
     panel.message_field.value = "oi"
-    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when: (0, [("Ana", "schedule_limit"), ("Bia", "x")]))
+    monkeypatch.setattr(module.sm, "schedule_many", lambda c, t, text, when, attachment=None: (0, [("Ana", "schedule_limit"), ("Bia", "x")]))
     panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
     assert spoken[-1] == "schedule_error_limit"
     assert panel.message_field.value == "oi"                    # nothing scheduled: the draft stays

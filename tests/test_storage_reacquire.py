@@ -55,7 +55,10 @@ def test_download_action_confirms_one_item_before_starting_a_worker(monkeypatch,
         _sorted_messages=[msg], _action_download_btn=Control(), _download_progress={},
         _hide_media_transfer_gauge=lambda: None, _show_media_transfer_gauge=lambda: None,
         conversation_panel=Control(), update_message_download_progress=lambda *a: None,
-        _sync_media_action_slot_visibility=lambda: None)
+        _sync_media_action_slot_visibility=lambda: None,
+        _transfer_owns_gauge=lambda key: True, _report_media_failure=lambda *a: None)
+    stub._attempt_media_download = lambda *a, **kw: MediaFilesMixin._attempt_media_download(
+        stub, *a, **kw)
     MediaFilesMixin._on_action_download(stub, None)
     assert len(prompts) == 1
     assert len(calls) == int(accept)

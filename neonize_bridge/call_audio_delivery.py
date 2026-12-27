@@ -1,4 +1,10 @@
-"""Bounded local counters; an accepted native write is not peer delivery."""
+"""Bounded local counters; an accepted native write is not peer delivery.
+
+`mic_packets` counts the microphone packets that came over Socket.IO. Once the
+client opens the native transport the microphone goes straight to the DLL and
+that count stops (issue #1052: `mic_packets: 10` in every call looked like a
+dead microphone); `mic_native_transport` says how many times it was opened.
+"""
 import logging
 import time
 
@@ -8,7 +14,7 @@ from call_audio_signal import SignalWindow
 NAMES = frozenset({"mic_packets", "mic_bytes", "mic_not_connected", "mic_invalid_payload",
     "mic_invalid_format", "mic_format_unavailable", "mic_native_rejected", "mic_native_write_ok",
     "mic_native_bytes", "remote_emit_attempts", "remote_bytes", "remote_rejected", "remote_emit_errors",
-    "mic_owner_rejected", "mic_stale_stream"})
+    "mic_owner_rejected", "mic_stale_stream", "mic_native_transport"})
 
 SIGNAL_STAGES = ("mic_native_accepted", "remote_native_pcm")
 

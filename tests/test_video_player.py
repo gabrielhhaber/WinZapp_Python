@@ -652,3 +652,181 @@ class TestKillFfmpegLogsFailures:
         player._ffmpeg_proc = None
 
         player._kill_ffmpeg_locked()  # must not raise
+
+
+class TestAudioFallsBackToFfmpegWav:
+    """Regression: a status whose audio BASS cannot open directly (error 41
+    "unsupported file format" — an OGG whose codec is not Opus, or MP3/M4A
+    music-status audio saved under a forced .ogg name) played as silence
+    through this player, with the UI claiming it was playing. Conversation
+    playback already survived the same content by re-encoding through
+    ffmpeg to PCM WAV and retrying (transcode_audio_to_wav); the status
+    path through VideoPlayer._start_audio() had no such fallback."""
+
+    class _FakeStream:
+        """A BASS stream that opens only WAV files, like the real BASS
+        facing the status audio above: every other container is refused
+        with error 41, decoded or not."""
+
+        def __init__(self, file=None, decode=False):
+            if not str(file).endswith(".wav"):
+                raise Exception("41, unsupported file format")
+            self.file = file
+            self.volume = None
+            self.played = False
+            self.stopped = False
+
+        def play(self):
+            self.played = True
+
+        def stop(self):
+            self.stopped = True
+
+    class _FakeTempo:
+        def __init__(self, stream):
+            self.stream = stream
+            self.tempo = None
+            self.volume = None
+            self.played = False
+
+        def play(self):
+            self.played = True
+
+        def stop(self):
+            pass
+
+    class _FakeSoundSystem:
+        def __init__(self, recovered=False):
+            self._recovered = recovered
+
+        def handle_playback_failure(self):
+            return self._recovered
+
+    class _FakeMainWindowWithAudio:
+        def __init__(self, recovered=False):
+            self.sound_system = TestAudioFallsBackToFfmpegWav._FakeSoundSystem(recovered)
+
+        def _find_api_ffmpeg(self):
+            return "ffmpeg"
+
+    def _player_with_fakes(self, wx_app, monkeypatch, recovered=False):
+        import core.video_player as video_player
+
+        monkeypatch.setattr(video_player.sl_stream, "FileStream", self._FakeStream)
+        monkeypatch.setattr(video_player, "Tempo", self._FakeTempo)
+        player = _make_player(wx_app)
+        player.main_window = self._FakeMainWindowWithAudio(recovered)
+        return player
+
+    def test_unopenable_source_plays_the_converted_wav(self, wx_app, monkeypatch, tmp_path):
+        import core.video_player as video_player
+
+        source = tmp_path / "status.ogg"
+        source.write_bytes(b"not really opus")
+        wav = tmp_path / "status.ogg.wav"
+
+        def fake_transcode(ffmpeg, source_path):
+            assert ffmpeg == "ffmpeg"
+            assert source_path == str(source)
+            wav.write_bytes(b"RIFF" + b"\0" * 100)
+            return str(wav)
+
+        monkeypatch.setattr(video_player, "transcode_audio_to_wav", fake_transcode)
+        player = self._player_with_fakes(wx_app, monkeypatch)
+        player._audio_only = True           # load_and_play(..., audio_only=True)
+
+        assert player._start_audio(str(source)) is True
+        assert player._audio_stream.file == str(wav)
+        assert player._tempo_ctrl.played is True
+        assert player._audio_temp_wav == str(wav)
+
+        # stop() deletes the generated WAV, never the caller's original.
+        player.stop()
+        assert not wav.exists()
+        assert source.exists()
+        assert player._audio_temp_wav is None
+
+    def test_device_recovery_still_wins_before_the_wav_fallback(
+            self, wx_app, monkeypatch, tmp_path):
+        """A stream invalidated by a device switch must keep recovering by
+        reopening the original — the WAV conversion is only for content
+        BASS truly cannot open, not a replacement for device recovery."""
+        import core.video_player as video_player
+
+        source = tmp_path / "status.wav"
+        source.write_bytes(b"RIFF" + b"\0" * 100)
+        attempts = []
+
+        class FlakyStream(self._FakeStream):
+            def __init__(self, file=None, decode=False):
+                attempts.append((file, decode))
+                if len(attempts) <= 2:  # decode+Tempo, then plain: both dead
+                    raise Exception("41, unsupported file format")
+                super().__init__(file=file, decode=decode)
+
+        monkeypatch.setattr(video_player.sl_stream, "FileStream", FlakyStream)
+        monkeypatch.setattr(video_player, "Tempo", self._FakeTempo)
+        monkeypatch.setattr(
+            video_player, "transcode_audio_to_wav",
+            lambda *a: pytest.fail("WAV fallback must not run after recovery"))
+        player = _make_player(wx_app)
+        player.main_window = self._FakeMainWindowWithAudio(recovered=True)
+
+        assert player._start_audio(str(source)) is True
+        assert player._audio_temp_wav is None
+
+    def test_when_even_the_wav_fallback_fails_nothing_is_left_open(
+            self, wx_app, monkeypatch, tmp_path):
+        import core.video_player as video_player
+
+        source = tmp_path / "status.ogg"
+        source.write_bytes(b"not really opus")
+        transcoded = []
+        monkeypatch.setattr(video_player, "transcode_audio_to_wav",
+                            lambda *a: transcoded.append(a) and None)
+        player = self._player_with_fakes(wx_app, monkeypatch)
+        monkeypatch.setattr(player, "_start_video_pipe", lambda *a, **k: None)
+
+        player.load_and_play(str(source), audio_only=True)
+
+        assert len(transcoded) == 1
+        assert player._audio_stream is None
+        assert player._tempo_ctrl is None
+        assert player._audio_temp_wav is None
+        assert source.exists()
+
+    def test_a_video_with_no_audio_track_keeps_playing_and_never_transcodes(
+            self, wx_app, monkeypatch, tmp_path):
+        """A GIF (an mp4 with no audio track) is refused by BASS too. It must
+        still count as playing from the first tick -- the conversation timer
+        hides the speed and progress controls of a player that is not -- and
+        must not run ffmpeg on the UI thread for audio it does not have."""
+        import core.video_player as video_player
+
+        gif = tmp_path / "gif.mp4"
+        gif.write_bytes(b"no audio track")
+        monkeypatch.setattr(
+            video_player, "transcode_audio_to_wav",
+            lambda *a: pytest.fail("a video's missing audio is not converted"))
+        player = self._player_with_fakes(wx_app, monkeypatch)
+        monkeypatch.setattr(player, "_start_video_pipe", lambda *a, **k: None)
+
+        player.load_and_play(str(gif))
+
+        assert player.is_playing is True
+        assert player._audio_stream is None
+
+
+def test_every_status_player_call_says_whether_the_status_is_audio():
+    """Only an audio status may fall back to the WAV conversion; the status
+    viewers are the callers that know (msg_type)."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "client" / "status_tab"
+    calls = []
+    for name in ("status_dialogs.py", "status_media.py"):
+        source = (root / name).read_text(encoding="utf-8")
+        calls += re.findall(r"load_and_play\((.*?)\)\n", source, re.S)
+    assert len(calls) == 4
+    assert all('audio_only=msg_type == "audioMessage"' in c for c in calls), calls

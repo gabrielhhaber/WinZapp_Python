@@ -24,7 +24,7 @@ for one chat, every signal honestly agrees nothing changed, and nothing in the
 plan can break out of that. So staleness is bounded by time instead.
 """
 
-from core.incremental_sync import select_stale_rechecks
+from core.incremental_sync import select_stale_rechecks, stale_recheck_budget
 from main import MainWindow
 
 HOUR = 3600
@@ -83,3 +83,32 @@ class TestTheShippedBudget:
 
     def test_the_interval_is_long_enough_not_to_be_a_second_poll(self):
         assert MainWindow._STALE_RECHECK_AFTER >= 1800
+
+
+class TestTheBudgetScalesWithTheAccount:
+    """Issue 1239: a fixed 5 per round only holds the hour up to 300 chats."""
+
+    def test_small_accounts_keep_the_floor(self):
+        assert stale_recheck_budget(100, 60, HOUR, 5, 60) == 5
+        assert stale_recheck_budget(0, 60, HOUR, 5, 60) == 5
+
+    def test_a_thousand_chats_clear_inside_the_hour(self):
+        per_round = stale_recheck_budget(1000, 60, HOUR, 5, 60)
+        assert per_round == 17
+        assert per_round * (HOUR // 60) >= 1000
+
+    def test_the_cap_limits_one_rounds_burst(self):
+        assert stale_recheck_budget(100_000, 60, HOUR, 5, 60) == 60
+
+    def test_bad_input_falls_back_to_the_floor(self):
+        assert stale_recheck_budget("x", 60, HOUR, 5, 60) == 5
+
+    def test_the_shipped_constants_cover_a_few_thousand_chats(self):
+        per_round = stale_recheck_budget(
+            3000,
+            MainWindow._STALE_RECHECK_POLL_SECONDS,
+            MainWindow._STALE_RECHECK_AFTER,
+            MainWindow._STALE_RECHECK_PER_ROUND,
+            MainWindow._STALE_RECHECK_MAX_PER_ROUND,
+        )
+        assert per_round * 60 >= 3000

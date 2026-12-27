@@ -13,7 +13,8 @@ import logging
 import sys
 import threading
 
-from core import accessible_timing, bind_census, process_census, ui_latency
+from core import (accessible_timing, bind_census, engine_census, process_census,
+                  ui_latency)
 
 CENSUS_INTERVAL_SECONDS = 600.0
 
@@ -67,8 +68,13 @@ def census_line(top_levels, windows, gdi, user, threads):
 
 
 def start_census(is_shutting_down, call_after, get_top_levels,
-                 interval=CENSUS_INTERVAL_SECONDS, accessible_base=None):
-    """Daemon thread: every *interval* seconds, ask the wx thread to count."""
+                 interval=CENSUS_INTERVAL_SECONDS, accessible_base=None,
+                 engine_root=None):
+    """Daemon thread: every *interval* seconds, ask the wx thread to count.
+
+    With *engine_root* (WinZapp's own folder), also write the memory and CPU
+    of the engine's processes (core/engine_census.py), from this thread.
+    """
     stop = threading.Event()
     baseline = []
     if accessible_base is not None:
@@ -110,6 +116,9 @@ def start_census(is_shutting_down, call_after, get_top_levels,
                 total, types = process_census.snapshot()
                 handles = process_census.handle_types()
                 call_after(_count, total, types, handles)
+                if engine_root:
+                    logging.info(engine_census.engine_line(
+                        engine_census.measure(engine_root), engine_census.system_ram()))
             except Exception:
                 return
 

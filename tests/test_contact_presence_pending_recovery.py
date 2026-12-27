@@ -320,7 +320,7 @@ def test_connection_invalidation_resets_budget_and_old_inflight_registry(pipelin
 @pytest.mark.parametrize("phase", ["construct", "start"])
 def test_recovery_worker_start_failure_consumes_budget_without_normal_retry(pipeline, monkeypatch, phase):
     class Broken:
-        def __init__(self, target, daemon):
+        def __init__(self, target, daemon, name=None):
             if phase == "construct":
                 raise RuntimeError("synthetic")
         def start(self):

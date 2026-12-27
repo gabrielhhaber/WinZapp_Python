@@ -49,6 +49,7 @@ import os
 import threading
 import time
 
+from core import model_process
 from core.transcription import audio_prep, device, errors, external_models
 from core.transcription._fileops import check_cancel as _check_cancel
 from core.transcription.backend import (
@@ -203,7 +204,8 @@ class FasterWhisperBackend(TranscriptionBackend):
         explicit unload call to make.
         """
         with self._lock:
-            had_model = self._model is not None
+            model = self._model
+            had_model = model is not None
             self._model = None
             self._key = None
             # Inside the lock, and read by any load already in flight. Without
@@ -215,6 +217,8 @@ class FasterWhisperBackend(TranscriptionBackend):
             # giving up on a large-v3 that takes tens of seconds to come up.
             self._generation += 1
         if had_model:
+            # A model in a child process is ended (after a run using it).
+            _close(model)
             logging.info("[transcription] released the loaded model")
 
     def _model_for(self, request):
@@ -242,7 +246,7 @@ class FasterWhisperBackend(TranscriptionBackend):
 
         key = (directory, request.device, request.compute_type)
         with self._lock:
-            if self._model is not None and self._key == key:
+            if self._model is not None and self._key == key and _alive(self._model):
                 return self._model
             generation = self._generation
 
@@ -250,31 +254,17 @@ class FasterWhisperBackend(TranscriptionBackend):
         # and release() is called from the UI thread, which must not be made to
         # wait for it. The cost of two loads racing is a wasted load, and the
         # cost of holding the lock is a frozen window.
-        _prepare_cuda(request.device)
-        model_class = self._model_factory or _whisper_model_class()
         started = time.monotonic()
-        try:
-            model = model_class(
-                directory,
-                device=request.device,
-                compute_type=request.compute_type,
-                # The offline promise of the whole feature, in one argument:
-                # without it faster-whisper falls back to treating the first
-                # argument as a Hugging Face repo id and downloads. The weights
-                # were fetched and verified by the model store; nothing about a
-                # transcription may reach the network.
-                local_files_only=True,
-            )
-        except Exception as exc:
-            raise classify_backend_error(exc, request.device) from exc
+        model = self._open_model(directory, request.device, request.compute_type)
         logging.info(
             "[transcription] loaded model=%s device=%s compute=%s in %.1fs",
             request.model_id, request.device, request.compute_type,
             time.monotonic() - started,
         )
         with self._lock:
+            previous = None
             if generation == self._generation:
-                self._model = model
+                previous, self._model = self._model, model
                 self._key = key
             else:
                 # release() ran while this load was in flight. The model is
@@ -285,7 +275,39 @@ class FasterWhisperBackend(TranscriptionBackend):
                     "[transcription] the model was released while it loaded — "
                     "using it for this run only"
                 )
+        if previous is not None:
+            _close(previous)
         return model
+
+    def _open_model(self, directory, device_name, compute_type):
+        """The model, in a child process when it goes on the card
+        (core.model_process), else in this one.
+
+        `local_files_only` is the offline promise of the whole feature, in one
+        argument: without it faster-whisper falls back to treating the first
+        argument as a Hugging Face repo id and downloads. The child passes it
+        too.
+        """
+        if (self._model_factory is None and device_name == device.DEVICE_CUDA
+                and model_process.isolates()):
+            try:
+                return model_process.RemoteWhisperModel(directory, compute_type)
+            except model_process.Unavailable:
+                # The card then stays awake until WinZapp closes, which beats
+                # not transcribing.
+                # model_process logged the reason.
+                logging.warning("[transcription] the model process did not start, loading here")
+            except errors.TranscriptionError:
+                raise
+            except Exception as exc:
+                raise classify_backend_error(exc, device_name) from exc
+        _prepare_cuda(device_name)
+        model_class = self._model_factory or _whisper_model_class()
+        try:
+            return model_class(directory, device=device_name, compute_type=compute_type,
+                               local_files_only=True)
+        except Exception as exc:
+            raise classify_backend_error(exc, device_name) from exc
 
     def trial_load(self, directory, device, compute_type, should_cancel=None) -> None:
         """Open the model in `directory` and drop it again, uncached.
@@ -311,18 +333,9 @@ class FasterWhisperBackend(TranscriptionBackend):
             raise errors.TranscriptionError(
                 errors.MODEL_CORRUPTED, f"{directory}: {_TOKENIZER_FILE} is missing"
             )
-        _prepare_cuda(device)
-        model_class = self._model_factory or _whisper_model_class()
         started = time.monotonic()
-        try:
-            model = model_class(
-                directory,
-                device=device,
-                compute_type=compute_type,
-                local_files_only=True,
-            )
-        except Exception as exc:
-            raise classify_backend_error(exc, device) from exc
+        model = self._open_model(directory, device, compute_type)
+        _close(model)
         del model
         logging.info(
             "[transcription] trial load of %s on %s/%s succeeded in %.1fs",
@@ -342,8 +355,16 @@ class FasterWhisperBackend(TranscriptionBackend):
         """
         _check_cancel(should_cancel)
         model = self._model_for(request)
-        _check_cancel(should_cancel)
+        try:
+            return self._transcribe_with(model, request, progress, should_cancel)
+        finally:
+            with self._lock:
+                cached = model is self._model
+            if not cached:
+                _close(model)
 
+    def _transcribe_with(self, model, request, progress, should_cancel):
+        _check_cancel(should_cancel)
         segments, info, vad_used = self._run(model, request)
         duration = _duration_of(request, info)
 
@@ -374,6 +395,9 @@ class FasterWhisperBackend(TranscriptionBackend):
             raise
         except Exception as exc:
             raise classify_backend_error(exc, request.device) from exc
+        finally:
+            # A child's stream says it is over, so the model can be closed.
+            _close(segments)
 
         if progress is not None:
             progress(1.0)
@@ -406,7 +430,8 @@ class FasterWhisperBackend(TranscriptionBackend):
         a real one — so the result has to be able to say that its own tail is
         less trustworthy, and part 6 has to be able to say it out loud.
         """
-        audio = audio_prep.read_waveform(request.audio_path)
+        audio = (None if getattr(model, "reads_paths", False)
+                 else audio_prep.read_waveform(request.audio_path))
         if audio is None:
             audio = request.audio_path
         # Only named when set: the user's vocabulary (vocabulary.py), which is
@@ -437,6 +462,19 @@ class FasterWhisperBackend(TranscriptionBackend):
             return segments, info, False
         except Exception as exc:
             raise classify_backend_error(exc, request.device) from exc
+
+
+def _close(thing):
+    """close() where there is one: a child's model or segment stream."""
+    close = getattr(thing, "close", None)
+    if close is not None:
+        close()
+
+
+def _alive(model) -> bool:
+    """False for a model whose child process ended; it is loaded again."""
+    alive = getattr(model, "alive", None)
+    return True if alive is None else alive()
 
 
 def _prepare_cuda(device_name):

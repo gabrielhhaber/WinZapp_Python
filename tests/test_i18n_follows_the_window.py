@@ -56,7 +56,6 @@ _ON_ITS_OWN_INSTANCE = {
         "NotificationManager.__init__": 1,
         "NotificationManager._announce_unshown": 1,
         "NotificationManager._dispatch": 1,
-        "NotificationManager.refresh_language": 1,
     },
     "core/tray_manager.py": {
         "TrayIcon.__init__": 1,

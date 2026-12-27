@@ -12,18 +12,15 @@ WinZapp. ``wx.Window.SetAccessible`` then does nothing, so controls keep
 their standard accessibility: shortcuts such as Ctrl+. are no longer
 announced by NVDA's shortcut-key report and some names differ.
 
-Also an opt-in setting (Settings > Interface, ``remove_button_shortcuts``,
-off by default, read from the install-wide settings at startup): a person
-who prefers a faster Tab to hearing the shortcut can turn it on. It takes
-effect the next time WinZapp starts, because no control exists yet when the
-switch is made.
+There used to be a Settings > Interface option for it; since the Windows
+annotations replaced the accessible classes (issue #1340) it no longer changed
+anything, so only the environment variable is left.
 """
 
 import logging
 import os
 
 ENVIRONMENT_VARIABLE = "WINZAPP_DIAG_NO_ACCESSIBLE"
-SETTING_KEY = "remove_button_shortcuts"
 
 
 def is_requested(environ=None):
@@ -32,33 +29,13 @@ def is_requested(environ=None):
     return value.strip() == "1"
 
 
-def apply(wx_module, environ=None, enabled_by_setting=False):
-    """Turn ``SetAccessible`` into a no-op when the environment or the saved
-    setting asks. Returns whether it did."""
-    from_environment = is_requested(environ)
-    if not (from_environment or enabled_by_setting):
+def apply(wx_module, environ=None):
+    """Turn ``SetAccessible`` into a no-op when the environment asks.
+    Returns whether it did."""
+    if not is_requested(environ):
         return False
     wx_module.Window.SetAccessible = lambda self, accessible: None
     logging.warning("[a11y] wx.Accessible objects are disabled for this run (%s).",
-                    ENVIRONMENT_VARIABLE if from_environment else "setting")
+                    ENVIRONMENT_VARIABLE)
     return True
 
-
-def setting_enabled(app_settings):
-    """The saved ``remove_button_shortcuts`` setting; False when unreadable."""
-    try:
-        return bool(app_settings.get(SETTING_KEY))
-    except Exception:
-        logging.exception("[a11y] could not read %s", SETTING_KEY)
-        return False
-
-
-def setting_enabled_in(global_dir):
-    """``setting_enabled`` for the install-wide settings stored in
-    ``global_dir``; False when they cannot be opened (startup must go on)."""
-    try:
-        from app_settings import AppSettings
-        return setting_enabled(AppSettings(global_dir))
-    except Exception:
-        logging.exception("[a11y] could not open the settings for %s", SETTING_KEY)
-        return False

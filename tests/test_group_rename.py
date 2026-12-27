@@ -232,6 +232,18 @@ def test_groups_update_renames_and_persists_the_known_group():
     assert mw.set_chats_calls == 1
 
 
+def test_a_name_announced_before_the_chat_exists_is_kept_for_it():
+    """Neonize's JoinedGroupEv names a group we were just added to before the
+    first message creates the chat."""
+    mw = _MainWindowStub()
+
+    mw.on_group_subject_updated("999@g.us", "  Novo Grupo ")
+
+    assert mw._group_name_cache["999@g.us"] == "Novo Grupo"
+    assert "999@g.us" not in mw.chats
+    assert mw.saved == [] and mw.set_chats_calls == 0
+
+
 class TestTheRenameFunnelIsGatedLikeTheOtherTwo:
     """on_group_subject_updated mutates self.chats and persists, so it needs
     _live_events_ready() exactly like on_new_message/on_historical_message.

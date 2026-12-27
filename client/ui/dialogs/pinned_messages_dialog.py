@@ -20,6 +20,8 @@ import logging
 
 import wx
 
+from ui.optional_button import OptionalButton
+
 from core.pinned_list import (
     SELECT, SELECT_ALL, SELECT_NEXT, SHOW_FOLDER,
     command_of, kept_index, key_action, message_id, selection_within, toggle_all,
@@ -47,11 +49,12 @@ class PinnedMessagesDialog(wx.Dialog):
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._list = add_labelled(self, sizer, i18n.t("pinned_messages_list"),
-                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)
+                                  lambda: wx.ListBox(self, style=wx.LB_SINGLE), 1)  # no type-ahead: rows are message text
         self._list.Bind(wx.EVT_LISTBOX_DCLICK, lambda event: self._go())
         self._list.Bind(wx.EVT_CONTEXT_MENU, self._on_context_menu)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        self._go_button = wx.Button(self, label=i18n.t("pinned_go_to_message"))
+        self._go_button = OptionalButton(
+            self, main_window, "pinned", "pinned_go_to_message", label=i18n.t("pinned_go_to_message"))
         self._go_button.Bind(wx.EVT_BUTTON, lambda event: self._go())
         close = wx.Button(self, wx.ID_CANCEL, label=i18n.t("close"))
         for button in (self._go_button, close):

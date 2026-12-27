@@ -10,6 +10,10 @@ the button exists only after it said yes.
 The confirmation is sent once and never retried: whatever the answer, the
 order is read again, and only a reading that shows it confirmed is announced
 as done.
+
+A Pix key somebody shared arrives the same way and is not an order
+(core/pix_key.py): the window then shows the key and the name it is registered
+to, and offers to copy the key; nothing is asked of the server.
 """
 
 import logging
@@ -17,8 +21,10 @@ import wx
 
 from core import commerce
 from core.commerce import BuyerOrder, CommerceError
+from core.pix_key import pix_key_text
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
+from core.type_ahead_controls import TypeAheadListBox
 
 
 class OrderUpdateDialog(BackgroundWork, wx.Dialog):
@@ -29,14 +35,16 @@ class OrderUpdateDialog(BackgroundWork, wx.Dialog):
         self._chat_name = chat_name
         self._buyer = None
         self._sent = False
-        super().__init__(parent, title=i18n.t("commerce_order_title").format(name=chat_name),
+        self._pix = pix_key_text(msg)
+        title = i18n.t("commerce_pix_title") if self._pix else i18n.t("commerce_order_title")
+        super().__init__(parent, title=title.format(name=chat_name),
                          size=(560, 460), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         sizer = wx.BoxSizer(wx.VERTICAL)
         labels = commerce.order_update_item_labels(msg, i18n)
         self._items = None
         if labels:
             self._items = add_labelled(self, sizer, i18n.t("commerce_order_items"),
-                                       lambda: wx.ListBox(self, choices=labels, style=wx.LB_SINGLE), 2)
+                                       lambda: TypeAheadListBox(self, choices=labels, style=wx.LB_SINGLE), 2)
             self._items.SetSelection(0)
         self._details = add_labelled(self, sizer, i18n.t("commerce_order_details"), lambda: wx.TextCtrl(
             self, value=commerce.order_update_description(msg, i18n),
@@ -44,6 +52,10 @@ class OrderUpdateDialog(BackgroundWork, wx.Dialog):
         self._status = wx.StaticText(self, label="")
         sizer.Add(self._status, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
+        if self._pix:
+            copy = wx.Button(self, label=i18n.t("commerce_pix_copy"))
+            copy.Bind(wx.EVT_BUTTON, self._on_copy)
+            buttons.Add(copy, 0, wx.ALL, 4)
         self._confirm = wx.Button(self, label=i18n.t("commerce_order_confirm"))
         self._confirm.Bind(wx.EVT_BUTTON, self._on_confirm)
         self._confirm.Hide()
@@ -60,6 +72,18 @@ class OrderUpdateDialog(BackgroundWork, wx.Dialog):
         self.CentreOnParent()
         if commerce.should_read_buyer(msg, message_id):
             wx.CallAfter(self._read_buyer)
+
+    # ── a Pix key ──────────────────────────────────────────────────────────
+
+    def _on_copy(self, event):
+        copied = False
+        if wx.TheClipboard.Open():
+            try:
+                copied = wx.TheClipboard.SetData(wx.TextDataObject(self._pix))
+            finally:
+                wx.TheClipboard.Close()
+        i18n = self._i18n
+        self._announce(i18n.t("commerce_pix_copied") if copied else i18n.t("commerce_pix_copy_failed"))
 
     # ── what the buyer may do ─────────────────────────────────────────────
 

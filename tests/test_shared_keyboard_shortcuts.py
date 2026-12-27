@@ -11,10 +11,12 @@ account's settings like the language (core/shared_shortcuts.py).
 import copy
 from unittest.mock import Mock
 
+import json
 import pytest
 
 import app_settings
 from app_settings import AppSettings
+from core.settings_transfer import build_export
 from core import shared_shortcuts
 from core.keyboard_shortcuts import SECTION, binding_for
 from core.shared_shortcuts import (
@@ -331,6 +333,22 @@ class TestAKeyForOneAccountOnly:
         assert _stored(tmp_path, SECTION) == {"main.account[2]": _key(4)}
         assert two.settings[shared_shortcuts.OWN_KEY] == {"main.account[1]": _key(7)}
         assert _answers(two, "main.account[1]") == (CTRL_SHIFT, ord("7"))
+
+    def test_an_import_survives_a_save_that_lands_inside_it(self, tmp_path):
+        """A reconciliation between storing the imported keys and routing them
+        composed the section from the old mirror, and the import was lost."""
+        _account(tmp_path)
+        two = _account(tmp_path)
+        path = tmp_path / "export.json"
+        path.write_text(json.dumps(build_export({SECTION: {"main.account[1]": _key(7)}})),
+                        encoding="utf-8")
+        two._route_imported_virtual_buffer_keys = (
+            lambda *_args: two._persist_global_settings())
+
+        two.import_settings_from_file(str(path))
+
+        assert _answers(two, "main.account[1]") == (CTRL_SHIFT, ord("7"))
+        assert _stored(tmp_path, SECTION) == {"main.account[1]": _key(7)}
 
     def test_nothing_to_choose_without_the_shared_file(self):
         window = _Window.__new__(_Window)

@@ -57,6 +57,7 @@ class _Window:
     _MAX_FORWARDED_DURATIONS = MainWindow._MAX_FORWARDED_DURATIONS
 
     def __init__(self, **ui_settings):
+        self._uses_neonize = lambda: False
         self.settings = {"user_interface": ui_settings}
         self.wpp_server, self.wpp_port, self.token = "http://127.0.0.1", 6300, "sess"
         self._phone_to_lid = {}

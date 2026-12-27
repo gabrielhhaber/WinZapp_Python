@@ -380,3 +380,9 @@ def test_the_levels_line_is_written_at_debug_only(caplog):
     caplog.set_level(logging.DEBUG)
     CallAudioSession._log_neural_diagnostics(Stage())
     assert "neural noise levels" in caplog.text and "12.0" in caplog.text
+
+
+def test_the_default_clock_is_the_threads_cpu_time_not_wall_clock():
+    # Issue 1233: a descheduled sender thread must not look like a slow model.
+    import time
+    assert cnd.CallNeuralDenoiser(loader=lambda: None)._clock is time.thread_time

@@ -72,12 +72,6 @@ class NoiseModelSectionMixin:
         sizer.Add(self._noise_model_download_btn, 0, wx.LEFT | wx.BOTTOM, 8)
         self._refresh_noise_model_section()
 
-    def _relabel_noise_model_section(self):
-        i18n = self.main_window.i18n
-        self._noise_model_label.SetLabel(i18n.t("noise_model_label"))
-        self._noise_model_download_btn.SetLabel(i18n.t("noise_model_download_btn"))
-        self._refresh_noise_model_section()
-
     def _start_in_background(self, make_job, status, button, field):
         """Hand a download to the main window (Settings > General's "download
         in the background"). It says the start and the end itself; this window

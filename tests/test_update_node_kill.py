@@ -140,6 +140,7 @@ class TestTheInstallerScript:
             return [555] if port == 6311 else []
 
         monkeypatch.setattr(updater, "own_node_pids", _own)
+        monkeypatch.setattr(updater, "recorded_bridge_pid", lambda: 777)
         seen = {}
         monkeypatch.setattr(updater, "_write_installer_script",
                             lambda path, script: seen.setdefault("script", script) and True)
@@ -153,6 +154,8 @@ class TestTheInstallerScript:
         assert os.path.join(str(install_dir), "neonize_bridge", "neonize_bridge.exe") in asked[6311]
         assert "taskkill /F /PID 555" in seen["script"]
         assert '":6311"' in seen["script"]
+        # the bridge named by bridge.pid is waited for even when netstat missed it
+        assert "WZ_BRIDGE_777" in seen["script"]
 
 
 def _cmd_for_f_rest(line):

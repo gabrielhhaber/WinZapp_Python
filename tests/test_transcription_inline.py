@@ -365,10 +365,13 @@ class TestTheWiring:
 
 @pytest.mark.parametrize("locale", LOCALES)
 class TestTheStringsExplainIt:
-    def test_the_checkbox_names_both_keys_and_both_ways(self, locale):
+    def test_the_checkbox_names_the_key_and_stays_short(self, locale):
+        # Issue 1203: Alt+Shift+N is explained by the F1 line and the menu,
+        # not repeated in the checkbox.
         label = load_strings(locale)["ui_enter_transcribes_voice"]
-        assert label.count("Alt+Shift+N") == 2
-        assert "Enter" in label
+        plain = label.replace("&", "")
+        assert "Enter" in plain or "Invio" in plain
+        assert len(plain) <= 80
 
     def test_the_f1_line_and_the_menu_say_local(self, locale):
         table = load_strings(locale)

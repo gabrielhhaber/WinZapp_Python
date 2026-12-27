@@ -13,6 +13,7 @@ from core.api_client import api_post
 from core.bulk_read_state import run_bulk_read_state
 from core.read_state import (
     ReadStateConfirmation, ReadStateRequest, read_state_activity, read_state_targets,
+    sends_read_with_nothing_unread,
 )
 import requests
 
@@ -142,11 +143,12 @@ class ReadStateMixin:
 
         manager = getattr(self, "notification_manager", None)
         if manager is not None:
-            manager.clear_for_chat(remote_jid)
+            manager.clear_for_chat(remote_jid, force=True)
         normalized = self._normalize_jid(remote_jid)
         read_timestamp = int(chat.get("t", 0) or 0)
         activity = read_state_activity(chat)
         new_arrivals = getattr(self, "_new_since_read", {}).get(remote_jid, 0)
+        chat.pop("_marked_unread", None)
         unread = int(chat.get("unreadCount") or 0)
         # The local badge is not the only thing a read has to clear: WhatsApp
         # keeps its own count, and when the two disagree (a guard here held
@@ -205,7 +207,11 @@ class ReadStateMixin:
         confirmation = self._read_state_confirmations.get(normalized)
         retry_needed = (confirmation is not None and confirmation.chat is chat
                         and confirmation.retry_needed)
-        if unread == 0 and not server_unread and not force and not retry_needed:
+        # not for a bulk read, which would ask once for every channel listed
+        if (unread == 0 and not server_unread and not force and not retry_needed
+                and not (not batched and remote_jid.endswith("@newsletter")
+                         and sends_read_with_nothing_unread(
+                             remote_jid, self._uses_neonize()))):
             return None
         if (confirmation is None or confirmation.chat is not chat
                 or confirmation.timestamp != read_timestamp or confirmation.confirmed
@@ -329,7 +335,7 @@ class ReadStateMixin:
                     )
             wx.CallAfter(_finish)
 
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="read_state-mark_conversations_as_read").start()
         return len(jobs)
 
     def _on_bulk_read_failed(self, failed_jobs):
@@ -379,7 +385,7 @@ class ReadStateMixin:
                 on_failure()
             elif on_success is not None:
                 on_success()
-        threading.Thread(target=_do_api, daemon=True).start()
+        threading.Thread(target=_do_api, daemon=True, name="read_state-do_api").start()
 
     def _send_read_state_blocking(
         self, remote_jid: str, unread: bool, attempts: int = 3
@@ -480,6 +486,9 @@ class ReadStateMixin:
             previous_unread = int(chat.get("unreadCount") or 0)
             timestamp = int(chat.get("t", 0) or 0)
             chat["unreadCount"] = 1
+            # Unread by hand, not because of a message: deleting one must not
+            # undo it (_uncount_revoked_unread).
+            chat["_marked_unread"] = True
             if hasattr(self, "_locally_read_at"):
                 self._locally_read_at.pop(remote_jid, None)
                 self._persist_locally_read_at()

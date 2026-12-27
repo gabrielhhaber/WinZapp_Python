@@ -193,6 +193,18 @@ async def test_contact_brings_the_business_account_and_the_nickname_stored_only_
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("connected", [True, False])
+async def test_contact_says_whether_whatsapp_was_there_to_answer(tmp_path, sessions, connected):
+    http, api, s, fake = await _bridge(tmp_path, sessions, connected=connected)
+    try:
+        response = await http.get(f"{api}/contact/{PHONE}@c.us")
+        assert response.status == 200       # the data window uses it offline
+        assert (await response.json())["connected"] is connected
+    finally:
+        await http.close()
+
+
+@pytest.mark.asyncio
 async def test_contact_finds_the_name_stored_under_the_other_form_of_the_brazilian_number(tmp_path, sessions):
     http, api, s, fake = await _bridge(tmp_path, sessions)
     try:

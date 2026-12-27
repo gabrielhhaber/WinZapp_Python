@@ -19,13 +19,6 @@ DEFAULT_MEDIA_SORT = MEDIA_SORT_ORDERS[0]
 # ``fileLength`` (it is what its message line shows).
 MEDIA_SIZE_KEY = "fileSize"
 
-_BODY_TYPES = (
-    "imageMessage", "videoMessage", "audioMessage", "documentMessage",
-    "stickerMessage", "ptvMessage",
-)
-_TEXT_BODY_TYPES = ("conversation", "extendedTextMessage", "text")
-
-
 def _body(msg: dict):
     """The message-type payload of *msg*, whichever way the record nests it."""
     if not isinstance(msg, dict):

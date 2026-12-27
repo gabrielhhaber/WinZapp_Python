@@ -39,6 +39,16 @@ def offline_ocr_kind(message):
     return None
 
 
+def offline_read_kind(message):
+    """The kind of ``message`` that can be read on this computer: what Windows
+    OCR reads, or a PDF (its own text layer, which needs no engine). Offered
+    even with the AI switched off, since nothing is sent."""
+    from core.ai_media.config import eligible_kind
+    if eligible_kind(message) == "pdf":
+        return "pdf"
+    return offline_ocr_kind(message)
+
+
 def ocr_available() -> bool:
     """Whether Windows OCR can be reached from this process."""
     if sys.platform != "win32":

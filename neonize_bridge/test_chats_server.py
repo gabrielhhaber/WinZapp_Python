@@ -29,7 +29,52 @@ class Fake:
 
     def __init__(self):
         self.sent, self.presences, self.revoked, self.edited = [], [], [], []
+        self.receipts = []
         self.read, self.send_error = [], None
+        self.downloads, self.uploads, self.download_error = [], [], None
+
+    def download_any(self, message):
+        """Distinct bytes per media field, named by its directPath."""
+        if self.download_error:
+            raise RuntimeError(self.download_error)
+        for field in ("stickerMessage", "imageMessage", "videoMessage",
+                      "audioMessage", "documentMessage"):
+            if message.HasField(field):
+                path = getattr(message, field).directPath
+                self.downloads.append(path)
+                return b"bytes:" + path.encode()
+        raise AssertionError("download of a message with no media")
+
+    def upload(self, binary, media_type=None):
+        self.uploads.append((binary, media_type))
+        n = len(self.uploads)
+        return N(url=f"https://mmg/upload/{n}", DirectPath=f"/v/upload/{n}",
+                 MediaKey=b"k" * 32, FileEncSHA256=b"e" * 32,
+                 FileSHA256=b"s" * 32, FileLength=len(binary))
+
+    def build_image_message(self, file, caption=None):
+        from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import ImageMessage
+        upload = self.upload(file)
+        return Message(imageMessage=ImageMessage(
+            URL=upload.url, directPath=upload.DirectPath, caption=caption,
+            mediaKey=upload.MediaKey, fileEncSHA256=upload.FileEncSHA256,
+            fileSHA256=upload.FileSHA256, fileLength=upload.FileLength))
+
+    def build_document_message(self, file, caption=None, title=None,
+                               filename=None, mimetype=None):
+        from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import DocumentMessage
+        upload = self.upload(file)
+        return Message(documentMessage=DocumentMessage(
+            URL=upload.url, directPath=upload.DirectPath, caption=caption,
+            fileName=filename, mimetype=mimetype, mediaKey=upload.MediaKey,
+            fileEncSHA256=upload.FileEncSHA256, fileSHA256=upload.FileSHA256,
+            fileLength=upload.FileLength))
+
+    def _parse_mention(self, text):
+        return []
+
+    def _parse_group_mention(self, text):
+        return []
 
     def send_message(self, destination, message):
         if self.send_error:
@@ -52,6 +97,7 @@ class Fake:
         if self.read_error:
             raise RuntimeError("failed")
         self.read.append((ids, f"{chat.User}@{chat.Server}"))
+        self.receipts.append((sender.Server, receipt.name))
 
     read_error = False
 
@@ -624,6 +670,35 @@ async def test_send_message_carries_the_link_card_the_client_built(tmp_path, ses
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("route, body", [
+    ("send-message", {"phone": ["1@bot"], "message": "oi"}),
+    ("send-mentioned", {"phone": "1@bot", "message": "oi", "mentioned": []}),
+    ("send-reply", {"phone": "1@bot", "message": "oi", "messageId": "false_1@bot_Q",
+                    "quotedMessage": {"type": "chat", "body": "q", "from": "1@bot"}}),
+    ("send-voice-base64", {"phone": "1@bot", "base64Ptt": "eA=="}),
+    ("send-poll-message", {"phone": "1@bot", "name": "p", "choices": ["a", "b"]}),
+    ("forward-messages", {"phone": "1@bot", "messageId": ["true_5511@c.us_X"]}),
+])
+async def test_a_message_muse_cannot_take_yet_reads_as_not_sent(
+        tmp_path, sessions, monkeypatch, route, body):
+    bridge = await _open(tmp_path, sessions)
+    monkeypatch.setattr(bridge.s, "message_to_forward", lambda *a: Message(conversation="x"))
+    monkeypatch.setattr(server.audio_message, "build", lambda *a, **kw: Message())
+    monkeypatch.setattr(bridge.s.client, "build_poll_vote_creation",
+                        lambda *a: Message(), raising=False)
+    monkeypatch.setattr(bridge.s.db, "wpp_message", lambda mid: _msg("Q", 1, "1@bot"))
+    try:
+        for text, expected in (("no active WASA root secret for 1@bot", 409), ("timed out", 500)):
+            def refuse(*args, _text=text, **kwargs):
+                raise RuntimeError(_text)
+            monkeypatch.setattr(bridge.s.client, "send_message", refuse)
+            status, _ = await bridge.post(route, body)
+            assert status == expected
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
 async def test_send_message_without_a_preview_goes_as_plain_text(tmp_path, sessions):
     bridge = await _open(tmp_path, sessions)
     try:
@@ -774,6 +849,86 @@ async def test_forward_messages_uses_the_clients_text_when_the_store_misses(tmp_
         await bridge.http.close()
 
 
+def _old_photo(bridge, mid):
+    photo = Message()
+    photo.imageMessage.directPath, photo.imageMessage.mediaKey = "/v/old.enc", b"o" * 32
+    bridge.s.db.message(PN, _msg(mid, 100, PN, type="image", caption="praia"),
+                        photo.SerializeToString())
+    return {"phone": ["5522888880000@c.us"], "messageId": [f"false_{PN}_{mid}"]}
+
+
+@pytest.mark.asyncio
+async def test_forwarding_a_photo_whose_file_is_gone_uploads_the_phones_copy(
+        tmp_path, sessions, monkeypatch):
+    """It used to go out pointing to the dead link, and was told as forwarded."""
+    import media_links
+    import media_retry
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+
+    async def from_phone(*_):
+        return b"from the phone"
+    monkeypatch.setattr(media_retry, "recover_async", from_phone)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        bridge.fake.download_error = "download failed with status code 403"
+        status, _ = await bridge.post("forward-messages", _old_photo(bridge, "OLD"))
+        assert status == 200 and bridge.fake.uploads[0][0] == b"from the phone"
+        sent = bridge.fake.sent[0][1].imageMessage
+        assert (sent.directPath, sent.caption) == ("/v/upload/1", "praia")
+        assert sent.contextInfo.isForwarded
+        # the original keeps the key the phone would answer a later request with
+        assert Message.FromString(bridge.s.db.media_record("OLD")).imageMessage.mediaKey == b"o" * 32
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forwarding_a_file_that_is_gone_takes_the_copy_the_client_offered(
+        tmp_path, sessions, monkeypatch):
+    import base64
+    import hashlib
+
+    import media_links
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        body = _old_photo(bridge, "OLD")
+        photo = Message.FromString(bridge.s.db.media_record("OLD"))
+        photo.imageMessage.fileSHA256 = hashlib.sha256(b"kept here").digest()
+        bridge.s.db.set_media_record("OLD", photo.SerializeToString())
+        status, answer = await bridge.post("forward-messages", {**body, "localCopy": True})
+        assert (status, answer["code"]) == (409, "media_copy_wanted")
+        assert bridge.fake.sent == []
+        status, _ = await bridge.post("forward-messages", {
+            **body, "copy": base64.b64encode(b"kept here").decode()})
+        assert status == 200 and bridge.fake.uploads[0][0] == b"kept here"
+        assert bridge.fake.sent[0][1].imageMessage.directPath == "/v/upload/1"
+        assert bridge.fake.downloads == []
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name,answer", [("MediaGone", (410, "media_gone_from_phone")),
+                                         ("PhoneDidNotAnswer", (504, "media_retry_no_answer"))])
+async def test_forwarding_a_file_nobody_has_sends_nothing_and_says_why(
+        tmp_path, sessions, monkeypatch, name, answer):
+    import media_links
+    import media_retry
+    monkeypatch.setattr(media_links, "served", lambda *a: False)
+
+    async def refuses(*_):
+        raise getattr(media_retry, name)("404 not found")
+    monkeypatch.setattr(media_retry, "recover_async", refuses)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        bridge.fake.download_error = "download failed with status code 403"
+        status, body = await bridge.post("forward-messages", _old_photo(bridge, "OLD"))
+        assert (status, body["code"]) == answer and bridge.fake.sent == []
+    finally:
+        await bridge.http.close()
+
+
 @pytest.mark.asyncio
 async def test_get_messages_reads_the_store_off_the_event_loop(tmp_path, sessions):
     """A page of messages, each with its group ack, once held the loop for a
@@ -809,6 +964,312 @@ async def test_forward_messages_keeps_the_link_preview_when_asked(tmp_path, sess
         kept, dropped = (sent[1].extendedTextMessage for sent in bridge.fake.sent[-2:])
         assert (kept.title, kept.matchedText) == ("Example", "https://example.com/a")
         assert (dropped.title, dropped.matchedText) == ("", "")
+    finally:
+        await bridge.http.close()
+
+
+def _cache_channel_post(bridge, mid, kind, raw=None, **extra):
+    """A channel post as reading the channel caches it: the WPP record and
+    the media record in channel_posts, never a row in msgs."""
+    channel = "120363000000000001@newsletter"
+    w = _msg(mid, 100, channel, type=kind, **extra)
+    bridge.s.db.channel_posts_save(channel, [(w, 7, raw, 7)])
+    return f"false_{channel}_{mid}"
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_forwards_a_cached_channel_sticker(tmp_path, sessions):
+    """Forwarding a channel sticker was refused with 501: the post lives in
+    channel_posts, and the forward only looked in msgs. Re-sending the
+    plaintext proto as it was then acked and never delivered, so the media
+    is downloaded and re-uploaded encrypted."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "STK", "sticker",
+                                     sticker.SerializeToString())
+        status, body = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200 and body["response"][0]["forwarded"] == 1
+        sent = bridge.fake.sent[0][1].stickerMessage
+        assert bridge.fake.downloads == ["/v/t62/sticker"]
+        assert sent.directPath == "/v/upload/1" and sent.mediaKey == b"k" * 32
+        assert sent.mimetype == "image/webp"
+        assert sent.contextInfo.isForwarded and sent.contextInfo.forwardingScore == 1
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_forwards_a_cached_channel_audio(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        audio = Message()
+        audio.audioMessage.directPath = "/v/t62/audio"
+        audio.audioMessage.mimetype = "audio/ogg; codecs=opus"
+        audio.audioMessage.PTT = True
+        serial = _cache_channel_post(bridge, "AUD", "ptt",
+                                     audio.SerializeToString())
+        for keep_voice in (False, True):
+            body = {"phone": ["5522888880000@c.us"], "messageId": [serial]}
+            if keep_voice:
+                body["keepVoice"] = True
+            status, _ = await bridge.post("forward-messages", body)
+            assert status == 200
+        plain, kept = (sent[1].audioMessage for sent in bridge.fake.sent[-2:])
+        assert plain.PTT is False and kept.PTT is True
+        assert plain.contextInfo.isForwarded and kept.contextInfo.isForwarded
+        # re-uploaded encrypted, never the channel's plaintext path
+        assert plain.directPath != "/v/t62/audio" and plain.mediaKey
+        assert kept.directPath != "/v/t62/audio" and kept.mediaKey
+        assert bridge.fake.downloads == ["/v/t62/audio", "/v/t62/audio"]
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_keeps_a_cached_channel_photos_caption(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        photo = Message()
+        photo.imageMessage.directPath = "/v/t62/photo"
+        photo.imageMessage.mimetype = "image/jpeg"
+        # the cached media record carries no caption (msgmap.media_record_of
+        # drops it); the caption lives on the cached WPP record
+        serial = _cache_channel_post(bridge, "PIC", "image",
+                                     photo.SerializeToString(), caption="legenda")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].imageMessage
+        assert sent.caption == "legenda" and sent.contextInfo.isForwarded
+        assert sent.directPath != "/v/t62/photo" and sent.mediaKey
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_forwards_cached_channel_text_without_a_fallback(
+        tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        serial = _cache_channel_post(bridge, "TXT", "chat", body="post do canal")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].extendedTextMessage
+        assert sent.text == "post do canal" and sent.contextInfo.isForwarded
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_still_refuses_a_channel_post_it_never_cached(
+        tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"],
+            "messageId": ["false_120363000000000001@newsletter_GONE"]})
+        assert status == 501 and not bridge.fake.sent
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_reuploads_a_channel_sticker_with_its_sound(
+        tmp_path, sessions):
+    """A sticker that talks: both blobs go up encrypted and the copy keeps
+    the audioStickerMessage wrapper, or it would arrive mute -- if at all."""
+    from neonize.utils.enum import MediaType
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        sticker.stickerMessage.isAnimated = True
+        sticker.stickerMessage.emojis = "😂"
+        sound = sticker.stickerMessage.audioMessage
+        sound.directPath = "/v/t62/sound"
+        sound.mimetype = "audio/ogg; codecs=opus"
+        sound.seconds = 10
+        serial = _cache_channel_post(bridge, "SND", "sticker",
+                                     sticker.SerializeToString())
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        assert bridge.fake.downloads == ["/v/t62/sticker", "/v/t62/sound"]
+        assert [kind for _data, kind in bridge.fake.uploads] == [
+            MediaType.MediaImage, MediaType.MediaAudio]
+        sent = bridge.fake.sent[0][1].audioStickerMessage.message.stickerMessage
+        assert sent.directPath == "/v/upload/1" and sent.mediaKey
+        assert sent.isAnimated and sent.contextInfo.isForwarded
+        assert sent.emojis == "😂"
+        assert sent.contextInfo.forwardingScore == 1
+        audio = sent.audioMessage
+        assert audio.directPath == "/v/upload/2" and audio.mediaKey
+        assert audio.seconds == 10 and audio.mimetype == "audio/ogg; codecs=opus"
+        assert audio.PTT is False
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_reuploads_a_channel_video(tmp_path, sessions, monkeypatch):
+    import media_probe
+    probed = []
+    monkeypatch.setattr(media_probe, "thumbnail_and_seconds",
+                        lambda file: probed.append(file) or (b"jpeg", 7))
+    bridge = await _open(tmp_path, sessions)
+    try:
+        video = Message()
+        video.videoMessage.directPath = "/v/t62/video"
+        video.videoMessage.mimetype = "video/mp4"
+        serial = _cache_channel_post(bridge, "VID", "video",
+                                     video.SerializeToString(), caption="trailer")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        assert bridge.fake.downloads == ["/v/t62/video"] and len(probed) == 1
+        sent = bridge.fake.sent[0][1].videoMessage
+        assert sent.directPath == "/v/upload/1" and sent.mediaKey == b"k" * 32
+        assert sent.caption == "trailer" and sent.JPEGThumbnail == b"jpeg"
+        assert sent.contextInfo.isForwarded and sent.contextInfo.forwardingScore == 1
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_a_retry_overlapping_a_slow_reupload_does_not_send_twice(
+        tmp_path, sessions, monkeypatch):
+    """The client posts the forward again after 20 s; aiohttp keeps the first
+    request running, so a slow channel re-upload used to send two copies."""
+    import asyncio
+    import threading
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "SLOW", "sticker",
+                                     sticker.SerializeToString())
+        # The first download holds until the retry has reached the route
+        # (its connection check is the last step before the in-flight guard,
+        # with no await in between): the overlap never depends on timing.
+        retry_arrived, checks = threading.Event(), []
+        connection_check = server.responses.without_connection
+
+        def counting_check(s):
+            checks.append(s)
+            if len(checks) == 2:
+                retry_arrived.set()
+            return connection_check(s)
+        monkeypatch.setattr(server.responses, "without_connection", counting_check)
+        download = bridge.fake.download_any
+
+        def slow_download(message):
+            assert retry_arrived.wait(10), "the retry never reached the route"
+            return download(message)
+        bridge.fake.download_any = slow_download
+        body = {"phone": ["5522888880000@c.us"], "messageId": [serial]}
+        first, retry = await asyncio.gather(
+            bridge.post("forward-messages", body), bridge.post("forward-messages", body))
+        assert first == retry and first[0] == 200
+        assert len(bridge.fake.sent) == 1 and len(bridge.fake.downloads) == 1
+        # once answered, forwarding it again on purpose is a new send
+        bridge.fake.download_any = download
+        status, _ = await bridge.post("forward-messages", body)
+        assert status == 200 and len(bridge.fake.sent) == 2
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_a_forwarded_channel_sticker_carries_only_the_fields_it_had(
+        tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/sticker"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "BARE", "sticker",
+                                     sticker.SerializeToString())
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].stickerMessage
+        for name in ("premium", "isLottie", "firstFrameLength", "emojis",
+                     "accessibilityLabel", "isAnimated"):
+            assert not sent.HasField(name), name
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_reuploads_a_channel_document(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        doc = Message()
+        doc.documentMessage.directPath = "/v/t62/doc"
+        doc.documentMessage.fileName = "relatorio.pdf"
+        doc.documentMessage.mimetype = "application/pdf"
+        serial = _cache_channel_post(bridge, "DOC", "document",
+                                     doc.SerializeToString(), caption="segue")
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].documentMessage
+        assert sent.fileName == "relatorio.pdf"
+        assert sent.mimetype == "application/pdf" and sent.caption == "segue"
+        assert sent.directPath != "/v/t62/doc" and sent.mediaKey
+        assert sent.contextInfo.isForwarded
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_leaves_encrypted_media_alone(tmp_path, sessions, monkeypatch):
+    """A normal chat's media already carries its key: the stored proto goes
+    out as it is, with no download and no upload."""
+    import media_links
+    monkeypatch.setattr(media_links, "served", lambda *a: True)
+    bridge = await _open(tmp_path, sessions)
+    try:
+        photo = Message()
+        photo.imageMessage.directPath = "/v/t62/chat-photo"
+        photo.imageMessage.mimetype = "image/jpeg"
+        photo.imageMessage.mediaKey = b"k" * 32
+        bridge.s.db.message(PN, _msg("PIC", 100, PN, type="image"),
+                            photo.SerializeToString())
+        status, _ = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [f"false_{PN}_PIC"]})
+        assert status == 200
+        sent = bridge.fake.sent[0][1].imageMessage
+        assert sent.directPath == "/v/t62/chat-photo"
+        assert sent.contextInfo.isForwarded
+        assert bridge.fake.downloads == [] and bridge.fake.uploads == []
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_answers_a_failed_download(tmp_path, sessions):
+    """Plaintext media that cannot be downloaded is an HTTP error with the
+    download's status, never a 501 and never a silent send."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        sticker = Message()
+        sticker.stickerMessage.directPath = "/v/t62/gone"
+        sticker.stickerMessage.mimetype = "image/webp"
+        serial = _cache_channel_post(bridge, "GONE", "sticker",
+                                     sticker.SerializeToString())
+        bridge.fake.download_error = "download failed: 404 not found"
+        status, body = await bridge.post("forward-messages", {
+            "phone": ["5522888880000@c.us"], "messageId": [serial]})
+        assert status == 410 and body["status"] == "error"
+        assert not bridge.fake.sent
     finally:
         await bridge.http.close()
 
@@ -853,5 +1314,69 @@ async def test_a_channel_update_that_cannot_be_edited_is_refused_first(tmp_path,
                 bridge.url("edit-message"), json={"id": f"true_{CHANNEL}_{mid}", "newText": "x"})
             assert response.status == 400 and "Cannot edit this message" in await response.text()
         assert bridge.fake.edited == []
+    finally:
+        await bridge.http.close()
+
+
+CHANNEL = "120363000000000001@newsletter"
+
+
+def _cache(bridge):
+    bridge.s.db.channel_posts_save(CHANNEL, [
+        (_msg("C1", 100, CHANNEL), 1, None, 3),
+        (_msg("C2", 200, CHANNEL), 2, None, 3),
+        (_msg("MINE", 300, CHANNEL, from_me=True), 3, None, 3)])
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_sends_the_receipt_of_its_updates(tmp_path, sessions):
+    """Reported: channels read in WinZapp stayed unread on the phone. A channel
+    has no chat row, so send-seen answered [false] and sent nothing."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        _cache(bridge)          # WhatsApp unreachable in the fake: the cache answers
+        status, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert status == 200 and body["response"]["data"] == [True]
+        assert bridge.fake.read == [(("C1", "C2"), CHANNEL)]
+        assert bridge.fake.receipts == [("", "READ_SELF")]
+        assert not bridge.s.db.chat_exists(CHANNEL)
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_not_yet_cached_asks_whatsapp_first(
+        tmp_path, sessions, monkeypatch):
+    """The app opens a channel and marks it read at the same time."""
+    bridge = await _open(tmp_path, sessions)
+    try:
+        monkeypatch.setattr(server.channel_updates, "read",
+                            lambda s, channel, *a, **kw: [_msg("NEW", 400, channel)])
+        _, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [True]
+        assert bridge.fake.read == [(("NEW",), CHANNEL)]
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_whose_receipt_fails_does_not_confirm(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        _cache(bridge)
+        bridge.fake.read_error = True
+        _, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [False]
+    finally:
+        await bridge.http.close()
+
+
+@pytest.mark.asyncio
+async def test_send_seen_of_a_channel_with_no_known_update_does_not_confirm(tmp_path, sessions):
+    bridge = await _open(tmp_path, sessions)
+    try:
+        _, body = await bridge.post("send-seen", {"phone": CHANNEL})
+        assert body["response"]["data"] == [False]
+        assert bridge.fake.read == []
     finally:
         await bridge.http.close()

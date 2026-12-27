@@ -1402,6 +1402,8 @@ class TestTheSilentDownloadHelper:
     class _Stub:
         _download_media_to_disk = ConversationsPanel._download_media_to_disk
         _ensure_media_on_disk = ConversationsPanel._ensure_media_on_disk
+        _attempt_media_download = ConversationsPanel._attempt_media_download
+        _report_media_failure = ConversationsPanel._report_media_failure
 
         def __init__(self):
             self.main_window = type("MW", (), {})()

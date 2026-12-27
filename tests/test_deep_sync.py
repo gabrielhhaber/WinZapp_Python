@@ -114,7 +114,7 @@ class _MessagesStub:
         self._backfill_pending = set()
         self._backfill_retries = {}
 
-    def _extract_lid_mapping(self, msg):
+    def _extract_lid_mapping(self, msg, *, from_history=False):
         pass
 
     def _schedule_save(self, **kwargs):
@@ -190,7 +190,7 @@ class TestSyncChatMessagesLidIdentity:
         stub._phone_to_lid = {phone: lid}
         stub._lid_to_phone = {lid: phone}
         stub._normalize_fetched_messages = lambda raw, _jid: list(raw)
-        stub._extract_lid_mapping = lambda _message: None
+        stub._extract_lid_mapping = lambda _message, *, from_history=False: None
         stub.chats = {phone: {"remoteJid": phone, "t": 100}}
 
         MainWindow.sync_chat_messages(stub, stub.chats[phone].copy())

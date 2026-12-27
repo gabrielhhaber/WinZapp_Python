@@ -3,12 +3,15 @@
 import io
 import threading
 import wx
+
+from ui.optional_button import OptionalButton
 from core.group_invitation import connection_identity, read_invitation
 from ui.accessible import split_mnemonic
 
 
 def add_invitation_button(owner, page, sizer):
-    button = wx.Button(page, label=owner._i18n.t("group_invitation_title"))
+    button = OptionalButton(
+        page, owner._mw, "chat_info", "group_invitation_title", label=owner._i18n.t("group_invitation_title"))
     # Metadata determines whether the child dialog exposes link reset.
     # Do not snapshot the initial (unknown) admin state before it arrives.
     button.Enable(False)
@@ -51,10 +54,18 @@ class GroupInvitationDialog(wx.Dialog):
         self._qr.SetName(self._i18n.t("group_invitation_qr"))
         outer.Add(self._qr, 1, wx.ALIGN_CENTER | wx.ALL, 8)
         buttons = wx.WrapSizer(wx.HORIZONTAL)
-        self._copy = wx.Button(self, label=self._i18n.t("group_invitation_copy_link"))
-        self._save = wx.Button(self, label=self._i18n.t("group_invitation_save_qr"))
-        self._refresh = wx.Button(self, label=self._i18n.t("group_invitation_refresh"))
-        self._reset = wx.Button(self, label=self._i18n.t("group_invitation_reset"))
+        self._copy = OptionalButton(
+            self, main_window, "group_invitation", "group_invitation_copy_link",
+            label=self._i18n.t("group_invitation_copy_link"))
+        self._save = OptionalButton(
+            self, main_window, "group_invitation", "group_invitation_save_qr",
+            label=self._i18n.t("group_invitation_save_qr"))
+        self._refresh = OptionalButton(
+            self, main_window, "group_invitation", "group_invitation_refresh",
+            label=self._i18n.t("group_invitation_refresh"))
+        self._reset = OptionalButton(
+            self, main_window, "group_invitation", "group_invitation_reset",
+            label=self._i18n.t("group_invitation_reset"))
         self._reset.Show(is_admin)
         for button, handler in ((self._copy, self._on_copy), (self._save, self._on_save),
                                 (self._refresh, self._on_refresh), (self._reset, self._on_reset)):
@@ -107,7 +118,7 @@ class GroupInvitationDialog(wx.Dialog):
                 result = None
             if not self._closed.is_set():
                 wx.CallAfter(self._finish, result, reset)
-        threading.Thread(target=run, daemon=True).start()
+        threading.Thread(target=run, daemon=True, name="group_invitation_dialog-GroupInvitationDialog").start()
 
     def _finish(self, result, reset):
         if self._closed.is_set():

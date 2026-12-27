@@ -42,12 +42,12 @@ def test_a_block_is_stored_without_a_write_per_chat(tmp_path):
     db = Counting(Store(str(tmp_path / "b.db")))
     data = N(pushnames=[N(ID="5511@s.whatsapp.net", pushname="Ana"), N(ID="", pushname="x")],
              conversations=[conversation("5511@s.whatsapp.net", 3, unread=2),
-                            conversation("1203@g.us", 2), conversation("0@broadcast", 1)],
+                            conversation("1203@g.us", 2), conversation("0@broadcast", 1), conversation("status@broadcast", 1)],
              progress=40)
     assert server.Session._store_history_block(N(db=db), data) == 40
     assert db.single == 0
     chats = {c["jid"]: c for c in db.chats()}
-    assert set(chats) == {"5511@s.whatsapp.net", "1203@g.us"}
+    assert set(chats) == {"5511@s.whatsapp.net", "1203@g.us", "0@broadcast"}   # a list is a chat; the status board is not
     assert chats["5511@s.whatsapp.net"]["unread"] == 2 and chats["1203@g.us"]["ts"] == 200
     assert len(db.messages("5511@s.whatsapp.net")) == 3 and len(db.messages("1203@g.us")) == 2
     assert db.contact_of("5511@s.whatsapp.net")["pushname"] == "Ana"

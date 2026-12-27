@@ -4,7 +4,6 @@ migration, npm health marker, profile restore choice).
 Moved verbatim out of main.py; main.py re-exports every name.
 """
 
-import ctypes
 import logging
 import os
 import shutil

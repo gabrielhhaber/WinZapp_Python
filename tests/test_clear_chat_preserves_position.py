@@ -32,12 +32,13 @@ class _Stub:
         self.chats = {"jid1": chat}
         self.settings = {}
         self.db = _FakeDB()
+        self.saved_t = []
 
     def save_settings(self):
         pass
 
     def _schedule_save(self, dirty_jid=None):
-        pass
+        self.saved_t.append((dirty_jid, self.chats[dirty_jid]["t"]))
 
 
 def _msg(msg_id, ts, starred=False):
@@ -79,10 +80,10 @@ class TestClearChatPreservesListPosition:
         assert chat["t"] == 100
         assert chat["lastMessage"]["key"]["id"] == "a"
 
-    def test_db_upsert_called_to_persist_restored_t(self):
+    def test_a_save_is_scheduled_to_persist_the_restored_t(self):
         chat = _chat_with([_msg("a", 100), _msg("b", 500)], t=500)
         stub = _Stub(chat)
 
         stub.clear_chat_messages_local("jid1")
 
-        assert "jid1" in stub.db.upsert_calls
+        assert stub.saved_t[-1] == ("jid1", 500)

@@ -21,8 +21,14 @@ from core.api_client import (
     api_get,
     api_post,
 )
-from core.group_operations import created_group, member_outcomes
+from core.number_lookup import lookup_typed_number
+from core.group_membership import membership_from_notification
+from core.group_operations import (
+    created_group, learn_member_aliases, member_aliases, member_failure_codes, member_outcomes,
+    refusal_key)
+from main_window.identity import write_off_ui_thread
 from main_window.identity_rules import (
+    group_participant_admin_flag,
     group_send_permission_from_metadata,
     participant_digits,
     set_group_participant_admin,
@@ -33,6 +39,10 @@ from main_window.identity_rules import (
 # One lock per group, so a slow answer for one group never holds up the threads
 # of another; the guard only protects the two dicts.
 _GROUP_INFO_GUARD = threading.Lock()
+
+#: Reads and writes the saved send permissions as one step
+#: (_persist_group_send_perms()).
+_GROUP_SEND_PERMS_WRITE_GUARD = threading.Lock()
 _GROUP_INFO_LOCKS: dict = {}
 _GROUP_INFO_LOCKS_MAX = 64
 
@@ -82,6 +92,31 @@ class GroupsMixin:
             verdict = stored
         return bool(verdict.get("announce")) and not bool(verdict.get("am_admin"))
 
+    def _am_group_admin(self, chat: dict) -> bool:
+        """True when the user is an admin of group `chat`.
+
+        Reads the participants the chat carries; on Neonize list-chats gives
+        none, so the verdict recorded when the group was opened (group-info)
+        stands in. Without it "delete for everyone" of another member's message
+        was never offered to a group's admin."""
+        if not isinstance(chat, dict):
+            return False
+        group_meta = chat.get("groupMetadata")
+        if not isinstance(group_meta, dict):
+            group_meta = {}
+        flag = group_participant_admin_flag(
+            group_meta.get("participants") or chat.get("participants") or [],
+            participant_digits(getattr(self, "my_jid", "")),
+            participant_digits(getattr(self, "my_lid", "")),
+            self._phone_digits_equivalent,
+        )
+        if flag is not None:
+            return flag
+        stored = unexpired_group_send_verdict(
+            getattr(self, "_group_send_perms", {}).get(chat.get("remoteJid", "")),
+            time.time(), self._GROUP_SEND_PERMS_MAX_AGE_SECONDS)
+        return bool((stored or {}).get("am_admin"))
+
     def _record_group_send_perms(self, jid: str, chat: dict) -> "dict | None":
         if not hasattr(self, "_group_send_perms"):
             self._group_send_perms = {}
@@ -109,13 +144,21 @@ class GroupsMixin:
         db = getattr(self, "db", None)
         if db is None:
             return
-        try:
-            db.set_metadata_json(
-                "group_send_perms", dict(getattr(self, "_group_send_perms", {}))
-            )
-        except Exception as exc:
-            logging.warning(
-                "[group_send_perms] failed to persist send permissions: %s", exc)
+
+        # Off the UI thread: a live group event waited here behind a sync's
+        # contact write and froze the window for 3.2 s. What is written is read
+        # from memory when the write runs; reading and writing under one lock
+        # keeps a sync worker's older copy from landing after a newer one.
+        def _persist():
+            try:
+                with _GROUP_SEND_PERMS_WRITE_GUARD:
+                    db.set_metadata_json(
+                        "group_send_perms", dict(getattr(self, "_group_send_perms", {})))
+            except Exception as exc:
+                logging.warning(
+                    "[group_send_perms] failed to persist send permissions: %s", exc)
+
+        write_off_ui_thread(self, _persist)
 
     def _fill_group_name(self, jid: str) -> str:
         """Fetch group info from API and cache the name.
@@ -134,6 +177,7 @@ class GroupsMixin:
                     body = None
                 if group_info_refused(body):
                     self.__dict__.setdefault("_group_info_refused", set()).add(jid)
+                    self._set_group_left(jid, True)
             if resp.ok:
                 body = resp.json()
                 info = body.get("response", body) if isinstance(body, dict) else {}
@@ -163,7 +207,7 @@ class GroupsMixin:
             chat["name"] = name
             self._schedule_save(dirty_jid=jid)
             wx.CallAfter(self._schedule_set_chats)
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="groups-resolve_group_name_async").start()
 
     def _apply_group_subject_change(self, remote_jid: str, chat: dict, msg: dict,
                                     live: bool = False) -> None:
@@ -245,7 +289,7 @@ class GroupsMixin:
         threading.Thread(
             target=cp._fetch_group_participants,
             args=(remote_jid,),
-            daemon=True,
+            daemon=True, name="groups-fetch_group_participants",
         ).start()
 
     _GROUP_ANNOUNCE_NOTIF_SUBTYPES = frozenset({"announce", "announcement", "restrict_messages"})
@@ -259,6 +303,9 @@ class GroupsMixin:
             return
         notif = (msg.get("message") or {}).get("groupNotification") or {}
         subtype = (notif.get("subtype") or "").lower()
+        if membership_from_notification(subtype) is not None:
+            self._apply_group_membership_change(remote_jid, msg)
+            return
         if subtype in self._GROUP_ADMIN_NOTIF_SUBTYPES:
             self._apply_group_admin_change(remote_jid, chat, notif, subtype)
             return
@@ -393,7 +440,7 @@ class GroupsMixin:
             panel = getattr(self, "conversations_panel", None)
             if panel is not None and (panel.conversation or {}).get("remoteJid") == jid:
                 wx.CallAfter(panel.populate_messages, True)
-        threading.Thread(target=_worker, daemon=True).start()
+        threading.Thread(target=_worker, daemon=True, name="groups-resolve_subject_change_async").start()
 
     def _store_group_subject(self, jid: str, chat: dict, new_name: str) -> None:
         """Apply a resolved group name to the chat, the name cache and the
@@ -435,11 +482,17 @@ class GroupsMixin:
         # old subject (see _apply_group_subject_change's docstring).
         if not self._live_events_ready():
             return
-        if remote_jid not in self.chats:
-            return
-
         new_name = new_subject.strip()
         if not new_name:
+            return
+        if remote_jid not in self.chats:
+            # A group we were just added to: Neonize announces its name
+            # (JoinedGroupEv) before the first message creates the chat, which
+            # then showed up unnamed until the second message. Keep the name
+            # for the chat to pick up when it is created.
+            if remote_jid.endswith("@g.us"):
+                self._group_name_cache = getattr(self, "_group_name_cache", {})
+                self._group_name_cache[remote_jid] = new_name
             return
 
         chat = self.chats[remote_jid]
@@ -505,8 +558,14 @@ class GroupsMixin:
                     self._reconcile_group_info_name(jid, response)
                     self._remember_group_kind(jid, response)
                     self._remember_group_send_perms(jid, response)
+                    self._note_group_info_participants(jid, response)
                     return response
                 return {}
+            try:
+                body = r.json()
+            except ValueError:
+                body = None
+            self._note_group_info_refused(jid, body)
         except Exception as e:
             logging.error(f"[get_group_info] error: {e}")
         return {}
@@ -589,13 +648,19 @@ class GroupsMixin:
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
+        confirmed = False
         try:
             response = api_post(url, json={"groupId": jid}, headers=headers, timeout=10)
             body = response.json()
-            if response.status_code in (200, 201) and isinstance(body, dict) and str(body.get("status", "")).lower() == "success":
-                return True, ""
+            confirmed = (response.status_code in (200, 201) and isinstance(body, dict)
+                         and str(body.get("status", "")).lower() == "success")
         except Exception:
             pass
+        if confirmed:
+            # Outside the try: a fault while marking must not turn a leave
+            # the server confirmed into "unconfirmed".
+            self._set_group_left(jid, True)
+            return True, ""
         return False, self.i18n.t("group_leave_unconfirmed")
 
     def create_group(self, name: str, participants: list) -> tuple:
@@ -626,12 +691,18 @@ class GroupsMixin:
         try:
             r = api_post(url, json=payload, headers=headers, timeout=30)
             if r.status_code in (200, 201):
-                result = created_group(r.json(), normalized_participants)
+                result = created_group(r.json(), normalized_participants, self._group_member_aliases(normalized_participants))
                 if result:
                     return True, result
         except Exception:
             pass
         return False, self.i18n.t("group_create_unconfirmed")
+
+    def _group_member_aliases(self, requested: list) -> dict:
+        """The other known identity (LID or phone) of each requested person:
+        a group in LID addressing mode answers under the LID."""
+        return member_aliases(requested, getattr(self, "_phone_to_lid", {}),
+                              getattr(self, "_lid_to_phone", {}))
 
     def add_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """
@@ -661,14 +732,35 @@ class GroupsMixin:
             r = api_post(url, json=payload, headers=headers, timeout=15)
             if r.status_code not in (200, 201):
                 return False, f"HTTP {r.status_code}: {r.text[:200]}"
-            outcomes = member_outcomes(r.json(), payload["phone"])
+            body = r.json()
+            aliases = self._group_member_aliases(payload["phone"])
+            outcomes = member_outcomes(body, payload["phone"], aliases)
+            if any(state == "unknown" for _, state in outcomes):
+                # The LID of a number WinZapp never saw in a message is not in
+                # its maps yet: ask the engine, then read the answer again.
+                aliases = learn_member_aliases(
+                    body, payload["phone"], aliases,
+                    lambda digits: lookup_typed_number(self, digits))
+                outcomes = member_outcomes(body, payload["phone"], aliases)
+            failures = member_failure_codes(body, payload["phone"], aliases)
+            if failures:
+                logging.info("[group-add] refused, codes=%s", sorted(set(failures.values())))
+            # Message keys in display order; a refusal is explained by its code.
+            keyed = {}
+            for jid, state in outcomes:
+                key = {"pending": "group_members_pending", "invitable": "group_members_invitable",
+                       "unknown": "group_members_unconfirmed"}.get(state)
+                if state == "failed":
+                    key = refusal_key(failures.get(jid, ""))
+                if key:
+                    keyed.setdefault(key, []).append(jid)
+            order = ["group_members_pending", "group_members_invitable"]
+            order += [k for k in keyed if k not in order and k != "group_members_unconfirmed"]
+            order.append("group_members_unconfirmed")
             parts = []
-            for state, key in (("pending", "group_members_pending"), ("invitable", "group_members_invitable"),
-                               ("failed", "add_member_could_not_add"), ("unknown", "group_members_unconfirmed")):
+            for key in order:
                 names = []
-                for jid, outcome in outcomes:
-                    if outcome != state:
-                        continue
+                for jid in keyed.get(key, ()):
                     contacts = getattr(self, "contacts", {})
                     contact = contacts.get(jid) or contacts.get(jid.replace("@c.us", "@s.whatsapp.net")) or {}
                     names.append(contact.get("name") or contact.get("pushName") or (
@@ -703,7 +795,10 @@ class GroupsMixin:
     def remove_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """Remove one or more participants from a group.
         Returns (True, "") on success, (False, error_message) on failure."""
-        return self._group_participant_action("remove-participant-group", group_jid, participant_jids)
+        result = self._group_participant_action("remove-participant-group", group_jid, participant_jids)
+        if result[0]:
+            self._note_own_removal(group_jid, participant_jids)
+        return result
 
     def promote_group_members(self, group_jid: str, participant_jids: list) -> tuple:
         """Promote one or more participants to group admin."""

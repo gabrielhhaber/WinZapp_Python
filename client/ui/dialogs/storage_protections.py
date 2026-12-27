@@ -4,6 +4,7 @@ import wx
 from core.storage_manager.types import CATEGORIES
 from .storage_presentation import category_text, entry_name, preference_error
 from .storage_layout import note
+from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 
 class StorageProtectionsPanel(wx.ScrolledWindow):
@@ -14,15 +15,15 @@ class StorageProtectionsPanel(wx.ScrolledWindow):
         t = owner.i18n.t
         box = wx.BoxSizer(wx.VERTICAL)
         box.Add(note(self, t("storage_protection_note")), 0, wx.EXPAND | wx.ALL, 8)
-        self.scope = wx.Choice(self, choices=[t("storage_protect_scope_account"), t("storage_protect_scope_shared")],
+        self.scope = TypeAheadChoice(self, choices=[t("storage_protect_scope_account"), t("storage_protect_scope_shared")],
                                name=t("storage_protect_scope"))
         self.scope.SetSelection(0)
         box.Add(self.scope, 0, wx.EXPAND | wx.ALL, 6)
-        self.category = wx.Choice(self, choices=[category_text(c, owner.i18n) for c in CATEGORIES],
+        self.category = TypeAheadChoice(self, choices=[category_text(c, owner.i18n) for c in CATEGORIES],
                                   name=t("storage_category"))
         self.category.SetSelection(0)
         box.Add(self.category, 0, wx.EXPAND | wx.ALL, 6)
-        self.list = wx.ListBox(self, style=wx.LB_EXTENDED, name=t("storage_protections_tab"))
+        self.list = TypeAheadListBox(self, style=wx.LB_EXTENDED, name=t("storage_protections_tab"))
         box.Add(self.list, 1, wx.EXPAND | wx.ALL, 6)
         row = wx.WrapSizer(wx.HORIZONTAL)
         for key, handler in (("storage_protect_category", self.add_category),

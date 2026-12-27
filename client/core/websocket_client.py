@@ -5,7 +5,9 @@ import logging
 import threading
 import time
 import socketio
+from core.reply_audio import KEY as REPLY_AUDIO, reply_audio_from_wpp
 from core.sticker_sound import sticker_audio_from_wpp
+from core.stickers import sticker_details_from_wpp, sticker_pack_from_wpp
 from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
 from core.remote_message_star import on_star_changed
@@ -21,11 +23,11 @@ from core.remote_key_health import on_key_store_health
 from core.remote_privacy_events import on_privacy_event
 from core.remote_chat_clear import apply_remote_clear, chat_cleared_payload
 import wx
-import requests
 from core.community_comments import comment_count, parse_reply_count_event, parse_reply_preview_event
 from core.api_client import api_get, api_post
 from core.connection_lifecycle import socket_client_is_current
 from core.call_log import CALL_LOG_MESSAGE_TYPE, call_log_creator, call_log_payload
+from core.call_teardown import drop_calls
 from core.business_buttons import business_buttons
 from core.channels import server_id_of
 from core.chat_contact_names import find_contact_key
@@ -38,15 +40,16 @@ from core.i18n import I18n
 from core.message_edit import MESSAGE_EDIT, clean_message_id, server_marks_edited
 from core.message_stars import remote_star_state
 from core.reaction_echo import reaction_echo_keys, take_matching_send
-from core.meta_ai import rich_response_text
+from core.meta_ai import RICH_REPLY_FLAG, rich_response_text
 from core.polls import poll_message_from_wpp
-from core import channel_invites
+from core import channel_invites, group_invites
 from core import events
 from core.sync_contracts import observe_payload
 from core.vcard_payload import contact_message_payload
 from core.wpp_message_time import GUESSED_TIMESTAMP, wpp_message_seconds, wpp_time_is_real
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE, is_view_once_unavailable
-from core.utils import looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
+from core import old_sticker_packs
+from core.utils import CONTEXT_SUB_KEYS, looks_like_binary_blob, looks_like_jid, _slim_quoted_message, parse_bool_flag as _parse_bool_flag
 
 # ── Message delivery status ──────────────────────────────────────────────────
 # The app's own scale (Baileys-shaped, what messages.status stores and what
@@ -475,7 +478,7 @@ class WebSocketClient:
         # reconnect) — so a brief network blip could pause sending forever
         # even though WhatsApp itself never actually disconnected. Re-check
         # via HTTP and flush the queue so it self-heals like a manual resync.
-        threading.Thread(target=self._recheck_connection_after_connect, daemon=True).start()
+        threading.Thread(target=self._recheck_connection_after_connect, daemon=True, name="websocket_client-recheck_connection_after_connect").start()
 
     def _recheck_connection_after_connect(self):
         try:
@@ -594,7 +597,6 @@ class WebSocketClient:
             if getattr(self.main_window, "_pairing_in_progress", False):
                 self._start_pairing_watchdog()
         elif connection_state == "close":
-            was_connected = self.main_window._wa_connected
             self.main_window._set_wa_connected(False, "session closed")
 
             # Detect permanent WhatsApp logout (status 401 = loggedOut).
@@ -736,6 +738,7 @@ class WebSocketClient:
         self._logout_handled = True
 
         mw = self.main_window
+        drop_calls(mw, "the account was unlinked")
         mw._wa_connected = False
         mw._pairing_in_progress = False
         mw.error_sound.play()
@@ -787,7 +790,7 @@ class WebSocketClient:
                     )
                 except Exception:
                     pass
-            threading.Thread(target=_close, daemon=True).start()
+            threading.Thread(target=_close, daemon=True, name="websocket_client-close").start()
 
         # Disconnect the socket (may already be disconnecting).
         try:
@@ -2059,8 +2062,8 @@ class WebSocketClient:
             if status:
                 # Fetch host-device JID and raise WA file limits on a background
                 # thread so we don't block the Socket.IO event loop.
-                threading.Thread(target=self._fetch_host_device_jid, daemon=True).start()
-                threading.Thread(target=self._set_wpp_limits, daemon=True).start()
+                threading.Thread(target=self._fetch_host_device_jid, daemon=True, name="websocket_client-fetch_host_device_jid").start()
+                threading.Thread(target=self._set_wpp_limits, daemon=True, name="websocket_client-set_wpp_limits").start()
                 # WPPConnect does not emit messages.set; trigger sync here instead,
                 # using the same guards as on_messages_set to prevent double-sync.
                 self.on_messages_set({})
@@ -2987,7 +2990,7 @@ class WebSocketClient:
 
         # Detect status/story messages: WPPConnect sends them with to="status@broadcast"
         # or sets isStatus=True.  The real sender is in the "from" field.
-        is_status = "broadcast" in (to_jid or "") or wpp_msg.get("isStatus", False)
+        is_status = (to_jid or "") == "status@broadcast" or wpp_msg.get("isStatus", False)
 
         if is_status:
             remote_jid = "status@broadcast"
@@ -3036,6 +3039,7 @@ class WebSocketClient:
         # Meta AI's replies are "rich_response" messages with no body: the
         # words are in richResponse/unifiedResponse (core/meta_ai.py). Without
         # this the reply rendered as a row holding only the sender and time.
+        _is_rich_reply = msg_type == "rich_response"
         if msg_type == "rich_response":
             rich_text = rich_response_text(wpp_msg)
             if rich_text:
@@ -3227,6 +3231,12 @@ class WebSocketClient:
             sticker_sound = sticker_audio_from_wpp(wpp_msg)
             if sticker_sound:
                 message_content["stickerMessage"]["stickerAudio"] = sticker_sound
+            # Animated, emojis, the author's label, a reaction (core/stickers.py)
+            message_content["stickerMessage"].update(sticker_details_from_wpp(wpp_msg))
+        elif msg_type == "sticker-pack":
+            # A sticker pack shared in the chat. Unmapped, its body (the
+            # pack's thumbnail) fell through to the text fallback below.
+            message_content = {"stickerPackMessage": sticker_pack_from_wpp(wpp_msg)}
         elif msg_type in ("location", "liveLocation"):
             # main.py/conversations.py both already handle locationMessage /
             # liveLocationMessage (rendered as a static "📍 Localização" bubble
@@ -3259,6 +3269,11 @@ class WebSocketClient:
         elif msg_type in channel_invites.WPP_TYPES:
             # an invitation to follow a channel or to be its admin
             invite = channel_invites.from_wpp(msg_type, wpp_msg)
+            if invite is not None:
+                msg_type, message_content = invite
+        elif msg_type == group_invites.WPP_TYPE:
+            # an invitation to join a group (issue 1160)
+            invite = group_invites.from_wpp(msg_type, wpp_msg)
             if invite is not None:
                 msg_type, message_content = invite
         elif msg_type == "buttons":
@@ -3396,6 +3411,7 @@ class WebSocketClient:
             "video": "videoMessage",
             "document": "documentMessage",
             "sticker": "stickerMessage",
+            "sticker-pack": "stickerPackMessage",
             "vcard": "contactMessage",
             "multi_vcard": "contactMessage",
             "pollCreation": "pollCreationMessage",
@@ -3459,6 +3475,9 @@ class WebSocketClient:
         # (core/message_edit.server_marks_edited()).
         if not _is_edit_event and server_marks_edited(wpp_msg):
             normalized["_edited"] = True
+        if _is_rich_reply:
+            normalized[RICH_REPLY_FLAG] = True
+        old_sticker_packs.confirm_text(normalized, wpp_msg.get("type"))
         normalized.update(remote_star_state(wpp_msg))
         buttons = business_buttons(wpp_msg)
         if wpp_msg.get("businessTemplateIncomplete") is True:
@@ -3664,12 +3683,14 @@ class WebSocketClient:
                 }
             else:
                 # Put under specific sub-keys (e.g. imageMessage, videoMessage) if they exist
-                for sub_key in (
-                    "extendedTextMessage", "imageMessage", "videoMessage", "audioMessage",
-                    "documentMessage", "stickerMessage", "locationMessage", "contactMessage",
-                    "templateMessage", "interactiveMessage", "buttonsMessage", "listMessage"
-                ):
+                for sub_key in CONTEXT_SUB_KEYS:
                     if sub_key in normalized["message"] and isinstance(normalized["message"][sub_key], dict):
                         normalized["message"][sub_key]["contextInfo"] = context_info
+
+        # Last: a reply that quotes had its message rebuilt just above.
+        if _is_rich_reply and normalized["message"]:
+            spoken = reply_audio_from_wpp(wpp_msg)
+            if spoken:
+                normalized["message"][REPLY_AUDIO] = spoken
 
         return normalized

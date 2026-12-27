@@ -22,7 +22,7 @@ def test_m4a_is_transcoded_to_nonempty_wav(tmp_path, monkeypatch):
         pathlib.Path(command[-1]).write_bytes(b"RIFF" + b"\x00" * 64)
         return types.SimpleNamespace(returncode=0, stderr=b"")
 
-    monkeypatch.setattr(audio_transcode.subprocess, "run", fake_run)
+    monkeypatch.setattr(audio_transcode, "_run_cancellable", fake_run)
 
     output = audio_transcode.transcode_audio_to_wav(str(ffmpeg), str(source))
 
@@ -42,7 +42,7 @@ def test_failed_conversion_removes_partial_wav(tmp_path, monkeypatch):
         pathlib.Path(command[-1]).write_bytes(b"partial")
         return types.SimpleNamespace(returncode=1, stderr=b"unsupported codec")
 
-    monkeypatch.setattr(audio_transcode.subprocess, "run", fake_run)
+    monkeypatch.setattr(audio_transcode, "_run_cancellable", fake_run)
 
     output = audio_transcode.transcode_audio_to_wav(str(ffmpeg), str(source))
 
@@ -67,7 +67,7 @@ def test_ogg_that_bass_cannot_decode_is_also_transcoded(tmp_path, monkeypatch):
         pathlib.Path(command[-1]).write_bytes(b"RIFF" + b"\x00" * 64)
         return types.SimpleNamespace(returncode=0, stderr=b"")
 
-    monkeypatch.setattr(audio_transcode.subprocess, "run", fake_run)
+    monkeypatch.setattr(audio_transcode, "_run_cancellable", fake_run)
 
     output = audio_transcode.transcode_audio_to_wav(str(ffmpeg), str(source))
 

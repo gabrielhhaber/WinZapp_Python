@@ -49,8 +49,9 @@ class _Stub:
     def _peer_node_ports(self):
         return self.peer_ports
 
-    def save_settings(self):
+    def save_settings(self, durable=False):
         self.save_calls += 1
+        self.saved_durably = durable
 
 
 class TestPortStillFree:
@@ -78,6 +79,8 @@ class TestPortNowTaken:
         stub._ensure_wpp_port_still_free()
 
         assert stub.save_calls == 1
+        # Before node_port_lock is released: the other accounts read the file.
+        assert stub.saved_durably
         assert stub.settings["connection"]["wpp_port"] == stub.wpp_port
 
     def test_a_peer_ports_clash_is_still_avoided(self, tmp_path):

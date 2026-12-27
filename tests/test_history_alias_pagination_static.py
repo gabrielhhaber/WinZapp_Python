@@ -8,7 +8,7 @@ SOURCE = conversations_source()
 def test_local_history_prefers_mapped_lid():
     assert "def _history_storage_jid" in SOURCE
     assert 'phone_to_lid.get(remote_jid, "")' in SOURCE
-    assert "db.get_messages(storage_jid" in SOURCE
+    # What is read, under which JID, runs in tests/test_pending_delete_reads.py.
 
 
 def test_duplicate_server_page_advances_anchor_instead_of_finishing():
