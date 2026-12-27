@@ -568,9 +568,14 @@ class CallAudioSession:
             if not self._live_translation:
                 return False
             directions, self._live_translation = self._live_translation, ()
-            self._output_buffer.set_least_capacity(0)
             for direction in directions:
                 direction.stop()
+            # Nothing else empties the reserve: the call delivers audio exactly
+            # as fast as the device plays it, so what is left here would delay
+            # the other person's voice until they hang up.
+            self._output_buffer.set_least_capacity(0)
+            self._drain_queue(self._output_queue)
+            self._output_buffer.reset()
             return True
 
     def _play_translated_call_audio(self, direction, pcm, rate):

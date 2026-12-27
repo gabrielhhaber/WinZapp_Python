@@ -109,6 +109,45 @@ def test_only_speech_past_the_limit_is_dropped():
     assert buffer.dropped_bytes == RATE * 2
 
 
+def test_speech_past_the_limit_is_dropped_without_a_click():
+    buffer = TranslationPlayout(RATE, limit_seconds=1)
+    speech = tone(1)
+    # Dropping 7 ms each time lands in another phase of the wave.
+    cut = round(RATE * 0.007) * 2
+    buffer.push(speech, 0)
+    played = [buffer.take(FRAME * 2, 0)]
+    for index in range(1, 30):
+        missing = RATE * 2 - round(buffer.buffered_seconds * RATE) * 2
+        buffer.push((speech * 2)[:missing + cut], index * 0.02)
+        played.append(buffer.take(FRAME * 2, index * 0.02))
+    assert buffer.dropped_bytes == 29 * cut
+    samples = np.frombuffer(b"".join(played), dtype="<i2").astype(int)
+    steepest = np.abs(np.diff(np.frombuffer(speech, dtype="<i2").astype(int))).max()
+    assert np.abs(np.diff(samples)).max() <= steepest * 1.5
+
+
+def test_speech_without_pauses_is_compressed_when_the_listener_is_behind():
+    buffer = TranslationPlayout(RATE)
+    # 5 s late and then on time, with no pause that could be shortened: one
+    # pitch period (5 ms) goes from each 80 ms, 1.5 s in 25 s.
+    play(buffer, [(0.0, tone(5))] + in_packets(tone(30), 0.1), 30)
+    assert buffer.dropped_bytes == 0 and buffer.skipped_bytes > RATE * 2
+    assert buffer.buffered_seconds < 4
+
+
+def test_the_reserve_grows_after_a_gap_and_comes_back_down_when_clean():
+    buffer = TranslationPlayout(RATE)
+    start = buffer._target
+    late = [(at + (0.5 if at > 1.0 else 0.0), pcm) for at, pcm in in_packets(tone(3), 0.1)]
+    play(buffer, late, 3)
+    assert buffer.underruns == 1 and buffer._target > start
+    grown = buffer._target
+    buffer.clear()
+    assert buffer._target == grown
+    play(buffer, in_packets(tone(32), 0.1), 32)
+    assert buffer.underruns == 1 and buffer._target == start
+
+
 @pytest.mark.parametrize("rate", [24000, 48000])
 def test_compression_removes_whole_pitch_periods_without_a_click(rate):
     speech = np.frombuffer(tone(0.08, hertz=200, rate=rate), dtype="<i2")

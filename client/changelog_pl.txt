@@ -232,7 +232,7 @@ POPRAWKI
 
 - W ustawieniach „AI online: transkrypcje i opisy” WinZapp ponownie odczytuje podsumowanie po zmianie zadania strzałkami w oknie „Dostawcy według zadań...” oraz po wyzerowaniu liczników w oknie statystyk wykorzystania AI. Naprawiono też odczyt komunikatu o niedostępnym przewodniku użytkownika.
 
-- Eksperymentalne tłumaczenie połączeń na żywo: w połączeniu indywidualnym rozmówca słyszy teraz tłumaczenie już w trakcie Twojej wypowiedzi, na tle Twojego ściszonego głosu, zamiast czekać na przerwę w mówieniu. Tłumaczenie, które słyszysz, nie rwie się już w połowie słów, gdy WinZapp jest zajęty, ma mniej przerw, gdy dociera nierównomiernie, nie gubi słów, gdy dociera dużo naraz, nadrabia opóźnienie, skracając pauzy, i nie urywa się, gdy Gemini zmienia połączenie.
+- Eksperymentalne tłumaczenie połączeń na żywo: w połączeniu indywidualnym rozmówca słyszy teraz tłumaczenie już w trakcie Twojej wypowiedzi, na tle Twojego ściszonego głosu, zamiast czekać na przerwę w mówieniu. Tłumaczenie, które słyszysz, nie rwie się już w połowie słów, gdy WinZapp jest zajęty, ma mniej przerw, gdy dociera nierównomiernie, nie gubi słów, gdy dociera dużo naraz, nadrabia opóźnienie, skracając pauzy, i nie urywa się, gdy Gemini nawiązuje nowe połączenie.
 
 - Powiadomienia: jeśli dwie wiadomości przyjdą w odstępie kilku sekund, powiadomienie o nowszej od razu zastąpi poprzednie. Gdy wrócisz do okna WinZappa z otwartym czatem, powiadomienie tego czatu zostanie usunięte także z Centrum powiadomień systemu Windows. Samo usunięcie powiadomienia nie zmienia stanu przeczytania wiadomości.
 

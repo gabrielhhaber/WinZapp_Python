@@ -45,7 +45,7 @@ once after a stall. `TranslationPlayout`:
   pitch period at a time (the idea of Accelerate in WebRTC's NetEQ). The delay
   is the *least* the buffer held over the last seconds: a phrase delivered whole
   is a full buffer but not a delay, and hurrying it opens a gap;
-- drops speech only past 15 s.
+- drops speech only past 15 s, cross-fading over the cut.
 
 ## The speaker sets the pace
 
@@ -61,6 +61,11 @@ clear on their side and choppy on the user's.
 
 The original voice under the translation starts with 80 ms for the same reason.
 
+**Stopping the translation empties that reservoir.** The call delivers audio as
+fast as the device plays it, so a reserve left behind is never worked off: it
+delayed the other person's voice by 140 ms (WPPConnect) or 160 ms (Neonize) for
+the rest of the call.
+
 ## Replacing a session
 
 Gemini closes a connection every few minutes (`goAway`). For up to 3 s
@@ -70,6 +75,8 @@ audio returns and "Reconnecting" is announced. Speech that the old session had
 received and not yet translated is lost.
 
 ## Measured (synthetic, no device and no Gemini)
+
+The harness of these tables was not kept; measure again before relying on them.
 
 What the app adds after a packet arrives; the model's own delay, a few seconds,
 comes on top and is not the app's to remove.
@@ -100,6 +107,9 @@ missing network without adding a second of delay to the whole call.
 Every 30 s each direction logs `[call translation] incoming|outgoing: buffered
 peak gaps hurried dropped`. A user who hears a delay or gaps while `buffered` is
 low and `gaps` stays still is hearing the model or the network, not this buffer.
+`gaps` counts a packet that arrives less than a second after speech ran dry. The
+buffer cannot tell a late packet from a pause for which Gemini sent no silence,
+so short pauses of the speaker can be in it.
 `[call_audio] remote audio starved underruns=` counts the times the device ran
 dry after it.
 No speech, language or key is logged.

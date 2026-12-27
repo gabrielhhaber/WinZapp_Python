@@ -26,6 +26,12 @@ def audible(samples):
     return samples.max(initial=0) >= AUDIBLE_PEAK or samples.min(initial=0) <= -AUDIBLE_PEAK
 
 
+def crossfade(ending, starting):
+    """``ending`` turning into ``starting``, both int16 and of one length."""
+    ramp = np.linspace(0.0, 1.0, ending.size, dtype=np.float32)
+    return np.rint(ending * (1.0 - ramp) + starting * ramp).astype("<i2")
+
+
 def compress(speech, sample_rate):
     """Return ``speech`` one pitch period shorter, or None if it can't be hidden.
 
@@ -49,9 +55,8 @@ def compress(speech, sample_rate):
     if scores[best] < 0.9:
         return None
     lag = int(lags[best]) * step
-    ramp = np.linspace(0.0, 1.0, overlap, dtype=np.float32)
-    joined = speech[:overlap] * (1.0 - ramp) + speech[lag:lag + overlap] * ramp
-    return np.concatenate((np.rint(joined).astype("<i2"), speech[lag + overlap:]))
+    joined = crossfade(speech[:overlap], speech[lag:lag + overlap])
+    return np.concatenate((joined, speech[lag + overlap:]))
 
 
 class TranslationPlayout:
@@ -123,9 +128,14 @@ class TranslationPlayout:
         self.peak_bytes = max(self.peak_bytes, len(self._pcm))
         excess = len(self._pcm) - self._limit
         if excess > 0:
+            # The frame played last goes on into what is dropped, so the
+            # speech that comes after must start from there, not from silence.
+            fade = self._bytes(self.FADE_SECONDS)
+            ending = np.frombuffer(bytes(self._pcm[:fade]), dtype="<i2")
             del self._pcm[:excess]
+            starting = np.frombuffer(bytes(self._pcm[:fade]), dtype="<i2")
+            self._pcm[:fade] = crossfade(ending, starting).tobytes()
             self.dropped_bytes += excess
-            self._fade_in = True
 
     def take(self, size, now):
         """The next ``size`` bytes for the speaker, or None to play nothing."""

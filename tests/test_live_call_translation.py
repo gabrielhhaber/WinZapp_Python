@@ -30,6 +30,16 @@ class Socket:
         self.sent.put_nowait(json.loads(message))
 
 
+class Worker:
+    """A direction that opens no connection."""
+
+    def __init__(self, key, language, rate, callback, play=None, room=None, duck=False):
+        self.language, self.play = language, play
+        self.feed, self.stop, self.set_muted = Mock(return_value=True), Mock(), Mock()
+        self.take = Mock(side_effect=lambda size: b"\x00\x08" * (size // 2))
+        self.start = Mock()
+
+
 def message(pcm):
     return {"serverContent": {"modelTurn": {"parts": [{"inlineData": {
         "mimeType": "audio/pcm;rate=24000", "data": base64.b64encode(pcm).decode("ascii")}}]}}}
@@ -52,7 +62,7 @@ class Speaker:
         return b"".join(self.frames).replace(b"\0\0", b"")
 
 
-async def until(condition, seconds=1):
+async def until(condition, seconds=5):
     async with asyncio.timeout(seconds):
         while not condition():
             await asyncio.sleep(0.005)
@@ -178,13 +188,6 @@ async def test_local_translation_plays_while_the_socket_upload_is_waiting():
 
 @pytest.mark.parametrize("both", [False, True])
 def test_routes_are_independent_and_desktop_audio_never_reaches_gemini(monkeypatch, both):
-    class Worker:
-        def __init__(self, key, language, rate, callback, play=None, room=None, duck=False):
-            self.language, self.play = language, play
-            self.feed, self.stop, self.set_muted = Mock(return_value=True), Mock(), Mock()
-            self.take = Mock(side_effect=lambda size: b"\x00\x08" * (size // 2))
-            self.start = Mock()
-
     monkeypatch.setattr(audio_module, "LiveTranslationDirection", Worker)
     sio = Mock()
     audio = CallAudioSession(sio, CallAudioConfig(session="test"), sounddevice_module=object())
@@ -300,10 +303,20 @@ async def test_the_lowered_original_voice_starts_with_a_reserve(monkeypatch):
     assert heard.index(True) == heard.count(False)
 
 
+def fill_reserve(audio, frame):
+    """Push what the call asks for; bounded, so that no bug can hang the suite."""
+    for _ in range(100):
+        if audio._translated_audio_room() < 0.02:
+            return
+        audio._output_buffer.push(frame)
+    pytest.fail("the reserve never fills")
+
+
 @pytest.mark.parametrize("neonize", [False, True])
-def test_a_translated_call_keeps_a_deep_reserve_that_nothing_drops(neonize):
+def test_a_translated_call_keeps_a_deep_reserve_that_nothing_drops(monkeypatch, neonize):
     import numpy as np
 
+    monkeypatch.setattr(audio_module, "LiveTranslationDirection", Worker)
     audio = CallAudioSession(Mock(), CallAudioConfig(session="test", neonize_audio=neonize),
                              sounddevice_module=object())
     audio._input_stream = audio._output_stream = object()
@@ -311,8 +324,7 @@ def test_a_translated_call_keeps_a_deep_reserve_that_nothing_drops(neonize):
     assert audio.start_live_translation("fake", "ar", "", Mock())
     try:
         frame = np.ones(CALL_SAMPLE_RATE // 50, dtype=np.float32)
-        while audio._translated_audio_room() >= 0.02:
-            reservoir.push(frame)
+        fill_reserve(audio, frame)
         assert reservoir.buffered_samples == CALL_SAMPLE_RATE * reserve // 1000
         # A busy window can hold the player this long before a word is cut.
         out = np.zeros(CALL_SAMPLE_RATE * (reserve - 20) // 1000, dtype=np.float32)
@@ -321,9 +333,20 @@ def test_a_translated_call_keeps_a_deep_reserve_that_nothing_drops(neonize):
         inner = getattr(reservoir, "_legacy", reservoir)
         inner._target_samples = inner._max_target_samples
         reservoir.reset()
-        while audio._translated_audio_room() >= 0.02:
-            reservoir.push(frame)
+        fill_reserve(audio, frame)
         assert reservoir.fill(np.zeros(480, dtype=np.float32)) and inner._priming is False
+        assert reservoir.dropped_samples == 0
+        # Frames on their way to the reservoir count as already there.
+        reservoir.reset()
+        empty = audio._translated_audio_room()
+        audio._output_queue.put_nowait(object())
+        assert audio._translated_audio_room() == pytest.approx(
+            empty - audio_module.CALL_FRAME_MS / 1000)
+        audio._output_queue.get_nowait()
+        # Opening the device again keeps the capacity, or the reserve would be
+        # dropped as fast as it is filled.
+        reservoir.configure(CALL_SAMPLE_RATE)
+        fill_reserve(audio, frame)
         assert reservoir.dropped_samples == 0
         audio._output_stream = None
         assert audio._translated_audio_room() == 0
@@ -333,6 +356,34 @@ def test_a_translated_call_keeps_a_deep_reserve_that_nothing_drops(neonize):
         reservoir.push(frame)
     cap = audio_module.output_buffer_profile(neonize)[2]
     assert reservoir.buffered_samples == CALL_SAMPLE_RATE * cap // 1000
+
+
+@pytest.mark.parametrize("neonize", [False, True])
+def test_stopping_the_translation_leaves_no_delay_in_the_call(monkeypatch, neonize):
+    """Audio comes in as fast as it is played, so a reserve left behind would
+    delay the other person's voice for the rest of the call."""
+    import numpy as np
+
+    monkeypatch.setattr(audio_module, "LiveTranslationDirection", Worker)
+    audio = CallAudioSession(Mock(), CallAudioConfig(session="test", neonize_audio=neonize),
+                             sounddevice_module=object())
+    audio._input_stream = audio._output_stream = object()
+    frame, out = np.ones((2, CALL_SAMPLE_RATE // 50), dtype=np.float32)
+
+    def standing_delay():
+        for _ in range(100):
+            audio._output_buffer.push(frame)
+            audio._output_buffer.fill(out)
+        return audio._output_buffer.buffered_samples
+
+    untranslated = standing_delay()
+    assert audio.start_live_translation("fake", "ar", "", Mock())
+    fill_reserve(audio, frame)
+    assert audio._output_buffer.buffered_samples > untranslated
+    audio.live_translation[0].play(audio.live_translation[0], b"\x33\x00", OUTPUT_RATE)
+    assert audio.stop_live_translation()
+    assert audio._output_queue.empty()
+    assert standing_delay() == untranslated
 
 
 async def test_a_reconnect_neither_cuts_the_translation_nor_loses_new_speech():
@@ -392,6 +443,87 @@ def test_a_reconnect_that_takes_too_long_gives_the_original_audio_back(monkeypat
     assert direction.take(2) is None
     direction._resume_expired()
     published.assert_called_once_with(direction, "reconnecting")
+
+
+async def test_a_session_that_is_not_replaced_in_time_is_announced(monkeypatch):
+    """By the timer the lost socket leaves behind, without anybody asking."""
+    monkeypatch.setattr(translation_module, "RESUME_SECONDS", 0.05)
+    states = []
+    direction = LiveTranslationDirection(
+        "fake", "ar", OUTPUT_RATE, lambda _, state: states.append(state))
+    socket = Socket()
+    socket.messages.put_nowait({"goAway": {}})
+    await direction._run_socket(socket, 0)
+    assert states == ["ready"]
+    await until(lambda: len(states) > 1)
+    assert states == ["ready", "reconnecting"]
+
+
+@pytest.mark.parametrize("error", [RuntimeError, ValueError])
+async def test_a_player_that_fails_ends_the_translation_instead_of_going_silent(error):
+    states = []
+
+    @asynccontextmanager
+    async def connect(uri, **kwargs):
+        yield Socket()
+
+    def broken_speaker(*_):
+        raise error("speaker")
+
+    direction = LiveTranslationDirection(
+        "fake", "ar", OUTPUT_RATE, lambda _, state: states.append(state),
+        play=broken_speaker, room=lambda: 0.02, connector=connect)
+    direction.start()
+    try:
+        await until(lambda: "failed" in states)
+    finally:
+        direction.stop()
+        await asyncio.to_thread(direction._thread.join, 5)
+    assert not direction._thread.is_alive()
+
+
+async def test_speech_older_than_the_resume_time_is_not_sent():
+    socket = Socket()
+    direction = LiveTranslationDirection("fake", "ar", OUTPUT_RATE, Mock())
+    old, new = b"\x11\x01" * (INPUT_BYTES // 2), b"\x22\x02" * (INPUT_BYTES // 2)
+    now = translation_module.time.monotonic()
+    direction._input.extend([(now - RESUME_SECONDS - 1, old, 16000), (now, new, 16000)])
+    task = asyncio.create_task(direction._send_audio(socket, 0))
+    try:
+        sent = (await asyncio.wait_for(socket.sent.get(), 5))["realtimeInput"]["audio"]
+        assert base64.b64decode(sent["data"]) == new
+    finally:
+        direction.stop()
+        await asyncio.wait_for(task, 5)
+
+
+async def test_translation_left_over_from_a_lost_session_is_not_played_later(monkeypatch):
+    direction = LiveTranslationDirection(
+        "fake", "ar", OUTPUT_RATE, Mock(), play=Mock(), room=lambda: 0.02)
+    direction._output.push(b"\x20\x20" * OUTPUT_RATE, 0)
+
+    async def sleep(_):
+        direction._stopped.set()
+
+    monkeypatch.setattr(translation_module, "asyncio", SimpleNamespace(sleep=sleep))
+    await direction._play_audio()
+    direction._play.assert_not_called()
+    assert direction._output.buffered_seconds == 0
+
+
+async def test_statistics_are_logged_and_hold_no_speech_language_or_key(monkeypatch, caplog):
+    monkeypatch.setattr(translation_module, "STATS_SECONDS", 0.0)
+    direction = LiveTranslationDirection("secret-key", "ar", OUTPUT_RATE, Mock(), play=Mock())
+    direction._output.push(b"\x20\x20" * OUTPUT_RATE, 0)
+    with caplog.at_level("INFO"):
+        task = asyncio.create_task(direction._send_audio(Socket(), 0))
+        try:
+            await until(lambda: caplog.records)
+        finally:
+            direction.stop()
+            await asyncio.wait_for(task, 5)
+    assert caplog.messages[0] == ("[call translation] incoming: buffered=1.00s peak=1.00s gaps=0 "
+                                  "hurried=0.00s dropped=0.00s")
 
 
 async def test_silence_follows_a_phrase_when_the_call_delivers_nothing(monkeypatch):
