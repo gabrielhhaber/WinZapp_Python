@@ -16,6 +16,12 @@ runs for EVERY message of the control and waits for the interpreter lock each
 time. The numbers, the limits and what to try with a screen reader are in
 docs/reference/native-accessible-objects.md. Where the code cannot be used
 (anything but 64-bit x86) wx's object simply stays, slower and just as correct.
+
+The same way of answering repairs Alt+letter on a wx.RadioBox. Windows takes its
+frame for a fixed text and gives the focus to the control after it. Since
+wxWidgets 3.3 the options are inside the frame and no longer after it, so the
+focus landed on the next field. Told that the frame is not a fixed text, Windows
+gives it the focus, and `_on_frame_focus` hands it to the selected option.
 """
 import ctypes
 import logging
@@ -25,11 +31,12 @@ import wx
 
 WM_GETOBJECT = 0x3D
 OBJID_CLIENT = -4
+WM_GETDLGCODE = 0x87
 _SUBCLASS_ID = 0x57AE
 #: On a window whose controls were all looked at once.
 _PREPARED_ATTR = "_winzapp_answers_prepared"
 
-#: (install, remove) once built, False when this process cannot have it.
+#: (install, remove, install_frame) once built, False when it cannot be had.
 _hooks = None
 
 
@@ -40,6 +47,16 @@ def _machine_code(next_procedure: int) -> bytes:
     return (b"\x83\xFA\x3D"         # cmp edx, WM_GETOBJECT
             b"\x75\x09"             # jne pass_on
             b"\x41\x83\xF9\xFC"     # cmp r9d, OBJID_CLIENT
+            b"\x75\x03"             # jne pass_on
+            b"\x31\xC0"             # xor eax, eax
+            b"\xC3"                 # ret
+            b"\x48\xB8" + next_procedure.to_bytes(8, "little")  # pass_on: mov rax, next
+            + b"\xFF\xE0")          # jmp rax
+
+
+def _frame_machine_code(next_procedure: int) -> bytes:
+    """The same with 0, "nothing in particular", for WM_GETDLGCODE."""
+    return (b"\x81\xFA\x87\x00\x00\x00"  # cmp edx, WM_GETDLGCODE
             b"\x75\x03"             # jne pass_on
             b"\x31\xC0"             # xor eax, eax
             b"\xC3"                 # ret
@@ -79,10 +96,13 @@ def _build_hooks():
     remove.argtypes = [wintypes.HWND, ctypes.c_void_p, ctypes.c_size_t]
     install.restype = remove.restype = wintypes.BOOL
     following = ctypes.cast(comctl32.DefSubclassProc, ctypes.c_void_p).value
-    procedure = _load_code(_machine_code(following))
+    code = _machine_code(following).ljust(32, b"\xCC")
+    procedure = _load_code(code + _frame_machine_code(following))
+    frame_procedure = procedure + len(code)
     # Asked again for the same window, both do nothing.
     return (lambda hwnd: install(hwnd, procedure, _SUBCLASS_ID, 0),
-            lambda hwnd: remove(hwnd, procedure, _SUBCLASS_ID))
+            lambda hwnd: remove(hwnd, procedure, _SUBCLASS_ID),
+            lambda hwnd: install(hwnd, frame_procedure, _SUBCLASS_ID, 0))
 
 
 def _get_hooks():
@@ -117,14 +137,36 @@ def windows_should_answer(control) -> bool:
     return not (isinstance(control, (wx.CheckBox, wx.RadioButton)) and _is_owner_drawn(control))
 
 
+def _on_frame_focus(event):
+    """The frame of a radio box took the focus itself, which only Alt+letter
+    does: wx sends this event for its options too."""
+    event.Skip()
+    box = event.GetEventObject()
+    user32 = ctypes.windll.user32
+    user32.GetFocus.restype = ctypes.c_void_p
+    if box and user32.GetFocus() == box.GetHandle():
+        box.SetFocus()
+
+
+def _update_frame(box) -> None:
+    hooks = _get_hooks()
+    if hooks and not getattr(box, _PREPARED_ATTR, False):
+        setattr(box, _PREPARED_ATTR, True)
+        box.Bind(wx.EVT_SET_FOCUS, _on_frame_focus)
+        hooks[2](box.GetHandle())
+
+
 def update_control(control) -> None:
-    """Put Windows, or wx, in charge of answering for *control*. Nothing for
-    any other kind of control."""
+    """Put Windows, or wx, in charge of answering for *control*, and make the
+    letter of a radio box work. Nothing for any other kind of control."""
+    if isinstance(control, wx.RadioBox):
+        _update_frame(control)
+        return
     if not isinstance(control, (wx.AnyButton, wx.CheckBox, wx.RadioButton)):
         return
     hooks = _get_hooks()
     if hooks:
-        install, remove = hooks
+        install, remove = hooks[:2]
         (install if windows_should_answer(control) else remove)(control.GetHandle())
 
 

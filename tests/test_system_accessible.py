@@ -60,6 +60,52 @@ def test_every_other_message_goes_on_untouched(procedure, message):
     assert passed == [message]
 
 
+@native
+def test_the_frame_of_a_radio_box_is_not_a_fixed_text():
+    LRESULT = ctypes.c_ssize_t
+    passed = []
+    signature = (LRESULT, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, LRESULT)
+
+    @ctypes.WINFUNCTYPE(*signature)
+    def following(hwnd, message, wparam, lparam):
+        passed.append((hwnd, message, wparam, lparam))
+        return 0x100
+
+    address = sa._load_code(sa._frame_machine_code(ctypes.cast(following, ctypes.c_void_p).value))
+    call = ctypes.WINFUNCTYPE(*signature, ctypes.c_size_t, ctypes.c_size_t)(address)
+    assert call(1, sa.WM_GETDLGCODE, 0, 0, 7, 9) == 0 and passed == []
+    for message in ((1, 0x86, 2, 3), (1, 0x187, 2, 3), (0x7FFF00001234, sa.WM_GETOBJECT, 0, -4)):
+        assert call(*message, 7, 9) == 0x100
+        assert passed.pop() == message
+
+
+@native
+def test_the_frame_of_a_radio_box_is_prepared_once_and_hands_the_focus_on(frame, monkeypatch):
+    import wx
+    box = wx.RadioBox(frame, label="&Kind", choices=["A", "B"])
+    ask = ctypes.windll.user32.SendMessageW
+    static = 0x100
+    assert ask(ctypes.c_void_p(box.GetHandle()), sa.WM_GETDLGCODE, 0, 0) & static
+    sa.update_window(frame)
+    sa.update_window(frame)
+    assert ask(ctypes.c_void_p(box.GetHandle()), sa.WM_GETDLGCODE, 0, 0) == 0
+
+
+@pytest.mark.parametrize("focused,moves", [(77, 1), (78, 0)])
+def test_only_the_frame_itself_gives_the_focus_away(monkeypatch, focused, moves):
+    """wx sends the event for the options too, while an arrow key moves them."""
+    given = []
+    user32 = SimpleNamespace(GetFocus=lambda: focused)
+    user32.GetFocus.restype = None
+    monkeypatch.setattr(sa.ctypes, "windll", SimpleNamespace(user32=user32), raising=False)
+
+    class Box:
+        GetHandle = staticmethod(lambda: 77)
+        SetFocus = staticmethod(lambda: given.append(1))
+    sa._on_frame_focus(SimpleNamespace(Skip=lambda: None, GetEventObject=lambda: Box))
+    assert len(given) == moves
+
+
 # ── Who should answer ────────────────────────────────────────────────────────
 
 class _FromWx:

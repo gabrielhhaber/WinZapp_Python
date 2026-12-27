@@ -38,6 +38,17 @@ process to a button in a hidden window, wxPython 4.2.4 with a plain
 | Subclass written in Python | 1.6 | 2.2 | 241 |
 | Subclass in machine code (used) | 1.6 | 1.7 | 1.9 |
 
+## The letter of a radio box
+
+The same subclass technique repairs Alt+letter on a `wx.RadioBox`. When the
+letter belongs to a fixed text or a group frame, Windows gives the focus to the
+next control that takes Tab. With wxWidgets 3.2 the options came after the frame;
+since 3.3 they are inside it, Windows does not look there, and the focus landed on
+the field after the box. The frame of each radio box now answers `WM_GETDLGCODE`
+with 0 instead of "static", so it gets the focus itself, and an `EVT_SET_FOCUS`
+handler gives it to the selected option. Nothing is chosen.
+`tests/test_radio_box_keys_gui.py` presses the letters in CI.
+
 ## Guarantees
 
 - One page of code for the whole process, written once, then executable and not
