@@ -1,6 +1,6 @@
 """wx.App() on the Mac: time its phases, and end its launch wait promptly.
 
-wxWidgets 3.2 (src/osx/cocoa/utils.mm) starts the app by running
+wxWidgets before 3.3.2 (src/osx/cocoa/utils.mm) starts the app by running
 [NSApp run] inside wxApp::CallOnInit() until applicationDidFinishLaunching:
 calls [NSApp stop:]; only then is OnInit() called and wx.App() returns.
 stop: takes effect only once the run loop has handled one more event. wx
@@ -11,12 +11,13 @@ launch measured 4.1 s inside wx.App(), 3.6 s of it with the main thread
 doing nothing; how long depends on what event happens to wake it.
 
 wxWidgets 3.3.2 fixed this by posting a second dummy event in
-applicationDidFinishLaunching: (before stop:). wxPython 4.2.x ships
-wxWidgets 3.2, so the same event is posted here, from an observer of the
+applicationDidFinishLaunching: (before stop:). For an older one, such as the
+3.2 of wxPython 4.2.x, the same event is posted here, from an observer of the
 same notification. Posted to the end of the queue, like wx's own wake-up
 events (wxGUIEventLoop::WakeUp), it is harmless if the loop has already
 stopped: the main loop later dispatches it and nothing handles it. With
-wxWidgets 3.3.2 or later wx posts it itself, and only the timing remains.
+wxWidgets 3.3.2 or later (WinZapp ships 3.4) wx posts it itself, and only the
+timing remains.
 
 The [STARTUP_TIMING] lines bracket each phase, so log.log shows whether the
 wait is gone: "OnInit reached" should follow "macOS finished launching"

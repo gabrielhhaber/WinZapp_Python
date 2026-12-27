@@ -41,7 +41,8 @@ FIELD_CLASSES = frozenset({
 #: wxMSW a foreground colour on a check box or radio button turns it into an
 #: owner-drawn button, which a screen reader announces as a plain button
 #: (issue #1178); the dark theme (``native.control``) already draws their text
-#: light, so only the background is set.
+#: light, so only the background is set, and a colour inherited from the window
+#: the control was created in is taken off again.
 NATIVE_TEXT_CLASSES = frozenset({"CheckBox", "RadioButton"})
 
 #: Attribute that remembers a window was painted dark, so going back to light
@@ -93,6 +94,21 @@ def _has_native_text(window) -> bool:
     return any(cls.__name__ in NATIVE_TEXT_CLASSES for cls in type(window).__mro__)
 
 
+def is_radio_box(window) -> bool:
+    return any(cls.__name__ == "RadioBox" for cls in type(window).__mro__)
+
+
+def set_radio_box_text(box, text, null_colour) -> None:
+    """Give the caption of a wx.RadioBox the colour *text*, and only it.
+
+    wxWidgets 3.4 hands the colour on to the box's radio buttons, and any colour
+    makes a wxMSW radio button owner-drawn (NATIVE_TEXT_CLASSES says what that
+    costs). wxWidgets 3.2 has no such children on Windows."""
+    box.SetForegroundColour(text)
+    for button in box.GetChildren():
+        button.SetForegroundColour(null_colour)
+
+
 def _is_field(window) -> bool:
     return any(cls.__name__ in FIELD_CLASSES for cls in type(window).__mro__)
 
@@ -114,28 +130,33 @@ def _light_colours(window, native):
     return getter(window) if getter is not None else None
 
 
-def _paint(window, dark, colour, null_colour, native) -> None:
+def _paint(window, dark, colour, null_colour, native, box_painted=False) -> None:
+    """*box_painted*: the window is a button of a wx.RadioBox that was painted. wxWidgets
+    3.4 hands such a button a new Python wrapper each time, so the mark stored on it is
+    lost; the box's own mark stands for it."""
     try:
         children = list(window.GetChildren())
     except RuntimeError:        # destroyed while being walked
         return
+    radio_box = is_radio_box(window)
+    from_box = radio_box and getattr(window, _PAINTED_ATTR, False)
     for child in children:
-        _paint(child, dark, colour, null_colour, native)
+        _paint(child, dark, colour, null_colour, native, from_box)
     try:
         if dark:
             background = FIELD_BACKGROUND if _is_field(window) else WINDOW_BACKGROUND
             window.SetBackgroundColour(colour(*background))
-            if not _has_native_text(window):
-                window.SetForegroundColour(colour(*TEXT))
-            setattr(window, _PAINTED_ATTR, True)
-        elif getattr(window, _PAINTED_ATTR, False):
+            text = colour(*TEXT)
+        elif box_painted or getattr(window, _PAINTED_ATTR, False):
             background, text = _light_colours(window, native) or (null_colour, null_colour)
             window.SetBackgroundColour(background)
-            if not _has_native_text(window):
-                window.SetForegroundColour(text)
-            setattr(window, _PAINTED_ATTR, False)
         else:
             return              # never painted: leave it alone
+        if radio_box:
+            set_radio_box_text(window, text, null_colour)
+        else:
+            window.SetForegroundColour(null_colour if _has_native_text(window) else text)
+        setattr(window, _PAINTED_ATTR, dark)
         native.control(window, dark)
         window.Refresh()
     except (RuntimeError, AttributeError):

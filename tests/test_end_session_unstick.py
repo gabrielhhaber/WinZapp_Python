@@ -4,23 +4,28 @@ _shutting_down is never reset anywhere else in the codebase, and every
 logout-detection guard added against the self-inflicted-close bug
 (on_connection_update's "close" branch, on_wpp_status_find,
 check_wa_connection_http's CLOSED auto-start) now trusts it permanently for
-the rest of the process's life once set. _on_end_session() sets it on
-WM_ENDSESSION (Windows telling the app the machine is shutting down) --  but
-per Windows' own documented semantics WM_ENDSESSION's bEnding can in
-principle still be FALSE (another app vetoed a shutdown this one already
-got as far as receiving notice of). If that ever happens and the process
-keeps running, _shutting_down would otherwise stay True forever, silently
-disabling real logout detection for the rest of the session.
+the rest of the process's life once set. The teardown sets it on
+WM_QUERYENDSESSION, and another app can still veto the shutdown after that,
+of which wx says nothing. If the process keeps running, _shutting_down would
+otherwise stay True forever, silently disabling real logout detection for the
+rest of the session.
+
+WM_ENDSESSION is different: wx delivers it only when the session does end. A
+process that is still there some seconds later quits by itself.
 
 WebSocketClient/MainWindow are not directly involved here; only
-_on_end_session and the timer it arms are exercised, bound onto a stub (no
+the handlers and the timers they arm are exercised, bound onto a stub (no
 wx.App / real Windows session needed).
 """
 
 import threading
 import time
+from types import SimpleNamespace
+
+import pytest
 
 from main import MainWindow
+from main_window import session_lifecycle, window_lifecycle
 
 
 class _Stub:
@@ -149,10 +154,116 @@ class TestDoesNotDoubleTeardownWhenAlreadyInProgress:
         )
 
 
+class TestTheSessionReallyEnds:
+    """wxWidgets 3.4 destroys no native window after WM_ENDSESSION, so a process
+    that lives on would leave every closed dialog on screen."""
+
+    #: Closing the database is what waits for the drafts to be written.
+    SAVED_THEN_QUIT = ["audit", "deadline", "settings file", "settings", "drafts",
+                       "database", ("quit", True)]
+
+    @pytest.fixture
+    def timers(self, monkeypatch):
+        armed = []
+
+        class _Timer:
+            def __init__(self, seconds, run):
+                self.seconds, self.run, self.started = seconds, run, False
+                armed.append(self)
+
+            def start(self):
+                self.started = True
+
+        monkeypatch.setattr(session_lifecycle.threading, "Timer", _Timer)
+        monkeypatch.setattr(window_lifecycle, "_arm_hard_exit",
+                            lambda seconds, reason, audit=None: self.window.order.append("deadline"))
+        return armed
+
+    def _window(self, **kwargs):
+        s = self.window = _Stub(**kwargs)
+        s._EXIT_HARD_DEADLINE_SECONDS = 8.0
+        s._SESSION_END_EXIT_SECONDS = 8.0
+        s._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS = 5
+        s._leave_after_session_end = MainWindow._leave_after_session_end.__get__(s)
+        s.order = []
+        s._shutdown_audit = lambda msg: s.order.append("audit")
+        s._terminate_process = lambda: s.order.append(
+            ("quit", s._teardown_complete_event.is_set()))
+        s._write_pending_settings_file = lambda: s.order.append("settings file")
+        s._flush_pending_debounced_saves = lambda: s.order.append("settings")
+        s.db = SimpleNamespace(close=lambda: s.order.append("database"))
+        s.conversations_panel = SimpleNamespace(
+            flush_message_drafts=lambda: s.order.append("drafts"))
+        return s
+
+    def test_a_process_windows_left_running_quits(self, timers):
+        s = self._window()
+        s._on_end_session(_FakeEvent())
+        leave = timers[-1]
+        assert (leave.seconds, leave.started, leave.daemon) == (8.0, True, True)
+        s.order.clear()
+        leave.run()
+        assert s.order == self.SAVED_THEN_QUIT
+
+    def test_a_save_that_fails_does_not_keep_the_process(self, timers):
+        def fail():
+            raise OSError("disk full")
+        s = self._window()
+        s._on_end_session(_FakeEvent())
+        s.order.clear()
+        s._write_pending_settings_file = s._flush_pending_debounced_saves = s.db.close = fail
+        s.conversations_panel.flush_message_drafts = fail
+        timers[-1].run()
+        assert s.order == ["audit", "deadline", ("quit", True)]
+
+    def test_without_that_timer_the_other_recovery_still_works(self, timers):
+        def fail():
+            raise RuntimeError("no thread")
+        s = self._window()
+        s._leave_after_session_end = fail
+        s._on_end_session(_FakeEvent())
+        timers[0].run()
+        assert s.restart_calls == 1 and s._shutting_down is False
+
+    def test_it_does_not_cut_a_quit_that_is_still_stopping_the_engine(self, timers):
+        s = self._window(already_shutting_down=True)
+        s._on_end_session(_FakeEvent())
+        assert len(timers) == 1
+        s.order.clear()
+        leaving = threading.Thread(target=timers[0].run, daemon=True)
+        leaving.start()
+        leaving.join(0.2)
+        assert s.order == ["audit"]
+        s._teardown_complete_event.set()
+        leaving.join(5)
+        assert s.order == self.SAVED_THEN_QUIT
+
+    def test_it_is_not_taken_for_a_cancelled_shutdown(self, timers):
+        """Restarting the engine just before the process quits would kill it in
+        the middle of a session."""
+        s = self._window()
+        s._run_windows_session_teardown("WM_QUERYENDSESSION")
+        unstick = timers[0]
+        s._on_end_session(_FakeEvent())
+        unstick.run()
+        assert s.restart_calls == 0 and s._shutting_down is True
+        assert s._teardown_complete_event.is_set()
+
+    def test_the_question_alone_does_not_make_it_quit(self, timers):
+        """The shutdown can still be cancelled then."""
+        s = self._window()
+        s._run_windows_session_teardown("WM_QUERYENDSESSION")
+        assert [timer.seconds for timer in timers] == [s._END_SESSION_UNSTICK_SECONDS]
+
+    def test_it_is_later_than_windows_own_limit_and_sooner_than_the_recovery(self):
+        assert (MainWindow._WINDOWS_SHUTDOWN_BUDGET + 1 < MainWindow._SESSION_END_EXIT_SECONDS
+                < MainWindow._END_SESSION_UNSTICK_SECONDS)
+
+
 class TestSelfHealingUnstick:
     def test_flag_clears_itself_if_process_is_still_running_later(self):
         s = _Stub()
-        s._on_end_session(_FakeEvent())
+        s._run_windows_session_teardown("WM_QUERYENDSESSION")
         assert s._shutting_down is True
 
         # Give the background threading.Timer time to fire (armed for
@@ -174,7 +285,7 @@ class TestSelfHealingUnstick:
         which needs a server to talk to. Without this the app would sit offline
         until the user relaunched it."""
         s = _Stub()
-        s._on_end_session(_FakeEvent())
+        s._run_windows_session_teardown("WM_QUERYENDSESSION")
 
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and s.restart_calls == 0:
@@ -188,7 +299,7 @@ class TestSelfHealingUnstick:
         believing that teardown finished when it may still be mid
         _stop_wpp_server()."""
         s = _Stub()
-        s._on_end_session(_FakeEvent())
+        s._run_windows_session_teardown("WM_QUERYENDSESSION")
         assert s._teardown_complete_event.is_set()
 
         deadline = time.monotonic() + 2.0

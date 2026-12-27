@@ -7,6 +7,8 @@ before. Only the global shortcut reads this: the tray icon and a second launch
 keep landing on the open chat (``window_lifecycle._focus_after_restore``).
 """
 
+from core.appearance import is_radio_box
+
 SETTING = "tray_restore_focus"
 LAST_FOCUSED = "last_focused"
 CHAT_LIST = "chat_list"
@@ -17,6 +19,14 @@ DEFAULT = LAST_FOCUSED
 def normalize(value):
     """*value* when it is a known mode, else the default."""
     return value if value in MODES else DEFAULT
+
+
+def focus_owner(window):
+    """The control to give focus back to for a focused *window*: the radio box
+    for one of its buttons, so that focus returns to the choice selected by then
+    and not to the button that was selected when the window was hidden."""
+    parent = window.GetParent() if window is not None else None
+    return parent if parent is not None and is_radio_box(parent) else window
 
 
 def wants_last_focused(settings, from_global_shortcut):

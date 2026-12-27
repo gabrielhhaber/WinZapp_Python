@@ -38,7 +38,9 @@ class OptionalButton(wx.Button):
         if visible == self.IsShown():
             return False
         if not visible and self.HasFocus():
-            self.Navigate()
+            # As Tab does: without FromTab, wxWidgets 3.4 enters a radio box by
+            # its first option instead of the selected one.
+            self.Navigate(wx.NavigationKeyEvent.IsForward | wx.NavigationKeyEvent.FromTab)
         return super().Show(visible)
 
 

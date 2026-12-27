@@ -190,11 +190,11 @@ def test_check_boxes_and_radio_buttons_keep_their_own_text_colour():
     native = Native()
     appearance.apply_appearance(root, True, colour, NULL, native)
     assert box.bg == radio.bg == appearance.WINDOW_BACKGROUND
-    assert box.fg is None and radio.fg is None
+    assert box.fg == radio.fg == NULL
     assert field.fg == appearance.TEXT
     assert (box, True) in native.controls and (radio, True) in native.controls
     appearance.apply_appearance(root, False, colour, NULL, native)
-    assert box.bg == NULL and box.fg is None
+    assert box.bg == NULL and box.fg == NULL
 
 
 # ── WhatsApp-style layout ────────────────────────────────────────────────────
@@ -390,3 +390,107 @@ def test_the_restart_is_asked_for_once():
     page._restart_required = False
     AppearanceOptionsMixin._save_appearance_options(page)       # OK again, before restarting
     assert not page._restart_required
+
+
+class _Button(Window):
+    """Wrapped anew on every GetChildren(): the colour lives on the box."""
+
+    def __init__(self, box, number):
+        super().__init__()
+        self.box, self.number = box, number
+
+    def SetBackgroundColour(self, value):
+        self.box.painted[self.number] = value
+
+
+class RadioBox(Panel):
+    """Named like the wx class. wxWidgets 3.4 gives it child buttons and wraps
+    them anew on every GetChildren(), so a mark set on one is gone next time."""
+
+    def __init__(self):
+        super().__init__()
+        self.painted = [None, None]
+
+    def GetChildren(self):
+        return [_Button(self, number) for number in range(2)]
+
+
+def test_a_radio_box_button_with_a_fresh_wrapper_is_restored_in_light():
+    box = RadioBox()
+    appearance.apply_appearance(box, True, colour, NULL)
+    assert box.painted == [colour(*appearance.WINDOW_BACKGROUND)] * 2
+    appearance.apply_appearance(box, False, colour, NULL)
+    assert box.painted == [NULL, NULL]
+
+
+# ── The radio buttons of a wx.RadioBox (wxWidgets 3.4) ───────────────────────
+
+class SharingRadioBox(Window):
+    """Like the one of wxWidgets 3.4: it hands its text colour on to its buttons."""
+
+    def __init__(self, count=3):
+        super().__init__()
+        self.children = [RadioButton() for _ in range(count)]
+
+    def SetForegroundColour(self, value):
+        super().SetForegroundColour(value)
+        for button in self.children:
+            button.SetForegroundColour(value)
+
+
+SharingRadioBox.__name__ = "RadioBox"      # the walk goes by the class name
+
+
+def test_the_text_colour_of_a_radio_box_never_stays_on_its_buttons():
+    """A button left with one is owner-drawn: a plain button to a screen reader."""
+    box = SharingRadioBox()
+    root = Panel([box])
+    appearance.apply_appearance(root, True, colour, NULL)
+    assert box.fg == appearance.TEXT
+    assert [b.fg for b in box.children] == [NULL] * 3
+    appearance.apply_appearance(root, False, colour, NULL)
+    assert box.fg == NULL and [b.fg for b in box.children] == [NULL] * 3
+
+
+def test_a_light_text_colour_does_not_stay_on_the_buttons_either():
+    box = SharingRadioBox()
+    native = Native()
+    native.light_colours = lambda window: ("white", "black")
+    root = Panel([box])
+    appearance.apply_appearance(root, True, colour, NULL, native)
+    appearance.apply_appearance(root, False, colour, NULL, native)
+    assert box.fg == "black" and [b.fg for b in box.children] == [NULL] * 3
+
+
+def test_a_check_box_made_in_a_dark_window_loses_the_colour_it_inherited():
+    """wx gives a new control its parent's colours: on a check box or radio
+    button that is what makes it owner-drawn."""
+    box, radio = CheckBox(), RadioButton()
+    box.fg = radio.fg = appearance.TEXT
+    appearance.apply_appearance(Panel([box, radio]), True, colour, NULL)
+    assert box.fg == radio.fg == NULL
+
+
+# ── Controls made in a window that is already on screen ──────────────────────
+
+@pytest.mark.parametrize("dark,layout,expected", [
+    (True, False, [("page", True)]), (False, False, []), (True, True, [])])
+def test_new_controls_are_painted_only_in_plain_dark_mode(monkeypatch, dark, layout, expected):
+    from main_window import appearance as mixin
+    painted = []
+    window = type("Window", (mixin.AppearanceMixin,), {
+        "_appearance_is_dark": lambda self: dark,
+        "_paint_window": lambda self, page, value: painted.append((page, value))})()
+    window._visual_layout_active = layout
+    window.paint_built_controls("page")
+    assert painted == expected
+
+
+def test_new_controls_that_cannot_be_painted_do_not_stop_the_page():
+    from main_window import appearance as mixin
+
+    def fail(self, page, value):
+        raise RuntimeError("deleted")
+    window = type("Window", (mixin.AppearanceMixin,), {
+        "_appearance_is_dark": lambda self: True, "_paint_window": fail})()
+    window.paint_built_controls("page")

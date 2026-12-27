@@ -115,6 +115,17 @@ class AppearanceMixin:
             window, dark, wx.Colour, wx.NullColour,
             getattr(self, "_appearance_native", None))
 
+    def paint_built_controls(self, window):
+        """Controls were just made in *window*, part of a window already on
+        screen (a Settings page): they inherited its white text and nothing else
+        of the dark appearance. ui/theme.py finds new controls by itself."""
+        if getattr(self, "_visual_layout_active", False) or not self._appearance_is_dark():
+            return
+        try:
+            self._paint_window(window, True)
+        except Exception:
+            logging.exception("[appearance] painting new controls failed")
+
     def _on_appearance_show(self, event):
         event.Skip()
         try:

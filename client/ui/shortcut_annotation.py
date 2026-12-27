@@ -7,6 +7,10 @@ had one, 21-24 ms for the same kind of button annotated instead. After five
 hours open the first had grown to 126-174 ms. The classes concerned only
 supplied the shortcut.
 
+wxWidgets 3.4 brought an object of its own back for every button; Windows is put
+in charge again by ui/system_accessible.py, without which annotating a button
+would save nothing.
+
 Windows' direct annotation (``IAccPropServices``) replaces one property and
 leaves the control its standard accessibility object, which the screen reader
 reads on its own side. The text still comes from the control's

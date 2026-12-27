@@ -407,3 +407,44 @@ def test_the_default_never_walks_a_window_until_a_size_was_chosen(monkeypatch):
     FontScaleMixin.apply_font_scale(window)   # back to 100 %: windows get their size back
     FontScaleMixin.apply_font_scale(window)   # and then nothing more to do
     assert walked == [150, 100]
+
+
+class RadioBox(Window):
+    """Each GetChildren() of the real one wraps its buttons anew: nothing
+    stored on them lasts."""
+
+    def __init__(self, hands_font_on):
+        super().__init__(points=9.0)
+        self.fonts = [Font(9.0), Font(9.0)]
+        self.hands_font_on = hands_font_on
+
+    def GetChildren(self):
+        return [RadioItem(self.fonts, i) for i in range(len(self.fonts))]
+
+    def SetFont(self, font):
+        super_font = Font(font.points)
+        self.font = super_font
+        if self.hands_font_on:
+            self.fonts[:] = [Font(font.points) for _ in self.fonts]
+
+
+class RadioItem(Window):
+    def __init__(self, fonts, index):
+        self.fonts, self.index, self.children = fonts, index, []
+
+    def GetFont(self):
+        return Font(self.fonts[self.index].points)
+
+    def SetFont(self, font):
+        self.fonts[self.index] = Font(font.points)
+
+
+@pytest.mark.parametrize("hands_font_on", [True, False], ids=["windows", "macos"])
+def test_the_buttons_of_a_radio_box_follow_its_font(hands_font_on):
+    """On macOS wxRadioBox::SetFont leaves its buttons alone (wxWidgets 3.4)."""
+    box = RadioBox(hands_font_on)
+    root = Window(children=[box])
+    for percent, points in ((150, 13.5), (150, 13.5), (200, 18.0), (100, 9.0)):
+        font_scale.apply_scale(root, percent)
+        assert box.font.points == points
+        assert [font.points for font in box.fonts] == [points] * 2

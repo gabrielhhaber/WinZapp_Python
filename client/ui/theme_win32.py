@@ -192,10 +192,11 @@ class Win32:
             self.user32.SendMessageW(header, 0x031A, 0, 0)  # WM_THEMECHANGED
 
     def theme_native_buttons(self, top_hwnd, pal):
-        """The radio buttons inside every wx.RadioBox under *top_hwnd*: native
-        sub-windows with no wx object to bind a paint handler to. They get
-        the look of install_flat_check() through a window subclass and stay
-        native radio buttons."""
+        """The radio buttons inside every wx.RadioBox under *top_hwnd*: with
+        wxWidgets 3.2 they have no wx object to bind a paint handler to, and
+        with 3.4 one that wx wraps anew each time. They get the look of
+        install_flat_check() through a window subclass and stay native radio
+        buttons."""
         if not self.ok or not top_hwnd:
             return
         found = []
@@ -272,16 +273,25 @@ class Win32:
             logging.warning("[theme] radio subclass unavailable", exc_info=True)
 
     def radio_items(self, box_hwnd, count):
-        """The native radio buttons of a wx.RadioBox: its own handle is the
-        group frame, and the buttons are created right after it, as siblings."""
+        """The native radio buttons of a wx.RadioBox. wxWidgets 3.2 creates
+        them right after the group frame, as siblings; 3.4 makes them its
+        child windows. Both are looked at, children first."""
+        if not (self.ok and box_hwnd):
+            return []
+        for first in (5, 2):    # GW_CHILD, then GW_HWNDNEXT
+            found = self._radio_run(self.user32.GetWindow(box_hwnd, first), count)
+            if found:
+                return found
+        return []
+
+    def _radio_run(self, hwnd, count):
         found, buf = [], ctypes.create_unicode_buffer(32)
-        hwnd = self.user32.GetWindow(box_hwnd, 2) if self.ok and box_hwnd else None  # GW_HWNDNEXT
         while hwnd and len(found) < count:
             self.user32.GetClassNameW(hwnd, buf, 32)
             if buf.value.lower() != "button" or self.user32.GetWindowLongW(hwnd, -16) & 0xF not in (4, 9):
                 break
             found.append(hwnd)
-            hwnd = self.user32.GetWindow(hwnd, 2)
+            hwnd = self.user32.GetWindow(hwnd, 2)  # GW_HWNDNEXT
         return found
 
     def paint_as_chips(self, box_hwnd, count):

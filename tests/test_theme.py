@@ -303,6 +303,60 @@ def test_the_native_items_of_a_radio_box_are_found(themed):
     items = theme._win32.radio_items(box.GetHandle(), 3)
     assert len(items) == 3 and len(set(items)) == 3
     apply("dark")
+    # The walk must not paint the box's own buttons as flat radio buttons (wxWidgets 3.4 makes them children).
+    assert not set(items) & set(theme._win32.painted_checks)
+    apply("dark")
     theme._win32.paint_as_chips(box.GetHandle(), 3)
     box.SetSelection(1)
     assert box.GetSelection() == 1 and [box.IsItemEnabled(n) for n in range(3)] == [True] * 3
+
+
+def test_the_items_of_a_radio_box_stay_native_radio_buttons(themed):
+    """wxWidgets 3.4 hands the box's text colour on to its buttons, which made
+    them owner-drawn: no filter chips, and wx answering for their role and state."""
+    import wx
+    frame, apply = themed
+    box = wx.RadioBox(frame, choices=["All", "Unread", "Groups"])
+    box.SetSelection(1)
+    for name in ("dark", "light", "system"):
+        apply(name)
+        items = theme._win32.radio_items(box.GetHandle(), 3)
+        assert len(items) == 3, name
+        assert not any(theme._win32.is_owner_drawn(hwnd) for hwnd in items)
+        # BM_GETCHECK, which is what Windows' own accessibility object reads
+        assert [theme._win32.user32.SendMessageW(h, 0xF0, 0, 0) for h in items] == [0, 1, 0]
+        assert box.GetSelection() == 1
+
+
+def test_only_the_caption_of_a_radio_box_takes_the_text_colour(monkeypatch):
+    """The same with stubs, for the wx versions whose box has no children."""
+    import wx
+
+    class Button:
+        colour = None
+
+        def SetForegroundColour(self, value):
+            self.colour = value
+
+    class Box(wx.RadioBox):
+        def __init__(self):     # no window is created
+            self.buttons = [Button(), Button()]
+
+        def GetHandle(self):
+            return 0
+
+        def GetChildren(self):
+            return self.buttons
+
+        def SetForegroundColour(self, value):
+            self.colour = value
+            for button in self.buttons:
+                button.SetForegroundColour(value)
+
+        def Refresh(self):
+            pass
+
+    box = Box()
+    theme._theme_one(box, theme.DARK)
+    assert box.colour == wx.Colour(theme.DARK.text)
+    assert [b.colour for b in box.buttons] == [wx.NullColour] * 2

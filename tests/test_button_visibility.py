@@ -30,9 +30,10 @@ class NativeButton:
     def HasFocus(self):
         return self.focused
 
-    def Navigate(self):
+    def Navigate(self, flags):
         self.focused = False
         self.focus_moves += 1
+        assert flags == 5, "as Tab moves, forward"
 
     def GetParent(self):
         return self.parent
@@ -51,7 +52,9 @@ class Owner:
 def button_module(monkeypatch):
     path = Path(__file__).resolve().parents[1] / "client/ui/optional_button.py"
     with monkeypatch.context() as mask:
-        mask.setitem(sys.modules, "wx", SimpleNamespace(Button=NativeButton))
+        mask.setitem(sys.modules, "wx", SimpleNamespace(
+            Button=NativeButton,
+            NavigationKeyEvent=SimpleNamespace(IsForward=1, FromTab=4)))
         return runpy.run_path(str(path))
 
 

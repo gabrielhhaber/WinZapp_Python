@@ -83,7 +83,7 @@ dependencies = [
     "winrt-windows.storage.streams==3.2.1",
     "winrt-windows.ui.notifications==3.2.1",
     "wsproto==1.3.2",
-    "wxpython==4.2.4",
+    "wxpython==4.4.0",
     "zstandard==0.25.0",
 ]
 
