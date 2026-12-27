@@ -366,6 +366,7 @@ This release brings fixes on top of 3.0.0.0.
 FIXES
 
 - Forward: the forward window had no limit on recipients, and Ctrl+Shift+Space selected every contact at once, which has already led WhatsApp to block a user's account for mass messaging. Now, as in WhatsApp, you can forward to at most 5 chats at a time. Trying to select a sixth (with Ctrl+Space, Space, Shift+Down Arrow, Shift+Home, Shift+End or Ctrl+Shift+Space) shows a message about the limit and selects nothing; deselect a chat to choose another.
+- WhatsApp-style layout: when you move the mouse over the messages of a chat, NVDA now reads the message under it. Before, moving from one bubble to another was not announced.
 
 V3.0.0.0
 

@@ -366,6 +366,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 CORREÇÕES
 
 - Reencaminhar: a janela de reencaminhamento não tinha limite de destinos, e Ctrl+Shift+Espaço marcava todos os contactos de uma só vez, o que já levou o WhatsApp a bloquear a conta de um utilizador por envio em massa. Agora, como no WhatsApp, só é possível reencaminhar para no máximo 5 conversas de cada vez. Ao tentar marcar a sexta (com Ctrl+Espaço, Espaço, Shift+Seta para baixo, Shift+Home, Shift+End ou Ctrl+Shift+Espaço), uma janela avisa do limite e nada é marcado; desmarque uma conversa para poder escolher outra.
+- Disposição ao estilo do WhatsApp: ao passar o rato sobre as mensagens de uma conversa, o NVDA agora lê a mensagem apontada. Antes, passar de um balão para outro não era anunciado.
 
 V3.0.0.0
 

@@ -366,6 +366,7 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 DÜZELTMELER
 
 - İletme: ileti penceresinde alıcı sınırı yoktu ve Ctrl+Shift+Boşluk tüm kişileri bir anda seçiyordu; bu yüzden WhatsApp bir kullanıcının hesabını toplu mesaj gönderimi nedeniyle engelledi. Artık WhatsApp'ta olduğu gibi aynı anda en fazla 5 sohbete iletebilirsiniz. Altıncıyı seçmeye çalışmak (Ctrl+Boşluk, Boşluk, Shift+Aşağı Ok, Shift+Home, Shift+End veya Ctrl+Shift+Boşluk ile) sınırı bildiren bir pencere gösterir ve hiçbir şey seçilmez; başka bir sohbet seçmek için birinin seçimini kaldırın.
+- WhatsApp tarzı düzen: fareyi bir sohbetteki iletilerin üzerinde gezdirdiğinizde NVDA artık gösterilen iletiyi okuyor. Önceden bir baloncuktan diğerine geçmek duyurulmuyordu.
 
 V3.0.0.0
 

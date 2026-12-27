@@ -366,6 +366,7 @@ Această versiune aduce corectări față de 3.0.0.0.
 CORECTĂRI
 
 - Redirecționare: fereastra de redirecționare nu avea nicio limită de destinatari, iar Ctrl+Shift+Spațiu selecta toate contactele deodată, ceea ce a dus deja la blocarea contului unui utilizator de către WhatsApp pentru trimitere în masă. Acum, ca în WhatsApp, se poate redirecționa către cel mult 5 conversații odată. Când încercați să selectați a șasea (cu Ctrl+Spațiu, Spațiu, Shift+Săgeată în jos, Shift+Home, Shift+End sau Ctrl+Shift+Spațiu), o fereastră anunță limita și nu se selectează nimic; deselectați o conversație pentru a alege alta.
+- Aspect în stil WhatsApp: când treceți cu mouse-ul peste mesajele unei conversații, NVDA citește acum mesajul indicat. Înainte, trecerea de la un balon la altul nu era anunțată.
 
 V3.0.0.0
 

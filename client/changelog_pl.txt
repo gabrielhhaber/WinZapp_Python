@@ -366,6 +366,7 @@ Ta wersja zawiera poprawki względem wersji 3.0.0.0.
 POPRAWKI
 
 - Przekazywanie: okno przekazywania nie miało limitu odbiorców, a Ctrl+Shift+Spacja zaznaczała wszystkie kontakty naraz, przez co WhatsApp zablokował już konto jednego użytkownika za masowe wysyłanie. Teraz, tak jak w WhatsApp, można przekazać wiadomość naraz najwyżej do 5 czatów. Próba zaznaczenia szóstego (przez Ctrl+Spacja, Spacja, Shift+Strzałka w dół, Shift+Home, Shift+End lub Ctrl+Shift+Spacja) pokazuje informację o limicie. Dotychczasowy wybór pozostaje zaznaczony. Odznacz jeden czat, aby wybrać inny.
+- Układ w stylu WhatsApp: po najechaniu myszą na wiadomości w czacie NVDA odczytuje teraz wskazaną wiadomość. Wcześniej przejście z jednego dymka na drugi nie było ogłaszane.
 
 V3.0.0.0
 

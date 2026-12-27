@@ -366,6 +366,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 CORRECCIONES
 
 - Reenviar: la ventana de reenvío no tenía límite de destinatarios, y Ctrl+Shift+Espacio marcaba todos los contactos a la vez, lo que ya llevó a WhatsApp a bloquear la cuenta de un usuario por envío masivo. Ahora, como en WhatsApp, solo se puede reenviar a un máximo de 5 chats a la vez. Al intentar marcar el sexto (con Ctrl+Espacio, Espacio, Shift+Flecha abajo, Shift+Inicio, Shift+Fin o Ctrl+Shift+Espacio), una ventana avisa del límite y no se marca nada; desmarca un chat para poder elegir otro.
+- Diseño al estilo de WhatsApp: al pasar el ratón por los mensajes de un chat, NVDA ahora lee el mensaje señalado. Antes, pasar de una burbuja a otra no se anunciaba.
 
 V3.0.0.0
 

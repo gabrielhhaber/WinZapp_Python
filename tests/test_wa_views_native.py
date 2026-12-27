@@ -15,6 +15,7 @@ wx = pytest.importorskip("wx")
 from ui.accessible import CompatListBoxMessagesCtrl  # noqa: E402
 from ui.wa_views import messages, rows  # noqa: E402
 from ui.wa_views.bubble_layout import Content  # noqa: E402
+from ui.wa_views.pointer_reading import BubblesAccessible  # noqa: E402
 from ui.wa_views.row_data import Row  # noqa: E402
 
 WM_PAINT = 0x000F
@@ -425,31 +426,13 @@ def test_ctrl_down_reads_on_in_a_message_taller_than_the_list(conversation, fram
     assert plain.skipped
 
 
-def test_pointing_at_a_bubble_gives_the_mouse_reader_its_text(conversation, frame):
+def test_each_bubble_is_an_object_of_its_own_under_the_mouse(conversation, frame):
     view = conversation.view
-    index, y, height = view.scroller.rows()[1]
-    view._on_motion(SimpleNamespace(Skip=lambda: None, GetPosition=lambda: wx.Point(50, y + height // 2)))
-    assert view.GetLabel() == f"message {index}"
-
-
-def test_the_mouse_reader_never_gets_text_that_is_gone(conversation, frame):
-    view, lst = conversation.view, conversation.messages_list
-    where = SimpleNamespace(Skip=lambda: None, GetPosition=lambda: wx.Point(50, view.scroller.rows()[1][1] + 5))
-    view._on_motion(where)
-    assert view.GetLabel()
-    view._on_leave(where)
-    assert view.GetLabel() == ""
-    view._on_motion(where)
-    conversation._sorted_messages[:] = [{"key": {"id": f"b{n}"}, "body": f"other {n}"} for n in range(40)]
-    lst.DeleteAllItems()
-    assert view.GetLabel() == ""                # at once: the chat may be a locked one
-    for message in conversation._sorted_messages:
-        lst.Append((message["body"],))
-    run_later(frame)
-    assert view.GetLabel().startswith("other ")  # the mouse has not moved
-    lst.Hide()
-    view.place()
-    assert view.GetLabel() == ""
+    reader = BubblesAccessible(view)
+    for index, y, height in view.scroller.rows()[1:3]:
+        status, child, _object = reader.HitTest(view.ClientToScreen(wx.Point(50, y + height // 2)))
+        assert (status, child) == (wx.ACC_OK, index + 1)
+        assert reader.GetName(child) == (wx.ACC_OK, f"message {index}")
 
 
 def test_bubbles_that_cannot_be_drawn_uncover_the_list(conversation, frame, monkeypatch):

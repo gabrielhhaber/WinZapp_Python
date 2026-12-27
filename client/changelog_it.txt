@@ -366,6 +366,7 @@ Questa versione porta correzioni rispetto alla 3.0.0.0.
 CORREZIONI
 
 - Inoltra: la finestra di inoltro non aveva alcun limite di destinatari, e Ctrl+Shift+Spazio selezionava tutti i contatti in una volta, cosa che ha già portato WhatsApp a bloccare l'account di un utente per invio di massa. Ora, come in WhatsApp, si può inoltrare a un massimo di 5 chat alla volta. Quando si prova a selezionare la sesta (con Ctrl+Spazio, Spazio, Maiusc+Freccia giù, Maiusc+Home, Maiusc+Fine o Ctrl+Shift+Spazio), una finestra avvisa del limite e non viene selezionato nulla; deseleziona una chat per sceglierne un'altra.
+- Layout in stile WhatsApp: passando il mouse sui messaggi di una chat, NVDA ora legge il messaggio indicato. Prima, il passaggio da un fumetto all'altro non veniva annunciato.
 
 V3.0.0.0
 
