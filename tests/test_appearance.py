@@ -390,3 +390,34 @@ def test_the_restart_is_asked_for_once():
     page._restart_required = False
     AppearanceOptionsMixin._save_appearance_options(page)       # OK again, before restarting
     assert not page._restart_required
+
+
+class _Button(Window):
+    """Wrapped anew on every GetChildren(): the colour lives on the box."""
+
+    def __init__(self, box, number):
+        super().__init__()
+        self.box, self.number = box, number
+
+    def SetBackgroundColour(self, value):
+        self.box.painted[self.number] = value
+
+
+class RadioBox(Panel):
+    """Named like the wx class. wxWidgets 3.4 gives it child buttons and wraps
+    them anew on every GetChildren(), so a mark set on one is gone next time."""
+
+    def __init__(self):
+        super().__init__()
+        self.painted = [None, None]
+
+    def GetChildren(self):
+        return [_Button(self, number) for number in range(2)]
+
+
+def test_a_radio_box_button_with_a_fresh_wrapper_is_restored_in_light():
+    box = RadioBox()
+    appearance.apply_appearance(box, True, colour, NULL)
+    assert box.painted == [colour(*appearance.WINDOW_BACKGROUND)] * 2
+    appearance.apply_appearance(box, False, colour, NULL)
+    assert box.painted == [NULL, NULL]

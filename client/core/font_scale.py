@@ -73,7 +73,9 @@ def _scale_window(window, percent) -> None:
     """Children first: a parent's SetFont is inherited by the children that
     have no font of their own, and one that was already given its scaled font
     must not be read as if that were its base."""
-    for child in list(window.GetChildren()):
+    # wxWidgets 3.4 gives a RadioBox child buttons that get a new Python wrapper
+    # each time, so a base size stored on one is lost: the box's own SetFont reaches them.
+    for child in () if type(window).__name__ == "RadioBox" else list(window.GetChildren()):
         try:
             _scale_window(child, percent)
         except RuntimeError:     # destroyed while being walked

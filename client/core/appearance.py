@@ -114,13 +114,17 @@ def _light_colours(window, native):
     return getter(window) if getter is not None else None
 
 
-def _paint(window, dark, colour, null_colour, native) -> None:
+def _paint(window, dark, colour, null_colour, native, box_painted=False) -> None:
+    """*box_painted*: the window is a button of a wx.RadioBox that was painted. wxWidgets
+    3.4 hands such a button a new Python wrapper each time, so the mark stored on it is
+    lost; the box's own mark stands for it."""
     try:
         children = list(window.GetChildren())
     except RuntimeError:        # destroyed while being walked
         return
+    from_box = type(window).__name__ == "RadioBox" and getattr(window, _PAINTED_ATTR, False)
     for child in children:
-        _paint(child, dark, colour, null_colour, native)
+        _paint(child, dark, colour, null_colour, native, from_box)
     try:
         if dark:
             background = FIELD_BACKGROUND if _is_field(window) else WINDOW_BACKGROUND
@@ -128,7 +132,7 @@ def _paint(window, dark, colour, null_colour, native) -> None:
             if not _has_native_text(window):
                 window.SetForegroundColour(colour(*TEXT))
             setattr(window, _PAINTED_ATTR, True)
-        elif getattr(window, _PAINTED_ATTR, False):
+        elif box_painted or getattr(window, _PAINTED_ATTR, False):
             background, text = _light_colours(window, native) or (null_colour, null_colour)
             window.SetBackgroundColour(background)
             if not _has_native_text(window):

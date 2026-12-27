@@ -258,6 +258,8 @@ def _theme_branch(win, force) -> bool:
         except Exception:
             logging.debug("[theme] %s not recoloured", type(win).__name__, exc_info=True)
         changed = True
+    if isinstance(win, wx.RadioBox):
+        return changed  # wxWidgets 3.4 gives it child buttons; theme_win32 paints them
     for child in win.GetChildren():
         if isinstance(child, wx.TopLevelWindow):
             continue  # themed on its own Show()

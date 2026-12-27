@@ -217,12 +217,14 @@ def test_windows_reports_the_annotated_shortcut(wx_app):
         button = wx.Button(frame, label="Emoji")
         plain = wx.Button(frame, label="Emoji")
 
-        assert annotate_shortcut(button, AccessibleEmojiButton())
+        ours = AccessibleEmojiButton()
+        assert annotate_shortcut(button, ours)
 
         assert _keyboard_shortcut_windows_reports(button.GetHandle()) == "Ctrl+."
         assert not _keyboard_shortcut_windows_reports(plain.GetHandle())
-        # The point of it all: no wx.Accessible answering for the control.
-        assert button.GetAccessible() is None
+        # The point of it all: our wx.Accessible does not answer for the control
+        # (wxWidgets 3.4 may create a plain default one once Windows asked).
+        assert button.GetAccessible() is not ours
     finally:
         destroy_now(frame)
 

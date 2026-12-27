@@ -303,6 +303,9 @@ def test_the_native_items_of_a_radio_box_are_found(themed):
     items = theme._win32.radio_items(box.GetHandle(), 3)
     assert len(items) == 3 and len(set(items)) == 3
     apply("dark")
+    # The walk must not paint the box's own buttons as flat radio buttons (wxWidgets 3.4 makes them children).
+    assert not set(items) & set(theme._win32.painted_checks)
+    apply("dark")
     theme._win32.paint_as_chips(box.GetHandle(), 3)
     box.SetSelection(1)
     assert box.GetSelection() == 1 and [box.IsItemEnabled(n) for n in range(3)] == [True] * 3
