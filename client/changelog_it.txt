@@ -233,7 +233,7 @@ CORREZIONI
 
 - Impostazioni, IA online, "Provider per compito...": cambiare compito con le frecce nella casella combinata, o azzerare i contatori nella finestra di uso e errori dell'IA, mostrava un errore invece di leggere il riepilogo; WinZapp torna ad annunciarlo. Lo stesso errore è stato corretto nell'avviso che la guida all'uso non si può aprire.
 
-- Traduzione dal vivo delle chiamate (sperimentale): nelle chiamate singole, l'interpretazione non riavvia più l'attesa iniziale dopo una breve pausa tra parti tradotte, e l'interpretazione che l'altra persona sta ascoltando termina prima che torni il tuo microfono, senza smettere di inviare la tua voce al traduttore.
+- Traduzione dal vivo delle chiamate (sperimentale): nelle chiamate singole, l'altra persona ora sente l'interpretazione mentre stai ancora parlando, sopra la tua voce abbassata, invece di aspettare una tua pausa. L'interpretazione che senti tu non si spezza più a metà parola quando WinZapp è occupato, ha meno interruzioni quando arriva in modo irregolare, non perde più parole quando ne arriva molta in una volta, recupera il ritardo accorciando le pause e non si interrompe quando Gemini cambia la connessione.
 
 - Notifiche: quando due messaggi arrivano a pochi secondi di distanza, il più recente ora sostituisce subito il banner del precedente, invece di aspettare che il precedente scompaia. Tornando alla finestra di WinZapp con una conversazione già aperta, anche la notifica di quella conversazione viene rimossa dal Centro notifiche di Windows, senza segnare nulla come letto.
 
