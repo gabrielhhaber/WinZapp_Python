@@ -596,6 +596,8 @@ class TestResourcesAndSpeed:
             def items(self):
                 raise AssertionError("retiring must not scan the chats")
 
+            keys = values = items
+
         m = Manager()
         chats = Chats()
         for n in range(count):
