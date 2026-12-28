@@ -289,7 +289,7 @@ What the patches carry today:
   clocks, synthetic tests and quality limits. The bridge also filters the
   48-to-16 kHz microphone conversion and owns each receive reader independently
   of state-event order.
-- **meowcaller 0047 / neonize 0042**: received video. Packets are put back
+- **meowcaller 0052 / neonize 0043**: received video. Packets are put back
   in sequence order (`rtp.VideoReorderBuffer`, at most 64 held, 150 ms) and,
   while the H.264 assembler waits for a keyframe, the PLI is repeated every
   second. It was sent once per loss, so a lost request or keyframe froze the
