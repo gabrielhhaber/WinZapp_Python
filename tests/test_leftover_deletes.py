@@ -3,6 +3,7 @@ earlier run left in the journal, and what was deleted stays deleted
 (core/leftover_deletes.py). Real journal, real database, the real importer and
 the real merge."""
 import os
+import shutil
 import sqlite3
 import threading
 import time
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 from cryptography.fernet import Fernet
 
-from core import account_merge, leftover_deletes, ordered_db_writes
+from core import account_merge, leftover_deletes, ordered_db_writes, shared_history
 from core.database_bridge import DatabaseBridge
 from core.local_history_import import (
     LAST_IMPORT_FILE, SOURCE_IOS_FOLDER, ImportRequest, list_safety_backups, request_pending_import,
@@ -322,3 +323,116 @@ def test_an_empty_journal_never_opens_the_database(account, monkeypatch):
     assert finish(account)
     assert account.journal().settled()
     assert not os.path.exists(os.path.join(account.folder, "messages.db"))
+
+
+# ── What a copy remembers of the history it shared (core/shared_history.py) ──
+
+def _held(folder):
+    conn = sqlite3.connect(os.path.join(str(folder), "messages.db"))
+    try:
+        return sorted(row[0] for row in conn.execute("SELECT message_id FROM messages"))
+    finally:
+        conn.close()
+
+
+def _merge(source, own):
+    return account_merge.merge_account_data(str(source), str(own))["messages"]
+
+
+def test_a_refused_merge_does_not_bring_the_deleted_back_the_next_time(account, copy, monkeypatch):
+    _receives(copy, account, "new-in-copy", OLD + 100)
+    account.journal().append(op_delete_chat(JID, ids=["held"]))
+    with monkeypatch.context() as patch:
+        _no_writes(patch)
+        account._run_account_merge(account.folder, str(copy))
+    account.open()                                          # the delete is finished here
+    account._run_account_merge(account.folder, str(copy))
+    assert account.open() == ["new-in-copy"]
+
+
+def test_a_database_put_back_forgets_the_merge_it_never_had(account, copy):
+    _receives(copy, account, "new-in-copy", OLD + 100)
+    _merge(copy, account.folder)
+    safety, = [name for name in os.listdir(account.folder) if name.startswith(account_merge.BACKUP_PREFIX)]
+    os.replace(os.path.join(account.folder, safety), os.path.join(account.folder, "messages.db"))
+    assert _merge(copy, account.folder) == 1
+
+
+def test_a_different_copy_in_the_same_folder_brings_what_it_has(account, copy, tmp_path):
+    """Two USB sticks, one drive letter."""
+    second = tmp_path / "second"
+    shutil.copytree(copy, second)
+    _receives(copy, account, "one", OLD + 300)
+    _receives(second, account, "two", OLD + 200)
+    _merge(copy, account.folder)
+    shutil.rmtree(copy)
+    os.replace(second, copy)
+    assert _merge(copy, account.folder) == 1
+    assert "two" in _held(account.folder)
+
+
+def _start_empty(folder, key):
+    for name in os.listdir(folder):
+        if name.startswith("messages.db"):
+            os.remove(os.path.join(folder, name))
+    DatabaseBridge(os.path.join(folder, "messages.db"), key).close()
+
+
+def test_a_lost_database_takes_everything_the_other_has(account, copy):
+    account_merge.remember_origin(str(copy), account.folder)
+    _start_empty(str(copy), account.key)
+    assert _merge(account.folder, copy) == 3
+
+
+def test_so_does_the_one_the_other_was_made_from(account, copy):
+    account_merge.remember_origin(str(copy), account.folder)
+    _start_empty(account.folder, account.key)
+    assert _merge(copy, account.folder) == 3
+
+
+def test_a_resync_that_empties_the_chats_forgets_what_was_shared(account, copy):
+    _merge(copy, account.folder)
+    account_merge.remember_origin(str(copy), account.folder)
+    account.on_database(lambda db: (
+        db.set_metadata_json("cleared_chats", {"x": 1}),
+        db.save_full_state({"chats": {}}, clear_metadata=False)))
+    assert account.on_database(lambda db: db.get_metadata_json("cleared_chats")) == {"x": 1}
+    assert _merge(copy, account.folder) == 3
+
+
+def test_the_note_stands_when_the_other_deleted_its_newest(account, copy):
+    _receives(copy, account, "newest-there", OLD + 300)
+    _merge(copy, account.folder)
+    for folder, ids in ((str(copy), ["newest-there"]), (account.folder, ["newest-there", "held"])):
+        db = DatabaseBridge(os.path.join(folder, "messages.db"), account.key)
+        db.delete_messages(JID, ids)
+        db.close()
+    assert _merge(copy, account.folder) == 0
+    assert "held" not in _held(account.folder)
+
+
+def test_each_database_has_its_own_id_and_keeps_it(account, tmp_path):
+    ids = [account.on_database(lambda db: db.get_metadata(shared_history.ID_KEY)) for _ in range(2)]
+    _start_empty(account.folder, account.key)
+    ids.append(account.on_database(lambda db: db.get_metadata(shared_history.ID_KEY)))
+    assert ids[0] and ids[0] == ids[1] != ids[2]
+
+
+@pytest.mark.parametrize("value", ["", "x", "[1]", "{}", '[[1, 2, 3]]', '[["a", "b", "c"]]', "null"])
+def test_a_damaged_note_is_no_note(account, copy, value):
+    _receives(copy, account, "new-in-copy", OLD + 100)
+    account.on_database(lambda db: db.set_metadata(shared_history.SHARED_KEY, value))
+    db = DatabaseBridge(str(copy / "messages.db"), account.key)
+    db.set_metadata(shared_history.COPIED_KEY, value)
+    db.close()
+    account_merge._write_json(str(copy / account_merge.COPIED_FROM_NAME), {"source": account.folder})
+    assert _merge(copy, account.folder) == 1
+
+
+def test_the_note_is_bounded(account, copy, monkeypatch):
+    monkeypatch.setattr(shared_history, "MAX_NOTED", 3)
+    for number in range(4):
+        _receives(copy, account, f"m{number}", OLD + 100 + number)
+        _merge(copy, account.folder)
+    noted = account.on_database(lambda db: db.get_metadata_json(shared_history.SHARED_KEY))
+    assert len(noted) == 3

@@ -31,6 +31,7 @@ from typing import Any
 import aiosqlite
 from cryptography.fernet import Fernet
 
+from core import shared_history
 from core.message_time import in_seconds
 from core.old_sticker_packs import recognise, settle_rows
 from core.phone_contacts import SYNCED_KEY, is_phone_synced
@@ -324,6 +325,7 @@ class DatabaseManager:
         await self._upgrade_unresolvable_lids()
         await self._upgrade_contacts_synced_to_phone()
         await upgrade_starred_column(self._conn)
+        await self._conn.execute(shared_history.ENSURE_ID_SQL, shared_history.new_id_row())
         await self._conn.commit()
 
     async def _upgrade_unresolvable_lids(self) -> None:
@@ -1932,6 +1934,9 @@ class DatabaseManager:
                         tables.append("system_metadata")
                     for tbl in tables:
                         await conn.execute(f"DELETE FROM {tbl}")
+                    if not clear_metadata:      # it describes the messages just wiped
+                        await conn.executemany("DELETE FROM system_metadata WHERE key=?",
+                                               [(key,) for key in shared_history.KEYS])
 
                 # ── Chats + messages ─────────────────────────────────────
                 now = _now_ts()

@@ -24,8 +24,8 @@ in-memory state has to be reconciled: ``merge_account_data()`` is called from
   Messages and chats the user deleted here are still in the other copy; the
   newest message both hold marks where the copies diverged, and anything at
   or before it that this copy lacks is taken as deleted on purpose. That mark
-  is written down when the copy is made and at each merge (``SHARED_NAME``):
-  once the messages it stood on are deleted here, only the note still tells.
+  is also written down (core/shared_history.py): once the messages it stood on
+  are deleted here, only the note still tells.
 * **Deletes this copy had not finished writing are finished first**
   (``before_adding``, core/leftover_deletes.py), after the mark was looked up.
 * **This copy's database is backed up first** (a ``messages.db.before-merge-*``
@@ -41,18 +41,14 @@ import sqlite3
 import tempfile
 import time
 
+from core import shared_history
 from core.account_folders import read_json, same_dir
+from core.shared_history import has_table
 
 DB_NAME = "messages.db"
 KEY_NAME = "secret.key"
 PENDING_NAME = "pending_merge.json"
 COPIED_FROM_NAME = "copied_from.json"
-#: {folder of the other copy: timestamp of the newest message shared with it},
-#: and under COPIED the same for the moment this copy was made, which holds in
-#: both directions. A merge's does not: only this side got the other's messages.
-SHARED_NAME = "shared_history.json"
-COPIED = "copied"
-MAX_SHARED = 20
 BACKUP_PREFIX = "messages.db.before-merge-"
 #: Encrypted per-message files, named by message id.
 MEDIA_DIRS = ("media", "voice_messages")
@@ -134,58 +130,21 @@ def _shared_columns(conn, table):
     return [c for c in own if c in other]
 
 
-def _has_table(conn, schema, table):
-    row = conn.execute(
-        f"SELECT 1 FROM {schema}.sqlite_master WHERE type='table' AND name=?", (table,)
-    ).fetchone()
-    return row is not None
-
-
 def _missing_where(table, keys):
     on = " AND ".join(f's."{k}" = m."{k}"' for k in keys)
     return f'NOT EXISTS (SELECT 1 FROM main."{table}" m WHERE {on})'
 
 
-def _newest_message(conn, schema):
-    """Its timestamp, never one from the future: a wrong clock there would keep
-    every message after it out of the next merge."""
-    if not _has_table(conn, schema, "messages"):
-        return 0
-    newest = conn.execute(f"SELECT MAX(timestamp) FROM {schema}.messages").fetchone()[0] or 0
-    return min(int(newest), int(time.time()))
-
-
-def _shared_points(own_dir) -> dict:
-    data = read_json(os.path.join(own_dir, SHARED_NAME))
-    return {source: point for source, point in data.items()
-            if isinstance(point, int)} if isinstance(data, dict) else {}
-
-
-def _remember_shared(own_dir, source_dir, point):
-    """Never raises: without the note the newest shared message still tells."""
-    try:
-        points = {source: known for source, known in _shared_points(own_dir).items()
-                  if not same_dir(source, source_dir)}
-        points[source_dir] = point
-        _write_json(os.path.join(own_dir, SHARED_NAME),
-                    dict(list(points.items())[-MAX_SHARED:]))
-    except Exception as exc:
-        logging.warning("[account-merge] the shared history was not noted: %s", type(exc).__name__)
-
-
 def _shared_until(conn, own_dir, source_dir):
     """Up to when the two copies have the same history."""
-    noted = [point for source, point in _shared_points(own_dir).items()
-             if same_dir(source, source_dir)]
     made_from = origin(source_dir)[0]
-    if made_from and same_dir(made_from, own_dir):
-        noted.append(_shared_points(source_dir).get(COPIED, 0))
-    return max([_divergence_point(conn), *noted])
+    return max(_divergence_point(conn), shared_history.shared_until(
+        conn, bool(made_from) and same_dir(made_from, own_dir)))
 
 
 def _divergence_point(conn):
     """Timestamp of the newest message both copies hold (0 when none)."""
-    if not (_has_table(conn, "main", "messages") and _has_table(conn, "src", "messages")):
+    if not (has_table(conn, "main", "messages") and has_table(conn, "src", "messages")):
         return 0
     row = conn.execute(
         "SELECT MAX(s.timestamp) FROM src.messages s WHERE NOT "
@@ -205,7 +164,7 @@ def count_missing(source_dir, own_dir):
             conn = sqlite3.connect(os.path.join(own_dir, DB_NAME), timeout=5)
             try:
                 conn.execute("ATTACH DATABASE ? AS src", (snap,))
-                if not _has_table(conn, "src", "messages"):
+                if not has_table(conn, "src", "messages"):
                     return 0
                 return conn.execute(
                     "SELECT COUNT(*) FROM src.messages s WHERE s.timestamp > ? AND "
@@ -274,7 +233,11 @@ def merge_account_data(source_dir, own_dir, before_adding=lambda: True):
         conn = sqlite3.connect(own_db, timeout=15)
         try:
             conn.execute("ATTACH DATABASE ? AS src", (snap,))
-            point, newest = _shared_until(conn, own_dir, source_dir), _newest_message(conn, "src")
+            point = _shared_until(conn, own_dir, source_dir)
+            # Before the deletes, which may take these messages: if the merge
+            # stops there, the next one still knows.
+            shared_history.note_both_hold(conn)
+            conn.commit()
         finally:
             conn.close()
         if not before_adding():
@@ -286,7 +249,7 @@ def merge_account_data(source_dir, own_dir, before_adding=lambda: True):
             conn.execute("BEGIN IMMEDIATE")
             try:
                 for table, keys in _TABLES.items():
-                    if not (_has_table(conn, "main", table) and _has_table(conn, "src", table)):
+                    if not (has_table(conn, "main", table) and has_table(conn, "src", table)):
                         continue
                     cols = _shared_columns(conn, table)
                     if not all(k in cols for k in keys):
@@ -307,13 +270,13 @@ def merge_account_data(source_dir, own_dir, before_adding=lambda: True):
                     if table in counts:
                         counts[table] = cursor.rowcount
                 _refresh_chat_last_message(conn)
+                shared_history.note_merged(conn)
                 conn.execute("COMMIT")
             except Exception:
                 conn.execute("ROLLBACK")
                 raise
         finally:
             conn.close()
-    _remember_shared(own_dir, source_dir, newest)
     counts["files"] = _copy_media(source_dir, own_dir)
     return counts
 
@@ -321,7 +284,7 @@ def merge_account_data(source_dir, own_dir, before_adding=lambda: True):
 def _refresh_chat_last_message(conn):
     """A chat both copies hold takes the other copy's last message and time
     when it is newer: the chat list reads them from the chat row."""
-    if not (_has_table(conn, "main", "chats") and _has_table(conn, "src", "chats")):
+    if not (has_table(conn, "main", "chats") and has_table(conn, "src", "chats")):
         return
     cols = set(_shared_columns(conn, "chats"))
     if not {"jid", "t", "last_message_json"} <= cols:
@@ -363,11 +326,10 @@ def remember_origin(own_dir, source_dir):
     if os.path.isfile(own_db):
         conn = sqlite3.connect(own_db, timeout=15)
         try:
-            newest = _newest_message(conn, "main")
+            shared_history.note_copied(conn)
+            conn.commit()
         finally:
             conn.close()
-        _remember_shared(own_dir, COPIED, newest)
-        _remember_shared(own_dir, source_dir, newest)
 
 
 def origin(own_dir):
