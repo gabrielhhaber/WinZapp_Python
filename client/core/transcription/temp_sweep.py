@@ -32,7 +32,13 @@ PREFIXES = ("winzapp-audio-", "winzapp-transcribe-", "winzapp-whisper-",
             # A decrypted video message made to be played (media_files.VIDEO_TEMP_PREFIX).
             "winzapp-video-",
             # The hardware probe process's answer (probe_worker.TEMP_PREFIX).
-            "winzapp-hwprobe-")
+            "winzapp-hwprobe-",
+            # A decrypted voice message made to be played (core.audio_prepare, the
+            # "winzapp-audio-" prefix above) and a decrypted image, video or audio
+            # shown in the media viewer or a status dialog.
+            "winzapp-media-",
+            # A recording's PCM spool and a mixed recording's m4a.
+            "winzapp-inc-", "winzapp-mixed-")
 
 #: A decrypted file staged for the clipboard, and a pasted image
 #: (core.clipboard_files). Swept with extra care, see below.

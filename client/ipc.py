@@ -501,18 +501,23 @@ class IpcListener:
 
 
 # ── client requests ──────────────────────────────────────────────────────────
-def _send(global_dir: str, account_id: str, req: dict, timeout: float) -> Optional[list[dict]]:
+def _send(global_dir: str, account_id: str, req: dict, timeout: float,
+          connect_timeout: Optional[float] = None) -> Optional[list[dict]]:
     """Send one request, return the list of JSON replies, or None if no listener."""
     if _IS_WINDOWS:
-        return _send_windows(global_dir, account_id, req, timeout)
-    return _send_unix(global_dir, account_id, req, timeout)
+        return _send_windows(global_dir, account_id, req, timeout, connect_timeout)
+    return _send_unix(global_dir, account_id, req, timeout, connect_timeout)
 
 
-def _send_unix(global_dir: str, account_id: str, req: dict, timeout: float) -> Optional[list[dict]]:
+def _send_unix(global_dir: str, account_id: str, req: dict, timeout: float,
+               connect_timeout: Optional[float] = None) -> Optional[list[dict]]:
     path = _unix_path(global_dir, account_id)
-    deadline = time.monotonic() + timeout
+    started = time.monotonic()
+    deadline = started + timeout
+    # Nobody listening after connect_timeout: the whole timeout is not spent on it.
+    connect_deadline = deadline if connect_timeout is None else min(deadline, started + connect_timeout)
     # readiness: retry connect until listener is up or we time out
-    while time.monotonic() < deadline:
+    while time.monotonic() < connect_deadline:
         try:
             s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             s.settimeout(max(0.1, deadline - time.monotonic()))
@@ -528,13 +533,18 @@ def _send_unix(global_dir: str, account_id: str, req: dict, timeout: float) -> O
     return None
 
 
-def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float):  # pragma: no cover
+def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float,
+                  connect_timeout: Optional[float] = None):  # pragma: no cover
     import win32file
+    import win32pipe
     import pywintypes
 
     name = _pipe_name(global_dir, account_id)
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
+    started = time.monotonic()
+    deadline = started + timeout
+    # Nobody listening after connect_timeout: the whole timeout is not spent on it.
+    connect_deadline = deadline if connect_timeout is None else min(deadline, started + connect_timeout)
+    while time.monotonic() < connect_deadline:
         try:
             handle = win32file.CreateFile(
                 name, win32file.GENERIC_READ | win32file.GENERIC_WRITE,
@@ -544,11 +554,19 @@ def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float): 
             time.sleep(0.05)
             continue
         try:
+            # No FlushFileBuffers: it blocks until the peer reads, ignoring the
+            # deadline when the peer process is frozen. The handle stays open
+            # until the reply (or the deadline), so the data is not lost.
             win32file.WriteFile(handle, (json.dumps(req) + "\n").encode("utf-8"))
-            win32file.FlushFileBuffers(handle)
             data = b""
             while time.monotonic() < deadline:
                 try:
+                    # ReadFile on this PIPE_WAIT handle blocks for good when the
+                    # peer stops answering, so the deadline would never be seen:
+                    # poll for data first, as the listener's own read does.
+                    if win32pipe.PeekNamedPipe(handle, 0)[1] <= 0:
+                        time.sleep(0.01)
+                        continue
                     data += win32file.ReadFile(handle, 65536)[1]
                 except pywintypes.error:
                     break
@@ -669,7 +687,13 @@ def request_virtual_buffer_resync(global_dir: str, account_id: str,
     return bool(_send(global_dir, account_id, _make_request("virtual_buffer_resync"), timeout))
 
 
-def request_quit(global_dir: str, account_id: str, timeout: float = 85.0) -> bool:
+#: A process that holds a lease but has no pipe to connect to will not answer:
+#: asking it is given this long to show up, not the whole 85 s.
+QUIT_CONNECT_SECONDS = 5.0
+
+
+def request_quit(global_dir: str, account_id: str, timeout: float = 85.0,
+                 connect_timeout: Optional[float] = QUIT_CONNECT_SECONDS) -> bool:
     """Ask the process owning account_id to quit.
 
     Returns True only once the target confirms it has RELEASED (terminated /
@@ -682,7 +706,8 @@ def request_quit(global_dir: str, account_id: str, timeout: float = 85.0) -> boo
     "still working on it" as a flat False. Raise the two together; raising
     only one changes nothing.
     """
-    replies = _send(global_dir, account_id, _make_request("quit"), timeout)
+    replies = _send(global_dir, account_id, _make_request("quit"), timeout,
+                    connect_timeout=connect_timeout)
     if not replies:
         return False
     return any(r.get("released") for r in replies)

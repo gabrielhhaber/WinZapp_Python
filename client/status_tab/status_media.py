@@ -85,7 +85,7 @@ class StatusMediaMixin:
             content = _download_status_media(mw, status)
             if not bool(self):
                 return
-            tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+            tmp = tempfile.NamedTemporaryFile(prefix="winzapp-media-", suffix=suffix, delete=False)
             tmp.write(content)
             tmp.close()
             if not bool(self):

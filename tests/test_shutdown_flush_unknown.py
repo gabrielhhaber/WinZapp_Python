@@ -42,10 +42,10 @@ class ShutdownStub:
     def _yield_to_in_progress_self_restart(self):
         pass
 
-    def _raw_session_status(self):
+    def _raw_session_status(self, timeout=10):
         return "CONNECTED"
 
-    def _wait_for_token_persisted(self, token):
+    def _wait_for_token_persisted(self, token, timeout=None):
         pass
 
     def wait_for_profile_release(self, *args, **kwargs):

@@ -57,7 +57,7 @@ class TestRealExitDoesNotBlockTheMainThread:
         # _stop_wpp_server() line lives in real_exit(), but that whatever the
         # background thread runs is what eventually blocks — so follow the call
         # one level instead of pinning the old shape.
-        blocking = "self._stop_wpp_server()"
+        blocking = 'exit_step("wpp server", self._stop_wpp_server)'
         if blocking not in background_body:
             assert "self._perform_shutdown()" in background_body, (
                 "the background thread must run the teardown that blocks"
@@ -70,7 +70,7 @@ class TestRealExitDoesNotBlockTheMainThread:
         """Instant visual feedback on click, independent of how long the
         background teardown actually takes."""
         src = inspect.getsource(MainWindow.real_exit)
-        hide_pos = src.index("self.Hide()")
+        hide_pos = src.index("self.Hide)")
         thread_pos = src.index("threading.Thread(target=")
         assert hide_pos < thread_pos, "the window must be hidden before the wait, not after"
 

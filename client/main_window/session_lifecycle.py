@@ -10,6 +10,7 @@ import os
 import threading
 import time
 import wx
+from main_window.exit_silence import silence_for_exit
 from main_window.typing_feedback import stop_typing_sound
 from core.profile_backup import (
     close_snapshot_max_age as _close_snapshot_max_age,
@@ -517,6 +518,10 @@ class SessionLifecycleMixin:
             already_tearing_down = getattr(self, "_shutting_down", False)
             self._shutting_down = True
 
+        # Only WM_ENDSESSION is final: WM_QUERYENDSESSION is a question another
+        # program can still answer no to, and WinZapp then keeps running.
+        if phase == "WM_ENDSESSION":
+            silence_for_exit(self)
         stop_typing_sound(self)
         if already_tearing_down:
             # A preference changed since the owning teardown flushed (its
@@ -606,6 +611,10 @@ class SessionLifecycleMixin:
             # mid-flush.
             self._shutdown_audit(
                 f"{phase} — teardown capped at {self._WINDOWS_SHUTDOWN_BUDGET}s")
+            # Not flushed before the stop: the flush has its own waits (a locked
+            # database costs seconds) that the budget does not count, and the
+            # Node stop must get its share. The settings file is already written
+            # above; the rest is flushed below, as it always was.
             self._stop_wpp_server(budget=self._WINDOWS_SHUTDOWN_BUDGET)
         except Exception:
             logging.exception("[%s] Failed to stop WPPConnect cleanly", phase)
@@ -696,7 +705,7 @@ class SessionLifecycleMixin:
     _TOKEN_PERSIST_GRACE_SECONDS = 5.0
     _TOKEN_PERSIST_POLL_SECONDS = 0.2
 
-    def _wait_for_token_persisted(self, token: str) -> bool:
+    def _wait_for_token_persisted(self, token: str, timeout: float = None) -> bool:
         """Block (briefly, boundedly) until the auth token for `token`'s
         session actually exists on disk at WINZAPP_TOKEN_STORE_DIR, or the
         grace window runs out.
@@ -721,7 +730,10 @@ class SessionLifecycleMixin:
         if not token_dir or not session_name:
             return True  # nothing to check — never block on missing config
         token_file = os.path.join(token_dir, f"{session_name}.data.json")
-        deadline = time.monotonic() + self._TOKEN_PERSIST_GRACE_SECONDS
+        grace = self._TOKEN_PERSIST_GRACE_SECONDS
+        if timeout is not None:
+            grace = min(grace, timeout)       # what a shared budget has left
+        deadline = time.monotonic() + grace
         while True:
             try:
                 if os.path.isfile(token_file) and os.path.getsize(token_file) > 2:

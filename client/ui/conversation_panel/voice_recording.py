@@ -23,6 +23,7 @@ from ui.conversation_panel.audio_playback import pause_voice_for_recording
 from main_window.typing_feedback import stop_typing_for_capture
 from core.media_save import write_file_atomically
 from core.message_queue import PendingMessage
+from main_window.exit_silence import exit_requested
 from core.message_resend import RESEND_PATH_KEY
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from core.voice_stereo import (
@@ -88,7 +89,7 @@ class VoiceRecordingMixin:
         """
         if self._is_recording:
             self._send_voice_message(event)
-        elif not self._recording_starting:
+        elif not self._recording_starting and not exit_requested(getattr(self, "main_window", None)):
             self._start_voice_recording()
 
     # ── Voice recording ──────────────────────────────────────────────────────

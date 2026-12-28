@@ -147,7 +147,7 @@ class TestWaitForProfileRelease:
         def _shutdown_audit(self, msg):
             self.audits.append(msg)
 
-        def _chrome_pids_owning_session(self, session_name):
+        def _chrome_pids_owning_session(self, session_name, timeout=15):
             return self._sequence.pop(0) if self._sequence else []
 
         def _kill_orphaned_chrome_for_session(self, session_name=None):

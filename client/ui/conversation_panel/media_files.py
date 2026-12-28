@@ -13,6 +13,8 @@ import tempfile
 import threading
 import time
 import wx
+
+from main_window.exit_silence import exit_requested
 from core import media_failure
 from core.audio_transcode import export_audio_as_mp3
 from core.media_link import (
@@ -574,6 +576,14 @@ class MediaFilesMixin:
         released again by _hide_all_media_controls()/_try_show_thumbnail()
         so still images keep sizing themselves as before; VideoPlayer scales
         each frame down into whatever box it finds (see fit_frame_size())."""
+        if exit_requested(self.main_window):
+            # The exit was confirmed while the file was being prepared: nothing
+            # starts, and the decrypted copy does not stay in %TEMP%.
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+            return
         self._media_bitmap.SetMinSize(self._VIDEO_BITMAP_SIZE)
         self._media_bitmap.Show()
         self.conversation_panel.Layout()

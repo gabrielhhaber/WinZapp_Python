@@ -18,6 +18,7 @@ def methods(*names, thread_module=threading, wx_module=None):
     scope = {'logging': logging, 'threading': thread_module,
              'valid_media_epoch': valid_media_epoch, 'retire_media_epoch': retire_media_epoch,
              'is_retired_media_epoch': is_retired_media_epoch,
+             'calls_closed': lambda window: False,
              'wx': wx_module or types.SimpleNamespace(CallAfter=lambda f, *a, **k: f(*a, **k))}
     exec(compile(ast.Module(body=selected, type_ignores=[]), str(source), 'exec'), scope)
     return {name: scope[name] for name in names}

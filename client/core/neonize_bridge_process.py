@@ -433,8 +433,12 @@ def request_shutdown(port: int, secret: str, timeout: float = 15.0) -> bool:
 
 def kill_tree(pid: int):
     if sys.platform == "win32":
-        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
-                       capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                           capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW,
+                           timeout=10)
+        except subprocess.TimeoutExpired:
+            log.warning("taskkill of the bridge did not return within 10 s")
     else:
         os.kill(pid, 15)
 

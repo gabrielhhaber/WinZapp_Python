@@ -532,7 +532,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             content = _download_status_media(self._mw, status)
             if getattr(self, "_is_closed", False):
                 return
-            tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+            tmp = tempfile.NamedTemporaryFile(prefix="winzapp-media-", suffix=suffix, delete=False)
             tmp.write(content)
             tmp.close()
             if getattr(self, "_is_closed", False):

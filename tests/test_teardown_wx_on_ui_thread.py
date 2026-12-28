@@ -59,7 +59,11 @@ def test_with_no_main_loop_left_it_runs_here(monkeypatch):
 
 def test_the_shutdown_uses_it_for_every_wx_step():
     src = inspect.getsource(window_lifecycle.WindowLifecycleMixin._perform_shutdown)
-    assert src.count("run_teardown_step_on_ui_thread(") == 3
+    # Each wx step goes through the UI-thread helper, via exit_step() so one that
+    # fails cannot stop the rest: three steps, named as the helper's argument.
+    assert src.count("exit_step(\"presence timers\", run_teardown_step_on_ui_thread") == 1
+    assert src.count("exit_step(\"call dialogs\", run_teardown_step_on_ui_thread") == 1
+    assert src.count("exit_step(\"tray icon\", run_teardown_step_on_ui_thread") == 1
     for wx_call in ("_presence_timer.Stop()", "RemoveIcon()", "_close_incoming_call_dialog("):
         line = next(l for l in src.splitlines() if wx_call in l)
         # Inside a nested def (8 more spaces than the method body), not inline.

@@ -1420,14 +1420,16 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                     update_control_if_alive, self._status_label.SetLabel,
                     self._main_window.i18n.t("update_closing_other_accounts"),
                 )
-            for other in others:
+            from core.quit_peers import ask_peers_to_quit
+
+            def _ask(other, left):
                 if self._handoff.cancelled.is_set():
-                    break
-                try:
-                    logging.info("Auto-updater: asking account %s to quit before installing", other)
-                    ipc.request_quit(gd, other)
-                except Exception:
-                    logging.exception("Auto-updater: request_quit failed for %s", other)
+                    return False
+                logging.info("Auto-updater: asking account %s to quit before installing", other)
+                return ipc.request_quit(gd, other, timeout=left)
+
+            # One shared budget, as in quit-all: never 85 s per account.
+            ask_peers_to_quit(others, _ask)
         except Exception:
             logging.exception("Auto-updater: enumerating other accounts failed (non-fatal)")
         return pids

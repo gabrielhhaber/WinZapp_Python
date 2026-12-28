@@ -66,7 +66,7 @@ class TestFirstCallOwnsTeardown:
         s = _Stub()
         assert s._perform_shutdown() is True
         assert s.stop_wpp_server_calls == 1
-        assert s.flush_calls == 1
+        assert s.flush_calls == 2       # before and after the Node stop
         assert s._shutting_down is True
 
     def test_sets_the_completion_event(self):
@@ -103,9 +103,10 @@ class TestCompletionEventIsSetEvenOnException:
         for its full timeout just because something inside teardown raised."""
         s = _Stub(raise_in_stop_wpp_server=True)
 
-        with pytest.raises(RuntimeError):
-            s._perform_shutdown()
-
+        # A failing step is logged and the later ones still run (database
+        # close, drafts): the teardown completes and says so.
+        assert s._perform_shutdown() is True
+        assert s.flush_calls == 2       # before and after the Node stop
         assert s._teardown_complete_event.is_set()
 
 
