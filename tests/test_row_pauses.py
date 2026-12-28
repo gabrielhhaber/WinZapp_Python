@@ -156,3 +156,8 @@ def test_rows_recorded_under_other_pauses_are_not_reused():
     before = _render_mode(panel)
     settings["user_interface"][rp.SETTING] = [rp.QUOTED_LINE]
     assert _render_mode(panel) != before
+
+
+@pytest.mark.parametrize("body", ["Hi ", "Hi\n", "Hi \n "])
+def test_trailing_blanks_of_the_message_leave_no_space_before_the_comma(body):
+    assert rr.compose_row_line(dict(BASE, body=body)) == "Ana: Hi, 10:30, Read"

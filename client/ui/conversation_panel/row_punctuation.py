@@ -166,4 +166,5 @@ def join_clause(text: str, piece: str) -> str:
         return text
     if not text or text.isspace():
         return piece
+    text = text.rstrip()            # no blank before the comma
     return f"{text} {piece}" if text.endswith(".") else f"{text}, {piece}"
