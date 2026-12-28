@@ -380,6 +380,7 @@ CORREZIONI
 - Modifiche in WhatsApp Web (WPPConnect): una versione recente di WhatsApp Web impediva a WinZapp di aggiungere partecipanti a una chiamata, di mostrare quale voto di un sondaggio e quale risposta a un evento fossero tuoi, di rispondere ai messaggi con un elenco e di confermare le informazioni di un ordine. Ora tutto funziona di nuovo.
 - Layout in stile WhatsApp: passando il mouse sui messaggi di una chat, NVDA ora legge il messaggio indicato. Prima, il passaggio da un fumetto all'altro non veniva annunciato.
 - Modalità scura (PR 1410, di tareh7z): le caselle di controllo e i pulsanti di opzione comunicano di nuovo allo screen reader che cosa sono e se sono selezionati. Prima, con la modalità scura attiva, questa informazione andava persa. Per questo WinZapp ora usa wxPython 4.4.0.
+- Scorciatoie dei gruppi di opzioni: Alt più la lettera del nome di un gruppo di pulsanti di opzione, come quelli della categoria Notifiche delle Impostazioni, ora porta il focus sull'opzione scelta del gruppo, e NVDA legge questa scorciatoia su ogni opzione, come già faceva con le caselle di controllo. Prima la lettera non faceva nulla e non veniva letta. Ora viene letta anche la scorciatoia del filtro dell'elenco delle chat.
 
 V3.0.1.0
 

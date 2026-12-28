@@ -104,6 +104,22 @@ def set_keyboard_shortcut(hwnd, text) -> bool:
     return _set_text_property(hwnd, _PROPID_ACC_KEYBOARDSHORTCUT, text)
 
 
+def _spoken_handles(control):
+    """The windows a screen reader takes the shortcut of *control* from. For a
+    wx.RadioBox its options too: they are what gets the focus, and NVDA does not
+    read the shortcut of a group the focus enters."""
+    import wx
+    options = control.GetChildren() if isinstance(control, wx.RadioBox) else ()
+    return [control.GetHandle(), *(option.GetHandle() for option in options)]
+
+
+def set_spoken_shortcut(control, text, setter=None) -> bool:
+    """Annotate *control* with *text* wherever its shortcut is read from. False
+    when Windows refuses."""
+    setter = setter or set_keyboard_shortcut
+    return all([setter(hwnd, text) for hwnd in _spoken_handles(control)])
+
+
 def set_name(hwnd, text) -> bool:
     """Annotate window *hwnd* with *text* as the name of the control itself;
     its rows keep theirs. False when Windows refuses or there is no
@@ -129,7 +145,7 @@ def _apply(annotation, setter) -> bool:
     text = annotation.accessible.GetKeyboardShortcut(0)[1] or ""
     if text == annotation.text:
         return True
-    if not setter(control.GetHandle(), text):
+    if not set_spoken_shortcut(control, text, setter):
         return False
     annotation.text = text
     return True

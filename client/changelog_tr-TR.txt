@@ -380,6 +380,7 @@ DÜZELTMELER
 - WhatsApp Web değişiklikleri (WPPConnect): yeni bir WhatsApp Web sürümü yüzünden WinZapp bir aramaya katılımcı ekleyemiyor, bir anketteki hangi oyun ve bir etkinliğe verilen hangi yanıtın size ait olduğunu gösteremiyor, liste mesajlarını yanıtlayamıyor ve sipariş bilgilerini onaylayamıyordu. Bunların hepsi yeniden çalışıyor.
 - WhatsApp tarzı düzen: fareyi bir sohbetteki iletilerin üzerinde gezdirdiğinizde NVDA artık gösterilen iletiyi okuyor. Önceden bir baloncuktan diğerine geçmek duyurulmuyordu.
 - Koyu mod (PR 1410, tareh7z'den): onay kutuları ve seçenek düğmeleri, ekran okuyucuya ne olduklarını ve işaretli olup olmadıklarını yeniden bildiriyor. Önceden koyu mod açıkken bu bilgi kayboluyordu. Bunun için WinZapp artık wxPython 4.4.0 kullanıyor.
+- Seçenek gruplarının kısayolları: Ayarlar'ın Bildirimler kategorisindekiler gibi bir seçenek düğmesi grubunun adındaki harf, Alt ile birlikte basıldığında artık odağı grubun seçili seçeneğine taşıyor ve NVDA bu kısayolu, onay kutularında zaten yaptığı gibi, her seçenekte okuyor. Önceden harf hiçbir şey yapmıyor ve okunmuyordu. Sohbet listesi filtresinin kısayolu da artık okunuyor.
 
 V3.0.1.0
 

@@ -5,9 +5,9 @@ them beside it, so only a real dialog tells that the keyboard still gets in and
 out. The keys go through the message queue, so through everything wx does with
 them.
 
-The letter of the box's own caption is not here: it moves nothing, with 3.4.0 as
-with 3.2.8 (measured in CI on both, 2026-12-27). Windows does not ask the frame
-for its dialog code while wx marks it as a container (WS_EX_CONTROLPARENT).
+The letter of the box's own caption moves nothing by itself, with 3.4.0 as with
+3.2.8 (measured in CI on both, 2026-12-27): ui/radio_box_letters.py does it, and
+only here is it known that Windows really leaves the character for it.
 
 Creates a REAL top-level wx dialog, so it only runs in CI: see the wxgui marker
 in pytest.ini.
@@ -97,6 +97,34 @@ def test_the_letter_of_another_control_works_past_and_from_inside_the_box(dialog
     getattr(dialog, start).SetFocus()
     _alt("n")
     assert (_focused(), dialog.box.GetSelection(), dialog.events) == ("(after)", 1, [])
+
+
+@pytest.fixture
+def letters(wx_app, dialog):
+    from ui import radio_box_letters as rbl
+    assert rbl.install(wx_app)
+    yield dialog
+    wx_app.Unbind(wx.EVT_CHAR, handler=rbl._on_char)
+    wx_app.Unbind(wx.EVT_SHOW, handler=rbl._on_show)
+    wx_app.Unbind(wx.EVT_CHILD_FOCUS, handler=rbl._on_child_focus)
+
+
+@pytest.mark.parametrize("start", ["before", "after", "check", "number"])
+def test_the_letter_of_the_caption_goes_to_the_chosen_option(letters, start):
+    panel = letters.before.GetParent()
+    letters.check = wx.CheckBox(panel, label="Check")
+    letters.number = wx.SpinCtrl(panel, min=1, max=9)
+    letters.box.SetSelection(1)
+    getattr(letters, start).SetFocus()
+    _alt("b")
+    assert (_focused(), letters.box.GetSelection(), letters.events) == ("Some", 1, [])
+
+
+def test_a_control_with_the_same_letter_comes_first(letters):
+    """What Windows finds by itself is never taken from it."""
+    letters.label.SetLabel("&Beside")
+    _alt("b")
+    assert _focused() == "(after)"
 
 
 def test_tab_stops_once_in_the_box_on_the_selected_option(dialog):

@@ -73,7 +73,7 @@ from app_paths import resource_path, data_path, global_dir as _global_dir
 from core.message_queue import MessageQueue
 import wx
 
-from ui import system_accessible
+from ui import radio_box_letters, system_accessible
 from ui.optional_button import OptionalButton
 import wx.adv
 from ui.dialogs.connect import Connect
@@ -2151,6 +2151,7 @@ if __name__ == "__main__":
         app = wx.App()
         accessible_ab.apply(wx)
         system_accessible.install(app)
+        radio_box_letters.install(app)
         # WinZapp only ever exits on purpose (real_exit(), the tray, Windows
         # ending the session). wx's default is to end the main loop when the
         # last VISIBLE top-level window goes away — and with the main window

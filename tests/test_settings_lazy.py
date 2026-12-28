@@ -873,6 +873,8 @@ class TestAPageBuiltAfterTheWindowWasShown:
         done = []
         monkeypatch.setattr(settings_lazy.system_accessible, "update_new_controls",
                             lambda page: done.append(("answers", page)))
+        monkeypatch.setattr(settings_lazy.radio_box_letters, "announce_letters",
+                            lambda page: done.append(("letters", page)))
         dialog = types.SimpleNamespace(
             main_window=types.SimpleNamespace(
                 paint_built_controls=lambda page: done.append(("paint", page))), **pages)
@@ -882,7 +884,8 @@ class TestAPageBuiltAfterTheWindowWasShown:
         dialog, done = self._dialog(
             monkeypatch, _transcription_holder="one", _whisper_holder="two", _ui_page="other")
         LazyUnitsMixin._finish_controls(dialog, "transcription")
-        assert done == [("paint", "one"), ("answers", "one"), ("paint", "two"), ("answers", "two")]
+        assert done == [("paint", "one"), ("answers", "one"), ("letters", "one"),
+                        ("paint", "two"), ("answers", "two"), ("letters", "two")]
 
     def test_a_window_of_its_own_is_left_to_its_show(self, monkeypatch):
         dialog, done = self._dialog(monkeypatch, _ui_page="other")
