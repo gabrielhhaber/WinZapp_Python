@@ -3,7 +3,8 @@
 The Settings pages were reorganized (issue 1203) and dozens of texts kept
 naming the old places. A path is written "Settings > Page" or
 "Settings > Interface > Button"; each step has to be a name the window shows
-now, read from the same language's catalog.
+now, read from the same language's catalog. Only paths written with ">" or
+"→" are read: write them that way ("Settings, there is..." is prose).
 """
 import html
 import re
@@ -21,6 +22,17 @@ SETTINGS_WORD = {
     "es-ES": "(?:Configuración|Ajustes)", "it": "Impostazioni", "ro": "Setări",
     "tr-TR": "Ayarlar", "cs": "Nastavení", "ar": "الإعدادات", "pl": "Ustawienia(?:ch)?",
 }
+#: tab_* keys that are a button, a group or an old window, not a category.
+NOT_PAGES = {
+    "tab_audio_devices", "tab_audio_playback", "tab_profile_backup",
+    "tab_reactions", "tab_shortcuts", "tab_speech_content",
+}
+#: The Interface page's old name; in most languages it starts with the new one.
+OLD_INTERFACE = {
+    "en-US": "user interface", "pt-BR": "interface do usuário",
+    "pt-PT": "interface do utilizador", "es-ES": "interfaz de usuario",
+    "ro": "interfață (?:cu )?utilizator", "tr-TR": "kullanıcı arayüzü",
+}
 #: What the Interface page itself holds: its buttons, lists and fields.
 INTERFACE_KEYS = (
     "tab_reactions", "ui_selection_button", "tab_shortcuts", "visible_buttons_open",
@@ -36,7 +48,8 @@ def plain(label: str) -> str:
 
 
 def wrong_paths(locale: str, table: dict, text: str) -> list[str]:
-    pages = {plain(value) for key, value in table.items() if key.startswith("tab_")}
+    pages = {plain(value) for key, value in table.items()
+             if key.startswith("tab_") and key not in NOT_PAGES}
     # "Online AI" is said for "Online AI: Transcriptions and Descriptions".
     pages |= {page.split(":")[0] for page in pages}
     interface = plain(table["tab_ui"])
@@ -46,7 +59,8 @@ def wrong_paths(locale: str, table: dict, text: str) -> list[str]:
     wrong = []
     for match in step.finditer(text):
         rest = match.group(1).lower()
-        if not rest.startswith(tuple(pages)):
+        old = locale in OLD_INTERFACE and re.match(OLD_INTERFACE[locale], rest)
+        if old or not rest.startswith(tuple(pages)):
             wrong.append(match.group(0))
             continue
         inner = re.match(rf"{re.escape(interface)}\s*[>→]\s*[\"“„«]?(.*)", rest)
@@ -81,7 +95,10 @@ def test_the_guide_names_pages_that_exist(locale):
 
 def test_a_page_and_a_button_that_are_gone_are_caught():
     table = load_strings("en-US")
-    for text in ("Settings > User Interface", "Settings > Interface > Messages", "Settings → Shortcuts"):
+    for text in ("Settings > User Interface", "Settings > Interface > Messages", "Settings → Shortcuts",
+                 "Settings > Keyboard shortcuts", "Settings > Reactions"):
         assert wrong_paths("en-US", table, text), text
+    portuguese = load_strings("pt-BR")
+    assert wrong_paths("pt-BR", portuguese, "Configurações > Interface do usuário")
     for text in ("Settings > Interface > Keyboard shortcuts", "Settings > Online AI", "Windows Settings > Apps"):
         assert not wrong_paths("en-US", table, text), text
