@@ -15,6 +15,7 @@ from status_tab.status_rules import (
     _status_media_save_info,
 )
 from core.audio_sniff import status_media_suffix
+from core.transcription.statuses import TEMP_PREFIX
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 
@@ -85,7 +86,7 @@ class StatusMediaMixin:
             content = _download_status_media(mw, status)
             if not bool(self):
                 return
-            tmp = tempfile.NamedTemporaryFile(prefix="winzapp-media-", suffix=suffix, delete=False)
+            tmp = tempfile.NamedTemporaryFile(prefix=TEMP_PREFIX, suffix=suffix, delete=False)
             tmp.write(content)
             tmp.close()
             if not bool(self):
