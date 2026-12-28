@@ -1635,7 +1635,7 @@ msgstr "wymaga wybrania modelu, dostawca pomijany"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_no_url"
 msgid "no address, not used"
-msgstr "brak adresu, dostawca pominięty"
+msgstr "brak adresu, dostawca pomijany"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ai_local_state_ready"
@@ -20384,7 +20384,7 @@ msgstr "animowana naklejka z dźwiękiem"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_favorite"
 msgid "Couldn't change the favorite stickers"
-msgstr "Nie udało się zmienić oznaczenia naklejki jako ulubionej."
+msgstr "Nie udało się zmienić oznaczenia naklejki jako ulubionej"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_error_load"
@@ -20552,7 +20552,7 @@ msgstr "Usuń z &ostatnio wysłanych"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "sticker_recent_removed"
 msgid "Sticker removed from recent"
-msgstr "Usunięto naklejkę z ostatnio wysłanych"
+msgstr "Naklejka usunięta z ostatnio wysłanych"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/sticker_picker.py
