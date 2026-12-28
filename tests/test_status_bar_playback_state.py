@@ -860,3 +860,47 @@ class TestHeldSeekKeyStartsFewerPipes:
         player._stop_event.set()
         time.sleep(0.4)
         assert player.started == [1.0]
+
+
+class TestFailedAndUnconfirmedSends:
+    """Upstream tells a send that certainly did not go out ("_send_failed") from
+    one that may have reached WhatsApp ("_send_unconfirmed"). The bar counts and
+    announces only the first."""
+
+    def test_the_count_ignores_unconfirmed_rows(self):
+        from core.status_bar import count_failed_sends
+        records = [{"_send_failed": True}, {"_send_unconfirmed": True}, {}]
+        chats = {"a": {"messages": {"messages": {"records": records}}}}
+        assert count_failed_sends(chats) == 1
+
+    def _panel(self, calls):
+        from types import SimpleNamespace
+        from ui.conversation_panel import text_sending
+        from ui.conversation_panel.text_sending import TextSendingMixin
+        message = {"_local_id": "l1", "_local_pending": True}
+
+        class Panel:
+            _mark_message_not_sent = TextSendingMixin._mark_message_not_sent
+            _hide_media_transfer_gauge = lambda self: None
+            _render_message_line = lambda self, msg: ""
+            _outgoing_virtual_messages = {}
+            _sorted_messages = [message]
+            messages_list = SimpleNamespace(SetItemText=lambda *a: None, RefreshItem=lambda *a: None)
+            main_window = SimpleNamespace(_schedule_save=lambda *a, **k: None)
+            conversation = {"remoteJid": "x"}
+
+            def __getattr__(self, name):
+                return lambda *a, **k: None
+
+        return Panel(), message, text_sending
+
+    def test_a_certain_failure_updates_the_bar_and_an_unconfirmed_one_does_not(self, monkeypatch):
+        calls = []
+        panel, message, module = self._panel(calls)
+        monkeypatch.setattr(module, "send_failures_changed", lambda window: calls.append("rescan"))
+        panel._mark_message_not_sent("l1", "_send_unconfirmed")
+        assert message.get("_send_unconfirmed") and not message.get("_send_failed") and calls == []
+        message2 = {"_local_id": "l2", "_local_pending": True}
+        type(panel)._sorted_messages = [message2]
+        panel._mark_message_not_sent("l2", "_send_failed")
+        assert message2["_send_failed"] and calls == ["rescan"]

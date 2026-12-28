@@ -80,15 +80,6 @@ released after an error, on cancellation and when the application closes.
   (`core/storage_manager/leftovers.py`) calls their finders: no second list.
 - Windows handles, GDI and USER objects are resources too: a window, dialog or
   bitmap created per action is destroyed with its action.
-- Every periodic job (a `wx.Timer`, a `wx.CallLater` chain, a polling thread)
-  has a defined life: what starts it, what stops it (the end of its purpose,
-  not only the owner's destruction), and what it does after an error, a
-  cancellation or the close of its conversation or window. A tick that finds
-  nothing left to do stops its own timer. A state the job shows (a playing
-  voice message) is ended by the event that ends the operation, read from the
-  operation's owner, not inferred from a position that may never be reached
-  (a slowed BASS channel stops short of its length). Do not make a late state
-  true sooner by shortening the interval.
 - Never "fix" growth with `gc.collect()`, trimming the working set or similar;
   find what holds the reference. Measure first (section 9).
 

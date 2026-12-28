@@ -660,7 +660,8 @@ class TextSendingMixin:
             if msg.get("_local_id") == local_id:
                 msg["_local_pending"] = False
                 msg[state] = True
-                send_failures_changed(self.main_window)
+                if state == "_send_failed":      # an unconfirmed row is not counted as failed
+                    send_failures_changed(self.main_window)
                 self.messages_list.SetItemText(i, self._render_message_line(msg))
                 try:
                     self.messages_list.RefreshItem(i)

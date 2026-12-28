@@ -222,3 +222,17 @@ To check, start a new session of your tool in the repository root:
 `tests/test_development_standards.py` checks the parts that need no session: the
 import line sits outside any code span, resolves to the file, the file stays
 short and keeps its numbered sections, and the agents point at it.
+
+## Rules moved out of the standard
+
+(The standard is imported into every session and may not grow; the detail lives here.)
+
+- Every periodic job (a `wx.Timer`, a `wx.CallLater` chain, a polling thread)
+  has a defined life: what starts it, what stops it (the end of its purpose,
+  not only the owner's destruction), and what it does after an error, a
+  cancellation or the close of its conversation or window. A tick that finds
+  nothing left to do stops its own timer. A state the job shows (a playing
+  voice message) is ended by the event that ends the operation, read from the
+  operation's owner, not inferred from a position that may never be reached
+  (a slowed BASS channel stops short of its length). Do not make a late state
+  true sooner by shortening the interval.
