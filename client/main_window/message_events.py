@@ -1922,6 +1922,7 @@ class MessageEventsMixin:
                         remote_jid, sound_event=REACTION_SOUND_EVENT)
                 else:
                     self.notification_manager.send(
-                        *content, remote_jid, sound_event=REACTION_SOUND_EVENT)
+                        *content, remote_jid, sound_event=REACTION_SOUND_EVENT,
+                        focus_key=target_key)
         except Exception:
             logging.exception("[_maybe_notify_reaction] failed")

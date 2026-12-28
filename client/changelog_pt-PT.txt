@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Notificações: ao ativar uma notificação, o WinZapp abre a conversa e coloca o foco exatamente na mensagem da notificação, e não no separador de não lidas nem noutra mensagem; uma mensagem mais antiga do que a página carregada é lida da base de dados em segundo plano.
 - Conversas: se a gravação dos dados de uma conversa (contagem de não lidas, nome, estado de arquivada, última mensagem) falhar, por exemplo porque a base de dados ficou bloqueada por um instante, o WinZapp passa a manter a conversa pendente e tenta de novo algumas vezes, e mais uma vez ao sair, em vez de a esquecer.
 - Conversas arquivadas: nova opção "Notificações de conversas arquivadas" em Definições > Geral > Notificações. Por predefinição o WinZapp nunca notifica as arquivadas, como o WhatsApp; pode mudar para notificar, a menos que a conversa esteja silenciada, ou apenas com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada.
 - Conversas com robots (Meta AI e outros): nos Detalhes da conversa, o botão "Mudar o nome da conversa" (Alt+M) dá à conversa o nome que quiser. O nome fica apenas neste computador; no telemóvel nada muda. Deixe o campo em branco para voltar ao nome original.

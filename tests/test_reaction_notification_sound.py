@@ -112,7 +112,10 @@ def test_background_reaction_keeps_sound_identity_and_notification_content(level
     window.notification_manager.send_sound_only = lambda *a, **kw: NotificationManager.send_sound_only(window.notification_manager, *a, **kw)
     window._maybe_notify_reaction(JID, reaction())
     item = window.notification_manager._queue.get_nowait()
-    assert item[-1] == "reaction_received"
+    assert item[5] == "reaction_received"
+    # A click goes to the message reacted to, which gets no reaction buttons.
+    assert item[3] is None
+    assert item[6:] == (() if level == "sound" else (reaction()["message"]["reactionMessage"]["key"],))
     assert item[2] == JID
     if level == "sound":
         assert item[:2] == (None, None)

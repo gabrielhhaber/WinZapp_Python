@@ -107,6 +107,8 @@ class _Stub:
     _already_on_message_row = ConversationsPanel._already_on_message_row
     _focus_message_row = ConversationsPanel._focus_message_row
     _select_bookmarked_message = ConversationsPanel._select_bookmarked_message
+    _jump_to_bookmarked_row = ConversationsPanel._jump_to_bookmarked_row
+    locate_message_row = ConversationsPanel.locate_message_row
     _on_bookmark_set_or_jump = ConversationsPanel._on_bookmark_set_or_jump
     _on_bookmark_remove = ConversationsPanel._on_bookmark_remove
     _drop_bookmark_after_use = ConversationsPanel._drop_bookmark_after_use
@@ -544,7 +546,7 @@ def test_move_return_mark_replaces_only_zero_without_navigating():
 def test_old_bookmark_reads_from_db_and_only_focuses_the_still_current_mark(monkeypatch, moved):
     from types import SimpleNamespace
     from unittest.mock import Mock
-    from ui.conversation_panel import bookmarks
+    from ui.conversation_panel import message_locate
 
     jobs, callbacks = [], []
     panel = _Stub([_msg("recent")])
@@ -552,9 +554,9 @@ def test_old_bookmark_reads_from_db_and_only_focuses_the_still_current_mark(monk
     panel._msg_bookmarks[0] = (CONV_A, "old")
     panel.main_window.db = SimpleNamespace(get_message_by_id=lambda jid, mid: target)
     panel._resident_message_index = Mock(return_value=1)
-    monkeypatch.setattr(bookmarks, "threading", SimpleNamespace(
+    monkeypatch.setattr(message_locate, "threading", SimpleNamespace(
         Thread=lambda target, daemon, name=None: SimpleNamespace(start=lambda: jobs.append(target))))
-    monkeypatch.setattr(bookmarks.wx, "CallAfter", lambda fn, *args: callbacks.append((fn, args)))
+    monkeypatch.setattr(message_locate.wx, "CallAfter", lambda fn, *args: callbacks.append((fn, args)))
     panel._on_bookmark_set_or_jump(0)
     jobs.pop()()
     if moved:
