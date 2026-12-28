@@ -17,12 +17,16 @@ again.
 
 import requests
 
+from core.message_time import message_seconds
 from core.send_contract import send_failure_is_ambiguous
 
 #: `reason` of the failure dict the senders hand to the message queue.
 REFUSED = "refused"
 
 _NO_CONNECTION = ("NewConnectionError", "Failed to establish a new connection")
+
+#: How far the PC's clock, which dates an unsent row, may be ahead of WhatsApp's.
+_CLOCK_SLACK = 300
 
 
 def refusal(i18n, code) -> dict:
@@ -96,13 +100,20 @@ def failed_response(response, window, error, retry_refused=False) -> dict:
 def unconfirmed_text_row(records, echo):
     """The row an echo belongs to when it comes after its send was given up as
     "not confirmed", or None. Such a row is no longer a pending anchor (the
-    echo of the next message would take it), so only the same text claims it:
-    without this the message showed twice, once as not confirmed."""
-    text = wire_text(echo)
-    if not text:
-        return None
+    echo of the next message would take it), so only a message that may be its
+    copy claims it: without this the message showed twice, once as not
+    confirmed."""
     return next((r for r in records if r.get("_send_unconfirmed") and r.get("_local_id")
-                 and wire_text(r) == text), None)
+                 and may_be_copy(echo, r)), None)
+
+
+def may_be_copy(message, row) -> bool:
+    """True when *message*, from WhatsApp, may be the unsent *row*: the same
+    text, and not older than it, or an old "ok" sent from the phone would pass
+    for the one that never left."""
+    text = wire_text(message)
+    return (bool(text) and wire_text(row) == text
+            and message_seconds(message) >= message_seconds(row) - _CLOCK_SLACK)
 
 
 def wire_text(msg) -> str:
