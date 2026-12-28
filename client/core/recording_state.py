@@ -15,13 +15,14 @@ RECORDING_PANELS = ("conversations_panel", "archived_conversations_panel",
 def panel_is_recording(panel) -> bool:
     """A recording going on in *panel*: also paused, still opening its
     microphone, or with the computer's audio. A panel that cannot answer counts
-    as not recording: nothing may be held back by a question without an answer."""
+    as not recording: nothing may be held back by a question without an answer.
+    The flags are plain bools and the session is a dict, so exactly those count."""
     try:
         session = getattr(panel, "_system_audio_session", None)
-        return bool(getattr(panel, "_is_recording", False)
-                    or getattr(panel, "_recording_starting", False)
-                    or getattr(panel, "_recording_system_audio", False)
-                    or (session is not None and not session.get("stopped")))
+        return (getattr(panel, "_is_recording", False) is True
+                or getattr(panel, "_recording_starting", False) is True
+                or getattr(panel, "_recording_system_audio", False) is True
+                or (isinstance(session, dict) and not session.get("stopped")))
     except Exception:
         return False
 
