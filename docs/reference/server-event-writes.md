@@ -32,9 +32,10 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   the database is open and queues what is left (`start_server_event_writes`).
   Every change is a DELETE, so running one twice is harmless.
 - **History added later is never erased.** An import and a merge run at start,
-  with the database closed: what the journal still holds is finished first, and a
-  change older than the last one of them deletes by id only
-  (`core/leftover_deletes.py`).
+  with the database closed, and add nothing until what the journal still holds
+  was finished and the file, read again, is empty (`core/leftover_deletes.py`).
+  When it cannot be emptied they fail with their usual message. So a change found
+  later was always asked for after that history was there.
 - **Bounded exit.** `close(5)` stops running queued work after 5 seconds and
   returns. What is left is in the journal; nothing is dropped and nothing is
   run against the closing database. After `close()` a change is only journaled.
@@ -75,9 +76,8 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   the next start it is recomputed only if the replayed change is still waiting
   when the chats are loaded, which is not the usual case: normally the preview
   follows the next message or sync of that chat.
-- A cleared or deleted chat whose change is older than the last import or merge
-  and could not be finished before it (`core/leftover_deletes.py`) loses only the
-  messages the window held when it was cleared; older ones stay.
+- What the alphas of 3.1.0.0 left in the journal before this rule is not run: they
+  never ran it either, so it can be older than an import made since.
 - Cleaning up media files and the backup read the database as it is: they may
   still count a message that is waiting to be deleted.
 

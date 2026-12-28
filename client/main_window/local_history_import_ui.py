@@ -195,7 +195,6 @@ class LocalHistoryImportMixin:
             request = consume_pending_import(own, self.key)
             if request is None:
                 return
-            finish_leftovers_before_adding_history(self)
             self._execute_startup_local_import(own, request, i18n)
         except Exception:
             logging.exception("[local-import] startup local import failed")
@@ -313,6 +312,9 @@ class LocalHistoryImportMixin:
 
         def worker() -> None:
             try:
+                if not finish_leftovers_before_adding_history(self):
+                    outcome["error_code"] = "generic"
+                    return
                 outcome["result"] = run_import(
                     own,
                     self.key,

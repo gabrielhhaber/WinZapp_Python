@@ -41,7 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from cryptography.fernet import Fernet
 
 from app_paths import data_path
-from core.leftover_deletes import finish_before_adding_history, leftovers
+from core.leftover_deletes import finish_before_adding_history
 from core.message_time import in_seconds
 from core.server_event_journal import Journal, apply_op, is_valid_op, tombstone_for
 
@@ -107,7 +107,7 @@ class OrderedDbWrites:
         """At start: queue what an earlier run left unfinished."""
         if self._journal is None:
             return 0
-        found = leftovers(self._journal)
+        found = self._journal.pending()
         for seq, op in found:
             self._queue(_Entry(seq, op))
         return len(found)
@@ -241,10 +241,10 @@ def _journal_of(mw):
                    lambda: str(getattr(mw, "account_id", "") or ""))
 
 
-def finish_leftovers_before_adding_history(mw) -> None:
+def finish_leftovers_before_adding_history(mw) -> bool:
     """For what adds history to the closed database at start (an import, a
-    merge): see core/leftover_deletes.py."""
-    finish_before_adding_history(mw.key, _journal_of(mw))
+    merge), which must not go on when this is False: core/leftover_deletes.py."""
+    return finish_before_adding_history(mw.key, _journal_of(mw))
 
 
 def start_server_event_writes(mw) -> None:

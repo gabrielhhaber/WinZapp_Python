@@ -15,6 +15,10 @@ Every change is a DELETE, which is idempotent: running one twice, or one that
 already ran before the "done" line was written, is harmless. That is why no
 two-phase protocol is needed.
 
+Records carry FORMAT. Those without it come from alphas that never ran what they
+found here at start, so they can be weeks old, with history imported since that
+they would erase: they are left out.
+
 Lines are encrypted with the database's key: they hold chat and message ids.
 The file holds no message text. A line that does not decrypt is skipped.
 """
@@ -28,6 +32,9 @@ import time
 # Ids deleted per database call: a long list is several short holds of the
 # write lock, so a message arriving meanwhile is not kept waiting for all of it.
 DELETE_CHUNK = 500
+
+#: Of a record: written by a version that runs what is left at the next start.
+FORMAT = 2
 
 
 def apply_op(db, op) -> None:
@@ -183,7 +190,7 @@ class Journal:
         try:
             with self._lock:
                 self._seed()
-                self._write(self._line({"s": seq, "op": op, "a": self._account_fn()}))
+                self._write(self._line({"s": seq, "op": op, "a": self._account_fn(), "v": FORMAT}))
                 self._outstanding.add(seq)
             return seq
         except Exception as exc:
@@ -217,6 +224,11 @@ class Journal:
                 self._outstanding.update(s for s, _ in found)
         return found
 
+    def settled(self) -> bool:
+        """Whether the file, read again now, holds nothing left to do. False too
+        when it cannot be read."""
+        return not self.pending() and not self._read_failed
+
     def _read(self):
         self._read_failed, self._skipped = False, 0
         try:
@@ -239,6 +251,8 @@ class Journal:
             if "d" in record:
                 done.add(record["d"])
             elif "op" in record and isinstance(record.get("s"), int):
+                if record.get("v") != FORMAT:
+                    continue            # see the module's docstring
                 if record.get("a", "") != self._account_fn():
                     self._skipped += 1
                     continue            # another account's change: never applied here
