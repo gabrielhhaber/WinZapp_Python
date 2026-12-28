@@ -23,7 +23,11 @@ _lock = threading.Lock()
 
 
 def exit_requested(window) -> bool:
-    """True from the moment an exit was confirmed. Nothing new may start playing."""
+    """True from the moment an exit was confirmed. Nothing new may start playing,
+    and a launch of this account is told to wait for this process to end (the
+    listener's closing_predicate, docs/reference/start-after-closing-instance.md).
+    silence_for_exit() is the only place that sets it: setting it elsewhere first
+    would make that call think the sound is already off."""
     return bool(getattr(window, "_exit_requested", False))
 
 

@@ -842,6 +842,7 @@ class WindowChromeMixin:
                     name="winzapp-ipc-quit").start(),
                 released_predicate=lambda: getattr(self, "_ipc_released", False),
                 window_ready_predicate=lambda: getattr(self, "_window_ready", False),
+                closing_predicate=lambda: getattr(self, "_exit_requested", False),
                 # Another account's quick device switch (Ctrl+Alt+Shift+H/G).
                 on_audio_device=lambda kind, name: wx.CallAfter(
                     self._ipc_audio_device, kind, name),
@@ -906,6 +907,8 @@ class WindowChromeMixin:
         _arm_hard_exit(self._QUIT_HARD_DEADLINE_SECONDS, "ipc quit did not finish",
                        audit=getattr(self, "_shutdown_audit", None))
         did_work = False
+        # Before the teardown: a launch meanwhile waits for this process.
+        silence_for_exit(self)
         try:
             did_work = self._perform_shutdown()
         except Exception:
@@ -964,7 +967,10 @@ class WindowChromeMixin:
         install_on_exit = getattr(checker, "install_staged_on_exit", None)
         if callable(install_on_exit) and install_on_exit():
             return      # that exit goes through real_exit(), which silences
-        silence_for_exit(self)          # the exit is confirmed: stop the sound now
+        # Only now is it certain: stop the sound and tell every launch meanwhile
+        # that this process is closing. An install that ends without launching
+        # asks to exit again, and that question can still keep this window open.
+        silence_for_exit(self)
 
         gd = getattr(self, "global_dir", None)
         acc_id = getattr(self, "account_id", None)

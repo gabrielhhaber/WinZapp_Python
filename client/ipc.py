@@ -118,8 +118,14 @@ class IpcListener:
         on_reject_ringing_call: Optional[Callable[[], bool]] = None,
         on_virtual_buffer_take: Optional[Callable[[Optional[str]], bool]] = None,
         on_virtual_buffer_resync: Optional[Callable[[], None]] = None,
+        closing_predicate: Optional[Callable[[], bool]] = None,
     ):
         self.global_dir = global_dir
+        # True once this process has committed to exiting (nothing can cancel
+        # it). A launch that asks to be brought forward is then told "closing"
+        # instead of getting an acknowledgement for a window that never shows,
+        # so it can wait for the process to end and start in its place.
+        self.closing_predicate = closing_predicate or (lambda: False)
         # Another account hands this one the virtual buffer's system-wide keys
         # (main_window/virtual_buffer_accounts.py), naming the buffer to land
         # on, or None for a silent handoff. Answers whether the keys are taken.
@@ -450,7 +456,16 @@ class IpcListener:
         cmd = req.get("cmd")
         rid = req.get("request_id")
         replies = []
-        if cmd == "activate":
+        if cmd in ("activate", "open_link", "probe") and self.closing_predicate():
+            replies.append(json.dumps({"request_id": rid, "closing": True}))
+        elif cmd == "probe":
+            # Only "is anyone there, and is it closing": shows nothing, so a
+            # background or minimised launch can ask without waking the window.
+            # A listener of an older version does not know the word and answers
+            # nothing, which the asker reads as "no answer" and then does what
+            # it always did.
+            replies.append(json.dumps({"request_id": rid, "ack": True}))
+        elif cmd == "activate":
             replies.append(json.dumps({"request_id": rid, "ack": True}))
             self._dispatch_activate(req.get("source", "user"))
         elif cmd == "open_link" and self.on_open_link is not None:
@@ -603,6 +618,30 @@ def _read_replies(s: socket.socket, deadline: float) -> list[dict]:
                 except ValueError:
                     pass
     return replies
+
+
+#: What asking a running process to come forward can end in.
+ALIVE = "alive"                # it answered and is running normally
+CLOSING = "closing"            # it is exiting for good: wait for it, then start
+NO_ANSWER = "no_answer"        # nobody listening, or it did not answer in time
+
+
+def probe_instance(global_dir: str, account_id: str, timeout: float = 3.0) -> str:
+    """Whether the process holding the account runs normally, is closing, or does
+    not answer. Shows nothing and brings nothing forward."""
+    request = _make_request("probe")
+    try:
+        replies = _send(global_dir, account_id, request, timeout)
+    except Exception as exc:
+        # The process can end between the opening of its pipe and the write
+        # (pywintypes.error 232): gone is an answer too, not a failed wait.
+        logging.info("[ipc] probe not delivered: %s", type(exc).__name__)
+        return NO_ANSWER
+    if any(r.get("ack") for r in replies or []):
+        return ALIVE
+    if any(r.get("closing") for r in replies or []):
+        return CLOSING
+    return NO_ANSWER
 
 
 def request_activate(global_dir: str, account_id: str, source: str = "user",

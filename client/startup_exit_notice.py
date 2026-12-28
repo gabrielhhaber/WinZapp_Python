@@ -72,21 +72,23 @@ def message_key(reason: str, background: bool):
     return _MESSAGE_KEYS.get(reason)
 
 
-def log_line(reason: str, account_id: str = "", pid: int = 0, now: float = None) -> str:
-    """The bootstrap.log line for one startup exit."""
+def log_line(reason: str, account_id: str = "", pid: int = 0, now: float = None,
+             event: str = "startup exit") -> str:
+    """The bootstrap.log line for one startup exit (or another *event* of a start)."""
     stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() if now is None else now))
     account = f" account={account_id}" if account_id else ""
-    return f"{stamp} [pid={pid or os.getpid()}] startup exit: {reason}{account}\n"
+    return f"{stamp} [pid={pid or os.getpid()}] {event}: {reason}{account}\n"
 
 
-def record(reason: str, account_id: str = "", path: str = "") -> None:
-    """Append the exit to the global bootstrap.log. Never raises."""
+def record(reason: str, account_id: str = "", path: str = "",
+           event: str = "startup exit") -> None:
+    """Append the exit (or another *event*) to the global bootstrap.log. Never raises."""
     try:
         if not path:
             from app_paths import bootstrap_log_path
             path = bootstrap_log_path()
         with open(path, "a", encoding="utf-8") as fh:
-            fh.write(log_line(reason, account_id))
+            fh.write(log_line(reason, account_id, event=event))
     except Exception:
         pass
 

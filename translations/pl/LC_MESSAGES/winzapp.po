@@ -20179,6 +20179,12 @@ msgstr ""
 "drugą kopię WinZappa i uruchom ponownie tę kopię."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_still_closing"
+msgid "WinZapp is still closing. It will start automatically when ready."
+msgstr ""
+"WinZapp jeszcze się zamyka. Uruchomi się automatycznie, gdy będzie gotowy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"
