@@ -10,6 +10,7 @@ a console that has no window.
 import os
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -54,7 +55,18 @@ def _open(path, share):
     return lambda: k.CloseHandle(wintypes.HANDLE(handle))
 
 
-def _run(tmp_path, source, install, on_wait=None):
+def _briefly(_n):
+    """For a run a test keeps from working: every try is waited for."""
+    time.sleep(0.1)
+
+
+def _patiently(_n):
+    """For a run that must work. Without a real wait its tries were over in
+    milliseconds, while an antivirus still read the files just written."""
+    time.sleep(1)
+
+
+def _run(tmp_path, source, install, on_wait=_briefly):
     """Run the update. *on_wait(n)* is called in place of its n-th 5 s wait,
     with the script stopped there."""
     script = updater._build_installer_script(
@@ -67,7 +79,7 @@ def _run(tmp_path, source, install, on_wait=None):
                     f'del "{go_on}"\n', encoding="ascii", newline="\r\n")
     kept = []
     for line in script.split("\n"):
-        if line.strip().startswith("timeout /t 5") and on_wait:
+        if line.strip().startswith("timeout /t 5"):
             line = f'call "{hook}"'
         elif line.strip().startswith(("timeout /t", "tasklist /M")):
             continue
@@ -108,7 +120,7 @@ def trees(tmp_path):
 @windows_only
 def test_a_finished_update_replaces_everything_and_leaves_nothing_behind(tmp_path, trees):
     source, install = trees
-    assert _run(tmp_path, source, install)
+    assert _run(tmp_path, source, install, _patiently)
     assert set(_read(install).values()) == {"new"}
     assert not (install / "_internal" / "gone.pyd").exists()
     assert _leftovers(install) == []
@@ -188,7 +200,7 @@ def test_what_completes_a_pair_is_kept_when_the_way_back_fails(tmp_path, trees):
     assert (install / "WinZapp.exe.new").exists()
     assert "could not be put back" in (install.parent / "install.log").read_text(errors="replace")
     # Trying the update again repairs it.
-    assert _run(tmp_path, source, install)
+    assert _run(tmp_path, source, install, _patiently)
     assert set(_read(install).values()) == {"new"} and _leftovers(install) == []
 
 
@@ -208,12 +220,25 @@ def test_a_file_busy_for_a_moment_does_not_end_the_update(tmp_path, trees):
 
 
 @windows_only
+def test_a_file_an_antivirus_reads_for_a_while_does_not_end_the_update(tmp_path, trees):
+    source, install = trees
+    release = _open(install / "_internal" / "base.zip", share=1)
+    timer = threading.Timer(1.5, release)
+    timer.start()
+    try:
+        assert _run(tmp_path, source, install, _patiently)
+    finally:
+        timer.join()
+    assert set(_read(install).values()) == {"new"}
+
+
+@windows_only
 def test_a_path_with_a_caret_is_updated(tmp_path):
     """Delayed expansion drops the ^ of a path that shares its line with a "!"."""
     base = tmp_path / "a^b (c)"
     source = _tree(base / "ext" / "WinZapp", "new")
     install = _tree(base / "in^stall", "old")
-    assert _run(tmp_path, source, install)
+    assert _run(tmp_path, source, install, _patiently)
     assert set(_read(install).values()) == {"new"} and _leftovers(install) == []
 
 
@@ -230,7 +255,7 @@ def test_an_update_after_an_interrupted_one_still_works(tmp_path, trees):
     source, install = trees
     _tree(install / "_internal.new", "half", ("PIL/_imaging.pyd", "stale.pyd"))
     _tree(install / "_internal.old123", "older", ("PIL/_imaging.pyd",))
-    assert _run(tmp_path, source, install)
+    assert _run(tmp_path, source, install, _patiently)
     assert set(_read(install).values()) == {"new"}
     assert not (install / "_internal" / "stale.pyd").exists()
     assert _leftovers(install) == []
