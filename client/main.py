@@ -2089,6 +2089,30 @@ if __name__ == "__main__":
         from autostart import acquire_single_instance_mutex
         first_instance = acquire_single_instance_mutex()  # keyed on per-account data_path()
         if not first_instance:
+            # The previous process of this account may be exiting for good: it
+            # says so, and this launch then waits for it to end and starts in
+            # its place instead of being acknowledged by a window that never
+            # opens (core/startup_handoff.py).
+            try:
+                import ipc
+                from autostart import reacquire_single_instance_mutex
+                from core import startup_handoff
+                from core.closing_notice import NOTICE_AFTER, ClosingNotice
+                _closing_notice = ClosingNotice(
+                    _startup_i18n().t("startup_still_closing"),
+                    background=background, data_dir=data_path())
+                try:
+                    _outcome = startup_handoff.wait_out_closing_instance(
+                        lambda timeout=3.0: ipc.probe_instance(gd, _account_id, timeout=timeout),
+                        reacquire_single_instance_mutex,
+                        on_waiting=_closing_notice.announce,
+                        notice_after=NOTICE_AFTER)
+                finally:
+                    _closing_notice.release()
+                first_instance = _outcome == startup_handoff.ACQUIRED
+            except Exception:
+                logging.exception("[startup] waiting for a closing instance failed")
+        if not first_instance:
             # Another process already runs THIS account: ask it to come to the
             # foreground via account-scoped IPC (not a title match), then exit.
             _reason = startup_exit_notice.ALREADY_RUNNING_BACKGROUND

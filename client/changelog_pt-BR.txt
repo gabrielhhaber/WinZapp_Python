@@ -4,6 +4,7 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Iniciar o WinZapp enquanto a janela anterior ainda está fechando (por exemplo logo depois de Sair) agora espera o fim do fechamento, por até 45 segundos, e depois abre normalmente, em vez de terminar sem abrir nada e exigir uma segunda tentativa. Após um segundo de espera, ele avisa uma vez que o WinZapp ainda está fechando e será iniciado sozinho.
 - Conversas arquivadas: nova opção "Notificações de conversas arquivadas" em Configurações > Geral > Notificações. Por padrão o WinZapp nunca notifica as arquivadas, como o WhatsApp; você pode mudar para notificar, a menos que a conversa esteja silenciada, ou somente com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada.
 - Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão "Renomear conversa" (Alt+M) dá à conversa o nome que você quiser. O nome vale só neste computador; no celular nada muda. Deixe o campo em branco para voltar ao nome original.
 - Configurações (issue 1203): na aba Transcrição, a transcrição automática de mensagens de voz agora é uma única lista com três opções: Nenhuma, Local com o Whisper ou Online com os provedores de IA. Escolher uma desliga a outra e a opção de transcrever mensagens de qualquer idade continua só para a local.

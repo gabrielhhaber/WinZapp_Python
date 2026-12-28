@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Spuštění WinZapp, zatímco se předchozí okno ještě zavírá (například hned po Ukončit), nyní počká na dokončení zavření, nejvýše 45 sekund, a poté se otevře normálně, místo aby skončilo bez otevření čehokoli a vyžadovalo druhé spuštění. Po vteřině čekání jednou oznámí, že se WinZapp ještě zavírá a spustí se sám.
 - Archivované chaty: nová volba "Oznámení archivovaných chatů" v Nastavení > Obecné > Oznámení. Ve výchozím nastavení WinZapp na archivované chaty nikdy neupozorňuje, stejně jako WhatsApp; můžete zvolit upozorňování, pokud chat není ztlumený, nebo jen při vybraném panelu archivovaných či když je naposledy otevřený chat archivovaný.
 - Chaty s boty (Meta AI a dalšími): v Informacích o chatu tlačítko "Přejmenovat chat" (Alt+E) dá chatu libovolný název. Název zůstává jen v tomto počítači; v telefonu se nic nemění. Ponecháte-li pole prázdné, vrátí se původní název.
 - Nastavení (issue 1203): na kartě Přepis je automatický přepis hlasových zpráv nyní jeden seznam se třemi volbami: Žádný, Místně s Whisperem nebo Online s poskytovateli AI. Výběr jedné vypne druhou a přepis zpráv libovolného stáří zůstává jen místní.

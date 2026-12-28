@@ -110,6 +110,26 @@ def acquire_single_instance_mutex() -> bool:
     return ctypes.windll.kernel32.GetLastError() != 183
 
 
+def reacquire_single_instance_mutex() -> bool:
+    """Let go of this process's handle on the account's mutex and try to take
+    it again: True once the process that held it has ended (its handle was the
+    last one), False while it is still alive. A launch that found the previous
+    instance closing polls this instead of giving up."""
+    import ctypes
+    global _mutex_handle
+    if _mutex_handle:
+        ctypes.windll.kernel32.CloseHandle(_mutex_handle)
+        _mutex_handle = None
+    if acquire_single_instance_mutex():
+        return True
+    # Hold nothing between polls: while this launch (or another waiting one)
+    # keeps a handle on the mutex it stays alive after its owner ended, and
+    # two waiting launches would keep it alive for each other for good.
+    ctypes.windll.kernel32.CloseHandle(_mutex_handle)
+    _mutex_handle = None
+    return False
+
+
 def activate_existing_window() -> None:
     """
     Enumerate top-level windows, find one whose title starts with "WinZapp",

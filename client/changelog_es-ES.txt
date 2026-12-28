@@ -4,6 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Iniciar WinZapp mientras la ventana anterior aún se está cerrando (por ejemplo justo después de Salir) ahora espera a que termine, hasta 45 segundos, y luego se abre con normalidad, en lugar de terminar sin abrir nada y exigir un segundo inicio. Tras un segundo de espera avisa una vez de que WinZapp aún se está cerrando y se iniciará solo.
 - Chats archivados: nueva opción "Notificaciones de chats archivados" en Ajustes > General > Notificaciones. De forma predeterminada WinZapp no notifica nunca los archivados, como WhatsApp; puede cambiarlo para notificar salvo si el chat está silenciado, o solo con el panel de archivados seleccionado o si el último chat abierto es un chat archivado.
 - Chats con bots (Meta AI y otros): en Datos del chat, el botón "Cambiar nombre del chat" (Alt+N) pone al chat el nombre que quieras. El nombre solo se guarda en este ordenador; en el teléfono no cambia nada. Deja el campo en blanco para volver al nombre original.
 - Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra y transcribir mensajes de cualquier antigüedad sigue siendo solo local.

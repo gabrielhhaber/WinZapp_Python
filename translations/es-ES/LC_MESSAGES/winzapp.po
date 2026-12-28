@@ -19631,6 +19631,13 @@ msgstr ""
 "pierdan mensajes. Cierra el otro WinZapp y vuelve a abrir este."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_still_closing"
+msgid "WinZapp is still closing. It will start automatically when ready."
+msgstr ""
+"WinZapp todavía se está cerrando. Se iniciará automáticamente cuando esté "
+"listo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"

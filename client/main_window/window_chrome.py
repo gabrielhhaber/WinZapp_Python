@@ -832,6 +832,7 @@ class WindowChromeMixin:
                     name="winzapp-ipc-quit").start(),
                 released_predicate=lambda: getattr(self, "_ipc_released", False),
                 window_ready_predicate=lambda: getattr(self, "_window_ready", False),
+                closing_predicate=lambda: getattr(self, "_exit_requested", False),
                 # Another account's quick device switch (Ctrl+Alt+Shift+H/G).
                 on_audio_device=lambda kind, name: wx.CallAfter(
                     self._ipc_audio_device, kind, name),
@@ -891,6 +892,7 @@ class WindowChromeMixin:
         blocked main thread means a frozen, silent window.
         """
         did_work = False
+        self._exit_requested = True       # a launch meanwhile waits for this process
         try:
             did_work = self._perform_shutdown()
         finally:
@@ -936,6 +938,7 @@ class WindowChromeMixin:
         """
         if not confirm_exit_with_unsent(self):
             return
+        self._exit_requested = True       # confirmed: nothing below can cancel it
         # An update downloaded for "install when I exit" goes in now, and the
         # app is not started again (update_on_exit.py).
         checker = getattr(self, "_update_checker", None)
