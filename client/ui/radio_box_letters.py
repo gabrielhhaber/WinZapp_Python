@@ -120,7 +120,7 @@ def _build_watch():
 
     @ctypes.WINFUNCTYPE(*message, ctypes.c_size_t, ctypes.c_size_t)
     def asked(hwnd, number, wparam, lparam, _identity, _data):
-        if lparam <= 0xFFFF and go_to_letter(chr(lparam)):
+        if 0 < lparam <= 0xFFFF and go_to_letter(chr(lparam)):
             return 0
         return pass_on(hwnd, number, wparam, lparam)
 

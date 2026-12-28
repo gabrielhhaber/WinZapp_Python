@@ -172,7 +172,6 @@ def annotate_shortcut(control, accessible, setter=None) -> bool:
     and nothing else, since nothing else is carried over. It is installed
     after all when the annotation cannot be written, so the shortcut is never
     lost. Returns True when the annotation is in place."""
-    setter = setter or set_keyboard_shortcut
     accessible._annotated_control = weakref.ref(control)
     setattr(control, _OWN_SHORTCUT_ATTR, True)
     annotation = _Annotation(control, accessible)
@@ -214,5 +213,4 @@ def refresh_shortcut_annotations(window, setter=None):
     annotations = getattr(window, "_shortcut_annotations", None)
     if not annotations:
         return
-    setter = setter or set_keyboard_shortcut
     annotations[:] = [a for a in annotations if _apply(a, setter)]

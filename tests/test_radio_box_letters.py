@@ -268,6 +268,28 @@ def test_the_letter_never_replaces_the_shortcut_of_a_command(frame):
 
 
 @windows
+def test_the_shortcut_of_the_chat_filter_is_read_with_the_group(frame):
+    """As it is and after the user changes it, with nothing standing in for
+    what writes it."""
+    from ui.shortcut_annotation import annotate_shortcut, refresh_shortcut_annotations
+
+    class Filter(wx.Accessible):
+        shortcut = "Alt+Shift+F"
+
+        def GetKeyboardShortcut(self, childId):
+            return wx.ACC_OK, self.shortcut
+
+    frame.settings, frame.i18n = {}, object()     # what makes it the main window
+    box, accessible = _box(frame, "&Filtrar conversas"), Filter()
+    assert annotate_shortcut(box, accessible)
+    rbl.announce_letters(frame)
+    assert _read(box.GetHandle()) == ("Alt+Shift+F",) * 2
+    accessible.shortcut = "Ctrl+J"
+    refresh_shortcut_annotations(frame)
+    assert _read(box.GetHandle()) == ("Ctrl+J",) * 2
+
+
+@windows
 def test_the_letter_is_there_when_the_window_shows_or_an_option_takes_the_focus(
         frame, installed, monkeypatch):
     seen = []

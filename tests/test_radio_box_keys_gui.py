@@ -7,7 +7,7 @@ them.
 
 The letter of the box's own caption moves nothing by itself, with 3.4.0 as with
 3.2.8 (measured in CI on both, 2026-12-27): ui/radio_box_letters.py does it, and
-only here is it known that Windows really leaves the character for it.
+only here is it known that Windows really asks the window for a menu with it.
 
 Creates a REAL top-level wx dialog, so it only runs in CI: see the wxgui marker
 in pytest.ini.
