@@ -47,6 +47,22 @@ def test_conversations_are_independent():
     assert ran == ["two"]
 
 
+def test_work_counts_as_pending_until_its_own_action_has_run():
+    d = OrderedDispatcher()
+    seen = []
+    a, b, c = d.reserve("chat"), d.reserve("chat"), d.reserve("other")
+    assert d.pending_count() == 3
+    d.complete("chat", b, lambda: seen.append(d.pending_count()))
+    assert d.pending_count() == 3                  # held back behind the first
+    d.complete("chat", a, None)                    # nothing to send
+    assert seen == [2] and d.pending_count() == 1  # still counted while it ran
+
+    def boom():
+        raise RuntimeError("queue")
+    d.complete("other", c, boom)
+    assert d.pending_count() == 0
+
+
 def test_reentrant_complete_from_other_thread_keeps_order():
     d = OrderedDispatcher()
     ran = []

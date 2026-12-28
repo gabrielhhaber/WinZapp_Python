@@ -9,6 +9,7 @@ import logging
 import threading
 import time
 import wx
+from core.recording_state import RECORDING_PANELS, recording_panels
 from main_window.typing_feedback import stop_typing_for_capture
 from main_window.call_late_group import name_ringing_call_group
 from main_window.call_hotkeys import hang_up_source
@@ -154,23 +155,13 @@ class CallsMixin:
     def _audio_capture_in_progress(self) -> bool:
         """Voice message or mixed system-audio recording open? Unbounded check.
 
-        Recording is explicit state: ``_is_recording`` / ``_recording_starting`` /
-        ``_recording_system_audio`` on any conversation panel, cleared on every
-        stop/cancel/error exit. Checked across the same three panels the rest of
-        the window walks (live, archived, locked), plus the status panel's
-        voice post.
+        Recording is explicit state on each panel that records, cleared on every
+        stop/cancel/error exit (core/recording_state.py, which the question
+        before an exit asks too). Dictation holds the microphone as well.
         """
-        for attr in ("conversations_panel", "archived_conversations_panel",
-                     "locked_conversations_panel", "status_panel"):
-            panel = getattr(self, attr, None)
-            if panel is None:
-                continue
-            if (getattr(panel, "_is_recording", False)
-                    or getattr(panel, "_recording_starting", False)
-                    or getattr(panel, "_recording_system_audio", False)
-                    or getattr(panel, "_dictation_listening", False)):
-                return True
-        return False
+        return bool(recording_panels(self)) or any(
+            getattr(getattr(self, name, None), "_dictation_listening", False)
+            for name in RECORDING_PANELS)
 
     def _background_work_paused(self) -> bool:
         """Is a voice call or an audio capture up, for the purpose of standing

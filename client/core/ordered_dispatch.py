@@ -19,6 +19,7 @@ class OrderedDispatcher:
         self._next_release = {}
         self._pending = {}
         self._draining = set()
+        self._unfinished = 0
 
     def reserve(self, key):
         """Next ticket for ``key``; call it in the order work is started."""
@@ -26,7 +27,13 @@ class OrderedDispatcher:
             ticket = self._next_ticket.get(key, 0)
             self._next_ticket[key] = ticket + 1
             self._next_release.setdefault(key, 0)
+            self._unfinished += 1
             return ticket
+
+    def pending_count(self) -> int:
+        """Tickets whose action has not run yet: work started and not handed on."""
+        with self._lock:
+            return self._unfinished
 
     def complete(self, key, ticket, action):
         """Hand in ``action`` (a callable, or None to skip) for ``ticket``."""
@@ -53,6 +60,9 @@ class OrderedDispatcher:
                     run()
                 except Exception:
                     logging.exception("[ordered_dispatch] action failed")
+            # Only now: until its action ran, the work is nowhere else.
+            with self._lock:
+                self._unfinished -= 1
 
 
 voice_dispatcher = OrderedDispatcher()

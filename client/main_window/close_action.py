@@ -4,9 +4,13 @@
 "ask" asks each time. The setting replaced the older on/off "background_on_close"
 (issue 1070): until a person picks one here, the old value decides.
 """
+import logging
+
 import wx
 
 from core.dialog_foreground import choice_box, parent_is_hidden
+from core.ordered_dispatch import voice_dispatcher
+from core.recording_state import recording_panels
 
 CLOSE_ACTIONS = ("background", "exit", "ask")
 
@@ -42,34 +46,16 @@ def unsent_message_count(message_queue) -> int:
         return 0
 
 
-_PANELS = ("conversations_panel", "archived_conversations_panel", "locked_conversations_panel")
-
-
-def recording_panels(window) -> list:
-    """The conversation panels with a voice message being recorded (also paused,
-    one still opening its microphone, or a system-audio recording). A panel that
-    cannot answer counts as not recording: a question that cannot be answered
-    must never stop a person from quitting."""
-    found = []
-    for name in _PANELS:
-        panel = getattr(window, name, None)
-        if panel is None:
-            continue
-        try:
-            session = getattr(panel, "_system_audio_session", None)
-            if (getattr(panel, "_is_recording", False)
-                    or getattr(panel, "_recording_starting", False)
-                    or (session is not None and not session.get("stopped"))):
-                found.append(panel)
-        except Exception:
-            continue
-    return found
+def messages_that_would_be_lost(window) -> int:
+    """The send queue, plus the voice messages already sent but still being
+    prepared (noise reduction, encoding): they reach the queue only after that."""
+    return (unsent_message_count(getattr(window, "message_queue", None))
+            + unsent_message_count(voice_dispatcher))
 
 
 def discard_recordings(panels) -> None:
     """Stop the recordings and remove what they left (never sends anything).
     Each panel is dealt with alone: a failure in one leaves the others done."""
-    import logging
     for panel in panels:
         for name in ("_cancel_active_recording", "_stop_recorded_audio_preview",
                      "_cleanup_recorded_audio_temp_file"):
@@ -100,7 +86,7 @@ def _ask(window, message, title, yes_label, no_label) -> bool:
     return answer == wx.ID_OK
 
 
-def confirm_exit_with_unsent(window, *, discard: bool = True) -> bool:
+def confirm_exit_with_unsent(window) -> bool:
     """True when WinZapp may exit; asks first if something would be lost: a
     voice message being recorded, then messages waiting to be sent.
 
@@ -110,26 +96,53 @@ def confirm_exit_with_unsent(window, *, discard: bool = True) -> bool:
     there, as it always was) or a quit WinZapp decides itself. The default
     button, and Escape, keep WinZapp open. A recording is discarded only once
     every question has been answered "exit": cancelling the second dialog
-    leaves it untouched and recording. A caller that can still back out after
-    this (close_current_account asks once more) passes ``discard=False`` and
-    calls ``discard_recordings(recording_panels(window))`` itself, at the
-    point from which the exit cannot be cancelled.
+    leaves it untouched and recording. What is being recorded is looked at again
+    after each question, since a shortcut can start or end one while it is open:
+    a recording nobody was asked about is asked about, and what is discarded is
+    what is recording at the end. While a question is open, asking to exit again
+    (the tray menu) repeats it aloud and changes nothing. This is the last thing
+    a caller asks: after True the exit cannot be called off.
     """
-    recording = recording_panels(window)
-    if recording:
-        t = window.i18n.t
-        if not _ask(window, t("exit_recording_message"), t("exit_recording_title"),
-                    t("exit_recording_discard"), t("cancel")):
+    open_question = getattr(window, "_exit_question_open", None)
+    if open_question:
+        window.output(open_question, interrupt=True)
+        return False
+    try:
+        if not _nothing_left_to_lose(window):
             return False
-    count = unsent_message_count(getattr(window, "message_queue", None))
-    if count > 0:
-        t = window.i18n.t
-        if not _ask(window, t("exit_unsent_message").format(count=count), t("exit_unsent_title"),
-                    t("exit_unsent_exit"), t("exit_unsent_keep")):
-            return False
-    if discard:
-        discard_recordings(recording)
+    finally:
+        window._exit_question_open = None
+    discard_recordings(recording_panels(window))
     return True
+
+
+def _nothing_left_to_lose(window) -> bool:
+    """Ask about each thing the exit would lose, until every one is answered."""
+    def ask(message, title, yes_label, no_label):
+        window._exit_question_open = message
+        return _ask(window, message, title, yes_label, no_label)
+
+    asked_recordings, asked_unsent = set(), False
+    while True:
+        # The token changes with each recording of a panel.
+        recording = {(id(panel), getattr(panel, "_recording_open_token", 0))
+                     for panel in recording_panels(window)}
+        if recording - asked_recordings:
+            asked_recordings |= recording
+            t = window.i18n.t
+            if not ask(t("exit_recording_message"), t("exit_recording_title"),
+                       t("exit_recording_discard"), t("cancel")):
+                return False
+            continue
+        count = 0 if asked_unsent else messages_that_would_be_lost(window)
+        if count > 0:
+            asked_unsent = True
+            t = window.i18n.t
+            if not ask(t("exit_unsent_message").format(count=count), t("exit_unsent_title"),
+                       t("exit_unsent_exit"), t("exit_unsent_keep")):
+                return False
+            continue
+        return True
 
 
 def ask_close_action(window) -> str:

@@ -71,6 +71,15 @@ class _Window:
         self.spoken.append((text, interrupt))
 
 
+@pytest.fixture(autouse=True)
+def voices(monkeypatch):
+    """No voice message being prepared, whatever other tests left behind."""
+    from core.ordered_dispatch import OrderedDispatcher
+    dispatcher = OrderedDispatcher()
+    monkeypatch.setattr(close_action, "voice_dispatcher", dispatcher)
+    return dispatcher
+
+
 @pytest.fixture
 def dialogs(monkeypatch):
     _Dialog.created = []
@@ -242,17 +251,26 @@ def test_exit_from_the_menu_or_tray_stops_when_declined(monkeypatch):
     wc.WindowChromeMixin.quit_all_accounts(_Window())
 
 
-def test_closing_the_current_account_stops_when_declined(monkeypatch):
+def _closing_account(others=(), **fields):
+    window = types.SimpleNamespace(
+        global_dir="G", account_id="me", account_name="Me", registry=None,
+        i18n=types.SimpleNamespace(t=lambda key: key), did=[],
+        _other_running_account_ids=lambda: list(others), **fields)
+    window.registry = types.SimpleNamespace(list=lambda: [{"id": "me"}, {"id": "other"}])
+    window.real_exit = lambda: window.did.append("exit")
+    window.Hide = lambda: window.did.append("hide")
+    window.output = lambda *a, **k: None
+    return window
+
+
+@pytest.mark.parametrize("others", [(), ("other",)])
+def test_closing_the_current_account_stops_when_declined(monkeypatch, others):
     from main_window import window_chrome as wc
-
-    class _Window:
-        global_dir, account_id = "G", "me"
-
-        def __getattr__(self, name):
-            raise AssertionError(f"touched {name} after a declined exit")
-
-    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w, **k: False)
-    wc.WindowChromeMixin._close_current_account(_Window())
+    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w: False)
+    monkeypatch.setattr(wc.wx, "MessageBox", lambda *a, **k: wc.wx.YES)
+    window = _closing_account(others)
+    wc.WindowChromeMixin._close_current_account(window)
+    assert window.did == []
 
 
 @pytest.mark.parametrize("module, names", [
@@ -275,10 +293,12 @@ def test_windows_shutdown_and_internal_quits_are_never_blocked(module, names):
 # -- a voice message being recorded ---------------------------------------------
 
 class _Panel:
-    def __init__(self, recording=False, starting=False, paused=False, system=False):
+    def __init__(self, recording=False, starting=False, paused=False, system=False, mixed=False):
         self._is_recording = recording
         self._recording_starting = starting
         self._recording_paused = paused
+        self._recording_system_audio = mixed
+        self._recording_open_token = 0
         self._system_audio_session = {"stopped": False} if system else None
         self.calls = []
 
@@ -319,7 +339,7 @@ def test_nobody_recording_adds_no_question(dialogs):
 
 
 @pytest.mark.parametrize("kind", [dict(recording=True), dict(recording=True, paused=True),
-                                  dict(starting=True), dict(system=True)])
+                                  dict(starting=True), dict(system=True), dict(mixed=True)])
 def test_a_recording_in_any_state_is_asked_about_with_cancel_as_default(dialogs, kind):
     panel = _Panel(**kind)
     window = _recording_window(panel)
@@ -399,21 +419,122 @@ def test_a_hidden_window_uses_the_announcing_choice_box(monkeypatch, dialogs):
     assert seen == [("exit_recording_message", "exit_recording_discard", "cancel")]
 
 
-def test_the_recording_questions_never_send_anything():
-    assert "_send_voice_message" not in inspect.getsource(close_action)
-
-
-def test_a_caller_that_can_still_back_out_discards_only_when_it_decides(dialogs):
+def test_discarding_never_sends(dialogs):
     panel = _Panel(recording=True)
-    window = _recording_window(panel)
+
+    def _sent(*a):
+        raise AssertionError("a discarded recording was sent")
+    panel._send_voice_message = panel._on_send_voice_status = _sent
     undo = _answer(wx.ID_OK)
     try:
-        assert confirm_exit_with_unsent(window, discard=False) is True
+        assert confirm_exit_with_unsent(_recording_window(panel)) is True
     finally:
         undo()
-    assert panel.calls == [] and panel._is_recording         # nothing yet
-    close_action.discard_recordings(close_action.recording_panels(window))
     assert panel.calls == ["cancel", "preview", "temp"]
+
+
+@pytest.mark.parametrize("name", ["conversations_panel", "archived_conversations_panel",
+                                  "locked_conversations_panel", "status_panel"])
+def test_every_panel_that_records_is_asked_about_and_holds_background_work(dialogs, name):
+    from main_window.calls import CallsMixin
+    window = _Window(0)
+    assert CallsMixin._audio_capture_in_progress(window) is False
+    setattr(window, name, _Panel(recording=True))
+    assert CallsMixin._audio_capture_in_progress(window) is True
+    assert confirm_exit_with_unsent(window) is False        # the default answer
+    assert [d.message for d in dialogs.created] == ["exit_recording_message"]
+
+
+def _show(monkeypatch, *steps):
+    """Each dialog runs the next step while it is open, then answers with it."""
+    steps = list(steps)
+
+    def show(self):
+        return steps.pop(0)() or wx.ID_OK
+    monkeypatch.setattr(_Dialog, "ShowModal", show)
+    return steps
+
+
+def _start(panel):
+    panel._is_recording = True
+    panel._recording_open_token += 1
+
+
+@pytest.mark.parametrize("second, answer", [(lambda: None, True), (lambda: wx.ID_CANCEL, False)])
+def test_a_recording_started_during_the_unsent_question_is_asked_about(dialogs, monkeypatch, second, answer):
+    panel = _Panel()
+    _show(monkeypatch, lambda: _start(panel), second)
+    assert confirm_exit_with_unsent(_recording_window(panel, unsent=1)) is answer
+    assert [d.message for d in dialogs.created] == ["exit_unsent_message", "exit_recording_message"]
+    assert panel.calls == (["cancel", "preview", "temp"] if answer else [])
+
+
+def test_another_recording_in_the_same_panel_is_a_new_question(dialogs, monkeypatch):
+    panel = _Panel(recording=True)
+    _show(monkeypatch, lambda: _start(panel), lambda: wx.ID_CANCEL)
+    assert confirm_exit_with_unsent(_recording_window(panel)) is False
+    assert len(dialogs.created) == 2 and panel.calls == []
+
+
+def test_a_recording_that_ended_during_the_question_is_not_cancelled(dialogs, monkeypatch):
+    panel = _Panel(recording=True)
+    _show(monkeypatch, lambda: setattr(panel, "_is_recording", False))
+    assert confirm_exit_with_unsent(_recording_window(panel)) is True
+    assert panel.calls == []
+
+
+def test_a_recording_sent_during_its_question_is_then_an_unsent_message(dialogs, monkeypatch, voices):
+    """Sent, but still being prepared: it is in no queue yet and would be lost."""
+    panel = _Panel(recording=True)
+
+    def _send():
+        panel._is_recording = False
+        voices.reserve("chat")
+    _show(monkeypatch, _send, lambda: wx.ID_CANCEL)
+    assert confirm_exit_with_unsent(_recording_window(panel)) is False
+    assert [d.message for d in dialogs.created] == ["exit_recording_message", "exit_unsent_message"]
+
+
+def test_voice_messages_being_prepared_add_to_the_count(voices):
+    voices.reserve("chat")
+    assert close_action.messages_that_would_be_lost(_Window(2)) == 3
+
+
+def test_a_second_exit_repeats_the_open_question_instead_of_stacking(dialogs, monkeypatch):
+    panel = _Panel(recording=True)
+    window = _recording_window(panel)
+    nested = []
+    _show(monkeypatch, lambda: nested.append(confirm_exit_with_unsent(window)) or wx.ID_CANCEL,
+          lambda: wx.ID_CANCEL)
+    assert confirm_exit_with_unsent(window) is False
+    assert nested == [False] and len(dialogs.created) == 1
+    assert window.spoken == [("exit_recording_message", True)]
+    assert confirm_exit_with_unsent(window) is False        # answered: it asks again
+    assert len(dialogs.created) == 2
+
+
+def test_a_question_that_failed_can_be_asked_again(dialogs, monkeypatch):
+    def _boom():
+        raise RuntimeError("dialog failed")
+    window = _recording_window(_Panel(recording=True))
+    _show(monkeypatch, _boom, lambda: None)
+    with pytest.raises(RuntimeError):
+        confirm_exit_with_unsent(window)
+    assert confirm_exit_with_unsent(window) is True
+
+
+def test_closing_this_account_while_another_runs_discards_the_recording(monkeypatch, dialogs):
+    from main_window import window_chrome as wc
+    panel = _Panel(recording=True)
+    window = _closing_account(["other"], conversations_panel=panel, message_queue=None,
+                              IsShown=lambda: True, _window_hidden=False)
+    monkeypatch.setattr(wc.threading, "Thread",
+                        lambda **k: types.SimpleNamespace(start=lambda: window.did.append("hand over")))
+    _show(monkeypatch, lambda: wx.ID_CANCEL, lambda: wx.ID_OK)
+    wc.WindowChromeMixin._close_current_account(window)
+    assert window.did == [] and panel.calls == []
+    wc.WindowChromeMixin._close_current_account(window)
+    assert window.did == ["hide", "hand over"] and panel.calls == ["cancel", "preview", "temp"]
 
 
 def test_closing_the_last_account_then_saying_no_keeps_the_recording(monkeypatch, dialogs):
@@ -427,12 +548,8 @@ def test_closing_the_last_account_then_saying_no_keeps_the_recording(monkeypatch
     window.real_exit = lambda: exits.append(1)
     exits = []
     monkeypatch.setattr(chrome.wx, "MessageBox", lambda *a, **k: chrome.wx.NO)
-    undo = _answer(wx.ID_OK)
-    try:
-        WindowChromeMixin._close_current_account(window)
-    finally:
-        undo()
-    assert exits == [] and panel.calls == [] and panel._is_recording
+    WindowChromeMixin._close_current_account(window)
+    assert dialogs.created == [] and exits == [] and panel.calls == [] and panel._is_recording
     monkeypatch.setattr(chrome.wx, "MessageBox", lambda *a, **k: chrome.wx.YES)
     undo = _answer(wx.ID_OK)
     try:

@@ -1,0 +1,31 @@
+"""Whether something is being recorded, and in which panel.
+
+One rule for everything that asks: background work that stands down during a
+recording (main_window/calls.py) and the question before an exit
+(main_window/close_action.py). No wx here.
+"""
+
+#: Every panel that records a voice message: the three conversation panels and
+#: the Status tab (a voice status).
+RECORDING_PANELS = ("conversations_panel", "archived_conversations_panel",
+                    "locked_conversations_panel", "status_panel")
+
+
+def panel_is_recording(panel) -> bool:
+    """A recording going on in *panel*: also paused, still opening its
+    microphone, or with the computer's audio. A panel that cannot answer counts
+    as not recording: nothing may be held back by a question without an answer."""
+    try:
+        session = getattr(panel, "_system_audio_session", None)
+        return bool(getattr(panel, "_is_recording", False)
+                    or getattr(panel, "_recording_starting", False)
+                    or getattr(panel, "_recording_system_audio", False)
+                    or (session is not None and not session.get("stopped")))
+    except Exception:
+        return False
+
+
+def recording_panels(window) -> list:
+    """The panels of *window* with a recording going on."""
+    panels = (getattr(window, name, None) for name in RECORDING_PANELS)
+    return [panel for panel in panels if panel is not None and panel_is_recording(panel)]
