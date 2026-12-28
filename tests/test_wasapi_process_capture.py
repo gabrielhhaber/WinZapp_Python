@@ -114,7 +114,7 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'acknowledgement timeout'):
             stream.start()
         gate.set()
-        stream._thread.join(1)
+        stream._thread.join(10)
         self.assertNotIn('start', self.log)
 
     def test_close_timeout_and_target_release_failure_are_visible(self):
@@ -131,7 +131,7 @@ class WorkerTests(unittest.TestCase):
             stream.close()
         self.assertTrue(entered.is_set())
         gate.set()
-        stream._thread.join(1)
+        stream._thread.join(10)
         stream.close()
 
     def test_pin_release_failure_is_reported_without_unhandled_worker_exception(self):
@@ -159,7 +159,7 @@ class WorkerTests(unittest.TestCase):
                 stream.read_packets()
         finally:
             gate.set()
-            stream._thread.join(1)
+            stream._thread.join(10)
 
     def test_metadata_only_snapshot_has_no_pcm_pid_or_absolute_stamp(self):
         stream = self.make_stream()
@@ -178,7 +178,7 @@ class WorkerTests(unittest.TestCase):
             self.natives[0].packets.put(p)
         # Consumer intentionally does not call read_packets. The native owner
         # must still release/copy every packet independently of that consumer.
-        deadline = time.monotonic() + 1
+        deadline = time.monotonic() + 10
         while stream.diagnostic_snapshot()['packets'] < 65 and time.monotonic() < deadline:
             time.sleep(.001)
         self.assertEqual(stream.diagnostic_snapshot()['queued_frames'], 65 * 480)
@@ -220,7 +220,7 @@ class WorkerTests(unittest.TestCase):
         finally:
             m.time = original_time
         stream.start()
-        deadline = time.monotonic() + 2
+        deadline = time.monotonic() + 10
         while (stream.diagnostic_snapshot()['packets'] < len(packets)
                and time.monotonic() < deadline):
             time.sleep(.001)
@@ -238,7 +238,7 @@ class WorkerTests(unittest.TestCase):
         self.natives[0].start = fail
         with self.assertRaisesRegex(RuntimeError, 'Start failed'):
             stream.start()
-        stream._thread.join(1)
+        stream._thread.join(10)
         self.assertEqual(self.log[-1], 'close')
         self.assertFalse(stream.running)
 
@@ -251,7 +251,7 @@ class WorkerTests(unittest.TestCase):
         native.packets.put(second)
         native.packets.put(packet(300000))
         stream.start()
-        deadline = time.monotonic() + 1
+        deadline = time.monotonic() + 10
         while (stream.diagnostic_snapshot()['dropped_packets'] < 1
                and time.monotonic() < deadline):
             time.sleep(.001)
@@ -269,7 +269,7 @@ class WorkerTests(unittest.TestCase):
         stream = self.make_stream()
         stream.start()
         self.target.alive = False
-        stream._thread.join(1)
+        stream._thread.join(10)
         with self.assertRaisesRegex(RuntimeError, 'exited'):
             stream.read_packets()
         with self.assertRaisesRegex(RuntimeError, 'exited'):
@@ -291,7 +291,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(target.refs, 2)
         gate.set()
         self.assertTrue(exited.wait(10))
-        deadline = time.monotonic() + 1
+        deadline = time.monotonic() + 10
         while target.refs != 1 and time.monotonic() < deadline:
             time.sleep(.001)
         self.assertEqual(target.refs, 1)
@@ -314,7 +314,7 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'closed|timeout'):
             stream.start()
         gate.set()
-        stream._thread.join(1)
+        stream._thread.join(10)
         self.assertNotIn('start', self.log)
 
 

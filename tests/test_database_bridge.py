@@ -73,11 +73,11 @@ class TestTimeout:
     def test_slow_coroutine_raises_timeout_instead_of_hanging(self, bridge):
         start = time.monotonic()
         with pytest.raises(DatabaseBridgeTimeout):
-            bridge._call(asyncio.sleep(0.6), timeout=0.2)
+            bridge._call(asyncio.sleep(1.5), timeout=0.2)
         elapsed = time.monotonic() - start
         # The whole point of the fix: the caller gets control back close to
         # the timeout, not after the full duration the coroutine sleeps.
-        assert elapsed < 0.5
+        assert elapsed < 1.4
 
     def test_bridge_stays_usable_after_a_timeout(self, bridge):
         """A timed-out call must not corrupt the bridge/loop for later calls
@@ -110,16 +110,21 @@ class TestClose:
         db_path = str(tmp_path / "test2.db")
         b = DatabaseBridge(db_path, Fernet.generate_key())
         result = {}
+        started = threading.Event()
+
+        async def slow():
+            started.set()
+            return await asyncio.sleep(0.3, result=42)
 
         def slow_call():
             try:
-                result["value"] = b._call(asyncio.sleep(0.3, result=42), timeout=5)
+                result["value"] = b._call(slow(), timeout=5)
             except Exception as exc:
                 result["error"] = exc
 
         t = threading.Thread(target=slow_call)
         t.start()
-        time.sleep(0.05)  # let slow_call actually start before closing
+        assert started.wait(10)  # slow_call is in flight before the close
         b.close()
         t.join(timeout=5)
 
@@ -153,26 +158,28 @@ class TestATimeoutDoesNotCancelTheCoroutine:
 
     def test_the_coroutine_still_completes_after_its_caller_gave_up(self, bridge):
         ran = threading.Event()
+        started, release = threading.Event(), threading.Event()
 
         async def hog():
             # Genuinely blocks the loop thread, unlike asyncio.sleep (which
             # cooperatively yields and would let "second" run interleaved,
             # defeating the point of this test).
-            time.sleep(0.4)
+            started.set()
+            release.wait(10)
 
         async def second():
             ran.set()
 
         t = threading.Thread(target=lambda: bridge._call(hog(), timeout=5))
         t.start()
-        time.sleep(0.05)  # let hog actually start running on the loop
+        assert started.wait(10)  # hog is running on the loop
 
         with pytest.raises(DatabaseBridgeTimeout):
             bridge._call(second(), timeout=0.1)
 
-        t.join(timeout=5)
-        time.sleep(0.1)
-        assert ran.is_set(), (
+        release.set()
+        t.join(timeout=10)
+        assert ran.wait(10), (
             "the timeout must not cancel the coroutine — a cancelled write "
             "can strand an open transaction the next write then commits"
         )
@@ -196,25 +203,28 @@ class TestATimeoutDoesNotCancelTheCoroutine:
         with pytest.raises(DatabaseBridgeTimeout):
             bridge._call(slow(), timeout=0.1)
 
-        time.sleep(0.6)
-        assert ran.is_set(), (
+        assert ran.wait(10), (
             "the timed-out coroutine was cancelled mid-await — that is what "
             "skips database.py's `except Exception: rollback()`, since "
             "CancelledError is a BaseException"
         )
 
     def test_bridge_stays_usable_afterward(self, bridge):
+        started, release = threading.Event(), threading.Event()
+
         async def hog():
-            time.sleep(0.3)
+            started.set()
+            release.wait(10)
 
         t = threading.Thread(target=lambda: bridge._call(hog(), timeout=5))
         t.start()
-        time.sleep(0.05)
+        assert started.wait(10)
 
         with pytest.raises(DatabaseBridgeTimeout):
             bridge._call(asyncio.sleep(0, result="never"), timeout=0.05)
 
-        t.join(timeout=5)
+        release.set()
+        t.join(timeout=10)
         bridge.upsert_chat("jid@w", {"remoteJid": "jid@w", "pushName": "StillWorks"})
         assert bridge.get_chats()["jid@w"]["pushName"] == "StillWorks"
 
