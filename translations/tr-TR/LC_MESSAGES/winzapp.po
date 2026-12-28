@@ -15991,8 +15991,12 @@ msgstr "Sohbeti yeniden &adlandır"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Harf içeren bir ad kullanın. Yalnızca rakamlar kabul edilmez."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Başka bir ad girin. Telefon numarası, yalnızca rakamlar veya \"Unknown\" "
+"gibi bir sözcük kabul edilmez."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17613,15 +17617,15 @@ msgstr "Alt+Shift+M: sizden bahseden önceki mesaja git"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: sesli mesajda veya videoda Enter ve Boşluk'un yapmadığını "
-"yapar: onu Whisper ile bu bilgisayarda listedeki satırına yazıya döker ya da"
-" Enter ve Boşluk yazıya dökecek şekilde ayarlıysa oynatır, duraklatır veya "
-"açar (Ayarlar > Kullanıcı Arayüzü)"
+"Alt+Shift+N: sesli mesajda, videoda ya da ses veya video dosyasında Enter ve"
+" Boşluk'un yapmadığını yapar: onu Whisper ile bu bilgisayarda listedeki "
+"satırına yazıya döker ya da Enter ve Boşluk yazıya dökecek şekilde ayarlıysa"
+" oynatır, duraklatır veya açar (Ayarlar > Ses)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -21315,6 +21319,12 @@ msgid ""
 msgstr ""
 "{count} öğe daha incelenemedi ve kaldırılmayacak. Bunları kaldırın, sonra "
 "yeniden ölçün."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr "{count} öğe incelenemedi, bu yüzden korunuyor."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

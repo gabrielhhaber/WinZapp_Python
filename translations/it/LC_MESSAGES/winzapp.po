@@ -16207,8 +16207,12 @@ msgstr "Rino&mina chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Usa un nome con delle lettere. I soli numeri non sono accettati."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Inserisci un altro nome. Non può essere un numero di telefono, solo cifre o "
+"una parola come \"Unknown\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17841,15 +17845,16 @@ msgstr "Alt+Shift+M: vai al messaggio precedente in cui sei menzionato"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: su un messaggio vocale o un video, esegui ciò che Invio e "
-"Spazio non fanno: trascrivilo localmente con Whisper nella sua riga "
-"nell'elenco oppure riproducilo, mettilo in pausa o aprilo quando Invio e "
-"Spazio sono impostati per la trascrizione (Impostazioni > Interfaccia)"
+"Alt+Shift+N: su un messaggio vocale, un video o un file audio o video, "
+"esegui ciò che Invio e Spazio non fanno: trascrivilo localmente con Whisper "
+"nella sua riga nell'elenco oppure riproducilo, mettilo in pausa o aprilo "
+"quando Invio e Spazio sono impostati per la trascrizione (Impostazioni > "
+"Audio)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -21621,6 +21626,13 @@ msgid ""
 msgstr ""
 "{count} altri elementi non sono stati controllati e non verranno rimossi. "
 "Rimuovi questi, poi misura di nuovo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr ""
+"{count} elementi non sono stati controllati, quindi vengono conservati."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

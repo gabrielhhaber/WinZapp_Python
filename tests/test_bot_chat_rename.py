@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock, create_autospec
 
+import pytest
 import wx
 
 from core import bot_chat_rename as rename
@@ -15,7 +16,7 @@ def _mw(contacts=None):
     mw = MagicMock()
     mw.contacts = contacts or {}
     mw._normalize_jid = lambda jid: jid
-    mw._is_bad_contact_name = lambda name: name.isdigit()
+    mw._is_bad_contact_name = ContactsMixin._is_bad_contact_name
     return mw
 
 
@@ -68,9 +69,11 @@ def test_blank_leaves_whatsapps_own_name_alone():
     mw.remove_local_contact.assert_not_called()
 
 
-def test_a_name_the_app_would_not_show_is_refused():
+# The three kinds the message (rename_chat_invalid) names.
+@pytest.mark.parametrize("name", ["12345", "+55 11 91234-5678", "Unknown"])
+def test_a_name_the_app_would_not_show_is_refused(name):
     mw = _mw()
-    assert rename.apply_name(mw, BOT, "12345") == rename.INVALID
+    assert rename.apply_name(mw, BOT, name) == rename.INVALID
     mw.save_local_contact.assert_not_called()
 
 

@@ -16132,8 +16132,12 @@ msgstr "Redenu&miți conversația"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Folosiți un nume cu litere. Numai cifrele nu sunt acceptate."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Introduceți alt nume. Nu poate fi un număr de telefon, numai cifre sau un "
+"cuvânt precum \"Unknown\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17765,15 +17769,15 @@ msgstr "Alt+Shift+M: accesați mesajul anterior care vă menționează"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: pe un mesaj vocal sau video face ceea ce nu fac Enter și "
-"Spațiu: îl transcrie local cu Whisper în linia lui din listă sau îl redă, îl"
-" pune pe pauză ori îl deschide când Enter și Spațiu sunt setate să transcrie"
-" (Setări > Interfață utilizator)"
+"Alt+Shift+N: pe un mesaj vocal, un videoclip sau un fișier audio ori video "
+"face ceea ce nu fac Enter și Spațiu: îl transcrie local cu Whisper în linia "
+"lui din listă sau îl redă, îl pune pe pauză ori îl deschide când Enter și "
+"Spațiu sunt setate să transcrie (Setări > Audio)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -21529,6 +21533,12 @@ msgid ""
 msgstr ""
 "Încă {count} elemente nu au putut fi verificate și nu vor fi eliminate. "
 "Eliminați-le pe acestea, apoi măsurați din nou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr "{count} elemente nu au putut fi verificate, așa că sunt păstrate."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

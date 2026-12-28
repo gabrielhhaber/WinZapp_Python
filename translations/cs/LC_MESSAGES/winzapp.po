@@ -15939,8 +15939,12 @@ msgstr "Př&ejmenovat chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Použijte název s písmeny. Samotná čísla nelze použít."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Zadejte jiný název. Telefonní číslo, samotné číslice ani slovo jako "
+"\"Unknown\" nelze použít."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17552,15 +17556,15 @@ msgstr "Alt+Shift+M: přejít na předchozí zprávu, která vás zmiňuje"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: na hlasové zprávě nebo videu udělá to, co nedělají Enter a "
-"mezerník: místně ji přepíše Whisperem do jejího řádku v seznamu, nebo ji "
-"přehraje, pozastaví či otevře, když jsou Enter a mezerník nastavené na "
-"přepis (Nastavení > Rozhraní)"
+"Alt+Shift+N: na hlasové zprávě, videu nebo zvukovém či video souboru udělá "
+"to, co nedělají Enter a mezerník: místně ji přepíše Whisperem do jejího "
+"řádku v seznamu, nebo ji přehraje, pozastaví či otevře, když jsou Enter a "
+"mezerník nastavené na přepis (Nastavení > Zvuk)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -21251,6 +21255,12 @@ msgid ""
 msgstr ""
 "Dalších položek, které nešlo zkontrolovat: {count}. Nebudou odstraněny. "
 "Odstraňte tyto a změřte znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr "Položek, které nešlo zkontrolovat: {count}. Zůstanou zachovány."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

@@ -440,8 +440,18 @@ class TestPanelAfterStop:
         panel.removed(stub, leftovers.Outcome(removed=3, skipped=2, remaining=4, freed=2048, cancelled=True), None)
         assert stub.report is None and button.enabled is False
         assert "done 3 2.0 KiB 2 4" in texts[0] and texts[0].startswith("storage_scan_cancelled")
-        assert texts[0].endswith("storage_leftovers_unreviewed")
+        # They are gone by now: nothing says to remove them first.
+        assert texts[0].endswith("storage_leftovers_unreviewed_kept")
         assert said == texts
+
+    @pytest.mark.parametrize("report, last", [
+        (leftovers.Report(0, 0, 0, 0, False, unreviewed=3), "storage_leftovers_unreviewed_kept"),
+        (leftovers.Report(1, 1, 0, 0, False, unreviewed=3), "storage_leftovers_unreviewed"),
+        (leftovers.Report(0, 0, 0, 0, True), "storage_leftovers_none"),
+    ])
+    def test_removing_these_first_is_only_said_when_there_are_some(self, report, last):
+        panel, stub, said, texts, button = self.stub()
+        assert panel.lines(stub, report)[-1] == last
 
     def test_stop_during_measuring_does_not_show_an_empty_list(self):
         panel, stub, said, texts, button = self.stub()
