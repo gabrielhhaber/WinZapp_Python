@@ -24,6 +24,7 @@ import re
 from aiohttp import web
 
 import buttons
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -65,7 +66,7 @@ def register_routes(r, *, session, ok, destination_of, quoted_context):
             plan = buttons.reply_plan(original, source, index)
         except buttons.ButtonRefused as e:
             return refusal(e.code, e.status)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return refusal("reply_button_unavailable", 503)
         ctx = quoted_context(s, serial)
         if ctx is None:

@@ -23,7 +23,11 @@ in-memory state has to be reconciled: ``merge_account_data()`` is called from
 * **Only what is newer than the history both copies share is brought across.**
   Messages and chats the user deleted here are still in the other copy; the
   newest message both hold marks where the copies diverged, and anything at
-  or before it that this copy lacks is taken as deleted on purpose.
+  or before it that this copy lacks is taken as deleted on purpose. That mark
+  is also written down (core/shared_history.py): once the messages it stood on
+  are deleted here, only the note still tells.
+* **Deletes this copy had not finished writing are finished first**
+  (``before_adding``, core/leftover_deletes.py), after the mark was looked up.
 * **This copy's database is backed up first** (a ``messages.db.before-merge-*``
   file made with SQLite's backup API, WAL included) and the merge is one
   transaction, so a failure leaves it as it was.
@@ -36,6 +40,10 @@ import shutil
 import sqlite3
 import tempfile
 import time
+
+from core import shared_history
+from core.account_folders import read_json, same_dir
+from core.shared_history import has_table
 
 DB_NAME = "messages.db"
 KEY_NAME = "secret.key"
@@ -62,14 +70,6 @@ class MergeError(Exception):
         self.code = code
 
 
-def _read_json(path):
-    try:
-        with open(path, "r", encoding="utf-8") as handle:
-            return json.load(handle)
-    except (OSError, ValueError):
-        return None
-
-
 def _write_json(path, value):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as handle:
@@ -94,16 +94,9 @@ def resolve_source_dir(chosen, account_id):
     return None
 
 
-def _same_dir(a, b):
-    try:
-        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
-    except (OSError, ValueError):
-        return False
-
-
 def check_source(source_dir, own_dir):
     """None when *source_dir* is another copy of this account; else why not."""
-    if _same_dir(source_dir, own_dir):
+    if same_dir(source_dir, own_dir):
         return "same-folder"
     if not os.path.isfile(os.path.join(source_dir, DB_NAME)):
         return "no-database"
@@ -137,20 +130,23 @@ def _shared_columns(conn, table):
     return [c for c in own if c in other]
 
 
-def _has_table(conn, schema, table):
-    row = conn.execute(
-        f"SELECT 1 FROM {schema}.sqlite_master WHERE type='table' AND name=?", (table,)
-    ).fetchone()
-    return row is not None
-
-
 def _missing_where(table, keys):
     on = " AND ".join(f's."{k}" = m."{k}"' for k in keys)
     return f'NOT EXISTS (SELECT 1 FROM main."{table}" m WHERE {on})'
 
 
+def _shared_until(conn, own_dir, source_dir):
+    """Up to when the two copies have the same history."""
+    theirs, ours = origin(source_dir)[0], origin(own_dir)[0]
+    return max(_divergence_point(conn), shared_history.shared_until(
+        conn, src_made_from_this=bool(theirs) and same_dir(theirs, own_dir),
+        this_made_from_src=bool(ours) and same_dir(ours, source_dir)))
+
+
 def _divergence_point(conn):
     """Timestamp of the newest message both copies hold (0 when none)."""
+    if not (has_table(conn, "main", "messages") and has_table(conn, "src", "messages")):
+        return 0
     row = conn.execute(
         "SELECT MAX(s.timestamp) FROM src.messages s WHERE NOT "
         + _missing_where("messages", _TABLES["messages"])
@@ -169,12 +165,12 @@ def count_missing(source_dir, own_dir):
             conn = sqlite3.connect(os.path.join(own_dir, DB_NAME), timeout=5)
             try:
                 conn.execute("ATTACH DATABASE ? AS src", (snap,))
-                if not _has_table(conn, "src", "messages"):
+                if not has_table(conn, "src", "messages"):
                     return 0
                 return conn.execute(
                     "SELECT COUNT(*) FROM src.messages s WHERE s.timestamp > ? AND "
                     + _missing_where("messages", _TABLES["messages"]),
-                    (_divergence_point(conn),),
+                    (_shared_until(conn, own_dir, source_dir),),
                 ).fetchone()[0]
             finally:
                 conn.close()
@@ -190,6 +186,7 @@ def _backup_database(db_path, target):
         copy = sqlite3.connect(target)
         try:
             source.backup(copy)
+            shared_history.forget_id(copy)
         finally:
             copy.close()
     finally:
@@ -218,9 +215,10 @@ def _copy_media(source_dir, own_dir):
     return copied
 
 
-def merge_account_data(source_dir, own_dir):
+def merge_account_data(source_dir, own_dir, before_adding=lambda: True):
     """Add what *source_dir* has and *own_dir* lacks; returns the counts as a
-    dict (``messages``, ``chats``, ``files``).
+    dict (``messages``, ``chats``, ``files``). *before_adding* finishes the
+    deletes this copy still owes; False from it stops the merge.
 
     Raises MergeError before touching anything when the folders do not
     qualify. Any other failure leaves the database as it was: the rows go in
@@ -234,15 +232,26 @@ def merge_account_data(source_dir, own_dir):
     counts = {"messages": 0, "chats": 0, "files": 0}
     with tempfile.TemporaryDirectory(prefix="winzapp-merge-") as workdir:
         snap = _snapshot(source_dir, workdir)
+        conn = sqlite3.connect(own_db, timeout=15)
+        try:
+            conn.execute("ATTACH DATABASE ? AS src", (snap,))
+            point = _shared_until(conn, own_dir, source_dir)
+            # Before the deletes, which may take these messages: if the merge
+            # stops there, the next one still knows.
+            shared_history.note_both_hold(conn)
+            conn.commit()
+        finally:
+            conn.close()
+        if not before_adding():
+            raise RuntimeError("this copy has deletes it could not finish")
         _backup_database(own_db, os.path.join(own_dir, BACKUP_PREFIX + str(int(time.time()))))
         conn = sqlite3.connect(own_db, timeout=15, isolation_level=None)
         try:
             conn.execute("ATTACH DATABASE ? AS src", (snap,))
             conn.execute("BEGIN IMMEDIATE")
             try:
-                point = _divergence_point(conn) if _has_table(conn, "src", "messages") else 0
                 for table, keys in _TABLES.items():
-                    if not (_has_table(conn, "main", table) and _has_table(conn, "src", table)):
+                    if not (has_table(conn, "main", table) and has_table(conn, "src", table)):
                         continue
                     cols = _shared_columns(conn, table)
                     if not all(k in cols for k in keys):
@@ -263,6 +272,7 @@ def merge_account_data(source_dir, own_dir):
                     if table in counts:
                         counts[table] = cursor.rowcount
                 _refresh_chat_last_message(conn)
+                shared_history.note_both_hold(conn)
                 conn.execute("COMMIT")
             except Exception:
                 conn.execute("ROLLBACK")
@@ -276,7 +286,7 @@ def merge_account_data(source_dir, own_dir):
 def _refresh_chat_last_message(conn):
     """A chat both copies hold takes the other copy's last message and time
     when it is newer: the chat list reads them from the chat row."""
-    if not (_has_table(conn, "main", "chats") and _has_table(conn, "src", "chats")):
+    if not (has_table(conn, "main", "chats") and has_table(conn, "src", "chats")):
         return
     cols = set(_shared_columns(conn, "chats"))
     if not {"jid", "t", "last_message_json"} <= cols:
@@ -298,7 +308,7 @@ def request_merge(own_dir, source_dir):
 
 
 def pending_source(own_dir):
-    data = _read_json(os.path.join(own_dir, PENDING_NAME))
+    data = read_json(os.path.join(own_dir, PENDING_NAME))
     source = data.get("source") if isinstance(data, dict) else None
     return source if isinstance(source, str) and source else None
 
@@ -314,12 +324,20 @@ def remember_origin(own_dir, source_dir):
     """Written when a portable copy takes the installed copy's account, so the
     merge can be offered later without asking where the other copy is."""
     _write_json(os.path.join(own_dir, COPIED_FROM_NAME), {"source": source_dir, "offered": 0})
+    own_db = os.path.join(own_dir, DB_NAME)
+    if os.path.isfile(own_db):
+        conn = sqlite3.connect(own_db, timeout=15)
+        try:
+            shared_history.note_copied(conn)
+            conn.commit()
+        finally:
+            conn.close()
 
 
 def origin(own_dir):
     """(source folder, signature of the last offer) of the copy this account
     came from, or (None, 0)."""
-    data = _read_json(os.path.join(own_dir, COPIED_FROM_NAME))
+    data = read_json(os.path.join(own_dir, COPIED_FROM_NAME))
     if not isinstance(data, dict) or not isinstance(data.get("source"), str):
         return None, 0
     offered = data.get("offered")

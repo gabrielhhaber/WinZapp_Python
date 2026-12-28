@@ -39,3 +39,12 @@ class OwnSentIds:
 
     def __iter__(self):
         return iter(self._ids)
+
+
+def known_sent_ids(window) -> set:
+    """The ids *window* holds now, copied under its lock."""
+    lock = getattr(window, "_own_sent_ids_lock", None)
+    if lock is None:
+        return set()
+    with lock:
+        return set(window._own_sent_ids)

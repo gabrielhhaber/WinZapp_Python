@@ -27,28 +27,12 @@ import time
 import system_messages
 import msgmap
 from redaction import redact
+from proto_access import has_field, jid_text
 
 log = logging.getLogger("bridge")
 
 # GroupInfoEv.<list> -> action of groups.update (Baileys').
 ACTIONS = (("Join", "add"), ("Leave", "remove"), ("Promote", "promote"), ("Demote", "demote"))
-
-
-def _has(msg, field) -> bool:
-    """Did the message field (sub-protobuf) come filled in the event?"""
-    if msg is None:
-        return False
-    try:
-        return bool(msg.HasField(field))
-    except (AttributeError, ValueError):
-        return getattr(msg, field, None) is not None
-
-
-def jid_text(jid) -> str:
-    """neonize JID -> 'user@server' ('' if empty)."""
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
 
 
 def field_update(group_id, name=None, topic=None, locked=None, announcements=None):
@@ -83,13 +67,13 @@ def event_updates(e, person_id) -> list:
     if not group_id.endswith("@g.us"):
         return []
     name = topic = locked = announcements = None
-    if _has(e, "Name"):
+    if has_field(e, "Name"):
         name = e.Name.Name
-    if _has(e, "Topic"):
+    if has_field(e, "Topic"):
         topic = (e.Topic.Topic, bool(e.Topic.TopicDeleted))
-    if _has(e, "Locked"):
+    if has_field(e, "Locked"):
         locked = e.Locked.isLocked
-    if _has(e, "Announce"):
+    if has_field(e, "Announce"):
         announcements = e.Announce.IsAnnounce
     items = []
     fields = field_update(group_id, name, topic, locked, announcements)
@@ -110,11 +94,11 @@ def join_updates(e) -> list:
         return []
     item = field_update(
         group_id,
-        name=info.GroupName.Name if _has(info, "GroupName") else None,
+        name=info.GroupName.Name if has_field(info, "GroupName") else None,
         topic=((info.GroupTopic.Topic, bool(info.GroupTopic.TopicDeleted))
-               if _has(info, "GroupTopic") else None),
-        locked=info.GroupLocked.isLocked if _has(info, "GroupLocked") else None,
-        announcements=info.GroupAnnounce.IsAnnounce if _has(info, "GroupAnnounce") else None)
+               if has_field(info, "GroupTopic") else None),
+        locked=info.GroupLocked.isLocked if has_field(info, "GroupLocked") else None,
+        announcements=info.GroupAnnounce.IsAnnounce if has_field(info, "GroupAnnounce") else None)
     return [item] if item else []
 
 
@@ -146,6 +130,10 @@ def group_changed(c, s, e, now=None):
         s.roster_changed(e)       # joins and leaves, for the group ack (group_receipts)
     except Exception:
         log.exception("group members")
+    try:
+        s.tags_after_leaving(e)   # who left loses the member tag (member_tags.py)
+    except Exception:
+        log.exception("member tags")
     try:
         items = event_updates(e, lambda j: person_id(c, j))
         log.info("group %s changed (%d item(s))",

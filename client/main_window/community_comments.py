@@ -6,7 +6,7 @@ from core.api_client import api_get, api_post
 from core.community_comments import (CommunityCommentsError, apply_reply_count,
                                      comment_send_confirmed, latest_reply_preview,
                                      parse_comments)
-from core.incremental_sync import timestamp_seconds
+from core.message_time import timestamp_seconds
 from core.locale_format import preview_time_text
 
 

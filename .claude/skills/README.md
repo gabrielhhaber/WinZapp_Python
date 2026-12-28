@@ -61,6 +61,14 @@ Escrevendo um post-mortem novo: vai para `docs/traps/` e ganha uma regra em
 `.claude/rules/` com os `paths` que ele protege. Não volta para o `CLAUDE.md`. `tests/test_claude_md_matches_reality.py` confere
 que todo caminho citado nesses arquivos existe.
 
+### Serena: achar o código mais rápido
+
+O `.mcp.json` inicia o Serena, um servidor MCP que responde onde um símbolo é
+definido e quem o usa. Ele serve só para **achar**: a leitura, as buscas de
+texto e a revisão continuam as mesmas. Na primeira sessão o Claude Code pede
+para aprovar o servidor. O que ele não enxerga neste projeto, quanta memória
+usa e como refazer o índice: `docs/reference/serena-mcp.md`.
+
 ### O fluxo de uma feature nova
 
 ```

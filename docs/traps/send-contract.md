@@ -47,6 +47,68 @@
   rebuilt API an older Node still returns the existing ambiguous response.
 - **`linkPreview`: a forwarded link keeps its card (forward dialog box, Settings > Interface > Messages `forward_keep_link_preview`, on by default)**: WhatsApp Web's own forward of a text message drops the preview card. Python sends `linkPreview` ({title, description, canonicalUrl, matchedText}, read from the stored `extendedTextMessage` by `core/link_preview.message_link_preview()`) only when the box is ticked AND the message has one; absent, the request is byte-for-byte the old one. WPPConnect: `forwardRuntime.ts` sends that one text through `WPP.chat.sendTextMessage` with the preview as an object (wa-js fetches nothing for an object, same as ordinary sends), so the copy is a **new text message without the "Forwarded" label** (not measured live yet: verify over CDP that the card arrives and whether wa-js can carry `isForwarded`); anything that is not a plain `chat` message with a body still goes through the real forward. Neonize: `forwarding.plain_forward(original, keep_preview)` writes title/description/`matchedText` on the `ExtendedTextMessage` from the stored record, still marked forwarded; the thumbnail is not stored, so the card has none. `linkPreview` is part of the in-flight key (`|preview`).
 
+## "Not confirmed" is only for a send that may have gone out (2026-12-26, #1091)
+
+A user whose every message ended "not confirmed", on both engines, could not
+tell what was wrong, and neither could the text. `client/core/send_refusal.py`
+keeps the certain failures out of that answer:
+
+- WhatsApp's server answered the send with an error (`ErrServerReturnedError`
+  in whatsmeow; a negative ACK in WPPConnect): the bridge answers 409
+  `send_refused` with `serverError`. The row is failed, the error number is
+  spoken, and neither the legacy address nor the quote-less form is tried.
+- No connection to the local server was opened (`NewConnectionError`,
+  `ConnectTimeout`): the message stays queued. A read timeout or a dropped
+  connection stays ambiguous.
+- Three unconfirmed sends in a row without a confirmed one tell the user, once,
+  to look at the phone, reconnect or link the account again. An echo confirms as
+  much as an answer, and the hint counts as given only when it was spoken.
+
+The same module decides for every kind of message (text, voice, file, contact
+card, poll) what a failed answer means: `legacy_address()` (the number is tried
+once, after a definite refusal of the @lid) and `failed_response()`. The voice's
+and the file's senders had copies of their own that answered a 5xx with a second
+send to the number or with the queue's retries, so the message could arrive
+twice. A new sender calls these two and gets a case in
+`tests/test_send_failures_by_kind.py`. The 5xx comes before "disconnected": a
+500 whose error is a `ProtocolError` or `TargetCloseError` marks the connection
+as down, but the message was already in the page ("Promise was collected" on a
+large file), and queued it went out again with the session.
+
+So a file whose 5xx was only a hiccup of the page is no longer retried by
+itself, and its row is all the user has:
+
+- it is marked even when its chat is not on screen (`_mark_message_not_sent()`),
+  or the echo of the next message of its type would take it;
+- it has no WhatsApp id and is never written to the database, by a sync either
+  (`memory_only()`: one a sync had stored as "sending" came back in its place,
+  and stayed beside the delivered message after a late echo), so the page read when the chat is
+  opened again keeps it (`core/unsent_rows.py`), also when it is older than that
+  page: the messages in between go below it when they are loaded from the
+  database (a page from the server does so at the next full refresh). The cuts of
+  a long conversation keep it, paging does not count it, and the mirror of the
+  phone's deletions ignores it. Closing WinZapp loses it;
+- "Try sending again" works for every kind (`core/message_resend.py`): a file
+  from its path, a voice message from its encrypted playback copy, a contact
+  card and a poll from what the queue was given.
+
+An echo often comes before the failed answer of its own send (10 ms, in the case
+above): `confirmed_row()` keeps that answer from marking a delivered message
+as not confirmed. One that comes after the send was given up claims its row by
+its text (`unconfirmed_text_row()`), and so does the copy a sync or the history
+brings before the echo (`claim_delivered()`: the message has to be new here and
+not older than the row; a row still being sent only notes the id, for a failed
+answer to be read as delivered); a voice message or a file has nothing to be
+told apart by, and the delivered copy shows beside the unconfirmed row.
+
+Calls to 127.0.0.1 never follow the proxy of Windows or of the environment
+(`client/core/loopback_http.py`). Requests go through a session of their own
+(`main_window/http_pool.py`). The event stream is a WebSocket from the start,
+opened by websocket-client: it asks neither that session nor Windows, only
+`http_proxy` of the environment, and needs `websocket_direct()`. Windows exempts
+127.0.0.1 only when the user's list says so, so a proxy or VPN client could hold
+or cut a send, on both engines alike.
+
 ## A cached @lid can be an old account's
 
 A number that was registered again has two @lids, and WhatsApp Web answers

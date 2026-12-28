@@ -259,6 +259,12 @@ _CUSTOM_SRC_FILES = [
     "src/tests/controller/groupMembershipRequestsController.test.ts",
     "src/controller/commerceController.ts",
     "src/tests/controller/commerceController.test.ts",
+    "src/controller/contactDetailsController.ts",
+    "src/tests/controller/contactDetailsController.test.ts",
+    "src/controller/memberTagsController.ts",
+    "src/tests/controller/memberTagsController.test.ts",
+    "src/controller/contactSafetyController.ts",
+    "src/tests/controller/contactSafetyController.test.ts",
     "src/controller/pinnedMessagesController.ts",
     "src/util/privacyRuntime.ts",
     "src/util/profileRuntime.ts",
@@ -724,6 +730,7 @@ class ApiSetupDialog(wx.Dialog):
         Idempotent (each of the three patches is independently a no-op once
         applied) and best-effort.
         """
+        from core.source_patches import apply_pairs
         from core.wppconnect_status_layer_patch import ALL_PATCHES, ALTERNATIVE_ORIGINALS
         status_layer_path = os.path.join(wppconnect_api_dir, "layers", "status.layer.js")
         if not os.path.isfile(status_layer_path):
@@ -733,19 +740,7 @@ class ApiSetupDialog(wx.Dialog):
         with open(status_layer_path, encoding="utf-8") as f:
             content = f.read()
 
-        applied = 0
-        already = 0
-        missing = 0
-        for (original, patched), alternatives in zip(ALL_PATCHES, ALTERNATIVE_ORIGINALS):
-            if patched in content:
-                already += 1
-                continue
-            source = next((t for t in (original, *alternatives) if t in content), None)
-            if source is None:
-                missing += 1
-            else:
-                content = content.replace(source, patched, 1)
-                applied += 1
+        content, applied, already, missing = apply_pairs(content, ALL_PATCHES, ALTERNATIVE_ORIGINALS)
 
         if applied:
             with open(status_layer_path, "w", encoding="utf-8") as f:
@@ -773,6 +768,7 @@ class ApiSetupDialog(wx.Dialog):
         Idempotent and best-effort, same pattern as
         _patch_wppconnect_status_layer just above.
         """
+        from core.source_patches import apply_pairs
         from core.wppconnect_sender_layer_patch import ALL_PATCHES, patch_sender_layer_source
         sender_layer_path = os.path.join(wppconnect_api_dir, "layers", "sender.layer.js")
         if not os.path.isfile(sender_layer_path):
@@ -782,17 +778,7 @@ class ApiSetupDialog(wx.Dialog):
         with open(sender_layer_path, encoding="utf-8") as f:
             content = f.read()
 
-        applied = 0
-        already = 0
-        missing = 0
-        for original, patched in ALL_PATCHES:
-            if patched in content:
-                already += 1
-            elif original in content:
-                content = content.replace(original, patched, 1)
-                applied += 1
-            else:
-                missing += 1
+        content, applied, already, missing = apply_pairs(content, ALL_PATCHES)
 
         # Also migrates a couple of transitional intermediate states from
         # this patch's own iterative development not covered by the literal
@@ -831,6 +817,7 @@ class ApiSetupDialog(wx.Dialog):
         Idempotent and best-effort, same pattern as the other layer patches
         above.
         """
+        from core.source_patches import apply_pairs
         from core.wppconnect_welcome_layer_patch import (
             ALL_PATCHES, latest_version_dependency_is_gone,
         )
@@ -849,17 +836,7 @@ class ApiSetupDialog(wx.Dialog):
             )
             return True
 
-        applied = 0
-        already = 0
-        missing = 0
-        for original, patched in ALL_PATCHES:
-            if patched in content:
-                already += 1
-            elif original in content:
-                content = content.replace(original, patched, 1)
-                applied += 1
-            else:
-                missing += 1
+        content, applied, already, missing = apply_pairs(content, ALL_PATCHES)
 
         if applied:
             with open(welcome_layer_path, "w", encoding="utf-8") as f:

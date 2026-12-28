@@ -14,7 +14,6 @@ from core.local_history_import.models import (
     CHAT_SCOPE_PRIVATE,
     CHAT_SCOPE_SELECTED,
     ImportRequest,
-    MEDIA_DIRECTION_ALL,
     MEDIA_DIRECTION_RECEIVED,
     MEDIA_DIRECTION_SENT,
     PERIOD_ALL,

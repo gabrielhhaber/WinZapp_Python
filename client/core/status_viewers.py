@@ -8,7 +8,7 @@ engine answers the same GET .../status/:id/viewers shape of its own
 either call by the active engine.
 """
 
-from core.api_client import api_get
+from core.api_client import account_endpoint, api_get
 from core.status_delete import plain_key_id
 
 
@@ -17,15 +17,17 @@ def get_status_viewers(connection, status_id) -> list:
     account's own posted statuses) and when. Raises ValueError with the
     server's code on failure ("unavailable" when there was none)."""
     status_id = plain_key_id(status_id)
-    server, port, token = connection
-    url = f"{server}:{port}/api/{token}/status/{status_id}/viewers"
+    url, headers = account_endpoint(connection, f"status/{status_id}/viewers")
     try:
-        response = api_get(url, headers={"Authorization": f"Bearer {token}"}, timeout=30)
+        response = api_get(url, headers=headers, timeout=30)
         body = response.json()
     except Exception:
         raise ValueError("unavailable") from None
     if response.status_code == 200 and isinstance(body, dict) and body.get("status") == "success":
         viewers = body.get("response")
-        return viewers if isinstance(viewers, list) else []
+        if not isinstance(viewers, list):
+            # An empty list is read out as "nobody saw it", which this does not say.
+            raise ValueError("unavailable")
+        return viewers
     code = body.get("code") if isinstance(body, dict) else None
     raise ValueError(code if isinstance(code, str) and code else "unavailable")

@@ -25,9 +25,10 @@ from core.remote_privacy_events import (register_panel, event_state, observation
                                         keep_archived_for_load, status_since)
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.type_ahead_controls import TypeAheadChoice
+from ui.dialogs.whatsapp_panel import WhatsAppPanelMixin
 
 
-class WhatsAppPrivacyPanel(wx.ScrolledWindow):
+class WhatsAppPrivacyPanel(WhatsAppPanelMixin, wx.ScrolledWindow):
     def __init__(self, parent, main_window):
         super().__init__(parent)
         self.main_window = main_window
@@ -41,25 +42,8 @@ class WhatsAppPrivacyPanel(wx.ScrolledWindow):
         self.SetScrollRate(0, 20)
         self.SetMinSize((460, 420))
         self._build(i18n)
-        # These panels sit on Settings pages now, and what they hold is sent to
-        # WhatsApp by their own button, not by Settings' Apply: edits and loads
-        # here must not reach the dialog's change tracking.
-        for event in (wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX):
-            self.Bind(event, self._keep_event_here)
+        self._keep_changes_here()
         register_panel(self)
-
-    def _keep_event_here(self, event):
-        """Swallow the change events of this panel's controls (no Skip): the panel sits on a Settings page, and its own button sends to WhatsApp."""
-
-    def _say(self, text):
-        self.main_window.speak_output.output(text)
-
-    def _error_box(self, text):
-        wx.MessageBox(
-            text,
-            self._i18n.t("error").format(app_name=self.main_window.app_name),
-            wx.OK | wx.ICON_ERROR, self,
-        )
 
     # ── Building ──────────────────────────────────────────────────────────────
 

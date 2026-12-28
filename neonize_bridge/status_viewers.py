@@ -46,3 +46,18 @@ def author_to_mark_seen(message):
         return None
     author = message.get("author") or message.get("from") or None
     return None if author == "status@broadcast" else author
+
+
+def deleted_by_another(original, notice):
+    """True when a deletion names a stored status that somebody else posted.
+    Only the poster can take a status back, and nothing below this checks it.
+    Compared by LID alone: a number has two valid forms in some countries, and
+    a number and a LID cannot be compared, so those are believed."""
+    if not original or not original.get("isStatus"):
+        return False
+
+    def lid(message):
+        author = str(message.get("author") or message.get("from") or "")
+        return author.partition("@")[0].partition(":")[0] if author.endswith("@lid") else ""
+
+    return bool(lid(original) and lid(notice) and lid(original) != lid(notice))

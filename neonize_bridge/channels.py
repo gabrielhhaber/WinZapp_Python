@@ -11,12 +11,13 @@ following, which is not deleting the channel, so it was not used instead.
 The pure functions are at the top (tested in test_channels.py); `register_routes`
 wires the routes to the server.
 """
-import asyncio
 import base64
 import binascii
 import logging
 
 from aiohttp import web
+from loop_threads import in_thread
+from responses import connected, error
 
 log = logging.getLogger("bridge")
 
@@ -124,15 +125,6 @@ def channel_not_found(error: Exception) -> bool:
 def register_routes(r, *, session, ok, jid_from_text, jid_text):
     """Wire the channel routes to the aiohttp router `r`."""
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     async def json_body(req):
         try:
             return await req.json()
@@ -149,7 +141,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         except ValueError as e:
             return error(e, 400)
         try:
-            meta = await execute(
+            meta = await in_thread(
                 s.client.create_newsletter, request["name"], request["description"],
                 request["picture"])
         except Exception as e:
@@ -168,7 +160,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
             return error("not a newsletter id", 400)
         mute = mute_from(body)
         try:
-            await execute(
+            await in_thread(
                 s.client.newsletter_toggle_mute, jid_from_text(channel), mute)
         except Exception as e:
             if channel_not_found(e):

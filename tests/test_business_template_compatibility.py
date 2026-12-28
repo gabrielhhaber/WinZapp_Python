@@ -19,7 +19,7 @@ def no_api(*args, **kwargs):
 
 
 def setUpModule():
-    global actions, business_message_text, message_business_buttons, prepare_business_message, bridge, isolation, paths, core_events, wpp_time
+    global actions, business_message_text, message_business_buttons, message_ids, prepare_business_message, quoted_fields, bridge, isolation, paths, core_events, wpp_time
     paths = list(sys.path)
     isolation = patch.dict(sys.modules)
     isolation.start()
@@ -28,14 +28,21 @@ def setUpModule():
             sys.modules.pop(name)
     sys.path[:0] = [str(ROOT / "client"), str(ROOT / "neonize_bridge")]
     api = types.ModuleType("core.api_client")
-    api.api_post = no_api
+    api.api_post = api.account_endpoint = no_api
     sys.modules["core.api_client"] = api
-    from core import business_buttons as actions
-    from core import events as core_events
-    from core import wpp_message_time as wpp_time
-    from core.business_message_content import (
-        business_message_text, message_business_buttons, prepare_business_message)
-    import buttons as bridge
+    try:
+        from core import business_buttons as actions
+        from core import events as core_events
+        from core import message_ids, quoted_fields
+        from core import wpp_message_time as wpp_time
+        from core.business_message_content import (
+            business_message_text, message_business_buttons, prepare_business_message)
+        import buttons as bridge
+    except BaseException:
+        # tearDownModule() does not run after this: the fake api_client would
+        # stay loaded and fail every test file that comes later.
+        tearDownModule()
+        raise
 
 
 def tearDownModule():
@@ -95,6 +102,7 @@ def normalized(wpp):
                  wpp_time_is_real=wpp_time.wpp_time_is_real,
                  GUESSED_TIMESTAMP=wpp_time.GUESSED_TIMESTAMP,
                  old_sticker_packs=types.SimpleNamespace(confirm_text=lambda msg, raw_type: None),
+                 bare_id=message_ids.bare_id, fill_quote=quoted_fields.fill_quote,
                  CONTEXT_SUB_KEYS=context_sub_keys())
     fn = method("client/core/websocket_client.py", "_normalize_wpp_message", scope)
     owner = types.SimpleNamespace(_clean_jid=lambda jid: jid.replace("@c.us", "@s.whatsapp.net"))

@@ -36,6 +36,7 @@ import uuid
 from typing import Callable, Optional
 
 from coord_locks import node_lock
+from core.atomic_json import replace_json
 
 PROTOCOL_VERSION = 1
 
@@ -49,15 +50,6 @@ def _valid_pid(v) -> bool:
 
 def _valid_ct(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
-
-
-def _atomic_write(path: str, payload: dict) -> None:
-    tmp = f"{path}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
 
 
 # ── installation identity ────────────────────────────────────────────────────
@@ -105,7 +97,7 @@ def write_instance_marker(global_dir: str, state: str, instance_id: str,
     if startup_deadline is not None:
         payload["startup_deadline"] = startup_deadline
     with node_lock(global_dir):
-        _atomic_write(_marker_path(global_dir), payload)
+        replace_json(_marker_path(global_dir), payload)
 
 
 def read_instance_marker(global_dir: str) -> Optional[dict]:
@@ -136,7 +128,7 @@ def _lease_dir(global_dir: str) -> str:
 
 def add_node_lease(global_dir: str, account_id: str, pid: int, create_time: float) -> None:
     with node_lock(global_dir):
-        _atomic_write(os.path.join(_lease_dir(global_dir), account_id),
+        replace_json(os.path.join(_lease_dir(global_dir), account_id),
                       {"account_id": account_id, "pid": pid,
                        "create_time": create_time, "at": int(time.time())})
 

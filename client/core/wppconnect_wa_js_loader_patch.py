@@ -46,11 +46,10 @@ The minified bundle renames temporaries between builds, so every hunk is
 matched by structure with back-references, as the other wa-js patches are.
 The four hunks depend on each other and are applied together or not at all.
 """
-import os
 import re
 
 from core.wppconnect_wa_js_patch import (
-    STATUS_ALREADY, STATUS_APPLIED, STATUS_NO_MATCH, WA_JS_BUNDLE_PARTS,
+    STATUS_ALREADY, STATUS_APPLIED, STATUS_NO_MATCH, apply_to_bundle,
 )
 
 #: Present only in a patched bundle.
@@ -164,18 +163,10 @@ def patch_meta_loader_source(content: str) -> tuple[str, str]:
 
 def patch_meta_loader_bundle(api_dir: str) -> tuple[bool, str]:
     """Patch the wa-js bundle under *api_dir* (the outer client/api)."""
-    path = os.path.join(api_dir, *WA_JS_BUNDLE_PARTS)
-    if not os.path.isfile(path):
-        return False, "wppconnect-wa.js not found — skipping the Meta loader patch."
-    with open(path, encoding="utf-8", newline="") as stream:
-        content = stream.read()
-    patched, status = patch_meta_loader_source(content)
-    if status == STATUS_APPLIED:
-        with open(path, "w", encoding="utf-8", newline="") as stream:
-            stream.write(patched)
-        return True, ("Patched wppconnect-wa.js — the Meta loader no longer re-requires "
-                      "modules WhatsApp Web's login page never defines.")
-    if status == STATUS_ALREADY:
-        return True, "wppconnect-wa.js Meta loader patch already applied."
-    return False, ("wppconnect-wa.js: the Meta loader (moduleRequire, its module map and "
-                   "searchId's miss cache) did not match the expected upstream source — skipping.")
+    return apply_to_bundle(
+        api_dir, patch_meta_loader_source, "Meta loader",
+        applied=("the Meta loader no longer re-requires "
+                 "modules WhatsApp Web's login page never defines."),
+        no_match=("the Meta loader (moduleRequire, its module map and "
+                  "searchId's miss cache) did not match the expected upstream source — skipping."),
+    )

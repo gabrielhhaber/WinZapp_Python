@@ -39,6 +39,7 @@ from core.call_log import (
     is_call_log,
     is_returnable_missed_call,
 )
+from core.message_ids import bare_id
 from core.transcription import (
     message_audio,
     stored as stored_transcription,
@@ -439,10 +440,7 @@ class MessageMenuMixin:
         # _on_action_save_as() so the menu and the shortcut can never again
         # disagree about what is saveable.
         _SAVEABLE = _SAVEABLE_MESSAGE_TYPES - {"audioMessage"}
-        clean_msg_id = msg_id
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        clean_msg_id = bare_id(msg_id)
         media_actions_added = False
         if msg_type in _SAVEABLE and os.path.isfile(
             data_path("media", f"{clean_msg_id}.wzmedia")

@@ -29,19 +29,7 @@ account for counts as missing, and every large or inferred batch has to be seen
 on consecutive polls before it is mirrored.
 """
 
-
-def _seconds(value) -> int:
-    try:
-        ts = int(value or 0)
-    except (TypeError, ValueError):
-        return 0
-    return ts // 1000 if ts > 1_000_000_000_000 else ts
-
-
-def _message_seconds(message) -> int:
-    if not isinstance(message, dict):
-        return 0
-    return _seconds(message.get("messageTimestamp") or message.get("timestamp") or message.get("t"))
+from core.message_time import message_seconds
 
 
 def _message_id(message) -> str:
@@ -53,7 +41,7 @@ def _message_id(message) -> str:
 def remote_window_oldest(messages) -> int:
     """The oldest timestamp (seconds) among the messages a get-messages answer
     returned, or 0 when none of them carries one."""
-    stamps = [s for s in (_message_seconds(m) for m in (messages or [])) if s]
+    stamps = [s for s in (message_seconds(m) for m in (messages or [])) if s]
     return min(stamps) if stamps else 0
 
 
@@ -88,7 +76,7 @@ def deletions_within_remote_window(local_records, remote_ids, remote_oldest_ts) 
     missing = set()
     for record in local_records or []:
         mid = _message_id(record)
-        ts = _message_seconds(record)
+        ts = message_seconds(record)
         if mid and ts and ts > remote_oldest_ts and mid not in remote_ids:
             missing.add(mid)
     return missing
@@ -104,7 +92,7 @@ def older_than_window(local_records, window_ids, window_oldest_ts) -> list:
     out = []
     for record in local_records or []:
         mid = _message_id(record)
-        ts = _message_seconds(record)
+        ts = message_seconds(record)
         if mid and ts and ts <= window_oldest_ts and mid not in window_ids:
             out.append(record)
     return out
@@ -127,7 +115,7 @@ def oldest_anchor(pairs) -> str:
     both a timestamp and an id."""
     best_ts, best_id = 0, ""
     for normalized, raw in pairs or ():
-        ts = _message_seconds(normalized)
+        ts = message_seconds(normalized)
         sid = serialized_id(raw)
         if ts and sid and (not best_ts or ts < best_ts):
             best_ts, best_id = ts, sid
@@ -267,7 +255,7 @@ def outside_rollback_gaps(records, gaps):
         return list(records or [])
     out = []
     for record in records or []:
-        ts = _message_seconds(record)
+        ts = message_seconds(record)
         if ts and any(start <= ts <= end for start, end in gaps):
             continue
         out.append(record)

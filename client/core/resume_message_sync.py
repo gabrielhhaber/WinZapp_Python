@@ -2,7 +2,8 @@
 
 import logging
 
-from core.incremental_sync import chat_sync_marker, timestamp_seconds
+from core.incremental_sync import chat_sync_marker
+from core.message_time import timestamp_seconds
 
 RESUME_RECHECK_PER_ROUND = 20
 

@@ -245,3 +245,39 @@ def test_the_other_side_turning_its_camera_off_clears_the_client_frame():
     m.answer("IN4")
     m.handle({"ev": "video", "call": "IN4", "active": False})
     assert len(stopped()) == 1
+
+
+def test_the_phone_s_rotation_reaches_the_client_with_each_frame():
+    m, fake, sent = video_media()
+    video = m.video
+    video.bind_call("C1", "e" * 32)
+    owner = video._owners.setdefault("C1", object())
+
+    m.handle({"ev": "orientation", "call": "C1", "orientation": 1})
+    video._show("C1", owner, JPEG)
+    m.handle({"ev": "orientation", "call": "C1", "orientation": 0})
+    video._show("C1", owner, JPEG)
+
+    frames = [data for event, data in sent if event == "call:video:remote"]
+    assert frames[0]["orientation"] == 1
+    assert "orientation" not in frames[1]
+
+
+def test_rotations_are_bounded_and_forgotten_with_the_call():
+    video = cv.CallVideo("s1", VideoCalls(), lambda *_: None, Codec())
+    for n in range(50):
+        video.orientation(f"C{n}", 1)
+    video.orientation("C49", 7)
+    assert len(video._rotations) == cv._ROTATIONS_KEPT
+    video.end("C49")
+    assert "C49" not in video._rotations
+
+
+def test_the_log_counts_the_video_received_and_sent_on(caplog):
+    m, fake, sent = video_media(VideoCalls(remote_video=[b"one", b"two", b""]))
+    with caplog.at_level("INFO", logger="bridge"):
+        m.video.start_receiving("C1")
+        m.video.end("C1")
+
+    assert "call video: 2 frames received, 2 images sent to the client, 0 frames dropped" in caplog.text
+    assert not m.video._counts

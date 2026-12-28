@@ -17,7 +17,6 @@ catalog keeps thousandths. The answers follow the upstream routes (201
 {status, response}). The pure functions are at the top (tested in
 test_catalog_admin.py). Not run against a real account (it needs a business).
 """
-import asyncio
 import logging
 import re
 
@@ -27,6 +26,9 @@ import biz_iq
 import commerce_common as cc
 import raw_queries as rq
 from channels import image_from_text
+from inputs import json_object
+from loop_threads import in_thread
+from groups import user_of
 
 log = logging.getLogger("bridge")
 
@@ -79,7 +81,7 @@ def image_urls(product) -> list:
 
 
 def own_jid(me) -> str:
-    user = (me or "").split("@")[0].split(":")[0]
+    user = user_of(me or "")
     return f"{user}@s.whatsapp.net" if user else ""
 
 
@@ -87,9 +89,6 @@ def register_routes(r, *, session, jid_from_text, jid_text):
     """Wire the routes to the aiohttp router `r`."""
     from groups_extra import photo_to_jpeg
     from media_upload import upload_product_image
-
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
 
     def refused(message, status=401):
         return web.json_response({"message": message}, status=status)
@@ -100,9 +99,6 @@ def register_routes(r, *, session, jid_from_text, jid_text):
 
     def answered(result):
         return web.json_response({"status": "success", "response": result}, status=201)
-
-    def ready(s):
-        return s.client is not None and s.status == "CONNECTED" and rq.available(s.client)
 
     def upload(s, base64_text):
         data = image_from_text(base64_text)
@@ -121,16 +117,9 @@ def register_routes(r, *, session, jid_from_text, jid_text):
             "edit", biz_iq.product_node(fields, product_id)))
         return biz_iq.parse_product_write(response, "edit")
 
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except ValueError:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     async def run(label, func, *args):
         try:
-            return answered(await execute(func, *args))
+            return answered(await in_thread(func, *args))
         except (ValueError, LookupError) as error:
             return web.json_response({"status": "Error", "message": str(error)}, status=400)
         except Exception as error:
@@ -138,10 +127,10 @@ def register_routes(r, *, session, jid_from_text, jid_text):
             return failed(label)
 
     async def add_product(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         if not body.get("name") or not body.get("image") or body.get("price") in (None, ""):
             return refused("name, price and image was not informed")
-        if not ready(s):
+        if not rq.ready(s):
             return failed("add product")
 
         def add():
@@ -154,21 +143,21 @@ def register_routes(r, *, session, jid_from_text, jid_text):
         return await run("add product", add)
 
     async def edit_product(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         if not body.get("id") or not isinstance(body.get("options"), dict):
             return refused("productId or options was not informed")
-        if not ready(s):
+        if not rq.ready(s):
             return failed("edit product")
         return await run("edit product", lambda: edit(s, str(body["id"]),
                                                       product_fields(body["options"])))
 
     async def del_products(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         ids = body.get("id")
         ids = ids if isinstance(ids, list) else [ids] if ids else []
         if not ids:
             return refused("products Id was not informed")
-        if not ready(s):
+        if not rq.ready(s):
             return failed("delete product")
 
         def delete():
@@ -178,10 +167,10 @@ def register_routes(r, *, session, jid_from_text, jid_text):
         return await run("delete product", delete)
 
     async def image_route(req, label, change):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         if not body.get("id") or not (body.get("base64") or "index" in body):
             return refused("productId and base64 was not informed")
-        if not ready(s):
+        if not rq.ready(s):
             return failed(label)
 
         def apply():
@@ -210,18 +199,18 @@ def register_routes(r, *, session, jid_from_text, jid_text):
         return await image_route(req, "remove product image", remove)
 
     async def set_product_visibility(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         value = body.get("value")
         if not body.get("id") or not isinstance(value, bool):
             return refused("product id or value (false, true) was not informed")
-        if not ready(s):
+        if not rq.ready(s):
             return failed("set product visibility")
         # `value` is the visibility: false hides the product
         return await run("set product visibility", lambda: edit(
             s, str(body["id"]), {"is_hidden": not value}))
 
     async def edit_business_profile(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         changes = {k: body[k] for k in ("address", "email", "description")
                    if isinstance(body.get(k), str)}
         websites = body.get("website")
@@ -232,7 +221,7 @@ def register_routes(r, *, session, jid_from_text, jid_text):
                                    for w in websites if w]
         if not changes:
             return refused("Nothing to change in the business profile", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return failed("edit business profile")
 
         def apply():
@@ -241,11 +230,11 @@ def register_routes(r, *, session, jid_from_text, jid_text):
         return await run("edit business profile", apply)
 
     async def set_cart_enabled(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         enabled = body.get("enabled")
         if not isinstance(enabled, bool):
             return refused("enabled (true or false) was not informed")
-        if not ready(s):
+        if not rq.ready(s):
             return failed("update cart enabled")
 
         def apply():

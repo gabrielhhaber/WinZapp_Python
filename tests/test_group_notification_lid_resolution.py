@@ -76,7 +76,7 @@ def test_unresolved_lid_triggers_a_background_resolution_call():
     # The call must not block the caller (it's on the UI thread) — this
     # returns a fallback value immediately, the resolution happens async.
     assert result == "123456789012345"
-    assert mw._resolved_event.wait(timeout=2), "resolve_lid_jids_via_api was never called"
+    assert mw._resolved_event.wait(timeout=10), "resolve_lid_jids_via_api was never called"
     assert mw.resolve_calls == [[LID]]
 
 

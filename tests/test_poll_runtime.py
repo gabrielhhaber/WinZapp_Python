@@ -28,7 +28,7 @@ const votes = [
 const group = {toArray:()=>votes, getVoteFromSenderAddressingModeInsensitive:()=>({selectedOptionLocalIds:[1]})};
 const modules = {
   WAWebPollsPollVoteCollection:{PollVoteCollection:{getForParentAddressingModeInsensitive:()=>[group]}},
-  WAWebUserPrefsMeUser:{getMeLidUserOrThrow:()=>'me'},
+  WAWebUserPrefsMeUser:{}, WAWebUserUtils:{getMeLidUserOrThrow:()=>'me'},
   WAWebPollsSendVoteMsgAction:{sendVote:async (m, s)=>{sent.push([m.id, [...s]]);}},
 };
 const wpp = {loader:{loadModule:n=>modules[n]},
@@ -103,6 +103,17 @@ assert.strictEqual(out.ok, true);
 assert.strictEqual(JSON.stringify(out.voters),
   '[{"sender":"ana@lid","mine":false,"name":"Ana P","localIds":[0]},{"sender":"me","mine":true,"name":"","localIds":[0,1]}]');
 assert.strictEqual(JSON.stringify(out.options.map(o=>o.name)), '["A","B","C"]');
+""")
+
+
+def test_my_vote_is_known_where_an_older_build_keeps_who_i_am():
+    _run("""
+modules.WAWebUserPrefsMeUser = modules.WAWebUserUtils;
+delete modules.WAWebUserUtils;
+const counts = await ctx.readPollVotes({messageIds:['poll-id']});
+assert.strictEqual(JSON.stringify(counts['poll-id'].options.map(o=>o.mine)), '[false,true,false]');
+const out = await ctx.readPollVoters({messageId:'poll-id'});
+assert.strictEqual(JSON.stringify(out.voters.map(v=>v.mine)), '[false,true]');
 """)
 
 

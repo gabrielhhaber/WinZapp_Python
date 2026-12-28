@@ -18,7 +18,6 @@ stub carrying just the attributes it touches, with requests.post monkeypatched
 — same approach as tests/test_send_jid_resolution.py.
 """
 
-import os
 
 import pytest
 
@@ -64,6 +63,9 @@ class _Stub:
 
     def _legacy_phone_for_send(self, jid):
         return ""
+
+    def _set_wa_connected(self, connected, *_args, **_kwargs):
+        self._wa_connected = connected
 
     def _serialize_quoted_id(self, quoted, fallback_jid=""):
         return ""
@@ -171,13 +173,14 @@ class TestMediaUnsupportedErrorStopsRetrying:
         assert result["retry"] is False
         assert result["error"] == "the file appears to be corrupted or in a format WhatsApp cannot process"
 
-    def test_an_unrelated_5xx_still_retries(self, media_file, monkeypatch):
-        """Sanity check the fix is scoped to MediaUnsupportedError — a
-        generic transient 5xx (e.g. Puppeteer's own "Promise was collected"
-        under load) must keep its existing retry behavior."""
+    def test_an_unrelated_5xx_is_unconfirmed_and_not_sent_again(self, media_file, monkeypatch):
+        """Only MediaUnsupportedError is a certain failure. Any other 5xx (e.g.
+        Puppeteer's own "Promise was collected" under load) used to be retried
+        by the queue, and the file could arrive twice: the send had already
+        been handed to WhatsApp Web (send_failure_is_ambiguous)."""
         import main
 
-        body = {"status": "Error", "message": "Erro ao enviar a mensagem.", "error": "ProtocolError: Promise was collected"}
+        body = {"status": "Error", "message": "Erro ao enviar a mensagem.", "error": {"name": "ProtocolError", "message": "Promise was collected"}}
         monkeypatch.setattr(
             main.requests, "post",
             lambda *a, **k: _FakeResponse(500, body),
@@ -186,7 +189,7 @@ class TestMediaUnsupportedErrorStopsRetrying:
         result = _Stub().send_media_attachment("5511999999999@s.whatsapp.net", media_file, "video")
 
         assert result["ok"] is False
-        assert result["retry"] is True
+        assert result["retry"] is False and result["ambiguous"] is True
 
     def test_a_4xx_still_treated_as_non_retryable_as_before(self, media_file, monkeypatch):
         import main

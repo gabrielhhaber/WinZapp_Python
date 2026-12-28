@@ -17,7 +17,10 @@ _owned = threading.local()
 
 
 def filesystem_path(path):
-    """Copying a catalogue can exceed MAX_PATH even when its root does not."""
+    """The extended-length form on Windows. node_modules nests deeper than the
+    260 characters a plain path may have: copying a catalogue can exceed them
+    even when its root does not, and rmtree (core/api_staging.py) stops at the
+    first one."""
     path = os.path.abspath(path)
     if os.name != 'nt' or path.startswith('\\\\?\\'):
         return path
