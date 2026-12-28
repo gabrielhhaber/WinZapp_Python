@@ -12,6 +12,20 @@ import re
 import pytest
 
 from ui.conversation_panel import row_reading as rr
+from ui.conversation_panel.row_punctuation import PAUSE_OPTIONS
+
+
+@pytest.fixture(autouse=True)
+def _every_pause_on(monkeypatch):
+    """These rows are the ones with every optional pause checked; the default
+    rows are in tests/test_row_pauses.py."""
+    real = rr.compose_row_line
+
+    def compose(*args, **kwargs):
+        kwargs.setdefault("pauses", frozenset(PAUSE_OPTIONS))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(rr, "compose_row_line", compose)
 
 
 BASE = {"body": "See you at six", "sender": "Ana", "replying_to": "", "hide_sender": False,

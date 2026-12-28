@@ -57,6 +57,7 @@ from core.utils import (
 from core.transcription import stored as stored_transcription
 from ui.conversation_panel.own_sender import should_hide_sender
 from ui.conversation_panel.row_order import saved_order
+from ui.conversation_panel.row_punctuation import REACTIONS_COLON, row_pauses
 from ui.conversation_panel.row_reading import (
     CLASSIC_ROW_LIMIT, CONCISE, compose_row_line, reading_profile, same_sender,
     selected_reserve,
@@ -177,8 +178,7 @@ def message_row_parts(panel, msg, index: int | None = None, total: int | None = 
         quoted_msg_obj = ctx.get("quotedMessage") or {}
         quoted_preview = panel._get_quoted_preview(quoted_msg_obj)
         if quoted_preview:
-            label = i18n.t('quoted_message_label')
-            quoted = f"{label[:1].upper()}{label[1:]}: {quoted_preview}"
+            quoted = f"{i18n.t('quoted_message_label')}: {quoted_preview}"
 
     # Append reactions if any
     msg_id    = msg.get("key", {}).get("id", "")
@@ -188,7 +188,8 @@ def message_row_parts(panel, msg, index: int | None = None, total: int | None = 
         r_parts = []
         for emoji, count in reactions.items():
             r_parts.append(f"{emoji}, {count} {i18n.t('total_label')}")
-        reactions_clause = f"{i18n.t('reactions_label')}: {', '.join(r_parts)}."
+        colon = ":" if REACTIONS_COLON in row_pauses(panel.main_window.settings) else ""
+        reactions_clause = f"{i18n.t('reactions_label')}{colon} {', '.join(r_parts)}."
 
     # In listbox mode, native Win32 LISTBOX controls don't announce item position
     # (e.g. "1 de 200") to screen readers. Append position info ONLY when
@@ -1390,7 +1391,7 @@ class MessageRenderingMixin:
         # fits would lose its time and status to the 511-unit cut.
         line = compose_row_line(
             parts, profile, repeat_sender=repeat_sender, repeat_time=repeat_time,
-            custom_order=custom,
+            custom_order=custom, pauses=row_pauses(self.main_window.settings),
             max_units=(CLASSIC_ROW_LIMIT - selected_reserve(marker, position, is_selected)
                        if classic else None))
         return append_selected_marker(line, marker, position, is_selected)

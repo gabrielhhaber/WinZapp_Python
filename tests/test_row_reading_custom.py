@@ -14,7 +14,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
 
 from ui.conversation_panel import row_order as ro  # noqa: E402
-from ui.conversation_panel.row_reading import DEFAULT, compose_row_line  # noqa: E402
+from ui.conversation_panel.row_punctuation import PAUSE_OPTIONS  # noqa: E402
+from ui.conversation_panel.row_reading import DEFAULT, compose_row_line as _compose  # noqa: E402
+
+
+def compose_row_line(*args, **kwargs):
+    """The rows with every optional pause checked; the default rows are in
+    tests/test_row_pauses.py."""
+    return _compose(*args, pauses=frozenset(PAUSE_OPTIONS), **kwargs)
 
 
 def parts(**over):

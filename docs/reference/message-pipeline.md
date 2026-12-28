@@ -81,7 +81,19 @@ Every list row (classic list, list box, virtual buffer, search, starred and pinn
 windows) comes from `MessageRenderingMixin._render_message_line()`, which gathers
 the finished pieces in `message_row_parts()` and hands them to `compose_row_line()`
 (`client/ui/conversation_panel/row_reading.py`). The punctuation WinZapp adds lives
-in one place, `client/ui/conversation_panel/row_punctuation.py`:
+in one place, `client/ui/conversation_panel/row_punctuation.py`.
+
+The extra pauses are optional and all off by default (`user_interface.message_row_pauses`,
+a list of `PAUSE_OPTIONS` names, set in Settings > Accessibility > Spoken content),
+because a screen reader stops at each one and reading becomes slower. With none
+checked a row is comma clauses on one line ("Ana: Hi, 13:38, Delivered, quoted
+message: x. Reactions 👍, 1 total."), with no space before a comma. Each option
+changes one join only: `after_message` (full stop between the message and the
+metadata, and before the position and upload), `quoted_line` and `reactions_line`
+(that piece on its own line), `reactions_colon` ("Reactions:"). `content_first`
+closes the message before the sender with or without `after_message`.
+`message_rows._render_mode()` includes the pauses, so changing them renders the
+rows again. What the rules below describe applies to a checked pause:
 
 - `close_sentence(text)` ends the message with a full stop unless it already ends
   in a pause (full stop, comma, question or exclamation mark, colon, semicolon,
@@ -92,7 +104,7 @@ in one place, `client/ui/conversation_panel/row_punctuation.py`:
   colon. Trailing blanks are dropped from the row, never from the message.
 - `join_after(text, piece)` puts *piece* after the closed *text* as a sentence of
   its own. The quoted message ("Quoted message: ...", capital letter added in
-  `message_row_parts()`) and the reactions ("Reactions: ...") are such pieces.
+  `row_reading._with_tail()`) and the reactions are such pieces.
 - `LINE_BREAK` is the separator before the quoted message and the reactions. It
   is a line feed, chosen after a listening test with NVDA and a braille display.
   Both list controls keep it inside one item, so one WhatsApp message stays one
@@ -127,9 +139,9 @@ row may show as a box or nothing). Bodies with line feeds already sit in rows, b
 nobody checked how they are read either.
 
 The listening test with NVDA and a braille display chose the line feed, so
-`LINE_BREAK` is `"\n"`. Only the quoted message and the reactions use it
-(`row_reading._with_tail`); the time, status, position and upload always follow the
-message on the same line. One message is still one list item. The tests that fix
+`LINE_BREAK` is `"\n"`. Only the quoted message and the reactions use it, each when
+its own option is checked (`row_reading._with_tail`); the time, status, position and
+upload always follow the message on the same line. One message is still one list item. The tests that fix
 this are `tests/test_row_punctuation.py::TestWithARealLineBreak` and
 `tests/test_row_separators_in_list_controls.py`. A separate accessible name for a
 row (answering `GetName` for each child in `AccessibleMessagesListControl`) was not
@@ -143,7 +155,8 @@ Applying the row rule there would add full stops to text that is only drawn.
 ### What the test of the row format guards
 
 `tests/test_row_reading.py` used to compare the default row with a copy of the old
-assembly. That copy is gone because the default row changed on purpose.
+assembly. The copy of the row with no pauses is now `plain_line()` in
+`tests/test_row_pauses.py`; `test_row_reading.py` runs with every pause checked.
 `test_no_combination_leaves_a_stray_mark_a_double_space_or_a_dangling_end` runs the
 same 400+ combinations of parts through the three profiles and fails on any space
 before a comma or full stop, ".,", ". .", ",,", "?.", "!.", ":.", ";.", a double

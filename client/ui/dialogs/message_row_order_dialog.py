@@ -25,17 +25,19 @@ def field_label(i18n, field: str) -> str:
     return i18n.t(_LABEL_KEYS[field])
 
 
-def example_row(i18n, order) -> str:
+def example_row(i18n, order, pause_after_message: bool = False) -> str:
     """A sample row in *order*, with the app's own words for the parts."""
     return ro.compose_row(
         order, i18n.t("message_row_sample_body"), "Milo",
-        i18n.t("replying_to").format(name="Ana"), "12:11", i18n.t("status_read"))
+        i18n.t("replying_to").format(name="Ana"), "12:11", i18n.t("status_read"),
+        pause_after_message)
 
 
 class MessageRowOrderDialog(wx.Dialog):
-    def __init__(self, parent, i18n, order):
+    def __init__(self, parent, i18n, order, pause_after_message: bool = False):
         super().__init__(parent, title=i18n.t("message_row_order_title"))
         self._i18n = i18n
+        self._pause_after_message = pause_after_message
         self._order = list(order if ro.valid_order(order) else ro.NAME_FIRST)
 
         root = wx.BoxSizer(wx.VERTICAL)
@@ -85,7 +87,7 @@ class MessageRowOrderDialog(wx.Dialog):
         return [field_label(self._i18n, f) for f in self._order]
 
     def _refresh(self):
-        self._example.ChangeValue(example_row(self._i18n, self._order))
+        self._example.ChangeValue(example_row(self._i18n, self._order, self._pause_after_message))
 
     def _move(self, step: int):
         index = self._list.GetSelection()
