@@ -356,9 +356,13 @@ class ConversationNavigationMixin:
         self.messages_list.SetFocus()
 
     def navigate_to_conversation(self, conversation, *, origin=None,
-                                 take_focus=True):
+                                 take_focus=True, focus_message_id=""):
         """Open `conversation`. `origin` is the panel it belongs to (MAIN,
-        ARCHIVED or LOCKED); left out, it follows resolve_origin()."""
+        ARCHIVED or LOCKED); left out, it follows resolve_origin().
+        `focus_message_id`: end on that message instead of where Settings puts
+        focus on opening (a notification's message; message_locate.py)."""
+        self._set_message_focus_request(
+            conversation.get("remoteJid", ""), focus_message_id if take_focus else "")
         # Whatever the virtual buffer's chat keys had chosen is overtaken.
         getattr(self.main_window, "_virtual_buffer_forget_pending", lambda: None)()
         self._begin_conversation_visit(conversation, origin)
@@ -375,7 +379,7 @@ class ConversationNavigationMixin:
             # setting decides where focus goes (it used to be the message
             # field unconditionally, and ignored take_focus).
             if take_focus:
-                wx.CallAfter(self._focus_already_open_conversation)
+                wx.CallAfter(self._focus_after_open, self._focus_already_open_conversation)
             self._begin_pinned_messages_visit(reset_history=False)
             wx.CallAfter(self._load_pinned_messages, announce=take_focus)
             self._start_contact_presence()
@@ -603,12 +607,8 @@ class ConversationNavigationMixin:
             except Exception:
                 logging.exception("[navigate_to_conversation] message_field.SetFocus() raised")
 
-        if not take_focus:
-            pass
-        elif self._open_focus_target() == "messages_list":
-            wx.CallAfter(_do_focus_messages_list)
-        else:
-            wx.CallAfter(_do_focus_message_field)
+        self._schedule_open_focus(take_focus, focus_message_id,
+                                  _do_focus_messages_list, _do_focus_message_field)
 
         # Queued after the focus CallAfter above so it always runs later on
         # the event loop — see this method's comment where the thread start

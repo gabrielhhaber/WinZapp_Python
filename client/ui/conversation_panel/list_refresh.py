@@ -566,7 +566,7 @@ class ListRefreshMixin:
                 if last >= 0:
                     self.messages_list.EnsureVisible(last)
 
-    def navigate_to_jid(self, jid: str) -> bool:
+    def navigate_to_jid(self, jid: str, focus_message_id: str = "") -> bool:
         """Select and open the conversation matching jid, clearing any search.
 
         Returns whether a row for *jid* was found; the caller decides what to
@@ -582,7 +582,7 @@ class ListRefreshMixin:
                 self.conversations_list.Focus(i)
                 self.conversations_list.Select(i)
                 self.conversations_list.EnsureVisible(i)
-                self.navigate_to_conversation(chat)
+                self.navigate_to_conversation(chat, focus_message_id=focus_message_id)
                 return True
         return False
 
