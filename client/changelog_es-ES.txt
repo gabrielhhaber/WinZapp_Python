@@ -4,7 +4,7 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
-- Notificaciones: al activar una notificación, WinZapp abre la conversación y pone el foco exactamente en el mensaje de la notificación, y no en el separador de no leídos ni en otro mensaje; un mensaje más antiguo que la página cargada se lee de la base de datos en segundo plano.
+- Notificaciones: al activar una notificación, WinZapp abre el chat y pone el foco exactamente en el mensaje de la notificación, y no en el separador de no leídos ni en otro mensaje; un mensaje más antiguo que la página cargada se lee de la base de datos en segundo plano.
 - Chats archivados: nueva opción "Notificaciones de chats archivados" en Ajustes > General > Notificaciones. De forma predeterminada WinZapp no notifica nunca los archivados, como WhatsApp; puede cambiarlo para notificar salvo si el chat está silenciado, o solo con el panel de archivados seleccionado o si el último chat abierto es un chat archivado.
 - Chats con bots (Meta AI y otros): en Datos del chat, el botón "Cambiar nombre del chat" (Alt+N) pone al chat el nombre que quieras. El nombre solo se guarda en este ordenador; en el teléfono no cambia nada. Deja el campo en blanco para volver al nombre original.
 - Ajustes (issue 1203): en la pestaña Transcripción, la transcripción automática de mensajes de voz es ahora una única lista con tres opciones: Ninguna, Local con Whisper u Online con los proveedores de IA. Elegir una desactiva la otra y transcribir mensajes de cualquier antigüedad sigue siendo solo local.

@@ -189,6 +189,7 @@ def test_background_edit_notifies_only_when_asked():
     window._maybe_notify_edit(JID, edited())
     assert window.played == []
     _args, kwargs = window.notification_manager.send.call_args
+    assert kwargs["focus_key"] == edited()["key"]          # a click goes to the edited message
     from core.notification_manager import EDIT_SOUND_EVENT
     assert kwargs["sound_event"] == EDIT_SOUND_EVENT
 

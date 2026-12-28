@@ -7,6 +7,7 @@ older than the loaded page is read from the account database in the background
 and added to the list; a result that arrives after the user moved on is dropped.
 """
 
+import logging
 import threading
 
 import wx
@@ -23,9 +24,10 @@ class MessageLocateMixin:
         failed)`` on the UI thread: the row index, or -1 when the message is
         gone (``failed`` False) or could not be read (``failed`` True).
 
-        *still_wanted* is asked again when an answer is ready, and ``done`` is
-        not called at all when it says no, when another lookup has been started
-        since, when the conversation is no longer *jid* or the app is closing."""
+        A row already in the list is answered at once, unasked. After a read,
+        *still_wanted* is asked, and ``done`` is not called at all when it says
+        no, when another lookup has been started since, when the conversation is
+        no longer *jid* or the app is closing."""
         mw = self.main_window
         # Any lookup, answered at once or not, overtakes one still waiting.
         self._locate_ticket = ticket = object()
@@ -58,7 +60,9 @@ class MessageLocateMixin:
                         break
                 else:
                     message = None
-            except Exception:
+            except Exception as exc:
+                logging.warning("[message_locate] reading the message failed (%s)",
+                                type(exc).__name__)
                 wx.CallAfter(answer, None, True)
             else:
                 wx.CallAfter(answer, message, False)
@@ -102,6 +106,19 @@ class MessageLocateMixin:
         self._message_focus_request = (
             {"jid": jid, "id": msg_id, "state": "waiting"} if msg_id else None)
 
+    def _schedule_open_focus(self, take_focus, focus_message_id, focus_list, focus_field) -> None:
+        """Queue the last step of a fresh opening: the asked-for message, or
+        *focus_list* / *focus_field* as Settings decides."""
+        if not take_focus:
+            return
+        if focus_message_id:
+            # The opening marks the chat read itself: focus on the notified
+            # message, which can sit below the unread separator, must not start
+            # a second mark-as-read.
+            self._unread_sep_marked_read = True
+        wx.CallAfter(self._focus_after_open,
+                     focus_list if self._open_focus_target() == "messages_list" else focus_field)
+
     def _focus_after_open(self, generic) -> None:
         """Last step of opening a conversation: on the requested message when one
         was asked for, otherwise ``generic()`` (the message field or the list, as
@@ -123,16 +140,24 @@ class MessageLocateMixin:
         # (None: the window has no focus yet, e.g. coming back from the tray, and
         # wx may still give it one of its own: nothing to compare against.)
         origin = self._current_focus()
+        # Typing, or moving within the list, is such a choice too.
+        place = self._place_in_control(origin)
 
         def wanted():
             return (getattr(self, "_message_focus_request", None) is request
                     and (self.conversation or {}).get("remoteJid") == jid
-                    and (origin is None or self._current_focus() is origin)
+                    and (origin is None or (self._current_focus() is origin
+                                            and self._place_in_control(origin) == place))
                     and self._focus_is_in_this_window())
 
         def finish(index, failed):
             if index >= 0:
+                # The user did not read past the unread separator, WinZapp put
+                # focus below it: the next message still adds to that separator
+                # instead of moving it and starting again at 1.
+                read_past = getattr(self, "_sep_anchors_read_position", False)
                 self._focus_message_row(index)
+                self._sep_anchors_read_position = read_past
             else:
                 generic()       # gone or unreadable: no other message stands in for it
 
@@ -143,6 +168,20 @@ class MessageLocateMixin:
             return wx.Window.FindFocus()
         except Exception:
             return None
+
+    def _place_in_control(self, control):
+        """What a key pressed in *control* changes: the text of the message
+        field, the focused row of the messages list."""
+        try:
+            if control is None:
+                return None
+            if control is self.message_field:
+                return control.GetValue()
+            if control is self.messages_list:
+                return control.GetFocusedItem()
+        except Exception:
+            pass
+        return None
 
     def _focus_is_in_this_window(self) -> bool:
         """False once the user is in another window of the app (a dialog) —

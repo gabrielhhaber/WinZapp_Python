@@ -607,17 +607,8 @@ class ConversationNavigationMixin:
             except Exception:
                 logging.exception("[navigate_to_conversation] message_field.SetFocus() raised")
 
-        if take_focus and focus_message_id:
-            # This opening marks the chat read itself (_start_mark_as_read
-            # below): the focus on the notified message, which can sit below
-            # the unread separator, must not start a second mark-as-read.
-            self._unread_sep_marked_read = True
-        if not take_focus:
-            pass
-        elif self._open_focus_target() == "messages_list":
-            wx.CallAfter(self._focus_after_open, _do_focus_messages_list)
-        else:
-            wx.CallAfter(self._focus_after_open, _do_focus_message_field)
+        self._schedule_open_focus(take_focus, focus_message_id,
+                                  _do_focus_messages_list, _do_focus_message_field)
 
         # Queued after the focus CallAfter above so it always runs later on
         # the event loop — see this method's comment where the thread start

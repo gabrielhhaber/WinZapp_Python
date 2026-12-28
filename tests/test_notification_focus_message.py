@@ -38,6 +38,8 @@ class _List:
 
     def Focus(self, i): self.focused = i
 
+    def GetFocusedItem(self): return self.focused
+
 
 class _Panel:
     locate_message_row = MessageLocateMixin.locate_message_row
@@ -45,12 +47,16 @@ class _Panel:
     _focus_after_open = MessageLocateMixin._focus_after_open
     _focus_is_in_this_window = lambda self: self.in_window
     _current_focus = lambda self: self.focus_owner
+    _place_in_control = MessageLocateMixin._place_in_control
+    _schedule_open_focus = MessageLocateMixin._schedule_open_focus
 
     def __init__(self, rows, stored=None):
         # rows: the list as it is, separators included, ids in key.id
         self.rows = rows
         self.stored = stored or {}
         self.messages_list = _List()
+        self.text = "draft"
+        self.message_field = SimpleNamespace(GetValue=lambda: self.text)
         self.conversation = {"remoteJid": JID}
         self.in_window = True
         self.focus_owner = "list"
@@ -224,48 +230,94 @@ class TestTheWindowsIdentityRules:
         assert same("5511999998888@c.us", "551199998888@c.us")      # 9 digits and 8 digits
         assert not same(phone, "5511888887777@c.us")                 # a similar number is not the same chat
         assert not same(phone, "120363@g.us")
+        # Both at once: the chat under 8 digits, the key an @lid bridged to 9.
+        assert same("551199998888@s.whatsapp.net", "999@lid")
 
 
-def test_a_notification_open_marks_the_chat_read_once():
+@pytest.mark.parametrize("setting", ["messages_list", "message_field"])
+def test_a_fresh_opening_ends_on_the_message_and_marks_read_once(jobs, setting):
     """The opening queues its own mark-as-read; focusing a row below the unread
-    separator must not start another (the latch is set before focus is scheduled)."""
-    import inspect
-    from ui.conversation_panel.conversation_navigation import ConversationNavigationMixin
-    source = inspect.getsource(ConversationNavigationMixin.navigate_to_conversation)
-    latch = source.index("self._unread_sep_marked_read = True")
-    assert latch < source.index("wx.CallAfter(self._focus_after_open, _do_focus_messages_list)")
-    assert "if take_focus and focus_message_id:" in source[latch - 400:latch]
+    separator must not start another (the latch is set before focus moves)."""
+    generic = []
+    panel = _Panel([_m("A"), SEP, _m("B"), _m("C")])
+    panel._open_focus_target = lambda: setting
+    panel._unread_sep_marked_read = False
+    panel._set_message_focus_request(JID, "C")
+    panel._schedule_open_focus(True, "C", lambda: generic.append("list"), lambda: generic.append("field"))
+    assert panel._unread_sep_marked_read and panel.messages_list.focused is None
+    jobs()
+    assert panel.messages_list.focused == 3 and generic == []
 
 
-def test_a_stalled_database_gets_one_reader_and_only_the_newest_request(monkeypatch):
-    import threading
-    started, answers = [], []
-    release = threading.Event()
-    monkeypatch.setattr(message_locate.wx, "CallAfter", lambda fn, *a: fn(*a))
+@pytest.mark.parametrize("setting, expected", [("messages_list", "list"), ("message_field", "field")])
+def test_an_ordinary_opening_follows_the_setting_and_leaves_the_latch(jobs, setting, expected):
+    generic = []
+    panel = _Panel([_m("A")])
+    panel._open_focus_target = lambda: setting
+    panel._unread_sep_marked_read = False
+    panel._set_message_focus_request(JID, "")
+    panel._schedule_open_focus(True, "", lambda: generic.append("list"), lambda: generic.append("field"))
+    jobs()
+    assert generic == [expected] and not panel._unread_sep_marked_read
+    panel._schedule_open_focus(False, "", lambda: generic.append("list"), lambda: generic.append("field"))
+    jobs()
+    assert generic == [expected]                        # take_focus=False moves nothing
 
-    def slow(mw, jid, mid):
-        release.wait(5)
-        return {"key": {"id": mid}}
 
-    monkeypatch.setattr(message_locate, "stored_message", slow)
-    real_thread = threading.Thread
+def test_the_real_fresh_opening_uses_the_scheduler(monkeypatch):
+    """navigate_to_conversation() of a chat that is not open yet, with every
+    other step of it stubbed out."""
+    from unittest.mock import MagicMock
+    from ui.conversation_panel import conversation_navigation as nav
+    monkeypatch.setattr(nav, "set_shortcut_label", lambda *a, **k: None)
+    monkeypatch.setattr(nav, "effective_unread_count", lambda c: 0)
+    monkeypatch.setattr(nav.wx, "CallAfter", lambda *a, **k: None)
+    panel = MagicMock()
+    panel.conversation, panel._last_open_jid = None, ""
+    panel._current_audio_id = None
+    panel._outgoing_virtual_messages = {}
+    panel.main_window.settings = {}
+    nav.ConversationNavigationMixin.navigate_to_conversation(
+        panel, {"remoteJid": JID}, focus_message_id="C")
+    panel._set_message_focus_request.assert_called_once_with(JID, "C")
+    assert panel._schedule_open_focus.call_args.args[:2] == (True, "C")
 
-    def counting(target, daemon, name=None):
-        started.append(name)
-        return real_thread(target=target, daemon=True)
 
-    monkeypatch.setattr(message_locate.threading, "Thread", counting)
+def test_focus_below_the_separator_does_not_count_as_read_past_it(jobs):
+    """Focus() makes the list report the row as focused, which marks the
+    separator as passed; the next message would then move it and count from 1."""
+    panel = _Panel([_m("A"), SEP, _m("B"), _m("C")])
+    panel._sep_anchors_read_position = False
+
+    def focus_row(i):
+        panel.messages_list.Focus(i)
+        panel._sep_anchors_read_position = True         # what _on_message_focused does
+
+    panel._focus_message_row = focus_row
+    _open(panel, "C")
+    assert panel.messages_list.focused == 3 and panel._sep_anchors_read_position is False
+    panel._sep_anchors_read_position = True              # the user had read past it before
+    _open(panel, "B")
+    assert panel._sep_anchors_read_position is True
+
+
+def test_a_stalled_database_gets_one_reader_and_only_the_newest_request(jobs, monkeypatch):
+    """Fifty clicks while the first read is stuck: one thread, and the answer is
+    the newest click's."""
+    threads, answers = [], []
+    monkeypatch.setattr(message_locate.threading, "Thread",
+                        lambda target, daemon, name=None: threads.append(target)
+                        or SimpleNamespace(start=lambda: None))
     panel = _Panel([_m("Z")])
+    panel.main_window.stored = {f"OLD{i}": _m(f"OLD{i}") for i in range(50)}
     for i in range(50):
-        panel.locate_message_row(JID, f"OLD{i}", lambda: True, lambda idx, failed: answers.append(idx))
-    release.set()
-    deadline = threading.Event()
-    for _ in range(100):
-        if not panel._locate_running:
-            break
-        deadline.wait(0.05)
-    assert len(started) == 1
-    assert len(answers) <= 2           # the first read already running, plus the newest
+        panel.locate_message_row(JID, f"OLD{i}", lambda: True,
+                                 lambda idx, failed, i=i: answers.append((i, idx)))
+    assert len(threads) == 1
+    threads[0]()                                         # the reader gets to run
+    jobs()
+    assert answers == [(49, 0)] and panel.rows[0]["key"]["id"] == "OLD49"
+    assert panel._locate_running is False
 
 
 def test_a_bookmark_answered_at_once_overtakes_a_notification_lookup_still_waiting(jobs):
@@ -304,3 +356,159 @@ def test_a_thread_that_cannot_start_does_not_block_later_lookups(monkeypatch):
     with pytest.raises(RuntimeError):
         panel.locate_message_row(JID, "OLD", lambda: True, lambda i, f: None)
     assert panel._locate_running is False and panel._locate_waiting is None
+
+
+@pytest.mark.parametrize("change", ["typing", "moving in the list"])
+def test_typing_or_moving_in_the_same_control_keeps_the_keyboard_there(jobs, change):
+    panel = _Panel([_m("Y"), _m("Z")])
+    panel.main_window.stored = {"OLD": _m("OLD")}
+    panel.focus_owner = panel.message_field if change == "typing" else panel.messages_list
+    panel.messages_list.focused = 1
+    _open(panel, "OLD")
+    if change == "typing":
+        panel.text += "x"
+    else:
+        panel.messages_list.focused = 0
+    before = panel.messages_list.focused
+    jobs()
+    assert panel.messages_list.focused == before and panel.generic == 0
+
+
+@pytest.mark.parametrize("field", ["_shutting_down", "isDeleted"])
+def test_a_closing_app_or_a_deleted_message_is_never_focused(jobs, field):
+    panel = _Panel([_m("Z")])
+    panel.main_window.stored = {"OLD": _m("OLD") | {"isDeleted": field == "isDeleted"}}
+    _open(panel, "OLD")
+    panel.main_window._shutting_down = field == "_shutting_down"
+    jobs()
+    assert panel.messages_list.focused is None
+    assert panel.generic == (1 if field == "isDeleted" else 0)
+
+
+# -- every step between the notification and the panel ------------------------
+
+def _windows_toast(monkeypatch, *, locked=False, interactable=False, **send):
+    """What a click on the real toast asks for: the arguments of _do_open()."""
+    from core import notification_manager as nm
+    from tests.test_notifications import _FakeToaster, _Stub
+    calls = []
+    monkeypatch.setattr(nm.wx, "CallAfter", lambda fn, *a, **k: fn(*a) if fn is opened else None)
+    opened = lambda *a: calls.append(a)
+    toaster = _FakeToaster()
+    manager = _Stub(toaster)
+    manager._interactable = interactable
+    manager._do_open = opened
+    manager.main_window.is_chat_locked = lambda jid: locked
+    manager._dispatch("t", "b", JID, **send)
+    toaster.shown_toasts[0].on_activated(SimpleNamespace(arguments="", inputs={}))
+    return calls
+
+
+@pytest.mark.parametrize("interactable", [False, True])
+def test_a_click_on_the_toast_carries_its_message(monkeypatch, interactable):
+    key = {"id": "C", "remoteJid": JID}
+    assert _windows_toast(monkeypatch, interactable=interactable, msg_key=key) == [(JID, key)]
+
+
+@pytest.mark.parametrize("interactable", [False, True])
+def test_the_toast_of_a_locked_chat_points_at_no_message(monkeypatch, interactable):
+    key = {"id": "C", "remoteJid": JID}
+    assert _windows_toast(monkeypatch, locked=True, interactable=interactable,
+                          msg_key=key, focus_key=key) == [(JID, None)]
+
+
+def test_a_reaction_goes_to_the_message_reacted_to_without_reaction_buttons(monkeypatch):
+    key = {"id": "MINE", "remoteJid": JID, "fromMe": True}
+    assert _windows_toast(monkeypatch, sound_event="reaction_received", focus_key=key) == [(JID, key)]
+
+
+def test_the_focus_key_survives_the_queue():
+    from core.notification_manager import NotificationManager
+    from tests.test_reaction_notification_sound import manager
+    key, seen = {"id": "MINE"}, []
+    stub = manager()
+    NotificationManager.send(stub, "Name", "Reaction", JID, sound_event="reaction_received", focus_key=key)
+    stub._dispatch = lambda *a, **k: seen.append(k)
+    stub._coalesce_pending = lambda item: (item, 0)
+    NotificationManager._handle_item(stub, stub._queue.get_nowait())
+    assert seen == [{"sound_event": "reaction_received", "focus_key": key}]
+
+
+def _mac(names, **extra):
+    """Functions of the Mac notifier run without PyObjC (no Apple API is called)."""
+    import ast, json, logging, time
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "macos/winzapp_mac/notify_mac.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    space = {"json": json, "logging": logging, "time": time, "_plain_actions": {},
+             "CAT_PLAIN": "plain", "CAT_INTERACTIVE": "interactive", **extra}
+    exec(compile(ast.Module(body=body, type_ignores=[]), str(path), "exec"), space)
+    return space
+
+
+@pytest.mark.parametrize("locked, sent, expected", [
+    (False, {"msg_key": {"id": "C"}}, {"id": "C"}),
+    (False, {"sound_event": "reaction_received", "focus_key": {"id": "MINE"}}, {"id": "MINE"}),
+    (True, {"msg_key": {"id": "C"}, "focus_key": {"id": "C"}}, None),
+])
+def test_a_click_on_the_mac_carries_its_message_too(monkeypatch, locked, sent, expected):
+    from unittest.mock import Mock
+    from tests.test_reaction_notification_sound import manager
+    stub, center, framework, opened = manager(), Mock(), Mock(), []
+    stub._do_open = lambda *a: opened.append(a)
+    stub.main_window.is_chat_locked = lambda jid: False
+    space = _mac({"_dispatch", "_handle"}, _managers=[stub], _un=lambda: framework,
+                 _ensure_center=lambda mgr: center,
+                 wx=SimpleNamespace(CallAfter=lambda fn, *a: fn(*a) if fn is stub._do_open else None))
+    if locked:
+        # A reaction of a locked chat shows nothing; a message shows the count only.
+        stub.main_window.is_chat_locked = lambda jid: True
+    space["_dispatch"](stub, "Name", "text", JID, **sent)
+    content = framework.UNMutableNotificationContent.alloc().init()
+    info = content.setUserInfo_.call_args.args[0]
+    response = Mock()
+    response.notification().request().content().userInfo.return_value = info
+    response.actionIdentifier.return_value = "open"
+    framework.UNNotificationDefaultActionIdentifier = "open"
+    space["_handle"](response)
+    assert opened == [(JID, expected)]
+
+
+def _chat_list_window(monkeypatch, **extra):
+    from unittest.mock import Mock
+    import main_window.chat_list as module
+    monkeypatch.setattr(module, "hide_side_panels", lambda w: None)
+    fields = dict(_window_hidden=False, conversations_panel=Mock(), archived_conversations_panel=Mock(),
+                  locked_conversations_panel=Mock(), status_panel=Mock(), content_panel=Mock(),
+                  is_chat_locked=lambda j: False, is_chat_archived=lambda j: False)
+    return SimpleNamespace(**(fields | extra))
+
+
+def test_an_archived_chat_opens_on_the_message(monkeypatch):
+    from main_window.chat_list import ChatListMixin
+    chat = {"remoteJid": "x@g.us"}
+    mw = _chat_list_window(monkeypatch, is_chat_archived=lambda j: True)
+    mw.archived_conversations_panel.chats_list = [chat]
+    ChatListMixin.navigate_to_conversation_jid(mw, "x@g.us", "", "C")
+    assert mw.conversations_panel.navigate_to_conversation.call_args.args == (chat,)
+    assert mw.conversations_panel.navigate_to_conversation.call_args.kwargs["focus_message_id"] == "C"
+
+
+def test_a_chat_with_no_row_opens_on_the_message(monkeypatch):
+    from main_window.chat_list import ChatListMixin
+    chat = {"remoteJid": "x@g.us"}
+    mw = _chat_list_window(monkeypatch, _chat_for_private_conversation=lambda jid, name: chat)
+    mw.conversations_panel.navigate_to_jid.return_value = False
+    ChatListMixin.navigate_to_conversation_jid(mw, "x@g.us", "", "C")
+    mw.conversations_panel.navigate_to_conversation.assert_called_once_with(chat, focus_message_id="C")
+
+
+def test_the_chat_list_hands_the_message_on():
+    from unittest.mock import Mock
+    from ui.conversation_panel.list_refresh import ListRefreshMixin
+    chat = {"remoteJid": JID}
+    panel = Mock(chats_list=[chat])
+    panel.search_field.GetValue.return_value = ""
+    assert ListRefreshMixin.navigate_to_jid(panel, JID, focus_message_id="C") is True
+    panel.navigate_to_conversation.assert_called_once_with(chat, focus_message_id="C")

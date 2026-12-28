@@ -369,14 +369,23 @@ The key travels `_do_open(jid, msg_key)` (Windows and `notify_mac.py`) to
 `navigate_to_conversation_jid(jid, name, focus_message_id)` and on to
 `navigate_to_conversation(..., focus_message_id=)`. The panel records one
 request per opening (`message_locate.py`) and serves it in the same
-`wx.CallAfter` slot that applies "focus on open", so the generic focus never
-runs first and never runs after it. The row is found by id, in the loaded list
+`wx.CallAfter` slot that applies "focus on open", so the opening itself never
+applies the generic focus before or after it. (Bringing the window back with a
+chat on screen queues `_focus_after_restore()`, which is not part of the opening
+and can put focus in that chat first.) The row is found by id, in the loaded list
 or, for an older message, read from the account database on a background thread
 and added to the list (the same locator the bookmarks use). The answer is
 dropped when the user opened another chat, another request replaced this one,
-the app is closing, or a dialog of the app has the keyboard. A message that is
+the app is closing, a dialog of the app has the keyboard, or the user moved the
+keyboard, typed or moved in the list meanwhile. These apply to the background
+read; a row already in the list is focused at once. A message that is
 gone or unreadable leaves the normal "focus on open" in place. The unread
-separator is never a target because only ids are looked up.
+separator is never a target because only ids are looked up, and focusing a message
+below it does not count as having read past it: the next message still adds to it.
+
+A reaction and an edit go to the message reacted to or edited. Their key travels
+as `focus_key`, apart from `msg_key`, which also puts the reply box and the quick
+reactions on the toast.
 
 Limits: a toast of an earlier run on Windows has lost its handlers (see above),
 so it opens nothing and focuses nothing; on the Mac its `userInfo` still holds
