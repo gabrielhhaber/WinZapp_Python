@@ -6,6 +6,7 @@ available here.
 """
 
 import logging
+from main_window.status_bar import send_failures_changed
 from main_window.presence_watch import observe_watch
 from core.ack_status import status_rank as _status_rank, reached_status_rank
 from core.activity_session import ENDING_STATES, end_activity, note_activity
@@ -168,6 +169,7 @@ class ChatEventsMixin:
                 found_msg.pop("_send_unconfirmed", None)
                 found_msg["_local_pending"] = False
                 found_msg["_send_failed"] = True
+                send_failures_changed(self)
                 logging.warning("[on_message_status_update] msg_id=%s reported FAILED by WhatsApp "
                                 "(status=%s) — marking as not delivered", msg_id, status)
         except (TypeError, ValueError):

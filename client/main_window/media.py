@@ -6,6 +6,7 @@ available here.
 """
 
 import base64
+import functools
 import json
 import logging
 import os
@@ -34,6 +35,24 @@ from core.api_client import api_post, redact_api_url
 from app_paths import data_path
 from ui.conversations import probe_media_duration
 from core.transcription import stored as stored_transcription
+
+
+def ends_download_in_status_bar(method):
+    """The request below ends its download in the status bar however it ends:
+    done, failed, expired or cancelled. Progress events only ever say how far it
+    got, never that it is over."""
+    @functools.wraps(method)
+    def wrapper(self, media, *args, **kwargs):
+        tracker = getattr(self, "status_bar_transfers", None)
+        progress_id = ((media or {}).get("key") or {}).get("id") if isinstance(media, dict) else None
+        if tracker is not None and progress_id:
+            tracker.begin("download", progress_id)
+        try:
+            return method(self, media, *args, **kwargs)
+        finally:
+            if tracker is not None and progress_id:
+                tracker.finish("download", progress_id)
+    return wrapper
 
 
 class MediaMixin:
@@ -555,6 +574,7 @@ class MediaMixin:
             **({"max_bytes": max_bytes, "cancel_check": cancel_check} if max_bytes is not None else {}),
         ) or b""
 
+    @ends_download_in_status_bar
     def get_base64_from_media(self, media, progress_callback=None, timeout=60,
                               _binary=False, max_bytes=None, cancel_check=None):
         """

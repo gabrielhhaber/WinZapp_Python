@@ -553,7 +553,8 @@ class ConversationsPanel(
         # see core/video_player.py). Created after init_UI() since it needs
         # _media_bitmap to already exist.
         self._video_player = VideoPlayer(
-            self.main_window, self._media_bitmap, on_frame_size=self._on_video_frame_size_known
+            self.main_window, self._media_bitmap, on_frame_size=self._on_video_frame_size_known,
+            on_state_changed=self.on_video_state_changed,
         )
         # id of the video message currently loaded in _video_player, or None
         # — lets a second Enter on the SAME video toggle pause instead of

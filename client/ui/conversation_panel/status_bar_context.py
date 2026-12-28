@@ -21,10 +21,13 @@ class StatusBarContextMixin:
         chat = self.main_window.chats.get(jid) if jid else None
         if isinstance(chat, dict):
             values["chat_unread"] = effective_unread_count(chat)
-        try:
-            values["chat_selected"] = int(self.messages_list.GetSelectedItemCount())
-        except Exception:
-            pass
+        # The explicit selection the group actions work on, not the row the
+        # list control highlights under the focus (GetSelectedItemCount() is 1
+        # for any focused row): only messages still in the list count.
+        chosen = getattr(self, "selected_messages", None)
+        if chosen:
+            loaded = {(m.get("key") or {}).get("id") for m in messages}
+            values["chat_selected"] = len(chosen & loaded)
         group = getattr(self, "_group_size_known", None)
         if jid.endswith("@g.us") and group and group[0] == jid:
             values["participants"] = group[1]
@@ -42,6 +45,7 @@ class StatusBarContextMixin:
             progress = None
         if progress:
             values["playback"] = progress
+            values["playback_state"] = self.audio_playback_status()
         return values
 
     def recording_seconds(self):

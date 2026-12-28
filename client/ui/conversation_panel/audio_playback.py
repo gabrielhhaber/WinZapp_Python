@@ -10,6 +10,7 @@ import logging
 import os
 import sound_lib.stream as sl_stream
 import threading
+import time
 import wx
 from core import media_failure
 from sound_lib.effects import Tempo
@@ -22,6 +23,8 @@ from core.audio_prepare import (
 from core.media_link import SavedCopyMissing
 from core.media_save import has_cache_entry, is_usable_cache_file
 from core import playback_controls
+from core.end_signal import EndSignal, close_signal
+from core.playback_state import finish_verdict, playback_ended, playback_status
 from core.reply_audio import reply_audio
 from core.spoken_duration import spoken_progress
 from ui.conversation_panel.audio_seek import take_start_position
@@ -93,6 +96,15 @@ def audio_in_open_chat(panel) -> bool:
     return not playing or not open_jid or playing == open_jid
 
 
+def status_bar_changed(panel):
+    """The state the status bar shows from has changed: repaint it now, so
+    NVDA+End never reads what the next one-second tick would have fixed. A
+    repaint only (no recount of the chats), merged with any already queued."""
+    request = getattr(getattr(panel, "main_window", None), "request_status_bar_repaint", None)
+    if callable(request):
+        request()
+
+
 class AudioPlaybackMixin:
     """Playing voice/audio messages: play/pause, chaining, speed, seek and the
     audio controls.
@@ -121,12 +133,14 @@ class AudioPlaybackMixin:
                 if not pause_only and self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    status_bar_changed(self)
                     self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
             self._is_audio_playing = False
             self._audio_timer.Stop()
+            status_bar_changed(self)
             # Same as the pause in _toggle_playback(): a paused sequence moves
             # no focus, so nothing it parked has a reason to stay unwritten.
             self._release_chain_held_repaints()
@@ -138,12 +152,14 @@ class AudioPlaybackMixin:
                 if self._recover_audio_stream_after_device_switch():
                     self._is_audio_playing = True
                     self._audio_timer.Start(30)
+                    status_bar_changed(self)
                     self._show_audio_controls_if_focused()
                 else:
                     self._stop_audio()
                 return
             self._is_audio_playing = True
             self._audio_timer.Start(30)
+            status_bar_changed(self)
             self._show_audio_controls_if_focused()
 
     def _toggle_playback(self, msg_id, duration_seconds, msg, file_path, audio_ext):
@@ -185,6 +201,7 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        status_bar_changed(self)
                         self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
@@ -203,12 +220,14 @@ class AudioPlaybackMixin:
                     if self._recover_audio_stream_after_device_switch():
                         self._is_audio_playing = True
                         self._audio_timer.Start(30)
+                        status_bar_changed(self)
                         self._show_audio_controls_if_focused(msg_id)
                     else:
                         self._stop_audio()
                     return
                 self._is_audio_playing = True
                 self._audio_timer.Start(30)
+            status_bar_changed(self)
             # Pause and resume alike: the controls belong beside the focused
             # row for as long as its sound is loaded, sticker or voice.
             self._show_audio_controls_if_focused(msg_id)
@@ -340,10 +359,17 @@ class AudioPlaybackMixin:
             tempo = Tempo(s)
             _speed = self._audio_speed_steps[self._audio_speed_index]
             tempo.tempo = self._audio_tempo_map.get(_speed, 0)
+            close_signal(getattr(self, "_audio_end_signal", None))
+            self._audio_end_signal = EndSignal(tempo.handle)
+            self._audio_end_wait_since = None       # a new channel starts a new wait
             return s, tempo
         except Exception as e:
             logging.info(f"[UI Audio Playback] Decode/Tempo stream failed ({e}), falling back to direct stream: {self._audio_temp_file}")
-            return sl_stream.FileStream(file=self._audio_temp_file), None
+            plain = sl_stream.FileStream(file=self._audio_temp_file)
+            close_signal(getattr(self, "_audio_end_signal", None))
+            self._audio_end_signal = EndSignal(plain.handle)
+            self._audio_end_wait_since = None
+            return plain, None
 
     def _recover_audio_stream_after_device_switch(self) -> bool:
         """Reopen self._audio_stream/_audio_tempo_ctrl from the still-valid
@@ -631,6 +657,7 @@ class AudioPlaybackMixin:
 
         self._is_audio_playing = True
         self._audio_timer.Start(30)
+        status_bar_changed(self)
         # Show controls only if the playing message is currently focused in the list.
         self._show_audio_controls_if_focused(msg_id)
 
@@ -643,6 +670,10 @@ class AudioPlaybackMixin:
         self._cancel_pending_chain_timers()
         if self._audio_timer.IsRunning():
             self._audio_timer.Stop()
+        # The end sync is removed while its channel is certainly still alive:
+        # before anything below can free or drop the stream.
+        close_signal(getattr(self, "_audio_end_signal", None))
+        self._audio_end_signal = None
         # Stop the Tempo FX controller first (it owns the audio output channel)
         if self._audio_tempo_ctrl is not None:
             try:
@@ -656,9 +687,11 @@ class AudioPlaybackMixin:
             except Exception:
                 pass
             self._audio_stream = None
+        self._audio_end_wait_since = None
         self._is_audio_playing = False
         self._current_audio_id = None
         self._audio_controls_anchor_id = None
+        status_bar_changed(self)
         if not getattr(self, "_in_auto_chain_transition", False) and not getattr(self, "_in_auto_timer_stop", False):
             self._is_in_audio_chain = False
             # The sequence is over (user stopped it, started a different audio,
@@ -718,6 +751,24 @@ class AudioPlaybackMixin:
             self.refresh_active_conversation_messages()
         self._uncount_revoked_below_separator(msg_id)
 
+    def _update_video_slider(self):
+        try:
+            pos   = self._video_player.get_position()
+            total = self._video_player.get_length()
+            if total > 0:
+                self._set_audio_slider(int(pos / total * 1000))
+        except Exception:
+            pass
+
+    def on_video_state_changed(self):
+        """The video player started, paused, resumed or stopped: repaint the
+        status bar now, and run the progress tick only while it plays."""
+        status_bar_changed(self)
+        player = self._video_player
+        if (self._current_video_msg_id is not None and player.is_playing
+                and not player.is_paused and not self._audio_timer.IsRunning()):
+            self._audio_timer.Start(30)
+
     def on_audio_timer(self, event):
         if self._current_video_msg_id is not None:
             if not self._video_player.is_playing:
@@ -727,13 +778,13 @@ class AudioPlaybackMixin:
                 self._current_video_msg_id = None
                 self._hide_audio_controls()
                 return
-            try:
-                pos   = self._video_player.get_position()
-                total = self._video_player.get_length()
-                if total > 0:
-                    self._set_audio_slider(int(pos / total * 1000))
-            except Exception:
-                pass
+            self._update_video_slider()
+            if (self._video_player.is_paused
+                    and not (self._audio_stream is not None and self._is_audio_playing)):
+                # Nothing moves while paused: no tick until it resumes
+                # (on_video_state_changed starts it again). Not while a voice
+                # message plays on: this one timer also detects its end.
+                self._audio_timer.Stop()
             return
         if self._audio_stream is None:
             # Nothing is playing any more: a timer left ticking every 30 ms
@@ -742,58 +793,91 @@ class AudioPlaybackMixin:
             return
         try:
             _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
-            pos   = _ctrl.get_position()
-            total = _ctrl.get_length()
-            if total > 0:
-                if pos >= total:
-                    # Save the ID/message before _stop_audio() clears it
-                    finished_id  = self._current_audio_id
-                    finished_msg = next(
-                        (m for m in self._sorted_messages
-                         if m.get("key", {}).get("id") == finished_id),
-                        None,
+            stopped = bool(getattr(_ctrl, "is_stopped", False))
+            try:
+                pos   = _ctrl.get_position()
+                total = _ctrl.get_length()
+            except Exception:
+                if stopped:
+                    # The handle was freed under it (BASS was reinitialised by
+                    # a device switch): nothing to tick any more. It stays
+                    # loaded for Enter's recovery (_recover_audio_stream_after_
+                    # device_switch), but no longer counts as playing.
+                    self._audio_timer.Stop()
+                    self._is_audio_playing = False
+                    status_bar_changed(self)
+                return
+            if playback_ended(pos, total, stopped):
+                # Save the ID/message before _stop_audio() clears it
+                finished_id  = self._current_audio_id
+                finished_msg = next(
+                    (m for m in self._sorted_messages
+                     if m.get("key", {}).get("id") == finished_id),
+                    None,
+                )
+                # Cut off short of its end (a lost device): unloaded, but not
+                # "played" and not followed by the next message.
+                # Only BASS's own end signal says it ran out of data: a stop
+                # from outside (device lost, output stopped, exit) near the
+                # end is a cut-off, however close it came.
+                now = time.monotonic()
+                since = getattr(self, "_audio_end_wait_since", None)
+                if since is None:
+                    since = self._audio_end_wait_since = now
+                verdict = finish_verdict(pos, total, getattr(self, "_audio_end_signal", None), now - since)
+                if verdict == "wait":
+                    return          # the signal comes on BASS's thread; the next tick asks again
+                completed = verdict == "completed"
+                self._audio_end_wait_since = None
+                if not completed:
+                    finished_msg = None
+                self._in_auto_timer_stop = True
+                try:
+                    self._stop_audio()
+                finally:
+                    self._in_auto_timer_stop = False
+                if not completed:
+                    # A cut-off ends any chain too: nothing follows, so the row
+                    # repaints held back for it are written now.
+                    self._is_in_audio_chain = False
+                    self._release_chain_held_repaints()
+                self._hide_audio_controls()
+                # Reaching the end of playback — right where the controls
+                # get hidden — is "played" for a received voice message:
+                # mark it locally and tell WhatsApp so the sender sees it
+                # too. See MainWindow.mark_audio_message_played()'s own
+                # docstring for why this never applies to our own sends.
+                will_chain = bool(finished_id) and completed and self._next_message_is_chainable_audio(finished_id)
+                if will_chain:
+                    # Armed HERE, before anything can queue a row repaint —
+                    # not inside _auto_chain_next_audio() below. The played
+                    # receipt this send-off triggers echoes back from
+                    # WhatsApp onto on_message_status_update() on its own
+                    # schedule, and that path knows nothing about the chain;
+                    # the hold is what catches it. See
+                    # _release_chain_held_repaints().
+                    self._hold_status_repaints_until_chain_ends()
+                if finished_msg is not None and end_marks_played(finished_msg):
+                    self.main_window.mark_audio_message_played(
+                        finished_msg,
+                        # See mark_audio_message_played()'s own docstring:
+                        # when the chain is about to move focus onto the
+                        # next voice note, the row refresh is held back
+                        # and fired by _auto_chain_next_audio() itself
+                        # right after that focus move actually happens —
+                        # not on a fixed timeout guess, which in practice
+                        # could still lose the race against however long
+                        # the chain's own transition actually takes.
+                        skip_panel_refresh=will_chain,
                     )
-                    self._in_auto_timer_stop = True
-                    try:
-                        self._stop_audio()
-                    finally:
-                        self._in_auto_timer_stop = False
-                    self._hide_audio_controls()
-                    # Reaching the end of playback — right where the controls
-                    # get hidden — is "played" for a received voice message:
-                    # mark it locally and tell WhatsApp so the sender sees it
-                    # too. See MainWindow.mark_audio_message_played()'s own
-                    # docstring for why this never applies to our own sends.
-                    will_chain = bool(finished_id) and self._next_message_is_chainable_audio(finished_id)
-                    if will_chain:
-                        # Armed HERE, before anything can queue a row repaint —
-                        # not inside _auto_chain_next_audio() below. The played
-                        # receipt this send-off triggers echoes back from
-                        # WhatsApp onto on_message_status_update() on its own
-                        # schedule, and that path knows nothing about the chain;
-                        # the hold is what catches it. See
-                        # _release_chain_held_repaints().
-                        self._hold_status_repaints_until_chain_ends()
-                    if finished_msg is not None and end_marks_played(finished_msg):
-                        self.main_window.mark_audio_message_played(
-                            finished_msg,
-                            # See mark_audio_message_played()'s own docstring:
-                            # when the chain is about to move focus onto the
-                            # next voice note, the row refresh is held back
-                            # and fired by _auto_chain_next_audio() itself
-                            # right after that focus move actually happens —
-                            # not on a fixed timeout guess, which in practice
-                            # could still lose the race against however long
-                            # the chain's own transition actually takes.
-                            skip_panel_refresh=will_chain,
-                        )
-                    # Try to auto-play the next consecutive audio message
-                    if finished_id:
-                        self._auto_chain_next_audio(
-                            finished_id,
-                            pending_played_msg_id=finished_id if will_chain else None,
-                        )
-                    return
+                # Try to auto-play the next consecutive audio message
+                if finished_id and completed:
+                    self._auto_chain_next_audio(
+                        finished_id,
+                        pending_played_msg_id=finished_id if will_chain else None,
+                    )
+                return
+            if total > 0:
                 self._set_audio_slider(int(pos / total * 1000))
             # Any hide that landed after the sticker started (a rebuild's
             # transient focus event, a selection event) is undone here
@@ -1120,11 +1204,22 @@ class AudioPlaybackMixin:
         if self._audio_stream is None or self._audio_stream_duration <= 0:
             return None
         _ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
+        if getattr(_ctrl, "is_stopped", False):
+            return None     # over, whatever its position says: the timer is about to unload it
         length = _ctrl.get_length()
         duration = int(self._audio_stream_duration)
         if length <= 0:
             return 0, duration
         return int(_ctrl.get_position() / length * duration), duration
+
+    def audio_playback_status(self):
+        """"playing", "paused" or None, for the status bar (core/playback_state.py)."""
+        if self._current_video_msg_id is not None and self._video_player.is_playing:
+            return "paused" if self._video_player.is_paused else "playing"
+        ctrl = self._audio_tempo_ctrl if self._audio_tempo_ctrl is not None else self._audio_stream
+        return playback_status(
+            ctrl is not None, bool(self._is_audio_playing),
+            bool(getattr(ctrl, "is_stopped", False)))
 
     def audio_progress_spoken(self) -> str:
         """The slider's accessible value: "1 minute and 40 seconds of 2 minutes
@@ -1200,6 +1295,7 @@ class AudioPlaybackMixin:
                     delta_bytes = -delta_bytes
                 new_pos = max(0, min(total - 1, pos + delta_bytes))
                 self._video_player.set_position(new_pos)
+                self._update_video_slider()
                 self._notify_audio_progress_changed()
                 return True
             except Exception:
@@ -1249,6 +1345,7 @@ class AudioPlaybackMixin:
                 if total <= 0:
                     return False
                 self._video_player.set_position(max(0, total - 1) if to_end else 0)
+                self._update_video_slider()
                 self._notify_audio_progress_changed()
                 return True
             except Exception:

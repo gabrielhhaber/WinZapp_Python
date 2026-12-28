@@ -4,6 +4,9 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
+- Durum çubuğu: her bilgi artık kendi cümlesidir; sonunda nokta vardır ve NVDA+End ile okunurken doğal bir duraklama olur. Çubuk, seçili mesaj sayısını yalnızca mesajları gerçekten seçtiğinizde söyler, odağı sadece taşıdığınızda söylemez.
+- Durum çubuğu: sesli mesaj bittiğinde, yavaşlatılmış hızda dinlenen bile olsa, çubuk artık çalıyor demez, duraklattığınızda "Duraklatıldı" der ve bitmiş ya da başarısız olmuş bir indirme veya gönderimi artık göstermez.
+- Durum çubuğu: pencere tepsiden döndüğünde, büyütüldüğünde veya yeniden boyutlandırıldığında WinZapp çubuğu pencerenin alt kenarına geri koyar; böylece NVDA+End her zaman durum çubuğunu okur, başka bir satırı değil.
 - Arşivlenmiş sohbetler: Ayarlar > Genel > Bildirimler altında yeni "Arşivlenmiş sohbet bildirimleri" seçeneği. WinZapp varsayılan olarak, WhatsApp gibi, arşivlenmiş sohbetler için hiç bildirim vermez; bunu, sohbet sessize alınmadıkça bildirecek ya da yalnızca arşivlenmiş paneli seçiliyken veya son açılan sohbet arşivlenmişse bildirecek şekilde değiştirebilirsiniz.
 - Botlarla sohbetler (Meta AI ve diğerleri): Sohbet bilgisi içindeki "Sohbeti yeniden adlandır" (Alt+A) düğmesi sohbete istediğiniz adı verir. Ad yalnızca bu bilgisayarda kalır; telefonda hiçbir şey değişmez. Özgün ada dönmek için alanı boş bırakın.
 - Ayarlar (issue 1203): Döküm sekmesinde sesli mesajların otomatik dökümü artık üç seçenekli tek bir liste: Yok, Whisper ile yerel veya yapay zekâ sağlayıcılarıyla çevrimiçi. Birini seçmek diğerini kapatır ve her yaştaki mesajı dökme seçeneği yalnızca yerel için kalır.

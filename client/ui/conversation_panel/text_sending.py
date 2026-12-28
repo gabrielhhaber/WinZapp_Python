@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from main_window.status_bar import send_failures_changed
 import copy
 import logging
 import threading
@@ -649,6 +650,7 @@ class TextSendingMixin:
             if msg.get("_local_id") == local_id:
                 msg["_local_pending"] = False
                 msg["_send_failed"]   = True
+                send_failures_changed(self.main_window)
                 self.messages_list.SetItemText(i, self._render_message_line(msg))
                 if self.conversation:
                     self.main_window._schedule_save(dirty_jid=self.conversation.get("remoteJid"))

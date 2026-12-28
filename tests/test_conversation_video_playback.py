@@ -20,6 +20,7 @@ from tests.god_modules import conversations_modules
 class _FakeVideoPlayer:
     def __init__(self, is_playing=False):
         self.is_playing = is_playing
+        self.is_paused = False
         self.toggle_pause_calls = 0
         self.stop_calls = 0
         self.load_and_play_calls = []
@@ -201,6 +202,7 @@ class _ControlsStub:
     _format_speed         = ConversationsPanel._format_speed
     on_audio_timer        = ConversationsPanel.on_audio_timer
     _set_audio_slider     = ConversationsPanel._set_audio_slider
+    _update_video_slider  = ConversationsPanel._update_video_slider
     on_audio_slider       = ConversationsPanel.on_audio_slider
     _notify_audio_progress_changed = ConversationsPanel._notify_audio_progress_changed
     _apply_audio_speed    = ConversationsPanel._apply_audio_speed

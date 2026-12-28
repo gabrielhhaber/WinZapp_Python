@@ -164,11 +164,19 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
                 self._video_player.stop()
             except Exception:
                 pass
-        for path in list(self._owned_temp_paths):
+        player = getattr(self, "_video_player", None)
+        release = getattr(player, "release_files", None)
+        if callable(release):
             try:
-                os.unlink(path)
+                release(list(self._owned_temp_paths))      # ffmpeg may still hold a copy
             except Exception:
                 pass
+        else:
+            for path in list(self._owned_temp_paths):
+                try:
+                    os.unlink(path)
+                except Exception:
+                    pass
         self._owned_temp_paths.clear()
 
     def Destroy(self):
