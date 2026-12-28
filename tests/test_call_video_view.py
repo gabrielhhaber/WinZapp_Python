@@ -61,3 +61,19 @@ def test_the_rotation_travels_with_the_frame_to_the_gui_thread(monkeypatch):
     MainWindow.on_call_remote_video(stub, b"jpeg", orientation=2)
 
     assert queued[0]["orientation"] == 2
+
+
+def test_the_call_window_forgets_the_last_frame_when_the_call_ends():
+    done = []
+    view = SimpleNamespace(clear=lambda: done.append("clear"),
+                           Hide=lambda: done.append("hide"))
+    stub = SimpleNamespace(
+        _active_voice_call=None,
+        voice_call_window=SimpleNamespace(Hide=lambda: None),
+        call_video_image=view,
+        _retry_pending_language_switch=lambda: None,
+    )
+
+    MainWindow._sync_voice_call_bar(stub)
+
+    assert done == ["clear", "hide"]

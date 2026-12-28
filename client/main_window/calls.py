@@ -2028,6 +2028,8 @@ class CallsMixin:
                 and not locked(active.get("peer_jid")))
         if not active:
             window.Hide()
+            # the next video call must not open on this one's last frame
+            self.call_video_image.clear()
             self.call_video_image.Hide()
             # A language another account chose waited for the call to end;
             # the Hide() may have handed the activation to another program,

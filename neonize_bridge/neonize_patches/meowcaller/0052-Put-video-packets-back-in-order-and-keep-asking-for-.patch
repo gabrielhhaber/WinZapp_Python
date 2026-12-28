@@ -10,11 +10,12 @@ that request or the keyframe was lost the picture stayed frozen for the rest
 of the call. The audio receive summary now counts the video frames too.
 ---
  audio_receive_stats.go    |  10 +++
- engine_media.go           | 123 +++++++++++++++++++++++--------------
- rtp/h264.go               |   4 ++
- rtp/video_reorder.go      | 125 ++++++++++++++++++++++++++++++++++++++
- rtp/video_reorder_test.go |  76 +++++++++++++++++++++++
- 5 files changed, 291 insertions(+), 47 deletions(-)
+ engine_media.go           | 156 ++++++++++++++++++++++++++------------
+ engine_media_test.go      |  35 +++++++++
+ rtp/h264.go               |   4 +
+ rtp/video_reorder.go      | 125 ++++++++++++++++++++++++++++++
+ rtp/video_reorder_test.go |  76 +++++++++++++++++++
+ 6 files changed, 356 insertions(+), 50 deletions(-)
  create mode 100644 rtp/video_reorder.go
  create mode 100644 rtp/video_reorder_test.go
 
@@ -47,7 +48,7 @@ index ecac310..d24beed 100644
  }
  
 diff --git a/engine_media.go b/engine_media.go
-index 0c751a8..6bdd1e7 100644
+index 0c751a8..d37f496 100644
 --- a/engine_media.go
 +++ b/engine_media.go
 @@ -31,9 +31,13 @@ const (
@@ -64,7 +65,27 @@ index 0c751a8..6bdd1e7 100644
  	assembler   rtp.H264AccessUnitAssembler
  	orientation int
  }
-@@ -1265,57 +1269,70 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+@@ -829,6 +833,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	videoReceiveStates := make(map[*participantAudioReceiver]*videoReceiveState)
+ 	appDataReceivers := make(map[*participantAudioReceiver]*appDataReceiver)
+ 	lastVideoPLI := make(map[uint32]time.Time)
++	// the rotation the sink was last told: one sink hears every sender of a group
++	// call, so it is told again whenever the next frame's sender is held another way
++	toldOrientation := -1
+ 	var rosterGeneration uint64
+ 	hasRosterGeneration := false
+ 	var videoWirePacket, videoWireFrame uint64
+@@ -1238,9 +1245,6 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				orientation := vh.VideoExtension.DisplayOrientation()
+ 				if orientation != videoState.orientation {
+ 					videoState.orientation = orientation
+-					if sink, ok := callVideoSink(call).(VideoOrientationSink); ok {
+-						sink.SetOrientation(orientation)
+-					}
+ 					log.Debug().
+ 						Int("orientation", orientation).
+ 						Uint8("media_frame_info", vh.VideoExtension.MediaFrameInfo).
+@@ -1265,57 +1269,75 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
  				})
  			}
  			videoWirePacket++
@@ -77,6 +98,18 @@ index 0c751a8..6bdd1e7 100644
 -				packet, feedbackErr := videoRtcp.pictureLossIndication(vh.Ssrc)
 -				if feedbackErr == nil {
 -					_, feedbackErr = ch.Send(packet)
+-				}
+-				if feedbackErr != nil {
+-					log.Warn().Err(feedbackErr).Uint32("ssrc", vh.Ssrc).Msg("failed to request video keyframe after RTP loss")
+-				}
+-			}
+-			if complete {
+-				if videoWireFrame < videoWireFrameLimit {
+-					e.c.diag.Emit("video_wire", map[string]any{
+-						"event": "access_unit", "direction": "in", "call_id": callID,
+-						"frame": videoWireFrame, "ssrc": vh.Ssrc, "rtp_ts": vh.Timestamp,
+-						"idr": rtp.AUHasIDR(frame), "bytes": len(frame),
+-					})
 +			order := &videoState.reorder
 +			reordered, late, lost := order.Reordered, order.Late, order.Lost
 +			released := order.Push(rtp.VideoPacket{
@@ -91,18 +124,6 @@ index 0c751a8..6bdd1e7 100644
 +				if keyframeNeeded && packet.Marker {
 +					receiveStats.videoFramesDiscarded++
  				}
--				if feedbackErr != nil {
--					log.Warn().Err(feedbackErr).Uint32("ssrc", vh.Ssrc).Msg("failed to request video keyframe after RTP loss")
--				}
--			}
--			if complete {
--				if videoWireFrame < videoWireFrameLimit {
--					e.c.diag.Emit("video_wire", map[string]any{
--						"event": "access_unit", "direction": "in", "call_id": callID,
--						"frame": videoWireFrame, "ssrc": vh.Ssrc, "rtp_ts": vh.Timestamp,
--						"idr": rtp.AUHasIDR(frame), "bytes": len(frame),
--					})
--				}
 -				videoWireFrame++
 -				e.c.diag.Emit("video", map[string]any{"event": "frame", "ssrc": vh.Ssrc, "bytes": len(frame)})
 -				deliveredParticipantFrame := false
@@ -117,8 +138,7 @@ index 0c751a8..6bdd1e7 100644
 -						Orientation:   videoState.orientation,
 -						AccessUnit:    frame,
 -					})
-+				if (recoveryNeeded && shouldSendVideoPLI(lastVideoPLI, vh.Ssrc, time.Now())) ||
-+					(!recoveryNeeded && keyframeNeeded && shouldRetryVideoPLI(lastVideoPLI, vh.Ssrc, time.Now())) {
++				if shouldRequestKeyframe(recoveryNeeded, keyframeNeeded, lastVideoPLI, vh.Ssrc, time.Now()) {
 +					receiveStats.videoKeyframeRequests++
 +					packet, feedbackErr := videoRtcp.pictureLossIndication(vh.Ssrc)
 +					if feedbackErr == nil {
@@ -164,6 +184,12 @@ index 0c751a8..6bdd1e7 100644
 -					if videoSinkMissing == 0 {
 -						log.Warn().Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("WhatsApp video frame arrived with no sink attached")
 +					if sink := callVideoSink(call); sink != nil {
++						if turned, ok := sink.(VideoOrientationSink); ok {
++							if next, changed := videoRotationToTell(toldOrientation, videoState.orientation); changed {
++								toldOrientation = next
++								turned.SetOrientation(next)
++							}
++						}
 +						if err := sink.WriteVideo(frame); err != nil {
 +							log.Warn().Err(err).Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("failed to write WhatsApp video frame to sink")
 +						} else {
@@ -182,10 +208,32 @@ index 0c751a8..6bdd1e7 100644
  				}
  			}
  			if vidIn++; vidIn == 1 {
-@@ -1672,6 +1689,18 @@ func shouldSendVideoPLI(lastSent map[uint32]time.Time, mediaSSRC uint32, now tim
+@@ -1672,6 +1694,40 @@ func shouldSendVideoPLI(lastSent map[uint32]time.Time, mediaSSRC uint32, now tim
  	return true
  }
  
++// shouldRequestKeyframe asks at once when a loss is seen, and again while the
++// assembler still waits.
++func shouldRequestKeyframe(lossSeen, stillNeeded bool, lastSent map[uint32]time.Time, mediaSSRC uint32, now time.Time) bool {
++	if lossSeen {
++		return shouldSendVideoPLI(lastSent, mediaSSRC, now)
++	}
++	return stillNeeded && shouldRetryVideoPLI(lastSent, mediaSSRC, now)
++}
++
++// videoRotationToTell is what to tell the sink before a frame, and whether it
++// differs from what it was told (-1: nothing yet). A sender that reports no
++// rotation (-1) counts as upright once another has been told.
++func videoRotationToTell(told, sender int) (int, bool) {
++	if sender < 0 {
++		if told < 0 {
++			return told, false
++		}
++		sender = 0
++	}
++	return sender, sender != told
++}
++
 +// shouldRetryVideoPLI is the request repeated while a keyframe is still missing.
 +func shouldRetryVideoPLI(lastSent map[uint32]time.Time, mediaSSRC uint32, now time.Time) bool {
 +	if lastSent == nil {
@@ -201,6 +249,59 @@ index 0c751a8..6bdd1e7 100644
  func (s *mediaSrtcpSender) pictureLossIndication(mediaSSRC uint32) ([]byte, error) {
  	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/41095d4e6ba4610e054e9ede3af1d5e88a83faee/wacore/src/voip/e2e_srtp.rs#L34-L70
  	s.mu.Lock()
+diff --git a/engine_media_test.go b/engine_media_test.go
+index 7afa071..cec98ad 100644
+--- a/engine_media_test.go
++++ b/engine_media_test.go
+@@ -5,6 +5,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"strings"
++	"slices"
+ 	"testing"
+ 	"time"
+ 
+@@ -50,6 +51,40 @@ func TestVideoPLIThrottleIsParticipantScoped(t *testing.T) {
+ 	}
+ }
+ 
++func TestVideoKeyframeIsAskedForAgainUntilItArrives(t *testing.T) {
++	lastSent := make(map[uint32]time.Time)
++	now := time.Unix(100, 0)
++	if !shouldRequestKeyframe(true, true, lastSent, 1, now) {
++		t.Fatal("a loss asks at once")
++	}
++	if shouldRequestKeyframe(false, true, lastSent, 1, now.Add(videoPLIRetryInterval-time.Millisecond)) {
++		t.Fatal("asked again too soon")
++	}
++	if !shouldRequestKeyframe(false, true, lastSent, 1, now.Add(videoPLIRetryInterval)) {
++		t.Fatal("still waiting: ask again")
++	}
++	if shouldRequestKeyframe(false, false, lastSent, 1, now.Add(3*videoPLIRetryInterval)) {
++		t.Fatal("the keyframe arrived")
++	}
++	if !shouldRequestKeyframe(false, true, lastSent, 2, now) {
++		t.Fatal("each sender on its own")
++	}
++}
++
++func TestVideoRotationFollowsTheSenderOfEachFrame(t *testing.T) {
++	told := -1
++	var got []int
++	for _, sender := range []int{-1, 0, 1, 1, 0, 1, -1} {
++		if next, changed := videoRotationToTell(told, sender); changed {
++			told = next
++			got = append(got, next)
++		}
++	}
++	if want := []int{0, 1, 0, 1, 0}; !slices.Equal(got, want) {
++		t.Fatalf("told %v, want %v", got, want)
++	}
++}
++
+ func TestVideoSenderStartsAtIDRAndUsesWhatsappHeaders(t *testing.T) {
+ 	callKey := iota32()
+ 	pipe, err := NewMediaPipeline(callKey, "111111111111111:0@lid", "222222222222222:0@lid", 0x55667788, FrameSamples)
 diff --git a/rtp/h264.go b/rtp/h264.go
 index de3b01a..ebcbea9 100644
 --- a/rtp/h264.go
