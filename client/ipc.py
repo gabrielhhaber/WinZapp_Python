@@ -615,7 +615,13 @@ def probe_instance(global_dir: str, account_id: str, timeout: float = 3.0) -> st
     """Whether the process holding the account runs normally, is closing, or does
     not answer. Shows nothing and brings nothing forward."""
     request = _make_request("probe")
-    replies = _send(global_dir, account_id, request, timeout)
+    try:
+        replies = _send(global_dir, account_id, request, timeout)
+    except Exception as exc:
+        # The process can end between the opening of its pipe and the write
+        # (pywintypes.error 232): gone is an answer too, not a failed wait.
+        logging.info("[ipc] probe not delivered: %s", type(exc).__name__)
+        return NO_ANSWER
     if any(r.get("ack") for r in replies or []):
         return ALIVE
     if any(r.get("closing") for r in replies or []):

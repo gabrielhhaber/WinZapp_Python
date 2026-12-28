@@ -555,3 +555,23 @@ def test_the_real_exit_says_closing_before_the_teardown(monkeypatch):
     window._terminate_process.side_effect = done.set
     window_lifecycle.WindowLifecycleMixin.real_exit(window)
     assert done.wait(5) and seen == [True]
+
+
+def test_the_notice_reads_the_settings_of_its_own_account(tmp_path, monkeypatch):
+    from core import closing_notice
+    (tmp_path / "settings.json").write_text(
+        '{"accessibility": {"sapi_fallback_enabled": false}}', encoding="utf-8")
+    got, done = [], threading.Event()
+    monkeypatch.setattr(closing_notice, "_speak_with_screen_reader",
+                        lambda text, settings: (got.append((text, settings)), done.set()))
+    closing_notice.ClosingNotice("t", background=False, data_dir=str(tmp_path),
+                                 claim=lambda: (True, None)).announce()
+    assert done.wait(2)
+    assert got == [("t", {"accessibility": {"sapi_fallback_enabled": False}})]
+
+
+def test_a_process_that_ends_while_it_is_asked_is_no_answer(monkeypatch):
+    def gone(*a):
+        raise OSError(232, "the pipe is being closed")
+    monkeypatch.setattr(ipc, "_send", gone)
+    assert ipc.probe_instance("gd", "acc") == ipc.NO_ANSWER
