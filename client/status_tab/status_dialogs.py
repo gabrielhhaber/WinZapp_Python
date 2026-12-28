@@ -16,6 +16,7 @@ from ui.accessible import (
     AccessibleStatusPrev,
 )
 from core.audio_sniff import status_media_suffix
+from core.transcription.statuses import TEMP_PREFIX
 from core.video_player import VideoPlayer, remove_owned_files
 from ui.media_viewer import CenteredBitmapPanel
 from core.group_invitation import connection_identity
@@ -261,6 +262,11 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         outer.Add(panel, 1, wx.EXPAND)
         self.SetSizer(outer)
         outer.Fit(self)
+        if self._statuses:
+            # The picture is hidden while fitting: without a size of its own the
+            # restored (un-maximized) window would leave it no room.
+            self.SetMinSize((720, 520))
+            self.SetSize((1000, 720))
         self.CenterOnScreen()
         if self._statuses:
             self.Maximize(True)
@@ -303,6 +309,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         self._owned_temp_paths = set(remove_owned_files(self._owned_temp_paths))
         self._video_local_path = None
         self._video_download_status_id = None
+        self._video_pending_id = None
         self._video_bitmap.Clear()
         self._video_bitmap.Hide()
         self._play_pause_btn.SetLabel(i18n.t("status_play_pause"))
@@ -480,6 +487,11 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             self._video_player.load_and_play(
                 self._video_local_path, audio_only=msg_type == "audioMessage")
             return
+        # Asked twice before it arrived (the window opened on a given status):
+        # one download is enough.
+        if getattr(self, "_video_pending_id", None) == status_id:
+            return
+        self._video_pending_id = status_id
         self._download_generation += 1
         generation = self._download_generation
         threading.Thread(
@@ -494,7 +506,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             content = _download_status_media(self._mw, status)
             if getattr(self, "_is_closed", False):
                 return
-            tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+            tmp = tempfile.NamedTemporaryFile(prefix=TEMP_PREFIX, suffix=suffix, delete=False)
             tmp.write(content)
             tmp.close()
             if getattr(self, "_is_closed", False):
@@ -507,12 +519,19 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         except Exception as exc:
             if getattr(self, "_is_closed", False):
                 return
-            wx.CallAfter(
-                wx.MessageBox,
-                f"{self._mw.i18n.t('status_video_open_error')} ({exc})",
-                self._mw.app_name,
-                wx.OK | wx.ICON_ERROR,
-            )
+            wx.CallAfter(self._show_download_error, str(exc), generation)
+
+    def _show_download_error(self, reason: str, generation: int):
+        # A status already left says nothing: a box would take the focus from
+        # whatever is shown now.
+        if getattr(self, "_is_closed", False) or generation != self._download_generation:
+            return
+        self._video_pending_id = None
+        wx.MessageBox(
+            f"{self._mw.i18n.t('status_video_open_error')} ({reason})",
+            self._mw.app_name,
+            wx.OK | wx.ICON_ERROR,
+        )
 
     def _start_downloaded_video(self, path: str, status_id: str, msg_type: str, generation: int):
         if getattr(self, "_is_closed", False) or not bool(self):
@@ -540,6 +559,7 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
             except Exception:
                 pass
             return
+        self._video_pending_id = None
         self._owned_temp_paths.add(path)
         self._video_local_path = path
         self._video_download_status_id = status_id
