@@ -8,6 +8,7 @@ available here.
 import logging
 import os
 import shutil
+import sqlite3
 import sys
 import threading
 import time
@@ -19,7 +20,8 @@ from core.group_jid import is_legacy_hyphenated_group
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
-from core.dirty_chats import DirtyChats
+from core.database_bridge import DatabaseBridgeClosed, DatabaseBridgeTimeout
+from core.dirty_chats import DirtyChats, rename_pending_save
 from core.channel_chats import add_followed_channels
 from core.ordered_db_writes import save_metadata
 from core.listed_chats import channels_listed, is_listed_chat
@@ -72,6 +74,11 @@ def lids_kept_on_clear(lid_to_phone, wipe_metadata) -> dict:
 
 _DIRTY_CREATE_LOCK = threading.Lock()
 
+#: How long the exit waits for a save round that is already running, so that
+#: what the round could not write is written (or known to be lost) before the
+#: database closes. Fits in the 8 s of _EXIT_HARD_DEADLINE_SECONDS.
+_FLUSH_ROUND_WAIT_SECONDS = 3.0
+
 
 def discard_pending_chat_saves(window) -> None:
     """Forget what waits to be written: the timer and the dirty set. Never raises."""
@@ -85,7 +92,7 @@ def discard_pending_chat_saves(window) -> None:
                     window._save_timer = None
         dirty = vars(window).get("_dirty_chat_saves")
         if dirty is not None:
-            dirty.take()
+            dirty.clear()
     except Exception:
         logging.exception("[clear_local_data] discarding pending chat saves failed")
 
@@ -1684,6 +1691,7 @@ class ChatsStoreMixin:
                     cand_chat["remoteJid"] = my_jid
                     chats[my_jid] = cand_chat
                 del chats[cand_jid]
+                rename_pending_save(self, cand_jid, my_jid)
 
         # ── Pass 0b: merge duplicate self-chat digit variants ────────────────
         # Even without any group/participant artifact, WhatsApp sometimes
@@ -1716,6 +1724,7 @@ class ChatsStoreMixin:
                     other_chat["remoteJid"] = my_jid
                     chats[my_jid] = other_chat
                 del chats[other_jid]
+                rename_pending_save(self, other_jid, my_jid)
 
         # ── Pass 1: normalise @c.us → @s.whatsapp.net ────────────────────────
         cus_jids = [j for j in list(chats.keys()) if j.endswith("@c.us")]
@@ -1750,6 +1759,7 @@ class ChatsStoreMixin:
             else:
                 # Only the @c.us version existed — rename it
                 chats[normalized] = cus_chat
+            rename_pending_save(self, cus_jid, normalized)
 
         # ── Pass 2: merge or rename @lid to its @s.whatsapp.net equivalent ───
         temp_cache = {}
@@ -1810,6 +1820,7 @@ class ChatsStoreMixin:
                 lid_chat["remoteJid"] = alt_jid
                 chats[alt_jid] = lid_chat
             del chats[lid_jid]
+            rename_pending_save(self, lid_jid, alt_jid)
             
             # Redirect active conversation if it was the merged LID chat
             if hasattr(self, "conversations_panel") and self.conversations_panel.conversation:
@@ -1858,6 +1869,7 @@ class ChatsStoreMixin:
             else:
                 chat_obj["remoteJid"] = canonical
                 chats[canonical] = chat_obj
+            rename_pending_save(self, stale_key, canonical)
 
         return chats
 
@@ -2008,36 +2020,63 @@ class ChatsStoreMixin:
         return found
 
     @staticmethod
-    def _database_is_busy(exc) -> bool:
-        """A locked or unresponsive database: every further write in this round
-        would wait just as long, so the round stops instead of paying it per chat."""
-        text = str(exc).lower()
-        return (type(exc).__name__ == "DatabaseBridgeTimeout"
-                or "locked" in text or "busy" in text)
+    def _database_failed(exc) -> bool:
+        """The database itself failed (locked, timed out, disk full, closed), not
+        this one chat: every further write in this round would fail or wait just
+        as long, so the round stops instead of paying it per chat."""
+        return isinstance(exc, (DatabaseBridgeTimeout, DatabaseBridgeClosed,
+                                sqlite3.OperationalError))
 
-    def _do_save(self, retry: bool = False):
+    def _do_save(self, retry: bool = False, final: bool = False):
         """Timer callback: incrementally persist dirty chats and contacts.
+
+        One round at a time: a timer that finds one running leaves its marks to
+        it, and that round asks for another when it ends. *final* is the exit
+        flush, which waits a little for the running round, because what that one
+        fails to write has to be taken here or it is lost.
+        """
+        dirty = self._dirty_chats()
+        if not dirty.begin_round(_FLUSH_ROUND_WAIT_SECONDS if final else 0.0):
+            if final:
+                logging.warning("[_do_save] a save is still running at exit; "
+                                "what it does not write is lost")
+            return
+        wait = None
+        try:
+            wait = self._save_round(dirty, retry, final)
+        finally:
+            asked = dirty.end_round()
+        # The program is leaving: no retry would live long enough. An ordinary
+        # save still may, until the database closes.
+        if wait is not None and not getattr(self, "_shutting_down", False):
+            self._arm_save_timer(wait, retry=True)
+        if asked and dirty.pending():
+            self._arm_save_timer(0.15)
+
+    def _save_round(self, dirty: DirtyChats, retry: bool, final: bool) -> "float | None":
+        """Write what is dirty; returns the wait before an automatic retry.
 
         Uses targeted upsert_chat() / upsert_contacts_batch() instead of the
         old save_data() full dump.  This avoids re-encrypting every message
         blob on every save — the dominant source of idle CPU usage.
 
-        A chat counts as saved only when its own write ended without error:
-        a failed one goes back into the dirty set and is tried again after a
-        growing wait (a handful of times; core/dirty_chats.RETRY_DELAYS), then
-        by the next change or by the flush at exit.
+        A chat counts as saved only when its own write ended without error.
+        When the database failed, it goes back into the dirty set and is tried
+        again after a growing wait (a handful of times;
+        core/dirty_chats.RETRY_DELAYS), then by the next change or by the flush
+        at exit. When the chat itself cannot be written, it is parked.
         """
-        dirty = self._dirty_chats()
-        dirty_chats, contacts_dirty = dirty.take()
+        dirty_chats, contacts_dirty = dirty.take(parked=final)
 
         # Only save explicitly dirty chats.  The old "save all as fallback"
         # behaviour wrote every chat on every unrelated event (e.g. mark-as-read,
         # status updates), causing 1-second DB writes even during idle operation.
         failed: set[str] = set()
+        refused: set[str] = set()
         closed = False
-        busy = False
+        down = False
         for jid in dirty_chats:
-            if busy:
+            if down:
                 failed.add(jid)             # not tried: owed to the next round
                 continue
             # Read now, not when it was marked: a chat deleted since is simply
@@ -2048,40 +2087,42 @@ class ChatsStoreMixin:
             try:
                 self.db.upsert_chat(jid, chat)
             except Exception as exc:
-                failed.add(jid)
-                closed = closed or type(exc).__name__ == "DatabaseBridgeClosed"
-                busy = busy or self._database_is_busy(exc)
+                closed = closed or isinstance(exc, DatabaseBridgeClosed)
+                down = self._database_failed(exc)
+                (failed if down else refused).add(jid)
                 logging.warning("[_do_save] upsert_chat failed (%s); it stays pending",
                                 type(exc).__name__)
 
-        contacts_failed = False
-        if contacts_dirty and busy:
+        contacts_failed = contacts_refused = False
+        if contacts_dirty and down:
             contacts_failed = True
         elif contacts_dirty:
             try:
                 self.db.upsert_contacts_batch(dict(self.contacts))
             except Exception as exc:
-                contacts_failed = True
-                closed = closed or type(exc).__name__ == "DatabaseBridgeClosed"
+                closed = closed or isinstance(exc, DatabaseBridgeClosed)
+                contacts_failed = self._database_failed(exc)
+                contacts_refused = not contacts_failed
                 logging.warning("[_do_save] upsert_contacts_batch failed (%s); it stays pending",
                                 type(exc).__name__)
 
-        if failed or contacts_failed:
-            dirty.restore(failed, contacts_failed)
+        dirty.restore(failed, contacts_failed)
+        dirty.park(refused, contacts_refused)
         wait = dirty.round_finished(bool(failed or contacts_failed), retry)
-        if wait is not None and not closed:
-            self._arm_save_timer(wait, retry=True)
+        return None if closed else wait
 
     def _arm_save_timer(self, delay: float, retry: bool = False) -> None:
-        """The one pending-save timer. A newer request replaces an older one, but
-        never a sooner deadline with a later one (a retry must not postpone the
-        write a new message just asked for)."""
+        """The one pending-save timer.
+
+        An ordinary request always replaces it: that is the debounce, one write
+        per burst however long the burst is. Only a retry gives way to a sooner
+        timer, so it never postpones the write a new message just asked for."""
         with self._save_timer_lock:
             now = time.monotonic()
             due = now + delay
             current = self._save_timer
-            if (current is not None and getattr(self, "_save_timer_due", 0.0) > now
-                    and self._save_timer_due <= due):
+            if (retry and current is not None
+                    and now < getattr(self, "_save_timer_due", 0.0) <= due):
                 return
             if current is not None:
                 current.cancel()

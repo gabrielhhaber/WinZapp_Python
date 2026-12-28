@@ -937,16 +937,17 @@ class WindowLifecycleMixin:
                             "still queued", writer.pending)
         with self._save_timer_lock:
             pending_chat_save = self._save_timer is not None
-            # Also what a failed write put back with no timer left (retries used up).
+            # Also with no timer left: what a failed write put back (retries used
+            # up, a chat the database refused), or what a running round holds.
             owed = getattr(self, "_dirty_chats", None)
             if not pending_chat_save and callable(owed):
-                pending_chat_save = owed().pending()
+                pending_chat_save = owed().unfinished()
             if pending_chat_save and self._save_timer is not None:
                 self._save_timer.cancel()
                 self._save_timer = None
         if pending_chat_save:
             try:
-                self._do_save()
+                self._do_save(final=True)
             except Exception:
                 logging.exception("[_flush_pending_debounced_saves] _do_save() failed")
         # What user actions queued on the bridge: a Windows logoff never

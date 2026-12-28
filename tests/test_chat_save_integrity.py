@@ -1,13 +1,18 @@
 """A chat counts as saved only when its write finished (core/dirty_chats.py and
 ChatsStoreMixin._do_save). Real SQLite database, no window."""
+import sqlite3
 import threading
+import time
 
 import pytest
 from cryptography.fernet import Fernet
 
-from core.database_bridge import DatabaseBridge
+from core.database_bridge import DatabaseBridge, DatabaseBridgeClosed
 from core.dirty_chats import DirtyChats, RETRY_DELAYS
+from main_window import chats_store
 from main_window.chats_store import ChatsStoreMixin
+from main_window.identity import IdentityMixin
+from main_window.window_lifecycle import WindowLifecycleMixin
 
 KEY = Fernet.generate_key()
 
@@ -17,7 +22,10 @@ class Window:
     _dirty_chats = ChatsStoreMixin._dirty_chats
     _schedule_save = ChatsStoreMixin._schedule_save
     _arm_save_timer = ChatsStoreMixin._arm_save_timer
-    _database_is_busy = staticmethod(ChatsStoreMixin._database_is_busy)
+    _save_round = ChatsStoreMixin._save_round
+    _database_failed = staticmethod(ChatsStoreMixin._database_failed)
+    _flush_pending_debounced_saves = WindowLifecycleMixin._flush_pending_debounced_saves
+    _flush_pending_settings_save = lambda self: None
 
     def __init__(self, db):
         self.db = db
@@ -38,7 +46,7 @@ class FlakyDb:
         self.calls += 1
         if self.fail > 0:
             self.fail -= 1
-            raise RuntimeError("database is locked")
+            raise sqlite3.OperationalError("database is locked")
         return self.real.upsert_chat(jid, chat)
 
     def upsert_contacts_batch(self, contacts):
@@ -87,10 +95,11 @@ def test_only_the_chat_that_failed_is_kept(real_db, no_timers):
         w.chats[j] = chat(j)
         w._dirty_chats().mark(j)
     original = w.db.upsert_chat
-    w.db.upsert_chat = lambda jid, c: (_ for _ in ()).throw(RuntimeError("x")) if jid.startswith("a") else original(jid, c)
+    w.db.upsert_chat = lambda jid, c: (_ for _ in ()).throw(sqlite3.OperationalError("disk I/O error")) if jid.startswith("a") else original(jid, c)
     w._do_save()
-    assert stored(real_db, "b@s.whatsapp.net") is not None
-    assert w._dirty_chats().take()[0] == {"a@s.whatsapp.net"}
+    owed = w._dirty_chats().take()[0]              # "b" too when "a" happened to come first
+    assert "a@s.whatsapp.net" in owed
+    assert (stored(real_db, "b@s.whatsapp.net") is None) == ("b@s.whatsapp.net" in owed)
 
 
 def test_a_change_made_during_the_write_is_not_cleared_by_it(real_db, no_timers):
@@ -150,14 +159,9 @@ def test_retries_are_bounded(real_db, no_timers):
 
 
 def test_a_closed_bridge_does_not_arm_a_retry(no_timers):
-    class Closed(Exception):
-        pass
-
-    Closed.__name__ = "DatabaseBridgeClosed"
-
     class Db:
         def upsert_chat(self, *a):
-            raise Closed()
+            raise DatabaseBridgeClosed("closing")
 
     w = Window(Db())
     w.chats["a@s.whatsapp.net"] = chat("a@s.whatsapp.net")
@@ -169,7 +173,7 @@ def test_a_closed_bridge_does_not_arm_a_retry(no_timers):
 def test_contacts_stay_pending_when_their_write_fails(no_timers):
     class Db:
         def upsert_contacts_batch(self, c):
-            raise RuntimeError("locked")
+            raise sqlite3.OperationalError("database is locked")
 
     w = Window(Db())
     w._dirty_chats().mark_contacts()
@@ -265,7 +269,7 @@ def test_a_locked_database_costs_one_wait_per_round_not_one_per_chat(no_timers):
     class Locked:
         def upsert_chat(self, jid, chat_):
             calls.append(jid)
-            raise RuntimeError("database is locked")
+            raise sqlite3.OperationalError("database is locked")
 
         def upsert_contacts_batch(self, contacts):
             calls.append("contacts")
@@ -409,3 +413,300 @@ def test_a_database_locked_through_every_automatic_retry_is_recovered_later_with
     w._do_save(retry=True)
     assert bridge.get_chats()[jid]["name"] == "v3"
     bridge.close()
+
+
+# ── the real timer: bursts, retries, rounds that overlap ─────────────────────
+
+class RecordingDb:
+    """Counts writes; `gate` holds them, `error` fails them."""
+
+    def __init__(self):
+        self.written, self.gate, self.entered, self.error = [], None, threading.Event(), None
+        self.running = self.most_at_once = 0
+
+    def upsert_chat(self, jid, data):
+        self.running += 1
+        self.most_at_once = max(self.most_at_once, self.running)
+        self.entered.set()
+        try:
+            if self.gate is not None:
+                assert self.gate.wait(10)
+            if self.error is not None:
+                raise self.error
+            self.written.append((jid, data.get("name")))
+        finally:
+            self.running -= 1
+
+    def upsert_contacts_batch(self, contacts):
+        pass
+
+
+class FakeTimer:
+    """threading.Timer without the clock: a test fires it."""
+
+    made = []
+
+    def __init__(self, delay, target, kwargs=None):
+        self.delay, self.target, self.kwargs, self.cancelled = delay, target, kwargs or {}, False
+        FakeTimer.made.append(self)
+
+    def start(self):
+        pass
+
+    def cancel(self):
+        self.cancelled = True
+
+
+@pytest.fixture
+def fake_timers(monkeypatch):
+    import types
+    FakeTimer.made = []
+    # Only the module under test sees it: threading itself is left alone.
+    fake = types.SimpleNamespace(**{n: getattr(threading, n) for n in dir(threading)
+                                    if not n.startswith("__")})
+    fake.Timer = FakeTimer
+    monkeypatch.setattr(chats_store, "threading", fake)
+    return FakeTimer.made
+
+
+def live(timers):
+    return [t for t in timers if not t.cancelled]
+
+
+def test_a_burst_of_changes_is_one_round_after_the_last_one(fake_timers):
+    w = Window(RecordingDb())
+    for i in range(60):
+        w.chats[f"{i}@s.whatsapp.net"] = chat(f"{i}@s.whatsapp.net")
+        w._schedule_save()
+    assert len(live(fake_timers)) == 1 and live(fake_timers)[0] is fake_timers[-1]
+    assert w.db.written == []
+    live(fake_timers)[0].target()
+    assert len(w.db.written) == 60
+
+
+def test_a_retry_gives_way_to_a_sooner_save_and_a_new_change_replaces_a_retry(fake_timers):
+    w = Window(RecordingDb())
+    w._arm_save_timer(0.15)
+    w._arm_save_timer(2.0, retry=True)
+    assert [t.delay for t in live(fake_timers)] == [0.15]
+    w = Window(RecordingDb())
+    fake_timers.clear()
+    w._arm_save_timer(2.0, retry=True)
+    w._arm_save_timer(0.15)
+    assert [t.delay for t in live(fake_timers)] == [0.15]
+    assert w._save_timer.kwargs == {"retry": False}
+
+
+def test_a_retry_is_armed_when_the_last_timer_has_already_fired(fake_timers):
+    w = Window(RecordingDb())
+    w._arm_save_timer(0.0)
+    time.sleep(0.02)                                    # its deadline is behind us
+    w._arm_save_timer(2.0, retry=True)
+    assert w._save_timer.delay == 2.0
+
+
+def test_a_save_that_finds_a_round_running_is_done_after_it_never_beside_it(fake_timers):
+    a, b = "a@s.whatsapp.net", "b@s.whatsapp.net"
+    w = Window(RecordingDb())
+    w.db.gate = threading.Event()
+    w.chats[a] = chat(a)
+    w._schedule_save(dirty_jid=a)
+    running = threading.Thread(target=fake_timers[-1].target)
+    running.start()
+    assert w.db.entered.wait(10)
+    w.chats[b] = chat(b)
+    w._schedule_save(dirty_jid=b)
+    armed = len(fake_timers)
+    fake_timers[-1].target()                            # returns at once: a round is running
+    w.db.gate.set()
+    running.join(10)
+    assert len(fake_timers) == armed + 1                # the running round asked for another
+    fake_timers[-1].target()
+    assert [jid for jid, _ in w.db.written] == [a, b] and w.db.most_at_once == 1
+
+
+# ── the exit flush ───────────────────────────────────────────────────────────
+
+def test_the_exit_flush_waits_for_a_failing_round_and_writes_what_it_could_not(fake_timers):
+    jids = [f"{i}@s.whatsapp.net" for i in range(3)]
+    w = Window(RecordingDb())
+    w._shutting_down = True
+    w.db.gate, w.db.error = threading.Event(), sqlite3.OperationalError("database is locked")
+    for jid in jids:
+        w.chats[jid] = chat(jid)
+        w._dirty_chats().mark(jid)
+    running = threading.Thread(target=w._do_save, kwargs={"retry": True})
+    running.start()
+    assert w.db.entered.wait(10)
+    begin = w._dirty_chats().begin_round
+
+    def waited(wait=0.0):
+        assert 0 < wait <= 8                            # bounded, inside the hard exit
+        gate, w.db.gate = w.db.gate, None
+        real_restore = w._dirty_chats().restore
+
+        def restore(*args):                             # the lock goes away after the failure
+            real_restore(*args)
+            w.db.error = None
+
+        w._dirty_chats().restore = restore
+        gate.set()
+        return begin(wait)
+
+    w._dirty_chats().begin_round = waited
+    w._flush_pending_debounced_saves()
+    running.join(10)
+    assert sorted(jid for jid, _ in w.db.written) == jids
+    assert not w._dirty_chats().pending()
+    assert [t for t in live(fake_timers) if t.kwargs.get("retry")] == []     # leaving: no retry
+
+
+def test_the_exit_flush_gives_up_on_a_round_that_never_ends(fake_timers, monkeypatch):
+    monkeypatch.setattr(chats_store, "_FLUSH_ROUND_WAIT_SECONDS", 0.05)
+    w = Window(RecordingDb())
+    assert w._dirty_chats().begin_round()               # held by a round that is stuck
+    w._dirty_chats().mark("a@s.whatsapp.net")
+    w._flush_pending_debounced_saves()
+    assert w.db.written == []
+
+
+def test_the_exit_flush_writes_what_is_owed_with_no_timer_left(fake_timers):
+    jid = "a@s.whatsapp.net"
+    w = Window(RecordingDb())
+    w.chats[jid] = chat(jid)
+    w._dirty_chats().mark(jid)
+    assert w._save_timer is None
+    w._flush_pending_debounced_saves()
+    assert [j for j, _ in w.db.written] == [jid]
+
+
+# ── a chat that can never be written ─────────────────────────────────────────
+
+def test_a_chat_that_cannot_be_encoded_does_not_use_up_the_retries_of_the_others(real_db, no_timers):
+    bad, good = "bad@s.whatsapp.net", "good@s.whatsapp.net"
+    w = Window(FlakyDb(real_db))
+    w.chats[bad] = chat(bad, "half " + chr(0xD83D))
+    w._dirty_chats().mark(bad)
+    w._do_save()
+    assert no_timers == [] and w._dirty_chats().pending()   # kept, but not tried in a loop
+    before = w.db.calls
+    w.chats[good] = chat(good, "Ana")
+    w._dirty_chats().mark(good)
+    w.db.fail = 1                                           # a short lock
+    w._do_save()
+    assert no_timers == [RETRY_DELAYS[0]] and w.db.calls == before + 1
+    w._do_save(retry=True)
+    assert stored(real_db, good)["name"] == "Ana"
+    w.chats[bad] = chat(bad, "mended")                      # its own next change writes it
+    w._dirty_chats().mark(bad)
+    w._do_save()
+    assert stored(real_db, bad)["name"] == "mended" and not w._dirty_chats().pending()
+
+
+def test_the_exit_tries_a_refused_chat_once_more(no_timers):
+    jid = "a@s.whatsapp.net"
+    w = Window(RecordingDb())
+    w.chats[jid] = chat(jid)
+    w._dirty_chats().park({jid})
+    w._do_save()
+    assert w.db.written == []
+    w._flush_pending_debounced_saves()
+    assert [j for j, _ in w.db.written] == [jid]
+
+
+# ── a chat that moves to another address, and data that is wiped ─────────────
+
+class RenamingWindow(Window):
+    deduplicate_chats = ChatsStoreMixin.deduplicate_chats
+    _merge_lid_into_phone = IdentityMixin._merge_lid_into_phone
+    _find_alt_jid_from_messages = lambda self, chat_: None
+    _normalize_jid = lambda self, jid: jid.replace("@c.us", "@s.whatsapp.net")
+    _get_my_jid = lambda self: ""
+    my_jid = ""
+
+    def __init__(self, db):
+        super().__init__(db)
+        self._lid_to_phone, self._phone_to_lid, self._pending_lid_inserts = {}, {}, {}
+
+
+@pytest.mark.parametrize("phone_known_before", [False, True])
+def test_a_failed_save_follows_the_chat_from_its_lid_to_its_number(real_db, no_timers, phone_known_before):
+    lid, phone = "111@lid", "5511988887777@s.whatsapp.net"
+    real_db.upsert_chat(lid, chat(lid, "old", 3))
+    w = RenamingWindow(FlakyDb(real_db, fail=1))
+    w.db.merge_or_rename_chat = real_db.merge_or_rename_chat
+    w.chats[lid] = chat(lid, "new", 0)
+    if phone_known_before:
+        w.chats[phone] = chat(phone, "new", 0)
+    w._dirty_chats().mark(lid)
+    w._do_save()                                            # locked
+    w._lid_to_phone[lid] = phone
+    w.deduplicate_chats(w.chats)
+    assert list(w.chats) == [phone]
+    w._do_save(retry=True)
+    saved = stored(real_db, phone)
+    assert saved["name"] == "new" and saved["unreadCount"] == 0
+    assert stored(real_db, lid) is None and not w._dirty_chats().pending()
+
+
+def test_the_other_rekeys_take_the_mark_along(no_timers):
+    w = RenamingWindow(RecordingDb())
+    w.db.merge_or_rename_chat = lambda old, new: None
+    w.chats["1@c.us"] = chat("1@c.us")
+    w.chats["stale@g.us"] = chat("120@g.us")               # key that drifted from its own id
+    w._dirty_chats().mark_many(["1@c.us", "stale@g.us"])
+    w.deduplicate_chats(w.chats)
+    assert w._dirty_chats().take()[0] == {"1@s.whatsapp.net", "120@g.us"}
+
+
+def test_the_live_merge_of_a_lid_takes_the_mark_along(no_timers):
+    lid, phone = "111@lid", "5511988887777@s.whatsapp.net"
+    w = RenamingWindow(RecordingDb())
+    w.db.merge_or_rename_chat = lambda old, new: None
+    w.chats[lid] = chat(lid)
+    w._lid_to_phone[lid] = phone
+    w._dirty_chats().mark(lid)
+    w._merge_lid_into_phone(lid, phone)
+    assert w._dirty_chats().take()[0] == {phone}
+
+
+def test_a_round_that_took_the_old_address_still_leaves_the_new_one_marked():
+    dirty = DirtyChats()
+    dirty.mark("111@lid")
+    dirty.take()                                            # in a round's hands
+    dirty.rename("111@lid", "1@s.whatsapp.net")
+    assert dirty.take()[0] == {"1@s.whatsapp.net"}
+
+
+def test_wiping_the_local_data_discards_the_waiting_saves_before_the_chats(monkeypatch):
+    """The real clear_local_data(), stopped right after the step under test."""
+    from collections import defaultdict
+    from contextlib import nullcontext
+
+    class Stop(Exception):
+        pass
+
+    class W(Window):
+        clear_local_data = ChatsStoreMixin.clear_local_data
+        _backfill_state_guard = lambda self: nullcontext()
+        _persist_backfill_pending_state = _persist_history_gap_jids = lambda self: None
+        _persist_message_retry_jids = lambda self: None
+
+        @property
+        def _lid_mapping_lock(self):
+            raise Stop
+
+    w = W(None)
+    for name in ("_chats_awaiting_messages", "_partial_history_counts", "_history_gap_jids",
+                 "_message_retry_jids", "_sync_failed_chats", "_delta_unsatisfied_chats",
+                 "_delta_unsatisfied_attempts", "_absent_chats", "_absent_chat_attempts"):
+        setattr(w, name, defaultdict(int))
+    w._sync_failures_lock = threading.Lock()
+    monkeypatch.setattr(chats_store, "forget_early_live_events", lambda window: None)
+    w.chats["a@s.whatsapp.net"] = chat("a@s.whatsapp.net")
+    w._dirty_chats().mark("a@s.whatsapp.net")
+    w._dirty_chats().park({"b@s.whatsapp.net"})
+    timer = w._save_timer = FakeTimer(9, None)
+    with pytest.raises(Stop):
+        w.clear_local_data()
+    assert w.chats == {} and timer.cancelled and not w._dirty_chats().pending()

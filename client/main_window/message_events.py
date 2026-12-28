@@ -197,8 +197,9 @@ class MessageEventsMixin:
                 try:
                     db.upsert_chat(j, c)
                 except Exception as exc:
-                    logging.warning("[_apply_remote_revoke] chat upsert failed: %s",
+                    logging.warning("[_apply_remote_revoke] chat upsert failed (%s); it stays pending",
                                     type(exc).__name__)
+                    self._schedule_save(dirty_jid=j)
             self._msg_bg_executor.submit(_bg_upsert)
 
     #: WhatsApp Web's "arrived, not decrypted yet" placeholder. It is followed
