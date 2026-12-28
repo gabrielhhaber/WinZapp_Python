@@ -382,6 +382,10 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         if kind == "video":
             self._peer_video(call_id, ev)
             return
+        if kind == "orientation":
+            if self.video is not None:
+                self.video.orientation(call_id, ev.get("orientation"))
+            return
         if kind == "state":
             state = STATE_OF_PHASE.get(int(ev.get("phase") or 0))
             call = self._known(call_id)

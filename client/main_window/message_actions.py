@@ -21,6 +21,7 @@ from core.forward_copy import post_forward
 from core.forward_fallback import forward_fallback
 from core.link_preview import message_link_preview
 from core.media_save import is_usable_cache_file
+from core.message_ids import bare_id
 from core.utils import is_voice_message
 from app_paths import data_path
 
@@ -454,9 +455,7 @@ class MessageActionsMixin:
         if not msg_id:
             return False
 
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        msg_id = bare_id(msg_id)
 
         msg_inner = msg.get("message", {})
         if isinstance(msg_inner, str):
@@ -527,13 +526,16 @@ class MessageActionsMixin:
             with open(temp_path, "wb") as f:
                 f.write(decrypted_data)
 
-            success = self.send_media_attachment(
+            sent = self.send_media_attachment(
                 target_jid, temp_path, media_type,
                 caption=original_caption,
                 custom_filename=custom_filename,
                 announce=True,
             )
-            return success
+            # A failure comes back as a dict (what MessageQueue reads), which is
+            # true: returned as it was, a file that never left was announced as
+            # forwarded.
+            return bool(sent) and not isinstance(sent, dict)
         except Exception as exc:
             logging.error("[resend_media] Error decrypting or sending %s: %s", msg_id, type(exc).__name__)
             return False

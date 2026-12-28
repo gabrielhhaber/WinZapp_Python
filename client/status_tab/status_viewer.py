@@ -60,9 +60,11 @@ class StatusViewerMixin:
             describe_label=self._viewer_describe_label,
             on_describe=self._viewer_describe_status,
         )
+        self._media_viewer_open = True      # the list waits (unsent_status.py)
         try:
             dlg.ShowModal()
         finally:
+            self._media_viewer_open = False
             dlg.Destroy()
             row = self._status_contact_row.get(contact_idx)
             if row is not None and 0 <= row < self._status_list.GetItemCount():
@@ -72,6 +74,7 @@ class StatusViewerMixin:
                     self._status_list.SetFocus()
                 except Exception:
                     pass
+            self._flush_unsent_redraw()
 
     def _status_to_media_viewer_item(self, entry: dict, status: dict) -> dict:
         i18n = self.main_window.i18n

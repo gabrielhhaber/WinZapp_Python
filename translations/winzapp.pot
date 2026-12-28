@@ -652,7 +652,6 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
-#: client/ui/dialogs/ai_text_result_dialog.py
 #, python-brace-format
 msgctxt "ai_attempt_line"
 msgid "{provider}: {reason}"
@@ -749,7 +748,6 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
-#: client/ui/dialogs/ai_text_result_dialog.py
 msgctxt "ai_chain_failed"
 msgid "None of the providers could process this media:"
 msgstr ""
@@ -3261,6 +3259,11 @@ msgctxt "bulk_transcription_window_title"
 msgid "Bulk transcription"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_address_label"
+msgid "Address"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/business_buttons.py
 #, python-brace-format
@@ -3285,6 +3288,53 @@ msgctxt "business_button_sent"
 msgid "Reply sent."
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_category_label"
+msgid "Category"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_description_label"
+msgid "Business description"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_email_label"
+msgid "Email"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_appointment"
+msgid "By appointment only"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_closed"
+msgid "Closed"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_label"
+msgid "Opening hours"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_open_24h"
+msgid "Open 24 hours"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#, python-brace-format
+msgctxt "business_hours_range"
+msgid "{open} to {close}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#, python-brace-format
+msgctxt "business_member_since"
+msgid "On WhatsApp since: {date}"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/business_message_content.py
 msgctxt "business_parts_unavailable"
@@ -3299,6 +3349,11 @@ msgctxt "business_template_unavailable"
 msgid ""
 "This business message is not available here. Open it in WhatsApp on your "
 "phone."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_website_label"
+msgid "Website"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -4311,7 +4366,7 @@ msgstr ""
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
-#: client/ui/dialogs/community_create.py
+#: client/ui/dialogs/community_create.py client/ui/dialogs/contact_safety.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
@@ -5259,6 +5314,124 @@ msgid "Messages and calls are end-to-end encrypted."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_all"
+msgid "&All messages"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_button"
+msgid "&Export…"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_date_invalid"
+msgid "Type both dates like {date}, the first one not after the last."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_done"
+msgid "Chat exported. Number of messages: {count}."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_empty"
+msgid "There are no messages to export, so no file was saved."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_failed"
+msgid "The chat could not be exported, and no file was saved."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_file_name"
+msgid "WhatsApp chat with {name}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_from"
+msgid "&From date:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+#, python-brace-format
+msgctxt "chat_export_header"
+msgid ""
+"WhatsApp chat: {name}. Exported by {app_name} with the messages that were on"
+" the computer. Dates are day/month/year."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_intro"
+msgid ""
+"Saves the messages of this chat that are on this computer to a text file. "
+"Photos, videos, voice messages and documents are only mentioned in it, and "
+"view once and disappearing messages stay out. Whoever opens the file can "
+"read the chat."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+msgctxt "chat_export_menu"
+msgid "Export chat…"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_period"
+msgid "Only a &period"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_private"
+msgid ""
+"Advanced chat privacy is on in this chat, and WhatsApp does not allow "
+"exporting it."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_progress"
+msgid "Messages exported so far: {count}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_running"
+msgid "Exporting the chat…"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_temporary"
+msgid "Disappearing messages left out: {count}."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_title"
+msgid "Export chat"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_to"
+msgid "&To date:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_unchecked"
+msgid ""
+"WinZapp could not check with WhatsApp whether this chat may be exported. "
+"Check the connection and try again."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_wildcard"
+msgid "Text file"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
 msgctxt "chat_is_empty"
 msgid "This chat is empty."
@@ -5602,6 +5775,16 @@ msgctxt "chat_lock_wrong_pin"
 msgid "The PIN is incorrect."
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_notices.py
+msgctxt "chat_managed_by_meta"
+msgid "This business uses a secure service from Meta to manage this chat."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_notices.py
+msgctxt "chat_managed_by_partner"
+msgid "This business works with other companies to manage this chat."
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_settings.py
 msgctxt "chat_notifications_label"
 msgid "Notifications"
@@ -5866,8 +6049,8 @@ msgstr ""
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/call_participants.py
 #: client/ui/dialogs/channel_insights_dialog.py
-#: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
-#: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/community_comments.py client/ui/dialogs/contact_safety.py
+#: client/ui/dialogs/error_details.py client/ui/dialogs/history_search.py
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -7193,6 +7376,11 @@ msgctxt "connection_ws_server_label"
 msgid "&WebSocket Address (WS/WSS):"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_advanced_privacy_on"
+msgid "Advanced chat privacy: on"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_identity.py
 msgctxt "contact_business_account"
 msgid "Business account"
@@ -7262,6 +7450,72 @@ msgctxt "contact_profile_name_label"
 msgid "Profile name"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_block"
+msgid ""
+"Also &block this contact, who will no longer be able to call you or send you"
+" messages"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "contact_report_button"
+msgid "&Report contact..."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_confirm"
+msgid "&Report"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done"
+msgid "Contact reported to WhatsApp."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done_blocked"
+msgid "Contact reported to WhatsApp and blocked."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_failed"
+msgid "This contact could not be reported. Please try again in a moment."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "contact_report_message"
+msgid ""
+"Do you want to report {name} to WhatsApp?\n"
+"The last 5 messages received in this chat will be sent to WhatsApp. This person will not know that you reported them."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_not_blocked"
+msgid "The contact was not blocked."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_title"
+msgid "Report contact"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the report, which may have been received all the "
+"same."
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "contact_retrieval_failed"
 msgid "Failed to retrieve the contact list."
@@ -7270,6 +7524,16 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "contact_surname"
 msgid "&Surname"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_username_label"
+msgid "Username"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_verified_badge"
+msgid "Verified account (blue badge)"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_identity.py
@@ -7649,8 +7913,7 @@ msgid "%m/%d/%Y"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/chat_events.py
-#: client/main_window/chat_list.py client/main_window/whats_new_since.py
+#: client/core/locale_format.py client/main_window/whats_new_since.py
 #: client/ui/conversation_panel/ai_writing.py
 #: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/bulk_transcription.py
@@ -7670,10 +7933,9 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/call_neteq_component_text.py client/core/commerce.py
-#: client/core/cuda_components/text.py client/core/noise_model_text.py
-#: client/core/notification_manager.py client/main_window/chat_list.py
-#: client/main_window/session_lifecycle.py
-#: client/ui/conversation_panel/audio_playback.py
+#: client/core/cuda_components/text.py client/core/locale_format.py
+#: client/core/noise_model_text.py client/core/notification_manager.py
+#: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_options.py
@@ -11661,6 +11923,74 @@ msgid "Volume"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_button"
+msgid "My &tag in this group…"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "member_tag_clause"
+msgid "tag: {tag}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_failed"
+msgid "The tag could not be changed. Try again later."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_invalid"
+msgid ""
+"WhatsApp does not accept this tag. Use 2 to 30 characters, without emojis or"
+" symbols."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_not_in_group"
+msgid "You are no longer in this group, so you cannot change your tag."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_prompt"
+msgid ""
+"A short text beside your name in this group, such as your role. Everyone in "
+"the group can see it, and so can whoever joins later. Type 2 to 30 "
+"characters, without emojis or symbols, or leave it empty to remove the tag:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_removed"
+msgid "Tag removed."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saved"
+msgid "Tag saved."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saving"
+msgid "Saving the tag…"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_title"
+msgid "My member tag"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unchanged"
+msgid "The tag was not changed."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the change. The tag may have been changed all the "
+"same; open this window again to check."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
 #: client/ui/conversation_panel/mentions.py
 msgctxt "mention_all_keyword"
@@ -12178,6 +12508,26 @@ msgid "minutes"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/install_consistency.py
+#, python-brace-format
+msgctxt "mixed_install_message"
+msgid ""
+"WinZapp cannot open because its program files come from two different versions. This happens when an update is interrupted.\n"
+"\n"
+"To repair it, download WinZappInstaller.exe and install it in this folder:\n"
+"{folder}\n"
+"Your accounts and messages are kept.\n"
+"\n"
+"Open the download page now?"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/install_consistency.py
+msgctxt "mixed_install_title"
+msgid "WinZapp: installation incomplete"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "most_used_reactions"
 msgid "Most used reactions"
@@ -12197,7 +12547,6 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
-#: client/ui/conversation_panel/translation_actions.py
 msgctxt "msg_copied"
 msgid "Message copied."
 msgstr ""
@@ -12209,6 +12558,7 @@ msgstr ""
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/links.py
 #: client/ui/conversation_panel/message_menu.py
+#: client/ui/dialogs/ai_result_window.py
 msgctxt "msg_copy_error"
 msgid "Could not copy this message."
 msgstr ""
@@ -13644,6 +13994,14 @@ msgid "Phone"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/phone_removal_failure.py
+msgctxt "phone_removal_failed"
+msgid ""
+"What you removed from WinZapp could not be removed on your phone. It may "
+"still be there."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/main_window/chat_list.py
 #: client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py client/ui/media_viewer.py
@@ -14753,6 +15111,13 @@ msgid "replying to {name}"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "resend_left_chat"
+msgid ""
+"The message was not sent again because you left its chat. It is still there."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "resend_message"
 msgid "Try sending again"
@@ -15361,6 +15726,65 @@ msgctxt "seconds"
 msgid "seconds"
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+msgctxt "security_code_alternate"
+msgid ""
+"If the phone shows other numbers, compare it with these, from an older "
+"version of WhatsApp:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_button"
+msgid "Security c&ode..."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copied"
+msgid "Security code copied."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy"
+msgid "C&opy code"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy_failed"
+msgid "Could not copy the security code."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_explanation"
+msgid ""
+"To check that messages and calls with {name} are end-to-end encrypted, "
+"compare these numbers with the ones on that person's phone. In WhatsApp, "
+"they open your contact information and choose Encryption. If the numbers are"
+" the same, only the two of you can read and listen to this chat."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_failed"
+msgid "The security code could not be read. Please try again in a moment."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_no_keys"
+msgid ""
+"There is no security code with this contact yet. Exchange a message with "
+"them and try again."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_title"
+msgid "Security code with {name}"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/dialogs/settings_dialog.py
@@ -15506,12 +15930,18 @@ msgctxt "send_message"
 msgid "Send message"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/poll_sending.py client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#: client/main_window/sending.py
 msgctxt "send_not_confirmed_error"
 msgid ""
 "WhatsApp did not confirm this send — check the chat before sending it again,"
 " so it is not delivered twice"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#, python-brace-format
+msgctxt "send_refused_error"
+msgid "WhatsApp refused this message, so it was not sent. Error code: {code}."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
@@ -15523,6 +15953,14 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/polls.py
 msgctxt "sender_you"
 msgid "You"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+msgctxt "sends_never_confirmed"
+msgid ""
+"WhatsApp has not confirmed any of your latest messages. Check on your phone "
+"whether they arrived. If they did not, choose Reconnect now; if that does "
+"not help, disconnect this account and link it again."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
@@ -20902,9 +21340,9 @@ msgctxt "terms_title"
 msgid "WinZapp | Important notice"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/chat_events.py
-#: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#: client/core/events.py client/core/locale_format.py
+#: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 #: client/ui/wa_views/row_data.py
@@ -24575,6 +25013,7 @@ msgstr ""
 #: client/main_window/chat_list.py client/main_window/chats_store.py
 #: client/main_window/groups.py client/main_window/shortcuts.py
 #: client/status_tab/status_rules.py client/ui/contacts_panel.py
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/conversation_panel/message_rendering.py
@@ -24706,6 +25145,7 @@ msgid "Unstar"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "unsupported_message"
 msgid "Incompatible message"
@@ -24865,6 +25305,14 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_no"
 msgid "&No"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
+#, python-brace-format
+msgctxt "update_no_space"
+msgid ""
+"There is not enough free space on {drive} to install the update. At least "
+"{needed} MB must be free."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
@@ -26324,6 +26772,41 @@ msgid ""
 "The WebSocket connection failed. This can happen when a previous pairing attempt was not completed.\n"
 "\n"
 "You will be redirected to the connection dialog to try again."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_fri"
+msgid "Friday"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_mon"
+msgid "Monday"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_sat"
+msgid "Saturday"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_sun"
+msgid "Sunday"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_thu"
+msgid "Thursday"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_tue"
+msgid "Tuesday"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_wed"
+msgid "Wednesday"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py

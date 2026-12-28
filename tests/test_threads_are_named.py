@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Third-party, generated or vendored trees: not ours to name.
-SKIP_DIRS = {"api", "node", "node_modules", "neonize_build", "__pycache__", ".venv",
+SKIP_DIRS = {"api", "node", "node_modules", "neonize_build", "__pycache__", ".venv", "venv",
              "run", "data", "build", "dist"}
 
 

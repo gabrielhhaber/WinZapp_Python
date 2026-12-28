@@ -4,6 +4,16 @@ export function installGroupCallRuntimeInPage(): void {
   const module = (name: string): any => {
     try { return win.require?.(name); } catch (_) { return null; }
   };
+  // WhatsApp Web moves its functions between modules from one build to the next,
+  // and the old module stays without them: the first of *names* that has it.
+  const pick = (name: string, ...names: any): any =>
+    names.map(from => module(from)?.[name]).find(found => typeof found === 'function');
+  // WAWebUserUtils since 2.3000.1060814934 (read over CDP on 2026-12-26).
+  const isMe = (wid: any): boolean => {
+    try {
+      return pick('isMeAccount', 'WAWebUserUtils', 'WAWebUserPrefsMeUser')?.(wid) === true;
+    } catch (_) { return false; /* Unknown identity. */ }
+  };
   const serialized = (value: any): string =>
     typeof value === 'string' ? value : String(value?._serialized || '');
   const sameChat = (left: string, right: string): boolean =>
@@ -46,9 +56,7 @@ export function installGroupCallRuntimeInPage(): void {
     if (connected == null || !Array.isArray(participants)) return people;
     for (const person of participants.slice(0, 1024)) {
       if (person?.outcome !== connected) continue;
-      let isSelf = false;
-      try { isSelf = module('WAWebUserPrefsMeUser')?.isMeAccount?.(person.participant) === true; } catch (_) { /* Unknown identity. */ }
-      if (isSelf) continue;
+      if (isMe(person.participant)) continue;
       let wid = person.participant;
       try { wid = module('WAWebLidMigrationUtils')?.toPn?.(wid) || wid; } catch (_) { /* Keep the LID. */ }
       const jid = serialized(wid).replace(/@c\.us$/, '@s.whatsapp.net');
@@ -122,8 +130,7 @@ export function installGroupCallRuntimeInPage(): void {
         try { normalized = module('WAWebLidMigrationUtils')?.toPn?.(wid) || wid; } catch (_) { /* Keep the LID. */ }
         const jid = serialized(normalized).replace(/@c\.us$/, '@s.whatsapp.net');
         if (!/^\d+@(?:lid|s\.whatsapp\.net)$/.test(jid)) return;
-        let isSelf = false;
-        try { isSelf = module('WAWebUserPrefsMeUser')?.isMeAccount?.(wid) === true; } catch (_) { /* Unknown identity. */ }
+        const isSelf = isMe(wid);
         const contacts = module('WAWebContactCollection')?.ContactCollection;
         const contact = contacts?.get?.(wid) || contacts?.get?.(normalized);
         const name = [contact?.name, contact?.pushname, contact?.pushName].find(
@@ -172,13 +179,14 @@ export function installGroupCallRuntimeInPage(): void {
         return { id: callId, available: false, participants: [] };
       }
       if (current) {
-        try { add(module('WAWebUserPrefsMeUser')?.getMeLidUserOrThrow?.()); } catch (_) { /* No self id yet. */ }
+        try { add(pick('getMeLidUserOrThrow', 'WAWebUserUtils', 'WAWebUserPrefsMeUser')?.()); } catch (_) { /* No self id yet. */ }
       }
       return { id: callId, available: true, participants: Array.from(result.values()) };
     },
     invite: async (payload: any): Promise<any> => {
       // WhatsApp's own "Add participant" (WAWebVoipNewGroupCallContactPicker)
-      // calls WAWebVoipStartCall.inviteToCall(wid) once per person picked; the
+      // calls WAWebVoipInviteToCall.inviteToCall(wid) once per person picked
+      // (WAWebVoipStartCall had it before 2.3000.1060814934); the
       // same call rings someone on the list who has not joined
       // (WAWebVoipActionRingParticipant). Only into the call this device is in.
       const { callId } = payload;
@@ -197,7 +205,7 @@ export function installGroupCallRuntimeInPage(): void {
         return activeId === callId && [6, 9, 11, 'ACTIVE', 'REJOINING', 'CONNECTED_LONELY'].includes(state);
       };
       if (!inThisCall()) throw new Error('This device is not in that call');
-      const invite = module('WAWebVoipStartCall')?.inviteToCall;
+      const invite = pick('inviteToCall', 'WAWebVoipInviteToCall', 'WAWebVoipStartCall');
       const createWid = module('WAWebWidFactory')?.createWid;
       if (typeof invite !== 'function' || typeof createWid !== 'function') {
         throw new Error('Adding participants is unavailable in this WhatsApp version');
@@ -219,9 +227,7 @@ export function installGroupCallRuntimeInPage(): void {
         // Never this account itself: its own phone rang and, declined there,
         // dropped this device from the call (reported 2026-11-12). WhatsApp's
         // own picker never offers you; isMeAccount knows the number and LID.
-        let mine = false;
-        try { mine = module('WAWebUserPrefsMeUser')?.isMeAccount?.(target) === true; } catch (_) { /* unknown: go on */ }
-        if (mine) {
+        if (isMe(target)) {
           results.push({ jid, status: 'failed', error: 'self' });
           continue;
         }

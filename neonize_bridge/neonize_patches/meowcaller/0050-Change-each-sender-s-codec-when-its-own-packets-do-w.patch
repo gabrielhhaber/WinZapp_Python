@@ -1,0 +1,625 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 05:40:45 -0300
+Subject: [PATCH] Change each sender's codec when its own packets do, without
+ noise or a gap
+
+Found reviewing the codec change of a group call. The announcement and each
+sender's own change are not at the same packet, and every sender was changed
+at the announcement.
+
+- MLow read as Opus is noise at full scale (a tone peaking at .3 came out at
+  1.0 for six packets). A sender already heard keeps its codec until its
+  packets change, which two of them now show when the server announced it,
+  and packets that may be MLow are silent while Opus is in use.
+- A sender found on the new codec before the announcement was started over:
+  its timestamps went back to zero with the same clock, and the playout
+  dropped up to 1.7 s of its voice as already played. It is left alone.
+- The jitter of our reports compared times of two clocks, and used the
+  negotiated clock for a packet that gave no frame. It reached 31 million.
+- 0x92 opens an MLow container of unknown duration and reads as 20 ms of
+  Opus: it no longer counts for either codec.
+- Settings of a group update that cannot be read are logged.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ audio_codec_runtime.go      |   8 ++-
+ audio_codec_runtime_test.go |  19 +++--
+ audio_fullband_test.go      |  19 +++--
+ audio_group_codec_test.go   | 138 ++++++++++++++++++++++++++++++++++++
+ audio_receive_runtime.go    |  31 ++++++++
+ audio_wire_codec.go         |  76 ++++++++++++++++++--
+ engine_group_control.go     |   4 ++
+ group_control_types.go      |   6 +-
+ rtp/rtcp.go                 |   9 +++
+ signaling/group.go          |  32 ++++++---
+ signaling/group_test.go     |   5 ++
+ 11 files changed, 316 insertions(+), 31 deletions(-)
+
+diff --git a/audio_codec_runtime.go b/audio_codec_runtime.go
+index d6cbd4a..8042de0 100644
+--- a/audio_codec_runtime.go
++++ b/audio_codec_runtime.go
+@@ -3,6 +3,8 @@ package meowcaller
+ import (
+ 	"sync"
+ 	"time"
++
++	"github.com/purpshell/meowcaller/rtp"
+ )
+ 
+ // Settings can arrive in accept AFTER relay media has started. Both directions
+@@ -28,7 +30,7 @@ func (a *callAudioRuntime) refreshLocked() error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	a.receivers.configureAudioCodec(codec, a.pcmRate)
++	a.receivers.changeAudioCodec(codec)
+ 	a.sender.setAudioTimestampStride(audioRTPClock(codec) * 60 / 1000)
+ 	a.codec, a.encoder = codec, encoder
+ 	return nil
+@@ -55,8 +57,8 @@ func (a *callAudioRuntime) Receive(packet []byte, now time.Time) ([]decodedParti
+ 	}
+ 	clock := audioRTPClock(a.codec)
+ 	frames, ok := a.receivers.ReceiveAudio(packet, clock, now)
+-	if len(frames) > 0 && frames[0].Clock != 0 {
+-		clock = frames[0].Clock // this sender was found on the other codec
++	if header, parsed := rtp.ParseRtpHeader(packet); ok && parsed {
++		clock = a.receivers.audioReceiveClock(header.Ssrc, clock) // it may be on the other codec
+ 	}
+ 	return frames, ok, clock, nil
+ }
+diff --git a/audio_codec_runtime_test.go b/audio_codec_runtime_test.go
+index 0bb0da7..c934128 100644
+--- a/audio_codec_runtime_test.go
++++ b/audio_codec_runtime_test.go
+@@ -61,11 +61,22 @@ func TestLateCallCodecSettingsReconfigureBothDirectionsWithoutRekey(t *testing.T
+ 			t.Fatal(err)
+ 		}
+ 		remote.setAudioTimestampStride(audioRTPClock(want) * 60 / 1000)
+-		packet, err := remote.ProtectAudio(payload)
+-		if err != nil {
+-			t.Fatal(err)
++		// A peer already heard changes when its own packets do, a few after the
++		// setting (changeAudioCodec); the first one is heard at once.
++		packets := 1
++		if phase > 0 {
++			packets += wireCodecAgreedVotes
++		}
++		var pcm []decodedParticipantAudio
++		var ok bool
++		var clock uint32
++		for i := 0; i < packets; i++ {
++			packet, protectErr := remote.ProtectAudio(payload)
++			if protectErr != nil {
++				t.Fatal(protectErr)
++			}
++			pcm, ok, clock, err = audio.Receive(packet, time.Unix(int64(phase), 0))
+ 		}
+-		pcm, ok, clock, err := audio.Receive(packet, time.Unix(int64(phase), 0))
+ 		if err != nil || !ok || clock != audioRTPClock(want) || len(pcm) != 1 || len(pcm[0].PCM) != FrameSamples {
+ 			t.Fatalf("late receive setting: codec=%s frames=%d clock=%d err=%v", want, len(pcm), clock, err)
+ 		}
+diff --git a/audio_fullband_test.go b/audio_fullband_test.go
+index f26192e..08ed01e 100644
+--- a/audio_fullband_test.go
++++ b/audio_fullband_test.go
+@@ -192,12 +192,21 @@ func TestPCM48LateCodecSwitchPreservesFormatAndSRTP(t *testing.T) {
+ 			t.Fatal(err)
+ 		}
+ 		remote.setAudioTimestampStride(audioRTPClock(want) * 60 / 1000)
+-		packet, err = remote.ProtectAudio(payload)
+-		if err != nil {
+-			t.Fatal(err)
++		// A peer already heard changes when its own packets do (changeAudioCodec).
++		packets := 1
++		if i > 0 {
++			packets += wireCodecAgreedVotes
++		}
++		var frames []decodedParticipantAudio
++		var clock uint32
++		for ; packets > 0; packets-- {
++			packet, err = remote.ProtectAudio(payload)
++			if err != nil {
++				t.Fatal(err)
++			}
++			frames, ok, clock, err = audio.Receive(packet, time.Unix(int64(i), 0))
+ 		}
+-		frames, ok, _, err := audio.Receive(packet, time.Unix(int64(i), 0))
+-		if err != nil || !ok || len(frames) != 1 || len(frames[0].PCM) != 2880 {
++		if err != nil || !ok || clock != audioRTPClock(want) || len(frames) != 1 || len(frames[0].PCM) != 2880 {
+ 			t.Fatal("receive48k format changed")
+ 		}
+ 	}
+diff --git a/audio_group_codec_test.go b/audio_group_codec_test.go
+index 92ffc2c..c813a80 100644
+--- a/audio_group_codec_test.go
++++ b/audio_group_codec_test.go
+@@ -276,3 +276,141 @@ func TestGroupUpdateDecidesTheCodec(t *testing.T) {
+ 		}
+ 	}
+ }
++
++func peakOfFrames(frames []decodedParticipantAudio) float64 {
++	peak := 0.0
++	for _, frame := range frames {
++		for _, sample := range frame.PCM {
++			peak = math.Max(peak, math.Abs(float64(sample)))
++		}
++	}
++	return peak
++}
++
++// The announcement and the change of each sender are not at the same packet.
++// MLow read as Opus is noise at full scale: whichever comes first, nobody may be
++// heard louder than they speak, nor be silent for longer than it takes to tell.
++func TestAnAnnouncedCodecChangeIsNeitherNoiseNorALongSilence(t *testing.T) {
++	for _, rate := range []int{SampleRate, FullbandSampleRate} {
++		for _, from := range []AudioCodec{AudioCodecMlow, AudioCodecOpus} {
++			for _, lead := range []int{-9, -1, 0, 1, 4, 12} { // packets from the change to the announcement
++				call := newCodecCall(t, from, rate)
++				call.senders = call.senders[:1]
++				sender, to := call.senders[0], otherAudioCodec(from)
++				sender.use(t, from)
++				const change = 14
++				silent, last := 0, uint32(0)
++				lastClock := uint32(0)
++				for i := 0; i < 2*change+8; i++ {
++					if i == change {
++						sender.use(t, to)
++					}
++					if i == change+lead {
++						*call.codec = to
++					}
++					call.clock += 60
++					frames, ok, _, err := call.audio.Receive(sender.packet(t), time.UnixMilli(call.clock))
++					if err != nil || !ok {
++						t.Fatalf("receive: ok=%v err=%v", ok, err)
++					}
++					if peak := peakOfFrames(frames); peak > .5 { // the tone's is .3
++						t.Fatalf("rate=%d from=%s lead=%d packet=%d: peak %.3f", rate, from, lead, i, peak)
++					}
++					if i >= change && rmsOfFrames(frames) < audible {
++						silent++
++					}
++					for _, frame := range frames {
++						// The playout only starts over when the clock changes.
++						if i > 0 && frame.Clock == lastClock && int32(frame.Timestamp-last) < 0 {
++							t.Fatalf("rate=%d from=%s lead=%d packet=%d: timestamp went back from %d to %d",
++								rate, from, lead, i, last, frame.Timestamp)
++						}
++						last, lastClock = frame.Timestamp, frame.Clock
++					}
++				}
++				limit := wireCodecVotes + 1
++				if lead <= 0 {
++					limit = wireCodecAgreedVotes + 1
++				}
++				if silent > limit {
++					t.Fatalf("rate=%d from=%s lead=%d: silent for %d packets", rate, from, lead, silent)
++				}
++			}
++		}
++	}
++}
++
++// Opus may change the duration of its packets: one may be silenced, not a sender
++// that keeps doing it.
++func TestAnOpusSenderOfVaryingDurationIsHeard(t *testing.T) {
++	opus20, opus60 := []byte{9 << 3, 1, 2}, []byte{11 << 3, 1, 2}
++	var w wireCodecDetector
++	ts, doubted := uint32(0), 0
++	for i := 0; i < 100; i++ {
++		payload := opus60
++		if i >= 40 && i%2 == 0 {
++			payload = opus20
++		}
++		got := w.Observe(rtp.RtpHeader{SequenceNumber: uint16(i), Timestamp: ts,
++			PayloadType: rtp.RtpPayloadTypeOpus}, payload, AudioCodecOpus)
++		if got != AudioCodecOpus {
++			t.Fatalf("packet %d changed the codec", i)
++		}
++		if w.doubtful() {
++			doubted++
++		}
++		ts += opusPacketTicks(payload)
++	}
++	if doubted > 1 {
++		t.Fatalf("%d packets silenced", doubted)
++	}
++}
++
++// Jitter counted across two clocks went out in our reports as minutes of it.
++func TestACodecChangeReportsNoJitter(t *testing.T) {
++	for _, announced := range []bool{true, false} {
++		call := newCodecCall(t, AudioCodecMlow)
++		sender := call.senders[0]
++		sender.use(t, AudioCodecMlow)
++		var stats rtp.RtcpReceptionStats
++		observe := func(packet []byte) {
++			header, _ := rtp.ParseRtpHeader(packet)
++			_, ok, clock, err := call.audio.Receive(packet, time.UnixMilli(call.clock))
++			if !ok || err != nil {
++				t.Fatalf("receive: ok=%v err=%v", ok, err)
++			}
++			stats.Observe(header.Ssrc, header.SequenceNumber, header.Timestamp, uint64(call.clock), clock)
++		}
++		for i := 0; i < 60; i++ {
++			if i == 20 {
++				sender.use(t, AudioCodecOpus)
++				if announced {
++					*call.codec = AudioCodecOpus
++				}
++			}
++			call.clock += 60
++			packet := sender.packet(t)
++			if i == 45 { // one pair out of order: the first of them gives no frame
++				later := sender.packet(t)
++				observe(later)
++			}
++			observe(packet)
++		}
++		// A pair out of order is worth some 60 ms: 2880 ticks, a sixteenth at a time.
++		if report := stats.Report(uint64(call.clock)); report == nil || report.Jitter > 2*2880 {
++			t.Fatalf("announced=%v report=%+v", announced, report)
++		}
++	}
++}
++
++func TestAnMlowContainerOfUnknownDurationSaysNothingAboutTheCodec(t *testing.T) {
++	var w wireCodecDetector
++	for i := 0; i < 3*wireCodecVotes; i++ {
++		// 60 ms apart in the MLow clock is what this byte lasts read as Opus
++		got := w.Observe(rtp.RtpHeader{SequenceNumber: uint16(i), Timestamp: uint32(i) * 960,
++			PayloadType: rtp.RtpPayloadTypeOpus}, []byte{0x92, 0, 0}, AudioCodecMlow)
++		if got != AudioCodecMlow || w.votes != 0 {
++			t.Fatalf("packet %d: %s, votes %d", i, got, w.votes)
++		}
++	}
++}
+diff --git a/audio_receive_runtime.go b/audio_receive_runtime.go
+index d3e872d..9237cde 100644
+--- a/audio_receive_runtime.go
++++ b/audio_receive_runtime.go
+@@ -22,6 +22,34 @@ func (r *participantReceiveRegistry) configureAudioCodec(codec AudioCodec, rates
+ 	}
+ }
+ 
++// changeAudioCodec is configureAudioCodec for a call already being heard, whose
++// codec the server has just changed. The announcement and each sender's own
++// change are not at the same packet, and MLow read as Opus is noise at full
++// scale, not silence: a sender already heard keeps the codec its packets are in
++// until they change too. One that changed before the announcement is not touched
++// at all; starting it over took its timestamps back to zero, and the playout
++// dropped up to 2 s of its voice as already played.
++func (r *participantReceiveRegistry) changeAudioCodec(codec AudioCodec) {
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	if codec == r.audioCodec {
++		return
++	}
++	rate := r.audioPCMRate
++	r.audioCodec = codec
++	r.decoderFactory = func() participantAudioDecoder { return newCallAudioDecoder(codec, rate) }
++	for _, receiver := range r.byDeviceID {
++		receiver.mu.Lock()
++		if receiver.wire.has {
++			receiver.wire.renegotiated()
++		} else {
++			receiver.decoder = r.decoderFactory()
++			receiver.order = audioReceiveOrder{}
++		}
++		receiver.mu.Unlock()
++	}
++}
++
+ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, now time.Time) ([]decodedParticipantAudio, bool) {
+ 	header, ok := rtp.ParseRtpHeader(packet)
+ 	if !ok {
+@@ -90,6 +118,9 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 				Msg("mlow-red blocks repeat earlier frames; lost packets are recovered from them")
+ 		}
+ 		pcm := decodeAudioPayload(receiver.decoder, packet.payloadType, packet.payload)
++		if receiver.wire.doubtful() && receiver.wire.codec(r.audioCodec) == AudioCodecOpus {
++			clear(pcm) // it may be MLow, which read as Opus is noise at full scale
++		}
+ 		receiver.order.previousSamples = len(pcm)
+ 		if len(pcm) == 0 {
+ 			continue
+diff --git a/audio_wire_codec.go b/audio_wire_codec.go
+index 2d87738..9ea4f6f 100644
+--- a/audio_wire_codec.go
++++ b/audio_wire_codec.go
+@@ -16,6 +16,14 @@ import (
+ // negotiated codec; one packet that fits it starts the count again.
+ const wireCodecVotes = 6
+ 
++// wireCodecAgreedVotes are enough when the packets change to the codec the
++// server already announced: two sources say the same.
++const wireCodecAgreedVotes = 2
++
++// wireCodecSteady is the run of packets of one duration, about half a second,
++// that a packet of another has to break to be taken for a possible change.
++const wireCodecSteady = 8
++
+ type wireCodecDetector struct {
+ 	has       bool
+ 	sequence  uint16
+@@ -24,8 +32,32 @@ type wireCodecDetector struct {
+ 	opusTicks uint32
+ 	votes     int
+ 	found     bool // this sender's codec is not the negotiated one
++	// steady is how many packets in a row lasted the same, read as Opus, and
++	// suspect that the latest one broke such a run: it may be the first of the
++	// other codec.
++	steady  int
++	suspect bool
++}
++
++// renegotiated is called when the announced codec changes to the other one. The
++// one in use does not: only which of the two is the negotiated one, and with it
++// how many packets are needed to change.
++func (w *wireCodecDetector) renegotiated() {
++	w.found = !w.found
++}
++
++// codec is the one this sender is decoded with.
++func (w *wireCodecDetector) codec(negotiated AudioCodec) AudioCodec {
++	if w.found {
++		return otherAudioCodec(negotiated)
++	}
++	return negotiated
+ }
+ 
++// doubtful is whether the latest packet may be in the other codec, before there
++// are enough of them to change to it.
++func (w *wireCodecDetector) doubtful() bool { return w.votes > 0 || w.suspect }
++
+ // opusPacketTicks is an Opus packet's duration in its 48 kHz clock (RFC 6716,
+ // section 3.1), 0 when it cannot be read.
+ func opusPacketTicks(payload []byte) uint32 {
+@@ -66,10 +98,7 @@ func mlowPacketTicks(payload []byte) uint32 {
+ // Observe takes one authenticated packet and returns the codec to decode this
+ // sender with: the negotiated one until its packets have said otherwise.
+ func (w *wireCodecDetector) Observe(header rtp.RtpHeader, payload []byte, negotiated AudioCodec) AudioCodec {
+-	current := negotiated
+-	if w.found {
+-		current = otherAudioCodec(negotiated)
+-	}
++	current := w.codec(negotiated)
+ 	step := uint32(0)
+ 	if w.has && header.SequenceNumber == w.sequence+1 {
+ 		step = header.Timestamp - w.timestamp
+@@ -83,11 +112,22 @@ func (w *wireCodecDetector) Observe(header rtp.RtpHeader, payload []byte, negoti
+ 	if w.has && int16(header.SequenceNumber-w.sequence) <= 0 {
+ 		return current // late or repeated: says nothing, and is not a new reference
+ 	}
++	previousOpusTicks := w.opusTicks
+ 	w.has, w.sequence, w.timestamp = true, header.SequenceNumber, header.Timestamp
+ 	w.mlowTicks, w.opusTicks = 0, 0
+-	if header.PayloadType == rtp.RtpPayloadTypeOpus {
++	// 0x92 opens an MLow container whose duration is not known here, and read as
++	// Opus it has one: it says nothing about either.
++	if header.PayloadType == rtp.RtpPayloadTypeOpus && !(len(payload) > 0 && payload[0] == 0x92) {
+ 		w.mlowTicks, w.opusTicks = mlowPacketTicks(payload), opusPacketTicks(payload)
+ 	}
++	// The first packet after a change still comes at the time the one before it
++	// said, so the clock tells nothing. That it suddenly lasts something else is
++	// not proof either (Opus may change its duration), so it only silences that
++	// packet, and only after a steady run: a sender that keeps varying is heard.
++	w.suspect = w.steady >= wireCodecSteady && w.opusTicks != previousOpusTicks
++	if w.steady++; w.opusTicks != previousOpusTicks {
++		w.steady = 1
++	}
+ 	if isMlow == isOpus {
+ 		return current // a pause, a lost packet, or no telling
+ 	}
+@@ -99,10 +139,14 @@ func (w *wireCodecDetector) Observe(header rtp.RtpHeader, payload []byte, negoti
+ 		w.votes = 0
+ 		return current
+ 	}
+-	if w.votes++; w.votes < wireCodecVotes {
++	needed := wireCodecVotes
++	if heard == negotiated {
++		needed = wireCodecAgreedVotes
++	}
++	if w.votes++; w.votes < needed {
+ 		return current
+ 	}
+-	w.votes, w.found = 0, !w.found
++	w.votes, w.found, w.suspect = 0, !w.found, false
+ 	return heard
+ }
+ 
+@@ -136,3 +180,21 @@ func (r *participantReceiveRegistry) followWireCodecLocked(
+ 	}
+ 	return clock
+ }
++
++// audioReceiveClock is the RTP clock of a sender's packets. It is asked for even
++// when a packet gave no frame (it waits for the one before it): measuring jitter
++// with the other codec's clock for a single packet reports seconds of it.
++func (r *participantReceiveRegistry) audioReceiveClock(ssrc, clock uint32) uint32 {
++	r.mu.RLock()
++	defer r.mu.RUnlock()
++	receiver := r.bySSRC[ssrc]
++	if receiver == nil {
++		return clock
++	}
++	receiver.mu.Lock()
++	defer receiver.mu.Unlock()
++	if receiver.wire.found {
++		return audioRTPClock(receiver.wire.codec(r.audioCodec))
++	}
++	return clock
++}
+diff --git a/engine_group_control.go b/engine_group_control.go
+index a8e362c..3c8e2a8 100644
+--- a/engine_group_control.go
++++ b/engine_group_control.go
+@@ -225,6 +225,10 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
+ 	m.waitingRoomCancel = nil
+ 	videoPending := m.localVideo && m.videoGate
+ 	e.mu.Unlock()
++	if update.voipSettingsErr != nil {
++		e.c.log.Warn().Err(update.voipSettingsErr).Str("call_id", update.CallID).Str("codec", codec.String()).
++			Msg("group update carries call settings that cannot be read; keeping the codec in use")
++	}
+ 	if codec != codecBefore {
+ 		e.c.log.Info().
+ 			Str("call_id", update.CallID).
+diff --git a/group_control_types.go b/group_control_types.go
+index 51855b2..e7bd5af 100644
+--- a/group_control_types.go
++++ b/group_control_types.go
+@@ -22,6 +22,8 @@ type groupCallUpdate struct {
+ 	Participants   []groupCallParticipant
+ 	Relay          *groupCallRelay
+ 	VoipSettings   *signaling.VoipSettings // nil when the update carries none
++	// voipSettingsErr is why the settings it carried could not be read.
++	voipSettingsErr error
+ }
+ 
+ type groupCallParticipant struct {
+@@ -119,8 +121,8 @@ func groupCallUpdateFromSignaling(update signaling.GroupCallUpdate) groupCallUpd
+ 		Media: update.Media, ConnectedLimit: update.ConnectedLimit,
+ 		Joinable: update.Joinable, AVUpgradable: update.AVUpgradable,
+ 		RekeyRequested: update.RekeyRequested,
+-		VoipSettings:   update.VoipSettings,
+-		Participants:   make([]groupCallParticipant, len(update.Participants)),
++		VoipSettings:   update.VoipSettings, voipSettingsErr: update.VoipSettingsErr,
++		Participants: make([]groupCallParticipant, len(update.Participants)),
+ 	}
+ 	for i, participant := range update.Participants {
+ 		out.Participants[i] = groupCallParticipant{
+diff --git a/rtp/rtcp.go b/rtp/rtcp.go
+index 738a818..842338a 100644
+--- a/rtp/rtcp.go
++++ b/rtp/rtcp.go
+@@ -97,6 +97,7 @@ type RtcpReceptionStats struct {
+ 	receivedPrior        uint32
+ 	transit              uint32
+ 	hasTransit           bool
++	clockRate            uint32
+ 	jitterQ4             uint64
+ 	lastSenderReport     uint32
+ 	lastSenderReportAtMs uint64
+@@ -131,6 +132,14 @@ func (s *RtcpReceptionStats) Observe(ssrc uint32, sequence uint16, rtpTimestamp
+ 		s.received++
+ 	}
+ 
++	// A sender may change codec, and its clock with it, in the middle of a call:
++	// times counted in different clocks cannot be compared.
++	if s.clockRate != clockRate {
++		if s.clockRate != 0 {
++			s.jitterQ4 = s.jitterQ4 * uint64(clockRate) / uint64(s.clockRate)
++		}
++		s.clockRate, s.hasTransit = clockRate, false
++	}
+ 	arrivalRtp := uint32((uint64(arrivalMs) * uint64(clockRate)) / 1000)
+ 	transit := arrivalRtp - rtpTimestamp
+ 	if s.hasTransit {
+diff --git a/signaling/group.go b/signaling/group.go
+index 24b3a5b..a38e793 100644
+--- a/signaling/group.go
++++ b/signaling/group.go
+@@ -3,6 +3,7 @@ package signaling
+ import (
+ 	"bytes"
+ 	"encoding/binary"
++	"errors"
+ 	"fmt"
+ 	"net"
+ 	"strconv"
+@@ -70,6 +71,9 @@ type GroupCallUpdate struct {
+ 	// VoipSettings is what the server says about the call as a group: it may
+ 	// change the audio codec of a call already going on. Nil when absent.
+ 	VoipSettings *VoipSettings
++	// VoipSettingsErr is why settings that came with the update could not be
++	// read. Left out silently they would look like an update without any.
++	VoipSettingsErr error
+ }
+ 
+ // GroupCallParticipant is one user in a group-call roster.
+@@ -356,7 +360,7 @@ func ParseGroupInviteSnapshot(offer *waBinary.Node) (*GroupCallUpdate, bool, err
+ 		return nil, false, err
+ 	}
+ 	update.Joinable = attrs.OptionalString("joinable") == "1"
+-	update.VoipSettings = parseGroupVoipSettings(offer)
++	update.VoipSettings, update.VoipSettingsErr = parseGroupVoipSettings(offer)
+ 	return update, true, nil
+ }
+ 
+@@ -385,7 +389,7 @@ func ParseInitialGroupCallAck(node *waBinary.Node) (*GroupCallUpdate, bool, erro
+ 		}
+ 		update.Relay = parsed
+ 	}
+-	update.VoipSettings = parseGroupVoipSettings(node)
++	update.VoipSettings, update.VoipSettingsErr = parseGroupVoipSettings(node)
+ 	return update, true, nil
+ }
+ 
+@@ -417,24 +421,32 @@ func ParseGroupUpdate(node *waBinary.Node) (*GroupCallUpdate, error) {
+ 		}
+ 		update.Relay = parsed
+ 	}
+-	update.VoipSettings = parseGroupVoipSettings(node)
++	update.VoipSettings, update.VoipSettingsErr = parseGroupVoipSettings(node)
+ 	return update, nil
+ }
+ 
+ // parseGroupVoipSettings reads the <voip_settings> beside the roster. WhatsApp
+ // Web applies it on every group update (handle_group_info_voip_params) and
+ // recreates the audio stream when use_mlow_codec changed. Settings that cannot be
+-// read never cost the roster or the relay: they are left out.
+-func parseGroupVoipSettings(node *waBinary.Node) *VoipSettings {
++// read never cost the roster or the relay: they are left out, and the error says so.
++func parseGroupVoipSettings(node *waBinary.Node) (*VoipSettings, error) {
+ 	child, ok := node.GetOptionalChildByTag("voip_settings")
+ 	if !ok {
+-		return nil
++		return nil, nil
+ 	}
+-	settings, err := ParseVoipSettings(nodeBytes(&child))
+-	if err != nil || !settings.Present {
+-		return nil
++	raw := nodeBytes(&child)
++	if raw == nil && child.Content != nil {
++		return nil, fmt.Errorf("signaling: group voip_settings are a %T", child.Content)
++	}
++	settings, err := ParseVoipSettings(raw)
++	if err != nil {
++		// The parser's own text can quote the content.
++		return nil, fmt.Errorf("signaling: group voip_settings of %d bytes: %T", len(raw), errors.Unwrap(err))
++	}
++	if !settings.Present {
++		return nil, nil
+ 	}
+-	return settings
++	return settings, nil
+ }
+ 
+ func parseGroupInfo(node *waBinary.Node, update *GroupCallUpdate) error {
+diff --git a/signaling/group_test.go b/signaling/group_test.go
+index e736e7a..df980dc 100644
+--- a/signaling/group_test.go
++++ b/signaling/group_test.go
+@@ -2,6 +2,7 @@ package signaling
+ 
+ import (
+ 	"bytes"
++	"strings"
+ 	"testing"
+ 
+ 	waBinary "go.mau.fi/whatsmeow/binary"
+@@ -279,6 +280,10 @@ func TestGroupVoipSettingsAreReadFromEveryRosterCarrier(t *testing.T) {
+ 			if update, err = read(settings(raw)); err != nil || update.VoipSettings != nil || update.TransactionID != 3 {
+ 				t.Errorf("%s with %q: err=%v update=%+v", name, raw, err, update)
+ 			}
++			// ... and the reason is told without the content.
++			if told := update.VoipSettingsErr; (told != nil) != (raw != "") || told != nil && strings.Contains(told.Error(), "broken") {
++				t.Errorf("%s with %q: reason %v", name, raw, told)
++			}
+ 		}
+ 		if update, err = read([]waBinary.Node{info}); err != nil || update.VoipSettings != nil {
+ 			t.Errorf("%s without settings: err=%v update=%+v", name, err, update)

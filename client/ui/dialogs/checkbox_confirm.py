@@ -24,7 +24,8 @@ class CheckboxConfirmDialog(wx.Dialog):
         super().__init__(parent, title=title, style=wx.DEFAULT_DIALOG_STYLE)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
-        text = wx.StaticText(self, label=message)
+        text = wx.StaticText(self)
+        text.SetLabelText(message)      # a contact's name can have an "&"
         text.Wrap(self.FromDIP(380))
         sizer.Add(text, 0, wx.ALL, 12)
 

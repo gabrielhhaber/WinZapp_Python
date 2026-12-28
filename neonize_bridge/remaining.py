@@ -36,6 +36,7 @@ import custom_lists
 import maintenance
 import raw_queries as rq
 import status_privacy
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -160,9 +161,6 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of=N
             return error(code, 501, reason)
         return handle
 
-    def _can_ask(s):
-        return s.client is not None and s.status == "CONNECTED" and rq.available(s.client)
-
     def _ask_state(s, when=""):
         answer = rq.send_iq(s.client, terms_query())
         state = terms_state(answer)
@@ -173,7 +171,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of=N
         # "UNKNOWN" when it cannot be read: the client sends anyway, as before.
         s = session(req)
         state = "UNKNOWN"
-        if _can_ask(s):
+        if rq.ready(s):
             try:
                 state = await asyncio.get_running_loop().run_in_executor(None, _ask_state, s)
             except rq.QueryError as refusal:
@@ -184,7 +182,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, destination_of=N
         """Only after the user ticked the box in WinZapp's dialog. Answers success
         only when WhatsApp, asked again, says the notice is accepted."""
         s = session(req)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return error("disconnected", 503, "the session is not connected")
         if not rq.available(s.client):
             return error("meta_ai_terms_unsupported", 501,

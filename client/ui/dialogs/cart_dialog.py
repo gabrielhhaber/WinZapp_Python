@@ -11,6 +11,7 @@ from core import commerce
 from core.commerce import CommerceError
 from ui.dialogs.labelled_control import add_labelled
 from ui.dialogs.background_work import BackgroundWork
+from ui.dialogs.confirm_dialog import confirm
 from core.type_ahead_controls import TypeAheadListBox
 
 _REFUSALS = {"cart_disabled": "commerce_cart_disabled", "product_unavailable": "commerce_product_unavailable",
@@ -79,11 +80,7 @@ class CartDialog(BackgroundWork, wx.Dialog):
             dialog.Destroy()
 
     def _confirm(self, text):
-        dialog = wx.MessageDialog(self, text, self.GetTitle(), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION)
-        try:
-            return dialog.ShowModal() == wx.ID_YES
-        finally:
-            dialog.Destroy()
+        return confirm(self, text, self.GetTitle())
 
     # ── state ─────────────────────────────────────────────────────────────
 

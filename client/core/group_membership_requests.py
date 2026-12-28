@@ -8,7 +8,7 @@ of the server again, no longer has the person. See settle().
 
 import re
 from dataclasses import dataclass
-from core.api_client import api_get, api_post
+from core.api_client import account_endpoint, api_get, api_post
 from core.group_operations import group_jid
 from core.read_back import run_action
 
@@ -63,12 +63,10 @@ def parse_requests(body):
 
 
 def _url(connection, group, suffix=""):
-    server, port, token = connection
     group = group_jid(group)
     if not group:
         raise ValueError("invalid_group")
-    return (f"{server}:{port}/api/{token}/group-membership-requests/{group}{suffix}",
-            {"Authorization": f"Bearer {token}"})
+    return account_endpoint(connection, f"group-membership-requests/{group}{suffix}")
 
 
 def list_requests(connection, group):

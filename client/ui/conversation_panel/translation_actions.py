@@ -25,6 +25,7 @@ from core.translation_fallback import (
 )
 from core.utils import link_preview_text
 from core.voice_translation import is_translatable_voice
+from ui.clipboard_text import copy_text
 from ui.dialogs.translation_settings import ORDER, provider_label
 from ui.shortcut_bindings import popup_item_label
 
@@ -414,14 +415,8 @@ class TranslationActionsMixin:
             dialog.Destroy()
 
     def _copy_translation(self, text):
-        copied = False
-        if wx.TheClipboard.Open():
-            try:
-                copied = wx.TheClipboard.SetData(wx.TextDataObject(text))
-            finally:
-                wx.TheClipboard.Close()
-        if copied:
-            self.main_window.output(self.main_window.i18n.t("msg_copied"))
+        t = self.main_window.i18n.t
+        self.main_window.output(t("msg_copied") if copy_text(text) else t("msg_copy_error"))
 
     def _automatic_translation_paused(self):
         return time.monotonic() < getattr(self, "_translation_paused_until", 0.0)

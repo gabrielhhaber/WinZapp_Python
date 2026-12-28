@@ -1,5 +1,6 @@
 """Actual PO/MO text in the three presence views, without accounts or windows."""
 import datetime
+import functools
 import json
 import polib
 import pytest
@@ -41,15 +42,32 @@ def region(request, monkeypatch):
     return request.param
 
 
+# A catalog takes about half a second to read and hundreds of cases share it:
+# each is parsed once per test run of this file, and so is what I18n read from it.
+_READ = {}
+
+
+@functools.lru_cache(maxsize=None)
+def _catalog(locale):
+    return polib.pofile(str(CATALOGS_DIR / locale / "LC_MESSAGES/winzapp.po"))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _forget_catalogs():
+    yield
+    _READ.clear()
+    _catalog.cache_clear()
+
+
 @pytest.fixture(params=registered_locale_codes())
 def catalog(request):
-    locale = request.param
-    return locale, polib.pofile(str(CATALOGS_DIR / locale / "LC_MESSAGES/winzapp.po"))
+    return request.param, _catalog(request.param)
 
 
 @pytest.fixture(params=("po", "mo"))
 def runtime(request, catalog, tmp_path, monkeypatch):
     locale, po = catalog
+    read = _READ.setdefault((locale, request.param), {})
     if request.param == "po":
         client = CATALOGS_DIR.parent / "client"
         monkeypatch.setattr(translation_catalog, "_is_frozen", lambda: False)
@@ -57,15 +75,15 @@ def runtime(request, catalog, tmp_path, monkeypatch):
         # Compile only into pytest's synthetic resource directory. The installed
         # app and its translations are never inspected or modified.
         client = tmp_path / "client"
-        folder = client / "languages" / locale / "LC_MESSAGES"
-        folder.mkdir(parents=True)
-        (folder / "winzapp.mo").write_bytes(po.to_binary())
-        source = polib.pofile(str(CATALOGS_DIR / "en-US/LC_MESSAGES/winzapp.po"))
-        keys = {e.msgctxt: e.msgid for e in source if e.msgctxt and not e.obsolete}
-        (client / "languages/winzapp.keys").write_text(json.dumps(keys), encoding="utf-8")
+        if not read:
+            folder = client / "languages" / locale / "LC_MESSAGES"
+            folder.mkdir(parents=True)
+            (folder / "winzapp.mo").write_bytes(po.to_binary())
+            keys = {e.msgctxt: e.msgid for e in _catalog("en-US") if e.msgctxt and not e.obsolete}
+            (client / "languages/winzapp.keys").write_text(json.dumps(keys), encoding="utf-8")
         monkeypatch.setattr(translation_catalog, "_is_frozen", lambda: True)
     monkeypatch.setattr(translation_catalog, "resource_path", lambda *parts: str(client.joinpath(*parts)))
-    monkeypatch.setattr(i18n, "_TRANSLATIONS_CACHE", {})
+    monkeypatch.setattr(i18n, "_TRANSLATIONS_CACHE", read)
     owner = Owner()
     panel, dialog, button, text, layouts = views(owner)
     owner.settings = {"general": {"language": locale}}

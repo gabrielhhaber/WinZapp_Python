@@ -520,4 +520,31 @@ def test_the_panels_keep_their_change_events_from_the_settings_dialog():
     from ui.dialogs.whatsapp_profile_panel import WhatsAppProfilePanel
     for panel in (WhatsAppPrivacyPanel, WhatsAppProfilePanel):
         assert "event.Skip" not in inspect.getsource(panel._keep_event_here)
-        assert "self._keep_event_here" in inspect.getsource(panel.__init__)
+        assert "self._keep_changes_here()" in inspect.getsource(panel.__init__)
+
+
+def test_every_change_event_of_a_whatsapp_panel_stops_at_the_panel():
+    import wx
+    from ui.dialogs.whatsapp_panel import WhatsAppPanelMixin
+
+    class Panel(WhatsAppPanelMixin):
+        def __init__(self):
+            self.bound = {}
+
+        def Bind(self, event, handler):
+            self.bound[event] = handler
+
+    panel = Panel()
+    panel._keep_changes_here()
+    assert set(panel.bound) == {wx.EVT_TEXT, wx.EVT_CHOICE, wx.EVT_CHECKBOX, wx.EVT_COMBOBOX}
+
+    class Event:
+        skipped = False
+
+        def Skip(self):
+            self.skipped = True
+
+    for handler in panel.bound.values():
+        event = Event()
+        handler(event)
+        assert not event.skipped

@@ -45,6 +45,7 @@ class _Stub:
     demote_group_members  = MainWindow.demote_group_members
     set_group_subject      = MainWindow.set_group_subject
     set_group_description  = MainWindow.set_group_description
+    _post_group_text       = MainWindow._post_group_text
     _note_own_removal = MainWindow._note_own_removal
     _set_group_left = lambda self, jid, left: True
     _is_self_jid = lambda self, jid: False

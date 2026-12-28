@@ -156,6 +156,12 @@ def _prepare_downloaded_package(zip_path, zip_url, sha256sums_url, signature_url
     return UpdatePackage(extract_dir=extract_dir)
 
 
+def payload_dir(extract_dir: str) -> str:
+    """The folder of an extracted package that is copied over the installation."""
+    inner = os.path.join(extract_dir, "WinZapp")
+    return inner if os.path.isdir(inner) else extract_dir
+
+
 def extraction_root(extract_dir: str) -> str:
     """The temporary directory an update was extracted into, or "".
 

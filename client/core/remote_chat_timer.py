@@ -1,6 +1,7 @@
 """Mirror a known disappearing-message timer; never infer one from absence."""
 import wx
 
+from core.early_live_events import repeat_after_waiting
 from core.remote_message_state import chat_target, chat_aliases
 
 
@@ -17,6 +18,9 @@ def timer_target(data):
 def apply_chat_timer(mw, jid, duration, stamp):
     if getattr(mw, "_shutting_down", False):
         return
+    # The chat may still be created by a message that is waiting; the setting's
+    # own time keeps the repeat from undoing a newer one.
+    repeat_after_waiting(mw, lambda: apply_chat_timer(mw, jid, duration, stamp))
     panel = getattr(mw, "conversations_panel", None)
     for alias in chat_aliases(mw, jid):
         chat = mw.chats.get(alias)

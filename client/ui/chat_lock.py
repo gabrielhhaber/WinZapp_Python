@@ -393,12 +393,6 @@ class LockedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             self.conversations_list.EnsureVisible(0)
         self.conversations_list.SetFocus()
 
-    def _selected_chat(self):
-        index = self.conversations_list.GetFirstSelected()
-        if index < 0:
-            index = self.conversations_list.GetFocusedItem()
-        return self.chats_list[index] if 0 <= index < len(self.chats_list) else None
-
     def _on_search(self, event):
         self.refresh()
 
@@ -429,20 +423,20 @@ class LockedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         if self._handle_chat_selection_key(event):
             return
         if event.GetKeyCode() == wx.WXK_SPACE:
-            chat = self._selected_chat()
+            chat = self._selected_chat_from_list()
             if chat:
                 self.main_window.open_locked_conversation(chat)
             return
         event.Skip()
 
     def _on_open(self, event):
-        chat = self._selected_chat()
+        chat = self._selected_chat_from_list()
         if chat:
             self.main_window.open_locked_conversation(chat)
 
     @releases_menu_binds
     def _on_context_menu(self, event):
-        chat = self._selected_chat()
+        chat = self._selected_chat_from_list()
         if not chat:
             return
         jid = chat.get("remoteJid", "")

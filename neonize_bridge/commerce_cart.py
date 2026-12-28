@@ -30,7 +30,7 @@ from aiohttp import web
 
 import catalog_graphql
 import commerce_common as cc
-import raw_queries as rq
+from inputs import json_object
 
 log = logging.getLogger("bridge")
 
@@ -111,10 +111,6 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
             body["response"] = {"cart": error.cart}
         return web.json_response(body, status=error.status)
 
-    def ready(s):
-        if s.client is None or s.status != "CONNECTED" or not rq.available(s.client):
-            raise cc.CommerceRefused("commerce_unavailable")
-
     def chat_of(req):
         chat = req.match_info["chatId"]
         if not cc.CHAT.fullmatch(chat):
@@ -141,7 +137,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
         return view(load(s.folder).get(cc.whatsmeow_chat(chat)))
 
     def cart_set(s, chat, product_id, quantity):
-        ready(s)
+        cc.require_ready(s)
         jid = seller(s, chat)
         if not cc.cart_enabled(cc.seller_profile(s.client, jid)):
             raise cc.CommerceRefused("cart_disabled")
@@ -152,7 +148,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
         return {"cart": change(s, chat, lambda cart: set_item(cart, product, quantity))}
 
     def cart_submit(s, chat, note):
-        ready(s)
+        cc.require_ready(s)
         jid = seller(s, chat)
         if not cc.cart_enabled(cc.seller_profile(s.client, jid)):
             raise cc.CommerceRefused("cart_disabled")
@@ -180,13 +176,6 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
             log.exception("commerce cart")
             raise cc.CommerceRefused("commerce_unavailable")
 
-    async def json_body(req):
-        try:
-            body = await req.json()
-        except ValueError:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     def ok(response):
         return web.json_response({"status": "success", "response": response})
 
@@ -199,7 +188,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
 
     async def cart_set_route(req):
         try:
-            s, chat, body = session(req), chat_of(req), await json_body(req)
+            s, chat, body = session(req), chat_of(req), await json_object(req)
             product_id, quantity = body.get("productId"), body.get("quantity")
             if (not isinstance(product_id, str) or not cc.PRODUCT.fullmatch(product_id)
                     or type(quantity) is not int or not 1 <= quantity <= cc.QUANTITY_LIMIT):
@@ -210,7 +199,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
 
     async def cart_remove(req):
         try:
-            s, chat, body = session(req), chat_of(req), await json_body(req)
+            s, chat, body = session(req), chat_of(req), await json_object(req)
             product_id = body.get("productId")
             if not isinstance(product_id, str) or not cc.PRODUCT.fullmatch(product_id):
                 raise cc.CommerceRefused("invalid_request")
@@ -227,7 +216,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
 
     async def cart_submit_route(req):
         try:
-            s, chat, body = session(req), chat_of(req), await json_body(req)
+            s, chat, body = session(req), chat_of(req), await json_object(req)
             note = body.get("message")
             note = "" if note in (None, "") else note
             if not isinstance(note, str) or len(note) > cc.NOTE_LIMIT:

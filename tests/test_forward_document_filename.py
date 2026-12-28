@@ -114,3 +114,8 @@ def test_resend_media_message_preserves_document_filename(tmp_path, monkeypatch)
     assert sent_calls[0]["media_type"] == "document"
     # no pending row waits for the copy: the bridge has to announce it
     assert sent_calls[0]["announce"] is True
+
+    # the failure dict a send answers with is not a forwarded file
+    for answer, told in (({"ok": False, "error": "HTTP 400"}, False), (False, False), ("3EB0ABC", True)):
+        stub.send_media_attachment = lambda *_a, answer=answer, **_kw: answer
+        assert stub.resend_media_message_with_caption(msg, "5511999999999@s.whatsapp.net") is told

@@ -6,6 +6,7 @@ function fakePage({
   status = 'pending', mine = false, items = [{ id: 'custom-item-1', name: 'Bread' }], subtotal = 20,
   pix = false, link = false, boleto = false, countries = ['BR'], sent = [] as any[], present = true,
   sendFails = false, lazy = false, flow = 'order_details', hang = false,
+  meModule = 'WAWebUserUtils',
 }: any = {}) {
   const sender = { toJid: () => '5511900000001@c.us' };
   const info = { referenceId: 'REF1', items, subtotal };
@@ -26,7 +27,7 @@ function fakePage({
     WAWebOrdersExpansionCountries: { getConsumerOrdersExpansionAllowedCountries: () => countries },
     WAWebMsgGetters: { getSender: () => sender },
     WAWebFrontendMsgGetters: { getChat: () => chat },
-    WAWebUserPrefsMeUser: { isMeAccount: () => mine },
+    WAWebUserPrefsMeUser: {}, WAWebUserUtils: {}, [meModule]: { isMeAccount: () => mine },
     WAWebBizSendOrderAction: { sendOrderPaymentMethodUpdate: send },
     WAWebOrderDetailMathDefaultOffset: { DEFAULT_OFFSET: 1000 },
     WAWebOrderPaymentStatus: { OrderPaymentMethod: { Confirm: 'confirm' } },
@@ -72,6 +73,7 @@ test.each([
   ['an order with a boleto', { boleto: true }],
   ['an order past pending', { status: 'shipped' }],
   ['the account own order', { mine: true }],
+  ['the account own order, on an older build', { mine: true, meModule: 'WAWebUserPrefsMeUser' }],
   ['an order without items', { items: [] }],
   ['an order without a subtotal', { subtotal: null }],
   ['no consumer orders countries', { countries: [] }],

@@ -192,6 +192,39 @@ class FakeRouter:
         self.routes.append(("POST", path))
 
 
+def test_a_card_whatsapp_refused_is_not_told_as_on_its_way():
+    """As every other send: 409 with the server's number, 500 for the rest."""
+    import asyncio
+    import json
+    from types import SimpleNamespace
+
+    routes = {}
+
+    class Router(FakeRouter):
+        def add_post(self, path, handler):
+            routes[path] = handler
+
+    def refuse(_to, _message):
+        raise RuntimeError(refuse.error)
+
+    s = SimpleNamespace(client=SimpleNamespace(send_message=refuse), status="CONNECTED",
+                        db=SimpleNamespace(contact_of=lambda jid: None))
+
+    async def body():
+        return {"phone": ["5511900000001@c.us"], "contactsId": ["5511900000002@c.us"]}
+
+    contacts.register_routes(Router(), session=lambda req: s, ok=None, jid_from_text=None, jid_text=None,
+                             destination_of=lambda phone: phone, store_sent=None, quoted_context=None)
+
+    def post(error):
+        refuse.error = error
+        answer = asyncio.run(routes["/api/{tok}/contact-vcard"](SimpleNamespace(json=body)))
+        return answer.status, json.loads(answer.text).get("code")
+
+    assert post("server returned error 463") == (409, "send_refused")
+    assert post("timed out") == (500, None)
+
+
 def test_register_wires_the_contact_routes():
     r = FakeRouter()
     contacts.register_routes(r, session=None, ok=None, jid_from_text=None, jid_text=None,

@@ -19,7 +19,7 @@ def test_chat_deletion_is_emitted_only_after_eligible_storage_removal(session, f
     action = DeleteChatAction()
     action.messageRange.lastMessageTimestamp = 100
     seen = []
-    session.emit = lambda name, payload: seen.append((name, payload, session.db.has_chat(GROUP)))
+    session.emit = lambda name, payload: seen.append((name, payload, session.db.chat_exists(GROUP)))
     session.handlers[nev.ChatDeleteEv](session.client, N(JID=jid_n(GROUP), Timestamp=200000,
         Action=action, FromFullSync=full))
     assert seen == ([("chat-deleted", {"session": "account1", "chatId": GROUP, "until": 100}, False)] if expected else [])
@@ -39,5 +39,5 @@ def test_deletion_without_a_message_range_is_announced_with_its_timestamp(sessio
     session.emit = lambda name, payload: seen.append((name, payload))
     session.handlers[nev.ChatDeleteEv](session.client, N(JID=jid_n(GROUP), Timestamp=200,
         Action=DeleteChatAction(), FromFullSync=False))
-    assert not session.db.has_chat(GROUP)
+    assert not session.db.chat_exists(GROUP)
     assert seen == [("chat-deleted", {"session": "account1", "chatId": GROUP, "until": 200})]

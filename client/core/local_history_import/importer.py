@@ -16,6 +16,7 @@ from typing import Callable
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from core import shared_history
 from core.local_history_import.android_reader import (
     clear_android_decrypted_db_cache,
     open_android_source,
@@ -234,6 +235,7 @@ def _backup_sqlite_db(db_path: str, target_path: str) -> None:
             dst = sqlite3.connect(tmp_path)
             try:
                 src.backup(dst)
+                shared_history.forget_id(dst)
             finally:
                 dst.close()
         finally:
@@ -329,6 +331,29 @@ def _make_progress_emitter(progress_cb):
     return _emit
 
 
+def _collect_known_names(names: dict[str, str], existing_chat_names, contacts,
+                         known_chats, merged_lids, lid_index) -> None:
+    """Fill *names* with what WinZapp already calls a chat and, after it, with
+    what the backup's address book does."""
+    if isinstance(existing_chat_names, dict):
+        for raw_jid, raw_name in existing_chat_names.items():
+            resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
+            if not resolved:
+                continue
+            is_grp = resolved.endswith("@g.us")
+            cleaned = clean_imported_name(raw_name, is_group=is_grp)
+            if cleaned and "@" not in cleaned:
+                names.setdefault(resolved, cleaned)
+
+    for contact in contacts:
+        resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
+        if not resolved or resolved.endswith("@g.us"):
+            continue
+        cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
+        if cleaned and "@" not in cleaned:
+            names.setdefault(resolved, cleaned)
+
+
 def list_source_chats(
     request: ImportRequest,
     existing_chats: set[str] | None = None,
@@ -374,23 +399,7 @@ def list_source_chats(
         merged_lids.update(source_lids)
         lid_index = LidIndex(merged_lids)
 
-        if isinstance(existing_chat_names, dict):
-            for raw_jid, raw_name in existing_chat_names.items():
-                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
-                if not resolved:
-                    continue
-                is_grp = resolved.endswith("@g.us")
-                cleaned = clean_imported_name(raw_name, is_group=is_grp)
-                if cleaned and "@" not in cleaned:
-                    names.setdefault(resolved, cleaned)
-
-        for contact in contacts:
-            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
-            if not resolved or resolved.endswith("@g.us"):
-                continue
-            cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
-            if cleaned and "@" not in cleaned:
-                names.setdefault(resolved, cleaned)
+        _collect_known_names(names, existing_chat_names, contacts, known_chats, merged_lids, lid_index)
 
         for chat, cnt, max_ts in chat_stats:
             if cancel_check is not None and cancel_check():
@@ -423,23 +432,7 @@ def list_source_chats(
         merged_lids.update(source_lids)
         lid_index = LidIndex(merged_lids)
 
-        if isinstance(existing_chat_names, dict):
-            for raw_jid, raw_name in existing_chat_names.items():
-                resolved = resolve_chat_jid(str(raw_jid or ""), known_chats, merged_lids, lid_index)
-                if not resolved:
-                    continue
-                is_grp = resolved.endswith("@g.us")
-                cleaned = clean_imported_name(raw_name, is_group=is_grp)
-                if cleaned and "@" not in cleaned:
-                    names.setdefault(resolved, cleaned)
-
-        for contact in contacts:
-            resolved = resolve_chat_jid(contact.jid, known_chats, merged_lids, lid_index)
-            if not resolved or resolved.endswith("@g.us"):
-                continue
-            cleaned = clean_imported_name(contact.name) or clean_imported_name(contact.push_name)
-            if cleaned and "@" not in cleaned:
-                names.setdefault(resolved, cleaned)
+        _collect_known_names(names, existing_chat_names, contacts, known_chats, merged_lids, lid_index)
 
         for chat in chats:
             resolved = resolve_chat_jid(chat.jid, known_chats, merged_lids, lid_index)
@@ -1406,6 +1399,7 @@ def _undo_from_manifest(
                 if progress_cb is not None:
                     done = min(total_msgs, start + len(batch))
                     progress_cb(18 + int(done * 26 / total_msgs))
+        shared_history.forget(conn, (message_id for message_id, _jid in messages))
         conn.executemany("DELETE FROM contacts WHERE jid = ?", [(c,) for c in contacts])
         for chat in chats:
             conn.execute(
