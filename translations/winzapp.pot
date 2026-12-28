@@ -16682,8 +16682,9 @@ msgstr ""
 msgctxt "shortcut_bulk_override_note"
 msgid ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -17179,7 +17180,7 @@ msgctxt "shortcut_esc_ctrl_w_label"
 msgid ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -17708,7 +17709,7 @@ msgctxt "shortcut_space_label"
 msgid ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

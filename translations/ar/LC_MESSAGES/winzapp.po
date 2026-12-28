@@ -17524,12 +17524,13 @@ msgstr "Ctrl+Alt+Shift+E: إعادة توجيه الرسائل المحددة"
 msgctxt "shortcut_bulk_override_note"
 msgid ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 msgstr ""
 "عند تمكين \"استبدال الاختصارات بإجراءات جماعية عند تحديد الدردشات والرسائل\""
-" (الإعدادات > واجهة المستخدم)، تعمل الاختصارات مثل إعادة التوجيه، الحفظ، "
-"المسح والحذف على التحديد بأكمله كلما كان موجودًا."
+" (الإعدادات > واجهة المستخدم > التحديد والمسودات)، تعمل الاختصارات مثل إعادة"
+" التوجيه، الحفظ، المسح والحذف على التحديد بأكمله كلما كان موجودًا."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18056,11 +18057,11 @@ msgctxt "shortcut_esc_ctrl_w_label"
 msgid ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Esc / Ctrl+W: إغلاق الدردشة. مع الرسائل المحددة، أول Esc يلغي تحديدها جميعًا"
-" والثاني فقط يغلق الدردشة، إذا كان الخيار مفعلًا في الإعدادات، واجهة "
-"المستخدم"
+" والثاني فقط يغلق الدردشة، إذا كان الخيار مفعلًا في الإعدادات > واجهة "
+"المستخدم > التحديد والمسودات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18605,11 +18606,11 @@ msgctxt "shortcut_space_label"
 msgid ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Space: تشغيل/إيقاف الصوت أو الفيديو المركّز مؤقتًا. عندما يوجد تحديد بالفعل "
 "يحدد/يلغي تحديد الدردشة أو الرسالة المركزة بدلاً من ذلك، إذا كان الخيار "
-"مفعلًا في الإعدادات، واجهة المستخدم"
+"مفعلًا في الإعدادات > واجهة المستخدم > التحديد والمسودات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -21092,7 +21093,7 @@ msgstr ""
 #, python-brace-format
 msgctxt "storage_leftovers_unreviewed_kept"
 msgid "{count} items could not be reviewed, so they are kept."
-msgstr "تعذرت مراجعة {count} عنصر، لذلك يُحتفظ بها."
+msgstr "عناصر تعذرت مراجعتها وستبقى محفوظة: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
