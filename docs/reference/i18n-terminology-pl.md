@@ -31,6 +31,7 @@ independently verifiable official source when recording future decisions.
 - [Device linking and channel roles](#device-linking-and-channel-roles)
 - [Events, writing help and noise reduction](#events-writing-help-and-noise-reduction)
 - [Review of 22 November 2026](#review-of-22-november-2026)
+- [WhatsApp broadcast lists and stickers](#whatsapp-broadcast-lists-and-stickers)
 - [Meaning, sources and spoken wording](#meaning-sources-and-spoken-wording)
 - [Language review and technical references](#language-review-and-technical-references)
 
@@ -337,6 +338,29 @@ automatic downloads remain blocked. This distinction applies to both the
 cleanup confirmation and the message explaining why a file was not restored.
 If English also has a stale description, explain the Polish correction in the
 PR without changing the source catalogs or application behavior.
+
+## WhatsApp broadcast lists and stickers
+
+DJ Graco reviewed these terms on 28 December 2026 against the supplied Polish
+WhatsApp for Android 2.26.49.97 language split (`split_i18n_pl.apk`, SHA-256
+`026fa19249b6cd85d262cc6813d47104da4cc46f2b087cf27a868f038110bf6f`). IDs below
+refer to `assets/i18n_pl/strings_pl.pack` in that APK.
+
+| Meaning | Polish | APK evidence |
+| --- | --- | --- |
+| WhatsApp broadcast lists | Listy ogłoszeniowe | String 13133 and plural group 62 |
+| favorite stickers | Ulubione naklejki | String 21525 |
+| recent stickers, the list | Ostatnio wysłane naklejki | String 21616 |
+| delete for me / delete for everyone | Usuń u mnie / Usuń u wszystkich | Strings 19205 and 19204 |
+
+A broadcast list sends individual messages to multiple contacts. Keep this term
+distinct from chat filter lists and from community announcement groups. The
+[Polish WhatsApp Help Center](https://faq.whatsapp.com/861663048350950/?cms_platform=android&locale=pl_PL)
+also uses `listy ogłoszeniowe`.
+
+In WinZapp the action `Usuń z ostatnio wysłanych` names the list it changes.
+The APK action at 21618 says `Usuń z ostatnio używanych` and the confirmation at
+18835 also uses `ostatnio wysłanych`. The WinZapp wording follows its list title.
 
 ## Meaning, sources and spoken wording
 
