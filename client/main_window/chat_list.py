@@ -1070,8 +1070,9 @@ class ChatListMixin:
                 self.db.upsert_chat(jid, chat)
             except Exception as exc:
                 logging.warning(
-                    "[_recompute_chat_last_message] DB upsert failed for %s: %s", jid, exc
-                )
+                    "[_recompute_chat_last_message] DB upsert failed (%s); it stays pending",
+                    type(exc).__name__)
+                self._schedule_save(dirty_jid=jid)
 
     def _last_msg_preview(self, chat: dict, pieces: "dict | None" = None) -> str:
         """
