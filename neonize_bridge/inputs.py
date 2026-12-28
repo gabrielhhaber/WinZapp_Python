@@ -1,6 +1,5 @@
-"""Validation of what arrives on the local port: session name and body file.
-
-Pure functions, tested in test_inputs.py.
+"""Reading and validating what arrives on the local port: the JSON body, the
+session name and the body file. Tested in test_inputs.py.
 """
 import re
 
@@ -12,6 +11,26 @@ _SESSION_NAME = re.compile(r"[A-Za-z0-9_-]{1,128}")
 def valid_session_name(name) -> bool:
     """The name becomes a folder in data: no separators, no '..'."""
     return bool(_SESSION_NAME.fullmatch(str(name or "")))
+
+
+async def body_of(req) -> dict:
+    """The request's JSON object, {} whatever kept it from being read."""
+    try:
+        body = await req.json()
+    except Exception:
+        body = {}
+    return body if isinstance(body, dict) else {}
+
+
+async def json_object(req) -> dict:
+    """The request's JSON object, {} when it is not one. Unlike body_of(), only
+    text that is not JSON counts as empty: a body over the server's limit still
+    answers 413 (aiohttp's HTTPRequestEntityTooLarge is not a ValueError)."""
+    try:
+        body = await req.json()
+    except ValueError:
+        body = {}
+    return body if isinstance(body, dict) else {}
 
 
 def body_bytes(body) -> bytes:

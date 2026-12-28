@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from core.api_client import api_get, api_post
+from core.api_client import account_endpoint, api_get, api_post
 from core.pix_key import is_pix_key_message, pix_description, pix_from_params, pix_label, zero_amount_shape
 
 ORDER_MESSAGE_TYPE = "orderMessage"
@@ -218,9 +218,7 @@ def parse_account(data):
 
 def _call(connection, path, payload=None, timeout=45):
     """One request to a commerce route: its `response`, or CommerceError."""
-    server, port, token = connection
-    url = f"{server}:{port}/api/{token}/commerce/{path}"
-    headers = {"Authorization": f"Bearer {token}"}
+    url, headers = account_endpoint(connection, f"commerce/{path}")
     try:
         response = (api_get(url, headers=headers, timeout=timeout) if payload is None
                     else api_post(url, json=payload, headers=headers, timeout=timeout))
@@ -365,10 +363,9 @@ def update_order(connection, message_id, status, note="", payment_status=""):
 
 def _upstream(connection, endpoint, payload, accepted):
     """The two upstream routes, which answer the library's raw result."""
-    server, port, token = connection
+    url, headers = account_endpoint(connection, endpoint)
     try:
-        response = api_post(f"{server}:{port}/api/{token}/{endpoint}", json=payload,
-                            headers={"Authorization": f"Bearer {token}"}, timeout=90)
+        response = api_post(url, json=payload, headers=headers, timeout=90)
     except Exception:
         raise CommerceError() from None
     if response.status_code not in accepted:

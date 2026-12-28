@@ -63,6 +63,7 @@ import urllib.request
 import importlib.util
 import sysconfig
 import hashlib
+import uuid
 import tempfile
 
 # -- Paths -------------------------------------------------------------------
@@ -765,6 +766,27 @@ def _write_version_file(work_dir):
     return path
 
 
+def write_build_stamp():
+    """(folder, stamp): a module with this build's stamp, for WinZapp.exe. The
+    same stamp goes into _internal (stamp_internal), and WinZapp compares them
+    at start (client/core/install_consistency.py). Random per build: two test
+    builds share one version."""
+    stamp = f"{_app_version_tuple()[0]}+{uuid.uuid4().hex}"
+    folder = os.path.join(BUILD_DIR, "build_stamp")
+    os.makedirs(folder, exist_ok=True)
+    with io.open(os.path.join(folder, "winzapp_build_stamp.py"), "w", encoding="ascii") as fh:
+        fh.write(f"STAMP = {stamp!r}\n")
+    return folder, stamp
+
+
+def stamp_internal(internal_dir, stamp):
+    # client/core/install_consistency.py: STAMP_FILE, and why it has a folder.
+    path = os.path.join(internal_dir, "~winzapp_stamp", "winzapp_build_stamp.txt")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with io.open(path, "w", encoding="ascii") as fh:
+        fh.write(stamp)
+
+
 def pyinstaller_compile():
     from pathlib import Path
     from winzapp_tools.translation_build import prepare_runtime
@@ -888,6 +910,8 @@ def pyinstaller_compile():
     cmd += ["--collect-all", "onnxruntime"]
 
     cmd += ["--paths", CLIENT_DIR]
+    stamp_dir, stamp = write_build_stamp()
+    cmd += ["--paths", stamp_dir, "--hidden-import", "winzapp_build_stamp"]
 
     # In onefile mode, embed external resources as --add-data / --add-binary
     if ONEFILE:
@@ -941,6 +965,7 @@ def pyinstaller_compile():
         size_mb = os.path.getsize(PYINST_EXE) / (1024 * 1024)
         print(f"  -> {PYINST_EXE}  ({size_mb:.1f} MB)")
         if os.path.isdir(PYINST_INTERNAL):
+            stamp_internal(PYINST_INTERNAL, stamp)
             count = sum(1 for _, _, fs in os.walk(PYINST_INTERNAL) for _ in fs)
             print(f"  -> {PYINST_INTERNAL}  ({count} files)")
 

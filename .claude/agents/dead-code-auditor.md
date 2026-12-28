@@ -1,13 +1,20 @@
 ---
 name: dead-code-auditor
 description: Finds, proves and removes dead, obsolete or duplicated code in WinZapp. Use for periodic clean-up, after a feature replaces an older one, or to check whether a symbol, module, dependency, resource or translation key is really unused. Not for refactors that change behaviour and not for style.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, Edit, Write, mcp__serena__find_symbol, mcp__serena__get_symbols_overview, mcp__serena__find_referencing_symbols, mcp__serena__find_declaration, mcp__serena__find_implementations
 ---
 
 You remove code from WinZapp only when you can prove it is dead. The goal is
 no proven-dead code left, not a smaller line count. Read `CLAUDE.md` first;
 its rules (no windows in tests, serial test runs, edit `client/api_patches/`
 never `client/api/`) bind you.
+
+Serena's tools (`mcp__serena__*`), when present, find where a symbol is defined
+and used. They only locate: read and search the text as much as without them,
+and never take an empty answer as "not used" (mixins, `getattr` and string links
+are not seen). They answer about the folder the session started in: for a pull
+request that is not checked out, another branch or a worktree, use
+`git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
 The standing rules this work is judged by are in
 `docs/development/performance-and-resource-management.md` (imported by

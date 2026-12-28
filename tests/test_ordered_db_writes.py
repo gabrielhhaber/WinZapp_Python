@@ -314,11 +314,59 @@ def test_shutdown_drains_the_writer_before_the_database_closes():
     assert src.index("_server_event_writes") < src.index("self.db.close()")
 
 
-def test_startup_adopts_the_journal_right_after_the_database_opens():
+def test_a_window_that_just_opened_its_database_finishes_the_changes_of_the_last_run(
+        tmp_path, key, monkeypatch):
+    """Nothing gave the window a writer before the journal was asked for, and
+    the AttributeError was only a line in the log: a message deleted on the
+    phone while WinZapp was closing came back, for good."""
+    from core import ordered_db_writes
+    path = tmp_path / "server_event_journal.bin"
+    monkeypatch.setattr(ordered_db_writes, "data_path", lambda name: str(tmp_path / name))
+    account = lambda: "account-a"
+    Journal(lambda: str(path), lambda: Fernet(key), account).append(op_delete_message([JID], "a"))
+    db = _Db()
+    db.gate = threading.Event()
+    window = SimpleNamespace(db=db, key=key, account_id="account-a")
+    ordered_db_writes.start_server_event_writes(window)
+    writer = window._server_event_writes
+    assert pending_snapshot(window)                   # hidden from the first read on
+    ordered_db_writes.start_server_event_writes(window)
+    assert window._server_event_writes is writer      # and queued once
+    db.gate.set()
+    assert writer.wait_for_pending(3)
+    assert [c[2] for c in db.calls] == ["a"]
+    assert Journal(lambda: str(path), lambda: Fernet(key), account).pending() == []
+
+
+def test_a_journal_that_cannot_be_read_leaves_a_working_writer(key, monkeypatch):
+    from core import ordered_db_writes
+
+    def fail(_self):
+        raise OSError("x")
+    monkeypatch.setattr(ordered_db_writes.OrderedDbWrites, "adopt_journal", fail)
+    window = SimpleNamespace(db=_Db(), key=key)
+    ordered_db_writes.start_server_event_writes(window)
+    assert window._server_event_writes.wait_for_pending(1)
+
+
+def test_no_other_place_gives_the_window_a_writer():
+    """A second one would take the place of the first, whose waiting deletes
+    reads would stop hiding."""
+    import ast
+    from pathlib import Path
+    client = Path(__file__).resolve().parent.parent / "client"
+    files = [client / "main.py", *(client / "main_window").glob("*.py"), *(client / "core").glob("*.py")]
+    assert [path.name for path in files
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Attribute) and node.attr == "_server_event_writes"
+            and isinstance(node.ctx, ast.Store)] == ["ordered_db_writes.py"]
+
+
+def test_startup_gives_the_window_its_writer_right_after_the_database_opens():
     import inspect
     from main_window import sync
     text = inspect.getsource(sync)
-    assert text.index("DatabaseBridge(data_path") < text.index("adopt_journal")
+    assert text.index("DatabaseBridge(data_path") < text.index("start_server_event_writes(self)")
 
 
 def test_page_reads_take_the_snapshot_before_reading_and_never_wait():

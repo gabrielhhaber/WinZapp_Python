@@ -208,6 +208,7 @@ def parse_business_profile(profile) -> dict:
         "address": rq.child_text(profile, "address") or None,
         "description": rq.child_text(profile, "description") or None,
         "email": rq.child_text(profile, "email") or None,
+        "memberSinceText": rq.child_text(profile, "member_since_text") or None,
         "website": [{"url": rq.text(w)} for w in rq.children(profile, "website")],
         "categories": [{"id": rq.attr(c, "id"), "localized_display_name": rq.text(c)}
                        for c in rq.children(categories, "category")] if categories else [],

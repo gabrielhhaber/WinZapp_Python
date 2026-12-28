@@ -22,6 +22,7 @@ from core.call_log import (
     call_log_is_video,
     is_returnable_missed_call,
 )
+from core.message_ids import bare_id
 from app_paths import data_path
 from core.transcription import stored as stored_transcription
 
@@ -139,10 +140,7 @@ class MessageListMixin:
         msg_type = msg.get("messageType", "")
         msg_obj  = msg.get("message") or {}
         msg_id   = msg.get("key", {}).get("id", "")
-        clean_msg_id = msg_id
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        clean_msg_id = bare_id(msg_id)
         media_path = data_path("media", f"{clean_msg_id}.wzmedia")
         is_downloaded = os.path.isfile(media_path)
         cleaned = getattr(self.main_window, "is_media_cleaned", None)
@@ -405,10 +403,7 @@ class MessageListMixin:
         msg_id   = msg.get("key", {}).get("id", "")
         msg_obj  = msg.get("message") or {}
         duration = (msg_obj.get("audioMessage") or {}).get("seconds", 0) or 0
-        clean_msg_id = msg_id
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        clean_msg_id = bare_id(msg_id)
         logging.info(f"[UI Audio Activation] msg_id={msg_id}, clean_msg_id={clean_msg_id}, duration={duration}, file={data_path('voice_messages', f'{clean_msg_id}.msv')}")
         self._toggle_playback(
             msg_id, duration, msg,
@@ -897,6 +892,22 @@ class MessageListMixin:
         if not handle_translation_shortcut(self, event):
             event.Skip()
 
+    def _extend_selection_to(self, target):
+        """Move focus to row *target* and add it to the mass selection, said
+        with the selection sound (Shift+Up and Shift+Down)."""
+        was_active = bool(self.selected_messages)
+        self.messages_list.Focus(target)
+        self.messages_list.Select(target, True)
+        self.messages_list.EnsureVisible(target)
+        if self._select_message_at(target):
+            self._refresh_message_rows_by_ids([self._sorted_messages[target].get("key", {}).get("id", "")])
+            self.selection_sound.play()
+            self.main_window.output(
+                self._selection_mode_announcement(
+                    self.main_window.i18n.t("selected"),
+                    was_active, bool(self.selected_messages)),
+                interrupt=True)
+
     def _on_messages_list_key_down(self, event):
         """Ctrl+Space toggles the focused row's membership in
         self.selected_messages (the mass actions act on that set). Plain Space
@@ -997,18 +1008,7 @@ class MessageListMixin:
         if shift and key in (wx.WXK_DOWN, wx.WXK_NUMPAD_DOWN):
             target = (idx + 1) if idx >= 0 else 0
             if target < total:
-                was_active = bool(self.selected_messages)
-                self.messages_list.Focus(target)
-                self.messages_list.Select(target, True)
-                self.messages_list.EnsureVisible(target)
-                if self._select_message_at(target):
-                    self._refresh_message_rows_by_ids([self._sorted_messages[target].get("key", {}).get("id", "")])
-                    self.selection_sound.play()
-                    self.main_window.output(
-                        self._selection_mode_announcement(
-                            self.main_window.i18n.t("selected"),
-                            was_active, bool(self.selected_messages)),
-                        interrupt=True)
+                self._extend_selection_to(target)
             return
 
         # Shift+Up: extend the selection to the previous row and move focus to
@@ -1023,18 +1023,7 @@ class MessageListMixin:
         if shift and key in (wx.WXK_UP, wx.WXK_NUMPAD_UP):
             target = (idx - 1) if idx >= 0 else 0
             if target >= 0:
-                was_active = bool(self.selected_messages)
-                self.messages_list.Focus(target)
-                self.messages_list.Select(target, True)
-                self.messages_list.EnsureVisible(target)
-                if self._select_message_at(target):
-                    self._refresh_message_rows_by_ids([self._sorted_messages[target].get("key", {}).get("id", "")])
-                    self.selection_sound.play()
-                    self.main_window.output(
-                        self._selection_mode_announcement(
-                            self.main_window.i18n.t("selected"),
-                            was_active, bool(self.selected_messages)),
-                        interrupt=True)
+                self._extend_selection_to(target)
             return
 
         # Ctrl+Shift+Space: select every message, or clear the selection if

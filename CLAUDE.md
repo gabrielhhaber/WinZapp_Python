@@ -251,6 +251,19 @@ stays "not synced" forever. Follow the two existing exceptions
   the old code. Read freely, act only when the user asked:
   `docs/reference/live-inspection.md`.
 
+## Finding code (Serena)
+
+The Serena MCP server (`mcp__serena__*`, when present) finds where a symbol is
+defined and what refers to it. Use it to **find**, never to check less: read the
+function, its comments, its callers and its tests, and search the text, as
+much as you would without it. Its references miss calls through
+`self.main_window`, between mixins, by `getattr` or by a string, so an empty
+answer never proves that something is unused or does not exist. It only knows the
+folder the session started in, not a pull request read by ref, another branch or
+a worktree: search those with `git grep`. Without it, use the normal search. Its
+instructions ask for an `initial_instructions` tool that is left out on purpose:
+`docs/reference/serena-mcp.md`.
+
 ## Agent skills
 
 The `mattpocock-skills` plugin provides `/grill-with-docs` → `/to-spec` →

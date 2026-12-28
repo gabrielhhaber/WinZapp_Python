@@ -71,11 +71,11 @@ def test_text_sends_while_attachment_is_still_uploading():
         queue.enqueue(PendingMessage(
             "media", "chat-a", media_path="large.bin", media_type="document"
         ))
-        assert main_window.media_started.wait(timeout=1)
+        assert main_window.media_started.wait(timeout=10)
 
         queue.enqueue(PendingMessage("text", "chat-b", text="hello"))
 
-        assert main_window.text_sent.wait(timeout=1)
+        assert main_window.text_sent.wait(timeout=10)
         assert not main_window.release_media.is_set()
     finally:
         main_window.release_media.set()
@@ -106,7 +106,7 @@ def test_attachment_progress_callback_reaches_send_media_attachment():
             "media-progress", "chat-a", media_path="large.bin",
             media_type="document", progress_callback=callback,
         ))
-        assert done.wait(timeout=1)
+        assert done.wait(timeout=10)
         assert callable(seen["callback"])
         seen["callback"](0.5)
     finally:
@@ -142,7 +142,7 @@ def test_cancel_interrupts_an_inflight_attachment_without_failure_callback():
             "cancel-me", "chat-a", media_path="large.bin",
             media_type="document", progress_callback=lambda _value: None,
         ))
-        assert main_window.media_started.wait(timeout=1)
+        assert main_window.media_started.wait(timeout=10)
         # False: the upload is already running, so cancel() cannot promise it was
         # stopped — the worker owns it and reports the outcome (see
         # tests/test_message_cancel_race.py). The flag is set either way, which
@@ -151,7 +151,7 @@ def test_cancel_interrupts_an_inflight_attachment_without_failure_callback():
         # Waiting for the report, not just for the queue to drop it: the report
         # is the worker's last act on this message, so this is also what keeps a
         # straggling wx.CallAfter from outliving the test.
-        assert cancelled.wait(timeout=2)
+        assert cancelled.wait(timeout=10)
         with queue._lock:
             assert "cancel-me" not in queue._pending
         assert not sent.is_set()

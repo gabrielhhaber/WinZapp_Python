@@ -16,6 +16,7 @@ from core.chat_contact_names import has_address_book_name
 from core.unsaved_contact_marker import contact_is_saved
 from main_window.message_rules import quote_is_of_my_message
 from main_window.identity import current_contacts, write_off_ui_thread
+from main_window.identity_rules import participant_digits
 from core.api_client import api_get
 from traceback import format_exc
 from core.utils import (
@@ -661,12 +662,10 @@ class ContactsMixin:
         compare = jid
         if jid.endswith("@lid"):
             compare = getattr(self, "_lid_to_phone", {}).get(jid, jid)
-        def _phone_part(j: str) -> str:
-            return j.rsplit("@", 1)[0].split(":")[0]
-        if self._phone_digits_equivalent(_phone_part(compare), _phone_part(my_jid)):
+        if self._phone_digits_equivalent(participant_digits(compare), participant_digits(my_jid)):
             return True
         my_lid = getattr(self, "my_lid", "")
-        if my_lid and _phone_part(compare) == _phone_part(my_lid):
+        if my_lid and participant_digits(compare) == participant_digits(my_lid):
             return True
         return False
 

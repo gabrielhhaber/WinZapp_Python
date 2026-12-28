@@ -10,7 +10,8 @@ import time
 import wx
 from core import deleted_chats, old_sticker_packs, ui_latency
 from main_window.identity import write_off_ui_thread
-from core.own_sent_ids import OwnSentIds
+from core.early_live_events import admit
+from core.own_sent_ids import OwnSentIds, known_sent_ids
 from core.revoked_record import is_revoked_record
 from main_window.typing_feedback import dismiss_typing_message
 from core.jid_device import strip_device_suffix
@@ -18,6 +19,7 @@ from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_alias
 from core.group_jid import is_legacy_hyphenated_group
 from core.profile_names import apply_profile_name
 from core.phone_variants import brazilian_variant_chat_jid
+from core.message_insert import forget_local_id, settle_claimed, store_message_in_background
 from core.message_stars import apply_remote_star, merge_star_state
 from core.archived_notifications import archived_chat_silenced
 from core.conversation_view import (
@@ -47,6 +49,8 @@ from core.message_edit import (
     is_edit_event,
 )
 from core.reply_failure import clear_reply_draft
+from core.send_refusal import streak_of, unconfirmed_text_row
+from core.unsent_rows import claim_delivered
 from core.notification_decision import (
     DECIDED_FLAG, NOT_LIVE_YET, SUPPRESSED, alert_silence, correlation_id, log_decision, redelivery_is_news,
 )
@@ -56,6 +60,7 @@ from core.call_log import (
     call_log_supersedes,
     is_call_log,
 )
+from core.message_time import in_seconds
 from core.remote_deletions import message_timestamp_seconds
 from core.reaction_echo import stored_reaction_chat
 from core.revoked_copies import mark_copies_revoked
@@ -356,12 +361,7 @@ class MessageEventsMixin:
                      ((existing.get("key") or {}).get("id") or "")[:22],
                      existing.get("messageType"))
 
-        def _bg_persist():
-            try:
-                self.db.insert_message(remote_jid, existing)
-            except Exception as e:
-                logging.error(f"[_fill_stored_placeholder] Failed to persist message: {e}")
-        self._msg_bg_executor.submit(_bg_persist)
+        store_message_in_background(self, remote_jid, existing, "_fill_stored_placeholder")
         # The row changes from "Aguardando mensagem" to the real message;
         # refresh_messages_if_changed() repaints or rebuilds while keeping focus.
         if hasattr(self, "conversations_panel"):
@@ -460,12 +460,7 @@ class MessageEventsMixin:
 
     def _persist_and_repaint_edit(self, existing: dict, remote_jid: str) -> None:
         """Save an edited record and refresh what shows it."""
-        def _bg_persist():
-            try:
-                self.db.insert_message(remote_jid, existing)
-            except Exception as e:
-                logging.error(f"[_apply_possible_edit] Failed to persist edited message: {e}")
-        self._msg_bg_executor.submit(_bg_persist)
+        store_message_in_background(self, remote_jid, existing, "_apply_possible_edit")
         if hasattr(self, "conversations_panel"):
             wx.CallAfter(self.conversations_panel.refresh_active_conversation_messages)
         self._schedule_set_chats()
@@ -547,16 +542,7 @@ class MessageEventsMixin:
                 or incoming.get(RICH_REPLY_FLAG)):
             existing["_edited"] = True
 
-        def _bg_persist():
-            try:
-                self.db.insert_message(remote_jid, existing)
-            except Exception as e:
-                logging.error(f"[_apply_possible_edit] Failed to persist edited message: {e}")
-        self._msg_bg_executor.submit(_bg_persist)
-
-        if hasattr(self, "conversations_panel"):
-            wx.CallAfter(self.conversations_panel.refresh_active_conversation_messages)
-        self._schedule_set_chats()
+        self._persist_and_repaint_edit(existing, remote_jid)
         # Someone else's edit: its sound and announcement (main_window/edit_alerts.py).
         self._maybe_notify_edit(remote_jid, existing)
 
@@ -582,6 +568,7 @@ class MessageEventsMixin:
            sync thread is actually running, live events are safe to accept
            again: sync_chat_messages() already merges them with whatever the
            REST fetch returns instead of one silently overwriting the other.
+           The events of that window wait in core/early_live_events.py.
 
            This deliberately does NOT check _sync_completed/_initial_sync_running,
            which is what it used to do.  Both are False in the very common case
@@ -728,11 +715,15 @@ class MessageEventsMixin:
         # carry this straight into the stored record.
         arrived_at = msg.pop("_arrived_at", None)
         # See _live_events_ready() for why this must be checked before
-        # touching self.chats/self.db at all. Safe to drop unconditionally:
-        # the sync that is either about to start or already running fetches
-        # the complete current chat/message state regardless, so nothing
-        # arriving this early is ever actually lost.
-        if not self._live_events_ready():
+        # touching self.chats/self.db at all. Kept, not dropped: the sync brings
+        # new messages, not what a delete, an edit or a reaction does to an
+        # older one (core/early_live_events.py).
+        def again():
+            if arrived_at is not None:
+                msg["_arrived_at"] = arrived_at
+            self.on_new_message(msg)
+
+        if not admit(self, again):
             log_decision(SUPPRESSED, correlation_id(msg.get("key")), NOT_LIVE_YET)
             return
         key        = msg.get("key", {})
@@ -979,9 +970,7 @@ class MessageEventsMixin:
         self._refresh_mention_cache_on_membership_change(remote_jid, msg)
         self._apply_group_settings_change(remote_jid, chat, msg)
 
-        msg_ts = int(msg.get("messageTimestamp", 0) or msg.get("t", 0) or time.time())
-        if msg_ts > 1_000_000_000_000:
-            msg_ts //= 1000
+        msg_ts = in_seconds(int(msg.get("messageTimestamp", 0) or msg.get("t", 0) or time.time()))
         # System events (group join/leave, settings changes, revokes, ...)
         # must not bump the chat's sort timestamp — see is_countable_message().
         # Without this an old, already-read conversation jumped back to the
@@ -1063,9 +1052,13 @@ class MessageEventsMixin:
                         continue
                     pending_msg = r
                     break
+                if pending_msg is None:
+                    pending_msg = unconfirmed_text_row(records, msg)
             if pending_msg:
                 # Found the corresponding pending message: update it and skip appending a duplicate
                 pending_msg["_local_pending"] = False
+                pending_msg.pop("_send_unconfirmed", None)
+                streak_of(self).confirmed()
                 clear_reply_draft(pending_msg)  # delivered: before the DB write below
                 local_id = pending_msg.get("_local_id")
                 pending_msg["key"]["id"] = msg_id
@@ -1093,12 +1086,8 @@ class MessageEventsMixin:
                                   if r.get("key", {}).get("id") != msg_id]
                 records.append(pending_msg)
                 
-                def _bg_insert_pending():
-                    try:
-                        self.db.insert_message(remote_jid, pending_msg)
-                    except Exception as e:
-                        logging.error(f"[on_new_message] Failed to insert pending message to DB: {e}")
-                self._msg_bg_executor.submit(_bg_insert_pending)
+                store_message_in_background(self, remote_jid, pending_msg, "on_new_message, own echo")
+                forget_local_id(self, remote_jid, local_id, msg_id)
                 
                 with self._own_sent_ids_lock:
                     self._own_sent_ids.add(msg_id)
@@ -1196,15 +1185,8 @@ class MessageEventsMixin:
             records, conversation_on_screen(self, remote_jid), _MAX_RESIDENT_MESSAGES_PER_CHAT,
             lambda: messages_in_use(self.conversations_panel))
 
-        def _bg_insert_msg():
-            try:
-                if "_star_remote" in msg:
-                    self._insert_message_preserving_stars(remote_jid, msg)
-                else:
-                    self.db.insert_message(remote_jid, msg)
-            except Exception as e:
-                logging.error(f"[on_new_message] Failed to insert message to DB: {e}")
-        _insert_fut = self._msg_bg_executor.submit(_bg_insert_msg)
+        _insert_fut = store_message_in_background(
+            self, remote_jid, msg, "on_new_message", preserve_stars=True)
         if remote_jid.endswith("@lid"):
             # This message is being filed under a JID that a later merge will
             # rename (the @lid is only resolved to a phone JID once
@@ -1532,9 +1514,8 @@ class MessageEventsMixin:
         # Raw received-message events carry live-notification timing even when
         # the dispatcher correctly routes them to this silent history path.
         msg.pop("_arrived_at", None)
-        # See _live_events_ready() — same reasoning as on_new_message().
-        # Nothing is lost by dropping it here: the sync that is either about
-        # to start or already running re-fetches all history regardless.
+        # See _live_events_ready(). Dropped, unlike on_new_message(): this is
+        # bulk history, which the sync about to start fetches itself.
         if not self._live_events_ready():
             return
         key        = msg.get("key", {})
@@ -1654,6 +1635,13 @@ class MessageEventsMixin:
         if self._is_cleared_message(remote_jid, msg):
             return
 
+        # A text of ours that history brings before (or without) its echo takes
+        # the place of the row its send left as not confirmed.
+        delivered = claim_delivered([msg], records, known_sent_ids(self)) if key.get("fromMe") else {}
+        if delivered:
+            records[:] = [r for r in records if r.get("_local_id") not in delivered]
+            settle_claimed(self, remote_jid, delivered)
+
         # Slim the payload
         prune_message_record(msg)
         records.append(msg)
@@ -1692,15 +1680,8 @@ class MessageEventsMixin:
             self._msg_bg_executor.submit(_bg_upsert_chat)
 
         # Insert message to DB in background
-        def _bg_insert_msg():
-            try:
-                if "_star_remote" in msg:
-                    self._insert_message_preserving_stars(remote_jid, msg)
-                else:
-                    self.db.insert_message(remote_jid, msg)
-            except Exception as e:
-                logging.error(f"[on_historical_message] Failed to insert message to DB: {e}")
-        insert_future = self._msg_bg_executor.submit(_bg_insert_msg)
+        insert_future = store_message_in_background(
+            self, remote_jid, msg, "on_historical_message", preserve_stars=True)
         if remote_jid.endswith("@lid"):
             pending = getattr(self, "_pending_lid_inserts", None)
             if isinstance(pending, dict):
@@ -1798,8 +1779,7 @@ class MessageEventsMixin:
             ts_val = int(ts) if ts else 0
         except (TypeError, ValueError):
             ts_val = 0
-        if ts_val > 1_000_000_000_000:
-            ts_val //= 1000
+        ts_val = in_seconds(ts_val)
         key = msg.get("key", {})
         chat["_last_reaction"] = {
             "emoji": emoji,
@@ -1843,8 +1823,7 @@ class MessageEventsMixin:
                 continue
 
             def _ts(m):
-                val = int(m.get("messageTimestamp") or m.get("timestamp") or 0)
-                return val // 1000 if val > 1_000_000_000_000 else val
+                return in_seconds(int(m.get("messageTimestamp") or m.get("timestamp") or 0))
 
             # Replay oldest → newest so the final state matches whatever a
             # live sequence of the same reactions/removals would have left

@@ -8,6 +8,7 @@ from core.locale_format import (
     get_date_format,
     get_time_format,
 )
+from core.message_time import in_seconds
 
 
 # Compiled URL regex used for link extraction from message text
@@ -47,9 +48,7 @@ def _fmt_last_seen(ts, i18n) -> str:
         return ""
     try:
         from datetime import datetime as _dt, timedelta as _td
-        ts_val = int(ts)
-        if ts_val > 1_000_000_000_000:
-            ts_val //= 1000
+        ts_val = in_seconds(int(ts))
         dt       = _dt.fromtimestamp(ts_val)
         now      = _dt.now()
         time_str = dt.strftime(get_time_format(i18n.t("time_fmt")))

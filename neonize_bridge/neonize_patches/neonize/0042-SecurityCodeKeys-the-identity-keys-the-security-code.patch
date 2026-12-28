@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 01:38:28 -0300
+Subject: [PATCH] SecurityCodeKeys: the identity keys the security code is
+ computed from
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ goneonize/securitycode.go | 44 +++++++++++++++++++++++++++++++++++++++
+ neonize/_binder.py        |  5 +++++
+ neonize/client.py         | 10 +++++++++
+ 3 files changed, 59 insertions(+)
+ create mode 100644 goneonize/securitycode.go
+
+diff --git a/goneonize/securitycode.go b/goneonize/securitycode.go
+new file mode 100644
+index 0000000..6b16311
+--- /dev/null
++++ b/goneonize/securitycode.go
+@@ -0,0 +1,44 @@
++package main
++
++/*
++   #include <stdlib.h>
++*/
++import "C"
++
++import (
++	"encoding/base64"
++	"fmt"
++
++	"go.mau.fi/whatsmeow/types"
++)
++
++// SecurityCodeKeys answers the public identity keys the security code of a chat
++// is made of (whatsmeow's identitykeys.go): {"mine": [base64], "theirs":
++// [base64]}, 32 bytes each, or {"error": text}.
++//
++//export SecurityCodeKeys
++func SecurityCodeKeys(id *C.char, contact *C.char, timeoutMs C.int) *C.char {
++	cli := clientFor(C.GoString(id))
++	if cli == nil {
++		return rawError(fmt.Errorf("client not found"))
++	}
++	jid, err := types.ParseJID(C.GoString(contact))
++	if err != nil {
++		return rawError(fmt.Errorf("contact: %w", err))
++	}
++	ctx, cancel := rawContext(int(timeoutMs))
++	defer cancel()
++	mine, theirs, err := cli.SecurityCodeKeys(ctx, jid)
++	if err != nil {
++		return rawError(err)
++	}
++	return rawAnswer(map[string]any{"mine": encodeKeys(mine), "theirs": encodeKeys(theirs)})
++}
++
++func encodeKeys(keys [][32]byte) []string {
++	out := make([]string, len(keys))
++	for i, key := range keys {
++		out[i] = base64.StdEncoding.EncodeToString(key[:])
++	}
++	return out
++}
+diff --git a/neonize/_binder.py b/neonize/_binder.py
+index fb583f7..a7ea9fc 100644
+--- a/neonize/_binder.py
++++ b/neonize/_binder.py
+@@ -1028,6 +1028,11 @@ if not os.environ.get("SPHINX"):
+             gocode.SendRawMessage.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+             gocode.SendRawMessage.restype = ctypes.c_void_p
+             gocode.SendRawMessage.errcheck = consume_cstring
++    if hasattr(gocode, "SecurityCodeKeys"):
++        # The identity keys of a security code (goneonize/securitycode.go).
++        gocode.SecurityCodeKeys.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
++        gocode.SecurityCodeKeys.restype = ctypes.c_void_p
++        gocode.SecurityCodeKeys.errcheck = consume_cstring
+     if hasattr(gocode, "SendMediaRetry"):
+         # Media retry (goneonize/mediaretry.go): JSON in, JSON C string out.
+         gocode.SendMediaRetry.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+diff --git a/neonize/client.py b/neonize/client.py
+index d1f7289..42fcc3e 100644
+--- a/neonize/client.py
++++ b/neonize/client.py
+@@ -2943,6 +2943,16 @@ class NewClient:
+                                       json.dumps(variables).encode(), int(timeout_ms))
+         return json.loads(raw.decode() or "{}")
+ 
++    def security_code_keys(self, contact: str, timeout_ms: int = 15000) -> dict:
++        """The public identity keys of this account's and of the contact's
++        devices, what the security code of their chat is made of.
++
++        :return: {"mine": [base64], "theirs": [base64]}, or {"error"}.
++        :raises AttributeError: on a build without them.
++        """
++        raw = self.__client.SecurityCodeKeys(self.uuid, str(contact).encode(), int(timeout_ms))
++        return json.loads(raw.decode() or "{}")
++
+     def send_raw_message(self, request: dict) -> dict:
+         """Sends one message with extra stanza nodes, for what whatsmeow's
+         SendRequestExtra has no field for (a scheduled message's <meta>).

@@ -184,24 +184,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           Push-Location neonize_bridge/neonize_build/meowcaller
-          go test -p 1 -count=1 -run 'Test(PCM48|NegotiatedCall|OpusCall|LateCallCodec|AudioReorder|OpusTimestamp|ReceiveAudio|ConfigureCodec|Participant|AudioPlayout|MediaPipeline)' .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # meowcaller patches 0026-0034: adding someone to a call (the device
+          # The whole module, not a list of names: a list left out the tests of
+          # every later patch (0047 and 0048 had none run here). It takes about
+          # half a minute. Among them, patches 0026-0034: adding someone to a call (the device
           # already in it is not rung again; an invite counts only once the
           # server acked it), joining a call link and the group update that follows its ACK,
           # a server error to a video state stanza (our video stops, not the call),
           # a group call's dead relay channel is replaced (the unknown payload types are counted)
-          go test -p 1 -count=1 -run 'Test(TheInviteRoster|ThePhoneThatAnswers|AnAnswererThat|APreaccept|ALatePreaccept|AnAcceptWith|AGroupInvite|AGroupCallInvites|AnInviteWithout|AOneToOneCall|ACallWithAGroupUpdate|RingingSomeone|AnInviteTheServer|AnAckWithout|JoiningACallLink|AJoinThatWaits|TheGroupUpdateAfterTheJoinAck|AGroupUpdateOfTheHeld|AKeyAlreadyHeld|AServerErrorTo|TheVideoStateIDs|TheRelayReconnect|RelayReconnect|ReconnectGroupRelay|SwitchableRelayResumes|UnknownPayloadTypes|AVideoStateThat|AGroupCallVideoState)' .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          go test -p 1 -count=1 -run 'Test(CallLinkHeartbeat|TheCapturedLinkJoinAck|AGuestInTheWaitingRoom)' ./signaling
+          go test -p 1 -count=1 ./...
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           # whatsmeow patches 0010 (the status recipients go by number: a LID
           # among them made the server refuse every status with 400), 0011
           # (a channel update this account posted says so) and 0019 (the
-          # offline backlog is requested in batches of 200)
+          # offline backlog is requested in batches of 200), 0021 and 0022 (the
+          # keys of the security code, this device's once)
           Push-Location neonize_bridge/neonize_build/whatsmeow
-          go test -p 1 -count=1 -run 'Test(StatusRecipients|ABlacklistedContactStoredUnderItsLID|NewsletterUpdatePostedByThisAccountSaysSo|OfflineBatch)' .
+          go test -p 1 -count=1 -run 'Test(StatusRecipients|ABlacklistedContactStoredUnderItsLID|NewsletterUpdatePostedByThisAccountSaysSo|OfflineBatch|StoredIdentityKeys|AnUnreadableIdentityStore|HostedDevicesAreLeftOut|ThisDeviceIsNotCountedTwice|IdentityKeysGoToTheirOwner|SecurityCodeKeysNeedALogin)' .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
 

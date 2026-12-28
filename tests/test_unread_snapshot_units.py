@@ -20,8 +20,8 @@ path is affected, which is why this is occasional rather than universal.
 F5 "fixed" it by wiping `self.chats` entirely, leaving nothing to preserve —
 not by reconciling anything.
 
-`core/incremental_sync.py` had already learned this on its own side; its
-`_seconds()` docstring says comparing the two raw "makes the local side look
+`core/incremental_sync.py` had already learned this on its own side; the
+docstring of `core/message_time.py`, the one rule both use now, says comparing the two raw "makes the local side look
 impossibly newer, which is the direction that silently skips a chat".
 """
 
@@ -29,7 +29,8 @@ import logging
 
 import pytest
 
-from main import _unread_seconds, reconcile_snapshot_unread
+from core.message_time import timestamp_seconds
+from main import reconcile_snapshot_unread
 
 
 SECONDS = 1_700_000_000
@@ -58,7 +59,7 @@ class TestTheUnitsAreNormalisedBeforeComparing:
         (1_000_000_000_001, 1_000_000_000),       # just above it: milliseconds
     ])
     def test_the_conversion(self, value, expected):
-        assert _unread_seconds(value) == expected
+        assert timestamp_seconds(value) == expected
 
 
 class TestTheGuardItselfIsUnchanged:

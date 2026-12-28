@@ -5,7 +5,7 @@ it does what WhatsApp Web's "Delete" in the status player does. Sent once and
 never retried here: a delete that timed out may already have reached everyone.
 """
 
-from core.api_client import api_post
+from core.api_client import account_endpoint, api_post
 
 #: The status is not among the account's own any more (expired, or deleted
 #: already, here or on the phone): nothing is left to delete.
@@ -28,10 +28,9 @@ def delete_own_status(connection, status_id) -> None:
     Returns on success; ValueError with the server's code otherwise
     ("unavailable" when there was none)."""
     status_id = plain_key_id(status_id)
-    server, port, token = connection
-    url = f"{server}:{port}/api/{token}/status/{status_id}/delete"
+    url, headers = account_endpoint(connection, f"status/{status_id}/delete")
     try:
-        response = api_post(url, json={}, headers={"Authorization": f"Bearer {token}"}, timeout=60)
+        response = api_post(url, json={}, headers=headers, timeout=60)
         body = response.json()
     except Exception:
         raise ValueError("unavailable") from None

@@ -7,7 +7,7 @@ neonize_bridge/server.py, which knows the poster from its own store).
 Best effort and never retried: the local "viewed" mark does not wait for it.
 """
 
-from core.api_client import api_post
+from core.api_client import account_endpoint, api_post
 from core.status_delete import plain_key_id
 
 
@@ -17,11 +17,10 @@ def mark_status_seen(connection, status_id, author) -> bool:
     status_id = plain_key_id(status_id)
     if not status_id:
         return False
-    server, port, token = connection
-    url = f"{server}:{port}/api/{token}/status/{status_id}/seen"
+    url, headers = account_endpoint(connection, f"status/{status_id}/seen")
     try:
         response = api_post(url, json={"author": author or ""},
-                            headers={"Authorization": f"Bearer {token}"}, timeout=30)
+                            headers=headers, timeout=30)
         body = response.json()
     except Exception:
         return False

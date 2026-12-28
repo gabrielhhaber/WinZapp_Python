@@ -16,7 +16,6 @@ neonize build. What WhatsApp Web decides from, read over CDP on 2026-10-26:
 The answers follow the routes they stand for. The pure functions are at the
 top (tested in test_business.py). Not run against a real account.
 """
-import asyncio
 import logging
 import time
 
@@ -27,6 +26,7 @@ import catalog_graphql
 import commerce_cart
 import commerce_common as cc
 import raw_queries as rq
+from loop_threads import in_thread
 
 log = logging.getLogger("bridge")
 
@@ -93,14 +93,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
     """Wire the business routes to the aiohttp router `r`."""
     sellers_cache = {}
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
     def failure(code, status):
         return web.json_response({"status": "error", "code": code}, status=status)
-
-    def ready(s):
-        return s.client is not None and s.status == "CONNECTED" and rq.available(s.client)
 
     def own_business(s):
         try:
@@ -149,10 +143,10 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
 
     async def commerce_account(req):
         s = session(req)
-        if not ready(s):
+        if not rq.ready(s):
             return ok(status="success", response=account_without_commerce())
         try:
-            return ok(status="success", response=await execute(account, s))
+            return ok(status="success", response=await in_thread(account, s))
         except Exception:
             log.exception("commerce/account")
             return failure("commerce_unavailable", 503)
@@ -162,10 +156,10 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         chat = req.match_info["chatId"]
         if not cc.CHAT.fullmatch(chat):
             return failure("invalid_request", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return failure("commerce_unavailable", 503)
         try:
-            return ok(status="success", response=await execute(catalog, s, chat))
+            return ok(status="success", response=await in_thread(catalog, s, chat))
         except Exception:
             log.exception("commerce/catalog")
             return failure("commerce_unavailable", 503)
@@ -176,10 +170,10 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         phone = phone_of(req.query.get("phone"))
         if not phone:
             return web.json_response({"message": "Please send the contact number."}, status=401)
-        if not ready(s):
+        if not rq.ready(s):
             return web.json_response({"status": "Error", "message": "Disconnected"}, status=500)
         try:
-            data = await execute(run, s, phone)
+            data = await in_thread(run, s, phone)
         except Exception as error:
             log.warning("%s: %s", label, type(error).__name__)
             return web.json_response({"status": "Error", "message": f"Error on {label}"},
@@ -208,11 +202,11 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
     async def business_profiles_products(req):
         s = session(req)
         phone = phone_of(req.query.get("phone"))
-        if not phone or not ready(s):
+        if not phone or not rq.ready(s):
             return web.json_response({"status": "error", "message": "Error on get products"},
                                      status=400 if not phone else 500)
         try:
-            products, _after = await execute(read_catalog, s.client, phone, biz_iq.MAX_PRODUCTS)
+            products, _after = await in_thread(read_catalog, s.client, phone, biz_iq.MAX_PRODUCTS)
         except Exception as error:
             log.warning("get-business-profiles-products: %s", type(error).__name__)
             return web.json_response({"status": "error", "message": "Error on get products"},

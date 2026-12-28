@@ -44,6 +44,7 @@ import threading
 import time
 
 import omitted_history
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -158,7 +159,7 @@ def register_routes(r, *, session, ok, in_thread):
 
     async def request_older(req):
         s = session(req)
-        if s.status != "CONNECTED" or s.client is None:
+        if not connected(s):
             return ok(status="error", response={
                 "requested": False, "primaryHasMore": True, "phoneOnly": False,
                 "error": "not connected"})

@@ -228,7 +228,7 @@ def test_nothing_is_asked_of_a_closed_layer():
 
 def session(order, call_media):
     s = SimpleNamespace(call_media=call_media, _lifecycle_lock=threading.RLock(), me="1", lid="2",
-                        urlcode=None, lifecycle=SimpleNamespace(end=lambda status: order.append(("end", status))),
+                        urlcode=None, pending_events=SimpleNamespace(clear=lambda: None), lifecycle=SimpleNamespace(end=lambda status: order.append(("end", status))),
                         client=SimpleNamespace(disconnect=lambda: order.append("disconnect"),
                                                stop=lambda: order.append("stop"),
                                                logout=lambda: order.append("logout")))

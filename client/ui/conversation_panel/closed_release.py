@@ -24,6 +24,7 @@ What waits longer:
 import logging
 
 from core.remote_deletions import message_timestamp_seconds
+from core.unsent_rows import drop_oldest
 from main_window.message_rules import _MAX_RESIDENT_MESSAGES_PER_CHAT
 
 RELEASE_AFTER_MS = 60_000
@@ -108,7 +109,7 @@ def _trim_records(panel, jid) -> bool:
     # A page of older messages is merged in front as it came, and one kept under
     # the chat's other identifier can be newer than what was loaded.
     records.sort(key=message_timestamp_seconds)
-    del records[:len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT]
+    drop_oldest(records, len(records) - _MAX_RESIDENT_MESSAGES_PER_CHAT)
     return True
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from core.local_history_import.jid_normalize import clean_imported_name
 from core.local_history_import.models import ImportedMessage
+from core.message_time import in_seconds
 
 
 def normalize_timestamp(ts: int | float | None) -> int:
@@ -14,9 +15,7 @@ def normalize_timestamp(ts: int | float | None) -> int:
         value = int(ts)
     except (TypeError, ValueError):
         return 0
-    if value > 1_000_000_000_000:
-        value //= 1000
-    return max(0, value)
+    return max(0, in_seconds(value))
 
 
 def _context_info(item: ImportedMessage) -> dict | None:

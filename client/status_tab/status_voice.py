@@ -24,6 +24,7 @@ import requests
 
 from core.api_client import api_post
 from core.focus_cloak import cloak_panel_focus_fallback
+from core.recording_silence import silences_all_speech, suppresses_button_focus
 from core.voice_level import is_silent, pcm_peak
 from status_tab.status_rules import STATUS_POST_UNCONFIRMED, status_upload_timeout
 try:
@@ -231,26 +232,11 @@ class StatusVoiceMixin:
 
     def _voice_recording_silence_enabled(self):
         """Whether all WinZapp spoken content is muted during recording."""
-        settings = getattr(self.main_window, "settings", None) or {}
-        return bool(
-            settings.get("speech_content", {}).get("silence_while_recording", False)
-        )
+        return silences_all_speech(getattr(self.main_window, "settings", None))
 
     def _voice_recording_focus_suppression_enabled(self):
-        """Whether WinZapp's automatic recording-button focus stays silent.
-
-        The dedicated silence setting always enables this. Disabling extended
-        screen-reader compatibility also suppresses only this native focus
-        announcement, without muting unrelated screen-reader speech.
-        """
-        settings = getattr(self.main_window, "settings", None) or {}
-        silence_recording = settings.get("speech_content", {}).get(
-            "silence_while_recording", False
-        )
-        extended_enabled = settings.get("accessibility", {}).get(
-            "extended_sr_compat_enabled", True
-        )
-        return bool(silence_recording or not extended_enabled)
+        """Whether WinZapp's automatic recording-button focus stays silent."""
+        return suppresses_button_focus(getattr(self.main_window, "settings", None))
 
     def _focus_recording_button_silently(self, button):
         """Apply recording focus without creating a suppressed focus event.

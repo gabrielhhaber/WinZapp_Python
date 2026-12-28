@@ -7,6 +7,7 @@ A node is {"tag", "attrs", "content"}: content a list of nodes, a string or
 {"bytes": base64}; an attribute {"jid": "..."} is sent as a JID. In an answer,
 attributes are strings.
 """
+import responses
 
 
 class QueryError(Exception):
@@ -18,15 +19,26 @@ class QueryError(Exception):
         self.code = int(code or 0)
 
 
-def available(client) -> bool:
-    """Can this client send raw queries (WinZapp's neonize build)?"""
-    if client is None or not hasattr(client, "send_iq"):
+def build_has(client, method, symbol) -> bool:
+    """Does the installed neonize have this patched call? Both halves are asked
+    for: the Python `method` on the client and the `symbol` the DLL exports."""
+    if client is None or not hasattr(client, method):
         return False
     try:
         from neonize._binder import gocode
     except ImportError:
         return False
-    return hasattr(gocode, "SendIQ")
+    return hasattr(gocode, symbol)
+
+
+def available(client) -> bool:
+    """Can this client send raw queries (WinZapp's neonize build)?"""
+    return build_has(client, "send_iq", "SendIQ")
+
+
+def ready(s) -> bool:
+    """Is the session connected, on a build that sends raw queries?"""
+    return responses.connected(s) and available(s.client)
 
 
 def node(tag, attrs=None, content=None) -> dict:

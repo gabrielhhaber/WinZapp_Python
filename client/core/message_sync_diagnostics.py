@@ -2,11 +2,12 @@
 
 from datetime import datetime, timezone
 
-from core.incremental_sync import message_id, message_timestamp, timestamp_seconds
+from core.incremental_sync import message_id
+from core.message_time import message_seconds
 
 
 def newest_message_seconds(messages):
-    return max((timestamp_seconds(message_timestamp(m)) for m in messages), default=0)
+    return max((message_seconds(m) for m in messages), default=0)
 
 
 def _utc_timestamp(seconds):
@@ -26,7 +27,7 @@ def fetched_page_summary(messages, known_ids, newest_cached):
     """
     fetched = {message_id(m): m for m in messages if message_id(m)}
     new_ids = set(fetched) - known_ids
-    newer = sum(timestamp_seconds(message_timestamp(fetched[mid])) > newest_cached
+    newer = sum(message_seconds(fetched[mid]) > newest_cached
                 for mid in new_ids)
     return (len(fetched), len(new_ids), newer,
             _utc_timestamp(newest_message_seconds(fetched.values())),

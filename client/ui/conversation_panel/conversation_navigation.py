@@ -25,6 +25,7 @@ from core.utils import (
     is_phone_like,
 )
 from core.transcription import stored as stored_transcription
+from core.unsent_rows import page_with_unsent
 
 # Order of the chat-filter radio buttons (conv_filter_* labels).
 CONVERSATION_FILTERS = ('all', 'unread', 'groups', 'individual')
@@ -302,10 +303,11 @@ class ConversationNavigationMixin:
         # saved or deleted — MainWindow.store_message_transcription()
         # writes it on a background executor — and these records are
         # about to replace the ones that already have it.
-        stored_transcription.carry_over_transcriptions(
-            db_msgs,
-            ((conversation.get("messages") or {}).get("messages") or {}).get("records") or [],
-        )
+        resident = ((conversation.get("messages") or {}).get("messages") or {}).get("records") or []
+        stored_transcription.carry_over_transcriptions(db_msgs, resident)
+        # A send that failed or was never confirmed is not written there: replaced
+        # here, it was gone, with "Try sending again" on it (unsent_rows.py).
+        db_msgs = page_with_unsent(resident, db_msgs)
         if "messages" not in conversation:
             conversation["messages"] = {}
         conversation["messages"]["messages"] = {
@@ -674,20 +676,6 @@ class ConversationNavigationMixin:
 
     def on_ctrl_f(self, event):
         self.search_field.SetFocus()
-
-    def _on_search_field_key_down(self, event):
-        """Down arrow in the search field moves focus to the first conversation."""
-        if event.GetKeyCode() == wx.WXK_DOWN:
-            self._search_debouncer.flush()
-            lst = self.conversations_list
-            if lst.GetItemCount() > 0:
-                lst.SetFocus()
-                lst.Focus(0)
-                lst.Select(0)
-            return
-        if event.GetKeyCode() == wx.WXK_ESCAPE and self._clear_chat_list_filters():
-            return
-        event.Skip()
 
     def _on_search_field_enter(self, event):
         """Reveal the hidden locked-chats entry when its search code matches."""

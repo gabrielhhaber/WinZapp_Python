@@ -166,7 +166,6 @@ class TrayIcon(wx.adv.TaskBarIcon):
         Truncated to 127 characters (Windows NOTIFYICONDATA.szTip limit).
         """
         i18n   = self.i18n
-        mw     = self.main_window
         # Multi-account: lead with the account name so the screen reader and the
         # tray tooltip make clear WHICH account this icon is (plan Zad 4.4).
         # With a single connected account the name is redundant (nothing to

@@ -46,6 +46,7 @@ def test_windows_bundles_compiled_resources_before_pyinstaller(tmp_path, monkeyp
         "PYINST_INTERNAL": str(tmp_path / "missing_internal"),
         "PYINSTALLER_CMD": ["python", "-m", "PyInstaller"],
         "step": lambda text: None, "_write_version_file": lambda folder: "version.txt",
+        "write_build_stamp": lambda: (str(build_dir / "build_stamp"), "stamp"),
         "run": lambda cmd, **kwargs: calls.append(("pyinstaller", cmd)),
         "NODE_DIR": str(tmp_path / "node"), "API_DIR": str(tmp_path / "api"),
         "SOUND_LIB_X64": str(tmp_path / "bass"), "AO2_LIB": str(tmp_path / "ao2"),

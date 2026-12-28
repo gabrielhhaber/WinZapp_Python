@@ -184,6 +184,16 @@ class TestAQuotedSendThatFailsAmbiguously:
         assert result["ok"] is False and result.get("ambiguous") is not True
 
 
+    def test_a_message_whatsapp_refused_is_not_sent_again_in_another_form(self, monkeypatch):
+        """The server answered with an error (Neonize, 409 send_refused): the
+        same message without its quote, or at the old address, gets it too."""
+        calls = _answer(monkeypatch, _Response(409, {
+            "status": "error", "code": "send_refused", "serverError": 463}))
+        result = _Stub().send_text_message("111@lid", "oi", quoted=QUOTED)
+        assert [c.rsplit("/", 1)[-1] for c in calls] == ["send-reply"]
+        assert result["reason"] == "refused" and result["retry"] is False
+
+
 class TestAPlainSendThatFailsAmbiguously:
     def test_it_is_not_handed_back_as_retryable(self, monkeypatch):
         """No quote involved, so only the third decision point applies — and on

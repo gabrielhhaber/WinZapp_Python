@@ -41,7 +41,7 @@ def _script(**kw):
 class TestTheNonElevatedScriptIsUnchanged:
     def test_every_relaunch_is_the_original_line(self):
         s = _script(extra_pids=[5151])
-        assert s.count(START) == 3  # xcopy failed, success, other account timed out
+        assert s.count(START) == 4  # xcopy failed, success, other account timed out, core not staged
         assert ".relaunch" not in s
         assert relaunch_lines(EXE, LOG) == START + "\n"
 
@@ -52,20 +52,20 @@ class TestTheNonElevatedScriptIsUnchanged:
 class TestTheElevatedScriptLeavesTheRelaunchToTheWaiter:
     def test_every_relaunch_is_conditional_on_the_marker(self):
         s = _script(extra_pids=[5151], relaunch_handoff=HANDOFF)
-        assert s.count(f'if exist "{HANDOFF}" (') == 3
-        assert s.count(START) == 3, "each one still relaunches by itself when no waiter runs"
+        assert s.count(f'if exist "{HANDOFF}" (') == 4
+        assert s.count(START) == 4, "each one still relaunches by itself when no waiter runs"
         for block in s.split(f'if exist "{HANDOFF}" (')[1:]:
             waiter_side, own_side = block.split(") else (", 1)
             assert "start" not in waiter_side
             assert own_side.lstrip().startswith(START)
 
     def test_every_exit_path_tells_the_waiter_it_is_done(self):
-        """Written after the relaunch decision on all three exits, so a
+        """Written after the relaunch decision on all four exits, so a
         waiter whose pid check was fooled by a reused pid still stops — and
         only on the waiter's side, so no waiter leaves no .done behind."""
         s = _script(extra_pids=[5151], relaunch_handoff=HANDOFF)
         done = f'echo done> "{HANDOFF}.done"'
-        assert s.count(done) == 3
+        assert s.count(done) == 4
         for block in s.split(f'if exist "{HANDOFF}" (')[1:]:
             waiter_side, own_side = block.split(") else (", 1)
             assert done in waiter_side
@@ -273,7 +273,7 @@ class TestRunBatchInstaller:
         assert popen == [], "no waiter"
         script = written[elevated[0]]
         assert ".relaunch" not in script
-        assert script.count('start ""') == 2, "the script relaunches by itself, as before"
+        assert script.count('start ""') == 3, "the script relaunches by itself, as before"
 
     def test_a_declined_uac_prompt_launches_nothing(self, install):
         ok, written, popen, elevated = install(result=(False, None))
@@ -304,7 +304,7 @@ class TestRunBatchInstaller:
         assert popen[0][1]["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
         script = written[popen[0][0][2]]
         assert ".relaunch" not in script
-        assert script.count('start ""') == 2
+        assert script.count('start ""') == 3
 
     def test_an_already_elevated_winzapp_is_logged_and_left_elevated(self, install, monkeypatch, caplog):
         """Not de-elevated: some people run WinZapp as administrator on

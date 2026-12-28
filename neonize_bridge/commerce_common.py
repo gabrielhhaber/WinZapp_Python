@@ -12,6 +12,7 @@ import biz_iq
 import catalog_graphql
 import msgmap
 import raw_queries as rq
+from contact_names import known_name
 
 CHAT = re.compile(r"\d+@(c\.us|lid)\Z")
 PRODUCT = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
@@ -106,6 +107,12 @@ def product_row(product) -> dict:
             "available": product["availability"] in ("in stock", "unknown")}
 
 
+def require_ready(s):
+    """Refuse when the session is not connected or this build sends no raw query."""
+    if not rq.ready(s):
+        raise CommerceRefused("commerce_unavailable")
+
+
 def wpp_chat(jid) -> str:
     """'<digits>@s.whatsapp.net' -> '<digits>@c.us' (how the client names chats)."""
     return msgmap.jid_wpp(jid)
@@ -117,4 +124,4 @@ def chat_title(db, jid) -> str:
         found = db.contact_of(jid) or {}
     except Exception:
         return ""
-    return found.get("name") or found.get("pushname") or ""
+    return known_name(found)

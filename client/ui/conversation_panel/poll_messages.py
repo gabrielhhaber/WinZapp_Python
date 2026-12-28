@@ -13,6 +13,7 @@ import wx
 from ui.conversation_panel.channel_conversation import refuse_in_channel
 
 from core.message_queue import PendingMessage
+from core.message_resend import RESEND_DATA_KEY
 from core.pending_timestamp import pending_send_timestamp
 from core.polls import POLL_MESSAGE_TYPES, apply_vote_result, poll_content
 
@@ -38,6 +39,8 @@ class PollMessagesMixin:
             dlg.Destroy()
 
         local_id = str(uuid.uuid4())
+        poll = {"name": question, "options": options, "selectableCount": selectable,
+                "hideVoterNames": hide_voters, "durationSeconds": duration}
         virtual_msg = {
             "_local_pending": True,
             "_local_id":      local_id,
@@ -54,13 +57,11 @@ class PollMessagesMixin:
             "messageTimestamp": pending_send_timestamp(
                 time.time(), self._sorted_messages),
             "pushName": "",
+            # What Try sending again sends: the row has no duration.
+            RESEND_DATA_KEY: ("poll", poll),
         }
         self._append_pending_row(virtual_msg)
-        pm = PendingMessage(
-            local_id, remote_jid,
-            poll={"name": question, "options": options, "selectableCount": selectable,
-                  "hideVoterNames": hide_voters, "durationSeconds": duration},
-        )
+        pm = PendingMessage(local_id, remote_jid, poll=poll)
         self.main_window.message_queue.enqueue(pm)
         self.main_window.mark_conversation_as_read(remote_jid)
 

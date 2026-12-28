@@ -5,6 +5,7 @@ suite first, so this test is what makes updating the guide a prerequisite of
 a complete alpha. How to fix a failure: docs/user-guide/PROCESS.md.
 """
 
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -46,6 +47,17 @@ def test_the_shipped_guides_are_what_the_generator_produces():
 
 def test_all_languages_have_the_same_sections():
     assert verify_guide.divergencias_entre_idiomas() == []
+
+
+@pytest.mark.parametrize("locale", sorted(registered_locale_codes()))
+def test_no_table_row_is_outside_its_table(locale):
+    """A browser drops the tags of such a row and leaves loose text, so a
+    screen reader finds no table there: rows added after the last </table>."""
+    for section in (GUIDE_DIR / "sections" / locale).glob("[0-9]*.html"):
+        inside = 0
+        for tag in re.findall(r"<(/?table|tr)\b", section.read_text(encoding="utf-8")):
+            inside += {"table": 1, "/table": -1}.get(tag, 0)
+            assert tag != "tr" or inside > 0, section.name
 
 
 def _titles(locale):

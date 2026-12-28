@@ -12,9 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from core.early_live_events import admit
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
 from core.phone_variants import other_brazilian_mobile_jid
 from main_window.chat_aliases import learn_snapshot_alias, link_alias
+from main_window.identity_rules import participant_digits
 
 ROOT = Path(os.environ.get("SENDER_SOURCE_ROOT", Path(__file__).parents[1]))
 ME = "5511991234567@s.whatsapp.net"
@@ -31,6 +33,7 @@ def actual(path, cls, method):
     ns = {"logging": logging, "link_alias": link_alias, "lid_phone_pair_allowed": lid_phone_pair_allowed,
           "retire_cross_self_aliases": retire_cross_self_aliases,
           "other_brazilian_mobile_jid": other_brazilian_mobile_jid,
+          "participant_digits": participant_digits,
           "rename_chat_notification": lambda *args, **kwargs: None}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / path), "exec"), ns)
     return ns[method]
@@ -291,6 +294,7 @@ def test_event_retires_poison_before_first_cache_based_self_inference(history):
     s._redirect_self_chat_artifact = inference
     name = "on_historical_message" if history else "on_new_message"
     event = actual("client/main_window/message_events.py", "MessageEventsMixin", name)
+    event.__globals__.update(admit=admit)
     with pytest.raises(ReachedInference):
         event(s, {"key": {"remoteJid": PEER_LID, "id": "synthetic-event", "fromMe": False}})
 
