@@ -21,6 +21,7 @@ from core.call_neteq_component_text import (
     section_state, state_text,
 )
 from core.transcription import model_store
+from ui.dialogs.noise_model_section import refused_while_downloading
 from ui.dialogs.transcription_progress import TranscriptionProgressDialog
 
 
@@ -78,11 +79,7 @@ class NetEqComponentDialog(wx.Dialog):
     def _background_busy(self) -> bool:
         """True (and says so) while a background download runs: removing what
         it installs, or starting another, waits for it to end."""
-        mw = self.main_window
-        if not mw.transcription_background_running():
-            return False
-        mw.speak_output.output(mw.i18n.t("noise_reducer_background_busy"))
-        return True
+        return refused_while_downloading(self.main_window)
 
     def _on_download(self, _event):
         mw = self.main_window

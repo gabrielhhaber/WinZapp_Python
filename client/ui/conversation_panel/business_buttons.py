@@ -14,6 +14,7 @@ from core.business_buttons import (CALL, COPY, REPLY, URL, ButtonReplyError,
                                    business_button_label, reply_to_button)
 from core.group_invitation import connection_identity
 from core.business_message_content import message_business_buttons
+from ui.clipboard_text import copy_text
 
 
 class BusinessButtonsMixin:
@@ -54,12 +55,7 @@ class BusinessButtonsMixin:
 
     def _copy_business_text(self, text: str):
         mw = self.main_window
-        if wx.TheClipboard.Open():
-            try:
-                wx.TheClipboard.SetData(wx.TextDataObject(text))
-                wx.TheClipboard.Flush()
-            finally:
-                wx.TheClipboard.Close()
+        if copy_text(text):
             mw.output(mw.i18n.t("business_button_copied"), interrupt=True)
         else:
             mw.output(mw.i18n.t("msg_copy_error"), interrupt=True)

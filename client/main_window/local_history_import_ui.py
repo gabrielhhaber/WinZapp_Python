@@ -25,6 +25,7 @@ from core.local_history_import import (
     run_import,
     undo_import_from_backup,
 )
+from core.ordered_db_writes import finish_leftovers_before_adding_history
 from core.local_history_import.filters import has_active_filters
 from core.local_history_import.temp_dirs import sweep_leftover_decrypted_dirs_in_background
 from core.local_history_import.ui_helpers import (
@@ -32,6 +33,18 @@ from core.local_history_import.ui_helpers import (
     format_import_error,
     format_import_progress,
 )
+
+
+def _close_progress(dlg) -> None:
+    """End the progress window from the GUI thread, if it is still there."""
+    if hasattr(dlg, "_closing"):
+        dlg._closing = True
+    try:
+        is_modal = dlg.IsModal() if hasattr(dlg, "IsModal") else True
+        if is_modal:
+            dlg.EndModal(wx.ID_OK)
+    except RuntimeError:
+        return
 
 
 class _LocalImportProgressDialog(wx.Dialog):
@@ -202,16 +215,6 @@ class LocalHistoryImportMixin:
         last_pct = [-1]
         last_spoken_pct = [-10]
 
-        def _close_modal() -> None:
-            if hasattr(dlg, "_closing"):
-                dlg._closing = True
-            try:
-                is_modal = dlg.IsModal() if hasattr(dlg, "IsModal") else True
-                if is_modal:
-                    dlg.EndModal(wx.ID_OK)
-            except RuntimeError:
-                return
-
         def on_undo_progress(percent: int) -> None:
             pct = max(0, min(100, int(percent)))
             now = time.monotonic()
@@ -237,7 +240,7 @@ class LocalHistoryImportMixin:
                 outcome["error_code"] = "generic"
             finally:
                 worker_done.set()
-                wx.CallAfter(_close_modal)
+                wx.CallAfter(_close_progress, dlg)
 
         self.speak_output.output(start_text)
         thread = threading.Thread(target=worker, daemon=True, name="local-history-undo")
@@ -282,16 +285,6 @@ class LocalHistoryImportMixin:
         last_ui_state = [("", -2)]
         worker_done = threading.Event()
 
-        def _close_modal() -> None:
-            if hasattr(dlg, "_closing"):
-                dlg._closing = True
-            try:
-                is_modal = dlg.IsModal() if hasattr(dlg, "IsModal") else True
-                if is_modal:
-                    dlg.EndModal(wx.ID_OK)
-            except RuntimeError:
-                return
-
         def on_progress(processed: int, total: int, copied_media: int = 0, matched: int = 0) -> None:
             text, pct = format_import_progress(
                 processed,
@@ -319,6 +312,9 @@ class LocalHistoryImportMixin:
 
         def worker() -> None:
             try:
+                if not finish_leftovers_before_adding_history(self):
+                    outcome["error_code"] = "generic"
+                    return
                 outcome["result"] = run_import(
                     own,
                     self.key,
@@ -337,7 +333,7 @@ class LocalHistoryImportMixin:
                 # decrypted copy now, here, once nothing has it open.
                 release_decrypted_caches()
                 worker_done.set()
-                wx.CallAfter(_close_modal)
+                wx.CallAfter(_close_progress, dlg)
 
         self.speak_output.output(i18n.t("local_import_progress_starting"))
         thread = threading.Thread(target=worker, daemon=True, name="local-history-import")

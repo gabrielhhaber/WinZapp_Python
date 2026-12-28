@@ -34,13 +34,15 @@ from core.dialog_foreground import bring_to_front_if_hidden, message_box, parent
 from core.wpp_runtime import homologated_wpp_tag
 from update_channel_choice import AlphaChannelChoiceMixin
 from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE, GITHUB_REPO
-from core import release_feed
+from core import release_feed, update_core_swap
 from update_reconfirm import ReconfirmMixin
 from update_background import BackgroundDownloadMixin, background_downloads_enabled
 from update_on_exit import UpdateOnExitMixin, update_on_exit_enabled
 from update_replace import ReplaceReadyUpdateMixin, is_replacement
-from update_package import discard_package, download_update_package, extraction_root
+from update_package import discard_package, download_update_package, extraction_root, payload_dir
+from core.media_save import drive_label
 from core.update_handoff import InstallHandoff
+from core.update_space import megabytes_needed_if_short
 from update_progress import UpdateProgressLifecycle, update_control_if_alive
 from ui.modal_utils import end_modal_if_running
 from update_node_kill import bridge_stop_lines, node_kill_lines, own_node_pids
@@ -778,6 +780,9 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         # neonize_bridge.exe open: wait for it to go, stopping it if needed.
         bridge_stop_lines(bridge_pids, log_path, image=BRIDGE_EXE) +
         "timeout /t 1 /nobreak >NUL\n"
+        # WinZapp.exe and _internal go in together, after everything else
+        # (core/update_core_swap.py).
+        + update_core_swap.stage_lines(source_dir, install_dir, log_path) +
         # xcopy's exit code was previously never checked, so a failed copy
         # (locked file, disk full, permissions) silently relaunched whatever
         # was already in install_dir — the user saw the app come back and
@@ -822,14 +827,17 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         f'    move /Y "{held_node}" "{source_node}" >NUL 2>&1\n'
         f'    if errorlevel 1 >> "{log_path}" echo could not restore the held node.exe\n'
         ")\n"
+        + update_core_swap.restore_source_lines(source_dir) +
         "cmd /c exit !XCOPY_RESULT!\n"
         f'>> "{log_path}" echo [stage] copy finished %TIME%\n'
         f'>> "{log_path}" echo xcopy exit code: !XCOPY_RESULT!\n'
+        + update_core_swap.swap_lines(install_dir, log_path) +
         'if not "!XCOPY_RESULT!"=="0" (\n'
         f'    >> "{log_path}" echo xcopy FAILED\n'
         f'    echo update failed > "{marker_path}"\n'
         + batch_receipt(result_path, "failed", run_id, "    ")
         + batch_done(install_guard, "failed", "    ")
+        + update_core_swap.failure_lines(install_dir, "    ")
         + relaunch_lines(exe_path, log_path, relaunch_handoff, indent="    ",
                          waiter_required=bool(install_guard), relaunch=relaunch_app) +
         # Deliberately not deleted on failure: the script and its log are the
@@ -848,6 +856,7 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
         # After the relaunch, not before: removing a few thousand files takes
         # seconds and the user is waiting for the app to come back.
         cleanup_lines(cleanup_dir, log_path) +
+        update_core_swap.cleanup_replaced_lines(install_dir) +
         'del "%~f0"\n'
         "goto :EOF\n"
         + (
@@ -860,6 +869,10 @@ def _build_installer_script(source_dir: str, install_dir: str, exe_path: str,
             "exit /b 1\n"
             if extra_pids else ""
         )
+        + update_core_swap.stage_failed_label(
+            source_dir, install_dir, log_path, marker_path,
+            batch_receipt(result_path, "failed", run_id)
+            + batch_done(install_guard, "unchanged") + relaunch + "exit /b 1\n")
         + ":PARENT_TIMEOUT\n"
         + f'>> "{log_path}" echo ERROR: PID {pid} did not exit after 300 checks; aborting update\n'
         + f'echo update failed: WinZapp did not exit > "{marker_path}"\n'
@@ -967,10 +980,7 @@ def _run_batch_installer(extracted_dir: str, install_dir: str, exe_name: str, pi
     "No") still reported the update as successful and closed the app, even
     though the batch script never ran and nothing was actually installed.
     """
-    source_dir = extracted_dir
-    winzapp_sub = os.path.join(extracted_dir, "WinZapp")
-    if os.path.isdir(winzapp_sub):
-        source_dir = winzapp_sub
+    source_dir = payload_dir(extracted_dir)
     _keep_newer_installed_server(source_dir, install_dir)
     sounds_to_delete = _stage_sound_selection(source_dir, install_dir)
 
@@ -1321,6 +1331,14 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                 logging.error("Auto-updater: %s is in neither the install nor the "
                               "package; not installing", GUARD_EXE)
                 self._error_msg = self._main_window.i18n.t("update_coordination_failed")
+                result = wx.ID_ABORT
+                return
+
+            needed_mb = megabytes_needed_if_short(payload_dir(extract_dir), install_dir)
+            if needed_mb:
+                logging.error("Auto-updater: not enough free space to install (%d MB needed)", needed_mb)
+                self._error_msg = self._main_window.i18n.t("update_no_space").format(
+                    drive=drive_label(install_dir), needed=needed_mb)
                 result = wx.ID_ABORT
                 return
 

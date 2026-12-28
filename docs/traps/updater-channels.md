@@ -52,8 +52,30 @@ suppresses it only when a valid success receipt is strictly newer. Equal or
 uncertain timestamps retain the warning. Success is not reported if its
 receipt cannot be written. Failed copies retain their payload and evidence.
 
-This still performs an in-place overlay, with no atomic payload rollback.
-A failed partial copy may leave mixed files. `core/update_recovery.py`
+This still performs an in-place overlay, with no atomic payload rollback for
+`api`, `lib`, `neonize_bridge` and the other folders: a failed partial copy may
+leave them mixed. **WinZapp.exe and `_internal` are the exception**, since a pair
+from two versions cannot start at all (2026-12-26, "The _imaging extension was
+built for another version of Pillow or PIL"; xcopy writes the root's files first
+and `_internal` last, so the busy `lib\bass.dll` of #1282 left exactly that).
+`core/update_core_swap.py` stages the new pair beside the old one, holds it out
+of xcopy's source, and renames both in only after the other files were copied;
+a swap that cannot finish puts the old pair back, with as many tries as the swap
+had, and deletes nothing while a part of the old pair still has its other name.
+A staging failure wrote nothing and reports `unchanged`. The retries are the
+script's, bounded: robocopy's own (`/R`) are per file, a minute for each on a
+full disk, past the waiter's limit. `core/update_space.py` refuses an update that
+does not fit before any account is asked to close. A command of the
+script never has a path and a `!` in its arguments: delayed expansion drops the
+path's `^` (a redirection to the log is expanded on its own, so it may).
+`tests/test_update_core_swap.py` runs the real script in a windowless cmd.
+An older updater can still mix the pair while it installs a version from here on:
+`core/install_consistency.py` meets that. build.py stamps WinZapp.exe and
+`_internal` alike, and main.py compares the stamps before its first third-party
+import and explains the repair instead of crashing. An installation whose
+WinZapp.exe is older than the stamps has no such check and still shows the
+technical error; the guide's troubleshooting row covers it.
+`core/update_recovery.py`
 permits the guarded waiter to relaunch only after `success` or the explicit
 pre-copy `unchanged` result. The batch sets its copy-start flag immediately
 before the first xcopy; a missing success receipt after copy started is not

@@ -160,7 +160,7 @@ def test_the_update_script_deletes_the_dropped_sounds_only_after_the_copy():
     script = updater._build_installer_script(**args, delete_files=["C:\\app\\sounds\\default\\startup.ogg"])
     line = 'del /F /Q "C:\\app\\sounds\\default\\startup.ogg"'
     assert line in script and script.index("exit /b 1\n)\n") < script.index(line)
-    assert "del /F /Q" not in updater._build_installer_script(**args)
+    assert "\\sounds\\" not in updater._build_installer_script(**args)
 
 
 def test_a_read_only_label_loses_its_mnemonics():

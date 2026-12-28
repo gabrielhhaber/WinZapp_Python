@@ -62,6 +62,7 @@ import media_links
 import media_placeholder
 import media_retry
 import offline_sync
+import pending_events
 import app_state_mirror
 import app_state_recovery
 import labels
@@ -73,6 +74,7 @@ import chat_aliases
 import chat_archive
 import chat_actions
 import chat_timers
+import advanced_privacy
 import muse
 import read_receipts
 import phone_chat_delete
@@ -96,6 +98,10 @@ import socket_events
 import unread_rule
 import pairing
 import commerce_routes
+import contact_details
+import member_tags
+import report_contact
+import security_code
 import profile_privacy
 import presence
 import pairing_history
@@ -112,6 +118,9 @@ import redaction
 import transfers
 from redaction import redact
 from store import Store
+from loop_threads import in_thread
+from proto_access import jid_text
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -204,14 +213,6 @@ def new_call_media(name, uuid, emit, phone_of_lid):
                                 group_calls=has_video)
 
 
-def jid_text(jid) -> str:
-    """neonize JID -> 'user@server' (empty if there is none)."""
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
-
-
-
 def connect_until_stopped(cli):
     """Runs the client's event loop until stop(). When the loop fails instead,
     the Go client may still hold the WhatsApp socket: it is disconnected, or
@@ -227,8 +228,8 @@ def connect_until_stopped(cli):
         except Exception:
             log.info("disconnect after the failed event loop failed", exc_info=True)
 
-class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.ReadReceipts,
-              group_receipts.GroupReceipts):
+class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.AdvancedPrivacy,
+              member_tags.MemberTags, read_receipts.ReadReceipts, group_receipts.GroupReceipts):
     """One account: the neonize client, the state in WPPConnect's vocabulary and
     the bridge between neonize's thread and the aiohttp loop."""
 
@@ -236,6 +237,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         self.name = name
         self.folder = folder
         self.sio = sio
+        self.pending_events = pending_events.PendingEvents()
         self.loop = loop
         self.client = None
         self.simulate_code = False
@@ -337,10 +339,18 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
     def status_wpp(self):
         """Response of GET /statuses: the statuses of the last 24 h stored,
         mine and the contacts' grouped by who posted."""
+        def deleted(w):
+            # an original decrypted on a retry can come after its own deletion
+            return (w.get("id") or {}).get("id") in revoked
         limit = time.time() - 86400
-        mine, by_author = [], {}
+        mine, by_author, revoked = [], {}, set()
         for w in self.db.messages("status@broadcast", 1000):
-            if w["t"] < limit or w.get("type") in ("revoked", "protocol"):
+            if w["t"] < limit or w.get("type") == "protocol":
+                continue
+            if w.get("type") == "revoked":
+                # the notice names the status it deletes; the status itself is
+                # marked too. The client may hold a copy it was not told about.
+                revoked.add((w.get("protocolMessageKey") or w["id"]).get("id"))
                 continue
             if w.get("fromMe"):
                 mine.append(w)
@@ -351,8 +361,12 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         # myStatusReady tells the client that an empty list is WhatsApp's final
         # word (it erases the cached stories that are not in it). The store only
         # has what the bridge saw: empty does not prove there are no stories.
+        mine = [w for w in mine if not deleted(w)]
+        by_author = {a: kept for a, ms in by_author.items()
+                     if (kept := [w for w in ms if not deleted(w)])}
         return {"myStatus": mine, "myStatusReady": bool(mine),
-                "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()]}
+                "contacts": [{"jid": a, "msgs": ms} for a, ms in by_author.items()],
+                "revoked": sorted(i for i in revoked if i)}
 
     def mark_status_seen(self, status_id):
         """Sends the READ receipt of someone else's status, which is what makes
@@ -644,9 +658,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             if not ids:
                 continue
             sender = me if who == "me" else who
-            name = self.db.contact_of(msgmap.jid_whatsmeow(sender)) if who != "me" else {}
+            found = self.db.contact_of(msgmap.jid_whatsmeow(sender)) if who != "me" else {}
             voters.append({"sender": sender, "mine": who == "me",
-                           "name": name.get("name") or name.get("pushname") or "",
+                           "name": known_name(found),
                            "localIds": ids})
         original = self.db.wpp_message(self.id_parts(serial)[2]) or {}
         return {"ok": True, "options": options, "voters": voters,
@@ -748,9 +762,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
     # ------------------------------------------------------------ events
     def emit(self, event, data):
         # only this session's socket (the connect room); without a room, every
-        # connected socket would receive the events of all the accounts
+        # connected socket would receive the events of all the accounts; with
+        # nobody in it, a change waits for the next client (pending_events.py)
         asyncio.run_coroutine_threadsafe(
-            self.sio.emit(event, data, room=self.name), self.loop)
+            self.pending_events.send(self.sio, self.name, event, data), self.loop)
 
     # --------------------------------------------------------- lifecycle
     def _thread_alive(self):
@@ -848,6 +863,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         if changed is None or changed[0] == session_lifecycle.NOT_LOGGED:
             return          # an event of an old session, or the second notice of the same logout
         log.info("account unlinked by the phone")
+        self.pending_events.clear()
         self.me = self.lid = ""
         self.urlcode = None
         # without stop() Go reconnects with no credential and keeps generating QRs with nobody looking
@@ -1020,6 +1036,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             try:
                 undecryptable_tally.failed(bool(e.Info.MessageSource.IsFromMe),
                                            bool(e.IsUnavailable))
+                # the phone has it: a delete of the chat must cover it
+                self.db.heard_of(local_chat(e.Info.MessageSource.Chat),
+                                 msgmap.seconds(e.Info.Timestamp))
                 _report_undecryptable()
             except Exception:
                 log.exception("undecryptable message")
@@ -1053,8 +1072,11 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     else:       # a list's message says nothing of the chat's timer
                         try:
                             self.observe_timer(chat, e.Message)
+                            self.observe_privacy(chat, e.Message, msgmap.seconds(e.Info.Timestamp))
                         except Exception:
-                            log.exception("temporary messages timer")
+                            log.exception("temporary messages timer or advanced privacy")
+                    if self.observe_tag(chat, jid_text(o.Sender), e.Message):
+                        return
                     if self._reaction_received(chat, o, e):
                         return
                     if self._vote_received(o, e):
@@ -1078,6 +1100,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                         w["broadcastSender"] = msgmap.jid_wpp(via_sender)
                     if w.get("type") == "revoked" and w.get("protocolMessageKey"):
                         original = self.db.wpp_message(w["protocolMessageKey"]["id"])
+                        if status_viewers.deleted_by_another(original, w):
+                            log.warning("status deletion from someone who did not post it: ignored")
+                            return
                         if original and original.get("id"):
                             w["protocolMessageKey"] = dict(original["id"])
                         # deleted for everyone by whoever sent it: the original becomes deleted too
@@ -1128,17 +1153,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 log.exception("group changed")
             group_events.group_changed(c, self, e)    # groups.update (see group_events)
 
-        def local_chat(c, jid_obj):
-            """The JID under which the chat is stored (the number or the LID)."""
+        def local_chat(jid_obj):
+            """The JID under which the chat is stored (the number or the LID):
+            the event's own, unless only the other one is."""
             jid = jid_text(jid_obj)
-            if not self.db.chat_exists(jid) and jid.endswith("@s.whatsapp.net"):
-                try:
-                    lid = jid_text(c.get_lid_from_pn(jid_obj))
-                    if lid and self.db.chat_exists(lid):
-                        return lid
-                except Exception:
-                    pass
-            return jid
+            if self.db.chat_exists(jid):
+                return jid
+            return self.existing_chat(jid) or jid
 
         def announce_read(jid, before, new):
             chat_w = msgmap.jid_wpp(jid)
@@ -1149,7 +1170,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         def read_on_another_device(c, e):
             """Read receipt that comes from myself: I read those messages on the phone."""
             jid = broadcast_lists.chat_of_receipt(
-                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
+                self.db, local_chat(e.MessageSource.Chat), e.MessageIDs)
             before = self.db.unread(jid)
             ids = set(e.MessageIDs)
             last = self.db.last_received(jid)
@@ -1163,7 +1184,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         def played_on_another_device(c, e):
             """I played a received voice note on the phone: the app shows 'Played' (onack 4)."""
             jid = broadcast_lists.chat_of_receipt(
-                self.db, local_chat(c, e.MessageSource.Chat), e.MessageIDs)
+                self.db, local_chat(e.MessageSource.Chat), e.MessageIDs)
             chat_w = msgmap.jid_wpp(jid)
             for mid in e.MessageIDs:
                 self.db.change_message(mid, played=True)
@@ -1178,14 +1199,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             """Chat read (or marked as unread) on the phone: the app follows."""
             try:
                 action = e.Action
-                jid = jid_text(e.JID)
-                if not self.db.chat_exists(jid) and jid.endswith("@s.whatsapp.net"):
-                    try:        # the chat may be stored under the LID address
-                        lid = jid_text(c.get_lid_from_pn(e.JID))
-                        if lid and self.db.chat_exists(lid):
-                            jid = lid
-                    except Exception:
-                        pass
+                jid = local_chat(e.JID)
                 until = msgmap.seconds(action.messageRange.lastMessageTimestamp) \
                     if action.read and action.HasField("messageRange") else 0
                 last = self.db.raw_last(jid) if action.read else None
@@ -1207,7 +1221,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.ChatArchiveEv)
         def _archived_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 arch = bool(e.Action.archived)
                 fields = {"archived": int(arch)}
                 msg_range = getattr(e.Action, "messageRange", None)
@@ -1224,7 +1238,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.ChatPinEv)
         def _pinned_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 pin = bool(e.Action.pinned)
                 self.db.chat(jid, pinned=int(time.time()) if pin else 0)
                 chat_w = msgmap.jid_wpp(jid)
@@ -1256,7 +1270,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             """Chat deleted on the phone: the bridge forgets it, so list-chats and
             the next history sync no longer bring it back."""
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 last = self.db.raw_last(jid)
                 covered = msgmap.seconds(e.Action.messageRange.lastMessageTimestamp) if e.Action.HasField("messageRange") else 0
                 until = int(covered or msgmap.seconds(e.Timestamp))
@@ -1281,7 +1295,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.ChatLockEv)
         def _locked_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 chat_settings_events.lock_changed(self, e, jid)
                 log.info("chat %s on the phone", "locked" if e.Action.locked else "unlocked")
             except Exception:
@@ -1290,7 +1304,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         @cli.event(nev.ChatMuteEv)
         def _muted_on_phone(c, e):
             try:
-                jid = local_chat(c, e.JID)
+                jid = local_chat(e.JID)
                 chat_settings_events.mute_changed(self, e, jid)
                 log.info("chat %s on the phone", "muted" if e.Action.muted else "with sound again")
             except Exception:
@@ -1658,6 +1672,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
         existing_fn = getattr(self, "existing_chat", None)
         keys_fn = getattr(self, "chat_keys", None)
         emit_fn = getattr(self, "emit", None)
+        privacy_fn = getattr(self, "history_privacy", None)
+        tags_fn = getattr(self, "history_tags", None)
+        settings = []           # (chat, Conversation): its advanced privacy and member tags
         community_ids = self.__dict__.setdefault("_community_ids", set())
 
         if batch is not None:
@@ -1670,14 +1687,19 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                     community_ids.add(jid)
                     continue
                 target = (existing_fn(jid) if callable(existing_fn) else "") or jid
-                if (hasattr(self.db, "has_chat") and hasattr(self.db, "last")
-                        and self.db.has_chat(target) and self.db.last(target) is not None):
+                if (hasattr(self.db, "chat_exists") and hasattr(self.db, "last")
+                        and self.db.chat_exists(target) and self.db.last(target) is not None):
                     continue
                 history_end = (int(c.endOfHistoryTransferType)
                                if c.HasField("endOfHistoryTransferType") else None)
                 omitted_chats.append((target, Session._conversation_fields(
                     c, history_end, omitted=True)))
+                settings.append((target, c))
             self.db.chats_in_batch(omitted_chats)
+            if callable(privacy_fn):
+                privacy_fn(settings)
+            if callable(tags_fn):
+                tags_fn(settings)
             log.info("history omitted metadata: %d chats (batch %d/%d, complete=%s)",
                      len(omitted_chats), batch["batch_index"] + 1, batch["batch_count"],
                      batch["complete"])
@@ -1735,14 +1757,19 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
                 # already stored keeps the state the live events gave it, the
                 # answer only adds its messages
                 target = (existing_fn(jid) if callable(existing_fn) else "") or jid
-                if hasattr(self.db, "has_chat") and self.db.has_chat(target):
+                if hasattr(self.db, "chat_exists") and self.db.chat_exists(target):
                     known.add(target)
             if target not in known:
                 chats.append((target, Session._conversation_fields(c, history_end)))
+            settings.append((target, c))
             answer = Session._history_rows(target, c)
             rows.extend(answer)
             total += len(answer)
         self.db.chats_in_batch(chats)
+        if callable(privacy_fn):
+            privacy_fn(settings)
+        if callable(tags_fn):
+            tags_fn(settings)
         if ends:
             self.db.history_ends_of_existing(ends)
         self.db.messages_in_batch(rows)
@@ -2070,23 +2097,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
     def _send_read_notice(self, conversation, read_flag):
         """The markChatAsRead notice itself: True if WhatsApp accepted it."""
         from neonize.proto.Neonize_pb2 import MutationInfo, PatchInfo
-        from neonize.proto.waCommon.WACommon_pb2 import MessageKey
         from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
-            MarkChatAsReadAction, SyncActionMessage, SyncActionMessageRange,
-            SyncActionValue)
-        last = self.db.raw_last(conversation)
-        range_ = SyncActionMessageRange()
-        if last is not None:
-            range_.lastMessageTimestamp = int(last["t"])
-            key = MessageKey(remoteJID=conversation, fromMe=bool(last.get("fromMe")),
-                             ID=last["id"]["id"])
-            if conversation.endswith("@g.us") and not last.get("fromMe") and last.get("author"):
-                key.participant = msgmap.jid_whatsmeow(last["author"])
-            range_.messages.append(SyncActionMessage(key=key, timestamp=int(last["t"])))
+            MarkChatAsReadAction, SyncActionValue)
+        # the newest item of a group is often a notice with no author: a key the
+        # phone refuses, and the whole notice with it (range_plan)
+        range_ = chat_actions.chat_range(self, conversation)
         patch = PatchInfo(
             Timestamp=time.time_ns(), Type=PatchInfo.REGULAR_LOW,
             Mutations=[MutationInfo(
-                Index=["markChatAsRead", conversation], Version=3,
+                Index=["markChatAsRead", self.mutation_jid(conversation)], Version=3,
                 Value=SyncActionValue(markChatAsReadAction=MarkChatAsReadAction(
                     read=bool(read_flag), messageRange=range_)))])
         try:
@@ -2379,6 +2398,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, read_receipts.Read
             self.me = self.lid = ""
             self.urlcode = None
             self.stop(session_lifecycle.CLOSED)
+        self.pending_events.clear()
 
 
 # ---------------------------------------------------------------- HTTP
@@ -2493,6 +2513,10 @@ def create_app(folder, fixed=""):
         except Exception:
             raise socketio.exceptions.ConnectionRefusedError("no credential")
         log.info("socket connected (%s)", redact(name))
+        s = state["sessions"].get(state["fixed"] or name)
+        if s is not None and len(s.pending_events):
+            # not awaited: the client is told it is connected when this returns
+            sio.start_background_task(s.pending_events.release, sio, s.name)
 
     @sio.event
     async def disconnect(sid, reason=None):
@@ -2575,7 +2599,7 @@ def create_app(folder, fixed=""):
     async def check_connection(req):
         s = session(req)
         is_up = False
-        if s.status == "CONNECTED" and s.client is not None:
+        if responses.connected(s):
             # the cached state is not enough: after a network drop it stays CONNECTED
             try:
                 is_up = bool(await asyncio.get_running_loop().run_in_executor(
@@ -2618,7 +2642,7 @@ def create_app(folder, fixed=""):
             # still for seconds on every resync, and sends waited behind it.
             chat_rows = chat_listing.listed(s.db.chats())
             business_names = {}
-            if s.client is not None and s.status == "CONNECTED":
+            if responses.connected(s):
                 try:
                     business_names = chat_listing.verified_business_names(
                         s.client.contact.get_all_contacts(), jid_text)
@@ -2652,7 +2676,7 @@ def create_app(folder, fixed=""):
             jid += "@c.us"
         if jid.endswith("@newsletter"):
             # a channel's updates are asked of WhatsApp: the store keeps none
-            if s.status != "CONNECTED" or s.client is None:
+            if not responses.connected(s):
                 return ok(status="success", response=[])
             return ok(status="success", response=await in_thread(
                 channel_updates.read, s, jid, int(q.get("count", 20)), before, jid_from_text,
@@ -2671,7 +2695,7 @@ def create_app(folder, fixed=""):
     async def send_message(req):
         s = session(req)
         body = await req.json()
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         from neonize.utils import build_jid
         phone = body["phone"]
@@ -2716,7 +2740,7 @@ def create_app(folder, fixed=""):
         """Number <-> LID mapping (neonize keeps it in the device's storage)."""
         s = session(req)
         jid = msgmap.jid_whatsmeow(req.match_info["jid"].replace("~", ""))
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=503)
         from neonize.utils import build_jid
         user, _, server = jid.partition("@")
@@ -2739,7 +2763,7 @@ def create_app(folder, fixed=""):
         """The blocked ones, in WPPConnect's format. A failure does NOT become an empty list:
         the client replaces the list it kept with the response and stores it."""
         s = session(req)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=503)
 
         def query():
@@ -2815,7 +2839,7 @@ def create_app(folder, fixed=""):
         target = contacts.subscription_target(phone)
         if not target:
             return web.json_response({"status": "error", "message": "invalid contact"}, status=400)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=503)
         from neonize.utils import build_jid
         user, _, server = target.partition("@")
@@ -2831,7 +2855,7 @@ def create_app(folder, fixed=""):
         s = session(req)
         body = await req.json()
         s.online = bool(body.get("isOnline"))
-        if s.client is not None and s.status == "CONNECTED":
+        if responses.connected(s):
             from neonize.utils.enum import Presence
             presence = Presence.AVAILABLE if s.online else Presence.UNAVAILABLE
             try:    # without this the contacts never see the account online/offline
@@ -2853,7 +2877,7 @@ def create_app(folder, fixed=""):
         msg_id = parts[2] if len(parts) > 2 else parts[-1]
         # the audio of a spoken Muse reply is named inside the reply itself
         record = s.db.media_record(msg_id) or muse.audio_record(s.db.wpp_message(msg_id))
-        if record is None and s.client is not None and s.status == "CONNECTED" \
+        if record is None and responses.connected(s) \
                 and media_placeholder.worth_asking(s.db.wpp_message(msg_id)):
             # an old message the store holds without its media details, or does
             # not hold at all: the phone sends the whole message again (#1242)
@@ -2865,7 +2889,7 @@ def create_app(folder, fixed=""):
         if record is None:
             status, answer = media_retry.missing_record_answer(s.db.wpp_message(msg_id))
             return web.json_response(answer, status=status)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return responses.disconnected()
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
         message = Message.FromString(record)
@@ -3013,7 +3037,7 @@ def create_app(folder, fixed=""):
         """Multipart send (image, video, audio, document) like WPPConnect."""
         import tempfile
         s = session(req)
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         fields, path, mime = {}, None, ""
         reader = await req.multipart()
@@ -3070,7 +3094,7 @@ def create_app(folder, fixed=""):
         import base64 as b64
         s = session(req)
         body = await req.json()
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         data = b64.b64decode(body["base64Ptt"].split(",", 1)[-1])
         destination = destination_of(body["phone"])
@@ -3207,7 +3231,7 @@ def create_app(folder, fixed=""):
 
     async def group_info(req):
         s = session(req)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
         jid = jid_from_text(req.match_info["jid"])
         try:
@@ -3235,7 +3259,7 @@ def create_app(folder, fixed=""):
     async def group_action(req, func):
         s = session(req)
         body = await req.json()
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
         try:
             await asyncio.get_running_loop().run_in_executor(
@@ -3262,7 +3286,7 @@ def create_app(folder, fixed=""):
         lid = jid if server == "lid" else ""
         phone = "" if server == "lid" else jid
         verified = ""
-        connected = s.client is not None and s.status == "CONNECTED"
+        connected = responses.connected(s)
         if connected and server in ("lid", "s.whatsapp.net"):
             from neonize.utils import build_jid
             loop = asyncio.get_running_loop()
@@ -3297,6 +3321,10 @@ def create_app(folder, fixed=""):
     r.add_post("/api/{tok}/group-subject", group_subject)
     groups.register_routes(r, session=session, ok=ok, jid_from_text=jid_from_text,
                            jid_text=jid_text, qr_data_url=qr_data_url)
+    contact_details.register_routes(r, session=session, ok=ok)
+    member_tags.register_routes(r, session=session, ok=ok)
+    report_contact.register_routes(r, session=session, ok=ok)
+    security_code.register_routes(r, session=session, ok=ok)
     commerce_routes.register_routes(r, session=session, ok=ok, jid_from_text=jid_from_text,
                                     jid_text=jid_text, destination_of=destination_of,
                                     store_sent=store_sent, quoted_context=quoted_context)
@@ -3341,7 +3369,7 @@ def create_app(folder, fixed=""):
             ContextInfo, ExtendedTextMessage, Message)
         s = session(req)
         body = await req.json()
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         destination = destination_of(body["phone"])
         ctx = ContextInfo()
@@ -3386,7 +3414,7 @@ def create_app(folder, fixed=""):
         body = await req.json()
         phone = body.get("phone")
         phone = phone[0] if isinstance(phone, list) else phone
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         done = await on_chat_state(s, phone, s.archive, bool(body.get("value", True)))
         if not done:
@@ -3398,16 +3426,13 @@ def create_app(folder, fixed=""):
         body = await req.json()
         phone = body.get("phone")
         phone = phone[0] if isinstance(phone, list) else phone
-        if s.status != "CONNECTED" or s.client is None:
+        if not responses.connected(s):
             return responses.disconnected()
         pin = str(body.get("state", "true")).lower() == "true"
         done = await on_chat_state(s, phone, s.pin, pin)
         if not done:
             return web.json_response({"status": "error", "message": "not accepted"}, status=500)
         return ok(status="success", response={})
-
-    async def in_thread(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
 
     def without_connection(s):
         return responses.without_connection(s)

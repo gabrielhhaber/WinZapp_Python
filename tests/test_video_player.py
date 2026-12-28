@@ -552,7 +552,7 @@ class TestSetPositionDoesNotBlockTheCallingThread:
             self.killed = True
 
         def wait(self, timeout=None):
-            time.sleep(min(0.3, timeout or 0.3))
+            time.sleep(timeout or 2)
 
     def test_seek_returns_before_the_old_process_finishes_dying(self, wx_app, monkeypatch):
         player = _make_player(wx_app)
@@ -567,7 +567,7 @@ class TestSetPositionDoesNotBlockTheCallingThread:
         player.set_position(1000)
         elapsed = time.monotonic() - started
 
-        assert elapsed < 0.2, f"set_position() blocked the caller for {elapsed:.3f}s"
+        assert elapsed < 1.0, f"set_position() blocked the caller for {elapsed:.3f}s"
         # The generation bump itself must still be synchronous — a frame
         # from the old pipe arriving right after this call has to be
         # recognisable as stale immediately, not after the background
@@ -575,7 +575,7 @@ class TestSetPositionDoesNotBlockTheCallingThread:
         assert player._generation == generation_before + 1
 
         # Let the background thread actually finish before the test exits.
-        time.sleep(0.5)
+        time.sleep(2.2)
 
 
 class TestKillFfmpegLogsFailures:

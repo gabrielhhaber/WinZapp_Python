@@ -9,6 +9,7 @@ import logging
 
 import wx
 
+from account_ui import relabel_stock_buttons
 from core.message_labels import LABEL_FIELD, apply_label, message_label, normalize_label
 
 
@@ -26,6 +27,7 @@ class MessageLabelsMixin:
         dialog = wx.TextEntryDialog(
             self, i18n.t("message_label_prompt"), i18n.t("message_label_title"), value=current)
         try:
+            relabel_stock_buttons(dialog, i18n)
             if dialog.ShowModal() != wx.ID_OK:
                 return None
             return normalize_label(dialog.GetValue())

@@ -23,6 +23,8 @@ from core.media_link import SavedCopyMissing
 from core.media_save import has_cache_entry, is_usable_cache_file
 from core import playback_controls
 from main_window.exit_silence import exit_requested
+from core.locale_format import speed_text
+from core.message_ids import bare_id
 from core.reply_audio import reply_audio
 from core.spoken_duration import spoken_progress
 from ui.conversation_panel.audio_seek import take_start_position
@@ -1039,10 +1041,7 @@ class AudioPlaybackMixin:
                     # to be attempted, and it could not work — see that
                     # method's docstring for the measurements.
                     wx.CallAfter(_flush_pending_played_refresh)
-                    clean_msg_id = msg_id
-                    if "_" in msg_id:
-                        parts = msg_id.split("_")
-                        clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+                    clean_msg_id = bare_id(msg_id)
                     self._in_auto_chain_transition = True
                     try:
                         self._toggle_playback(
@@ -1390,5 +1389,4 @@ class AudioPlaybackMixin:
             self.conversation_panel.Layout()
 
     def _format_speed(self, speed):
-        sep = self.main_window.i18n.t("decimal_separator")
-        return f"{speed:.1f}".replace(".", sep) + "×"
+        return speed_text(speed, self.main_window.i18n)

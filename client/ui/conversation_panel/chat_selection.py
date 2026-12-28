@@ -59,14 +59,6 @@ class ChatSelectionMixin(ChatListSelectionMixin):
         else:
             event.Skip()
 
-    def _selected_chat_from_list(self):
-        selected = self.conversations_list.GetFirstSelected()
-        if selected < 0:
-            selected = self.conversations_list.GetFocusedItem()
-        if 0 <= selected < len(self.chats_list):
-            return self.chats_list[selected]
-        return None
-
     def _on_accel_conversation_data_list(self, event):
         chat = self._selected_chat_from_list()
         if chat:

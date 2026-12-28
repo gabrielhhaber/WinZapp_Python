@@ -37,7 +37,10 @@ export async function buyerOrderInPage(request: any): Promise<any> {
     countries: load('WAWebOrdersExpansionCountries'),
     msgGetters: load('WAWebMsgGetters'),
     frontend: load('WAWebFrontendMsgGetters'),
-    me: load('WAWebUserPrefsMeUser'),
+    // WAWebUserUtils since 2.3000.1060814934 (read 2026-12-26); the module that
+    // had isMeAccount before still exists, without it.
+    me: ['WAWebUserUtils', 'WAWebUserPrefsMeUser'].map(load)
+      .find((found) => typeof found?.isMeAccount === 'function'),
     send: load('WAWebBizSendOrderAction'),
     offset: load('WAWebOrderDetailMathDefaultOffset'),
     methods: load('WAWebOrderPaymentStatus'),

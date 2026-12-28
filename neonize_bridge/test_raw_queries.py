@@ -44,3 +44,25 @@ def test_a_client_without_raw_queries_is_refused_before_any_call():
     assert not rq.available(N())
     with pytest.raises(rq.QueryError):
         rq.send_iq(N(), {"namespace": "w:g2", "type": "set"})
+
+
+def test_a_patched_call_needs_both_the_python_method_and_the_dlls_symbol(monkeypatch):
+    import sys
+    import types
+    binder = types.ModuleType("neonize._binder")
+    binder.gocode = N(SendIQ=object())
+    monkeypatch.setitem(sys.modules, "neonize._binder", binder)
+    client = N(send_iq=lambda: None, send_raw_message=lambda: None)
+    assert rq.build_has(client, "send_iq", "SendIQ") and rq.available(client)
+    assert not rq.build_has(client, "send_raw_message", "SendRawMessage")
+    assert not rq.build_has(N(), "send_iq", "SendIQ")
+    assert not rq.build_has(None, "send_iq", "SendIQ")
+
+
+def test_ready_asks_for_the_connection_before_the_build(monkeypatch):
+    monkeypatch.setattr(rq, "available", lambda client: True)
+    assert rq.ready(N(client=object(), status="CONNECTED"))
+    assert not rq.ready(N(client=object(), status="CLOSED"))
+    assert not rq.ready(N(client=None, status="CONNECTED"))
+    monkeypatch.setattr(rq, "available", lambda client: False)
+    assert not rq.ready(N(client=object(), status="CONNECTED"))

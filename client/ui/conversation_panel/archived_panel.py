@@ -16,6 +16,7 @@ from core.menu_binds import releases_menu_binds
 from ui.list_column_fit import bind_single_column_fit
 from ui.debounced_search import bind_debounced_search
 from ui.accessible import (
+    AccessibleConversationFilter,
     AccessibleMessagesListControl,
     AccessibleSearchConversations,
 )
@@ -92,6 +93,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             majorDimension=1,
             style=wx.RA_SPECIFY_ROWS,
         )
+        annotate_shortcut(self._filter_radio, AccessibleConversationFilter())
         self._filter_radio.Bind(wx.EVT_RADIOBOX, self._on_filter_changed)
         sizer.Add(self._filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 
@@ -252,15 +254,6 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_read_chats,    id=self.ID_BULK_READ_CHATS)
         self.Bind(wx.EVT_MENU, self._on_accel_bulk_unread_chats,  id=self.ID_BULK_UNREAD_CHATS)
 
-    def _selected_chat_from_list(self):
-        """Mirrors ConversationsPanel._selected_chat_from_list()."""
-        selected = self.conversations_list.GetFirstSelected()
-        if selected < 0:
-            selected = self.conversations_list.GetFocusedItem()
-        if 0 <= selected < len(self.chats_list):
-            return self.chats_list[selected]
-        return None
-
     def _on_accel_lock(self, event):
         """Ctrl+Shift+T: lock the focused archived conversation."""
         chat = self._selected_chat_from_list()
@@ -395,21 +388,6 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
 
     def on_ctrl_f(self, event):
         self.search_field.SetFocus()
-
-    def _on_search_field_key_down(self, event):
-        """Down arrow in the search field moves focus to the first archived
-        conversation — mirrors ConversationsPanel._on_search_field_key_down()."""
-        if event.GetKeyCode() == wx.WXK_DOWN:
-            self._search_debouncer.flush()
-            lst = self.conversations_list
-            if lst.GetItemCount() > 0:
-                lst.SetFocus()
-                lst.Focus(0)
-                lst.Select(0)
-            return
-        if event.GetKeyCode() == wx.WXK_ESCAPE and self._clear_chat_list_filters():
-            return
-        event.Skip()
 
     def _on_filter_changed(self, event):
         """Update the active conversation filter and rebuild the list."""

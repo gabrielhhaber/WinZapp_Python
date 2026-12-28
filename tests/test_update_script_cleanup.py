@@ -29,7 +29,7 @@ class TestTheCleanupLine:
         assert REMOVE in _script(cleanup_dir=EXTRACTED)
 
     def test_without_a_folder_the_script_is_what_it_was(self):
-        assert "rmdir" not in _script()
+        assert EXTRACTED + '"' not in _script()
         assert _script() == _script(cleanup_dir="")
 
     def test_a_directory_that_is_already_gone_is_not_an_error(self):
@@ -49,12 +49,12 @@ class TestTheCleanupLine:
     def test_a_failed_copy_keeps_the_folder(self):
         s = _script(cleanup_dir=EXTRACTED)
         failure = s[s.index("echo xcopy FAILED"):s.index("echo xcopy OK")]
-        assert "rmdir" not in failure
+        assert REMOVE not in failure
 
     def test_timing_out_on_another_account_keeps_it_too(self):
         s = _script(extra_pids=[5151], cleanup_dir=EXTRACTED)
         timeout = s[s.index(":OTHER_ACCOUNT_TIMEOUT"):]
-        assert "rmdir" not in timeout
+        assert REMOVE not in timeout
 
     def test_the_log_says_it_was_attempted(self):
         assert "temporary update folder cleaned up" in _script(cleanup_dir=EXTRACTED)

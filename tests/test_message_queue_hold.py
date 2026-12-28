@@ -274,3 +274,19 @@ class TestACancelledMessageStaysCancelled:
             assert main_window.failed == [] and main_window.unconfirmed == []
         finally:
             queue.stop()
+
+
+def test_a_refused_send_is_told_as_refused_and_not_tried_again():
+    window = _MainWindow()
+    refused, told = [], threading.Event()
+    window.send_text_message = lambda *a, **k: (
+        window.sends.append(1), {"ok": False, "retry": False, "reason": "refused", "error": "why"})[1]
+    window._on_message_refused = lambda *args: (refused.append(args), told.set())
+    queue = _queue(window)
+    try:
+        queue.enqueue(_message())
+        assert told.wait(timeout=5)
+    finally:
+        queue.stop()
+    assert refused == [("m1", "why", False)] and len(window.sends) == 1
+    assert not window.failed and not window.unconfirmed

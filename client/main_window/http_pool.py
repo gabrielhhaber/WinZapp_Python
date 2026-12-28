@@ -6,9 +6,11 @@ import time; the objects live here so the mixins can reach the session.
 
 import requests
 
+from core.loopback_http import LoopbackDirectSession
+
 
 # Enable global HTTP connection pooling (Keep-Alive) to optimize remote API request latency
-_http_session = requests.Session()
+_http_session = LoopbackDirectSession()
 _orig_get = requests.get
 _orig_post = requests.post
 

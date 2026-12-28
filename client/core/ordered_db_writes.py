@@ -35,11 +35,19 @@ the order it arrived. What makes that safe:
 """
 import logging
 import threading
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
-from core.server_event_journal import apply_op, is_valid_op, tombstone_for
+from cryptography.fernet import Fernet
+
+from app_paths import data_path
+from core.leftover_deletes import finish_before_adding_history
+from core.message_time import in_seconds
+from core.server_event_journal import Journal, apply_op, is_valid_op, tombstone_for
 
 MAX_ATTEMPTS = 5
+#: How many of the last changes deleted_since() can still name.
+REMEMBERED = 256
 
 
 class Tombstone:
@@ -65,9 +73,7 @@ class Tombstone:
             ts = int(message.get("messageTimestamp", 0) or 0)
         except (TypeError, ValueError):
             return False
-        if ts > 1_000_000_000_000:
-            ts //= 1000
-        return ts < self.before
+        return in_seconds(ts) < self.before
 
 
 class _Entry:
@@ -86,6 +92,8 @@ class OrderedDbWrites:
         self._closed = False
         self._entries = []          # every unfinished change: tombstones live here
         self._retry = []            # failed ones, retried before the next change
+        self._count = 0
+        self._latest = deque(maxlen=REMEMBERED)     # (number, tombstone), finished or not
         self.failures = 0
 
     # -- handing work over ---------------------------------------------------
@@ -107,6 +115,9 @@ class OrderedDbWrites:
     def _queue(self, entry) -> None:
         with self._idle:
             self._entries.append(entry)
+            self._count += 1
+            if entry.tombstone is not None:
+                self._latest.append((self._count, entry.tombstone))
             if self._closed:
                 return              # stays in the journal for the next start
             self._pending += 1
@@ -177,6 +188,18 @@ class OrderedDbWrites:
         with self._idle:
             return tuple(e.tombstone for e in self._entries if e.tombstone is not None)
 
+    def so_far(self) -> int:
+        """How many changes were handed over until now, for removed_since()."""
+        with self._idle:
+            return self._count
+
+    def removed_since(self, number, jid, message) -> bool:
+        """Whether a change handed over after so_far() answered *number*,
+        finished or not, removes *message*."""
+        with self._idle:
+            later = [t for n, t in self._latest if n > number]
+        return any(t.hides(jid, message) for t in later)
+
     @staticmethod
     def hide_pending(snapshot, jid, messages):
         if not snapshot:
@@ -212,6 +235,37 @@ class OrderedDbWrites:
         return done
 
 
+def _journal_of(mw):
+    return Journal(lambda: data_path("server_event_journal.bin"),
+                   lambda: Fernet(mw.key),
+                   lambda: str(getattr(mw, "account_id", "") or ""))
+
+
+def finish_leftovers_before_adding_history(mw) -> bool:
+    """For what adds history to the closed database at start (an import, a
+    merge), which must not go on when this is False: core/leftover_deletes.py."""
+    return finish_before_adding_history(mw.key, _journal_of(mw))
+
+
+def start_server_event_writes(mw) -> None:
+    """Give the window its writer, one thread in order, drained before the
+    database closes, and queue what an earlier run left in the journal: until
+    it is written, reads hide those rows.
+
+    Called once the database is open and before anything is read from it. The
+    writer is made here, not beside the window's other queues: those come after
+    the first read, so the journal was asked of a writer that did not exist yet
+    and never replayed."""
+    if getattr(mw, "_server_event_writes", None) is not None:
+        return
+    mw._server_event_writes = OrderedDbWrites(
+        get_db=lambda: getattr(mw, "db", None), journal=_journal_of(mw))
+    try:
+        mw._server_event_writes.adopt_journal()
+    except Exception as exc:
+        logging.warning("[server-event-db] the journal was not read: %s", type(exc).__name__)
+
+
 def submit_db_write(mw, op) -> None:
     """Hand a change to the window's writer; without one, apply it now."""
     writer = getattr(mw, "_server_event_writes", None)
@@ -228,6 +282,17 @@ def submit_db_write(mw, op) -> None:
 def pending_snapshot(mw) -> tuple:
     writer = getattr(mw, "_server_event_writes", None)
     return writer.snapshot() if writer is not None else ()
+
+
+def deletes_so_far(mw) -> int:
+    writer = getattr(mw, "_server_event_writes", None)
+    return writer.so_far() if isinstance(writer, OrderedDbWrites) else 0
+
+
+def deleted_since(mw, number, jid, message) -> bool:
+    """For a row written on another thread (message_insert.py)."""
+    writer = getattr(mw, "_server_event_writes", None)
+    return isinstance(writer, OrderedDbWrites) and writer.removed_since(number, jid, message)
 
 
 def hide_pending_deletes(snapshot, jid, messages):

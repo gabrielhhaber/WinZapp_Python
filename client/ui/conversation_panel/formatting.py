@@ -13,6 +13,7 @@ from core.locale_format import (
     get_datetime_format,
     get_time_format,
 )
+from core.message_time import in_seconds
 from ui.conversation_panel.media_paths import probe_media_duration
 
 
@@ -29,10 +30,7 @@ class FormattingMixin:
         if ts is None:
             return None
         try:
-            ts_val = int(ts)
-            if ts_val > 1_000_000_000_000:
-                ts_val //= 1000
-            return ts_val
+            return in_seconds(int(ts))
         except Exception:
             return None
 
@@ -40,9 +38,7 @@ class FormattingMixin:
         if not ts:
             return ""
         try:
-            ts_val = int(ts)
-            if ts_val > 1_000_000_000_000:
-                ts_val //= 1000
+            ts_val = in_seconds(int(ts))
             dt    = datetime.fromtimestamp(ts_val)
             today = datetime.now()
             i18n  = self.main_window.i18n
@@ -72,9 +68,7 @@ class FormattingMixin:
         if not ts:
             return ""
         try:
-            ts_val = int(ts)
-            if ts_val > 1_000_000_000_000:
-                ts_val //= 1000
+            ts_val = in_seconds(int(ts))
             dt = datetime.fromtimestamp(ts_val)
             return dt.strftime(get_datetime_format(self.main_window.i18n.t("datetime_fmt")))
         except Exception:

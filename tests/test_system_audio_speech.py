@@ -4,6 +4,7 @@ import textwrap
 from types import SimpleNamespace
 import unittest
 
+from core.recording_silence import silences_all_speech
 from tests.god_modules import main_window_method_source
 
 
@@ -12,7 +13,7 @@ def suppression(window):
     # (MainWindow is split into mixins — see main_window/__init__.py).
     source = textwrap.dedent(main_window_method_source("_voice_recording_silence_active"))
     method = ast.parse(source).body[0]
-    namespace = {}
+    namespace = {"silences_all_speech": silences_all_speech}
     exec(compile(ast.Module(body=[method], type_ignores=[]), "shortcuts.py", "exec"), namespace)
     return namespace[method.name](window)
 

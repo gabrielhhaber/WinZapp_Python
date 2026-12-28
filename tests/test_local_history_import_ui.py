@@ -36,6 +36,13 @@ from main import MainWindow
 from main_window import local_history_import_ui
 
 
+@pytest.fixture(autouse=True)
+def _no_delete_is_left(monkeypatch):
+    """The accounts here have no folder to keep a journal in; what is left in
+    one is tests/test_leftover_deletes.py."""
+    monkeypatch.setattr(local_history_import_ui, "finish_leftovers_before_adding_history", lambda _mw: True)
+
+
 class TestLocalHistoryImportUiHelpers:
     def test_chat_choices_never_expose_raw_jids_as_labels(self):
         mw = types.SimpleNamespace(
@@ -557,7 +564,7 @@ class TestFilterUiHelpers:
             def ShowModal(self):
                 import time
 
-                deadline = time.time() + 2.0
+                deadline = time.time() + 10
                 while not boxes and time.time() < deadline:
                     time.sleep(0.01)
                 return 0

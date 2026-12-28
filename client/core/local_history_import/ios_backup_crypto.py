@@ -17,7 +17,6 @@ import sqlite3
 import struct
 import threading
 import time
-import urllib.parse
 from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Callable, Sequence
@@ -26,6 +25,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.keywrap import InvalidUnwrap, aes_key_unwrap
 
 from core.local_history_import.models import DiscoveredIosBackup, LocalImportError
+from core.local_history_import.source_db import open_readonly
 from core.local_history_import.temp_dirs import (
     IOS_CACHE_PREFIX,
     IOS_EXTRACT_PREFIX,
@@ -107,32 +107,6 @@ def _get_or_create_cached_workspace(cache_key: tuple) -> _CachedIosDbWorkspace:
     for old_ws in evicted:
         old_ws.close()
     return ws
-
-
-def _configure_readonly_conn(conn: sqlite3.Connection) -> sqlite3.Connection:
-    for pragma in (
-        "PRAGMA temp_store = MEMORY",
-        "PRAGMA cache_size = -65536",
-        "PRAGMA mmap_size = 268435456",
-    ):
-        try:
-            conn.execute(pragma)
-        except sqlite3.Error:
-            pass
-    return conn
-
-
-def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
-    abs_path = os.path.abspath(path).replace("\\", "/")
-    encoded = urllib.parse.quote(abs_path, safe="/:")
-    for params in ("mode=ro", "mode=ro&immutable=1"):
-        try:
-            return _configure_readonly_conn(
-                sqlite3.connect(f"file:{encoded}?{params}", uri=True)
-            )
-        except sqlite3.Error:
-            continue
-    return _configure_readonly_conn(sqlite3.connect(path))
 
 
 def _normalize_media_rel_keys(rel_path: str) -> tuple[str, ...]:
@@ -613,7 +587,7 @@ class IosBackupExtractor:
         300k-entry ``Manifest.db`` takes under a millisecond, and caches any
         required WAL/decrypted DB extraction across the dialog session.
         """
-        conn = _open_sqlite_readonly(self._manifest_db)
+        conn = open_readonly(self._manifest_db)
         try:
             placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
             rows = []
@@ -830,7 +804,7 @@ class IosBackupExtractor:
         blob_col = "file" if read_blobs else "NULL"
 
         media_entries: dict[str, tuple[str, bytes | None]] = {}
-        conn = _open_sqlite_readonly(self._manifest_db)
+        conn = open_readonly(self._manifest_db)
         try:
             placeholders = ",".join("?" for _ in WHATSAPP_DOMAINS)
 

@@ -206,7 +206,10 @@ def test_activate_scoped_by_account(tmp_path):
     try:
         assert la.wait_ready(2.0) and lb.wait_ready(2.0)
         ipc.request_activate(gd, a, source="user", timeout=2.0)
-        time.sleep(0.2)
+        deadline = time.monotonic() + 10
+        while not hits and time.monotonic() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.2)          # B hearing it too would be a mistake
         assert hits == ["a"]
     finally:
         la.stop(); lb.stop()
