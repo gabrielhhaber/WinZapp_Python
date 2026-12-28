@@ -106,7 +106,12 @@ def _run(tmp_path, source, install, on_wait=_briefly):
         process.kill()
         process.wait()
     # Not the exit code: a script that deleted itself always ends with 1.
-    return "xcopy OK" in (install.parent / "install.log").read_text(errors="replace")
+    said = (install.parent / "install.log").read_text(errors="replace")
+    if "xcopy OK" in said:
+        return True
+    # pytest shows it with the failure: without it a CI report is only "False".
+    print(f"install.log of the run that did not work:\n{said}\n{_leftovers(install)}")
+    return False
 
 
 @pytest.fixture
