@@ -325,8 +325,21 @@ class DatabaseManager:
         await self._upgrade_unresolvable_lids()
         await self._upgrade_contacts_synced_to_phone()
         await upgrade_starred_column(self._conn)
-        await self._conn.execute(shared_history.ENSURE_ID_SQL, shared_history.new_id_row())
         await self._conn.commit()
+        await self._ensure_history_id()
+
+    async def _ensure_history_id(self) -> None:
+        """core/shared_history.py. Only a merge uses it, so a database that
+        cannot be written now (locked, read-only) still opens."""
+        assert self._conn is not None
+        try:
+            cursor = await self._conn.execute(shared_history.GET_ID_SQL)
+            if await cursor.fetchone() is None:
+                await self._conn.execute(shared_history.PUT_SQL, shared_history.new_id_row())
+                await self._conn.commit()
+        except aiosqlite.Error as exc:
+            log.warning("[connect] no history id: %s", type(exc).__name__)
+            await self._conn.rollback()
 
     async def _upgrade_unresolvable_lids(self) -> None:
         assert self._conn is not None
@@ -1934,9 +1947,8 @@ class DatabaseManager:
                         tables.append("system_metadata")
                     for tbl in tables:
                         await conn.execute(f"DELETE FROM {tbl}")
-                    if not clear_metadata:      # it describes the messages just wiped
-                        await conn.executemany("DELETE FROM system_metadata WHERE key=?",
-                                               [(key,) for key in shared_history.KEYS])
+                    for sql, params in shared_history.start_over():
+                        await conn.execute(sql, params)
 
                 # ── Chats + messages ─────────────────────────────────────
                 now = _now_ts()
@@ -2081,6 +2093,8 @@ class DatabaseManager:
                     "system_metadata",
                 ):
                     await conn.execute(f"DELETE FROM {table}")
+                for sql, params in shared_history.start_over():
+                    await conn.execute(sql, params)
                 await conn.commit()
             except Exception:
                 await conn.rollback()

@@ -418,7 +418,7 @@ def test_each_database_has_its_own_id_and_keeps_it(account, tmp_path):
     assert ids[0] and ids[0] == ids[1] != ids[2]
 
 
-@pytest.mark.parametrize("value", ["", "x", "[1]", "{}", '[[1, 2, 3]]', '[["a", "b", "c"]]', "null"])
+@pytest.mark.parametrize("value", ["", "x", "[1]", "{}", '[[1, 2]]', '[["a", "b"]]', "null"])
 def test_a_damaged_note_is_no_note(account, copy, value):
     _receives(copy, account, "new-in-copy", OLD + 100)
     account.on_database(lambda db: db.set_metadata(shared_history.SHARED_KEY, value))
@@ -436,3 +436,108 @@ def test_the_note_is_bounded(account, copy, monkeypatch):
         _merge(copy, account.folder)
     noted = account.on_database(lambda db: db.get_metadata_json(shared_history.SHARED_KEY))
     assert len(noted) == 3
+
+
+def _changes(folder, key, work):
+    db = DatabaseBridge(os.path.join(str(folder), "messages.db"), key)
+    try:
+        return work(db)
+    finally:
+        db.close()
+
+
+def test_a_message_that_was_never_here_is_not_noted(account, copy, tmp_path):
+    """One the first copy got late, and the merge left out; a third has it too."""
+    third = tmp_path / "third"
+    shutil.copytree(copy, third)
+    _receives(copy, account, "newer", OLD + 300)
+    _merge(copy, account.folder)
+    _receives(copy, account, "late", OLD + 250)
+    _merge(copy, account.folder)
+    _receives(third, account, "late", OLD + 250)
+    _receives(third, account, "only-there", OLD + 200)
+    _merge(third, account.folder)
+    assert "only-there" in _held(account.folder)
+
+
+def test_an_undone_import_is_not_shared_history(account, copy, tmp_path):
+    _import_backup(account, tmp_path)
+    conn = sqlite3.connect(os.path.join(account.folder, "messages.db"))
+    when, newest = conn.execute("SELECT timestamp, message_id FROM messages WHERE message_id IN (?, ?, ?) "
+                                "ORDER BY timestamp DESC", IMPORTED).fetchone()
+    conn.close()
+    _receives(copy, account, newest, when)
+    _receives(copy, account, "only-there", when - 5)
+    _merge(copy, account.folder)
+    backup, = list_safety_backups(account.folder)
+    undo_import_from_backup(account.folder, backup.filename)
+    _merge(copy, account.folder)
+    assert "only-there" in _held(account.folder)
+
+
+@pytest.mark.parametrize("put_back", ["merge", "import"])
+def test_the_portable_gives_back_what_a_safety_copy_put_back_lost(account, copy, tmp_path, put_back):
+    if put_back == "merge":
+        _merge(copy, account.folder)
+    else:
+        _import_backup(account, tmp_path)
+    account.on_database(lambda db: db.insert_message(JID, _record("later", OLD + 500)))
+    portable = tmp_path / "portable"
+    shutil.copytree(account.folder, portable)
+    account_merge.remember_origin(str(portable), account.folder)
+    if put_back == "merge":
+        safety, = [name for name in os.listdir(account.folder) if name.startswith(account_merge.BACKUP_PREFIX)]
+        os.replace(os.path.join(account.folder, safety), os.path.join(account.folder, "messages.db"))
+    else:
+        backup, = list_safety_backups(account.folder)
+        os.remove(backup.path + ".imported.json")
+        undo_import_from_backup(account.folder, backup.filename)
+    _merge(portable, account.folder)
+    assert "later" in _held(account.folder)
+
+
+@pytest.mark.parametrize("into_portable", [True, False])
+def test_a_chat_that_changed_its_address_does_not_come_back(account, copy, into_portable):
+    account_merge.remember_origin(str(copy), account.folder)
+    own, other = (copy, account.folder) if into_portable else (account.folder, copy)
+    _changes(own, account.key, lambda db: db.delete_chat_through(JID, int(time.time()), []))
+    _changes(other, account.key, lambda db: db.merge_or_rename_chat(JID, "5511977777777@s.whatsapp.net"))
+    assert _merge(other, own) == 0
+
+
+def test_the_portable_knows_when_it_was_made_though_the_noted_are_gone(account, copy, monkeypatch):
+    monkeypatch.setattr(shared_history, "NEWEST", 1)
+    account_merge.remember_origin(str(copy), account.folder)
+    _changes(copy, account.key, lambda db: db.delete_chat_through(JID, int(time.time()), []))
+    account.on_database(lambda db: db.delete_messages(JID, ["held"]))       # the one noted
+    assert _merge(account.folder, copy) == 0
+
+
+@pytest.mark.parametrize("keeps_metadata", [True, False])
+def test_emptying_the_chats_gives_a_new_id_at_once(account, keeps_metadata):
+    def run(db):
+        old = db.get_metadata(shared_history.ID_KEY)
+        db.save_full_state({"chats": {}}, clear_metadata=not keeps_metadata)
+        return old, db.get_metadata(shared_history.ID_KEY)
+    old, new = account.on_database(run)
+    assert old and new and old != new
+
+
+def test_a_locked_database_still_opens(account):
+    account.fill("held")
+    other = sqlite3.connect(os.path.join(account.folder, "messages.db"), isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    try:
+        assert account.on_database(lambda db: [m["key"]["id"] for m in db.get_messages(JID, limit=5)]) == ["held"]
+    finally:
+        other.execute("ROLLBACK")
+        other.close()
+
+
+def test_so_does_one_that_cannot_be_given_an_id(account, monkeypatch):
+    account.fill("held")
+    with sqlite3.connect(os.path.join(account.folder, "messages.db")) as conn:
+        conn.execute("DELETE FROM system_metadata")
+    conn.close()
+    monkeypatch.setattr(shared_history, "PUT_SQL", "INSERT INTO no_such_table VALUES (?, ?)")
+    assert account.on_database(lambda db: [m["key"]["id"] for m in db.get_messages(JID, limit=5)]) == ["held"]

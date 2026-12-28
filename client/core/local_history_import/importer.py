@@ -16,6 +16,7 @@ from typing import Callable
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from core import shared_history
 from core.local_history_import.android_reader import (
     clear_android_decrypted_db_cache,
     open_android_source,
@@ -234,6 +235,7 @@ def _backup_sqlite_db(db_path: str, target_path: str) -> None:
             dst = sqlite3.connect(tmp_path)
             try:
                 src.backup(dst)
+                shared_history.forget_id(dst)
             finally:
                 dst.close()
         finally:
@@ -1397,6 +1399,7 @@ def _undo_from_manifest(
                 if progress_cb is not None:
                     done = min(total_msgs, start + len(batch))
                     progress_cb(18 + int(done * 26 / total_msgs))
+        shared_history.forget(conn, (message_id for message_id, _jid in messages))
         conn.executemany("DELETE FROM contacts WHERE jid = ?", [(c,) for c in contacts])
         for chat in chats:
             conn.execute(

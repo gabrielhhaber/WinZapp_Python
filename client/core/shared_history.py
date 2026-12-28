@@ -4,13 +4,14 @@ copy of the account, for the merge (account_merge.py).
 The newest message both copies hold tells up to when they had the same history:
 what the other has at or before it, and this one lacks, was deleted here. When
 the chat deleted here is the one that held those messages, nothing in the two
-databases tells any more. So the newest shared messages are written down (id,
-chat and time), and one of them that the other copy still has counts as shared
-although it is no longer here.
+databases tells any more. So the ids of the newest shared messages are written
+down, and one of them that the other copy still has counts as shared although it
+is no longer here. Only messages that were really here are noted, and undoing an
+import takes its own out (forget): it was never history the two shared.
 
 It is kept inside the database it describes (``system_metadata``), so it goes
 back or away with it: a safety copy put back, a lost database, a logout. The
-resync that empties the chats and keeps the metadata deletes it (``KEYS``).
+resync that empties the chats and keeps the metadata deletes it (start_over).
 
 ``src`` is the other copy's database, attached to the connection.
 """
@@ -18,23 +19,30 @@ import json
 import time
 import uuid
 
-#: Random, given to each database when it is first opened; a copy keeps it.
+#: Random, one per database; a copy of the account keeps it, a safety copy does
+#: not (forget_id): put back, it is not what others were copied from any more.
 ID_KEY = "history_id"
-#: [[time, message id, chat], ...]: held here once, and in another copy.
+#: [[time, message id], ...]: held here once, and in another copy.
 SHARED_KEY = "shared_history"
 #: {"of": the other's ID_KEY, "until": time}: when this copy was made from it.
 COPIED_KEY = "shared_history_copied"
-KEYS = (ID_KEY, SHARED_KEY, COPIED_KEY)
 
 NEWEST = 50         # noted each time: some may be deleted in the other copy too
 MAX_NOTED = 500
 
-ENSURE_ID_SQL = "INSERT OR IGNORE INTO system_metadata (key, value) VALUES (?, ?)"
+GET_ID_SQL = f"SELECT value FROM system_metadata WHERE key='{ID_KEY}'"
+PUT_SQL = "INSERT OR REPLACE INTO system_metadata (key, value) VALUES (?, ?)"
 
 
 def new_id_row():
-    """Parameters of ENSURE_ID_SQL."""
+    """Parameters of PUT_SQL."""
     return ID_KEY, uuid.uuid4().hex
+
+
+def start_over():
+    """[(sql, parameters)] for the transaction that empties the messages."""
+    return [("DELETE FROM system_metadata WHERE key IN (?, ?)", (SHARED_KEY, COPIED_KEY)),
+            (PUT_SQL, new_id_row())]
 
 
 def has_table(conn, schema, table):
@@ -64,12 +72,13 @@ def _put(conn, key, value):
 def _noted(conn) -> list:
     found = _get_json(conn, "main", SHARED_KEY)
     return [tuple(row) for row in found
-            if isinstance(row, list) and len(row) == 3 and isinstance(row[0], (int, float))
-            and isinstance(row[1], str) and isinstance(row[2], str)] if isinstance(found, list) else []
+            if isinstance(row, list) and len(row) == 2 and isinstance(row[0], (int, float))
+            and isinstance(row[1], str)] if isinstance(found, list) else []
 
 
 def _note(conn, rows) -> None:
-    kept = [row for row in _noted(conn) if row not in set(rows)] + rows
+    new = set(rows)
+    kept = [row for row in _noted(conn) if row not in new] + rows
     _put(conn, SHARED_KEY, json.dumps(kept[-MAX_NOTED:]))
 
 
@@ -77,7 +86,7 @@ def _newest(conn, schema, only="") -> list:
     """Never one from the future: a wrong clock there would keep every message
     after it out of the next merges."""
     return [tuple(row) for row in conn.execute(
-        f"SELECT s.timestamp, s.message_id, s.remote_jid FROM {schema}.messages s "
+        f"SELECT s.timestamp, s.message_id FROM {schema}.messages s "
         f"WHERE s.timestamp <= ? {only} ORDER BY s.timestamp DESC, s.message_id LIMIT ?",
         (int(time.time()), NEWEST))]
 
@@ -85,14 +94,8 @@ def _newest(conn, schema, only="") -> list:
 def note_both_hold(conn) -> None:
     """The newest messages this copy and ``src`` hold now."""
     if has_table(conn, "main", "messages") and has_table(conn, "src", "messages"):
-        _note(conn, _newest(conn, "src", "AND EXISTS (SELECT 1 FROM main.messages m WHERE "
-                                         "m.message_id = s.message_id AND m.remote_jid = s.remote_jid)"))
-
-
-def note_merged(conn) -> None:
-    """After a merge everything ``src`` has is here, or was deleted here."""
-    if has_table(conn, "src", "messages"):
-        _note(conn, _newest(conn, "src"))
+        _note(conn, _newest(conn, "src", "AND EXISTS (SELECT 1 FROM main.messages m "
+                                         "WHERE m.message_id = s.message_id)"))
 
 
 def note_copied(conn) -> None:
@@ -105,20 +108,44 @@ def note_copied(conn) -> None:
                                        "until": newest[0][0] if newest else 0}))
 
 
-def shared_until(conn, src_made_from_this: bool) -> float:
+def forget(conn, message_ids) -> None:
+    """These were never shared after all: the import that brought them was undone."""
+    gone, noted = set(message_ids), _noted(conn)
+    kept = [row for row in noted if row[1] not in gone]
+    if len(kept) != len(noted):
+        _put(conn, SHARED_KEY, json.dumps(kept))
+
+
+def forget_id(conn) -> None:
+    """In a safety copy (see ID_KEY). The next start gives it another."""
+    if has_table(conn, "main", "system_metadata"):
+        conn.execute("DELETE FROM main.system_metadata WHERE key=?", (ID_KEY,))
+        conn.commit()
+
+
+def shared_until(conn, src_made_from_this=False, this_made_from_src=False) -> float:
     """Up to when the notes say both had the same history (0: they do not say).
-    *src_made_from_this*: the other copy was made from this folder."""
+    The two flags: the folder one copy was made from is the other's."""
     until = 0
     if has_table(conn, "src", "messages"):
-        for _when, message_id, chat in sorted(_noted(conn), reverse=True):
-            row = conn.execute("SELECT timestamp FROM src.messages WHERE message_id=? AND remote_jid=?",
-                               (message_id, chat)).fetchone()
-            if row:
-                until = row[0] or 0
+        # By id alone: a chat may have changed its address in one of the copies.
+        for _when, message_id in sorted(_noted(conn), reverse=True):
+            row = conn.execute("SELECT MAX(timestamp) FROM src.messages WHERE message_id=?",
+                               (message_id,)).fetchone()
+            if row[0]:
+                until = row[0]
                 break
     if src_made_from_this:
-        copied, own_id = _get_json(conn, "src", COPIED_KEY), _get(conn, "main", ID_KEY)
-        if (isinstance(copied, dict) and own_id and copied.get("of") == own_id
-                and isinstance(copied.get("until"), (int, float))):
-            until = max(until, copied["until"])
+        until = max(until, _copied_until(conn, "src", "main"))
+    if this_made_from_src:
+        until = max(until, _copied_until(conn, "main", "src"))
     return until
+
+
+def _copied_until(conn, copy, source) -> float:
+    """When *copy* was made, if *source* is still the database it was made from."""
+    copied, source_id = _get_json(conn, copy, COPIED_KEY), _get(conn, source, ID_KEY)
+    if (isinstance(copied, dict) and source_id and copied.get("of") == source_id
+            and isinstance(copied.get("until"), (int, float))):
+        return copied["until"]
+    return 0

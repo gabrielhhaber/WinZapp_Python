@@ -137,9 +137,10 @@ def _missing_where(table, keys):
 
 def _shared_until(conn, own_dir, source_dir):
     """Up to when the two copies have the same history."""
-    made_from = origin(source_dir)[0]
+    theirs, ours = origin(source_dir)[0], origin(own_dir)[0]
     return max(_divergence_point(conn), shared_history.shared_until(
-        conn, bool(made_from) and same_dir(made_from, own_dir)))
+        conn, src_made_from_this=bool(theirs) and same_dir(theirs, own_dir),
+        this_made_from_src=bool(ours) and same_dir(ours, source_dir)))
 
 
 def _divergence_point(conn):
@@ -185,6 +186,7 @@ def _backup_database(db_path, target):
         copy = sqlite3.connect(target)
         try:
             source.backup(copy)
+            shared_history.forget_id(copy)
         finally:
             copy.close()
     finally:
@@ -270,7 +272,7 @@ def merge_account_data(source_dir, own_dir, before_adding=lambda: True):
                     if table in counts:
                         counts[table] = cursor.rowcount
                 _refresh_chat_last_message(conn)
-                shared_history.note_merged(conn)
+                shared_history.note_both_hold(conn)
                 conn.execute("COMMIT")
             except Exception:
                 conn.execute("ROLLBACK")
