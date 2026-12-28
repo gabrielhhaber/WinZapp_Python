@@ -56,9 +56,10 @@ _IS_WINDOWS = sys.platform == "win32"
 # + MainWindow._SHUTDOWN_FLUSH_TIMEOUT                (15s: poll for CLOSED)
 # + MainWindow._TOKEN_PERSIST_GRACE_SECONDS           (5s:  token-file wait)
 # + ~2s taskkill-confirm poll
-# + _flush_pending_debounced_saves()                  (~3s)
+# + _flush_pending_debounced_saves()                  (~3s, and up to 6s more
+#   when a chat save is stuck on a locked database: chats_store.FLUSH_ROUND_WAIT_SECONDS)
 # + DatabaseBridge.close()'s own bounds                (12s)
-# = ~56s realistic worst case; 75s leaves real margin. If any of the budgets
+# = ~62s realistic worst case; 75s leaves real margin. If any of the budgets
 # above changes, this number and request_quit()'s own default (below) both
 # need re-checking together — raising only one silently reintroduces a
 # "gave up early, answered released:False for a session still flushing" bug.

@@ -34,7 +34,8 @@ def actual(path, cls, method):
           "retire_cross_self_aliases": retire_cross_self_aliases,
           "other_brazilian_mobile_jid": other_brazilian_mobile_jid,
           "participant_digits": participant_digits,
-          "rename_chat_notification": lambda *args, **kwargs: None}
+          "rename_chat_notification": lambda *args, **kwargs: None,
+          "rename_pending_save": lambda *args: None}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / path), "exec"), ns)
     return ns[method]
 
