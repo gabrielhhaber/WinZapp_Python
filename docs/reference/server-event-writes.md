@@ -28,7 +28,9 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
 - **Durable.** Each change is appended to an encrypted journal
   (`server_event_journal.bin` in the account's data folder, Fernet with the
   database key, ids only, no message text) before it is queued, and marked done
-  once the database has it. At start `prepare_sync` queues what is left.
+  once the database has it. At start `prepare_sync` makes the
+  writer as soon as the database is open and queues what is left
+  (`start_server_event_writes`).
   Every change is a DELETE, so running one twice is harmless.
 - **Bounded exit.** `close(5)` stops running queued work after 5 seconds and
   returns. What is left is in the journal; nothing is dropped and nothing is

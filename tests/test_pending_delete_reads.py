@@ -103,7 +103,7 @@ class TestStartup:
         from main_window import sync
         text = inspect.getsource(sync)
         order = [text.index(part) for part in (
-            "adopt_journal()", "= pending_snapshot(self)", "self.chats = self.get_chats()",
+            "start_server_event_writes(self)", "= pending_snapshot(self)", "self.chats = self.get_chats()",
             "in hide_pending_in_chats(", "misfiled_group_repair.refresh_after_return")]
         assert order == sorted(order)
 

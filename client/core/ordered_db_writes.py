@@ -38,8 +38,11 @@ import threading
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
+from cryptography.fernet import Fernet
+
+from app_paths import data_path
 from core.message_time import in_seconds
-from core.server_event_journal import apply_op, is_valid_op, tombstone_for
+from core.server_event_journal import Journal, apply_op, is_valid_op, tombstone_for
 
 MAX_ATTEMPTS = 5
 #: How many of the last changes deleted_since() can still name.
@@ -229,6 +232,28 @@ class OrderedDbWrites:
         if left:
             logging.warning("[server-event-db] %d change(s) left for the next start", left)
         return done
+
+
+def start_server_event_writes(mw) -> None:
+    """Give the window its writer, one thread in order, drained before the
+    database closes, and queue what an earlier run left in the journal: until
+    it is written, reads hide those rows.
+
+    Called once the database is open and before anything is read from it. The
+    writer is made here, not beside the window's other queues: those come after
+    the first read, so the journal was asked of a writer that did not exist yet
+    and never replayed."""
+    if getattr(mw, "_server_event_writes", None) is not None:
+        return
+    mw._server_event_writes = OrderedDbWrites(
+        get_db=lambda: getattr(mw, "db", None),
+        journal=Journal(lambda: data_path("server_event_journal.bin"),
+                        lambda: Fernet(mw.key),
+                        lambda: str(getattr(mw, "account_id", "") or "")))
+    try:
+        mw._server_event_writes.adopt_journal()
+    except Exception as exc:
+        logging.warning("[server-event-db] the journal was not read: %s", type(exc).__name__)
 
 
 def submit_db_write(mw, op) -> None:

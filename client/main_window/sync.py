@@ -40,6 +40,7 @@ from core.resume_message_sync import promote_resume_rechecks
 from ui.dialogs.checkbox_confirm import confirm_with_checkbox
 from app_paths import data_path
 from core.early_live_events import release_soon
+from core.ordered_db_writes import start_server_event_writes
 from core.conversation_resync import (
     deletions_to_apply,
     record_fingerprints,
@@ -451,12 +452,7 @@ class SyncMixin:
         if getattr(self, "_identity_writer", None) is None:
             from core.ordered_writer import OrderedWriter
             self._identity_writer = OrderedWriter("identity-db-writes")
-        # Changes a server event asked for that an earlier run did not finish
-        # writing (core/server_event_journal.py): queued again, reads hide them.
-        try:
-            self._server_event_writes.adopt_journal()
-        except Exception as exc:
-            logging.warning("[prepare_sync] server-event journal: %s", type(exc).__name__)
+        start_server_event_writes(self)
         logging.info("[prepare_sync] DatabaseBridge open — loading metadata")
         self._load_chat_lock_vault()
         # Load persistent metadata from database with fallback/bootstrap from settings.json
