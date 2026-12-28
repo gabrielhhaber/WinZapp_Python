@@ -2,7 +2,7 @@
 <p class="lead">Hay dos caminos distintos, con comandos distintos: la <strong>transcripción local</strong> (Whisper, en tu ordenador, nada sale de él) y la <strong>IA en línea</strong> (envía el medio al proveedor que configures).</p>
 
 <h3>Transcripción local con Whisper</h3>
-<p>Convierte mensajes de voz, audios y vídeos en texto en tu propio ordenador. Todo se configura en la pestaña <strong>Transcripción local</strong> de la configuración.</p>
+<p>Convierte mensajes de voz, audios y vídeos en texto en tu propio ordenador. Todo se configura en las categorías <strong>Transcripción local</strong> y <strong>Whisper</strong> de la configuración.</p>
 <table class="field-table">
   <tr><th>Atajo</th><th>Acción</th></tr>
   <tr><td class="field-name">Alt+Shift+T</td><td>Transcribe el mensaje y abre el texto en una ventana (copiar, guardar o insertar en el mensaje); si existe una transcripción guardada, la muestra</td></tr>
@@ -14,7 +14,7 @@
 </table>
 <p>En el menú contextual: "Transcribir mensaje localmente con Whisper", "Ver transcripción", "Transcribir de nuevo" y "Eliminar transcripción".</p>
 <ul>
-  <li><strong>Componentes:</strong> <em>faster-whisper</em> es el predeterminado y viene con WinZapp; <em>whisper.cpp</em> es opcional y experimental, y la pestaña lo instala en la versión para el procesador o para tarjetas gráficas NVIDIA. faster-whisper también usa una tarjeta NVIDIA cuando instalas las "Bibliotecas CUDA" en la misma pestaña.</li>
+  <li><strong>Componentes:</strong> <em>faster-whisper</em> es el predeterminado y viene con WinZapp; <em>whisper.cpp</em> es opcional y experimental, y la categoría <strong>Whisper</strong> de la configuración lo instala en la versión para el procesador o para tarjetas gráficas NVIDIA. faster-whisper también usa una tarjeta NVIDIA cuando instalas las "Bibliotecas CUDA" en la misma categoría.</li>
   <li><strong>Modelos:</strong> solo se descargan cuando lo pides, desde tiny hasta large-v3 y large-v3-turbo; en whisper.cpp hay también versiones más pequeñas (8 y 5 bits) y algunas de 32 bits. Algunos modelos entienden un solo idioma (marcado en la lista). En la lista, Ctrl+Espacio marca modelos y "Descargar" descarga todos los marcados, uno tras otro. "Dónde ejecutar la transcripción" y la "Precisión de cálculo" se quedan en Automático o se pueden elegir.</li>
   <li><strong>Reutilizar lo que ya tienes:</strong> "Modelos guardados en otras carpetas" usa modelos descargados en otro sitio sin copiarlos, y "Reutilizar descargas de otra carpeta" apunta a las bibliotecas CUDA y a los programas whisper.cpp ya descargados. La carpeta de modelos se puede mover, con los modelos.</li>
   <li><strong>Memoria:</strong> "Mantener el modelo cargado en memoria (faster-whisper y whisper.cpp)" evita recargar el modelo en cada mensaje. Desactivado, el modelo se libera 5 minutos después de la última transcripción.</li>

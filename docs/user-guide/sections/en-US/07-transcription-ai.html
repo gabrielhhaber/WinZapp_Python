@@ -2,7 +2,7 @@
 <p class="lead">There are two different paths, with different commands: <strong>local transcription</strong> (Whisper, on your computer, nothing leaves it) and <strong>online AI</strong> (sends the media to the provider you configure).</p>
 
 <h3>Local transcription with Whisper</h3>
-<p>Turns voice messages, audio and videos into text on your own computer. Everything is configured in the <strong>Local Transcription</strong> tab of Settings.</p>
+<p>Turns voice messages, audio and videos into text on your own computer. Everything is configured in the <strong>Local Transcription</strong> and <strong>Whisper</strong> categories of Settings.</p>
 <table class="field-table">
   <tr><th>Shortcut</th><th>Action</th></tr>
   <tr><td class="field-name">Alt+Shift+T</td><td>Transcribes the message and opens the text in a window (copy, save or insert into the message); if a saved transcription exists, shows it</td></tr>
@@ -14,8 +14,8 @@
 </table>
 <p>In the context menu: "Transcribe message locally with Whisper", "View transcription", "Transcribe again" and "Delete transcription".</p>
 <ul>
-  <li><strong>Components:</strong> <em>faster-whisper</em> is the default and comes with WinZapp; <em>whisper.cpp</em> is optional and experimental, and the tab installs it in the version for the processor or for NVIDIA graphics cards. faster-whisper also uses an NVIDIA card once you install the "CUDA libraries" in the same tab.</li>
-  <li><strong>Models:</strong> they are only downloaded when you ask, from tiny to large-v3 and large-v3-turbo; in whisper.cpp there are also smaller versions (8 and 5 bits) and some 32-bit ones. Some models understand only one language (marked in the list). In the list, Ctrl+Space marks models and "Download" downloads all the marked ones, one after the other. "Where to run the transcription" and the "Calculation precision: {precision}" stay on Automatic or can be chosen.</li>
+  <li><strong>Components:</strong> <em>faster-whisper</em> is the default and comes with WinZapp; <em>whisper.cpp</em> is optional and experimental, and the <strong>Whisper</strong> category of Settings installs it in the version for the processor or for NVIDIA graphics cards. faster-whisper also uses an NVIDIA card once you install the "CUDA libraries" in the same category.</li>
+  <li><strong>Models:</strong> they are only downloaded when you ask, from tiny to large-v3 and large-v3-turbo; in whisper.cpp there are also smaller versions (8 and 5 bits) and some 32-bit ones. Some models understand only one language (marked in the list). In the list, Ctrl+Space marks models and "Download" downloads all the marked ones, one after the other. "Where to run the transcription" and the "Calculation precision" stay on Automatic or can be chosen.</li>
   <li><strong>Reuse what you already have:</strong> "Models in other folders" uses models downloaded elsewhere without copying them, and "Reuse downloads from another folder" points to the CUDA libraries and to the whisper.cpp programs already downloaded. The models folder can be moved, with the models along.</li>
   <li><strong>Memory:</strong> "Keep the model loaded in memory (faster-whisper and whisper.cpp)" avoids reloading the model for each message. Turned off, the model is released 5 minutes after the last transcription.</li>
   <li><strong>Per model:</strong> the text stored in each message is per model. When you switch models, the message is transcribed again and the previous model's text stays stored. "Clear this model's saved transcriptions" and "Clear saved transcriptions of all models" clean the cache. The cache can be turned on or off in general and per model.</li>

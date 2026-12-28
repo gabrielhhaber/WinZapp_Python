@@ -2,7 +2,7 @@
 <p class="lead">WinZapp oferuje dwa sposoby przetwarzania multimediów: <strong>transkrypcję lokalną</strong>, która za pomocą Whispera zamienia nagranie na tekst na twoim komputerze, oraz <strong>AI online</strong>, które wysyła wybrane multimedia do skonfigurowanego dostawcy. Transkrypcja lokalna nie wysyła nagrania do usługi AI. Oba sposoby mają osobne polecenia.</p>
 
 <h3>Transkrypcja lokalna za pomocą Whispera</h3>
-<p>Zamienia wiadomości głosowe, audio i filmy na tekst na twoim komputerze. Wszystko konfiguruje się na karcie <strong>Transkrypcja lokalna</strong> w ustawieniach.</p>
+<p>Zamienia wiadomości głosowe, audio i filmy na tekst na twoim komputerze. Wszystko konfiguruje się w kategoriach <strong>Transkrypcja lokalna</strong> i <strong>Whisper</strong> w ustawieniach.</p>
 <table class="field-table">
   <tr><th>Skrót</th><th>Akcja</th></tr>
   <tr><td class="field-name">Alt+Shift+T</td><td>Transkrybuje wiadomość i otwiera tekst w oknie (kopiuj, zapisz lub wstaw do wiadomości); jeśli istnieje zapisana transkrypcja, pokazuje ją</td></tr>
@@ -14,7 +14,7 @@
 </table>
 <p>W menu kontekstowym: "Transkrybuj wiadomość lokalnie za pomocą Whispera", "Pokaż transkrypcję", "Transkrybuj ponownie" i "Usuń transkrypcję".</p>
 <ul>
-  <li><strong>Komponenty:</strong> <em>faster-whisper</em> jest domyślny i dostarczany z WinZapp; <em>whisper.cpp</em> jest opcjonalny i eksperymentalny, a karta instaluje go w wersji dla procesora lub dla kart graficznych NVIDIA. faster-whisper również korzysta z karty NVIDIA po zainstalowaniu "Biblioteki CUDA" na tej samej karcie.</li>
+  <li><strong>Komponenty:</strong> <em>faster-whisper</em> jest domyślny i dostarczany z WinZapp; <em>whisper.cpp</em> jest opcjonalny i eksperymentalny, a kategoria <strong>Whisper</strong> w ustawieniach instaluje go w wersji dla procesora lub dla kart graficznych NVIDIA. faster-whisper również korzysta z karty NVIDIA po zainstalowaniu "Biblioteki CUDA" w tej samej kategorii.</li>
   <li><strong>Modele:</strong> są pobierane tylko na twoją prośbę, od tiny do large-v3 i large-v3-turbo; w whisper.cpp są też mniejsze wersje (8 i 5 bitów) oraz niektóre 32-bitowe. Niektóre modele rozumieją tylko jeden język (oznaczone na liście). Na liście Ctrl+Spacja zaznacza modele, a "Pobierz" pobiera wszystkie zaznaczone, jeden po drugim. W opcjach „Gdzie wykonywać transkrypcję” i „Precyzja obliczeń” możesz pozostawić wybór automatyczny albo samodzielnie wskazać odpowiednie wartości.</li>
   <li><strong>Wykorzystaj to, co już masz:</strong> "Modele w innych folderach" używa modeli pobranych gdzie indziej bez kopiowania ich, a "Użyj ponownie plików pobranych do innego folderu" wskazuje biblioteki CUDA i programy whisper.cpp już pobrane. Folder modeli można przenieść razem z modelami.</li>
   <li><strong>Pamięć:</strong> Opcja „Utrzymuj model w pamięci (faster-whisper i whisper.cpp)” pozwala uniknąć ponownego ładowania modelu przy kolejnych wiadomościach. Po jej wyłączeniu faster-whisper zwalnia model po 5 minutach bezczynności, a whisper.cpp — po zakończeniu transkrypcji.</li>

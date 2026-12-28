@@ -5,6 +5,9 @@ naming the old places. A path is written "Settings > Page" or
 "Settings > Interface > Button"; each step has to be a name the window shows
 now, read from the same language's catalog. Only paths written with ">" or
 "→" are read: write them that way ("Settings, there is..." is prose).
+
+It checks that the page exists, not that the option is on it: a text that sends
+people to a real page without the option passes, so read it against the window.
 """
 import html
 import re
