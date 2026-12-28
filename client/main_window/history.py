@@ -12,7 +12,9 @@ import wx
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current, message_response
 from core.api_client import api_get
 from core.message_edit import is_edit_event
+from core.message_insert import delete_again_what_was_deleted, without_deleted
 from core.message_stars import stamp_star_snapshot
+from core.ordered_db_writes import deletes_so_far
 from core import channels as channel_history
 from main_window import history_boundary
 
@@ -366,6 +368,7 @@ class HistoryMixin:
         from the database anyway (see conversations.py).
         """
         star_snapshot_started = time.time_ns()
+        deletes_before = deletes_so_far(self)
         context = expected_context if expected_context is not None else capture_sync_context(self)
         if not sync_context_is_current(self, context):
             return None
@@ -625,6 +628,10 @@ class HistoryMixin:
                     self._remember_dropped_edit_events(edit_event_ids)
                     wx.CallAfter(self._purge_materialized_edit_rows, remote_jid, edit_event_ids)
                 
+                kept = without_deleted(self, deletes_before, remote_jid, fetched_messages)
+                if fetched_messages and not kept:
+                    return None     # not []: that would say the history ends here
+                fetched_messages = kept
                 if fetched_messages:
                     stamp_star_snapshot(fetched_messages, star_snapshot_started)
                     merge_stars = getattr(self.db, "merge_message_star_states", None)
@@ -641,6 +648,8 @@ class HistoryMixin:
                         # key is what makes a repeat harmless anyway.
                         try:
                             self.db.insert_messages_batch(remote_jid, fetched_messages)
+                            delete_again_what_was_deleted(
+                                self, deletes_before, remote_jid, fetched_messages)
                         except Exception as e:
                             logging.warning(
                                 "[fetch_older_messages] store-only save failed for %s: %s",
@@ -660,6 +669,8 @@ class HistoryMixin:
                             try:
                                 self.db.upsert_chat(remote_jid, chat)
                                 self.db.insert_messages_batch(remote_jid, new_records)
+                                delete_again_what_was_deleted(
+                                    self, deletes_before, remote_jid, new_records)
                             except Exception as e:
                                 logging.error(f"[fetch_older_messages] Incremental save failed: {e}")
                                 self._save_data_in_background()

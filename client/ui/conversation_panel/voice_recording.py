@@ -24,7 +24,7 @@ from ui.conversation_panel.audio_playback import pause_voice_for_recording
 from main_window.typing_feedback import stop_typing_for_capture
 from core.media_save import write_file_atomically
 from core.message_queue import PendingMessage
-from core.message_resend import RESEND_PATH_KEY
+from core.message_resend import RESEND_DATA_KEY, RESEND_PATH_KEY
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from core.voice_stereo import (
     STEREO_MIMETYPE, bitrate_arg, drop_empty_side, encode_as_stereo,
@@ -50,6 +50,7 @@ from core.audio_devices import (
     find_input_device_index,
     recording_configs_for,
 )
+from core.recording_silence import silences_all_speech, suppresses_button_focus
 try:
     import pyaudio
 except ImportError:
@@ -77,6 +78,34 @@ except ImportError:
 _INCREMENTAL_SEND_FINAL_WAIT = 2.0
 
 
+def _reclaim_drain_remnant(session, controller, local_id) -> None:
+    """Take back what a dead drain left behind: its worker, its spool file and
+    the controller's slot. Nothing when there is no worker; the worker entry is
+    cleared, so a second call finds none."""
+    worker = session.get("worker")
+    if worker is None:
+        return
+    try:
+        worker.abort()
+    except Exception:
+        pass
+    session["worker"] = None
+    try:
+        os.unlink(session["spool"])
+    except OSError:
+        pass
+    if controller is not None:
+        controller.release_slot(local_id)
+
+
+def _reap_drain(session, thread, controller, local_id) -> None:
+    """Wait for *thread* to exit and claim what it did not clean itself."""
+    thread.join()
+    if session.get("drain_cleaned"):
+        return
+    _reclaim_drain_remnant(session, controller, local_id)
+
+
 class VoiceRecordingMixin:
     """Recording, previewing and sending voice messages.
     """
@@ -98,26 +127,11 @@ class VoiceRecordingMixin:
         """Whether all WinZapp spoken content is muted during recording."""
         if getattr(self, "_recording_system_audio", False):
             return False
-        settings = getattr(self.main_window, "settings", None) or {}
-        return bool(
-            settings.get("speech_content", {}).get("silence_while_recording", False)
-        )
+        return silences_all_speech(getattr(self.main_window, "settings", None))
 
     def _voice_recording_focus_suppression_enabled(self):
-        """Whether WinZapp's automatic recording-button focus stays silent.
-
-        The dedicated silence setting always enables this. Disabling extended
-        screen-reader compatibility also suppresses only this native focus
-        announcement, without muting unrelated screen-reader speech.
-        """
-        settings = getattr(self.main_window, "settings", None) or {}
-        silence_recording = settings.get("speech_content", {}).get(
-            "silence_while_recording", False
-        )
-        extended_enabled = settings.get("accessibility", {}).get(
-            "extended_sr_compat_enabled", True
-        )
-        return bool(silence_recording or not extended_enabled)
+        """Whether WinZapp's automatic recording-button focus stays silent."""
+        return suppresses_button_focus(getattr(self.main_window, "settings", None))
 
     def _focus_recording_button_silently(self, button):
         """Apply the configured recording focus without leaking speech.
@@ -1394,7 +1408,11 @@ class VoiceRecordingMixin:
                 if speak:
                     # Chat switched while processing: the note stays kept
                     # pending, and the user is told instead of left guessing.
-                    mw.output(mw.i18n.t(fail_key), interrupt=True)
+                    # One already processed can be sent again as it is, so
+                    # its own failure ("nothing to send again") would be wrong.
+                    mw.output(mw.i18n.t("resend_left_chat")
+                              if fail_key == "resend_not_available"
+                              else mw.i18n.t(fail_key), interrupt=True)
                 return
             new_msg = {
                 "_local_pending": True,
@@ -1646,6 +1664,60 @@ class VoiceRecordingMixin:
             return
         self._stage_pending_and_handoff(msg, remote_jid, path, local_id,
                                         token, "resend_not_available")
+
+    def _resend_voice_copy(self, msg, remote_jid, path, mimetype):
+        """"Try sending again" on an ordinary voice message: the recording is
+        gone, but its encrypted playback copy holds the very bytes that were
+        sent. Read off the UI thread, under the same one-attempt-per-note rule
+        as the kept notes (a second press must not send it twice)."""
+        local_id, token = self._nr_begin_action(msg, remote_jid)
+        if token is None:
+            return
+        mw = self.main_window
+
+        def _work():
+            new_id = str(uuid.uuid4())
+            copy = data_path("voice_messages", f"{new_id}.msv")
+            try:
+                with open(path, "rb") as source:
+                    stored = source.read()
+                voice = decrypt_bytes(stored, mw.key)
+                write_file_atomically(copy, stored)
+            except Exception as exc:
+                logging.warning("[voice] could not read the copy to send again (%s)",
+                                type(exc).__name__)
+                self._nr_pending_announce(local_id, token, remote_jid, "resend_not_available")
+                return
+            wx.CallAfter(_dispatch, new_id, copy, voice)
+
+        def _discard(file_path):
+            try:
+                os.unlink(file_path)
+            except OSError:
+                pass
+
+        def _dispatch(new_id, copy, voice):
+            alive = self._nr_attempt_context_alive(local_id, token, remote_jid)
+            speak = alive or self._nr_attempt_may_speak(local_id, token, remote_jid)
+            self._nr_attempt_end(local_id, token)
+            if not alive:
+                # The row was deleted, or another chat was opened meanwhile.
+                _discard(copy)
+                if speak:
+                    mw.output(mw.i18n.t("resend_left_chat"), interrupt=True)
+                return
+            # Without _is_voice_recording: that flag leaves the sent sound to
+            # _on_message_sent(), which plays it for a send with a recording
+            # file, and this one has none.
+            self._send_row_again(
+                msg,
+                {"messageType": "audioMessage",
+                 "message": {"audioMessage": dict((msg.get("message") or {}).get("audioMessage") or {})},
+                 RESEND_DATA_KEY: ("voice", copy, mimetype)},
+                PendingMessage(new_id, remote_jid, ogg_bytes=voice, voice_mimetype=mimetype))
+            _discard(path)      # named after the row that just went
+
+        threading.Thread(target=_work, daemon=True, name="voice_recording-resend_voice_copy").start()
 
     def _send_voice_message(self, event):
         """Stop recording and enqueue the audio for delivery."""
@@ -1927,27 +1999,9 @@ class VoiceRecordingMixin:
                                          "to avoid a second ONNX")
                             inc_session["model_unavailable"] = True
 
-                            def _reap_switched_drain(session=inc_session,
-                                                     thread=drain_thread):
-                                thread.join()
-                                if session.get("drain_cleaned"):
-                                    return
-                                late_worker = session.get("worker")
-                                if late_worker is not None:
-                                    try:
-                                        late_worker.abort()
-                                    except Exception:
-                                        pass
-                                    session["worker"] = None
-                                    try:
-                                        os.unlink(session["spool"])
-                                    except OSError:
-                                        pass
-                                    if controller is not None:
-                                        controller.release_slot(local_id)
-
-                            threading.Thread(target=_reap_switched_drain,
-                                             daemon=True, name="voice_recording-reap_switched_drain").start()
+                            threading.Thread(
+                                target=_reap_drain, args=(inc_session, drain_thread, controller, local_id),
+                                daemon=True, name="voice_recording-reap_switched_drain").start()
                     if (not inc_session.get("model_unavailable")
                             and (drain_thread is None
                                  or not drain_thread.is_alive())
@@ -1957,19 +2011,7 @@ class VoiceRecordingMixin:
                         # exit that raced past the cancel): reclaim the
                         # remnant here, exactly once, before any offline
                         # pass loads the singleton.
-                        late_worker = inc_session.get("worker")
-                        if late_worker is not None:
-                            try:
-                                late_worker.abort()
-                            except Exception:
-                                pass
-                            inc_session["worker"] = None
-                            try:
-                                os.unlink(inc_session["spool"])
-                            except OSError:
-                                pass
-                            if controller is not None:
-                                controller.release_slot(local_id)
+                        _reclaim_drain_remnant(inc_session, controller, local_id)
                 worker = inc_session.get("worker")
                 if (use_incremental and worker is None
                         and not inc_session.get("failed")
@@ -2000,27 +2042,9 @@ class VoiceRecordingMixin:
                         # never making the send wait, never a second ONNX.
                         inc_session["cancel"] = True
 
-                        def _reap_late_drain(session=inc_session,
-                                             thread=drain_thread):
-                            thread.join()
-                            if session.get("drain_cleaned"):
-                                return
-                            late_worker = session.get("worker")
-                            if late_worker is not None:
-                                try:
-                                    late_worker.abort()
-                                except Exception:
-                                    pass
-                                session["worker"] = None
-                                try:
-                                    os.unlink(session["spool"])
-                                except OSError:
-                                    pass
-                                if controller is not None:
-                                    controller.release_slot(local_id)
-
-                        threading.Thread(target=_reap_late_drain,
-                                         daemon=True, name="voice_recording-reap_late_drain").start()
+                        threading.Thread(
+                            target=_reap_drain, args=(inc_session, drain_thread, controller, local_id),
+                            daemon=True, name="voice_recording-reap_late_drain").start()
                     elif not inc_session.get("drain_cleaned"):
                         # The drain EXITED between the worker snapshot and
                         # the aliveness check. Cleanup authority keys on
@@ -2037,19 +2061,7 @@ class VoiceRecordingMixin:
                         # snapshot). The drain is dead, so the session
                         # fields are stable — clean the remnant here,
                         # exactly once.
-                        late_worker = inc_session.get("worker")
-                        if late_worker is not None:
-                            try:
-                                late_worker.abort()
-                            except Exception:
-                                pass
-                            inc_session["worker"] = None
-                            try:
-                                os.unlink(inc_session["spool"])
-                            except OSError:
-                                pass
-                            if controller is not None:
-                                controller.release_slot(local_id)
+                        _reclaim_drain_remnant(inc_session, controller, local_id)
                 if (use_incremental and worker is not None
                         and not inc_session.get("failed")):
                     # Stage 3 — finish() runs the remaining model hops and
@@ -2618,6 +2630,9 @@ class VoiceRecordingMixin:
                 local_audio_path = os.path.join(voice_messages_dir, f"{local_id}.msv")
                 write_file_atomically(local_audio_path,
                                       encrypt(ogg_bytes or audio_data, enc_key))
+                if ogg_bytes:   # raw PCM cannot be sent as it is
+                    # What Try sending again sends (core/message_resend.py).
+                    virtual_msg[RESEND_DATA_KEY] = ("voice", local_audio_path, voice_mimetype)
                 logging.info("[VOICE_TIMING] T+%.3fs — .msv saved in %.3fs",
                              _time.perf_counter() - _t0,
                              _time.perf_counter() - _t_msv)

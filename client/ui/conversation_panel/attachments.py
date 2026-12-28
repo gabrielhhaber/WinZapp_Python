@@ -26,7 +26,7 @@ from core.utils import (
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
 from core.media_tab_order import MEDIA_SIZE_KEY
-from core.message_resend import RESEND_PATH_KEY
+from core.message_resend import RESEND_DATA_KEY, RESEND_PATH_KEY
 from core.coalesced_callback import CoalescedCallback
 from core.multipart_stream import local_stream_drives_progress
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
@@ -167,6 +167,9 @@ class AttachmentsMixin:
             "messageTimestamp": pending_send_timestamp(
                 time.time(), self._sorted_messages, quoted),
             "pushName": "",
+            # What Try sending again sends (core/message_resend.py): the card is
+            # built from the contact's address, and the row shows only a name.
+            RESEND_DATA_KEY: ("contact", {"remoteJid": contact.get("remoteJid", "")}),
         }
         if quoted:
             _qk = quoted.get("key", {})

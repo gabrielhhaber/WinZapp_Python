@@ -1,7 +1,7 @@
 """Invitation transport. Never persist links, QR data, or native exceptions."""
 
 import base64
-from core.api_client import api_get, api_post
+from core.api_client import account_endpoint, api_get, api_post
 from core.group_operations import invitation_link
 
 
@@ -10,12 +10,9 @@ def connection_identity(main_window):
 
 
 def read_invitation(connection, jid, reset=False):
-    server, port, token = connection
-    url = f"{server}:{port}/api/{token}/group-invitation/{jid}"
+    url, headers = account_endpoint(connection, f"group-invitation/{jid}" + ("/reset" if reset else ""))
     request = api_post if reset else api_get
-    if reset:
-        url += "/reset"
-    response = request(url, headers={"Authorization": f"Bearer {token}"}, timeout=20)
+    response = request(url, headers=headers, timeout=20)
     body = response.json()
     if response.status_code != 200 or not isinstance(body, dict) or body.get("status") != "success":
         raise ValueError("invitation_unconfirmed")

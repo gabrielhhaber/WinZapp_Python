@@ -30,7 +30,10 @@ export async function readEventResponses({ messageIds }: { messageIds: string[] 
   const collection = req('WAWebEventResponseCollection')?.EventResponseCollection;
   const asEvent = req('WAWebFrontendMsgGetters')?.getAsEventCreation;
   const referential = req('WAWebReferentialMsgKey')?.getReferentialMsgKey;
-  const meUser = req('WAWebUserPrefsMeUser');
+  // WAWebUserUtils since 2.3000.1060814934 (read 2026-12-26); before it,
+  // WAWebUserPrefsMeUser, which still exists without isMeAccount.
+  const meUser = ['WAWebUserUtils', 'WAWebUserPrefsMeUser'].map(req)
+    .find((found) => typeof found?.isMeAccount === 'function');
   if (typeof collection?.byParent !== 'function' || typeof asEvent !== 'function'
       || typeof referential !== 'function') {
     throw new Error('event_responses_unavailable');
@@ -51,7 +54,7 @@ export async function readEventResponses({ messageIds }: { messageIds: string[] 
       const response = Number(r?.eventResponse) || 0;
       if (!response) continue;
       let isMe = false;
-      try { isMe = !!meUser?.isMeAccount?.(r.sender); } catch (_) { isMe = false; }
+      try { isMe = !!meUser?.isMeAccount(r.sender); } catch (_) { isMe = false; }
       if (isMe) mine = response;
       responses.push({
         sender: String(r?.sender?._serialized || r?.sender || ''),

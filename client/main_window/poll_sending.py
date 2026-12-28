@@ -9,18 +9,14 @@ import logging
 
 from core.api_client import api_post
 from core.polls import poll_send_payload
-from core.send_contract import (
-    SendContractError,
-    accepted_message_id,
-    send_failure_is_ambiguous,
-)
+from core.send_refusal import failed_response, legacy_address, not_accepted, refused_response
+from core.send_contract import SendContractError, accepted_message_id
 
 
 class PollSendingMixin:
     def send_poll_message(self, remote_jid: str, poll: dict):
-        """Send *poll*; returns the confirmed message id, a failure dict for
-        MessageQueue, or None when the request never got an answer worth
-        reading (same contract as send_contact_attachment)."""
+        """Send *poll*; returns the confirmed message id or a failure dict for
+        MessageQueue (same contract as send_contact_attachment)."""
         remote_jid = self._resolve_jid_for_send(remote_jid)
         is_lid_target = remote_jid.endswith("@lid")
         is_group = remote_jid.endswith("@g.us")
@@ -38,26 +34,19 @@ class PollSendingMixin:
                 return accepted_message_id(r.json())
             except (ValueError, TypeError, SendContractError) as exc:
                 logging.error("[send_poll_message] unconfirmed send: %s", exc)
-                return {
-                    "ok": False,
-                    "error": self.i18n.t("send_not_confirmed_error"),
-                    "retry": False,
-                }
+                return not_accepted(self.i18n, exc)
 
         try:
             r = api_post(url, json=payload, headers=headers, timeout=25)
+            refused = refused_response(r, self)
+            if refused:
+                return refused
             if r.status_code in (200, 201):
                 return _parse(r)
-            if self._check_wa_connection_closed(r):
-                return {"ok": False, "error": f"HTTP {r.status_code}",
-                        "retry": False, "disconnected": True}
             # A 4xx is the controller refusing before it did anything, so the
             # legacy-@c.us fallback is free; a 5xx may already be on its way
-            # and is never resent (core.send_contract.send_failure_is_ambiguous).
-            fb_phone = (
-                self._legacy_phone_for_send(remote_jid)
-                if is_lid_target and not send_failure_is_ambiguous(r.status_code) else ""
-            )
+            # and is never resent (core.send_refusal.legacy_address).
+            fb_phone = legacy_address(r, self, remote_jid)
             if fb_phone:
                 payload["phone"] = [fb_phone]
                 payload["isLid"] = False
@@ -65,11 +54,7 @@ class PollSendingMixin:
                 if r.status_code in (200, 201):
                     return _parse(r)
             logging.error("[send_poll_message] HTTP %s: %s", r.status_code, r.text[:300])
-            return {
-                "ok": False, "error": f"HTTP {r.status_code}",
-                "retry": r.status_code in (408, 429),
-                "ambiguous": send_failure_is_ambiguous(r.status_code),
-            }
+            return failed_response(r, self, f"HTTP {r.status_code}")
         except Exception as exc:
             return self._classify_send_exception(exc, "send_poll_message")
 

@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gabriel Haberkamp <gabrielhhaber@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:48:39 +0000
+Subject: [PATCH] calls: report how the other side's video is rotated
+
+---
+ goneonize/calls_video.go | 19 +++++++++++++++++--
+ 1 file changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/goneonize/calls_video.go b/goneonize/calls_video.go
+index 06317d2..31c746b 100644
+--- a/goneonize/calls_video.go
++++ b/goneonize/calls_video.go
+@@ -40,10 +40,22 @@ const (
+ 	videoDesligar = 5 // desligar a camera sem sair do video (estado 0)
+ )
+ 
++// videoDoOutroLado recebe os quadros e a rotacao que o celular informa no RTP
++// (meowcaller.VideoSink e VideoOrientationSink): quartos de volta no sentido
++// horario para a imagem ficar em pe.
++type videoDoOutroLado struct {
++	quadro func([]byte)
++	girar  func(int)
++}
++
++func (v videoDoOutroLado) WriteVideo(au []byte) error { v.quadro(au); return nil }
++func (v videoDoOutroLado) Close() error               { return nil }
++func (v videoDoOutroLado) SetOrientation(quartos int) { v.girar(quartos) }
++
+ // ligarVideo anexa a fila de video e os avisos de video e de grupo a uma chamada.
+ func ligarVideo(cliente string, c *meowcaller.Call, a *chamadaAtiva) {
+ 	id := c.ID()
+-	c.ReceiveVideo(meowcaller.VideoSinkFunc(func(au []byte) {
++	c.ReceiveVideo(videoDoOutroLado{quadro: func(au []byte) {
+ 		if a.videoRecebidos.Add(1) == 1 {
+ 			registrar(cliente, "chamada %s: primeiro quadro de video do outro lado (%d bytes)", id, len(au))
+ 		}
+@@ -60,7 +72,10 @@ func ligarVideo(cliente string, c *meowcaller.Call, a *chamadaAtiva) {
+ 			default:
+ 			}
+ 		}
+-	}))
++	}, girar: func(quartos int) {
++		registrar(cliente, "chamada %s: video do outro lado girado em %d quartos de volta", id, quartos)
++		emitirEvento(cliente, map[string]any{"ev": "orientation", "call": id, "orientation": quartos})
++	}})
+ 	c.OnVideoState(func(v meowcaller.VideoState) {
+ 		registrar(cliente, "chamada %s: video do outro lado ativo=%v pedido=%v estado=%d", id, v.Active, v.Upgrade, v.Raw)
+ 		emitirEvento(cliente, map[string]any{"ev": "video", "call": id, "active": v.Active,

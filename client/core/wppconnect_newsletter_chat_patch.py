@@ -40,11 +40,10 @@ patch does for WAWebFindChatAction.
 Both are matched by structure, not by the minifier's names, like the other
 wa-js patches (wppconnect_wa_js_patch.py); idempotent.
 """
-import os
 import re
 
 from core.wppconnect_wa_js_patch import (
-    STATUS_ALREADY, STATUS_APPLIED, STATUS_NO_MATCH, WA_JS_BUNDLE_PARTS,
+    STATUS_ALREADY, STATUS_APPLIED, STATUS_NO_MATCH, apply_to_bundle,
 )
 
 # const u=o.ChatStore.get(s.chat.id);if(!u)throw new Error(`Chat not found in ChatStore for
@@ -97,18 +96,9 @@ def patch_newsletter_chat_source(content: str) -> tuple[str, str]:
 
 def patch_newsletter_chat_bundle(api_dir: str) -> tuple[bool, str]:
     """Patch the wa-js bundle under *api_dir* (the outer client/api)."""
-    path = os.path.join(api_dir, *WA_JS_BUNDLE_PARTS)
-    if not os.path.isfile(path):
-        return False, "wppconnect-wa.js not found — skipping the channel chat patch."
-    with open(path, encoding="utf-8", newline="") as stream:
-        content = stream.read()
-    patched, status = patch_newsletter_chat_source(content)
-    if status == STATUS_APPLIED:
-        with open(path, "w", encoding="utf-8", newline="") as stream:
-            stream.write(patched)
-        return True, ("Patched wppconnect-wa.js — posting to a channel finds the channel's chat "
-                      "and its send job.")
-    if status == STATUS_ALREADY:
-        return True, "wppconnect-wa.js channel chat patch already applied."
-    return False, ("wppconnect-wa.js: neither chat.find()'s ChatStore lookup nor the channel "
-                   "send job binding matched the expected upstream source — skipping.")
+    return apply_to_bundle(
+        api_dir, patch_newsletter_chat_source, "channel chat",
+        applied="posting to a channel finds the channel's chat and its send job.",
+        no_match=("neither chat.find()'s ChatStore lookup nor the channel "
+                  "send job binding matched the expected upstream source — skipping."),
+    )

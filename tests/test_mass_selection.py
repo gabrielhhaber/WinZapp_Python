@@ -191,6 +191,7 @@ class _Panel(PinnedMessagesMixin):
     _is_separator = ConversationsPanel._is_separator
     _persist_message_local_flag = lambda self, jid, msg: None
     _on_messages_list_key_down = ConversationsPanel._on_messages_list_key_down
+    _extend_selection_to = ConversationsPanel._extend_selection_to
     _on_conv_list_key_down = ConversationsPanel._on_conv_list_key_down
     _handle_chat_selection_key = ConversationsPanel._handle_chat_selection_key
     _clear_chat_list_filters = lambda self: False  # Esc-clears-filters has its own tests

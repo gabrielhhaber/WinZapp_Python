@@ -32,6 +32,8 @@ from main_window.message_rules import (
 )
 from main_window.runtime_setup import _looks_like_json_response
 from core.api_client import api_post, redact_api_url
+from core.message_ids import bare_id
+from core.message_insert import store_message_in_background
 from app_paths import data_path
 from ui.conversations import probe_media_duration
 from core.transcription import stored as stored_transcription
@@ -161,9 +163,7 @@ class MediaMixin:
         again, by the sweeps or by hand, until the account is paired anew."""
         if not msg_id:
             return False
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        msg_id = bare_id(msg_id)
         return self._media_cleaned_index().contains(msg_id)
 
     def mark_media_cleaned(self, cache_ids) -> int:
@@ -399,9 +399,7 @@ class MediaMixin:
         msg_id = msg.get("key", {}).get("id", "")
         if not msg_id:
             return False
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        msg_id = bare_id(msg_id)
         media_path = data_path("media", f"{msg_id}.wzmedia")
         if is_usable_cache_file(media_path):
             return False
@@ -496,13 +494,7 @@ class MediaMixin:
         jid = self._normalize_jid(msg.get("key", {}).get("remoteJid", ""))
         logging.info("[_apply_probed_video_duration] %s: file says %ds", msg_id, seconds)
         if jid and getattr(self, "db", None) is not None:
-            def _bg_persist():
-                try:
-                    self.db.insert_message(jid, msg)
-                except Exception as exc:
-                    logging.warning("[_apply_probed_video_duration] persist failed for %s: %s",
-                                    msg_id, exc)
-            self._msg_bg_executor.submit(_bg_persist)
+            store_message_in_background(self, jid, msg, "_apply_probed_video_duration")
             self._schedule_save(dirty_jid=jid)
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and cp.conversation and cp.conversation.get("remoteJid") == jid:
@@ -521,9 +513,7 @@ class MediaMixin:
         """
         voice_messages_dir = data_path("voice_messages")
         msg_id = msg.get('key', {}).get('id', '')
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        msg_id = bare_id(msg_id)
         audio_file_path = os.path.join(voice_messages_dir, f"{msg_id}.msv")
         if is_usable_cache_file(audio_file_path):
             return False
@@ -843,9 +833,7 @@ class MediaMixin:
         """Encrypt and write a voice message to disk. Returns whether it worked."""
         voice_messages_dir = data_path("voice_messages")
         msg_id = msg.get('key', {}).get('id', '')
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        msg_id = bare_id(msg_id)
         audio_file_path = os.path.join(voice_messages_dir, f"{msg_id}.msv")
         if msg.get("soundSticker") and not looks_like_sound(audio_content):
             # The sound's link expired and the server answered with something

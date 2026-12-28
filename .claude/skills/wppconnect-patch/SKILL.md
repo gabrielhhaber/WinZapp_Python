@@ -83,9 +83,12 @@ Each has its own test (`tests/test_wa_js_patch.py`,
 
 Its bundle is minified, and the minifier renames temporaries between builds,
 so it matches the expression by structure (a regex with a back-reference for
-the temporary) instead of by one literal per build, and owns the file
-handling too: call sites pass the outer `client/api/` directory to
-`patch_wa_js_bundle()`.
+the temporary) instead of by one literal per build. Finding, reading and
+writing the bundle is `apply_to_bundle()` in `wppconnect_wa_js_patch.py`, for
+every wa-js patch: a new one gives it a function over the text and the two notes.
+Call sites pass the outer `client/api/` directory to `patch_wa_js_bundle()` and
+the like. `setup_api.py` and `api_setup.py` apply the `ORIGINAL_*`/`PATCHED_*`
+pairs through `client/core/source_patches.py` (`apply_pairs`).
 
 **The call sites must stay in sync**; a patch in only one ships broken:
 
@@ -106,7 +109,7 @@ the build regenerates it from the patched `.ts` sources.
 ## Verify
 
 ```
-uv run pytest tests/test_api_patches_in_sync.py tests/test_reapply_node_modules_patches.py tests/test_pairing_code_patch.py tests/test_status_layer_patch.py tests/test_welcome_layer_patch.py tests/test_wa_js_patch.py tests/test_newsletter_chat_patch.py tests/test_wa_js_loader_patch.py tests/test_large_file_patch.py
+uv run pytest tests/test_api_patches_in_sync.py tests/test_source_patches.py tests/test_reapply_node_modules_patches.py tests/test_pairing_code_patch.py tests/test_status_layer_patch.py tests/test_welcome_layer_patch.py tests/test_wa_js_patch.py tests/test_newsletter_chat_patch.py tests/test_wa_js_loader_patch.py tests/test_large_file_patch.py
 ```
 
 `test_the_two_copies_of_each_patch_are_identical` fails locally after pulling

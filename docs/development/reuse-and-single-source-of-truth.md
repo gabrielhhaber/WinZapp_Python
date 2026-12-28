@@ -8,7 +8,8 @@ imported by `CLAUDE.md`; the checklist is section 8.
 ## 1. Look before writing
 
 - Before a new function, dialog, helper or setting, search for what already
-  does the job: the package maps (`client/main_window/`,
+  does the job: the index of shared code (`docs/development/shared-code.md`), the
+  package maps (`client/main_window/`,
   `client/ui/conversation_panel/`, `client/core/`), the dialogs in
   `client/ui/dialogs/`, `docs/reference/` and the history of the area
   (`git log -S`, the issue and PR that introduced it).

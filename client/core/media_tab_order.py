@@ -5,7 +5,7 @@ be tested without a window. The tab loads a chat's media oldest first; this modu
 re-orders that list for display, it never changes what is in it.
 """
 
-from core.incremental_sync import message_timestamp
+from core.message_time import message_timestamp
 from core.utils import normalize_for_search
 
 # The order the "Sort by" control offers, first = what the tab has always shown.

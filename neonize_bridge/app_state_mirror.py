@@ -30,6 +30,7 @@ import os
 import sqlite3
 import threading
 import time
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -200,7 +201,7 @@ def ensure_seeded(s, collection, timeout=SEED_TIMEOUT, name="") -> bool:
     mirror = mirror_of(s)
     if mirror.seeded(collection, name):
         return True
-    if s.client is None or s.status != "CONNECTED":
+    if not connected(s):
         return False
     until = time.monotonic() + timeout
     download = _download_of(s, collection)

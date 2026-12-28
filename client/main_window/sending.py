@@ -21,7 +21,17 @@ from core.message_queue import MessageCancelled
 from core.channels import channel_post_kinds
 from core.quote_fallback import quote_fallback
 from main_window.status_bar import send_failures_changed
+from core.send_refusal import (
+    UnconfirmedStreak,
+    failed_response,
+    legacy_address,
+    never_connected,
+    not_accepted,
+    refused_response,
+    streak_of,
+)
 from core.reply_failure import mark_missing_reply_quote, quote_missing_before_send
+from core.unsent_rows import confirmed_row, delivered_id, drop_synced_copy
 from core.connection_lifecycle import schedule_connection_check
 from core.meta_ai import (
     STATE_ACCEPTED,
@@ -352,6 +362,10 @@ class SendingMixin:
         when WhatsApp actually delivers it.
         """
         err = str(exc)[:200]
+        if never_connected(exc):
+            # WinZapp's own server was not there: the message stays queued.
+            logging.error("[%s] no connection to the local server: %s", where, err)
+            return {"ok": False, "error": err, "retry": False, "disconnected": True}
         ambiguous = isinstance(exc, (
             requests.exceptions.Timeout,
             requests.exceptions.ConnectionError,
@@ -615,6 +629,9 @@ class SendingMixin:
             if quoted_id and not is_status_reply and quote_missing_before_send(response):
                 logging.warning("[send] Reply quote lookup refused before any send; keeping text")
                 return {"ok": False, "retry": False, "reason": "quoted_message_not_found"}
+            refused = refused_response(response, self)
+            if refused:
+                return refused
             if response.status_code not in (200, 201):
                 # 1. The @lid destination was refused: fall back to the legacy
                 #    @c.us address. Historically this fired only on the 400
@@ -632,9 +649,8 @@ class SendingMixin:
                 #    honoured. See send_failure_is_ambiguous(): the controller
                 #    threw after handing the message to WhatsApp Web, so a
                 #    second attempt here is a second message.
-                fb_phone = self._legacy_phone_for_send(remote_jid) if is_lid_target else ""
-                if (fb_phone and not self._check_wa_connection_closed(response)
-                        and not send_failure_is_ambiguous(response.status_code)):
+                fb_phone = legacy_address(response, self, remote_jid)
+                if fb_phone:
                     logging.warning(
                         "[send_text_message] @lid destination %s refused (HTTP %s: %s) — retrying with legacy %s",
                         remote_jid, response.status_code, response.text[:200], fb_phone,
@@ -670,6 +686,9 @@ class SendingMixin:
                     response = api_post(retry_url, json=retry_payload, headers=headers, timeout=25)
                     if quoted_id and not is_status_reply and quote_missing_before_send(response):
                         return {"ok": False, "retry": False, "reason": "quoted_message_not_found"}
+                    refused = refused_response(response, self)
+                    if refused:
+                        return refused
                     if response.status_code in (200, 201):
                         logging.info("[send_text_message] legacy retry with %s succeeded", fb_phone)
 
@@ -715,30 +734,18 @@ class SendingMixin:
                 if response.status_code not in (200, 201):
                     err = f"HTTP {response.status_code}: {response.text[:300]}"
                     logging.error("[send_text_message] All send attempts failed: %s for %s", err, remote_jid)
-                    if self._check_wa_connection_closed(response):
-                        # WhatsApp is down: the message was definitely NOT sent,
-                        # so it stays queued — but never retried in a loop while
-                        # the connection is out (see MessageQueue).
-                        return {"ok": False, "error": err, "retry": False, "disconnected": True}
-                    if send_failure_is_ambiguous(response.status_code):
-                        # Skipping the fallbacks above only moves the duplicate
-                        # if this hands the same send back to the queue as
-                        # retryable — MessageQueue would then resend a message
-                        # that may already be on its way, which is the failure
-                        # _classify_send_exception() exists to prevent for a
-                        # timeout. Same evidence, same answer: drop it here and
-                        # let the WebSocket echo resolve the pending row if
-                        # WhatsApp really delivered it.
+                    # Skipping the fallbacks above only moves the duplicate if
+                    # an ambiguous failure is handed back to the queue as
+                    # retryable: failed_response() answers it as
+                    # _classify_send_exception() answers a timeout.
+                    failure = failed_response(response, self, err)
+                    if failure.get("ambiguous"):
                         logging.warning(
                             "[send_text_message] HTTP %s is ambiguous — the message "
                             "may already be on its way, so it is NOT resent. Body: %s",
                             response.status_code, response.text[:300],
                         )
-                        return {"ok": False, "error": err, "retry": False,
-                                "ambiguous": True}
-                    # If it's a transient error, mark retryable
-                    is_retryable = response.status_code in (408, 429)
-                    return {"ok": False, "error": err, "retry": is_retryable}
+                    return failure
 
 
             self._set_wa_connected(True, "send succeeded")
@@ -760,11 +767,7 @@ class SendingMixin:
                         "error": self.i18n.t("meta_ai_send_rejected_error"),
                         "retry": False,
                     }
-                return {
-                    "ok": False,
-                    "error": self.i18n.t("send_not_confirmed_error"),
-                    "retry": False,
-                }
+                return not_accepted(self.i18n, exc)
             if quote_stripped:
                 return {"ok": True, "id": clean_id, "quote_lost": True}
             return clean_id
@@ -943,18 +946,18 @@ class SendingMixin:
             response = api_post(url, json=payload, headers=headers, timeout=30)
             logging.info("[VOICE_TIMING] POST returned HTTP %s in %.3fs",
                          response.status_code, _time.perf_counter() - _t_post)
+            refused = refused_response(response, self)
+            if refused:
+                return refused
             if response.status_code not in (200, 201):
                 err = f"HTTP {response.status_code}: {response.text[:300]}"
                 logging.error("[send_audio_message] %s for %s", err, remote_jid)
 
-                # Fallback: the @lid destination was refused — the chat may just
-                # not be loaded in Puppeteer yet (classic 400 "o número não
-                # existe"), but any definite failure on a @lid destination earns
-                # one attempt on the legacy @c.us address. Skipped when the API
-                # reports the session as disconnected: nothing was sent.
-                fb_phone = self._legacy_phone_for_send(remote_jid) if is_lid_target else ""
-                disc = self._check_wa_connection_closed(response)
-                if fb_phone and not disc:
+                # Fallback: any definite failure on a @lid destination earns one
+                # attempt on the legacy @c.us address (legacy_address() says
+                # when, and why never after a 5xx).
+                fb_phone = legacy_address(response, self, remote_jid)
+                if fb_phone:
                     logging.warning("[send_audio_message] @lid destination %s refused (HTTP %s) — retrying with legacy %s",
                                     remote_jid, response.status_code, fb_phone)
                     retry_payload = {
@@ -972,11 +975,9 @@ class SendingMixin:
                     else:
                         err = f"HTTP {response.status_code}: {response.text[:300]}"
                         logging.error("[send_audio_message] legacy retry also failed: %s", err)
-                        if self._check_wa_connection_closed(response):
-                            return {"ok": False, "error": err, "retry": False, "disconnected": True}
-                        return {"ok": False, "error": err, "retry": True}
+                        return failed_response(response, self, err, retry_refused=True)
                 else:
-                    return {"ok": False, "error": err, "retry": False, "disconnected": disc}
+                    return failed_response(response, self, err)
 
             self._set_wa_connected(True, "audio send succeeded")
             try:
@@ -987,11 +988,7 @@ class SendingMixin:
                 if limit_mb:
                     return {"ok": False, "retry": False,
                             "error": self.i18n.t("media_too_large").format(max_mb=limit_mb)}
-                return {
-                    "ok": False,
-                    "error": self.i18n.t("send_not_confirmed_error"),
-                    "retry": False,
-                }
+                return not_accepted(self.i18n, exc)
         except Exception as e:
             return self._classify_send_exception(e, "send_audio_message")
 
@@ -1267,6 +1264,7 @@ class SendingMixin:
         if audio_path and hasattr(self, "message_sent_sound"):
             self.message_sent_sound.play()
 
+        streak_of(self).confirmed()
         # A quick-composer send whose row is not on screen gets its sound here.
         self._virtual_buffer_send_settled(local_id, "sent")
         if hasattr(self, "conversations_panel"):
@@ -1368,12 +1366,50 @@ class SendingMixin:
             # being a pending anchor the next message's echo would match first.
             self._on_cancelled_message_delivered(local_id, ambiguous=True)
             return
+        streak = streak_of(self)
+        delivered = confirmed_row(getattr(self, "chats", None), local_id)
+        if delivered is not None:
+            # The echo came first (10 ms before the 500, in the case measured in
+            # send_failure_is_ambiguous()) and the row is the delivered message.
+            logging.info("[send] %s was already confirmed by its echo", local_id)
+            streak.confirmed()
+            if delivered.get("_is_voice_recording") and hasattr(self, "message_sent_sound"):
+                # _mark_message_sent() leaves a recording's sound to the answer
+                # of its send (_on_message_sent), which is this one.
+                self.message_sent_sound.play()
+            self._virtual_buffer_send_settled(local_id, "sent")
+            return
+        synced = delivered_id(getattr(self, "chats", None), local_id)
+        if synced is not None:
+            # A sync brought it while its send was still waiting for an answer.
+            logging.info("[send] %s was already brought by a sync", local_id)
+            drop_synced_copy(self.chats, *synced)       # the row on screen becomes it
+            self._on_message_sent(local_id, real_id=synced[1], remote_jid=synced[0])
+            self._schedule_refresh_messages()
+            return
         if hasattr(self, "conversations_panel"):
             self.conversations_panel._mark_message_unconfirmed(local_id)
+        # The chat list shows the state of the last message too, as in
+        # _on_message_failed().
+        self._schedule_set_chats()
+        streak.unconfirmed()
         if self._virtual_buffer_send_settled(local_id, "unconfirmed"):
             return
         if not self.background_mode:
             self.output(self.i18n.t("message_send_unconfirmed"), interrupt=False)
+            if streak.due():
+                streak.told()
+                logging.warning("[send] the last %d sends were not confirmed",
+                                UnconfirmedStreak.LIMIT)
+                self.output(self.i18n.t("sends_never_confirmed"), interrupt=False)
+
+    def _on_message_refused(self, local_id: str, error: str, show_dialog: bool = False):
+        """WhatsApp answered that it will not take this message: say so, with its
+        error number. A media send says it in its dialog."""
+        cancelled = self._is_cancelled_send(local_id)
+        self._on_message_failed(local_id, error, show_dialog)
+        if not (cancelled or show_dialog or self.background_mode):
+            self.output(error, interrupt=False)
 
     def _on_reply_quote_missing(self, local_id: str):
         """Report a pre-send quote refusal without replacing the current draft."""
@@ -1603,12 +1639,15 @@ class SendingMixin:
 
         try:
             r = _post(phone_val)
+            refused = refused_response(r, self)
+            if refused:
+                return refused
             if r.status_code not in (200, 201):
                 # Same legacy fallback as the text/audio paths: a @lid
                 # destination that WhatsApp Web refuses gets one attempt on the
-                # old @c.us address, unless the session is simply disconnected.
-                fb_phone = self._legacy_phone_for_send(remote_jid) if is_lid_target else ""
-                if fb_phone and not self._check_wa_connection_closed(r):
+                # old @c.us address.
+                fb_phone = legacy_address(r, self, remote_jid)
+                if fb_phone:
                     logging.warning("[send_media] @lid destination %s refused (HTTP %s) — retrying with legacy %s",
                                     remote_jid, r.status_code, fb_phone)
                     r = _post(fb_phone)
@@ -1649,11 +1688,6 @@ class SendingMixin:
                     err = f"{err}: {r.text[:200]}"
             logging.error("[send_media] %s for %s (%s, %.1f MB): %s",
                           err, remote_jid, filename, file_size / (1024*1024), r.text[:300])
-            # 5xx responses are transient server/puppeteer hiccups — notably the
-            # WPPConnect "ProtocolError: Promise was collected" that strikes large
-            # uploads under load. Retry those; treat 4xx as permanent.
-            if self._check_wa_connection_closed(r):
-                return {"ok": False, "error": err, "retry": False, "disconnected": True}
             # MediaUnsupportedError (observed as "video loaded with duration
             # but no dims") means WhatsApp Web's own upload pipeline rejected
             # THIS specific file as malformed/unprocessable — retrying sends
@@ -1667,8 +1701,12 @@ class SendingMixin:
                     "error": self.i18n.t("media_unsupported_error"),
                     "retry": False,
                 }
-            retryable = r.status_code >= 500
-            return {"ok": False, "error": err, "retry": retryable}
+            # Any other 5xx, notably the WPPConnect "ProtocolError: Promise was
+            # collected" that strikes large uploads under load, is a failure to
+            # hear the answer of a send already handed to WhatsApp Web. It used
+            # to be retried, and the file could arrive twice: the row now says
+            # "not confirmed" and "Try sending again" is the user's call.
+            return failed_response(r, self, err)
         except MessageCancelled:
             # Must propagate, not be classified as a send failure: this is
             # what MessageQueue's own `except MessageCancelled:` handler
@@ -1714,8 +1752,7 @@ class SendingMixin:
 
         Returns whatever the send contract makes of the response, exactly like
         its three siblings: the confirmed message id, or the failure dict
-        MessageQueue turns into a translated reason, or None when the request
-        itself never got an answer worth reading.
+        MessageQueue turns into a translated reason.
         """
         # Canonical destination: @lid when known, else the @c.us phone form —
         # see _resolve_jid_for_send's docstring for why @lid has to win here.
@@ -1754,21 +1791,20 @@ class SendingMixin:
                 return accepted_message_id(r.json())
             except (ValueError, TypeError) as exc:
                 logging.error("[send_contact_attachment] invalid success response: %s", exc)
-                return {
-                    "ok": False,
-                    "error": self.i18n.t("send_not_confirmed_error"),
-                    "retry": False,
-                }
+                return not_accepted(self.i18n, exc)
 
         # 25 s like the other sends: the bridge gives up on a Muse chat before that
         # (neonize_bridge/muse.py), so nothing arrives after a failure was told.
         try:
             r = api_post(url, json=payload, headers=headers, timeout=25)
+            refused = refused_response(r, self)
+            if refused:
+                return refused
             if r.status_code in (200, 201):
                 return _parse(r)
             # Same legacy fallback as the other send paths.
-            fb_phone = self._legacy_phone_for_send(remote_jid) if is_lid_target else ""
-            if fb_phone and not self._check_wa_connection_closed(r):
+            fb_phone = legacy_address(r, self, remote_jid)
+            if fb_phone:
                 logging.warning("[send_contact_attachment] @lid destination %s refused (HTTP %s) — retrying with legacy %s",
                                 remote_jid, r.status_code, fb_phone)
                 payload["phone"] = [fb_phone]
@@ -1778,7 +1814,6 @@ class SendingMixin:
                     logging.info("[send_contact_attachment] legacy retry with %s succeeded", fb_phone)
                     return _parse(r)
             logging.error("[send_contact_attachment] HTTP %s for %s: %s", r.status_code, remote_jid, r.text[:300])
-            return None
+            return failed_response(r, self, f"HTTP {r.status_code}")
         except Exception as exc:
-            logging.error("[send_contact_attachment] exception for %s: %s", remote_jid, exc)
-            return None
+            return self._classify_send_exception(exc, "send_contact_attachment")

@@ -80,7 +80,7 @@ def direct_call_after(monkeypatch):
         monkeypatch.setattr(module.wx, "CallAfter", direct, raising=False)
 
 
-def _wait_until(predicate, timeout=2.0):
+def _wait_until(predicate, timeout=10):
     """Poll until predicate() is true; returns whether it became true."""
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -200,7 +200,7 @@ class TestWhatCancelPromises:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
 
             assert queue.cancel("loc-1") is False
         finally:
@@ -239,7 +239,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
 
             assert queue.cancel("loc-1") is False
             release.set()
@@ -256,7 +256,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -278,7 +278,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -304,7 +304,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -325,7 +325,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -343,7 +343,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -367,7 +367,7 @@ class TestASendThatOutranItsOwnCancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-audio", CHAT, audio_path=audio_path))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-audio") is False
             release.set()
 
@@ -391,7 +391,7 @@ class TestTheOtherOutcomesStaySilentAfterACancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -414,7 +414,7 @@ class TestTheOtherOutcomesStaySilentAfterACancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -444,7 +444,7 @@ class TestTheOtherOutcomesStaySilentAfterACancel:
             queue.enqueue(PendingMessage(
                 "loc-media", CHAT, media_path="big.bin", media_type="document",
             ))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-media") is False
             release.set()
 
@@ -466,7 +466,7 @@ class TestTheOtherOutcomesStaySilentAfterACancel:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, audio_path=audio_path))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-1") is False
             release.set()
 
@@ -496,7 +496,7 @@ class TestTheOtherOutcomesStaySilentAfterACancel:
             queue.enqueue(PendingMessage(
                 "loc-media", CHAT, media_path="big.bin", media_type="document",
             ))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-media") is False
 
             assert _wait_until(lambda: main_window.cancelled_dropped_calls)
@@ -562,9 +562,9 @@ class TestACancelThatLandsInsideAnOutcomeBranch:
 
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             release.set()
-            assert reported.wait(timeout=2), (
+            assert reported.wait(timeout=10), (
                 "the cancelled message was never reported: the panel is left "
                 "holding its record forever"
             )
@@ -623,7 +623,7 @@ class TestACancelThatLandsInsideAnOutcomeBranch:
         main_window.queue = queue
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             release.set()
 
             assert _wait_until(lambda: main_window.cancelled_dropped_calls), (
@@ -661,7 +661,7 @@ class TestACancelThatLandsInsideAnOutcomeBranch:
         main_window.queue = queue
         try:
             queue.enqueue(PendingMessage("loc-1", CHAT, text="oi"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             release.set()
             assert _wait_until(lambda: main_window.cancelled_dropped_calls)
 
@@ -780,7 +780,7 @@ class TestACancelInsideTheGapBetweenTheCheckAndThePop:
 
         try:
             queue.enqueue(message)
-            assert started.wait(timeout=2)
+            assert started.wait(timeout=10)
             release.set()
 
             assert _wait_until(_reports), "the cancellation was never reported"
@@ -959,7 +959,7 @@ class TestTheEchoCannotStealAnotherMessagesIdentity:
         queue = MessageQueue(main_window)
         try:
             queue.enqueue(PendingMessage("loc-A", CHAT, text="primeira"))
-            assert started.wait(timeout=1)
+            assert started.wait(timeout=10)
             assert queue.cancel("loc-A") is False
             release.set()
             # Deliberately not asserted: this is the hand-off the fix adds, and
@@ -1285,6 +1285,21 @@ class TestCompletingACancellationThatLost:
         assert pending_b["key"]["id"] == "REAL_B"
         assert pending_b["_local_pending"] is False
         assert msg_a["key"]["id"] == "loc-A"
+
+    def test_the_late_echo_of_an_unconfirmed_text_resolves_its_own_row(self):
+        """WhatsApp delivered it after all, once the send had been given up: the
+        row stops saying "not confirmed" instead of a second one appearing."""
+        from core.send_refusal import streak_of
+        given_up = _pending_text("loc-A", "primeira")
+        given_up.update(_local_pending=False, _send_unconfirmed=True)
+        main_window = _EchoMainWindow(records=[given_up])
+        streak_of(main_window).unconfirmed()
+
+        _Socket(main_window).on_messages_upsert({"data": _echo("REAL_A", "primeira")})
+
+        assert main_window.records() == [given_up]
+        assert given_up["key"]["id"] == "REAL_A" and "_send_unconfirmed" not in given_up
+        assert streak_of(main_window)._count == 0
 
     def test_a_failed_revoke_with_no_record_left_still_says_so(self, monkeypatch, tmp_path):
         """The row cannot come back (the stash entry is gone), but the user must

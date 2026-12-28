@@ -25,11 +25,19 @@ def is_one_to_one(jid) -> bool:
     return isinstance(jid, str) and jid.endswith(_ONE_TO_ONE_SUFFIXES)
 
 
-def encryption_lines(jid, i18n) -> list:
+def encryption_lines(jid, i18n, managed_by=None) -> list:
     """The full encryption sentence for the info dialog, or [] when the chat
-    is not one-to-one."""
+    is not one-to-one.
+
+    *managed_by* is "meta" or "partner" when the business has its chats
+    handled by that service (contact-details): WhatsApp then says so in place
+    of "only people in this chat can read", which would not be true."""
     if not is_one_to_one(jid):
         return []
+    if managed_by == "meta":
+        return [i18n.t("chat_managed_by_meta")]
+    if managed_by == "partner":
+        return [i18n.t("chat_managed_by_partner")]
     return [f"{i18n.t('chat_encryption_label')}: {i18n.t('chat_encryption_notice')}"]
 
 

@@ -42,7 +42,7 @@ import types
 
 import wx
 
-from ui import system_accessible
+from ui import radio_box_letters, system_accessible
 
 #: unit -> the method that builds it.
 UNITS = {
@@ -349,6 +349,7 @@ class LazyUnitsMixin:
             if paint is not None:
                 paint(page)
             system_accessible.update_new_controls(page)
+            radio_box_letters.announce_letters(page)
 
     def _ensure_page_of_index(self, index):
         """Called before a category is shown."""

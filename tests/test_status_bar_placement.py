@@ -77,7 +77,7 @@ def test_a_hundred_resizes_cost_one_check_and_no_resize_loop(monkeypatch):
     import wx
     import main_window.status_bar as module
     from tests.conftest import hidden_frame
-    wx.GetApp() or wx.App(False)
+    app = wx.GetApp() or wx.App(False)  # noqa: F841 - keeps the app alive for the test
     frame = hidden_frame(size=(900, 600))
     try:
         panel = wx.Panel(frame)

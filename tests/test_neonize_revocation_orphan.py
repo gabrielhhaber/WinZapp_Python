@@ -19,7 +19,7 @@ def _msg(mid):
 def test_orphan_notice_for_unknown_chat_stores_nothing(tmp_path):
     db = store.Store(str(tmp_path / "b.db"))
     assert db.revocation("123@g.us", _notice()) is False
-    assert not db.has_chat("123@g.us")
+    assert not db.chat_exists("123@g.us")
 
 
 def test_notice_marks_the_stored_original(tmp_path):

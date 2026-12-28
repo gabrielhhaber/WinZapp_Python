@@ -43,7 +43,6 @@ channel_admin.py. Not yet run against a real account.
 
 The pure functions are at the top (tested in test_channels_panel.py).
 """
-import asyncio
 import logging
 import re
 
@@ -54,6 +53,9 @@ import channel_insights
 import channel_reactions
 import raw_queries as rq
 from channels import SERVER, channel_id
+from inputs import body_of
+from loop_threads import in_thread
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -262,33 +264,20 @@ def pending_of(answer):
 
 
 def register_routes(r, *, session, ok, jid_from_text):
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
     def error(code, status=503):
         # A static code only: a native error can carry channel names and ids.
         return web.json_response({"status": "error", "code": code}, status=status)
 
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except Exception:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
-    def ready(s):
-        return s.client is not None and s.status == "CONNECTED" and rq.available(s.client)
-
     async def mex(s, query_id, variables, field, code):
         try:
-            return await execute(rq.send_mex, s.client, query_id, variables, field)
+            return await in_thread(rq.send_mex, s.client, query_id, variables, field)
         except rq.QueryError as e:
             log.info("channels read refused (%s)", type(e).__name__)
             return error(code)
 
     async def list_channels(req):
         s = session(req)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         answer = await mex(s, SUBSCRIBED_QUERY, {"fetch_wamo_sub": False,
                                                  "fetch_status_metadata": False},
@@ -299,7 +288,7 @@ def register_routes(r, *, session, ok, jid_from_text):
 
     async def directory(req):
         s = session(req)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         query_id, variables, field = directory_request(
             await body_of(req), account_country(getattr(s, "me", "")))
@@ -313,11 +302,11 @@ def register_routes(r, *, session, ok, jid_from_text):
         key = channel_key(await body_of(req))
         if not key:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         try:
-            answer = await execute(rq.send_mex, s.client, CHANNEL_QUERY,
-                                   channel_request(key), CHANNEL_FIELD)
+            answer = await in_thread(rq.send_mex, s.client, CHANNEL_QUERY,
+                                     channel_request(key), CHANNEL_FIELD)
         except rq.QueryError:
             # not followed: the guest's view, without the viewer's metadata
             answer = await mex(s, CHANNEL_QUERY, channel_request(key, viewer=False),
@@ -334,10 +323,10 @@ def register_routes(r, *, session, ok, jid_from_text):
             channel = channel_id((await body_of(req)).get("id"))
             if not channel:
                 return error("invalid_channel", 400)
-            if s.client is None or s.status != "CONNECTED":
+            if not connected(s):
                 return error("channels_unavailable")
             try:
-                await execute(getattr(s.client, action), jid_from_text(channel))
+                await in_thread(getattr(s.client, action), jid_from_text(channel))
             except Exception as e:
                 log.info("channel %s refused (%s)", action, type(e).__name__)
                 return error(code)
@@ -350,10 +339,10 @@ def register_routes(r, *, session, ok, jid_from_text):
         channel = channel_id(body.get("id"))
         if not channel or not isinstance(body.get("mute"), bool):
             return error("invalid_channel", 400)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return error("channels_unavailable")
         try:
-            await execute(s.client.newsletter_toggle_mute, jid_from_text(channel), body["mute"])
+            await in_thread(s.client.newsletter_toggle_mute, jid_from_text(channel), body["mute"])
         except Exception as e:
             log.info("channel mute refused (%s)", type(e).__name__)
             return error("channel_mute_failed")
@@ -364,7 +353,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         request = pin_request(await body_of(req))
         if request is None:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         query_id, variables, field, done = request
         answer = await mex(s, query_id, variables, field, "channel_pin_failed")
@@ -377,7 +366,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         request = channel_reactions.admin_profiles_request(await body_of(req))
         if request is None:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         from channel_admin import UPDATE_FIELD
         channel, variables = request
@@ -393,7 +382,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         request = channel_insights.insights_request(await body_of(req))
         if request is None:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         _channel, variables = request
         answer = await mex(s, channel_insights.QUERY, variables, channel_insights.FIELD,
@@ -407,7 +396,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         request = channel_reactions.reactions_request(await body_of(req))
         if request is None:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         from channel_admin import UPDATE_FIELD, UPDATE_QUERY
         channel, variables = request
@@ -422,7 +411,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         channel = channel_id((await body_of(req)).get("id"))
         if not channel:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         answer = await mex(s, ADMIN_INFO_QUERY, {"newsletter_id": channel}, ADMIN_INFO_FIELD,
                            "channel_admins_unavailable")
@@ -446,10 +435,10 @@ def register_routes(r, *, session, ok, jid_from_text):
         request = admin_invite_request(await body_of(req))
         if request is None:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         channel, user, name, caption = request
-        lid = await execute(lid_of, s, user)
+        lid = await in_thread(lid_of, s, user)
         if not lid:
             return error("channel_admin_invite_failed")
         answer = await mex(s, INVITE_QUERY, {"newsletter_id": channel, "user_id": lid},
@@ -461,7 +450,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         message = Message(newsletterAdminInviteMessage=NewsletterAdminInviteMessage(
             **invite_fields(channel, name, caption, expiration)))
         try:
-            await execute(s.client.send_message, jid_from_text(lid), message)
+            await in_thread(s.client.send_message, jid_from_text(lid), message)
         except Exception as e:
             # The invite exists, its message did not go out: the person never sees it.
             log.info("channel admin invite message refused (%s)", type(e).__name__)
@@ -473,7 +462,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         channel = channel_id((await body_of(req)).get("id"))
         if not channel:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         answer = await mex(s, FOLLOWERS_QUERY,
                            {"input": {"newsletter_id": channel, "count": FOLLOWER_LIMIT}},
@@ -487,7 +476,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         channel = channel_id((await body_of(req)).get("id"))
         if not channel:
             return error("invalid_channel", 400)
-        if not ready(s):
+        if not rq.ready(s):
             return error("channels_unavailable")
         answer = await mex(s, PENDING_QUERY, {"newsletter_id": channel}, ADMIN_INFO_FIELD,
                            "channel_admins_unavailable")
@@ -505,14 +494,14 @@ def register_routes(r, *, session, ok, jid_from_text):
             user = person(body.get("user"))
             if not channel or not user:
                 return error("invalid_channel", 400)
-            if not ready(s):
+            if not rq.ready(s):
                 return error("channels_unavailable")
-            lid = await execute(lid_of, s, user)
+            lid = await in_thread(lid_of, s, user)
             if not lid:
                 return error(code)
             try:
-                answer = await execute(s.client.send_mex, query_id,
-                                       {"newsletter_id": channel, "user_id": lid})
+                answer = await in_thread(s.client.send_mex, query_id,
+                                         {"newsletter_id": channel, "user_id": lid})
             except Exception as e:
                 log.info("channel %s refused (%s)", code, type(e).__name__)
                 return error(code)

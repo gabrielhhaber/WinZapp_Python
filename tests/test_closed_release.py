@@ -143,12 +143,14 @@ class TestAMessageStillBeingSent:
 
         class Panel(_Panel):
             _mark_message_failed = TextSendingMixin._mark_message_failed
+            _mark_message_not_sent = TextSendingMixin._mark_message_not_sent
             _hide_media_transfer_gauge = _render_message_line = lambda self, *a: ""
 
         panel = Panel()
         message = panel._sorted_messages[-1]
         message.update(_local_pending=True, _local_id="local-1")
         panel._outgoing_virtual_messages = {}
+        panel.main_window._schedule_save = lambda dirty_jid=None: None
         panel.messages_list.SetItemText = lambda row, text: None
         return panel, message
 
