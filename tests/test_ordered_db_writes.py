@@ -349,6 +349,19 @@ def test_a_journal_that_cannot_be_read_leaves_a_working_writer(key, monkeypatch)
     assert window._server_event_writes.wait_for_pending(1)
 
 
+def test_no_other_place_gives_the_window_a_writer():
+    """A second one would take the place of the first, whose waiting deletes
+    reads would stop hiding."""
+    import ast
+    from pathlib import Path
+    client = Path(__file__).resolve().parent.parent / "client"
+    files = [client / "main.py", *(client / "main_window").glob("*.py"), *(client / "core").glob("*.py")]
+    assert [path.name for path in files
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Attribute) and node.attr == "_server_event_writes"
+            and isinstance(node.ctx, ast.Store)] == ["ordered_db_writes.py"]
+
+
 def test_startup_gives_the_window_its_writer_right_after_the_database_opens():
     import inspect
     from main_window import sync

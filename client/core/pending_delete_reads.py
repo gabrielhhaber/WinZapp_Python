@@ -11,6 +11,8 @@ asked for after the read is applied to memory by its own handler.
 
 Nothing here touches the window or logs an id.
 """
+import logging
+
 from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 
 # How many extra rows a page may read to make up for the hidden ones. The page
@@ -71,6 +73,21 @@ def hide_pending_in_chats(snapshot, chats) -> list:
         if isinstance(last, dict) and any(t.hides(jid, last) for t in snapshot):
             stale.append(jid)
     return stale
+
+
+def hide_pending_at_start(mw, snapshot) -> None:
+    """`hide_pending_in_chats` for the chats just loaded, and their previews.
+    One malformed record must not stop the window from opening."""
+    try:
+        stale = hide_pending_in_chats(snapshot, mw.chats)
+    except Exception as exc:
+        logging.warning("[pending-deletes] not hidden at start: %s", type(exc).__name__)
+        return
+    for jid in stale:
+        try:
+            mw._recompute_chat_last_message(jid, persist=False)
+        except Exception as exc:
+            logging.warning("[pending-deletes] a preview was not redone: %s", type(exc).__name__)
 
 
 class PendingDeleteGuard:

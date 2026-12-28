@@ -98,13 +98,27 @@ class TestStartup:
         snap = mw._server_event_writes.snapshot()
         assert reads.hide_pending_in_chats(snap, {JID: {"messages": None}, OTHER: {}}) == []
 
+    def test_a_chat_that_cannot_be_redone_does_not_stop_the_start(self, mw):
+        mw._server_event_writes.submit_op(op_clear(OTHER, 2000, [], []))
+        mw._server_event_writes.submit_op(op_clear(JID, 2000, [], []))
+        redone = []
+
+        def recompute(jid, persist):
+            redone.append((jid, persist))
+            raise ValueError("a malformed timestamp")
+        mw.chats, mw._recompute_chat_last_message = mw.db.get_chats(), recompute
+        reads.hide_pending_at_start(mw, mw._server_event_writes.snapshot())
+        assert sorted(redone) == sorted([(OTHER, False), (JID, False)])
+        mw.chats = {JID: "not a chat"}
+        reads.hide_pending_at_start(mw, mw._server_event_writes.snapshot())
+
     def test_prepare_sync_filters_what_it_loads(self):
         import inspect
         from main_window import sync
         text = inspect.getsource(sync)
         order = [text.index(part) for part in (
             "start_server_event_writes(self)", "= pending_snapshot(self)", "self.chats = self.get_chats()",
-            "in hide_pending_in_chats(", "misfiled_group_repair.refresh_after_return")]
+            "hide_pending_at_start(self", "misfiled_group_repair.refresh_after_return")]
         assert order == sorted(order)
 
 
