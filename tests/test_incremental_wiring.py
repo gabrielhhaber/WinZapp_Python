@@ -433,6 +433,33 @@ def test_without_a_session_the_panels_stream_is_closed_off_the_ui_thread(monkeyp
     assert stream.closed
 
 
+@pytest.mark.parametrize("action", ["_discard_voice_message", "_cancel_active_recording",
+                                    "_send_voice_message"])
+def test_every_way_out_of_a_recording_closes_the_microphone(monkeypatch, action):
+    """Discard, leaving the chat (or the app) and Send: the real method, up to
+    where it stops the capture."""
+    from unittest.mock import MagicMock
+    panel = MagicMock()
+    stream = _FakeStream()
+    panel._is_recording, panel._recording_starting = True, False
+    panel._recording_system_audio = panel._system_audio_interrupted = False
+    panel._recording_open_token, panel._system_audio_session = 0, None
+    panel._incremental_session = panel._sd_stream = None
+    panel._recording_stream, panel._recording_frames = stream, []
+    for name in ("_stop_recording_in_background", "_stop_recording_stream"):
+        setattr(panel, name, types.MethodType(getattr(vr.VoiceRecordingMixin, name), panel))
+    panel._close_stream_handle = vr.VoiceRecordingMixin._close_stream_handle
+    threads = []
+    monkeypatch.setattr(vr.threading, "Thread", lambda target, args=(), **kw: threads.append(
+        lambda: target(*args)) or types.SimpleNamespace(start=lambda: None))
+    getattr(vr.VoiceRecordingMixin, action)(panel, *(
+        () if action == "_cancel_active_recording" else (None,)))
+    assert not stream.closed and panel._recording_stream is None and not panel._is_recording
+    for work in threads:
+        work()
+    assert stream.closed
+
+
 def test_a_slow_close_never_reaches_the_next_recordings_stream(monkeypatch):
     panel = _FakePanel()
     panel._incremental_session = panel._sd_stream = None

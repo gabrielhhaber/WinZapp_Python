@@ -17,8 +17,9 @@ this order, only what applies:
 What is being recorded is looked at again after each question, because a
 shortcut can start or end a recording while one is open. A recording nobody was
 asked about is asked about; what is discarded is what is recording at the end.
-A second request to exit while a question is open (the tray menu) repeats that
-question aloud and changes nothing.
+A second request to exit while a question is open (the tray menu) brings that
+question to the front, repeats it aloud and changes nothing. Speech alone would not
+do: "silence while recording" can mute it.
 
 The recording is discarded only after every question has been answered "exit"
 (`discard_recordings()`): if the second dialog is cancelled the recording is

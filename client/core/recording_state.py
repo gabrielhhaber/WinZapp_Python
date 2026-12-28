@@ -1,8 +1,9 @@
 """Whether something is being recorded, and in which panel.
 
-One rule for everything that asks: background work that stands down during a
-recording (main_window/calls.py) and the question before an exit
-(main_window/close_action.py). No wx here.
+The rule shared by the background work that stands down during a recording
+(main_window/calls.py) and the question before an exit
+(main_window/close_action.py). Other modules still read the flags of one panel
+themselves, for narrower questions of their own. No wx here.
 """
 
 #: Every panel that records a voice message: the three conversation panels and

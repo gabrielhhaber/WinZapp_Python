@@ -8,7 +8,7 @@ import logging
 
 import wx
 
-from core.dialog_foreground import choice_box, parent_is_hidden
+from core.dialog_foreground import bring_open_question_to_front, choice_box, parent_is_hidden
 from core.ordered_dispatch import voice_dispatcher
 from core.recording_state import recording_panels
 
@@ -100,11 +100,17 @@ def confirm_exit_with_unsent(window) -> bool:
     after each question, since a shortcut can start or end one while it is open:
     a recording nobody was asked about is asked about, and what is discarded is
     what is recording at the end. While a question is open, asking to exit again
-    (the tray menu) repeats it aloud and changes nothing. This is the last thing
+    (the tray menu) brings it to the front, repeats it aloud and changes nothing. This is the last thing
     a caller asks: after True the exit cannot be called off.
     """
     open_question = getattr(window, "_exit_question_open", None)
     if open_question:
+        # Speech alone can be muted ("silence while recording"), and the question
+        # may be behind another program: raised, the screen reader reads it.
+        try:
+            bring_open_question_to_front(window)
+        except Exception:
+            logging.warning("[exit] the open question could not be brought forward", exc_info=True)
         window.output(open_question, interrupt=True)
         return False
     try:

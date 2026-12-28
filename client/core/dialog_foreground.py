@@ -134,6 +134,29 @@ def bring_modal_to_front(window, *, topmost: bool = False) -> bool:
         return False
 
 
+def bring_open_question_to_front(main_window) -> bool:
+    """Raise the question already open over *main_window*, whichever kind it is.
+
+    With the window hidden it is a real wx dialog; otherwise the native message
+    box, which wx does not know (see above) but Windows does: it is the last
+    active popup of its owner."""
+    modal = open_modal_dialog(wx.GetTopLevelWindows())
+    if modal is not None:
+        return bring_modal_to_front(modal)
+    owner = main_window.GetHandle()
+    popup = _last_active_popup(owner)
+    return bool(popup) and popup != owner and force_foreground(popup)
+
+
+def _last_active_popup(hwnd) -> int:
+    if not hwnd or sys.platform != "win32":
+        return 0
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetLastActivePopup.argtypes = [wintypes.HWND]
+    user32.GetLastActivePopup.restype = wintypes.HWND
+    return user32.GetLastActivePopup(hwnd) or 0
+
+
 def renotify_focus(window) -> bool:
     """Fire the focus event again for the control focused in *window*, once
     *window* really is in front; False when it is not.

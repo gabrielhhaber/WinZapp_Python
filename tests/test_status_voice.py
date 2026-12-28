@@ -1021,6 +1021,28 @@ def test_discarding_a_voice_status_closes_the_microphone_off_the_ui_thread(monke
     assert stream.closed and not later.closed and panel._recording_stream is later
 
 
+def test_a_discarded_recordings_last_audio_never_reaches_the_next_one(monkeypatch):
+    """The stream closes in the background, so its callback may still run."""
+    monkeypatch.setattr(status_panel_module.threading, "Thread", _CapturedThread)
+    patch_status_panel_global(monkeypatch, "find_input_device_index", lambda *a, **kw: 3)
+    patch_status_panel_global(monkeypatch, "pyaudio", types.SimpleNamespace(paInt16=8, paContinue=0))
+    monkeypatch.setattr(status_panel_module.wx, "CallAfter", lambda *a, **kw: None)
+    stub = _RecordingStub()
+    opened, callbacks = [], []
+    stub._recording_pa = types.SimpleNamespace(
+        open=lambda **kw: opened.append(kw["stream_callback"]) or _FakeStream())
+    for _ in range(2):
+        _CapturedThread.created = []
+        stub._start_voice_recording()
+        _CapturedThread.created[0].target()
+        stub._recording_starting = False
+        callbacks.append(opened[-1])
+    callbacks[0](b"old", 1, None, 0)
+    assert stub._recording_frames == []
+    callbacks[1](b"new", 1, None, 0)
+    assert stub._recording_frames == [b"new"]
+
+
 def test_sending_a_voice_status_still_waits_for_the_last_frames():
     stream = _Stream()
     panel = _recording_status(stream)

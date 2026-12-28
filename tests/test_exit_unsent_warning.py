@@ -503,14 +503,32 @@ def test_voice_messages_being_prepared_add_to_the_count(voices):
 def test_a_second_exit_repeats_the_open_question_instead_of_stacking(dialogs, monkeypatch):
     panel = _Panel(recording=True)
     window = _recording_window(panel)
-    nested = []
+    nested, raised = [], []
+    monkeypatch.setattr(close_action, "bring_open_question_to_front", raised.append)
     _show(monkeypatch, lambda: nested.append(confirm_exit_with_unsent(window)) or wx.ID_CANCEL,
           lambda: wx.ID_CANCEL)
     assert confirm_exit_with_unsent(window) is False
     assert nested == [False] and len(dialogs.created) == 1
     assert window.spoken == [("exit_recording_message", True)]
+    assert raised == [window]                               # speech alone may be muted
     assert confirm_exit_with_unsent(window) is False        # answered: it asks again
     assert len(dialogs.created) == 2
+
+
+def test_the_open_question_is_raised_whichever_kind_it_is(monkeypatch):
+    from core import dialog_foreground as df
+    raised = []
+    monkeypatch.setattr(df, "force_foreground", lambda hwnd, **k: raised.append(hwnd) or True)
+    window = types.SimpleNamespace(GetHandle=lambda: 1)
+    ours = types.SimpleNamespace(IsModal=lambda: True, IsShown=lambda: True,
+                                 Raise=lambda: None, GetHandle=lambda: 2)
+    monkeypatch.setattr(df.wx, "GetTopLevelWindows", lambda: [ours], raising=False)
+    monkeypatch.setattr(df, "_last_active_popup", lambda hwnd: 3)
+    assert df.bring_open_question_to_front(window) and raised == [2]
+    monkeypatch.setattr(df.wx, "GetTopLevelWindows", lambda: [], raising=False)
+    assert df.bring_open_question_to_front(window) and raised == [2, 3]     # the native box
+    monkeypatch.setattr(df, "_last_active_popup", lambda hwnd: hwnd)        # none open
+    assert not df.bring_open_question_to_front(window) and raised == [2, 3]
 
 
 def test_a_question_that_failed_can_be_asked_again(dialogs, monkeypatch):
@@ -535,6 +553,16 @@ def test_closing_this_account_while_another_runs_discards_the_recording(monkeypa
     assert window.did == [] and panel.calls == []
     wc.WindowChromeMixin._close_current_account(window)
     assert window.did == ["hide", "hand over"] and panel.calls == ["cancel", "preview", "temp"]
+
+
+def test_an_account_that_closed_during_the_question_is_not_started_again(monkeypatch):
+    from main_window import window_chrome as wc
+    running = ["other"]
+    window = _closing_account()
+    window._other_running_account_ids = lambda: list(running)
+    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w: running.clear() or True)
+    wc.WindowChromeMixin._close_current_account(window)
+    assert window.did == ["exit"]
 
 
 def test_closing_the_last_account_then_saying_no_keeps_the_recording(monkeypatch, dialogs):

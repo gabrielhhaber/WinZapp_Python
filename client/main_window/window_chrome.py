@@ -549,15 +549,18 @@ class WindowChromeMixin:
         if not (gd and acc_id):
             return
         import account_ui
-        try:
-            others = self._other_running_account_ids()
-        except Exception:
-            logging.exception("[accounts] listing running accounts failed")
-            others = []
-        target = account_ui.account_to_foreground_after_close(
-            self.registry.list() if getattr(self, "registry", None) else [],
-            others, acc_id)
-        if target is None:
+
+        def _next_account():
+            try:
+                others = self._other_running_account_ids()
+            except Exception:
+                logging.exception("[accounts] listing running accounts failed")
+                others = []
+            return account_ui.account_to_foreground_after_close(
+                self.registry.list() if getattr(self, "registry", None) else [],
+                others, acc_id)
+
+        if _next_account() is None:
             if wx.MessageBox(
                 self.i18n.t("acc_close_current_last_confirm"),
                 self.i18n.t("acc_menu_close_current"),
@@ -569,6 +572,8 @@ class WindowChromeMixin:
         # call the close off.
         if not confirm_exit_with_unsent(self):
             return
+        # Only now: switching to one that closed during a question starts it again.
+        target = _next_account()
         if target is None:
             logging.info("[accounts] closing %s, the only account running", acc_id)
             self.real_exit()
