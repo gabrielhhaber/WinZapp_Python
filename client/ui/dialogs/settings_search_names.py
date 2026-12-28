@@ -18,6 +18,7 @@ NAMES = {
         'speech_speak_caption',
         'ui_message_reading_profile_label',
         'speech_message_row_order_button',
+        'ui_message_row_pauses_caption',
         'vb_chat_announcement_button',
         'speech_announce_typing_label',
         'speech_announce_recording_label',

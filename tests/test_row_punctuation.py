@@ -119,10 +119,16 @@ from tests.test_hide_unnamed_sender_numbers import _MW, _Panel, PHONE  # noqa: E
 
 
 class Panel(_Panel):
+    """These rows are the ones with every optional pause checked; the default
+    rows are in tests/test_row_pauses.py."""
     status = ""
     when = ""
     reactions = None
     placement = None
+
+    def __init__(self, mw, *args, **kwargs):
+        mw.settings["user_interface"]["message_row_pauses"] = list(rp.PAUSE_OPTIONS)
+        super().__init__(mw, *args, **kwargs)
 
     def _extract_timestamp(self, msg):
         return 1 if self.when else 0
@@ -259,17 +265,17 @@ class TestRowsWithNothingBeforeTheMetadata:
         from ui.conversation_panel.row_reading import compose_row_line
         parts = {"body": "", "sender": "", "replying_to": "", "hide_sender": True, "system": True,
                  "time": "10:30", "status": "Read", "quoted": "Quoted message: hi"}
-        line = compose_row_line(parts, profile)
+        line = compose_row_line(parts, profile, pauses=frozenset(rp.PAUSE_OPTIONS))
         assert line == line.strip() and "  " not in line and line.startswith(("10:30", "Quoted"))
 
     def test_a_blank_message_part_is_left_out_of_a_custom_order(self):
         from ui.conversation_panel import row_order as ro
         assert ro.compose_row((ro.MESSAGE, ro.TIME, ro.SENDER, ro.REPLY, ro.STATUS),
-                              "  ", "Bob", "", "10:30", "Read") == "10:30, Bob, Read."
+                              "  ", "Bob", "", "10:30", "Read", True) == "10:30, Bob, Read."
 
     def test_the_custom_order_keeps_the_message_and_its_metadata_on_one_line_by_default(self):
         from ui.conversation_panel import row_order as ro
-        assert ro.compose_row(ro.MESSAGE_FIRST, "hi", "Bob", "", "", "") == "hi. Bob"
+        assert ro.compose_row(ro.MESSAGE_FIRST, "hi", "Bob", "", "", "", True) == "hi. Bob"
 
 
 def test_a_body_that_contains_the_position_text_is_still_shown_whole():
@@ -387,7 +393,7 @@ class TestWithARealLineBreak:
 
     def test_a_custom_order_keeps_the_message_and_its_metadata_on_one_line(self):
         from ui.conversation_panel import row_order as ro
-        assert ro.compose_row(ro.MESSAGE_FIRST, "hi", "Bob", "", "", "") == "hi. Bob"   # one line
+        assert ro.compose_row(ro.MESSAGE_FIRST, "hi", "Bob", "", "", "", True) == "hi. Bob"   # one line
 
     @pytest.mark.parametrize("body", [t for t, _ in ENDINGS if t.strip()])
     def test_no_stray_mark_or_blank_next_to_the_break(self, body):
@@ -396,7 +402,7 @@ class TestWithARealLineBreak:
 
     def test_position_and_upload_stay_on_the_line_they_follow(self):
         from ui.conversation_panel import row_reading as rr
-        line = rr._with_tail("Ana: Ola.", {"quoted": "Q: x", "position": ", 14 of 40", "upload": ", Uploading"})
+        line = rr._with_tail("Ana: Ola.", {"quoted": "Q: x", "position": ", 14 of 40", "upload": ", Uploading"}, frozenset(rp.PAUSE_OPTIONS))
         assert line == "Ana: Ola.\nQ: x. 14 of 40. Uploading"
 
 

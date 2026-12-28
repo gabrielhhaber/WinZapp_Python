@@ -140,6 +140,11 @@ SCENARIOS = {
         set=lambda d, t: d._reading_profile_radio.SetSelection(1),
         shows=lambda d, t: d._reading_profile_radio.GetSelection() == 1,
     ),
+    "message_row_pauses": dict(
+        saves={("user_interface", "message_row_pauses"): ["quoted_line", "reactions_colon"]},
+        set=lambda d, t: d._row_pauses_list.set_checked(["quoted_line", "reactions_colon"]),
+        shows=lambda d, t: d._row_pauses_list.get_checked() == ["quoted_line", "reactions_colon"],
+    ),
     "remove_bookmarks_after_use": dict(
         saves={("user_interface", "remove_bookmarks_after_use"): True},
         set=lambda d, t: d._remove_bookmarks_after_use_cb.SetValue(True),

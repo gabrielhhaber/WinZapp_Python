@@ -4,10 +4,9 @@
 Pure, no wx: ``_render_message_line()`` gathers the pieces of a row (sender,
 body, time, status, ...) and ``compose_row_line()`` joins them.
 
-* ``default`` is the row WinZapp always read: sender, body, time, status. Its
-  order is unchanged; the marks between the parts come from
-  ui/conversation_panel/row_punctuation.py (the message is closed with a full
-  stop before the time, no space before a comma or a full stop).
+* ``default`` is the row WinZapp always read: sender, body, time, status. The
+  marks between the parts are commas, no space before them; the extra pauses
+  the user may turn on are in ui/conversation_panel/row_punctuation.py.
 * ``content_first`` puts the message before who sent it, when and its state, so
   the reader says the content at once. The "starred / forwarded / pinned at the
   start" settings are still honoured: the user asked to hear those first. A
@@ -23,7 +22,9 @@ body, time, status, ...) and ``compose_row_line()`` joins them.
 from ui.conversation_panel.own_sender import row_lead
 from ui.conversation_panel.row_order import compose_row
 from ui.conversation_panel import row_punctuation
-from ui.conversation_panel.row_punctuation import close_sentence, join_after
+from ui.conversation_panel.row_punctuation import (
+    AFTER_MESSAGE, QUOTED_LINE, REACTIONS_LINE, close_sentence, join_after, join_clause,
+)
 
 DEFAULT = "default"
 CONTENT_FIRST = "content_first"
@@ -100,34 +101,44 @@ def _trailing(parts: dict) -> list:
             if parts.get(k)]
 
 
-def _with_tail(line: str, parts: dict) -> str:
-    """*line* followed by the tail pieces, each as a sentence of its own: the
-    line is closed with a full stop unless it already pauses (the user's own
-    ending is kept), and the piece follows after ``LINE_BREAK``. A piece that
-    was a comma clause (position, upload) loses its comma."""
+def _with_tail(line: str, parts: dict, pauses) -> str:
+    """*line* followed by the quoted message, the reactions, the position and
+    the upload progress. By default they stay on the line, the reactions as a
+    sentence of their own as they always were; each pause the user turned on
+    changes its own join only."""
     for key in ("quoted", "reactions", "position", "upload"):
-        if parts.get(key):
-            # Only the quoted message and the reactions start a new line.
-            separator = row_punctuation.LINE_BREAK if key in ("quoted", "reactions") else " "
-            piece = parts[key].lstrip(", ")
-            if key == "quoted":
-                piece = close_sentence(piece)      # the same rule as for the message itself
-            line = join_after(line, piece, separator)
+        piece = parts.get(key)
+        if not piece:
+            continue
+        piece = piece.lstrip(", ")
+        if key == "quoted" and QUOTED_LINE in pauses:
+            piece = close_sentence(piece[:1].upper() + piece[1:])
+            line = join_after(line, piece, row_punctuation.LINE_BREAK)
+        elif key == "reactions" and REACTIONS_LINE in pauses:
+            line = join_after(line, piece, row_punctuation.LINE_BREAK)
+        elif key == "reactions" and line.strip():
+            line += f" {piece}" if line.endswith(".") else f". {piece}"
+        elif key in ("position", "upload") and AFTER_MESSAGE in pauses:
+            line = join_after(line, piece)
+        else:
+            line = join_clause(line, piece)
     return line
 
 
-def _metadata_after(first: str, parts: dict, clauses: list) -> str:
-    """*first* then the metadata (time, status, ...) after the end of the
-    message: ``Ana: Ola. 13:38, Delivered.`` The full stop at the end is
-    there only when a status-like clause was said, so ``Ana: Ola. 13:38``
-    stays as it is, and nothing is added where there is no metadata."""
+def _metadata_after(first: str, parts: dict, clauses: list, pauses) -> str:
+    """*first* then the metadata (time, status, ...): ``Ana: Ola, 13:38,
+    Delivered``, or with the pause after the message ``Ana: Ola. 13:38,
+    Delivered.`` (the last full stop only when a status-like clause was said).
+    Nothing is added where there is no metadata."""
     if not clauses:
         return first
+    if AFTER_MESSAGE not in pauses:
+        return join_clause(first, ", ".join(clauses))
     line = join_after(first, ", ".join(clauses))
     return close_sentence(line) if _trailing(parts) else line
 
 
-def _default_line(parts: dict, hide_sender: bool, time_str: str) -> str:
+def _default_line(parts: dict, hide_sender: bool, time_str: str, pauses) -> str:
     if parts.get("system"):
         first = parts["body"]
     else:
@@ -136,10 +147,10 @@ def _default_line(parts: dict, hide_sender: bool, time_str: str) -> str:
     # The prefixes wrap the lead, the comment count follows it.
     first = _wrap_prefixes(first, parts)
     clauses = ([time_str] if time_str else []) + _trailing(parts)
-    return _with_tail(_metadata_after(first, parts, clauses), parts)
+    return _with_tail(_metadata_after(first, parts, clauses, pauses), parts, pauses)
 
 
-def _content_first_line(parts: dict, time_str: str) -> str:
+def _content_first_line(parts: dict, time_str: str, pauses) -> str:
     first = _wrap_prefixes(parts["body"], parts)
     header = ""
     if not parts.get("system") and not parts.get("hide_sender"):
@@ -149,10 +160,14 @@ def _content_first_line(parts: dict, time_str: str) -> str:
     elif not parts.get("system") and parts.get("replying_to"):
         header = parts["replying_to"]
     clauses = [x for x in [header, time_str, *_trailing(parts)] if x]
-    return _with_tail(_metadata_after(first, parts, clauses), parts)
+    if clauses and AFTER_MESSAGE not in pauses:
+        # This profile always closed the message before who sent it.
+        stop = " " if first.rstrip().endswith((".", "!", "?", "\u2026", ":")) else ". "
+        return _with_tail(first + stop + ", ".join(clauses), parts, pauses)
+    return _with_tail(_metadata_after(first, parts, clauses, pauses), parts, pauses)
 
 
-def _custom_line(parts: dict, order, time_str: str) -> str:
+def _custom_line(parts: dict, order, time_str: str, pauses) -> str:
     """The row in the user's own five-part order (Settings > Accessibility >
     Spoken content > reading order): the message, the name, the reply
     reference, the time and the status where they put them. The start markers
@@ -164,13 +179,14 @@ def _custom_line(parts: dict, order, time_str: str) -> str:
     reply = "" if system else parts.get("replying_to", "")
     status = ", ".join(_trailing(parts))
     first = _wrap_prefixes(compose_row(order, parts["body"], sender, reply,
-                                       time_str, status), parts)
-    return _with_tail(first, parts)
+                                       time_str, status,
+                                       AFTER_MESSAGE in pauses), parts)
+    return _with_tail(first, parts, pauses)
 
 
 def compose_row_line(parts: dict, profile: str = DEFAULT, *, repeat_sender: bool = False,
                      repeat_time: bool = False, custom_order=None,
-                     max_units: int | None = None) -> str:
+                     max_units: int | None = None, pauses=frozenset()) -> str:
     """The row text, before the "selected" marker.
 
     *parts* holds finished strings, empty when absent: ``body`` (always),
@@ -182,22 +198,23 @@ def compose_row_line(parts: dict, profile: str = DEFAULT, *, repeat_sender: bool
     sender / time (only the concise profile acts on them). *custom_order* is a
     valid five-part order from ui.conversation_panel.row_order and wins over
     the profile. *max_units* is the classic list's row limit, or None for the
-    listbox.
+    listbox. *pauses* is ``row_punctuation.row_pauses()``: the extra pauses the
+    user turned on.
     """
     hide = bool(parts.get("hide_sender"))
     time_str = parts.get("time", "")
     if custom_order:
-        line = _custom_line(parts, custom_order, time_str)
+        line = _custom_line(parts, custom_order, time_str, pauses)
         if max_units is None or _units(line) <= max_units:
             return line
-        return _default_line(parts, hide, time_str)
+        return _default_line(parts, hide, time_str, pauses)
     if profile == CONTENT_FIRST:
-        line = _content_first_line(parts, time_str)
+        line = _content_first_line(parts, time_str, pauses)
         if max_units is None or _units(line) <= max_units:
             return line
-        return _default_line(parts, hide, time_str)
+        return _default_line(parts, hide, time_str, pauses)
     if profile == CONCISE:
         hide = hide or repeat_sender
         if repeat_time:
             time_str = ""
-    return _default_line(parts, hide, time_str)
+    return _default_line(parts, hide, time_str, pauses)

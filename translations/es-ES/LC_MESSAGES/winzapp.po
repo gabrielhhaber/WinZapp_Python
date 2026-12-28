@@ -26083,6 +26083,32 @@ msgid "Customi&ze how each message row is read"
 msgstr "Dise&ño de la lectura de cada mensaje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_message_row_pause_after_message"
+msgid "Between the message text and the time"
+msgstr "Entre el texto del mensaje y la hora"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_message_row_pause_quoted_line"
+msgid "Before the quoted message (on a separate line)"
+msgstr "Antes del mensaje citado (en una línea aparte)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_message_row_pause_reactions_colon"
+msgid "Between the word Reactions and the first reaction"
+msgstr "Entre la palabra Reacciones y la primera reacción"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_message_row_pause_reactions_line"
+msgid "Before the reactions (on a separate line)"
+msgstr "Antes de las reacciones (en una línea aparte)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/message_reading_options.py
+msgctxt "ui_message_row_pauses_caption"
+msgid "E&xtra pauses in message rows:"
+msgstr "&Pausas adicionales en las filas de mensajes:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_message_viewer_wrap_columns_label"
 msgid "Characters per li&ne in the message text window (Alt+C):"

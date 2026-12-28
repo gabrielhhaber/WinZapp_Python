@@ -11,7 +11,7 @@ from ui.conversation_panel.own_sender import row_lead  # noqa: E402
 
 
 def row(order, msg="hola", sender="Ana", reply="", time="12:11", status="Leído"):
-    return ro.compose_row(order, msg, sender, reply, time, status)
+    return ro.compose_row(order, msg, sender, reply, time, status, True)
 
 
 def test_nothing_saved_leaves_the_row_to_the_profile():
