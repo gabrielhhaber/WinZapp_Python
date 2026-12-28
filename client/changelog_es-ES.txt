@@ -4,6 +4,8 @@ Esta versión trae correcciones sobre la 3.0.0.0.
 
 NOVEDADES
 
+- Notificaciones: al activar una notificación, WinZapp abre el chat y pone el foco exactamente en el mensaje de la notificación, y no en el separador de no leídos ni en otro mensaje; un mensaje más antiguo que la página cargada se lee de la base de datos en segundo plano.
+- Salir: si se está grabando un mensaje de voz (incluso en pausa), WinZapp ahora pregunta antes de salir: "Se está grabando un mensaje de voz. ¿Descartar la grabación y salir?". Cancelar es la opción predeterminada y mantiene la grabación; "Descartar y salir" la detiene y la borra, sin enviarla nunca. La pregunta no aparece cuando Windows cierra la sesión.
 - Salir: al confirmar la salida (Ctrl+Q, el menú, la bandeja o el apagado de Windows), el mensaje de voz que sonaba se detiene al instante en lugar de seguir unos segundos, y ningún sonido nuevo empieza mientras WinZapp se cierra.
 - Chats archivados: nueva opción "Notificaciones de chats archivados" en Ajustes > General > Notificaciones. De forma predeterminada WinZapp no notifica nunca los archivados, como WhatsApp; puede cambiarlo para notificar salvo si el chat está silenciado, o solo con el panel de archivados seleccionado o si el último chat abierto es un chat archivado.
 - Chats con bots (Meta AI y otros): en Datos del chat, el botón "Cambiar nombre del chat" (Alt+N) pone al chat el nombre que quieras. El nombre solo se guarda en este ordenador; en el teléfono no cambia nada. Deja el campo en blanco para volver al nombre original.

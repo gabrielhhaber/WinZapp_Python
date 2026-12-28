@@ -9625,6 +9625,23 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_discard"
+msgid "&Discard and exit"
+msgstr "Elimina ed e&sci"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_message"
+msgid "A voice message is being recorded. Discard the recording and exit?"
+msgstr ""
+"È in corso la registrazione di un messaggio vocale. Eliminare la "
+"registrazione e uscire?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_title"
+msgid "Recording in progress"
+msgstr "Registrazione in corso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_unsent_exit"
 msgid "&Exit and lose them"
 msgstr "&Esci e perdili"

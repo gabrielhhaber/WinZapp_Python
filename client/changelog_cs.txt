@@ -4,6 +4,8 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Oznámení: po aktivaci oznámení WinZapp otevře chat a přesune fokus přesně na zprávu, ke které oznámení patří, ne na oddělovač nepřečtených ani na jinou zprávu; zpráva starší než načtená stránka se na pozadí přečte z databáze.
+- Ukončení: pokud se nahrává hlasová zpráva (i pozastavená), WinZapp se nyní před ukončením zeptá: "Nahrává se hlasová zpráva. Zahodit nahrávku a ukončit aplikaci?". Výchozí je Zrušit a nahrávání pokračuje; "Zahodit a ukončit" nahrávání zastaví a smaže, nikdy ho neodešle. Při ukončení relace systémem Windows se otázka nezobrazí.
 - Ukončení: po potvrzení ukončení (Ctrl+Q, nabídka, oznamovací oblast nebo vypnutí Windows) se přehrávaná hlasová zpráva zastaví okamžitě, místo aby hrála ještě několik sekund, a během zavírání WinZapp nezačne žádný nový zvuk.
 - Archivované chaty: nová volba "Oznámení archivovaných chatů" v Nastavení > Obecné > Oznámení. Ve výchozím nastavení WinZapp na archivované chaty nikdy neupozorňuje, stejně jako WhatsApp; můžete zvolit upozorňování, pokud chat není ztlumený, nebo jen při vybraném panelu archivovaných či když je naposledy otevřený chat archivovaný.
 - Chaty s boty (Meta AI a dalšími): v Informacích o chatu tlačítko "Přejmenovat chat" (Alt+E) dá chatu libovolný název. Název zůstává jen v tomto počítači; v telefonu se nic nemění. Ponecháte-li pole prázdné, vrátí se původní název.

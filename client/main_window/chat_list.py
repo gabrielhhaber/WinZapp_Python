@@ -92,7 +92,7 @@ class ChatListMixin:
 
     # ── Navigate to conversation by JID ──────────────────────────────────────
 
-    def navigate_to_conversation_jid(self, jid: str, name: str = ""):
+    def navigate_to_conversation_jid(self, jid: str, name: str = "", focus_message_id: str = ""):
         """Bring the window to front and open the conversation matching jid.
 
         Only calls restore_window() when the window is actually hidden; if it
@@ -105,6 +105,7 @@ class ChatListMixin:
             self.restore_window()
         if not hasattr(self, "conversations_panel"):
             return
+        focus = {"focus_message_id": focus_message_id} if focus_message_id else {}
         # The stored JID, not the one passed in: group participants arrive as
         # @c.us, device-suffixed or in the other Brazilian digit form, and
         # both the archived lookup and navigate_to_jid() compare raw strings
@@ -159,7 +160,7 @@ class ChatListMixin:
                 self.conversations_panel.Show()
                 self.content_panel.Layout()
                 self.conversations_panel.navigate_to_conversation(
-                    chat, origin=ARCHIVED)
+                    chat, origin=ARCHIVED, **focus)
                 return
             # Stale archived state (or panel missing) — fall through to the
             # non-archived path below as a defensive fallback.
@@ -172,14 +173,14 @@ class ChatListMixin:
         self.conversations_panel.conversations_list.Show()
         self.conversations_panel.Show()
         self.content_panel.Layout()
-        if self.conversations_panel.navigate_to_jid(jid):
+        if self.conversations_panel.navigate_to_jid(jid, **focus):
             return
         # No row under this exact JID: a group participant the user never
         # talked to (or whose chat lives under an equivalent JID) used to
         # leave them in the group with nothing happening.
         chat = self._chat_for_private_conversation(jid, name)
         if chat is not None:
-            self.conversations_panel.navigate_to_conversation(chat)
+            self.conversations_panel.navigate_to_conversation(chat, **focus)
 
     def _chat_for_private_conversation(self, jid: str, name: str = ""):
         """The chat to open for a one-to-one conversation with *jid*.

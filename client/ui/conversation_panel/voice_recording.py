@@ -769,14 +769,31 @@ class VoiceRecordingMixin:
         finally:
             stream.close()
 
-    def _stop_recording_stream(self, session=None):
+    def _stop_recording_in_background(self):
+        """Close the capture stream off the UI thread, where a driver may block.
+
+        What to close is taken here, on the UI thread: by the time the thread
+        runs, or a slow device has closed, another recording may have put its own
+        stream in the same attributes, and it must be neither closed nor lost."""
+        session = getattr(self, "_incremental_session", None)
+        streams = ()
+        if session is None:
+            streams = tuple(dict.fromkeys(
+                stream for stream in (getattr(self, "_sd_stream", None),
+                                      getattr(self, "_recording_stream", None))
+                if stream is not None))
+            self._sd_stream = self._recording_stream = None
+        threading.Thread(target=self._stop_recording_stream, args=(session, streams),
+                         daemon=True, name="voice_recording-stop_recording_stream").start()
+
+    def _stop_recording_stream(self, session=None, streams=()):
         """Stop and close the stream that belongs to *session*.
 
         Handles are PER SESSION, captured at open time: closing recording
         A must never touch the panel attributes a newer recording B already
         owns. The panel attributes are cleared only when they still point
         at THIS session's stream. With no session (noise reduction off),
-        the panel attributes are the handles, as upstream.
+        *streams* are the handles, taken from the panel by the caller.
 
         Close confirmation is reported PER SESSION: ``stopped_event`` is
         set only when the stream closed cleanly (no capture callback can
@@ -785,8 +802,6 @@ class VoiceRecordingMixin:
         thread wakes and takes the occupied path — a failed close is never
         reported as confirmed.
         """
-        if session is None:
-            session = getattr(self, "_incremental_session", None)
         ok = True
         stream = session.pop("stream", None) if session is not None else None
         if stream is not None:
@@ -800,16 +815,11 @@ class VoiceRecordingMixin:
             if getattr(self, "_sd_stream", None) is stream:
                 self._sd_stream = None
         elif session is None:
-            for attr in ("_sd_stream", "_recording_stream"):
-                other = getattr(self, attr, None)
-                if other is None:
-                    continue
+            for other in streams:
                 try:
                     self._close_stream_handle(other)
                 except Exception:
-                    ok = False
-                    logging.exception("[voice] %s did not close cleanly", attr)
-                setattr(self, attr, None)
+                    logging.exception("[voice] capture stream did not close cleanly")
         # A session without an attached stream (open still pending or
         # failed): no callback can be appending to its frames — nothing to
         # close, and the confirmation below is accurate.
@@ -879,7 +889,7 @@ class VoiceRecordingMixin:
             self._stop_system_audio_recording()
         self.main_window.voicemsg_discard_sound.play()
         if not mixed:
-            threading.Thread(target=self._stop_recording_stream, daemon=True, name="voice_recording-stop_recording_stream").start()
+            self._stop_recording_in_background()
         self._is_recording     = False
         self._recording_paused = False
         self._recording_frames = []
@@ -1744,11 +1754,8 @@ class VoiceRecordingMixin:
         if mixed_audio:
             self._stop_system_audio_recording()
         else:
-            # The session gets its own close confirmation: pass it so a later
-            # recording replacing self._incremental_session cannot steal it.
-            threading.Thread(target=self._stop_recording_stream,
-                             args=(getattr(self, "_incremental_session", None),),
-                             daemon=True, name="voice_recording-stop_recording_stream").start()
+            # The session gets its own close confirmation.
+            self._stop_recording_in_background()
         self._is_recording     = False
         self._recording_paused = False
 
@@ -2770,7 +2777,11 @@ class VoiceRecordingMixin:
         if not self._is_recording and not mixed:
             return
         if not mixed:
-            self._stop_recording_stream()
+            # Off this thread, as the Discard button does: closing a PortAudio
+            # stream can block on a driver, and this runs on the UI thread
+            # (also when the exit asks to discard the recording).
+            # Before the session is cancelled below: it is what gets closed.
+            self._stop_recording_in_background()
         self._is_recording     = False
         self._recording_paused = False
         self._recording_frames = []
