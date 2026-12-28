@@ -39,13 +39,13 @@ def owning_pids(ps_output, session_name):
     return pids
 
 
-def chrome_pids_owning_session(self, session_name):
+def chrome_pids_owning_session(self, session_name, timeout=15):
     if not session_name:
         return []
     try:
         out = subprocess.check_output(
             ["/bin/ps", "-axww", "-o", "pid=,command="],
-            text=True, stderr=subprocess.DEVNULL, timeout=10)
+            text=True, stderr=subprocess.DEVNULL, timeout=min(10, timeout))
     except Exception as e:
         logging.warning("[profile-lock] could not list browser processes: %s", e)
         return None
@@ -111,7 +111,7 @@ def _alive(pid):
         return True
 
 
-def wait_for_profile_release(self, session_name, timeout=20.0):
+def wait_for_profile_release(self, session_name, timeout=20.0, extra_kill=True):
     from core.profile_recovery import profile_is_local
     if not profile_is_local(self) or not session_name:
         return True

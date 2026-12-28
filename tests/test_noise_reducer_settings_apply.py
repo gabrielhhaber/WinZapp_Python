@@ -346,7 +346,7 @@ def test_the_shutdown_stops_the_noise_reducers_process():
     from tests.god_modules import main_window_method_source
     source = main_window_method_source("_perform_shutdown")
     assert "noise_worker_host.stop_for_exit()" in source
-    assert source.index("stop_for_exit()") < source.index("self._stop_wpp_server()")
+    assert source.index("stop_for_exit()") < source.index("self._stop_wpp_server")
 
 # ------------------------------------------------- removing the components
 def test_removing_the_components_ends_the_process_first_and_returns_what_is_left():

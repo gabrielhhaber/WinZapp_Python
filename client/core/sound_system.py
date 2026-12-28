@@ -1252,7 +1252,7 @@ class Sound(stream.FileStream):
         # Stopping a channel that is not playing, or no longer exists, is not
         # a failure worth propagating — the caller asked for a sound, and the
         # try below is what knows how to deliver one.
-        if self.sound_system.silenced:
+        if getattr(self.sound_system, "silenced", False):
             return False
         try:
             self.sound_system.release_finished_retry_stream()
