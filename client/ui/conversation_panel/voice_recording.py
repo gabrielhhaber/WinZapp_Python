@@ -2754,7 +2754,14 @@ class VoiceRecordingMixin:
         if not self._is_recording and not mixed:
             return
         if not mixed:
-            self._stop_recording_stream()
+            # Off this thread, as the Discard button does: closing a PortAudio
+            # stream can block on a driver, and this runs on the UI thread
+            # (also when the exit asks to discard the recording).
+            # The session is captured before it is cancelled: the thread must
+            # close and confirm THIS recording, and never a later one.
+            threading.Thread(target=self._stop_recording_stream,
+                             args=(getattr(self, "_incremental_session", None),),
+                             daemon=True, name="voice_recording-stop_recording_stream").start()
         self._is_recording     = False
         self._recording_paused = False
         self._recording_frames = []

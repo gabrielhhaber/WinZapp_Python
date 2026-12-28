@@ -23,7 +23,7 @@ from core.utils import (
 )
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
-from main_window.close_action import confirm_exit_with_unsent
+from main_window.close_action import confirm_exit_with_unsent, discard_recordings, recording_panels
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
@@ -548,7 +548,8 @@ class WindowChromeMixin:
         acc_id = getattr(self, "account_id", None)
         if not (gd and acc_id):
             return
-        if not confirm_exit_with_unsent(self):
+        # The recording is discarded below, once nothing can cancel the close.
+        if not confirm_exit_with_unsent(self, discard=False):
             return
         import account_ui
         try:
@@ -568,9 +569,11 @@ class WindowChromeMixin:
             ) != wx.YES:
                 return
             logging.info("[accounts] closing %s, the only account running", acc_id)
+            discard_recordings(recording_panels(self))
             self.real_exit()
             return
 
+        discard_recordings(recording_panels(self))
         logging.info("[accounts] closing %s; bringing %s forward", acc_id, target)
         self.output(self.i18n.t("acc_close_current_done").format(
             name=getattr(self, "account_name", "") or acc_id), interrupt=True)

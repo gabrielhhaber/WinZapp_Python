@@ -251,7 +251,7 @@ def test_closing_the_current_account_stops_when_declined(monkeypatch):
         def __getattr__(self, name):
             raise AssertionError(f"touched {name} after a declined exit")
 
-    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w: False)
+    monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w, **k: False)
     wc.WindowChromeMixin._close_current_account(_Window())
 
 
@@ -270,3 +270,173 @@ def test_windows_shutdown_and_internal_quits_are_never_blocked(module, names):
             func = vars(cls).get(name)
             if func is not None:
                 assert "confirm_exit_with_unsent" not in inspect.getsource(func), name
+
+
+# -- a voice message being recorded ---------------------------------------------
+
+class _Panel:
+    def __init__(self, recording=False, starting=False, paused=False, system=False):
+        self._is_recording = recording
+        self._recording_starting = starting
+        self._recording_paused = paused
+        self._system_audio_session = {"stopped": False} if system else None
+        self.calls = []
+
+    def _cancel_active_recording(self):
+        self.calls.append("cancel")
+        self._is_recording = False
+
+    def _stop_recorded_audio_preview(self):
+        self.calls.append("preview")
+
+    def _cleanup_recorded_audio_temp_file(self):
+        self.calls.append("temp")
+
+
+def _recording_window(panel, unsent=0, **extra):
+    window = _Window(unsent)
+    window.conversations_panel = panel
+    for k, v in extra.items():
+        setattr(window, k, v)
+    return window
+
+
+def _answer(*answers):
+    """The next dialogs answer in turn (restored by the returned function)."""
+    answers = list(answers)
+    original = _Dialog.ShowModal
+
+    def show(self):
+        self.answer = answers.pop(0)
+        return self.answer
+    _Dialog.ShowModal = show
+    return lambda: setattr(_Dialog, "ShowModal", original)
+
+
+def test_nobody_recording_adds_no_question(dialogs):
+    window = _recording_window(_Panel())
+    assert confirm_exit_with_unsent(window) is True and dialogs.created == []
+
+
+@pytest.mark.parametrize("kind", [dict(recording=True), dict(recording=True, paused=True),
+                                  dict(starting=True), dict(system=True)])
+def test_a_recording_in_any_state_is_asked_about_with_cancel_as_default(dialogs, kind):
+    panel = _Panel(**kind)
+    window = _recording_window(panel)
+    undo = _answer(wx.ID_CANCEL)
+    try:
+        assert confirm_exit_with_unsent(window) is False
+    finally:
+        undo()
+    dialog = dialogs.created[0]
+    assert dialog.style & wx.CANCEL_DEFAULT and dialog.destroyed
+    assert dialog.message == "exit_recording_message" and panel.calls == []     # nothing discarded
+    assert dialog.labels == ("exit_recording_discard", "cancel")
+
+
+def test_discard_and_exit_stops_the_recording_and_removes_its_files(dialogs):
+    panel = _Panel(recording=True)
+    undo = _answer(wx.ID_OK)
+    try:
+        assert confirm_exit_with_unsent(_recording_window(panel)) is True
+    finally:
+        undo()
+    assert panel.calls == ["cancel", "preview", "temp"]
+
+
+def test_cancelling_the_second_dialog_leaves_the_recording_alone(dialogs):
+    panel = _Panel(recording=True)
+    undo = _answer(wx.ID_OK, wx.ID_CANCEL)
+    try:
+        assert confirm_exit_with_unsent(_recording_window(panel, unsent=2)) is False
+    finally:
+        undo()
+    assert len(dialogs.created) == 2 and panel.calls == [] and panel._is_recording
+
+
+def test_both_confirmed_discards_once_at_the_end(dialogs):
+    panel = _Panel(recording=True)
+    undo = _answer(wx.ID_OK, wx.ID_OK)
+    try:
+        assert confirm_exit_with_unsent(_recording_window(panel, unsent=1)) is True
+    finally:
+        undo()
+    assert panel.calls.count("cancel") == 1
+
+
+def test_a_failing_panel_does_not_stop_the_others_or_the_exit(dialogs):
+    class Broken(_Panel):
+        def _cancel_active_recording(self):
+            raise RuntimeError("mic")
+
+    good = _Panel(recording=True)
+    window = _recording_window(Broken(recording=True))
+    window.archived_conversations_panel = good
+    undo = _answer(wx.ID_OK)
+    try:
+        assert confirm_exit_with_unsent(window) is True
+    finally:
+        undo()
+    assert good.calls == ["cancel", "preview", "temp"]
+
+
+def test_a_panel_that_cannot_answer_never_blocks_the_exit(dialogs):
+    class Opaque:
+        def __getattr__(self, name):
+            raise RuntimeError("gone")
+
+    assert confirm_exit_with_unsent(_recording_window(Opaque())) is True and dialogs.created == []
+
+
+def test_a_hidden_window_uses_the_announcing_choice_box(monkeypatch, dialogs):
+    seen = []
+    monkeypatch.setattr(close_action, "choice_box",
+                        lambda window, message, title, yes, no, announce=None: seen.append((message, yes, no)) or False)
+    window = _recording_window(_Panel(recording=True), _window_hidden=True)
+    window.IsShown = lambda: True
+    monkeypatch.setattr(close_action, "parent_is_hidden", lambda w: True)
+    assert confirm_exit_with_unsent(window) is False
+    assert seen == [("exit_recording_message", "exit_recording_discard", "cancel")]
+
+
+def test_the_recording_questions_never_send_anything():
+    assert "_send_voice_message" not in inspect.getsource(close_action)
+
+
+def test_a_caller_that_can_still_back_out_discards_only_when_it_decides(dialogs):
+    panel = _Panel(recording=True)
+    window = _recording_window(panel)
+    undo = _answer(wx.ID_OK)
+    try:
+        assert confirm_exit_with_unsent(window, discard=False) is True
+    finally:
+        undo()
+    assert panel.calls == [] and panel._is_recording         # nothing yet
+    close_action.discard_recordings(close_action.recording_panels(window))
+    assert panel.calls == ["cancel", "preview", "temp"]
+
+
+def test_closing_the_last_account_then_saying_no_keeps_the_recording(monkeypatch, dialogs):
+    from main_window.window_chrome import WindowChromeMixin
+    import main_window.window_chrome as chrome
+    panel = _Panel(recording=True)
+    window = _recording_window(panel)
+    window.global_dir, window.account_id = "g", "a"
+    window.registry = None
+    window._other_running_account_ids = lambda: []
+    window.real_exit = lambda: exits.append(1)
+    exits = []
+    monkeypatch.setattr(chrome.wx, "MessageBox", lambda *a, **k: chrome.wx.NO)
+    undo = _answer(wx.ID_OK)
+    try:
+        WindowChromeMixin._close_current_account(window)
+    finally:
+        undo()
+    assert exits == [] and panel.calls == [] and panel._is_recording
+    monkeypatch.setattr(chrome.wx, "MessageBox", lambda *a, **k: chrome.wx.YES)
+    undo = _answer(wx.ID_OK)
+    try:
+        WindowChromeMixin._close_current_account(window)
+    finally:
+        undo()
+    assert exits == [1] and panel.calls == ["cancel", "preview", "temp"]
