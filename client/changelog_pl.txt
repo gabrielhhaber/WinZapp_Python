@@ -381,6 +381,7 @@ POPRAWKI
 - Układ w stylu WhatsApp: po najechaniu myszą na wiadomości w czacie NVDA odczytuje teraz wskazaną wiadomość. Wcześniej przejście z jednego dymka na drugi nie było ogłaszane.
 - Tryb ciemny (PR 1410, autor: tareh7z): pola wyboru i przyciski opcji znów przekazują czytnikowi ekranu, czym są i czy są zaznaczone. Wcześniej przy włączonym trybie ciemnym ta informacja ginęła. W tym celu WinZapp korzysta teraz z wxPython 4.4.0.
 - Skróty grup opcji: Alt i litera z nazwy grupy przycisków opcji, takiej jak te w kategorii Powiadomienia w Ustawieniach, przenosi teraz fokus na wybraną opcję grupy, a NVDA odczytuje ten skrót razem z nazwą grupy. Wcześniej litera nic nie robiła i nie była odczytywana. Odczytywany jest teraz także skrót filtra listy czatów, również na liście zarchiwizowanych.
+- Rozmowy wideo (Neonize): obraz drugiej osoby potrafił stać w miejscu przez prawie całą rozmowę, gdy pakiety ginęły lub docierały w złej kolejności. WinZapp porządkuje teraz pakiety i prosi o pełny obraz, aż on dotrze. Obraz zachowuje też proporcje zamiast się rozciągać, jest wyświetlany pionowo, gdy telefon jest obrócony, i już nie migocze.
 
 V3.0.1.0
 

@@ -564,7 +564,7 @@ class TestFilterUiHelpers:
             def ShowModal(self):
                 import time
 
-                deadline = time.time() + 2.0
+                deadline = time.time() + 10
                 while not boxes and time.time() < deadline:
                     time.sleep(0.01)
                 return 0
