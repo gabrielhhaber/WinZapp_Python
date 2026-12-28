@@ -57,7 +57,7 @@ class _Stub:
         if self._raise_in_stop_wpp_server:
             raise RuntimeError("boom")
 
-    def _flush_pending_debounced_saves(self):
+    def _flush_pending_debounced_saves(self, round_wait=None):
         self.flush_calls += 1
 
 

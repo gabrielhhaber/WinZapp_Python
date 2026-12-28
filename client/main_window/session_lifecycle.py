@@ -11,6 +11,7 @@ import threading
 import time
 import wx
 from main_window.exit_silence import silence_for_exit
+from main_window.chats_store import SESSION_END_ROUND_WAIT_SECONDS, resume_owed_saves
 from main_window.typing_feedback import stop_typing_sound
 from core.profile_backup import (
     close_snapshot_max_age as _close_snapshot_max_age,
@@ -482,7 +483,8 @@ class SessionLifecycleMixin:
             # for a busy database, and closing that is what waits for the
             # drafts, which are only queued.
             for save in (lambda: self._write_pending_settings_file(),
-                         lambda: self._flush_pending_debounced_saves(),
+                         lambda: self._flush_pending_debounced_saves(
+                             SESSION_END_ROUND_WAIT_SECONDS),
                          lambda: save_drafts_before_exit(self),
                          lambda: self.db.close()):
                 try:
@@ -578,6 +580,10 @@ class SessionLifecycleMixin:
                 # this abandoned attempt's event and wrongly assume it
                 # finished.
                 self._teardown_complete_event.clear()
+            try:
+                resume_owed_saves(self)
+            except Exception:
+                logging.exception("[%s] Failed to resume the pending saves", phase)
             self._shutdown_audit("shutdown was cancelled — restarting WPPConnect")
             try:
                 self._restart_wpp_after_cancelled_shutdown()
@@ -624,7 +630,7 @@ class SessionLifecycleMixin:
             # also close the DB here: the shutdown can still turn out to be one
             # another app cancels, and closing the DB now would leave it
             # unusable if the user goes back to using WinZapp.
-            self._flush_pending_debounced_saves()
+            self._flush_pending_debounced_saves(SESSION_END_ROUND_WAIT_SECONDS)
         except Exception:
             logging.exception("[%s] Failed to flush pending debounced saves", phase)
         # A caller that lost the lock race above waits on this before

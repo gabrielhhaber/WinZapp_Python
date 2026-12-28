@@ -40,7 +40,7 @@ def _win(holders_seq):
 
 def test_wait_polls_until_the_browser_is_gone(monkeypatch):
     win, seq = _win([[103], [103], []])
-    monkeypatch.setattr(pl, "chrome_pids_owning_session", lambda self, s: seq.pop(0))
+    monkeypatch.setattr(pl, "chrome_pids_owning_session", lambda self, s, timeout=None: seq.pop(0))
     monkeypatch.setattr(pl.time, "sleep", lambda _s: None)
     monkeypatch.setattr("core.profile_recovery.profile_is_local", lambda self: True)
     assert pl.wait_for_profile_release(win, S, timeout=5) is True
@@ -57,7 +57,7 @@ def test_wait_stops_the_holder_after_the_timeout(monkeypatch):
     monkeypatch.setattr("core.profile_recovery.profile_is_local", lambda self: True)
     state = {"held": True}
     monkeypatch.setattr(pl, "chrome_pids_owning_session",
-                        lambda self, s: [103] if state["held"] else [])
+                        lambda self, s, timeout=None: [103] if state["held"] else [])
 
     def kill(self, s):
         killed.append(s)
