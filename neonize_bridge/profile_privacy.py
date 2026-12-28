@@ -8,7 +8,6 @@ The pure functions are at the top (tested in test_profile_privacy.py);
 `register_routes` wires the routes to the server. Nothing here was proven
 against a real account.
 """
-import asyncio
 import logging
 import re
 
@@ -17,6 +16,8 @@ from aiohttp import web
 import msgmap
 import status_privacy
 from about_cache import cache_of, failure_code
+from loop_threads import in_thread
+from responses import connected, error
 
 log = logging.getLogger("bridge")
 
@@ -137,19 +138,10 @@ def own_profile(name, about, has_photo) -> dict:
 def register_routes(r, *, session, ok, jid_from_text, jid_text):
     """Wire the profile and privacy routes to the aiohttp router `r`."""
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
     def error_code(code, status, **extra):
         # privacy/* answers by `code` (and `kind`), like privacyController.ts;
         # the client never sees the exception text, which can have a phone number.
         return web.json_response({"status": "error", "code": code, **extra}, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
 
     async def my_profile(req):
         s = session(req)
@@ -158,15 +150,15 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         me = jid_from_text(s.me)
         name = about = photo = None
         try:
-            name = (await execute(s.client.get_me)).PushName
+            name = (await in_thread(s.client.get_me)).PushName
         except Exception as e:
             log.info("my-profile: name not read (%s)", type(e).__name__)
         try:
-            about = about_of(await execute(s.client.get_user_info, me))
+            about = about_of(await in_thread(s.client.get_user_info, me))
         except Exception as e:
             log.info("my-profile: about not read (%s)", type(e).__name__)
         try:
-            photo = photo_to_wpp(await execute(s.client.get_profile_picture, me), "") is not None
+            photo = photo_to_wpp(await in_thread(s.client.get_profile_picture, me), "") is not None
         except Exception as e:
             # no photo is an answer; any other failure leaves "I do not know"
             photo = False if no_photo(e) else None
@@ -181,7 +173,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            await execute(s.client.set_profile_name, name.strip())
+            await in_thread(s.client.set_profile_name, name.strip())
         except Exception as e:
             log.warning("change-username: %s", type(e).__name__)
             return error(e)
@@ -196,7 +188,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            await execute(s.client.set_status_message, text)
+            await in_thread(s.client.set_status_message, text)
         except Exception as e:
             log.warning("profile-status: %s", type(e).__name__)
             return error(e)
@@ -214,7 +206,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
             return error_code("rate_limited", 503)
         if known is None:
             try:
-                about = about_of(await execute(s.client.get_user_info, jid))
+                about = about_of(await in_thread(s.client.get_user_info, jid))
             except Exception as e:
                 log.info("profile-status: %s %s", type(e).__name__, failure_code(e))
                 cache.failed(key, e)
@@ -233,7 +225,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         group = req.query.get("isGroup", "").lower() == "true"
         jid = jid_from_text(profile_jid(req.match_info["phone"], group))
         try:
-            info = await execute(s.client.get_profile_picture, jid)
+            info = await in_thread(s.client.get_profile_picture, jid)
         except Exception as e:
             if no_photo(e):
                 return ok(status="success", response=None)
@@ -260,12 +252,12 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         if len(data) > MAX_PHOTO:
             return error("photo is too large", 413)
         try:
-            jpeg = await execute(profile_photo, data)
+            jpeg = await in_thread(profile_photo, data)
         except Exception as e:
             log.info("set-profile-pic: image not converted (%s)", type(e).__name__)
             return error("unsupported image", 415)
         try:
-            await execute(s.client.set_profile_photo, jpeg)
+            await in_thread(s.client.set_profile_photo, jpeg)
         except Exception as e:
             log.warning("set-profile-pic: %s", type(e).__name__)
             return error(e)
@@ -296,14 +288,14 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
         if not connected(s):
             return error_code("privacy_unavailable", 503)
         try:
-            privacy_settings = await execute(s.client.get_privacy_settings)
+            privacy_settings = await in_thread(s.client.get_privacy_settings)
         except Exception as e:
             log.info("privacy: %s", type(e).__name__)
             return error_code("privacy_unavailable", 503)
         # `status` (who sees my Status) comes from the app state copy
         # (status_privacy.py); None hides the choice in the client.
         try:
-            status = await execute(status_privacy.read_status, s)
+            status = await in_thread(status_privacy.read_status, s)
         except Exception as e:
             log.info("privacy: status not read (%s)", type(e).__name__)
             status = None
@@ -320,11 +312,11 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text):
             return error_code("privacy_unavailable", 503)
         from neonize.utils.enum import PrivacySetting, PrivacySettingType
         try:
-            await execute(s.client.set_privacy_setting,
-                          PrivacySettingType[SETTINGS[setting][0]], PrivacySetting(value))
+            await in_thread(s.client.set_privacy_setting,
+                            PrivacySettingType[SETTINGS[setting][0]], PrivacySetting(value))
         except Exception as e:
             try:
-                current = await execute(s.client.get_privacy_settings)
+                current = await in_thread(s.client.get_privacy_settings)
             except Exception:
                 current = None
             if setting_applied(current, setting, value):

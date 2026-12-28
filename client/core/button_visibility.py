@@ -92,7 +92,8 @@ SCREENS = {
         "edit_group_name", "edit_group_description", "group_media_open_btn",
         "group_media_save_as_btn", "media_jump_original", "profile_picture_btn",
         "contact_data_add_to_group_btn", "edit_alerts_button", "group_invitation_title",
-        "group_requests_button",
+        "group_requests_button", "member_tag_button", "security_code_button",
+        "contact_report_button",
     )),
     "storage": ("storage_manager_open", _buttons(
         "storage_refresh_history", "storage_reverse_order", "storage_select_suggested",

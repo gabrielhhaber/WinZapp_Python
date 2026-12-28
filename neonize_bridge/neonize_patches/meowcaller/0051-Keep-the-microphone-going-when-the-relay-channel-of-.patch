@@ -1,0 +1,435 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 05:52:33 -0300
+Subject: [PATCH] Keep the microphone going when the relay channel of a call is
+ replaced
+
+A group call whose relay channel died got a new one and looked recovered,
+but the microphone, the keepalive and the reception reports had ended at
+their first failed send: nobody heard the user for the rest of the call, and
+nothing said so. They now last as long as the media and go on in the new
+channel.
+
+The receive loop also ends when the call does: with a relay that delivers
+nothing it stayed in Recv, holding the socket and the call key.
+
+The doubt about a sender's codec lasts until a packet fits Opus, so losing
+packets during the change no longer lets a loud one through, and what is
+concealed meanwhile is silent too. The search for the media waits 6 s on the
+last relay, as on the others: nothing ends there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ audio_group_codec_test.go  |  29 ++++++-
+ audio_receive_runtime.go   |  12 ++-
+ audio_wire_codec.go        |   9 +-
+ engine_media.go            |  27 +++---
+ engine_media_relay_test.go | 163 +++++++++++++++++++++++++++++++++++++
+ relay_failover.go          |   5 +-
+ relay_search.go            |   4 +
+ 7 files changed, 230 insertions(+), 19 deletions(-)
+ create mode 100644 engine_media_relay_test.go
+
+diff --git a/audio_group_codec_test.go b/audio_group_codec_test.go
+index c813a80..a71152d 100644
+--- a/audio_group_codec_test.go
++++ b/audio_group_codec_test.go
+@@ -361,11 +361,38 @@ func TestAnOpusSenderOfVaryingDurationIsHeard(t *testing.T) {
+ 		}
+ 		ts += opusPacketTicks(payload)
+ 	}
+-	if doubted > 1 {
++	if doubted > 1 { // the next packet, at its time, already fits
+ 		t.Fatalf("%d packets silenced", doubted)
+ 	}
+ }
+ 
++// A lost packet leaves no step to tell by: the doubt must last until there is one.
++func TestACodecChangeWithLossIsNotNoise(t *testing.T) {
++	for lost := 0; lost < 6; lost++ { // which packet after the change is lost
++		call := newCodecCall(t, AudioCodecOpus)
++		sender := call.senders[0]
++		sender.use(t, AudioCodecOpus)
++		const change = 14
++		for i := 0; i < change+20; i++ {
++			if i == change {
++				sender.use(t, AudioCodecMlow)
++			}
++			call.clock += 60
++			packet := sender.packet(t)
++			if i == change+lost || i == change+lost+2 {
++				continue
++			}
++			frames, ok, _, err := call.audio.Receive(packet, time.UnixMilli(call.clock))
++			if err != nil || !ok {
++				t.Fatalf("receive: ok=%v err=%v", ok, err)
++			}
++			if peak := peakOfFrames(frames); peak > .5 {
++				t.Fatalf("lost=%d packet=%d: peak %.3f", lost, i, peak)
++			}
++		}
++	}
++}
++
+ // Jitter counted across two clocks went out in our reports as minutes of it.
+ func TestACodecChangeReportsNoJitter(t *testing.T) {
+ 	for _, announced := range []bool{true, false} {
+diff --git a/audio_receive_runtime.go b/audio_receive_runtime.go
+index 9237cde..1a338b9 100644
+--- a/audio_receive_runtime.go
++++ b/audio_receive_runtime.go
+@@ -68,6 +68,8 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 		return nil, false
+ 	}
+ 	clock = r.followWireCodecLocked(receiver, header, payload, clock)
++	// It may be MLow, which read as Opus is noise at full scale.
++	maybeNoise := receiver.wire.doubtful() && receiver.wire.codec(r.audioCodec) == AudioCodecOpus
+ 	packets := receiver.order.Push(orderedAudioPacket{sequence: header.SequenceNumber,
+ 		timestamp: header.Timestamp, payloadType: header.PayloadType, payload: payload}, now)
+ 	var output []decodedParticipantAudio
+@@ -91,10 +93,14 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 				conceal = gap * int(packet.missing-uint16(len(recovered))) / int(packet.missing)
+ 			}
+ 			if concealer, ok := receiver.decoder.(interface{ Conceal(int) []float32 }); ok && conceal > 0 {
++				invented := concealer.Conceal(conceal)
++				if maybeNoise {
++					clear(invented)
++				}
+ 				output = append(output, decodedParticipantAudio{
+ 					ParticipantID: receiver.participantID, UserJID: receiver.userJID, DeviceJID: receiver.deviceJID,
+ 					PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc, Clock: clock,
+-					Timestamp: start, PCM: concealer.Conceal(conceal), Concealed: true,
++					Timestamp: start, PCM: invented, Concealed: true,
+ 				})
+ 				start += uint32(conceal)
+ 			}
+@@ -118,8 +124,8 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 				Msg("mlow-red blocks repeat earlier frames; lost packets are recovered from them")
+ 		}
+ 		pcm := decodeAudioPayload(receiver.decoder, packet.payloadType, packet.payload)
+-		if receiver.wire.doubtful() && receiver.wire.codec(r.audioCodec) == AudioCodecOpus {
+-			clear(pcm) // it may be MLow, which read as Opus is noise at full scale
++		if maybeNoise {
++			clear(pcm)
+ 		}
+ 		receiver.order.previousSamples = len(pcm)
+ 		if len(pcm) == 0 {
+diff --git a/audio_wire_codec.go b/audio_wire_codec.go
+index 9ea4f6f..5fee2ab 100644
+--- a/audio_wire_codec.go
++++ b/audio_wire_codec.go
+@@ -122,9 +122,12 @@ func (w *wireCodecDetector) Observe(header rtp.RtpHeader, payload []byte, negoti
+ 	}
+ 	// The first packet after a change still comes at the time the one before it
+ 	// said, so the clock tells nothing. That it suddenly lasts something else is
+-	// not proof either (Opus may change its duration), so it only silences that
+-	// packet, and only after a steady run: a sender that keeps varying is heard.
+-	w.suspect = w.steady >= wireCodecSteady && w.opusTicks != previousOpusTicks
++	// not proof either (Opus may change its duration), so it only silences what
++	// comes, and only after a steady run: a sender that keeps varying is heard.
++	// With lost packets there is no step to tell for a while, so the doubt lasts
++	// until one fits Opus.
++	broke := w.steady >= wireCodecSteady && w.opusTicks != previousOpusTicks
++	w.suspect = broke || w.suspect && !isOpus // a step tells about the packet before
+ 	if w.steady++; w.opusTicks != previousOpusTicks {
+ 		w.steady = 1
+ 	}
+diff --git a/engine_media.go b/engine_media.go
+index d688def..0c751a8 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -229,6 +229,15 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	// sends go to the current relay, receives come from every relay still open.
+ 	ch := newSwitchableRelay(firstRelay)
+ 	defer ch.Close()
++	// The receive loop below sits in Recv: a relay that delivers nothing would
++	// keep it, the socket and the call key there after the call ended.
++	defer context.AfterFunc(ctx, func() { _ = ch.Close() })()
++	// The microphone, keepalive and report loops live for as long as the media,
++	// not until a send fails: the channel of a group call that dies is replaced,
++	// and what they send next goes out on the new one. Ending at the first error
++	// left the user unheard for the rest of the call, with nothing to tell it.
++	mediaCtx, mediaEnded := context.WithCancel(ctx)
++	defer mediaEnded()
+ 	var activeRelay atomic.Pointer[relayData]
+ 	activeRelay.Store(rd)
+ 	allocateState := newGroupRelayAllocateStateWithHBHFEC(
+@@ -662,7 +671,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		var tickCount uint64
+ 		for {
+ 			select {
+-			case <-ctx.Done():
++			case <-mediaCtx.Done():
+ 				return
+ 			case <-t.C:
+ 			}
+@@ -733,12 +742,10 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				}
+ 			}
+ 			if !allocateSent {
+-				if err := allocateState.SendCurrent(func(packet []byte) error {
++				_ = allocateState.SendCurrent(func(packet []byte) error {
+ 					_, sendErr := ch.Send(packet)
+ 					return sendErr
+-				}); err != nil {
+-					return
+-				}
++				})
+ 			}
+ 			_, _ = ch.Send(ping[:])
+ 			tickCount++
+@@ -761,7 +768,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		var txCount uint64
+ 		for {
+ 			select {
+-			case <-ctx.Done():
++			case <-mediaCtx.Done():
+ 				return
+ 			case <-ticker.C:
+ 			}
+@@ -780,7 +787,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				"packet_len": len(packet),
+ 			})
+ 			if _, err := ch.Send(packet); err != nil {
+-				return
++				continue
+ 			}
+ 			if txCount++; txCount == 1 {
+ 				log.Info().Int("bytes", len(packet)).Msg("first RTP sent to relay, outbound media flowing")
+@@ -941,7 +948,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		reportTick, groupTicks := 0, -1
+ 		for {
+ 			select {
+-			case <-ctx.Done():
++			case <-mediaCtx.Done():
+ 				return
+ 			case now := <-ticker.C:
+ 				nowMs := uint64(now.UnixMilli())
+@@ -983,7 +990,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 					},
+ 				)
+ 				if err != nil {
+-					return
++					continue
+ 				}
+ 				videoStats := txVideoPipe.SenderStats()
+ 				if videoStats.PacketsSent > 0 {
+@@ -1000,7 +1007,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 						},
+ 					)
+ 					if err != nil {
+-						return
++						continue
+ 					}
+ 				}
+ 				sent++
+diff --git a/engine_media_relay_test.go b/engine_media_relay_test.go
+new file mode 100644
+index 0000000..5cba9d3
+--- /dev/null
++++ b/engine_media_relay_test.go
+@@ -0,0 +1,163 @@
++package meowcaller
++
++import (
++	"bytes"
++	"context"
++	"net"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/pion/datachannel"
++	"github.com/pion/dtls/v3"
++	"github.com/pion/dtls/v3/pkg/crypto/selfsign"
++	"github.com/pion/logging"
++	"github.com/pion/sctp"
++	"github.com/purpshell/meowcaller/relay"
++	"github.com/rs/zerolog"
++)
++
++// loopbackRelay is a relay on this machine that takes media and sends none.
++type loopbackRelay struct {
++	port     uint16
++	channels atomic.Int32
++	// What arrived on each channel, in the order they were opened.
++	rtp, rtcp, stun [4]atomic.Uint64
++	// onOpen runs with the connection before the channel is served; slow is how
++	// long the relay takes to open every channel after the first.
++	onOpen func(n int, conn net.Conn)
++	slow   time.Duration
++}
++
++func newLoopbackRelay(t *testing.T) *loopbackRelay {
++	t.Helper()
++	cert, err := selfsign.GenerateSelfSigned()
++	if err != nil {
++		t.Fatal(err)
++	}
++	listener, err := dtls.ListenWithOptions("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}, dtls.WithCertificates(cert))
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { _ = listener.Close() })
++	r := &loopbackRelay{port: uint16(listener.Addr().(*net.UDPAddr).Port), onOpen: func(int, net.Conn) {}}
++	go func() {
++		for {
++			conn, err := listener.Accept()
++			if err != nil {
++				return
++			}
++			go r.serve(int(r.channels.Add(1))-1, conn)
++		}
++	}()
++	return r
++}
++
++func (r *loopbackRelay) serve(n int, conn net.Conn) {
++	defer conn.Close()
++	if n > 0 {
++		time.Sleep(r.slow)
++	}
++	assoc, err := sctp.ServerWithOptions(sctp.WithNetConn(conn), sctp.WithName("relay"))
++	if err != nil {
++		return
++	}
++	dc, err := datachannel.Dial(assoc, 0, &datachannel.Config{
++		Negotiated: true, Label: relay.DataChannelLabel, LoggerFactory: logging.NewDefaultLoggerFactory()})
++	if err != nil {
++		return
++	}
++	r.onOpen(n, conn)
++	buf := make([]byte, 1500)
++	for {
++		size, err := dc.Read(buf)
++		if err != nil {
++			return
++		}
++		packet, _, _ := relay.UnwrapGroupForwardingPacket(buf[:size])
++		switch relay.ClassifyRelayPacket(packet) {
++		case relay.RelayPacketRtp:
++			r.rtp[n].Add(1)
++		case relay.RelayPacketRtcp:
++			r.rtcp[n].Add(1)
++		case relay.RelayPacketStun:
++			r.stun[n].Add(1)
++		}
++	}
++}
++
++// startGroupMedia runs the media of a group call with one other participant on r.
++func startGroupMedia(t *testing.T, r *loopbackRelay) (cancel context.CancelFunc, ended <-chan error) {
++	t.Helper()
++	self, peer, added, pending := mediaTestJID("100", 1), mediaTestJID("200", 2), mediaTestJID("300", 3), mediaTestJID("400", 4)
++	key := bytes.Repeat([]byte{7}, 32)
++	update := mediaTestGroupUpdate(self, peer, added, pending, 1, true)
++	update.Relay = &groupCallRelay{TransactionID: 1, Key: []byte("0123456789abcdef"), Tokens: [][]byte{{1, 2, 3}},
++		Endpoints: []groupCallRelayEndpoint{{RelayName: "loop", IPv4: "127.0.0.1", Port: r.port, AuthTokenID: 1}}}
++	e := &engine{c: &Client{log: zerolog.Nop()}, calls: map[string]*engineCall{}}
++	e.calls["CID"] = &engineCall{group: true, groupUpdate: &update, started: true}
++	registry, err := newParticipantReceiveRegistry("CID", key, self.String(), peer.String(), nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(registry.clear)
++	if err = registry.ApplyGroupUpdate(update); err != nil {
++		t.Fatal(err)
++	}
++	e.calls["CID"].groupReceivers = registry
++	rd, err := groupRelayData(update, false)
++	if err != nil {
++		t.Fatal(err)
++	}
++	ctx, stop := context.WithCancel(context.Background())
++	t.Cleanup(stop)
++	done := make(chan error, 1)
++	go func() { done <- e.runMedia(ctx, "CID", nil, key, self.String(), peer.String(), rd, false) }()
++	return stop, done
++}
++
++func eventually(t *testing.T, what string, within time.Duration, is func() bool) {
++	t.Helper()
++	for deadline := time.Now().Add(within); !is(); time.Sleep(20 * time.Millisecond) {
++		if time.Now().After(deadline) {
++			t.Fatalf("%s: not within %v", what, within)
++		}
++	}
++}
++
++// The channel dies and the next one takes longer to open than every sending loop
++// takes to find the old one dead: all of them go on, on the new one.
++func TestTheMicrophoneReportsAndKeepaliveGoOnAfterTheRelayChannelIsReplaced(t *testing.T) {
++	r := newLoopbackRelay(t)
++	r.slow = 1700 * time.Millisecond
++	r.onOpen = func(n int, conn net.Conn) {
++		if n == 0 {
++			time.AfterFunc(300*time.Millisecond, func() { _ = conn.Close() })
++		}
++	}
++	cancel, ended := startGroupMedia(t, r)
++	eventually(t, "a second channel", 10*time.Second, func() bool { return r.channels.Load() >= 2 })
++	eventually(t, "microphone on the new channel", 6*time.Second, func() bool { return r.rtp[1].Load() >= 10 })
++	eventually(t, "reports on the new channel", 6*time.Second, func() bool { return r.rtcp[1].Load() >= 1 })
++	before := r.stun[1].Load()
++	eventually(t, "keepalive on the new channel", 6*time.Second, func() bool { return r.stun[1].Load() >= before+3 })
++	cancel()
++	select {
++	case <-ended:
++	case <-time.After(3 * time.Second):
++		t.Fatal("the media did not end with the call")
++	}
++}
++
++// Nothing arrives to wake the receive loop, and the call still has to end it.
++func TestTheMediaOfASilentRelayEndsWithTheCall(t *testing.T) {
++	r := newLoopbackRelay(t)
++	cancel, ended := startGroupMedia(t, r)
++	eventually(t, "microphone", 6*time.Second, func() bool { return r.rtp[0].Load() >= 1 })
++	cancel()
++	select {
++	case <-ended:
++	case <-time.After(3 * time.Second):
++		t.Fatal("the media did not end with the call")
++	}
++}
+diff --git a/relay_failover.go b/relay_failover.go
+index 3458232..e294076 100644
+--- a/relay_failover.go
++++ b/relay_failover.go
+@@ -68,10 +68,11 @@ type relayFailover struct {
+ 	candidates []*relayEndpoint
+ 	next       int
+ 	quiet      time.Duration
++	giveUp     time.Duration // the wait on the last relay
+ }
+ 
+ func newRelayFailover(candidates []*relayEndpoint) *relayFailover {
+-	return &relayFailover{candidates: candidates}
++	return &relayFailover{candidates: candidates, giveUp: relayNoMediaGiveUp}
+ }
+ 
+ // tick is called every step with the relay traffic so far. mediaExpected is
+@@ -94,7 +95,7 @@ func (f *relayFailover) tick(counts relayTrafficCounts, mediaExpected bool, step
+ 		}
+ 		return relayFailoverWait, nil
+ 	}
+-	if f.quiet >= relayNoMediaGiveUp {
++	if f.quiet >= f.giveUp {
+ 		return relayFailoverGiveUp, nil
+ 	}
+ 	return relayFailoverWait, nil
+diff --git a/relay_search.go b/relay_search.go
+index 492f4d9..505288b 100644
+--- a/relay_search.go
++++ b/relay_search.go
+@@ -96,6 +96,10 @@ func (s *groupRelaySearch) run(ctx context.Context, update groupCallUpdate, onto
+ func (s *groupRelaySearch) round(ctx context.Context, transaction uint32, allocation, onto *relayData) (relaySearchEnd, *relayData) {
+ 	home := getMediaRelayEndpoint(allocation, s.inbound)
+ 	failover := newRelayFailover(relaysBesides(allocation, relayNameOf(onto, s.inbound), s.inbound))
++	// Nothing ends when the last one is silent too, so it is not waited on for
++	// longer: if the others are only muted, the user's voice is away from a relay
++	// that worked all this time.
++	failover.giveUp = relayFailoverAfter
+ 	baseline := s.counts()
+ 	for {
+ 		if !waitFor(ctx, s.step) {

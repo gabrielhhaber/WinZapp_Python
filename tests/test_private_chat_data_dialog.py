@@ -62,6 +62,9 @@ class _FakeMainWindow(wx.Frame):
     def _normalize_jid(self, jid):
         return jid
 
+    def _is_self_jid(self, jid):
+        return False
+
     def _resolve_contact_name(self, chat):
         return "Fulano"
 

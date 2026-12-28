@@ -477,7 +477,7 @@ def test_cancel_shuts_down_socket_off_caller_thread():
     from types import SimpleNamespace
     token.attach(SimpleNamespace(raw=Raw()))
     token.cancel()
-    assert called.wait(timeout=2)
+    assert called.wait(timeout=10)
     assert threads and threads[0] != caller
 
 

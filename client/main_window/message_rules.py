@@ -11,8 +11,9 @@ from core.call_log import (
     CALL_LOG_MESSAGE_TYPE,
     LEGACY_CALL_LOG_TYPE,
 )
-from core.incremental_sync import timestamp_seconds as _timestamp_seconds
+from core.message_time import message_timestamp, timestamp_seconds
 from core.remote_deletions import message_timestamp_seconds
+from core.unsent_rows import drop_oldest
 from core.unread_types import unread_after_own_send
 
 
@@ -72,11 +73,11 @@ def trim_resident_records(records, on_screen, cap, in_use=None) -> bool:
             if any((m.get("key") or {}).get("id") in ids
                    for m in records[:block + 1] if isinstance(m, dict)):
                 return False
-        del records[:block]
+        drop_oldest(records, block)
         return True
     if len(records) > cap:
         records.sort(key=message_timestamp_seconds)
-        del records[:len(records) - cap]
+        drop_oldest(records, len(records) - cap)
     return False
 
 
@@ -361,13 +362,13 @@ def clear_hides_unread(cleared_cutoff, last_message_ts, activity_t) -> bool:
     The chat's activity timestamp `t` does come with list-chats, and a message
     newer than the clear moves it past the cutoff. Anything at or before the
     cutoff is what the clear covered. Both sides are compared in seconds
-    (see _unread_seconds() for why that matters).
+    (see timestamp_seconds() for why that matters).
     """
-    cutoff = _timestamp_seconds(cleared_cutoff or 0)
+    cutoff = timestamp_seconds(cleared_cutoff or 0)
     if not cutoff:
         return False
-    newest = max(_timestamp_seconds(last_message_ts or 0),
-                 _timestamp_seconds(activity_t or 0))
+    newest = max(timestamp_seconds(last_message_ts or 0),
+                 timestamp_seconds(activity_t or 0))
     return newest <= cutoff
 
 
@@ -386,7 +387,7 @@ def records_cover_snapshot(records, snapshot_t) -> bool:
     """
     if not records:
         return False
-    snapshot = _timestamp_seconds(snapshot_t or 0)
+    snapshot = timestamp_seconds(snapshot_t or 0)
     if not snapshot:
         return True
     newest = max((message_timestamp_seconds(r) for r in records), default=0)
@@ -450,16 +451,6 @@ def apply_history_sync_unread_correction(remote_jid: str, chat: dict) -> bool:
     return True
 
 
-def _message_ts(msg: dict) -> int:
-    """The timestamp of a message record, whichever key it arrived under."""
-    if not isinstance(msg, dict):
-        return 0
-    try:
-        return int(msg.get("messageTimestamp") or msg.get("timestamp") or msg.get("t") or 0)
-    except (TypeError, ValueError):
-        return 0
-
-
 def own_message_marks_chat_read(records: list, msg: dict) -> bool:
     """True when our own message *msg* proves the chat was read elsewhere.
 
@@ -484,7 +475,7 @@ def own_message_marks_chat_read(records: list, msg: dict) -> bool:
     """
     if not isinstance(msg, dict) or not (msg.get("key") or {}).get("fromMe"):
         return False
-    own_ts = _message_ts(msg)
+    own_ts = message_timestamp(msg)
     if own_ts <= 0:
         # No usable timestamp — refuse rather than guess. The next chats-update
         # or the 60s list-chats poll still gets a chance to fix the count.
@@ -500,7 +491,7 @@ def own_message_marks_chat_read(records: list, msg: dict) -> bool:
             continue  # msg itself, already appended to records by the caller
         if not is_countable_message(record):
             continue  # system events never counted toward the badge either
-        return own_ts >= _message_ts(record)
+        return own_ts >= message_timestamp(record)
     return True
 
 
@@ -520,7 +511,7 @@ def unread_after_history_sync(
     if not fetched or not local_records:
         return baseline
 
-    newest_local_ts = max((_message_ts(message) for message in local_records), default=0)
+    newest_local_ts = max((message_timestamp(message) for message in local_records), default=0)
     if newest_local_ts <= 0:
         return baseline
 
@@ -531,7 +522,7 @@ def unread_after_history_sync(
     }
     inferred = 0
     for message in fetched:
-        if not isinstance(message, dict) or _message_ts(message) <= newest_local_ts:
+        if not isinstance(message, dict) or message_timestamp(message) <= newest_local_ts:
             continue
         key = message.get("key") or {}
         message_id = key.get("id")
@@ -616,7 +607,7 @@ def _log_refused_read_receipt(jid: str, server_unread: int, local_unread: int,
     diagnostics do not establish" which).
 
     Both timestamps go in raw, because the units are the thing under
-    suspicion — see _unread_seconds().
+    suspicion — see timestamp_seconds().
     """
     if server_unread != 0 or local_unread <= 0 or merged == 0:
         return
@@ -625,23 +616,6 @@ def _log_refused_read_receipt(jid: str, server_unread: int, local_unread: int,
         "snapshot t=%s local t=%s",
         jid, merged, incoming_timestamp, local_timestamp,
     )
-
-
-def _unread_seconds(value) -> int:
-    """A timestamp in seconds, whatever unit it arrived in.
-
-    Deliberately the same rule as core/incremental_sync.py's _seconds(), and
-    deliberately a second copy rather than an import: main.py is the module
-    incremental_sync is imported INTO, and reaching back the other way for four
-    lines would make the dependency circular. The threshold is the one that
-    cannot be ambiguous — 1e12 seconds is the year 33658, so anything above it
-    is milliseconds.
-    """
-    try:
-        ts = int(value or 0)
-    except (TypeError, ValueError):
-        return 0
-    return ts // 1000 if ts > 1_000_000_000_000 else ts
 
 
 def reconcile_snapshot_unread(
@@ -663,9 +637,10 @@ def reconcile_snapshot_unread(
     true and NO later snapshot could ever lower the count again. F5 "fixed" it
     only by wiping self.chats, leaving nothing to preserve.
 
-    core/incremental_sync.py learned this on its own side and its _seconds()
-    docstring says it outright: comparing the two raw "makes the local side
-    look impossibly newer, which is the direction that silently skips a chat".
+    core/incremental_sync.py learned this on its own side, and
+    core/message_time.py, the rule both share, says it outright: comparing the
+    two raw makes the local side look impossibly newer, which is the direction
+    that silently skips a chat.
     The same normalisation belongs here, on the comparison that decides whether
     a read is allowed to reach the badge.
 
@@ -677,7 +652,7 @@ def reconcile_snapshot_unread(
     local_unread = max(0, int(local_unread or 0))
     if server_unread >= local_unread:
         return server_unread
-    if unsynced or _unread_seconds(incoming_timestamp) < _unread_seconds(local_timestamp):
+    if unsynced or timestamp_seconds(incoming_timestamp) < timestamp_seconds(local_timestamp):
         return local_unread
     return server_unread
 
@@ -715,10 +690,10 @@ def history_gap_detected(fetched: list, local_records: list, page_size: int) -> 
     if len(fetched) < page_size:
         return False
 
-    oldest_fetched = min(_message_ts(m) for m in fetched)
+    oldest_fetched = min(message_timestamp(m) for m in fetched)
     if not oldest_fetched:
         return False
-    if not any(0 < _message_ts(r) < oldest_fetched for r in local_records):
+    if not any(0 < message_timestamp(r) < oldest_fetched for r in local_records):
         return False
 
     fetched_ids = {m.get("key", {}).get("id") for m in fetched if isinstance(m, dict)}
@@ -759,7 +734,7 @@ def history_gap_closed(fetched: list, local_records: list, hole_top_ts: int) -> 
         return False
     below = {
         r.get("key", {}).get("id") for r in local_records
-        if isinstance(r, dict) and 0 < _message_ts(r) < hole_top_ts
+        if isinstance(r, dict) and 0 < message_timestamp(r) < hole_top_ts
     }
     below.discard(None)
     below.discard("")

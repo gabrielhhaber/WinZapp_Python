@@ -16,23 +16,33 @@ import wx
 
 from core.group_invitation import connection_identity
 from core.locale_format import preview_time_text
+from core.participant_names import person_name
 from core.status_viewers import get_status_viewers
-from core.utils import format_number
 
 
 def _format_viewer_rows(main_window, viewers: list) -> list:
-    """[row text] for each viewer, oldest first, names resolved the same way
-    StatusReactionsDialog resolves a reaction's sender — never a raw JID."""
+    """[row text] for each viewer once, oldest first, never a raw JID. This
+    account itself is no viewer. The order and both rules are kept here because
+    WhatsApp Web's list promises none of them."""
     i18n = main_window.i18n
-    rows = []
+    seen = {}
     for entry in viewers or []:
         jid = (entry or {}).get("jid", "") if isinstance(entry, dict) else ""
         if not jid:
             continue
         if jid.endswith("@lid"):
             jid = (getattr(main_window, "_lid_to_phone", None) or {}).get(jid) or jid
-        name = main_window._resolve_contact_name({"remoteJid": jid}) or format_number(jid)
-        when = preview_time_text(entry.get("t"), i18n)
+        jid = main_window._normalize_jid(jid)
+        if main_window._is_self_jid(jid):
+            continue
+        t = entry.get("t") or 0
+        if jid not in seen or 0 < t < (seen[jid] or float("inf")):
+            seen[jid] = t
+    rows = []
+    # A view whose time is not known goes last.
+    for jid, t in sorted(seen.items(), key=lambda item: (not item[1], item[1])):
+        name = person_name(main_window, jid)
+        when = preview_time_text(t, i18n)
         rows.append(i18n.t("status_viewer_row").format(name=name, when=when) if when else name)
     return rows
 

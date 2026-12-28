@@ -51,7 +51,7 @@ import pytest
 import app_paths
 from coord_locks import LockTimeout
 from core import tls_trust
-from core.transcription import cuda_runtime, device, errors
+from core.transcription import cuda_runtime, device, errors, model_store
 
 _NETWORK_OPT_IN_ENV = "WINZAPP_RUN_NETWORK_TESTS"
 
@@ -305,7 +305,7 @@ class _RecordingLock:
 def _recording_locks(monkeypatch):
     events = []
     monkeypatch.setattr(
-        cuda_runtime,
+        model_store,
         "models_lock",
         lambda key, lock_dir, timeout=None: _RecordingLock(events, key),
     )
@@ -332,9 +332,9 @@ def _busy_locks(monkeypatch):
     release, not a policy — so a test that waited for it would be a test nobody
     ever finishes.
     """
-    monkeypatch.setattr(cuda_runtime, "_LOCK_TIMEOUT_SECONDS", 0.0)
+    monkeypatch.setattr(model_store, "_LOCK_TIMEOUT_SECONDS", 0.0)
     monkeypatch.setattr(
-        cuda_runtime,
+        model_store,
         "models_lock",
         lambda key, lock_dir, timeout=None: _AlwaysBusyLock(key),
     )

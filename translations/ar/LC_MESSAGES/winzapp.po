@@ -676,7 +676,6 @@ msgstr "اسأل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
-#: client/ui/dialogs/ai_text_result_dialog.py
 #, python-brace-format
 msgctxt "ai_attempt_line"
 msgid "{provider}: {reason}"
@@ -778,7 +777,6 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/ai_result_dialog.py
-#: client/ui/dialogs/ai_text_result_dialog.py
 msgctxt "ai_chain_failed"
 msgid "None of the providers could process this media:"
 msgstr "لم يتمكن أي من الموفّرين من معالجة هذا الوسيط:"
@@ -3555,6 +3553,11 @@ msgctxt "bulk_transcription_window_title"
 msgid "Bulk transcription"
 msgstr "تفريغ نصي جماعي"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_address_label"
+msgid "Address"
+msgstr "العنوان"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/business_buttons.py
 #, python-brace-format
@@ -3579,6 +3582,53 @@ msgctxt "business_button_sent"
 msgid "Reply sent."
 msgstr "تم إرسال الرد."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_category_label"
+msgid "Category"
+msgstr "الفئة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_description_label"
+msgid "Business description"
+msgstr "وصف الشركة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_email_label"
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_appointment"
+msgid "By appointment only"
+msgstr "بموعد مسبق فقط"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_closed"
+msgid "Closed"
+msgstr "مغلق"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_label"
+msgid "Opening hours"
+msgstr "ساعات العمل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_hours_open_24h"
+msgid "Open 24 hours"
+msgstr "مفتوح على مدار 24 ساعة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#, python-brace-format
+msgctxt "business_hours_range"
+msgid "{open} to {close}"
+msgstr "من {open} إلى {close}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#, python-brace-format
+msgctxt "business_member_since"
+msgid "On WhatsApp since: {date}"
+msgstr "على واتساب منذ: {date}"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/business_message_content.py
 msgctxt "business_parts_unavailable"
@@ -3596,6 +3646,11 @@ msgid ""
 "This business message is not available here. Open it in WhatsApp on your "
 "phone."
 msgstr "رسالة النشاط التجاري هذه غير متاحة هنا. افتحها في واتساب على هاتفك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "business_website_label"
+msgid "Website"
+msgstr "موقع الويب"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "button_no"
@@ -4632,7 +4687,7 @@ msgstr "جارية"
 #: client/ui/dialogs/add_member_dialog.py
 #: client/ui/dialogs/ai_result_dialog.py
 #: client/ui/dialogs/attach_contact_dialog.py client/ui/dialogs/call_invite.py
-#: client/ui/dialogs/community_create.py
+#: client/ui/dialogs/community_create.py client/ui/dialogs/contact_safety.py
 #: client/ui/dialogs/copy_format_dialog.py client/ui/dialogs/emoji_picker.py
 #: client/ui/dialogs/link_chooser.py client/ui/dialogs/live_translation.py
 #: client/ui/dialogs/local_history_import_chats_dialog.py
@@ -5597,6 +5652,132 @@ msgid "Messages and calls are end-to-end encrypted."
 msgstr "الرسائل والمكالمات مشفرة من طرف إلى طرف."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_all"
+msgid "&All messages"
+msgstr "&كل الرسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_button"
+msgid "&Export…"
+msgstr "&تصدير…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_date_invalid"
+msgid "Type both dates like {date}, the first one not after the last."
+msgstr "اكتب التاريخين بالشكل {date}، على ألا يكون الأول بعد الأخير."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_done"
+msgid "Chat exported. Number of messages: {count}."
+msgstr "تم تصدير الدردشة. عدد الرسائل: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_empty"
+msgid "There are no messages to export, so no file was saved."
+msgstr "لا توجد رسائل لتصديرها، لذلك لم يُحفظ أي ملف."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_failed"
+msgid "The chat could not be exported, and no file was saved."
+msgstr "تعذر تصدير الدردشة ولم يُحفظ أي ملف."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_file_name"
+msgid "WhatsApp chat with {name}"
+msgstr "دردشة واتساب مع {name}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_from"
+msgid "&From date:"
+msgstr "&من:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+#, python-brace-format
+msgctxt "chat_export_header"
+msgid ""
+"WhatsApp chat: {name}. Exported by {app_name} with the messages that were on"
+" the computer. Dates are day/month/year."
+msgstr ""
+"دردشة واتساب: {name}. صدّرها {app_name} بالرسائل التي كانت على الكمبيوتر. "
+"التواريخ: يوم/شهر/سنة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_intro"
+msgid ""
+"Saves the messages of this chat that are on this computer to a text file. "
+"Photos, videos, voice messages and documents are only mentioned in it, and "
+"view once and disappearing messages stay out. Whoever opens the file can "
+"read the chat."
+msgstr ""
+"يحفظ رسائل هذه الدردشة الموجودة على هذا الكمبيوتر في ملف نصي. تُذكر الصور "
+"ومقاطع الفيديو والرسائل الصوتية والمستندات بالاسم فقط، ولا تُضاف رسائل العرض"
+" مرة واحدة ولا رسائل الاختفاء. يمكن لمن يفتح الملف قراءة الدردشة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
+msgctxt "chat_export_menu"
+msgid "Export chat…"
+msgstr "تصدير الدردشة…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_period"
+msgid "Only a &period"
+msgstr "&فترة محددة فقط"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_private"
+msgid ""
+"Advanced chat privacy is on in this chat, and WhatsApp does not allow "
+"exporting it."
+msgstr ""
+"خصوصية الدردشة المتقدمة مفعّلة في هذه الدردشة، ولا يسمح واتساب بتصديرها."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_progress"
+msgid "Messages exported so far: {count}"
+msgstr "الرسائل المصدرة حتى الآن: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_running"
+msgid "Exporting the chat…"
+msgstr "جارٍ تصدير الدردشة…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "chat_export_temporary"
+msgid "Disappearing messages left out: {count}."
+msgstr "رسائل الاختفاء التي لم تُضف: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_title"
+msgid "Export chat"
+msgstr "تصدير الدردشة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_to"
+msgid "&To date:"
+msgstr "&إلى:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_unchecked"
+msgid ""
+"WinZapp could not check with WhatsApp whether this chat may be exported. "
+"Check the connection and try again."
+msgstr ""
+"تعذر على WinZapp التحقق من واتساب مما إذا كان يمكن تصدير هذه الدردشة. تحقق "
+"من الاتصال وحاول مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "chat_export_wildcard"
+msgid "Text file"
+msgstr "ملف نصي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_list.py
 msgctxt "chat_is_empty"
 msgid "This chat is empty."
@@ -5952,6 +6133,16 @@ msgctxt "chat_lock_wrong_pin"
 msgid "The PIN is incorrect."
 msgstr "رقم التعريف غير صحيح."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_notices.py
+msgctxt "chat_managed_by_meta"
+msgid "This business uses a secure service from Meta to manage this chat."
+msgstr "تستخدم هذه الشركة خدمة آمنة من Meta لإدارة هذه الدردشة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_notices.py
+msgctxt "chat_managed_by_partner"
+msgid "This business works with other companies to manage this chat."
+msgstr "تعمل هذه الشركة مع شركات أخرى لإدارة هذه الدردشة."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/chat_settings.py
 msgctxt "chat_notifications_label"
 msgid "Notifications"
@@ -6228,8 +6419,8 @@ msgstr "مسح الدردشات المحددة"
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/dialogs/call_participants.py
 #: client/ui/dialogs/channel_insights_dialog.py
-#: client/ui/dialogs/community_comments.py client/ui/dialogs/error_details.py
-#: client/ui/dialogs/history_search.py
+#: client/ui/dialogs/community_comments.py client/ui/dialogs/contact_safety.py
+#: client/ui/dialogs/error_details.py client/ui/dialogs/history_search.py
 #: client/ui/dialogs/local_history_import_backups_dialog.py
 #: client/ui/dialogs/local_history_import_dialog.py
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -7583,6 +7774,11 @@ msgctxt "connection_ws_server_label"
 msgid "&WebSocket Address (WS/WSS):"
 msgstr "ع&نوان WebSocket (WS/WSS):"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_advanced_privacy_on"
+msgid "Advanced chat privacy: on"
+msgstr "خصوصية الدردشة المتقدمة: مفعّلة"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_identity.py
 msgctxt "contact_business_account"
 msgid "Business account"
@@ -7652,6 +7848,76 @@ msgctxt "contact_profile_name_label"
 msgid "Profile name"
 msgstr "اسم الملف الشخصي"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_block"
+msgid ""
+"Also &block this contact, who will no longer be able to call you or send you"
+" messages"
+msgstr ""
+"&حظر جهة الاتصال هذه أيضاً، ولن تتمكن بعد ذلك من الاتصال بك أو إرسال رسائل "
+"إليك"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "contact_report_button"
+msgid "&Report contact..."
+msgstr "الإ&بلاغ عن جهة الاتصال..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_confirm"
+msgid "&Report"
+msgstr "الإ&بلاغ"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done"
+msgid "Contact reported to WhatsApp."
+msgstr "تم الإبلاغ عن جهة الاتصال إلى واتساب."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_done_blocked"
+msgid "Contact reported to WhatsApp and blocked."
+msgstr "تم الإبلاغ عن جهة الاتصال إلى واتساب وحظرها."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_failed"
+msgid "This contact could not be reported. Please try again in a moment."
+msgstr "تعذر الإبلاغ عن جهة الاتصال هذه. يرجى المحاولة مرة أخرى بعد قليل."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "contact_report_message"
+msgid ""
+"Do you want to report {name} to WhatsApp?\n"
+"The last 5 messages received in this chat will be sent to WhatsApp. This person will not know that you reported them."
+msgstr ""
+"هل تريد الإبلاغ عن {name} إلى واتساب؟\n"
+"سيتم إرسال آخر 5 رسائل مستلمة في هذه الدردشة إلى واتساب. لن يعرف هذا الشخص أنك أبلغت عنه."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_not_blocked"
+msgid "The contact was not blocked."
+msgstr "لم يتم حظر جهة الاتصال."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_title"
+msgid "Report contact"
+msgstr "الإبلاغ عن جهة الاتصال"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "contact_report_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the report, which may have been received all the "
+"same."
+msgstr "لم يؤكد واتساب البلاغ، وقد يكون قد استلمه على الرغم من ذلك."
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/contacts.py
 msgctxt "contact_retrieval_failed"
 msgid "Failed to retrieve the contact list."
@@ -7661,6 +7927,16 @@ msgstr "فشل استرداد قائمة جهات الاتصال."
 msgctxt "contact_surname"
 msgid "&Surname"
 msgstr "ال&لقب"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_username_label"
+msgid "Username"
+msgstr "اسم المستخدم"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "contact_verified_badge"
+msgid "Verified account (blue badge)"
+msgstr "حساب موثّق (الشارة الزرقاء)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_identity.py
 msgctxt "contact_verified_name_label"
@@ -8045,8 +8321,7 @@ msgid "%m/%d/%Y"
 msgstr "%m/%d/%Y"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/chat_events.py
-#: client/main_window/chat_list.py client/main_window/whats_new_since.py
+#: client/core/locale_format.py client/main_window/whats_new_since.py
 #: client/ui/conversation_panel/ai_writing.py
 #: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/conversation_panel/bulk_transcription.py
@@ -8066,10 +8341,9 @@ msgstr "تعطيل ال&كل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/call_neteq_component_text.py client/core/commerce.py
-#: client/core/cuda_components/text.py client/core/noise_model_text.py
-#: client/core/notification_manager.py client/main_window/chat_list.py
-#: client/main_window/session_lifecycle.py
-#: client/ui/conversation_panel/audio_playback.py
+#: client/core/cuda_components/text.py client/core/locale_format.py
+#: client/core/noise_model_text.py client/core/notification_manager.py
+#: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_options.py
@@ -12255,6 +12529,80 @@ msgid "Volume"
 msgstr "الصوت"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_button"
+msgid "My &tag in this group…"
+msgstr "و&سمي في هذه المجموعة…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "member_tag_clause"
+msgid "tag: {tag}"
+msgstr "الوسم: {tag}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_failed"
+msgid "The tag could not be changed. Try again later."
+msgstr "تعذر تغيير الوسم. حاول مرة أخرى لاحقًا."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_invalid"
+msgid ""
+"WhatsApp does not accept this tag. Use 2 to 30 characters, without emojis or"
+" symbols."
+msgstr ""
+"لا يقبل واتساب هذا الوسم. استخدم من 2 إلى 30 حرفًا دون رموز تعبيرية أو رموز."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_not_in_group"
+msgid "You are no longer in this group, so you cannot change your tag."
+msgstr "لم تعد في هذه المجموعة، لذلك لا يمكنك تغيير وسمك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_prompt"
+msgid ""
+"A short text beside your name in this group, such as your role. Everyone in "
+"the group can see it, and so can whoever joins later. Type 2 to 30 "
+"characters, without emojis or symbols, or leave it empty to remove the tag:"
+msgstr ""
+"نص قصير بجانب اسمك في هذه المجموعة، مثل دورك فيها. يمكن لكل من في المجموعة "
+"رؤيته، وكذلك من ينضم لاحقًا. اكتب من 2 إلى 30 حرفًا دون رموز تعبيرية أو "
+"رموز، أو اتركه فارغًا لإزالة الوسم:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_removed"
+msgid "Tag removed."
+msgstr "تمت إزالة الوسم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saved"
+msgid "Tag saved."
+msgstr "تم حفظ الوسم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_saving"
+msgid "Saving the tag…"
+msgstr "جارٍ حفظ الوسم…"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_title"
+msgid "My member tag"
+msgstr "وسم العضو الخاص بي"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unchanged"
+msgid "The tag was not changed."
+msgstr "لم يتغير الوسم."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "member_tag_unconfirmed"
+msgid ""
+"WhatsApp did not confirm the change. The tag may have been changed all the "
+"same; open this window again to check."
+msgstr ""
+"لم يؤكد واتساب التغيير. ربما تغير الوسم رغم ذلك؛ افتح هذه النافذة مرة أخرى "
+"للتحقق."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py
 #: client/ui/conversation_panel/mentions.py
 msgctxt "mention_all_keyword"
@@ -12780,6 +13128,33 @@ msgid "minutes"
 msgstr "دقائق"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/install_consistency.py
+#, python-brace-format
+msgctxt "mixed_install_message"
+msgid ""
+"WinZapp cannot open because its program files come from two different versions. This happens when an update is interrupted.\n"
+"\n"
+"To repair it, download WinZappInstaller.exe and install it in this folder:\n"
+"{folder}\n"
+"Your accounts and messages are kept.\n"
+"\n"
+"Open the download page now?"
+msgstr ""
+"لا يمكن فتح WinZapp لأن ملفات البرنامج من إصدارين مختلفين. يحدث هذا عند انقطاع التحديث.\n"
+"\n"
+"لإصلاحه، نزّل WinZappInstaller.exe وثبّته في هذا المجلد:\n"
+"{folder}\n"
+"تبقى حساباتك ورسائلك محفوظة.\n"
+"\n"
+"هل تريد فتح صفحة التنزيل الآن؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/install_consistency.py
+msgctxt "mixed_install_title"
+msgid "WinZapp: installation incomplete"
+msgstr "WinZapp: التثبيت غير مكتمل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "most_used_reactions"
 msgid "Most used reactions"
@@ -12799,7 +13174,6 @@ msgstr "تم نسخ التوضيح."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
-#: client/ui/conversation_panel/translation_actions.py
 msgctxt "msg_copied"
 msgid "Message copied."
 msgstr "تم نسخ الرسالة."
@@ -12811,6 +13185,7 @@ msgstr "تم نسخ الرسالة."
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/links.py
 #: client/ui/conversation_panel/message_menu.py
+#: client/ui/dialogs/ai_result_window.py
 msgctxt "msg_copy_error"
 msgid "Could not copy this message."
 msgstr "لم يمكن نسخ هذه الرسالة."
@@ -14348,6 +14723,14 @@ msgid "Phone"
 msgstr "الهاتف"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/core/phone_removal_failure.py
+msgctxt "phone_removal_failed"
+msgid ""
+"What you removed from WinZapp could not be removed on your phone. It may "
+"still be there."
+msgstr "تعذّر أن يُحذف من هاتفك ما أزلته من WinZapp. قد يكون لا يزال هناك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/main_window/chat_list.py
 #: client/status_tab/status_rules.py
 #: client/ui/conversation_panel/message_rendering.py client/ui/media_viewer.py
@@ -15495,6 +15878,13 @@ msgid "replying to {name}"
 msgstr "الرد على {name}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/voice_recording.py
+msgctxt "resend_left_chat"
+msgid ""
+"The message was not sent again because you left its chat. It is still there."
+msgstr "لم يتم إرسال الرسالة مرة أخرى لأنك غادرت الدردشة. لا تزال هناك."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
 msgctxt "resend_message"
 msgid "Try sending again"
@@ -16122,6 +16512,72 @@ msgctxt "seconds"
 msgid "seconds"
 msgstr "ثوانٍ"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+msgctxt "security_code_alternate"
+msgid ""
+"If the phone shows other numbers, compare it with these, from an older "
+"version of WhatsApp:"
+msgstr ""
+"إذا أظهر الهاتف أرقاماً أخرى، فقارنها بهذه الأرقام الخاصة بإصدار أقدم من "
+"واتساب:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_button"
+msgid "Security c&ode..."
+msgstr "رم&ز الأمان..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copied"
+msgid "Security code copied."
+msgstr "تم نسخ رمز الأمان."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy"
+msgid "C&opy code"
+msgstr "&نسخ الرمز"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+msgctxt "security_code_copy_failed"
+msgid "Could not copy the security code."
+msgstr "تعذر نسخ رمز الأمان."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_explanation"
+msgid ""
+"To check that messages and calls with {name} are end-to-end encrypted, "
+"compare these numbers with the ones on that person's phone. In WhatsApp, "
+"they open your contact information and choose Encryption. If the numbers are"
+" the same, only the two of you can read and listen to this chat."
+msgstr ""
+"للتحقق من أن الرسائل والمكالمات مع {name} مشفرة من طرف إلى طرف، قارن هذه "
+"الأرقام بالأرقام الظاهرة على هاتف ذلك الشخص. في واتساب، يفتح ذلك الشخص "
+"معلومات جهة الاتصال الخاصة بك ويختار التشفير. إذا كانت الأرقام متطابقة، "
+"فأنتما وحدكما من يمكنه قراءة هذه الدردشة والاستماع إليها."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_failed"
+msgid "The security code could not be read. Please try again in a moment."
+msgstr "تعذرت قراءة رمز الأمان. يرجى المحاولة مرة أخرى بعد قليل."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "security_code_no_keys"
+msgid ""
+"There is no security code with this contact yet. Exchange a message with "
+"them and try again."
+msgstr ""
+"لا يوجد رمز أمان مع جهة الاتصال هذه بعد. تبادل رسالة معها ثم حاول مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/contact_safety.py
+#, python-brace-format
+msgctxt "security_code_title"
+msgid "Security code with {name}"
+msgstr "رمز الأمان مع {name}"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/bulk_messages.py
 #: client/ui/dialogs/settings_dialog.py
@@ -16269,8 +16725,8 @@ msgctxt "send_message"
 msgid "Send message"
 msgstr "إرسال رسالة"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/poll_sending.py client/main_window/sending.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#: client/main_window/sending.py
 msgctxt "send_not_confirmed_error"
 msgid ""
 "WhatsApp did not confirm this send — check the chat before sending it again,"
@@ -16278,6 +16734,12 @@ msgid ""
 msgstr ""
 "لم يؤكد واتساب هذا الإرسال — تحقق من الدردشة قبل إرساله مرة أخرى، حتى لا يتم"
 " تسليمه مرتين"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/send_refusal.py
+#, python-brace-format
+msgctxt "send_refused_error"
+msgid "WhatsApp refused this message, so it was not sent. Error code: {code}."
+msgstr "رفض واتساب هذه الرسالة، لذلك لم تُرسل. رمز الخطأ: {code}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 #: client/status_tab/status_voice.py client/ui/conversations.py
@@ -16289,6 +16751,17 @@ msgstr "إرسال رسالة صوتية"
 msgctxt "sender_you"
 msgid "You"
 msgstr "أنت"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/sending.py
+msgctxt "sends_never_confirmed"
+msgid ""
+"WhatsApp has not confirmed any of your latest messages. Check on your phone "
+"whether they arrived. If they did not, choose Reconnect now; if that does "
+"not help, disconnect this account and link it again."
+msgstr ""
+"لم يؤكد واتساب أيًا من رسائلك الأخيرة. تحقق على هاتفك مما إذا كانت قد وصلت. "
+"إذا لم تصل، فاختر إعادة الاتصال الآن؛ وإذا لم يفد ذلك، فاقطع اتصال هذا "
+"الحساب ثم اربطه من جديد."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/navigation.py
 msgctxt "settings"
@@ -21933,9 +22406,9 @@ msgctxt "terms_title"
 msgid "WinZapp | Important notice"
 msgstr "WinZapp | إشعار مهم"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/chat_events.py
-#: client/main_window/chat_list.py client/ui/conversation_panel/formatting.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+#: client/core/events.py client/core/locale_format.py
+#: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 #: client/ui/wa_views/row_data.py
@@ -25829,6 +26302,7 @@ msgstr "واجه {app_name} خطأً غير متوقع ولم يمكن إكما�
 #: client/main_window/chat_list.py client/main_window/chats_store.py
 #: client/main_window/groups.py client/main_window/shortcuts.py
 #: client/status_tab/status_rules.py client/ui/contacts_panel.py
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/contact_messages.py
 #: client/ui/conversation_panel/message_menu.py
 #: client/ui/conversation_panel/message_rendering.py
@@ -25961,6 +26435,7 @@ msgid "Unstar"
 msgstr "إزالة النجمة"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/conversation_panel/chat_export.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "unsupported_message"
 msgid "Incompatible message"
@@ -26140,6 +26615,16 @@ msgstr "جاري تثبيت التحديث…"
 msgctxt "update_no"
 msgid "&No"
 msgstr "ل&ا"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
+#, python-brace-format
+msgctxt "update_no_space"
+msgid ""
+"There is not enough free space on {drive} to install the update. At least "
+"{needed} MB must be free."
+msgstr ""
+"لا توجد مساحة فارغة كافية على {drive} لتثبيت التحديث. المساحة الفارغة "
+"المطلوبة: {needed} ميغابايت على الأقل."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "update_no_zip_asset"
@@ -27656,6 +28141,41 @@ msgstr ""
 "فشل اتصال WebSocket. قد يحدث هذا عندما لم تكتمل محاولة الاقتران السابقة.\n"
 "\n"
 "سيتم توجيهك إلى نافذة الاتصال لمحاولة مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_fri"
+msgid "Friday"
+msgstr "الجمعة"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_mon"
+msgid "Monday"
+msgstr "الاثنين"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_sat"
+msgid "Saturday"
+msgstr "السبت"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_sun"
+msgid "Sunday"
+msgstr "الأحد"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_thu"
+msgid "Thursday"
+msgstr "الخميس"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_tue"
+msgid "Tuesday"
+msgstr "الثلاثاء"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
+msgctxt "weekday_wed"
+msgid "Wednesday"
+msgstr "الأربعاء"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/updater.py
 msgctxt "whats_new_btn"

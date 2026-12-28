@@ -736,7 +736,7 @@ class CallsMixin:
             else:
                 session.enqueue_remote_audio(pcm, sample_rate)
 
-    def on_call_remote_video(self, jpeg: bytes, *, media_epoch=None):
+    def on_call_remote_video(self, jpeg: bytes, *, media_epoch=None, orientation=0):
         active = getattr(self, "_active_voice_call", None)
         if media_epoch is not None and (active or {}).get('media_epoch') != media_epoch:
             return
@@ -752,7 +752,9 @@ class CallsMixin:
                     self._call_remote_video_gate_blocked,
                 )
             return
-        wx.CallAfter(self._show_call_remote_video, jpeg, expected_call=active, media_epoch=media_epoch)
+        turned = {"orientation": orientation} if orientation else {}
+        wx.CallAfter(self._show_call_remote_video, jpeg, expected_call=active,
+                     media_epoch=media_epoch, **turned)
 
     def on_call_remote_video_stopped(self):
         """The other side's camera is off: no frozen last frame in the window."""
@@ -765,10 +767,11 @@ class CallsMixin:
             return
         image = getattr(self, "call_video_image", None)
         if image is not None:
-            image.SetBitmap(wx.NullBitmap)
+            image.clear()
             self._call_remote_video_rendered = False
 
-    def _show_call_remote_video(self, jpeg: bytes, *, expected_call=None, media_epoch=None):
+    def _show_call_remote_video(self, jpeg: bytes, *, expected_call=None, media_epoch=None,
+                                orientation=0):
         active = getattr(self, '_active_voice_call', None)
         if expected_call is not None and active is not expected_call:
             return
@@ -780,9 +783,7 @@ class CallsMixin:
         try:
             image = wx.Image(io.BytesIO(jpeg), wx.BITMAP_TYPE_JPEG)
             if image.IsOk():
-                image.Rescale(640, 360, wx.IMAGE_QUALITY_HIGH)
-                self.call_video_image.SetBitmap(wx.Bitmap(image))
-                self.voice_call_window.Layout()
+                self.call_video_image.set_frame(image, orientation)
                 if not self._call_remote_video_rendered:
                     self._call_remote_video_rendered = True
                     logging.info(
@@ -2027,6 +2028,8 @@ class CallsMixin:
                 and not locked(active.get("peer_jid")))
         if not active:
             window.Hide()
+            # the next video call must not open on this one's last frame
+            self.call_video_image.clear()
             self.call_video_image.Hide()
             # A language another account chose waited for the call to end;
             # the Hide() may have handed the activation to another program,

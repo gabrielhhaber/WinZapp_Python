@@ -1041,3 +1041,22 @@ def test_a_language_switch_keeps_a_group_call_worded_as_one(monkeypatch):
     main._refresh_call_language_surfaces()
 
     assert main.incoming_call_label.text == "Chamada em grupo recebida no grupo Devs."
+
+
+def test_websocket_passes_the_phone_s_rotation_on_only_when_there_is_one():
+    delivered = []
+    stub = SimpleNamespace(
+        instance_name="session-a",
+        _call_remote_video_frames_received=0,
+        main_window=SimpleNamespace(
+            on_call_remote_video=lambda jpeg, **kw: delivered.append(kw)),
+    )
+    stub._belongs_to_this_session = WebSocketClient._belongs_to_this_session.__get__(stub)
+
+    for orientation in (1, 0, "90", None):
+        WebSocketClient.on_call_video_remote(stub, {
+            "session": "session-a", "orientation": orientation,
+            "jpeg": {"type": "Buffer", "data": [1, 2, 3]},
+        })
+
+    assert delivered == [{"orientation": 1}, {}, {}, {}]

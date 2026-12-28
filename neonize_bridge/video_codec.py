@@ -126,6 +126,7 @@ class _Pipe:
         self._queue = queue.Queue(maxsize=_QUEUE)
         self._cut, self._on_item, self._name = cut, on_item, name
         self._closed = threading.Event()
+        self.dropped = 0            # inputs thrown away because ffmpeg was behind
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         self._proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       stderr=subprocess.DEVNULL, creationflags=flags)
@@ -140,6 +141,7 @@ class _Pipe:
         except queue.Full:                  # ffmpeg is behind: the oldest goes
             try:
                 self._queue.get_nowait()
+                self.dropped += 1
             except queue.Empty:
                 pass
             try:

@@ -19,8 +19,10 @@ import logging
 
 import wx
 
+from ui.clipboard_text import copy_text
 from ui.optional_button import OptionalButton
 
+from account_ui import relabel_stock_buttons
 from core import channels as ch
 from ui.conversation_panel.channel_conversation import (fetch_channel_updates,
                                                         remember_channel_roles)
@@ -655,19 +657,17 @@ class ChannelsPanel(TranslatedLabels, BackgroundWork, wx.Panel):
         channel = self._selected()
         if channel is None or not channel.link:
             return
-        if wx.TheClipboard.Open():
-            try:
-                wx.TheClipboard.SetData(wx.TextDataObject(channel.link))
-                wx.TheClipboard.Flush()
-            finally:
-                wx.TheClipboard.Close()
+        if copy_text(channel.link):
             self._announce(self._i18n.t("channels_link_copied"))
+        else:
+            self._announce(self._i18n.t("msg_copy_error"))
 
     def _on_by_link(self, event=None):
         if self._refused_while_busy() or not self._current():
             return
         i18n = self._i18n
         with wx.TextEntryDialog(self, i18n.t("channels_link_prompt"), i18n.t("channels_title")) as ask:
+            relabel_stock_buttons(ask, i18n)
             if ask.ShowModal() != wx.ID_OK:
                 return
             code = ch.invite_code(ask.GetValue())

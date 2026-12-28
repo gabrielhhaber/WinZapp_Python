@@ -26,7 +26,7 @@ import base64
 import mimetypes
 import os
 
-from core.api_client import api_post
+from core.api_client import account_endpoint, api_post
 from core.events import _int, format_moment, parse_moment
 
 #: WhatsApp Web's limits (AB props "scheduled_messages_window_duration_*_seconds"
@@ -158,9 +158,8 @@ def parse_when(date_text, time_text, date_fmt, time_fmt):
 
 # ------------------------------------------------------------------ HTTP
 def _post(connection, endpoint, payload, timeout=45):
-    server, port, token = connection
-    response = api_post(f"{server}:{port}/api/{token}/{endpoint}", json=payload,
-                        headers={"Authorization": f"Bearer {token}"}, timeout=timeout)
+    url, headers = account_endpoint(connection, endpoint)
+    response = api_post(url, json=payload, headers=headers, timeout=timeout)
     try:
         body = response.json()
     except ValueError:

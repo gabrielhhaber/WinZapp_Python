@@ -69,6 +69,7 @@ import errno
 import os
 import tempfile
 
+from core.message_ids import bare_id
 from core.transcription import errors
 from core.utils import decrypt_bytes
 
@@ -135,11 +136,7 @@ def clean_message_id(msg_id) -> str:
     on disk. See the module docstring for why this is not
     `local_media_cache_paths()`'s rule.
     """
-    text = str(msg_id or "")
-    if "_" not in text:
-        return text
-    parts = text.split("_")
-    return parts[2] if len(parts) > 2 else parts[-1]
+    return bare_id(str(msg_id or ""))
 
 
 def is_transcribable(msg) -> bool:

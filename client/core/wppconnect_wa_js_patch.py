@@ -68,7 +68,6 @@ _GUARDED_PERSONA_ID = re.compile(
 STATUS_APPLIED = "applied"
 STATUS_ALREADY = "already"
 STATUS_NO_MATCH = "no_match"
-STATUS_NO_FILE = "no_file"
 
 # WAWebFindChat and WAWebFindChatAction both export this name. Matching only
 # the function picks the lower-level database lookup on current WhatsApp Web,
@@ -85,6 +84,32 @@ _ACTION_CHAT_LOOKUP = re.compile(
     _CHAT_EXPORT_HEAD
     + r'\([\w$]+,(?P<name>[\w$]+)\)=>"WAWebFindChatAction"===(?P=name)(?=\))'
 )
+
+
+def apply_to_bundle(api_dir: str, patch_source, name: str, *,
+                    applied: str, no_match: str) -> tuple[bool, str]:
+    """Run *patch_source* over the wa-js bundle under *api_dir* (the outer
+    client/api directory). Returns (ok, note); *ok* is False when the bundle is
+    missing or *patch_source* does not recognise it, and *note* is the line to
+    log. *applied* and *no_match* finish the note of those two outcomes.
+    """
+    path = os.path.join(api_dir, *WA_JS_BUNDLE_PARTS)
+    if not os.path.isfile(path):
+        return False, f"wppconnect-wa.js not found — skipping the {name} patch."
+
+    # newline="" both ways: the bundle is rewritten byte for byte apart from
+    # the patched expressions, whatever line endings npm unpacked it with.
+    with open(path, encoding="utf-8", newline="") as f:
+        content = f.read()
+
+    patched, status = patch_source(content)
+    if status == STATUS_APPLIED:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(patched)
+        return True, f"Patched wppconnect-wa.js — {applied}"
+    if status == STATUS_ALREADY:
+        return True, f"wppconnect-wa.js {name} patch already applied."
+    return False, f"wppconnect-wa.js: {no_match}"
 
 
 def patch_chat_lookup_source(content: str) -> tuple[str, str]:
@@ -106,19 +131,11 @@ def patch_chat_lookup_source(content: str) -> tuple[str, str]:
 
 def patch_chat_lookup_bundle(api_dir: str) -> tuple[bool, str]:
     """Apply the cache-aware chat binding to an installed wa-js bundle."""
-    path = os.path.join(api_dir, *WA_JS_BUNDLE_PARTS)
-    if not os.path.isfile(path):
-        return False, "wppconnect-wa.js not found — skipping the chat lookup patch."
-    with open(path, encoding="utf-8", newline="") as stream:
-        content = stream.read()
-    patched, status = patch_chat_lookup_source(content)
-    if status == STATUS_APPLIED:
-        with open(path, "w", encoding="utf-8", newline="") as stream:
-            stream.write(patched)
-        return True, "Patched wppconnect-wa.js — chat lookup uses WAWebFindChatAction and its chat cache."
-    if status == STATUS_ALREADY:
-        return True, "wppconnect-wa.js chat lookup patch already applied."
-    return False, "wppconnect-wa.js: the chat lookup binding did not match the expected upstream source — skipping."
+    return apply_to_bundle(
+        api_dir, patch_chat_lookup_source, "chat lookup",
+        applied="chat lookup uses WAWebFindChatAction and its chat cache.",
+        no_match="the chat lookup binding did not match the expected upstream source — skipping.",
+    )
 
 
 def patch_wa_js_source(content: str) -> tuple[str, str]:
@@ -141,31 +158,13 @@ def patch_wa_js_source(content: str) -> tuple[str, str]:
 
 
 def patch_wa_js_bundle(api_dir: str) -> tuple[bool, str]:
-    """Patch the wa-js bundle under *api_dir* (the outer client/api
-    directory). Returns (ok, note); *ok* is False when the bundle is missing
-    or holds neither form of the lookup, and *note* is the line to log.
-    """
-    bundle_path = os.path.join(api_dir, *WA_JS_BUNDLE_PARTS)
-    if not os.path.isfile(bundle_path):
-        return False, "wppconnect-wa.js not found — skipping the Meta AI persona-id patch."
-
-    # newline="" both ways: the bundle is rewritten byte for byte apart from
-    # the one expression, whatever line endings npm unpacked it with.
-    with open(bundle_path, encoding="utf-8", newline="") as f:
-        content = f.read()
-
-    patched, status = patch_wa_js_source(content)
-    if status == STATUS_APPLIED:
-        with open(bundle_path, "w", encoding="utf-8", newline="") as f:
-            f.write(patched)
-        return True, (
-            "Patched wppconnect-wa.js — a message to Meta AI no longer fails "
-            "when its bot profile has not loaded."
-        )
-    if status == STATUS_ALREADY:
-        return True, "wppconnect-wa.js Meta AI persona-id patch already applied."
-    return False, (
-        "wppconnect-wa.js: the bot persona-id lookup did not match the "
-        "expected upstream source — skipping (the installed @wppconnect/wa-js "
-        "version may have changed it)."
+    """Patch the Meta AI persona-id lookup of the wa-js bundle."""
+    return apply_to_bundle(
+        api_dir, patch_wa_js_source, "Meta AI persona-id",
+        applied="a message to Meta AI no longer fails when its bot profile has not loaded.",
+        no_match=(
+            "the bot persona-id lookup did not match the "
+            "expected upstream source — skipping (the installed @wppconnect/wa-js "
+            "version may have changed it)."
+        ),
     )

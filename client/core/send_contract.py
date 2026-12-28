@@ -2,6 +2,8 @@
 
 import re
 
+from core.message_ids import bare_id
+
 #: wa-js's refusal of a file over WhatsApp's upload limit, as WPPConnect
 #: embeds it in the send result: "File size 30.26 MB exceeds the upload limit
 #: of 16 MB for audio files" (wa-js formatFileSize, units of 1024).
@@ -20,9 +22,10 @@ class SendContractError(ValueError):
     ``"too_large"`` is a file WhatsApp refused for its size (size_limit_mb()).
     """
 
-    def __init__(self, message, reason="unconfirmed"):
+    def __init__(self, message, reason="unconfirmed", code=None):
         super().__init__(message)
         self.reason = reason
+        self.code = code    # WhatsApp's own number, for "rejected"
 
 
 def accepted_message_id(body) -> str:
@@ -67,10 +70,10 @@ def accepted_message_id(body) -> str:
         if _SIZE_LIMIT_RE.search(str(embedded_error)):
             raise SendContractError(str(embedded_error), "too_large")
         raise SendContractError(
-            str(embedded_error), "rejected" if rejected else "unconfirmed"
+            str(embedded_error), "rejected" if rejected else "unconfirmed", numeric_ack
         )
     if rejected:
-        raise SendContractError(f"WhatsApp rejected the send (ack={ack})", "rejected")
+        raise SendContractError(f"WhatsApp rejected the send (ack={ack})", "rejected", numeric_ack)
 
     # The same set describeSendRejection() accepts, and only that set: the two
     # halves are one contract, and a value Node calls a rejection must not be
@@ -87,8 +90,7 @@ def accepted_message_id(body) -> str:
     message_id = str(raw_id or "").strip()
     if not message_id:
         raise SendContractError("success response has no message id")
-    parts = message_id.split("_")
-    return parts[2] if len(parts) > 2 else parts[-1]
+    return bare_id(message_id)
 
 
 def size_limit_mb(exc) -> str:
