@@ -59,3 +59,32 @@ Because the catalogue now refreshes at startup, the newest builds get pinned, an
 *The rule*: `pinnedDocumentForRoot()` in `start.js` serves a document at `/` only when it carries the full app (`"WAWebMainWrapper"` or `"WAWebAppInitializer.react"`); anything else is left to WhatsApp (`Fetch.continueRequest`): the full app for a signed-in browser, the 302 to `/login/` for a signed-out one, where the loader patch above gives the QR code. The check is positive on purpose. A check for the login page (`WAWebLoggedOutBootstrap`, the first version of this fix) serves whatever it does not recognise, and the day Meta renames that module every linked account is logged out again; a missed full document only costs the pin. Measured on wa-version 1.5.5244: all 306 full documents carry both markers, none of the 9 login documents carries either. `TestTheInstalledCatalogue` in the test file checks every document of the installed catalogue; run it after a wa-version update.
 
 *The exception to "never run unpinned"*: the build selection is unchanged (newest unexpired build), but when its document is not the full app a signed-in session runs WhatsApp's **live** build, since there is no full document of the pinned build to serve (live 2.3000.1056191857 under pin 1056179073, measured 2026-11-25 on macOS with WinZapp 3.0.0.5964). That is the same trade the expired-catalogue branch already makes, and the gap is small because the catalogue refreshes every 6 hours; a silent send failure on such a session is the first place to suspect wa-js lag. The log lines are `is WhatsApp's login-only page` / `is not WhatsApp's full app` and `/ left to WhatsApp (pinned document is not the full app)`. Tests: `tests/test_login_only_document_never_served.py`.
+
+### Functions that move to another module (2026-12-26, 2.3000.1060814934)
+
+The other half of the same family: a build takes a function out of a module and
+**leaves the module there without it**. Nothing throws at the lookup, and code
+that reads it as optional (`load('X')?.f?.()`) goes on as if the answer were
+"no". Found over CDP by checking every module and function `client/api_patches`
+names against the page:
+
+| function | was in | is in | what it had broken |
+| --- | --- | --- | --- |
+| `isMeAccount`, `getMeLidUserOrThrow`, `getMePnUserOrThrow_DO_NOT_USE` | `WAWebUserPrefsMeUser` | `WAWebUserUtils` | own poll vote and own event answer not marked, this account listed as somebody else in a call, list answers and order confirmation refused |
+| `inviteToCall` | `WAWebVoipStartCall` | `WAWebVoipInviteToCall` | nobody could be added to a call |
+
+Two more were wrong from the start. `WAWebIdentityVerificationApi` (security
+code) comes with `WAWebVerificationDrawer.react` and is unknown until the
+Bootloader fetches it, which a page that had been open for a while hid. And
+`WAWebMsgInfoAction` has no `queryMsgInfo`: who viewed a status is
+`WAWebApiMessageInfoStore.queryMsgInfo(msg.id)`, whose `read` is an array.
+`WAWebMsgInfoCollection.MsgInfoCollection.find(msg.id)`, which the page itself
+uses, is built on it but answers collections: never mix the two shapes.
+
+**The rule**: look for the function in the new module, then in the old one, and
+take the first that *has the function*, not the first that exists (an older
+pinned build still works). The in-page functions are self-contained, so each
+repeats that lookup. After a WhatsApp Web change, check exports and not only
+module names: `require('__debug').modulesMap` holds every module defined so far,
+and searching its exports for the function's name tells where it went. A test
+whose fake page has only the module the code asks for cannot notice any of this.

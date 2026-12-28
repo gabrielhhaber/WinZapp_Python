@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 import msgmap
 from groups import number_forms
 from redaction import redact
+from proto_access import jid_text
 
 log = logging.getLogger("bridge")
 
@@ -280,12 +281,6 @@ def apply_event(roster, group, e, now, text, other_address=None):
 
 
 # ------------------------------------------------------------------- session
-def _text(jid):
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
-
-
 class _State:
     def __init__(self):
         self.roster = Roster()
@@ -312,20 +307,20 @@ class GroupReceipts:
     # --- member list
     def roster_register(self, info, now=None):
         """neonize `GroupInfo` (get_joined_groups, get_group_info, JoinedGroupEv)."""
-        group = msgmap.jid_whatsmeow(_text(getattr(info, "JID", None)))
+        group = msgmap.jid_whatsmeow(jid_text(getattr(info, "JID", None)))
         if not group.endswith("@g.us"):
             return
-        members = [m for m in (member_from_participant(p, _text)
+        members = [m for m in (member_from_participant(p, jid_text)
                                for p in getattr(info, "Participants", ())) if m]
         if members:
             self._receipt_state().roster.define(group, members, now or time.time())
 
     def roster_changed(self, e, now=None):
         """GroupInfoEv: who joined and who left."""
-        group = msgmap.jid_whatsmeow(_text(getattr(e, "JID", None)))
+        group = msgmap.jid_whatsmeow(jid_text(getattr(e, "JID", None)))
         if group.endswith("@g.us"):
             apply_event(self._receipt_state().roster, group, e, now or time.time(),
-                        _text, self._resolve_address)
+                        jid_text, self._resolve_address)
 
     def group_members(self, chat, fetch=True, now=None):
         """The group's members, or None if not yet known. `fetch` asks neonize for

@@ -25,6 +25,7 @@ import time
 
 import wx
 
+from ui.clipboard_text import copy_text
 from ui.optional_button import OptionalButton
 
 from core import call_captions as cc
@@ -166,13 +167,7 @@ class CallCaptionsWindow(wx.Frame):
         if not self._entries:
             self._mw.speak_output.output(i18n.t("call_captions_empty"))
             return
-        copied = False
-        if wx.TheClipboard.Open():
-            try:
-                copied = wx.TheClipboard.SetData(
-                    wx.TextDataObject(cc.transcript_text(self._entries)))
-            finally:
-                wx.TheClipboard.Close()
+        copied = copy_text(cc.transcript_text(self._entries))
         self._mw.speak_output.output(i18n.t(
             "transcription_result_copied" if copied else "transcription_result_copy_failed"))
 

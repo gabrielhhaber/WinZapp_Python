@@ -51,6 +51,9 @@ from aiohttp import web
 
 import msgmap
 import video_message
+from inputs import body_of
+import raw_queries as rq
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -159,22 +162,13 @@ def unschedule_message(chat, msg_id):
         key=MessageKey(remoteJID=chat, fromMe=True, ID=msg_id), type=UNSCHEDULE))
 
 
-def _node(tag, attrs=None, content=None):
-    out = {"tag": tag}
-    if attrs:
-        out["attrs"] = attrs
-    if content is not None:
-        out["content"] = content
-    return out
-
-
 def schedule_nodes(rkid, key, due):
-    return [_node("meta", {"type": "scheduled_message", "st": str(int(due))},
-                  [_node("key", {"rkid": rkid}, {"bytes": base64.b64encode(key).decode()})])]
+    return [rq.node("meta", {"type": "scheduled_message", "st": str(int(due))},
+                    [rq.node("key", {"rkid": rkid}, {"bytes": base64.b64encode(key).decode()})])]
 
 
 def unschedule_nodes(rkid):
-    return [_node("meta", {"type": "scheduled_message"}, [_node("key", {"rkid": rkid})])]
+    return [rq.node("meta", {"type": "scheduled_message"}, [rq.node("key", {"rkid": rkid})])]
 
 
 def raw_request(chat, message, nodes, msg_id=""):
@@ -186,13 +180,8 @@ def raw_request(chat, message, nodes, msg_id=""):
 
 
 def can_send(client):
-    if client is None or not hasattr(client, "send_raw_message"):
-        return False
-    try:
-        from neonize._binder import gocode
-    except ImportError:
-        return False
-    return hasattr(gocode, "SendRawMessage")
+    """Can this client send a message with extra stanza nodes (WinZapp's build)?"""
+    return rq.build_has(client, "send_raw_message", "SendRawMessage")
 
 
 def row_wpp(row):
@@ -292,20 +281,13 @@ def register_routes(r, *, session, ok, destination_of, in_thread):
     def error(code, status=400):
         return web.json_response({"status": "error", "code": code}, status=status)
 
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except Exception:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     def chat_of(phone):
         phone = str(phone or "")
         return msgmap.jid_whatsmeow(phone) if "@" in phone else phone
 
     def usable(s, chat):
         return bool(chat) and not chat.endswith("@newsletter") and not chat.endswith("@broadcast") \
-            and s.client is not None and s.status == "CONNECTED" and can_send(s.client)
+            and connected(s) and can_send(s.client)
 
     async def schedule(req):
         s = session(req)

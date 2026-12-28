@@ -34,11 +34,11 @@ import logging
 import re
 import time
 
-from aiohttp import web
 
 import muse
 import responses
 import sticker_files
+from loop_threads import in_thread
 
 log = logging.getLogger("bridge")
 
@@ -343,20 +343,7 @@ def message_id_of(serialized) -> str:
 def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy,
                     quoted_context):
     """Wire the sticker routes to the aiohttp router `r`."""
-    import asyncio
     import app_state_mirror
-
-    async def in_thread(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500, code=None):
-        body = {"status": "error", "message": str(message)}
-        if code:
-            body["code"] = code
-        return web.json_response(body, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
 
     def device_of(s):
         try:
@@ -386,13 +373,13 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
 
     async def list_favorites(req):
         s = session(req)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         try:
             return ok(status="success", response=await in_thread(named_favorites, s))
         except Exception as e:
             log.exception("stickers/favorites")
-            return error(e, 503, "stickers_unavailable")
+            return responses.error(e, 503, "stickers_unavailable")
 
     async def list_recent(req):
         s = session(req)
@@ -412,13 +399,14 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
                 descriptor = body.get("sticker")
                 sticker = sticker_message(descriptor)
         except LookupError as e:
-            return error(e, 404, "sticker_message_not_found")
+            return responses.error(e, 404, "sticker_message_not_found")
         except (KeyError, ValueError, TypeError) as e:
-            return error("invalid request: %s" % e, 400, "invalid_sticker")
+            return responses.error("invalid request: %s" % e, 400, "invalid_sticker")
         if getattr(destination, "Server", "") == "newsletter":
             # a channel takes unencrypted media, uploaded again: not this route
-            return error("stickers are not sent to channels from here", 422, "sticker_not_sendable")
-        if not connected(s):
+            return responses.error("stickers are not sent to channels from here", 422,
+                                   "sticker_not_sendable")
+        if not responses.connected(s):
             return responses.disconnected()
         context = None
         if body.get("quotedMessageId"):
@@ -435,16 +423,16 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
                 s, sticker, str(body.get("messageId") or ""), in_thread)
         except sticker_files.Unsendable as e:
             log.info("sticker not sent: its file is gone")
-            return error(e, 422, "sticker_not_sendable")
+            return responses.error(e, 422, "sticker_not_sendable")
         except Exception as e:
             log.exception("stickers/send: file")
-            return error(e, 503, "sticker_send_failed")
+            return responses.error(e, 503, "sticker_send_failed")
         message = wrapped(sticker, context)
         try:
             resp = await in_thread(s.client.send_message, destination, message)
         except Exception as e:
             log.exception("stickers/send")
-            return error(e, 503, send_failure_code(e))
+            return responses.error(e, 503, send_failure_code(e))
         answer = store_sent(s, destination, resp)
         announce_copy(s, resp.ID)
         return answer
@@ -465,17 +453,17 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
                 descriptor = body.get("sticker")
                 sticker_message(descriptor)          # validates it
         except LookupError as e:
-            return error(e, 404, "sticker_message_not_found")
+            return responses.error(e, 404, "sticker_message_not_found")
         except (KeyError, ValueError, TypeError) as e:
-            return error("invalid request: %s" % e, 400, "invalid_sticker")
-        if not connected(s):
+            return responses.error("invalid request: %s" % e, 400, "invalid_sticker")
+        if not responses.connected(s):
             return responses.disconnected()
         mutation = favorite_mutation(descriptor, want, int(time.time() * 1000), device_of(s))
         try:
             await in_thread(app_state_mirror.send, s, FAVORITE_COLLECTION, [mutation])
         except Exception as e:
             log.exception("stickers/favorite")
-            return error(e, 503, "stickers_unavailable")
+            return responses.error(e, 503, "stickers_unavailable")
         if want:
             try:
                 await in_thread(s.db.keep_sticker_words, mutation[0][1], time.time(), descriptor)
@@ -489,16 +477,16 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
             body = await req.json()
             sticker = await in_thread(message_sticker, s, body["messageId"])
         except LookupError as e:
-            return error(e, 404, "sticker_message_not_found")
+            return responses.error(e, 404, "sticker_message_not_found")
         except (KeyError, ValueError, TypeError) as e:
-            return error("invalid request: %s" % e, 400, "invalid_message_id")
-        if not connected(s):
+            return responses.error("invalid request: %s" % e, 400, "invalid_message_id")
+        if not responses.connected(s):
             return responses.disconnected()
         try:
             listed = await in_thread(favorites, s)
         except Exception as e:
             log.exception("stickers/favorite-state")
-            return error(e, 503, "stickers_unavailable")
+            return responses.error(e, 503, "stickers_unavailable")
         filehash = _b64(sticker.fileSHA256)
         return ok(status="success",
                   response={"favorite": any(d["filehash"] == filehash for d in listed)})
@@ -510,7 +498,7 @@ def register_routes(r, *, session, ok, destination_of, store_sent, announce_copy
             if not _HASH.match(filehash):
                 raise ValueError("invalid id")
         except (KeyError, ValueError, TypeError) as e:
-            return error("invalid request: %s" % e, 400, "invalid_sticker")
+            return responses.error("invalid request: %s" % e, 400, "invalid_sticker")
         removed = await in_thread(s.db.remove_recent_sticker, filehash)
         return ok(status="success", response={"removed": bool(removed)})
 

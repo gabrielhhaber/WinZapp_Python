@@ -1,0 +1,43 @@
+# Serena (https://github.com/oraios/serena): finds where a symbol is defined and
+# used. When to use it and what it misses: docs/reference/serena-mcp.md.
+# Every key is listed: Serena rewrites the file with its own comments when one
+# is missing.
+project_name: "winzapp"
+
+# TypeScript is client/api_patches/. The Go patches are diffs, which no
+# language server reads: search them as text.
+language_servers: ["python", "typescript"]
+language_backend: LSP
+agent_interface: tools
+encoding: "utf-8"
+line_ending:
+
+# Read-only: edits go through the assistant's own tools.
+read_only: true
+
+ignore_all_files_in_gitignore: true
+# Beyond .gitignore: what is not source.
+ignored_paths:
+  - "client/data/**"
+  - "client/languages/**"
+  - "translations/**"
+  - "neonize_bridge/neonize_patches/**"
+  - "docs/**"
+
+activation_command:
+activation_command_timeout: 180
+ls_specific_settings: {}
+ls_workspace_folders: ["."]
+ls_additional_workspace_folders: []
+# The tools are chosen in winzapp-context.yml.
+excluded_tools: []
+included_optional_tools: []
+fixed_tools: []
+excluded_apis: []
+included_apis: []
+default_modes:
+added_modes:
+initial_prompt: ""
+symbol_info_budget:
+read_only_memory_patterns: []
+ignored_memory_patterns: []

@@ -26,6 +26,7 @@ from aiohttp import web
 
 import msgmap
 from groups import number_forms
+from proto_access import jid_text
 
 log = logging.getLogger("bridge")
 
@@ -200,12 +201,6 @@ def online_response(snapshot) -> dict:
     return response
 
 
-def _jid_text(jid) -> str:
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
-
-
 def register_events(cli, s):
     """Wires the neonize client's `cli` PresenceEv and ChatPresenceEv to the
     session `s` (needs `s.name` and `s.emit`). Called on neonize's thread."""
@@ -217,16 +212,16 @@ def register_events(cli, s):
         """The other JID of the same person (number <-> LID), or '' if unknown."""
         try:
             if jid.Server == "lid":
-                return _jid_text(c.get_pn_from_lid(jid))
+                return jid_text(c.get_pn_from_lid(jid))
             if jid.Server == "s.whatsapp.net":
-                return _jid_text(c.get_lid_from_pn(jid))
+                return jid_text(c.get_lid_from_pn(jid))
         except Exception:
             pass
         return ""
 
     def preferred(c, jid):
         """(the id to show the app, the memory keys): the number before the LID."""
-        primary = _jid_text(jid)
+        primary = jid_text(jid)
         other = pair(c, jid)
         show = primary
         if primary.endswith("@lid") and other and not other.endswith("@lid"):

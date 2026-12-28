@@ -39,6 +39,7 @@
   ],
   "chat_info": [
     "contact_data_add_to_group_btn",
+    "contact_report_button",
     "edit_alerts_button",
     "edit_group_description",
     "edit_group_name",
@@ -47,7 +48,9 @@
     "group_media_save_as_btn",
     "group_requests_button",
     "media_jump_original",
-    "profile_picture_btn"
+    "member_tag_button",
+    "profile_picture_btn",
+    "security_code_button"
   ],
   "chat_list": [
     "new_conversation",

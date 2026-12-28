@@ -1,0 +1,287 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 01:38:28 -0300
+Subject: [PATCH] security code: the identity keys of every device of the two
+ people of a chat
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ identitykeys.go         | 147 ++++++++++++++++++++++++++++++++++++++++
+ identitykeys_test.go    |  88 ++++++++++++++++++++++++
+ store/sqlstore/store.go |  14 ++++
+ 3 files changed, 249 insertions(+)
+ create mode 100644 identitykeys.go
+ create mode 100644 identitykeys_test.go
+
+diff --git a/identitykeys.go b/identitykeys.go
+new file mode 100644
+index 0000000..5d18f07
+--- /dev/null
++++ b/identitykeys.go
+@@ -0,0 +1,147 @@
++package whatsmeow
++
++import (
++	"context"
++	"errors"
++	"fmt"
++
++	"go.mau.fi/libsignal/session"
++
++	"go.mau.fi/whatsmeow/types"
++)
++
++// ErrNoIdentityKey is returned by SecurityCodeKeys when the identity key of one of the devices is
++// not known: a security code without it would not match the one the other person sees.
++var ErrNoIdentityKey = errors.New("no identity key for a device")
++
++// identityGetter is what reads a stored identity key back. It's not part of store.IdentityStore, so
++// that other implementations of the interface keep compiling.
++type identityGetter interface {
++	GetIdentity(ctx context.Context, address string) (*[32]byte, error)
++}
++
++// SecurityCodeKeys returns the public identity keys of every device of this account and of the
++// contact, which is what the security code of their chat is made of. They are the keys the messages
++// are encrypted with, as stored. With a device that has no session yet one is opened, exactly as
++// sending a message would (WhatsApp Web's ensureE2ESessions), so that the key shown is the one that
++// will be used. Devices with a hosted key are left out.
++func (cli *Client) SecurityCodeKeys(ctx context.Context, contact types.JID) (mine, theirs [][32]byte, err error) {
++	if cli == nil {
++		return nil, nil, ErrClientIsNil
++	} else if !cli.IsLoggedIn() {
++		return nil, nil, ErrNotLoggedIn
++	}
++	getter, ok := cli.Store.Identities.(identityGetter)
++	if !ok {
++		return nil, nil, fmt.Errorf("the identity store can't be read")
++	}
++	contact = contact.ToNonAD()
++	ownLID, ownPN := cli.getOwnLID().ToNonAD(), cli.getOwnID().ToNonAD()
++	if contact.Server == types.DefaultUserServer && !ownLID.IsEmpty() {
++		lid, lidErr := cli.Store.LIDs.GetLIDForPN(ctx, contact)
++		if lidErr != nil {
++			return nil, nil, fmt.Errorf("failed to get LID of contact: %w", lidErr)
++		} else if !lid.IsEmpty() {
++			cli.migrateSessionStore(ctx, contact, lid.ToNonAD())
++			contact = lid.ToNonAD()
++		}
++	}
++	own := ownPN
++	if contact.Server == types.HiddenUserServer {
++		own = ownLID
++	}
++	if own.IsEmpty() {
++		return nil, nil, ErrNotLoggedIn
++	}
++	users := []types.JID{contact}
++	if contact != own {
++		users = append(users, own)
++	}
++	devices, err := cli.GetUserDevices(ctx, users)
++	if err != nil {
++		return nil, nil, fmt.Errorf("failed to get devices: %w", err)
++	}
++	devices = withoutHosted(devices)
++	keys, err := cli.identityKeysOf(ctx, getter, devices)
++	if err != nil {
++		return nil, nil, err
++	}
++	mine, theirs = splitIdentityKeys(devices, keys, own)
++	mine = append(mine, *cli.Store.IdentityKey.Pub)
++	if contact == own {
++		theirs = mine
++	}
++	if len(theirs) == 0 {
++		return nil, nil, ErrNoIdentityKey
++	}
++	return mine, theirs, nil
++}
++
++func withoutHosted(devices []types.JID) []types.JID {
++	kept := make([]types.JID, 0, len(devices))
++	for _, device := range devices {
++		if device.Server != types.HostedServer && device.Server != types.HostedLIDServer {
++			kept = append(kept, device)
++		}
++	}
++	return kept
++}
++
++func splitIdentityKeys(devices []types.JID, keys map[types.JID][32]byte, own types.JID) (mine, theirs [][32]byte) {
++	for _, device := range devices {
++		if device.User == own.User && device.Server == own.Server {
++			mine = append(mine, keys[device])
++		} else {
++			theirs = append(theirs, keys[device])
++		}
++	}
++	return
++}
++
++func (cli *Client) identityKeysOf(ctx context.Context, getter identityGetter, devices []types.JID) (map[types.JID][32]byte, error) {
++	keys := make(map[types.JID][32]byte, len(devices))
++	read := func(from []types.JID) (missing []types.JID, err error) {
++		for _, device := range from {
++			key, err := getter.GetIdentity(ctx, device.SignalAddress().String())
++			if err != nil {
++				return nil, fmt.Errorf("failed to read identity: %w", err)
++			} else if key == nil {
++				missing = append(missing, device)
++			} else {
++				keys[device] = *key
++			}
++		}
++		return missing, nil
++	}
++	missing, err := read(devices)
++	if err != nil || len(missing) == 0 {
++		return keys, err
++	}
++	// The same lock a send holds while it opens sessions.
++	cli.messageSendLock.Lock()
++	defer cli.messageSendLock.Unlock()
++	if missing, err = read(missing); err != nil || len(missing) == 0 {
++		return keys, err
++	}
++	bundles, err := cli.fetchPreKeys(ctx, missing)
++	if err != nil {
++		return nil, err
++	}
++	for _, device := range missing {
++		resp := bundles[device]
++		if resp.err != nil || resp.bundle == nil {
++			cli.Log.Warnf("No prekeys for a device of the security code: %v", resp.err)
++			return nil, ErrNoIdentityKey
++		}
++		builder := session.NewBuilderFromSignal(cli.Store, device.SignalAddress(), pbSerializer)
++		if err = builder.ProcessBundle(ctx, resp.bundle); err != nil {
++			return nil, fmt.Errorf("failed to process prekey bundle: %w", err)
++		}
++	}
++	if missing, err = read(missing); err != nil {
++		return nil, err
++	} else if len(missing) > 0 {
++		return nil, ErrNoIdentityKey
++	}
++	return keys, nil
++}
+diff --git a/identitykeys_test.go b/identitykeys_test.go
+new file mode 100644
+index 0000000..e37596a
+--- /dev/null
++++ b/identitykeys_test.go
+@@ -0,0 +1,88 @@
++package whatsmeow
++
++import (
++	"context"
++	"errors"
++	"reflect"
++	"testing"
++
++	"go.mau.fi/whatsmeow/types"
++)
++
++type fakeIdentities struct {
++	keys  map[string][32]byte
++	err   error
++	asked []string
++}
++
++func (f *fakeIdentities) GetIdentity(_ context.Context, address string) (*[32]byte, error) {
++	f.asked = append(f.asked, address)
++	if f.err != nil {
++		return nil, f.err
++	}
++	key, ok := f.keys[address]
++	if !ok {
++		return nil, nil
++	}
++	return &key, nil
++}
++
++func identityDevice(user string, server string, device uint16) types.JID {
++	return types.JID{User: user, Server: server, Device: device}
++}
++
++func TestStoredIdentityKeysNeedNoNetwork(t *testing.T) {
++	phone := identityDevice("111", types.HiddenUserServer, 0)
++	computer := identityDevice("111", types.HiddenUserServer, 7)
++	store := &fakeIdentities{keys: map[string][32]byte{
++		phone.SignalAddress().String():    {1},
++		computer.SignalAddress().String(): {2},
++	}}
++	// A nil-field client: anything but the store would panic.
++	got, err := (&Client{}).identityKeysOf(context.Background(), store, []types.JID{phone, computer})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if want := (map[types.JID][32]byte{phone: {1}, computer: {2}}); !reflect.DeepEqual(got, want) {
++		t.Fatalf("keys = %v", got)
++	}
++}
++
++func TestAnUnreadableIdentityStoreIsAnError(t *testing.T) {
++	broken := errors.New("locked")
++	_, err := (&Client{}).identityKeysOf(context.Background(), &fakeIdentities{err: broken},
++		[]types.JID{identityDevice("111", types.HiddenUserServer, 0)})
++	if !errors.Is(err, broken) {
++		t.Fatalf("err = %v", err)
++	}
++}
++
++func TestHostedDevicesAreLeftOutOfTheSecurityCode(t *testing.T) {
++	phone := identityDevice("111", types.HiddenUserServer, 0)
++	got := withoutHosted([]types.JID{
++		phone,
++		identityDevice("111", types.HostedLIDServer, 99),
++		identityDevice("222", types.HostedServer, 99),
++	})
++	if !reflect.DeepEqual(got, []types.JID{phone}) {
++		t.Fatalf("devices = %v", got)
++	}
++}
++
++func TestIdentityKeysGoToTheirOwner(t *testing.T) {
++	own := types.NewJID("999", types.HiddenUserServer)
++	theirPhone := identityDevice("111", types.HiddenUserServer, 0)
++	myPhone := identityDevice("999", types.HiddenUserServer, 0)
++	mine, theirs := splitIdentityKeys([]types.JID{theirPhone, myPhone},
++		map[types.JID][32]byte{theirPhone: {1}, myPhone: {2}}, own)
++	if !reflect.DeepEqual(mine, [][32]byte{{2}}) || !reflect.DeepEqual(theirs, [][32]byte{{1}}) {
++		t.Fatalf("mine = %v, theirs = %v", mine, theirs)
++	}
++}
++
++func TestSecurityCodeKeysNeedALogin(t *testing.T) {
++	var cli *Client
++	if _, _, err := cli.SecurityCodeKeys(context.Background(), types.EmptyJID); !errors.Is(err, ErrClientIsNil) {
++		t.Fatalf("err = %v", err)
++	}
++}
+diff --git a/store/sqlstore/store.go b/store/sqlstore/store.go
+index 93a0579..bbe0c50 100644
+--- a/store/sqlstore/store.go
++++ b/store/sqlstore/store.go
+@@ -108,6 +108,20 @@ func (s *SQLStore) IsTrustedIdentity(ctx context.Context, address string, key [3
+ 	return *(*[32]byte)(existingIdentity) == key, nil
+ }
+ 
++// GetIdentity returns the stored identity key of a device, or nil when there is none.
++func (s *SQLStore) GetIdentity(ctx context.Context, address string) (*[32]byte, error) {
++	var identity []byte
++	err := s.db.QueryRow(ctx, getIdentityQuery, s.JID, address).Scan(&identity)
++	if errors.Is(err, sql.ErrNoRows) {
++		return nil, nil
++	} else if err != nil {
++		return nil, err
++	} else if len(identity) != 32 {
++		return nil, ErrInvalidLength
++	}
++	return (*[32]byte)(identity), nil
++}
++
+ const (
+ 	getSessionQuery             = `SELECT session FROM whatsmeow_sessions WHERE our_jid=$1 AND their_id=$2`
+ 	hasSessionQuery             = `SELECT true FROM whatsmeow_sessions WHERE our_jid=$1 AND their_id=$2`

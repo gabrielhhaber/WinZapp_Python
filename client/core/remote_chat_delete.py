@@ -2,6 +2,7 @@
 import logging
 import wx
 
+from core.early_live_events import repeat_after_waiting
 from core.remote_conversation_close import close_for_remote_change
 from core.remote_message_state import chat_target, chat_aliases
 
@@ -17,6 +18,8 @@ def latest_message_time(chat):
 def apply_chat_deleted(mw, jid, until, stored_latest=0):
     if getattr(mw, "_shutting_down", False):
         return
+    # A message this deletion covers may be waiting, and its arrival restores the chat.
+    repeat_after_waiting(mw, lambda: apply_chat_deleted(mw, jid, until, stored_latest))
     aliases = chat_aliases(mw, jid)
     if stored_latest > until or any(latest_message_time(mw.chats.get(a)) > until for a in aliases):
         return

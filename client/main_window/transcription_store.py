@@ -9,6 +9,8 @@ instance, so every attribute set in MainWindow.__init__ is available here.
 import logging
 import time
 import wx
+from core.message_insert import delete_again_if_deleted
+from core.ordered_db_writes import deletes_so_far
 from core.transcription import errors as transcription_errors
 from core.transcription import stored as stored_transcription
 
@@ -115,12 +117,14 @@ class TranscriptionStoreMixin:
             # fallback below writes this snapshot, never a dict still in use.
             record = dict(current)
             storage_jids = self._transcription_storage_jids(jid)
+            before = deletes_so_far(self)
 
             def _bg_persist():
                 # Nothing about the message in these lines — not its id either.
                 try:
                     if not db.set_message_transcription(storage_jids, real_id, value):
                         db.insert_message(jid, record)
+                        delete_again_if_deleted(self, before, jid, record)
                         # The missing row is the database's own line; this
                         # one says only what was done about it.
                         logging.info("[transcription] fell back to writing the message whole")

@@ -13,6 +13,7 @@ from core import communities as api
 from core.participant_names import person_name
 from core.utils import contact_dedup_key
 from ui.dialogs.community_create import CommunityCreateDialog
+from ui.dialogs.confirm_dialog import confirm
 
 _PERSON = re.compile(r"\d+(?::\d+)?@(?:c\.us|lid|s\.whatsapp\.net)")
 _OUTCOMES = {"done": "communities_action_done", "unconfirmed": "communities_action_unconfirmed",
@@ -37,13 +38,7 @@ class CommunityAdminActions:
             dialog.Destroy()
 
     def _confirm(self, text):
-        # No is the default, so a stray Enter changes nothing.
-        dialog = wx.MessageDialog(self, text, self._i18n.t("communities_title"),
-                                  wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING)
-        try:
-            return dialog.ShowModal() == wx.ID_YES
-        finally:
-            dialog.Destroy()
+        return confirm(self, text, self._i18n.t("communities_title"), wx.ICON_WARNING)
 
     def _ask_new_community(self, groups):
         dialog = CommunityCreateDialog(self, self._mw, groups)

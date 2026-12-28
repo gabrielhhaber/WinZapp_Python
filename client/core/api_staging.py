@@ -22,7 +22,7 @@ import stat
 import time
 import uuid
 
-from core.wa_version_lifecycle import tree_lock
+from core.wa_version_lifecycle import filesystem_path, tree_lock
 
 #: Per-install state that lives inside api/ and has to follow it. The same
 #: names ApiSetupDialog keeps through an in-place reinstall (_KEEP_RUNTIME),
@@ -95,17 +95,6 @@ def leftovers_for(api_dir: str) -> list:
     return [staging_dir_for(api_dir), replaced_dir_for(api_dir), *stale_dirs_for(api_dir)]
 
 
-def _long_path(path: str) -> str:
-    """The extended-length form on Windows: node_modules nests deeper than the
-    260 characters a plain path may have, and rmtree stops at the first one."""
-    path = os.path.abspath(path)
-    if os.name != "nt" or path.startswith("\\\\?\\"):
-        return path
-    if path.startswith("\\\\"):
-        return "\\\\?\\UNC\\" + path[2:]
-    return "\\\\?\\" + path
-
-
 def _unlock_and_retry(func, path, exc) -> None:
     """rmtree's onexc: Windows refuses to delete a read-only file, and npm
     leaves some in node_modules. Make it writable and try once more."""
@@ -123,7 +112,7 @@ def discard(path: str) -> None:
     if not path or not os.path.exists(path):
         return
     try:
-        shutil.rmtree(_long_path(path), onexc=_unlock_and_retry)
+        shutil.rmtree(filesystem_path(path), onexc=_unlock_and_retry)
     except Exception as exc:
         logging.warning("[api-staging] could not delete %s: %s", path, exc)
     if os.path.exists(path):

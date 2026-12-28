@@ -1,18 +1,6 @@
 """Pure helpers for deciding and validating warm-cache message refreshes."""
 
-
-def message_timestamp(message: dict) -> int:
-    if not isinstance(message, dict):
-        return 0
-    try:
-        return int(
-            message.get("messageTimestamp")
-            or message.get("timestamp")
-            or message.get("t")
-            or 0
-        )
-    except (TypeError, ValueError):
-        return 0
+from core.message_time import message_seconds, message_timestamp, timestamp_seconds
 
 
 def message_id(message: dict) -> str:
@@ -79,21 +67,6 @@ def chat_sync_marker(chat: dict) -> dict:
     }
 
 
-def _seconds(value) -> int:
-    """A timestamp in seconds, whatever unit it arrived in.
-
-    `t` comes from WhatsApp Web in seconds while a stored message's
-    messageTimestamp is occasionally a millisecond value; comparing the two raw
-    makes the local side look impossibly newer, which is the direction that
-    silently skips a chat.
-    """
-    try:
-        ts = int(value or 0)
-    except (TypeError, ValueError):
-        return 0
-    return ts // 1000 if ts > 1_000_000_000_000 else ts
-
-
 def _id_changed(current_id: str, previous_id: str, newest_local_id: str) -> bool:
     if not current_id:
         return False
@@ -134,13 +107,8 @@ def local_history_behind_server(chat: dict, verified_activity: int = 0) -> bool:
         # No local page at all is classify_chat_sync()'s own case
         # (missing-local-history / new-chat); answering here only relabels it.
         return False
-    floor = max(_seconds(marker["newest_local_ts"]), _seconds(verified_activity))
-    return _seconds(marker["activity"]) > floor
-
-
-def timestamp_seconds(value) -> int:
-    """Public form of _seconds() for callers outside this module."""
-    return _seconds(value)
+    floor = max(timestamp_seconds(marker["newest_local_ts"]), timestamp_seconds(verified_activity))
+    return timestamp_seconds(marker["activity"]) > floor
 
 
 def chat_activity_floor(chat: dict, counts_as_last_message, now: int = 0) -> int:
@@ -179,7 +147,7 @@ def chat_activity_floor(chat: dict, counts_as_last_message, now: int = 0) -> int
             counts = False
         if not counts:
             continue
-        seconds = _seconds(message_timestamp(message))
+        seconds = message_seconds(message)
         if now and seconds > now:
             continue
         if seconds > best:
@@ -270,8 +238,8 @@ def activity_already_fetched(chat: dict, verified_activity: int) -> bool:
     something when the activity moves. *verified_activity* is per session,
     so every launch still asks once.
     """
-    activity = _seconds((chat or {}).get("t", 0))
-    return activity > 0 and _seconds(verified_activity) >= activity
+    activity = timestamp_seconds((chat or {}).get("t", 0))
+    return activity > 0 and timestamp_seconds(verified_activity) >= activity
 
 
 def classify_chat_sync(

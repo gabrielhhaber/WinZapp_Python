@@ -486,6 +486,17 @@ def _api_request(method: str, url: str, *, token: str = "", request_id: str = ""
     return response
 
 
+def account_endpoint(connection, path: str) -> tuple:
+    """(url, headers) of one of the account's routes on the local server.
+
+    *connection* is the (server, port, token) snapshot a caller took on the
+    window's thread. The token is `<session>:<secret>` and goes in the path as
+    well as in the header, so the url is never logged whole (redact_api_url).
+    """
+    server, port, token = connection
+    return f"{server}:{port}/api/{token}/{path}", {"Authorization": f"Bearer {token}"}
+
+
 def api_get(url: str, **kwargs) -> requests.Response:
     return api_request("GET", url, **kwargs)
 

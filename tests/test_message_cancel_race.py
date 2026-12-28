@@ -1286,6 +1286,21 @@ class TestCompletingACancellationThatLost:
         assert pending_b["_local_pending"] is False
         assert msg_a["key"]["id"] == "loc-A"
 
+    def test_the_late_echo_of_an_unconfirmed_text_resolves_its_own_row(self):
+        """WhatsApp delivered it after all, once the send had been given up: the
+        row stops saying "not confirmed" instead of a second one appearing."""
+        from core.send_refusal import streak_of
+        given_up = _pending_text("loc-A", "primeira")
+        given_up.update(_local_pending=False, _send_unconfirmed=True)
+        main_window = _EchoMainWindow(records=[given_up])
+        streak_of(main_window).unconfirmed()
+
+        _Socket(main_window).on_messages_upsert({"data": _echo("REAL_A", "primeira")})
+
+        assert main_window.records() == [given_up]
+        assert given_up["key"]["id"] == "REAL_A" and "_send_unconfirmed" not in given_up
+        assert streak_of(main_window)._count == 0
+
     def test_a_failed_revoke_with_no_record_left_still_says_so(self, monkeypatch, tmp_path):
         """The row cannot come back (the stash entry is gone), but the user must
         not be left believing a delivered message was cancelled."""

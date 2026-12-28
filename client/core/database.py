@@ -31,6 +31,8 @@ from typing import Any
 import aiosqlite
 from cryptography.fernet import Fernet
 
+from core import shared_history
+from core.message_time import in_seconds
 from core.old_sticker_packs import recognise, settle_rows
 from core.phone_contacts import SYNCED_KEY, is_phone_synced
 from core.wpp_message_time import GUESSED_TIMESTAMP, keep_known_timestamp
@@ -51,6 +53,7 @@ from core.transcription.stored import (
     with_known_transcription,
     with_missing_results,
 )
+from core.unsent_rows import memory_only
 from core.utils import MEASURED_SECONDS_KEY
 
 log = logging.getLogger(__name__)
@@ -173,10 +176,7 @@ def _timestamp(msg: dict) -> int:
     """Extract numeric timestamp from a message dict (0 if missing)."""
     ts = msg.get("messageTimestamp", 0)
     try:
-        ts = int(ts)
-        if ts > 1_000_000_000_000:
-            ts //= 1000
-        return ts
+        return in_seconds(int(ts))
     except (TypeError, ValueError):
         return 0
 
@@ -326,6 +326,20 @@ class DatabaseManager:
         await self._upgrade_contacts_synced_to_phone()
         await upgrade_starred_column(self._conn)
         await self._conn.commit()
+        await self._ensure_history_id()
+
+    async def _ensure_history_id(self) -> None:
+        """core/shared_history.py. Only a merge uses it, so a database that
+        cannot be written now (locked, read-only) still opens."""
+        assert self._conn is not None
+        try:
+            cursor = await self._conn.execute(shared_history.GET_ID_SQL)
+            if await cursor.fetchone() is None:
+                await self._conn.execute(shared_history.PUT_SQL, shared_history.new_id_row())
+                await self._conn.commit()
+        except aiosqlite.Error as exc:
+            log.warning("[connect] no history id: %s", type(exc).__name__)
+            await self._conn.rollback()
 
     async def _upgrade_unresolvable_lids(self) -> None:
         assert self._conn is not None
@@ -477,9 +491,8 @@ class DatabaseManager:
                 pass
             if not t and isinstance(last_msg, dict):
                 try:
-                    t = int(last_msg.get("timestamp") or last_msg.get("messageTimestamp") or last_msg.get("t") or 0)
-                    if t > 1_000_000_000_000:
-                        t //= 1000
+                    t = in_seconds(int(
+                        last_msg.get("timestamp") or last_msg.get("messageTimestamp") or last_msg.get("t") or 0))
                 except (TypeError, ValueError):
                     t = 0
             result[jid] = {
@@ -538,8 +551,7 @@ class DatabaseManager:
                 t = int(last_msg.get("timestamp") or last_msg.get("messageTimestamp") or last_msg.get("t") or 0)
             except (TypeError, ValueError):
                 t = 0
-        if t > 1_000_000_000_000:
-            t //= 1000
+        t = in_seconds(t)
 
         return (jid, remote_jid, unread, push_name, name,
                 archived, chat_type, last_msg_enc, t, updated_at)
@@ -927,6 +939,11 @@ class DatabaseManager:
             resolved_jids = self._jid_variants(remote_jid) if remote_jid else None
         return await message_rows_page(self, before_rowid, limit, resolved_jids)
 
+    async def get_export_page(self, remote_jid: str, place, end, limit: int, others=()) -> list:
+        """A page of still-encrypted rows for the chat export (core/chat_export_store.py)."""
+        from core.chat_export_store import export_page
+        return await export_page(self, remote_jid, place, end, limit, others)
+
     async def get_message_count(self, remote_jid: str) -> int:
         """Return total message count for a chat."""
         conn = await self._ensure_conn()
@@ -1173,7 +1190,12 @@ class DatabaseManager:
         (_with_known_local_fields()) are read ahead in blocks by
         _stored_rows_by_id(), inside the same lock hold as the writes, rather
         than one SELECT per voice note.
+
+        A message WhatsApp has not taken is left out (core/unsent_rows.py): the
+        sync passes every record of the chat, and one stored here as "sending"
+        came back in place of the row that says how its send ended.
         """
+        msgs = [m for m in msgs if not memory_only(m)]
         if not msgs:
             return
         skipped = 0
@@ -1925,6 +1947,8 @@ class DatabaseManager:
                         tables.append("system_metadata")
                     for tbl in tables:
                         await conn.execute(f"DELETE FROM {tbl}")
+                    for sql, params in shared_history.start_over():
+                        await conn.execute(sql, params)
 
                 # ── Chats + messages ─────────────────────────────────────
                 now = _now_ts()
@@ -1944,6 +1968,8 @@ class DatabaseManager:
                             .get("messages", {})
                             .get("records", [])
                     )
+                    # As in insert_messages_batch().
+                    records = [m for m in records if not memory_only(m)]
                     # save_data() — which runs only when an incremental write
                     # has failed; the hot path is insert_messages_batch() —
                     # writes every record held in memory through here, and a
@@ -2067,6 +2093,8 @@ class DatabaseManager:
                     "system_metadata",
                 ):
                     await conn.execute(f"DELETE FROM {table}")
+                for sql, params in shared_history.start_over():
+                    await conn.execute(sql, params)
                 await conn.commit()
             except Exception:
                 await conn.rollback()

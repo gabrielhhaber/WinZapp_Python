@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from core.api_client import api_post
+from core.api_client import account_endpoint, api_post
 from core.group_operations import group_jid
 
 
@@ -20,9 +20,8 @@ from core.group_invitation_link import invitation_code  # noqa: F401
 
 
 def _response(connection, endpoint, payload, accepted):
-    server, port, token = connection
-    response = api_post(f"{server}:{port}/api/{token}/{endpoint}", json=payload,
-                        headers={"Authorization": f"Bearer {token}"}, timeout=20)
+    url, headers = account_endpoint(connection, endpoint)
+    response = api_post(url, json=payload, headers=headers, timeout=20)
     body = response.json()
     data = body.get("response") if isinstance(body, dict) else None
     if (response.status_code not in accepted or not isinstance(body, dict)

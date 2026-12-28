@@ -56,11 +56,13 @@ from core.notification_decision import (
     SOUND_FAILED, SUPPRESSED, TOAST_FAILED, correlation_id, log_decision,
 )
 from core.commerce import message_label as commerce_message_label
+from core.mention_text import replace_mention
 from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
 from core.notification_ledger import NotificationLedger
 from core.utils import (
     CONTEXT_SUB_KEYS, has_binary_signature, link_preview_text, is_voice_message, video_label)
+from core.vcard_payload import card_name
 
 
 def _notif_duration(seconds) -> str:
@@ -237,23 +239,7 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
                 name = main_window.self_reference_label()
             else:
                 name = _resolve_participant_name(jid, "", main_window)
-            
-            lid_local = jid.rsplit("@", 1)[0]
-            _lid_map = getattr(main_window, "_lid_to_phone", {})
-            phone_jid = _lid_map.get(jid, "") if jid.endswith("@lid") else ""
-            phone = phone_jid.split("@")[0] if phone_jid else jid.split("@")[0]
-            
-            placeholder = None
-            if f"@{lid_local}" in text:
-                placeholder = lid_local
-            elif phone and f"@{phone}" in text:
-                placeholder = phone
-                
-            if not placeholder:
-                continue
-                
-            if name and name != placeholder and name != jid:
-                text = text.replace(f"@{placeholder}", f"@{name}", 1)
+            text = replace_mention(text, jid, name, getattr(main_window, "_lid_to_phone", {}))
 
         # Link preview (title/description WhatsApp itself generated for the
         # URL): the exact same rendering ConversationsPanel._get_message_content()
@@ -341,20 +327,7 @@ def format_notification_body(msg: dict, main_window, i18n) -> str:
     # ── Contact ───────────────────────────────────────────────────────────────
     if msg_type == "contactMessage":
         contact = msg_obj.get("contactMessage") or {}
-        name = contact.get("displayName") or ""
-        vcard = contact.get("vcard") or ""
-
-        if not name or "BEGIN:VCARD" in name:
-            vcard_to_parse = name if "BEGIN:VCARD" in name else vcard
-            parsed_name = ""
-            for line in vcard_to_parse.splitlines():
-                if line.startswith("FN:"):
-                    parsed_name = line[3:].strip()
-                    break
-            if parsed_name:
-                name = parsed_name
-            else:
-                name = i18n.t("unknown_contact")
+        name = card_name(contact) or i18n.t("unknown_contact")
 
         return i18n.t("contact_message").format(name=name)
 

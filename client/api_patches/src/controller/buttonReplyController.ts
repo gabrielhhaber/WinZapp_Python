@@ -92,7 +92,10 @@ export async function replyButtonInPage(request: any): Promise<any> {
     const rows = (raw.list?.sections ?? []).flatMap((section: any) => section?.rows ?? []);
     const row = rows[request.index];
     if (!row || typeof row.rowId !== 'string' || typeof row.title !== 'string') return { error: 'button_not_found' };
-    const me = load('WAWebUserPrefsMeUser')?.getMePnUserOrThrow_DO_NOT_USE;
+    // WAWebUserUtils since 2.3000.1060814934 (read 2026-12-26); the module that
+    // had it before still exists, without it.
+    const me = ['WAWebUserUtils', 'WAWebUserPrefsMeUser'].map(load)
+      .map((found) => found?.getMePnUserOrThrow_DO_NOT_USE).find((found) => typeof found === 'function');
     const MsgKey = load('WAWebMsgKey');
     const ack = load('WAWebAck')?.ACK;
     const time = load('WATimeUtils')?.unixTime;

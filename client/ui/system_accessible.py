@@ -47,7 +47,7 @@ def _machine_code(next_procedure: int) -> bytes:
             + b"\xFF\xE0")          # jmp rax
 
 
-def _load_code(code: bytes) -> int:
+def load_code(code: bytes) -> int:
     """Address of *code* in memory of its own: written first, then executable
     and never writable again. Kept for the life of the process, as one page for
     every control: a window may call it at any time."""
@@ -71,15 +71,20 @@ def _load_code(code: bytes) -> int:
     return address
 
 
-def _build_hooks():
+def subclass_functions():
+    """(SetWindowSubclass, RemoveWindowSubclass, address of DefSubclassProc)"""
     from ctypes import wintypes
     comctl32 = ctypes.WinDLL("comctl32")
     install, remove = comctl32.SetWindowSubclass, comctl32.RemoveWindowSubclass
     install.argtypes = [wintypes.HWND, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t]
     remove.argtypes = [wintypes.HWND, ctypes.c_void_p, ctypes.c_size_t]
     install.restype = remove.restype = wintypes.BOOL
-    following = ctypes.cast(comctl32.DefSubclassProc, ctypes.c_void_p).value
-    procedure = _load_code(_machine_code(following))
+    return install, remove, ctypes.cast(comctl32.DefSubclassProc, ctypes.c_void_p).value
+
+
+def _build_hooks():
+    install, remove, following = subclass_functions()
+    procedure = load_code(_machine_code(following))
     # Asked again for the same window, both do nothing.
     return (lambda hwnd: install(hwnd, procedure, _SUBCLASS_ID, 0),
             lambda hwnd: remove(hwnd, procedure, _SUBCLASS_ID))
@@ -128,15 +133,24 @@ def update_control(control) -> None:
         (install if windows_should_answer(control) else remove)(control.GetHandle())
 
 
-def update_window(window) -> None:
-    """`update_control` for everything inside *window*, the buttons of a
-    wx.RadioBox included."""
+def controls_in(window):
+    """*window* and everything inside it, the buttons of a wx.RadioBox
+    included, but not the windows of their own it owns."""
     pending = [window]
     while pending:
         current = pending.pop()
         try:
-            update_control(current)
+            yield current
             pending.extend(c for c in current.GetChildren() if not isinstance(c, wx.TopLevelWindow))
+        except RuntimeError:        # destroyed while being walked
+            continue
+
+
+def update_window(window) -> None:
+    """`update_control` for everything inside *window*."""
+    for control in controls_in(window):
+        try:
+            update_control(control)
         except RuntimeError:        # destroyed while being walked
             continue
 

@@ -4,6 +4,7 @@ paths:
   - "wpp_approved_versions.json"
   - "client/api_patches/package.json"
   - "setup_api.py"
+  - "client/core/source_patches.py"
 ---
 
 # Wppconnect upgrade

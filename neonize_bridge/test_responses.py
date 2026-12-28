@@ -31,6 +31,13 @@ def test_disconnected_goes_through_the_clients_reader():
     assert body.get("reason") != "probe_timeout"     # it is not the "weak" 404
 
 
+def test_a_plain_refusal_carries_the_code_only_when_there_is_one():
+    plain, coded = responses.error("boom"), responses.error(ValueError("x"), 404, "not_found")
+    assert plain.status == 500 and _body(plain) == {"status": "error", "message": "boom"}
+    assert coded.status == 404
+    assert _body(coded) == {"status": "error", "message": "x", "code": "not_found"}
+
+
 def test_without_connection_only_answers_when_there_is_no_connection():
     connected = N(client=object(), status="CONNECTED")
     assert responses.without_connection(connected) is None
@@ -85,3 +92,11 @@ def test_a_described_quote_becomes_the_same_bubble_a_stored_one_does():
               "id": {"id": "3EB0AAA"}, "t": 1}
     assert msgmap.quoted(described) == msgmap.quoted(stored) == Message(conversation="oi")
     assert msgmap.quoted_participant(described, "me") == msgmap.quoted_participant(stored, "me")
+
+
+def test_a_send_the_server_refused_is_told_apart_from_one_nobody_knows():
+    """whatsmeow's ErrServerReturnedError: nobody receives that message (#1091)."""
+    status, body = responses.send_failure(Exception("server returned error 463"))
+    assert status == 409 and body["code"] == "send_refused" and body["serverError"] == 463
+    status, body = responses.send_failure(Exception("timed out waiting for message send response"))
+    assert status == 500 and "code" not in body

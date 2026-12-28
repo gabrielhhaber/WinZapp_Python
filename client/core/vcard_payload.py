@@ -44,3 +44,20 @@ def contact_message_payload(wpp_msg: dict) -> dict:
     if cards:
         payload["vcard"] = "\n".join(cards)
     return payload
+
+
+def card_name(contact: dict) -> str:
+    """The name to show for a ``contactMessage`` payload; "" when it has none.
+
+    displayName is sometimes empty, or is itself the raw vCard blob (issue
+    #22): the FN: line is read then, instead of ever putting
+    BEGIN:VCARD...END:VCARD on screen.
+    """
+    name = contact.get("displayName") or ""
+    if name and "BEGIN:VCARD" not in name:
+        return name
+    vcard = name if "BEGIN:VCARD" in name else contact.get("vcard") or ""
+    for line in vcard.splitlines():
+        if line.startswith("FN:"):
+            return line[3:].strip()
+    return ""
