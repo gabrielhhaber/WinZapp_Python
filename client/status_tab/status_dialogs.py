@@ -16,7 +16,7 @@ from ui.accessible import (
     AccessibleStatusPrev,
 )
 from core.audio_sniff import status_media_suffix
-from core.video_player import VideoPlayer, fit_frame_size
+from core.video_player import VideoPlayer, fit_frame_size, remove_owned_files
 from core.group_invitation import connection_identity
 from core.status_delete import NOT_FOUND, delete_own_status
 from ui.accessible import AccessibleStatusDelete
@@ -311,6 +311,9 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
         # actively wrong (see StatusPanel._show_current_status(), same
         # reasoning).
         self._video_player.stop()
+        # The copy made to play the status left behind: videos start by
+        # themselves, so keeping them would grow with every step through the list.
+        self._owned_temp_paths = set(remove_owned_files(self._owned_temp_paths))
         self._video_local_path = None
         self._video_download_status_id = None
         self._video_bitmap.Hide()
@@ -334,7 +337,9 @@ class MyStatusDialog(MyStatusTranscriptionKeys, wx.Dialog):
                 args=(status, status_id, self._download_generation),
                 daemon=True, name="status_dialogs-download_and_show_image",
             ).start()
-        if is_audio:
+        # A video starts by itself, as it does in the player that opens other
+        # people's statuses; waiting for Play left no picture to look at.
+        if is_audio or is_video:
             wx.CallAfter(self._on_play_pause_video, None)
 
     # ── Navigation ────────────────────────────────────────────────────────

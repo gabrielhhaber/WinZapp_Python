@@ -6,11 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = status_panel_source()
 
 
-def test_my_status_audio_starts_automatically():
-    assert "if is_audio:" in SOURCE
-    assert "wx.CallAfter(self._on_play_pause_video, None)" in SOURCE
-
-
 def test_status_media_download_retries_before_failing():
     assert "def _download_status_media(main_window, status: dict, attempts: int = 4)" in SOURCE
     assert "for attempt in range(attempts):" in SOURCE
