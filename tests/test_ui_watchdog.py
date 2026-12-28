@@ -60,9 +60,27 @@ def fake_main_loop(monkeypatch):
     return drain
 
 
-def _stop(stub, thread_grace=0.3):
+def _watchdog_threads():
+    return [t for t in threading.enumerate() if t.name == "ui-watchdog"]
+
+
+def _stop(stub):
     stub._shutting_down = True
-    time.sleep(thread_grace)
+    for thread in _watchdog_threads():
+        thread.join(5)
+
+
+def _wait_until(predicate):
+    """A loaded CI runner can leave the watchdog unscheduled for longer than
+    any fixed sleep: wait for what is expected, with a deadline far above it."""
+    deadline = time.monotonic() + 10
+    while not predicate() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return predicate()
+
+
+def _messages(caplog, part):
+    return [r.getMessage() for r in list(caplog.records) if part in r.getMessage()]
 
 
 class TestUiWatchdog:
@@ -93,8 +111,8 @@ class TestUiWatchdog:
         caplog.set_level(logging.WARNING)
         s = _Stub()
         s.start_ui_watchdog()
-        time.sleep(0.25)             # let it miss several pings
-        stalls = [r.getMessage() for r in caplog.records if "unresponsive" in r.getMessage()]
+        assert _wait_until(lambda: _messages(caplog, "unresponsive"))
+        stalls = _messages(caplog, "unresponsive")
         _stop(s)
 
         assert stalls, "watchdog never reported the stall"
@@ -108,29 +126,28 @@ class TestUiWatchdog:
         caplog.set_level(logging.WARNING)
         s = _Stub()
         s.start_ui_watchdog()
-        time.sleep(0.3)
-        stalls = [r for r in caplog.records if "unresponsive" in r.getMessage()]
+        reported_twice = _wait_until(lambda: len(_messages(caplog, "unresponsive")) >= 2)
         _stop(s)
 
-        assert len(stalls) >= 2
+        assert reported_twice
 
     def test_recovery_is_logged_with_its_duration(self, fake_main_loop, caplog):
         caplog.set_level(logging.WARNING)
         s = _Stub()
         s.start_ui_watchdog()
-        time.sleep(0.2)
+        assert _wait_until(lambda: _messages(caplog, "unresponsive"))
         fake_main_loop()             # UI comes back
-        time.sleep(0.1)
+        recovered = _wait_until(lambda: _messages(caplog, "responsive again"))
         _stop(s)
 
-        assert [r for r in caplog.records if "responsive again" in r.getMessage()]
+        assert recovered
 
     def test_shutdown_stops_the_thread(self, fake_main_loop):
         s = _Stub()
         s.start_ui_watchdog()
-        time.sleep(0.05)
+        assert _watchdog_threads()
         _stop(s)
-        assert not [t for t in threading.enumerate() if t.name == "ui-watchdog"]
+        assert not _watchdog_threads()
 
     def test_a_dead_call_after_ends_the_loop_quietly(self, monkeypatch):
         """Late in shutdown wx.CallAfter can raise; that must not spew."""
@@ -140,8 +157,7 @@ class TestUiWatchdog:
         monkeypatch.setattr("main.wx.CallAfter", _boom)
         s = _Stub()
         s.start_ui_watchdog()        # must not raise
-        time.sleep(0.1)
-        assert not [t for t in threading.enumerate() if t.name == "ui-watchdog"]
+        assert _wait_until(lambda: not _watchdog_threads())
 
     def test_the_shipped_thresholds_are_cheap(self):
         """One ping per second is the budget; a tighter interval would put
@@ -164,14 +180,19 @@ class TestAnUnchangingStackIsNotRepeatedForever:
     def test_reports_of_an_identical_stack_thin_out(self, fake_main_loop, caplog):
         caplog.set_level(logging.WARNING)
         s = _Stub()
+        started = time.monotonic()
         s.start_ui_watchdog()
         time.sleep(0.6)
-        stalls = [r for r in caplog.records if "unresponsive" in r.getMessage()]
+        reported_twice = _wait_until(lambda: len(_messages(caplog, "unresponsive")) >= 2)
+        stalls = _messages(caplog, "unresponsive")
+        elapsed = time.monotonic() - started
         _stop(s)
 
         # Un-backed-off, a 0.05s sampling interval over 0.6s would be ~12
-        # lines. The cap is 0.2s, so it cannot exceed roughly a third of that.
-        assert 2 <= len(stalls) <= 6, len(stalls)
+        # lines. Backed off to one each 0.2s, the time that really passed
+        # bounds them.
+        assert reported_twice
+        assert len(stalls) <= elapsed / 0.2 + 3, (len(stalls), elapsed)
 
     def test_a_changing_stack_is_always_reported(self):
         # The interesting freeze moves between calls, and must never be

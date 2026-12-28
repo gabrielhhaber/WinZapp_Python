@@ -66,7 +66,7 @@ def _patiently(_n):
     time.sleep(1)
 
 
-def _run(tmp_path, source, install, on_wait=_briefly):
+def _run(tmp_path, source, install, on_wait=_briefly, edit=None):
     """Run the update. *on_wait(n)* is called in place of its n-th 5 s wait,
     with the script stopped there."""
     script = updater._build_installer_script(
@@ -84,6 +84,8 @@ def _run(tmp_path, source, install, on_wait=_briefly):
         elif line.strip().startswith(("timeout /t", "tasklist /M")):
             continue
         kept.append(line)
+    if edit:
+        kept = edit(kept)
     bat = tmp_path / "update.bat"
     bat.write_text("\n".join(kept), encoding="ascii", newline="\r\n")
     process = subprocess.Popen(["cmd.exe", "/c", str(bat)], creationflags=0x08000000,
@@ -264,6 +266,23 @@ def test_an_update_after_an_interrupted_one_still_works(tmp_path, trees):
     assert set(_read(install).values()) == {"new"}
     assert not (install / "_internal" / "stale.pyd").exists()
     assert _leftovers(install) == []
+
+
+@windows_only
+def test_a_leftover_with_the_drawn_name_does_not_end_the_update(tmp_path, trees):
+    """Two runs started within one second draw the same %RANDOM%: the second
+    one's rename met the first one's leftover, on every try."""
+    source, install = trees
+    _tree(install / "_internal.old1", "older", ("PIL/_imaging.pyd",))
+
+    def count_instead_of_drawing(lines):
+        drawn = "set WZ_OLD=.old%RANDOM%%RANDOM%"
+        assert lines.count(drawn) == 1
+        at = lines.index(drawn)
+        return lines[:at] + ["set /a WZ_N+=1", "set WZ_OLD=.old%WZ_N%"] + lines[at + 1:]
+
+    assert _run(tmp_path, source, install, _patiently, count_instead_of_drawing)
+    assert set(_read(install).values()) == {"new"} and _leftovers(install) == []
 
 
 @windows_only

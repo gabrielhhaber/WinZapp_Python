@@ -70,7 +70,7 @@ class TestStopWaitsForInFlightSend:
         queue._STOP_DRAIN_POLL_SECONDS = 0.02
         try:
             queue.enqueue(PendingMessage("t1", "chat-a", text="hello"))
-            assert main_window.send_started.wait(timeout=1)
+            assert main_window.send_started.wait(timeout=10)
 
             # Release the in-flight send a little after stop() is called, so a
             # stop() that returned immediately (the old behaviour) would win
@@ -98,7 +98,7 @@ class TestStopWaitsForInFlightSend:
         queue._STOP_DRAIN_POLL_SECONDS = 0.02
         try:
             queue.enqueue(PendingMessage("t1", "chat-a", text="hello"))
-            assert main_window.send_started.wait(timeout=1)
+            assert main_window.send_started.wait(timeout=10)
 
             started = time.monotonic()
             queue.stop()  # release_send is never set
@@ -116,4 +116,4 @@ class TestStopWaitsForInFlightSend:
         started = time.monotonic()
         queue.stop()
         elapsed = time.monotonic() - started
-        assert elapsed < 0.2
+        assert elapsed < queue._STOP_DRAIN_SECONDS / 2

@@ -225,7 +225,9 @@ def test_mark_read_delegates_to_main_window():
     s = _Stub()
     s._on_mark_read("j1@s.whatsapp.net")
     import time
-    time.sleep(0.05)  # runs on a background thread, same as the original
+    deadline = time.monotonic() + 10  # runs on a background thread
+    while ("mark_read", "j1@s.whatsapp.net") not in s.main_window.calls and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert ("mark_read", "j1@s.whatsapp.net") in s.main_window.calls
 
 
