@@ -289,6 +289,17 @@ What the patches carry today:
   clocks, synthetic tests and quality limits. The bridge also filters the
   48-to-16 kHz microphone conversion and owns each receive reader independently
   of state-event order.
+- **meowcaller 0052 / neonize 0043**: received video. Packets are put back
+  in sequence order (`rtp.VideoReorderBuffer`, at most 64 held, 150 ms) and,
+  while the H.264 assembler waits for a keyframe, the PLI is repeated every
+  second. It was sent once per loss, so a lost request or keyframe froze the
+  picture for the rest of the call (2026-12-28: 237,000 video packets
+  received, under 300 frames shown). The `audio receive summary` counts
+  `video_frames`, `video_frames_discarded`, `video_keyframe_requests`,
+  `video_reordered`, `video_late` and `video_lost_packets`. Neonize emits
+  `{"ev": "orientation"}` from the phone's RTP rotation; the bridge adds it to
+  each `call:video:remote` and `ui/call_video_view.py` turns the frame upright.
+  Covered by synthetic tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

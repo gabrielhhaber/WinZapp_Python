@@ -30,11 +30,21 @@ console-safe (updater._console_safe_path).
 TRIES = 12
 
 _NEW = ".new"
-# Of this run: an older leftover that cannot be deleted must not take the name
-# the rename needs. Read as %WZ_OLD%, never !WZ_OLD!: with delayed expansion,
-# cmd drops every ^ of a path that shares its line with a "!".
-_SET_OLD = "set WZ_OLD=.old%RANDOM%%RANDOM%\n"
+# The name the replaced pair takes. Read as %WZ_OLD%, never !WZ_OLD!: with
+# delayed expansion, cmd drops every ^ of a path that shares its line with a "!".
 _OLD = "%WZ_OLD%"
+
+
+def _pick_old_name(install_dir):
+    """A name no earlier leftover has, or the rename that needs it is refused on
+    every try. %RANDOM% alone is not enough: cmd seeds it with the clock in
+    seconds, so two scripts started within one second draw the same numbers."""
+    return (
+        ":PICK_OLD\n"
+        "set WZ_OLD=.old%RANDOM%%RANDOM%\n"
+        f'if exist "{install_dir}\\_internal{_OLD}" goto PICK_OLD\n'
+        f'if exist "{install_dir}\\WinZapp.exe{_OLD}" goto PICK_OLD\n'
+    )
 
 
 def _held(source_dir):
@@ -76,7 +86,7 @@ def stage_lines(source_dir, install_dir, log_path):
     """Steps 1 and 2. Any failure goes to :CORE_STAGE_FAILED."""
     held = _held(source_dir)
     return (
-        _SET_OLD +
+        _pick_old_name(install_dir) +
         f'>> "{log_path}" echo [stage] staging the program core %TIME%\n'
         f'if not exist "{source_dir}\\_internal" goto CORE_STAGE_FAILED\n'
         f'if not exist "{source_dir}\\WinZapp.exe" goto CORE_STAGE_FAILED\n'

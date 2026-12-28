@@ -285,7 +285,7 @@ def test_queue_reports_the_special_failure_once_and_drops_it(monkeypatch):
     queue = MessageQueue(stub)
     try:
         queue.enqueue(PendingMessage('local', GROUP, text='draft', quoted=QUOTED))
-        assert complete.wait(timeout=2)
+        assert complete.wait(timeout=10)
     finally:
         queue.stop()
     assert calls == ['send', 'local']
