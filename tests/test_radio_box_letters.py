@@ -1,6 +1,8 @@
 """ui/radio_box_letters.py: Alt+letter in the caption of a group of options.
 
-Reported in Settings, Notifications: Alt+D did nothing and NVDA never read it.
+Reported in Settings, Notifications: Alt+D did nothing and NVDA never read it. A
+first version waited for the letter as a character of the focused control, which
+Windows never sends, and only a test that made that event by hand agreed.
 Focus is only recorded here, never moved; the real keys, through Windows, are in
 tests/test_radio_box_keys_gui.py (CI only).
 """
@@ -15,6 +17,8 @@ import pytest
 import wx
 
 from tests.conftest import destroy_now, hidden_frame
+from tests.locales import registered_locale_codes
+from tests.mnemonics import load_strings, mnemonic
 from ui import radio_box_letters as rbl
 from ui import system_accessible
 
@@ -46,51 +50,30 @@ def _box(parent, label):
 def installed(wx_app):
     assert rbl.install(wx_app)
     yield
-    wx_app.Unbind(wx.EVT_CHAR, handler=rbl._on_char)
     wx_app.Unbind(wx.EVT_SHOW, handler=rbl._on_show)
     wx_app.Unbind(wx.EVT_CHILD_FOCUS, handler=rbl._on_child_focus)
 
 
-def _type(control, char, alt=True, ctrl=False):
-    """The character through wx's own event, as an unclaimed WM_SYSCHAR comes."""
-    event = wx.KeyEvent(wx.wxEVT_CHAR)
-    event.SetEventObject(control)
-    event.SetAltDown(alt)
-    event.SetControlDown(ctrl)
-    event.SetUnicodeKey(ord(char))
-    return control.GetEventHandler().ProcessEvent(event)
+@pytest.fixture
+def focus(monkeypatch):
+    """Say which control has the keyboard, without giving it."""
+    def on(control):
+        control.GetEventHandler().ProcessEvent(wx.ChildFocusEvent(control))
+        monkeypatch.setattr(rbl.wx.Window, "FindFocus", staticmethod(lambda: control))
+    return on
 
 
-# ── The key ──────────────────────────────────────────────────────────────────
+# ── Which box a letter leads to ──────────────────────────────────────────────
 
-@windows
 @pytest.mark.parametrize("label,typed", [
     ("Conteúdo &da notificação", "d"), ("Conteúdo &da notificação", "D"),
     ("Grava&ção", "ç"), ("إش&عار", "ع"), ("R&&D &x", "x")])
-def test_the_letter_goes_to_its_group_from_another_part_of_the_window(frame, installed, label, typed):
-    field = wx.TextCtrl(frame)
+def test_the_letter_leads_to_its_group_anywhere_in_the_window(frame, label, typed):
     page = wx.Panel(frame)
     _box(page, "&Outra")
     box = _box(page, label)
-    assert _type(field, typed)
-    assert frame.focused == [box]
-
-
-@windows
-def test_it_works_inside_a_dialog_which_stops_most_events(frame, installed):
-    frame.SetExtraStyle(wx.WS_EX_BLOCK_EVENTS)
-    field, box = wx.TextCtrl(frame), _box(frame, "&Dados")
-    assert _type(field, "d") and frame.focused == [box]
-
-
-@windows
-@pytest.mark.parametrize("char,alt,ctrl", [("d", False, False), ("d", True, True), ("x", True, False)])
-def test_any_other_character_goes_on(frame, installed, char, alt, ctrl):
-    """Typing, AltGr, and a letter no group has (it may open a menu)."""
-    field = wx.TextCtrl(frame)
-    _box(frame, "&Dados")
-    assert not _type(field, char, alt, ctrl)
-    assert frame.focused == []
+    assert rbl.box_for_letter(frame, typed) is box
+    assert rbl.box_for_letter(frame, "z") is None and rbl.box_for_letter(frame, "&") is None
 
 
 def test_a_group_nobody_can_reach_has_no_letter(frame):
@@ -112,100 +95,176 @@ def test_groups_that_share_a_letter_take_turns(frame):
     assert rbl.box_for_letter(frame, "u", second) is first
 
 
-# ── From a number field ──────────────────────────────────────────────────────
+def test_the_menu_bar_keeps_its_letters(frame):
+    bar = wx.MenuBar()
+    bar.Append(wx.Menu(), "&File")
+    frame.SetMenuBar(bar)
+    _box(frame, "&filtra gruppi")
+    box = _box(frame, "fi&ltra gruppi")
+    assert rbl.box_for_letter(frame, "f") is None
+    assert rbl.box_for_letter(frame, "l") is box
+
+
+#: Captions of the groups in the main window's own panels. A box in a dialog
+#: has no menu bar to share the letter with.
+MAIN_WINDOW_CAPTIONS = ("conv_filter_label", "channels_show", "communities_groups_filter")
+
+
+@pytest.mark.parametrize("locale", registered_locale_codes())
+def test_no_group_of_the_main_window_has_the_letter_of_a_menu(locale):
+    """It would be read on the group and open the menu."""
+    strings = load_strings(locale)
+    menus = {mnemonic(strings[key]) for key in ("menu_file", "menu_sync", "acc_menu_title", "menu_help")}
+    for key in MAIN_WINDOW_CAPTIONS:
+        letter = mnemonic(strings[key])
+        assert letter is None or letter not in menus, (key, letter)
+
+
+# ── From Windows' own question ───────────────────────────────────────────────
+
+def _ask(window, letter, command=rbl.SC_KEYMENU, message=rbl.WM_SYSCOMMAND):
+    """What Windows sends when no control has the letter."""
+    send = ctypes.WinDLL("user32").SendMessageW
+    send.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
+    send(window.GetHandle(), message, command, ord(letter))
+
 
 @native
-def test_only_the_character_with_alt_is_sent_to_the_control():
-    LRESULT = ctypes.c_ssize_t
-    sent, passed = [], []
-    four = (LRESULT, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, LRESULT)
-    send = ctypes.WINFUNCTYPE(*four)(lambda *message: sent.append(message) or 5)
-    following = ctypes.WINFUNCTYPE(*four)(lambda *message: passed.append(message) or 6)
-    code = rbl._forwarding_code(*(ctypes.cast(f, ctypes.c_void_p).value for f in (send, following)))
+@pytest.mark.parametrize("asked", ["frame", "page", "field"])
+def test_a_letter_without_an_owner_goes_to_its_group(frame, installed, focus, asked):
+    """Whichever window Windows asks; from a number field it is the window
+    around it, never the field."""
+    page = wx.Panel(frame)
+    field, box = wx.SpinCtrl(page, min=1, max=9), _box(page, "&Dados")
+    for _ in range(3):      # each time it takes the focus: still one answer
+        focus(field)
+    _ask({"frame": frame, "page": page, "field": field}[asked], "d")
+    assert frame.focused == [box]
+
+
+@native
+def test_it_works_inside_a_dialog_which_stops_most_events(frame, installed, focus):
+    frame.SetExtraStyle(wx.WS_EX_BLOCK_EVENTS)
+    field, box = wx.TextCtrl(frame), _box(frame, "&Dados")
+    focus(field)
+    _ask(frame, "d")
+    assert frame.focused == [box]
+
+
+@native
+def test_only_that_question_reaches_python():
+    """The rest of a window's messages never wait for the interpreter."""
+    result = ctypes.c_ssize_t
+    asked, passed = [], []
+    six = (result, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, result, ctypes.c_size_t, ctypes.c_size_t)
+    callback = ctypes.WINFUNCTYPE(*six)(lambda *message: asked.append(message[:4]) or 5)
+    following = ctypes.WINFUNCTYPE(*six[:5])(lambda *message: passed.append(message) or 6)
+    code = rbl._filter_code(*(ctypes.cast(f, ctypes.c_void_p).value for f in (callback, following)))
     address = system_accessible.load_code(code)
-    call = ctypes.WINFUNCTYPE(*four, ctypes.c_size_t, ctypes.c_size_t)(address)
+    call = ctypes.WINFUNCTYPE(*six)(address)
+    question = (0x7FFF00000010, 0x112, 0xF100, 0x64)
+    others = [(0x10, 0x112, 0xF100, 0),             # Alt alone, F10
+              (0x10, 0x112, 0xF100, 0x20),          # Alt+Space
+              (0x10, 0x112, 0xF060, 0x640064),      # SC_CLOSE with the mouse
+              (0x10, 0x106, 0xF100, 0x64),
+              (0x7FFF00000010, 0x0F, 0x7FFF12345678, -3)]
     try:
-        assert call(0x10, rbl.WM_SYSCHAR, 0x7FFF12345678, -3, 1, 0x7FFF00000020) == 5
-        assert call(0x10, 0x102, 0x64, -3, 1, 0x20) == 6        # WM_CHAR
-        assert sent == [(0x7FFF00000020, rbl.WM_SYSCHAR, 0x7FFF12345678, -3)]
-        assert passed == [(0x10, 0x102, 0x64, -3)]
+        assert call(*question, 1, 2) == 5
+        assert call(0x10, 0x112, 0xF10F, 0x639, 1, 2) == 5  # the low four bits are Windows' own
+        assert [call(*other, 1, 2) for other in others] == [6] * len(others)
+        assert asked == [question, (0x10, 0x112, 0xF10F, 0x639)]
+        assert passed == others
     finally:
         kernel32 = ctypes.WinDLL("kernel32")
         kernel32.VirtualFree.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_uint]
         assert kernel32.VirtualFree(address, 0, 0x8000)
 
 
-@native
-def test_the_letter_works_from_a_number_field(frame, installed):
-    """The real message, in the field's own window: wx does not forward it."""
-    spin, box = wx.SpinCtrl(frame, min=1, max=9), _box(frame, "&Dados")
-    for _ in range(3):      # each time it takes the focus: still sent once
-        spin.GetEventHandler().ProcessEvent(wx.ChildFocusEvent(spin))
-    send = ctypes.WinDLL("user32").SendMessageW
-    send.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
-    send.restype = ctypes.c_void_p
-    field = send(spin.GetHandle(), rbl._UDM_GETBUDDY, 0, 0)
-    assert field and field != spin.GetHandle()
-    send(field, rbl.WM_SYSCHAR, ord("d"), 0x20000001)
-    assert frame.focused == [box]
+def test_an_error_leaves_the_key_to_windows(monkeypatch):
+    def fail():
+        raise RuntimeError("deleted")
+    monkeypatch.setattr(rbl.wx.Window, "FindFocus", staticmethod(fail))
+    assert rbl.go_to_letter("d") is False
+    monkeypatch.setattr(rbl.wx.Window, "FindFocus", staticmethod(lambda: None))
+    assert rbl.go_to_letter("d") is False
 
 
-def test_without_the_machine_code_only_the_number_field_is_left_out(monkeypatch):
+def test_without_the_machine_code_nothing_else_changes(monkeypatch):
     def refuse():
         raise OSError("no executable memory")
-    monkeypatch.setattr(rbl, "_forward", None)
+    monkeypatch.setattr(rbl, "_watch", None)
     monkeypatch.setattr(sysconfig, "get_platform", lambda: "win-amd64")
-    monkeypatch.setattr(rbl, "_build_forward", refuse)
-    rbl.let_letters_out_of(SimpleNamespace())
+    monkeypatch.setattr(rbl, "_build_watch", refuse)
+    rbl.watch_letters_from(SimpleNamespace())
 
 
 # ── The speech ───────────────────────────────────────────────────────────────
 
 def _read(hwnd):
-    from tests.test_shortcut_annotation import _keyboard_shortcut_windows_reports
-    return _keyboard_shortcut_windows_reports(hwnd)
+    """(shortcut, description) a screen reader gets for the window."""
+    from comtypes import COMError
+    from comtypes.automation import VARIANT
+    from tests.test_shortcut_annotation import _accessibility_object
+
+    accessible = _accessibility_object(hwnd)
+
+    def read(method):
+        try:
+            return getattr(accessible, method)(VARIANT(0)) or ""
+        except COMError:
+            return ""
+    return read("get_accKeyboardShortcut"), read("get_accDescription")
 
 
 @windows
-def test_a_screen_reader_gets_the_letter_as_for_a_check_box(frame):
+def test_a_screen_reader_gets_the_letter_with_the_group(frame):
+    """The description is the part NVDA reads when the focus enters a group.
+    The options do not repeat it at every arrow."""
     page = wx.Panel(frame)
-    box, check = _box(page, "Conteúdo &da notificação"), wx.CheckBox(page, label="&Dados")
-    plain = _box(page, "Sem letra")
+    box, plain = _box(page, "Conteúdo &da notificação"), _box(page, "Sem letra")
     if system_accessible.needed():
         system_accessible.update_window(frame)
     rbl.announce_letters(frame)
-    options = box.GetChildren()
-    assert len(options) == 3
-    assert [_read(option.GetHandle()) for option in options] == ["Alt+D"] * 3
-    assert _read(check.GetHandle()).upper() == "ALT+D"
-    assert not any(_read(option.GetHandle()) for option in plain.GetChildren())
+    assert _read(box.GetHandle()) == ("Alt+D", "Alt+D")
+    assert _read(plain.GetHandle()) == ("", "")
+    assert [_read(option.GetHandle()) for option in box.GetChildren()] == [("", "")] * len(box.GetChildren())
+
+
+def _recorder(written, accept=True):
+    def setter(hwnd, text):
+        written.append(text)
+        return accept
+    return setter
 
 
 def test_another_language_changes_what_is_read_and_nothing_is_written_twice(frame):
     written = []
-
-    def setter(hwnd, text):
-        written.append(text)
-        return True
     box = _box(frame, "Conteúdo &da notificação")
-    rbl.announce_letter(box, setter)
-    count = len(written)
-    assert count and set(written) == {"Alt+D"}
-    rbl.announce_letter(box, setter)
-    assert len(written) == count
-    box.SetLabel("&Background content")
-    rbl.announce_letter(box, setter)
-    assert written[count:] == ["Alt+B"] * count
-    box.SetLabel("Background content")
-    rbl.announce_letter(box, setter)
-    assert written[2 * count:] == [""] * count
+    for label, expected in (("Conteúdo &da notificação", ["Alt+D"] * 2),
+                            ("Conteúdo &da notificação", []),
+                            ("&Background content", ["Alt+B"] * 2),
+                            ("Background content", [""] * 2)):
+        written.clear()
+        box.SetLabel(label)
+        rbl.announce_letter(box, _recorder(written))
+        assert written == expected
 
 
 def test_a_letter_windows_refused_is_tried_again(frame):
-    box, tries = _box(frame, "&Dados"), []
+    box, written = _box(frame, "&Dados"), []
     for _ in range(2):
-        rbl.announce_letter(box, lambda hwnd, text: tries.append(hwnd) and False)
-    assert len(tries) == 2 * (1 + len(box.GetChildren()))
+        rbl.announce_letter(box, _recorder(written, accept=False))
+    assert written == ["Alt+D"] * 2
+
+
+def test_the_letter_never_replaces_the_shortcut_of_a_command(frame):
+    """The chat filter: Alt+Shift+F, which the user can change."""
+    from ui.accessible import AccessibleConversationFilter
+    from ui.shortcut_annotation import annotate_shortcut
+    box, written = _box(frame, "&Filtrar conversas"), []
+    assert annotate_shortcut(box, AccessibleConversationFilter(), _recorder(written))
+    rbl.announce_letter(box, _recorder(written))
+    assert written == ["Alt+Shift+F"] * 2
 
 
 @windows

@@ -33,6 +33,9 @@ _CLSID_ACC_PROP_SERVICES = "{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}"
 _IID_ACC_PROP_SERVICES = "{6E26E776-04F0-495D-80E4-3330352E3169}"
 _PROPID_ACC_KEYBOARDSHORTCUT = "{7D9BCEEE-7D1E-4979-9382-5180F4172C34}"
 _PROPID_ACC_NAME = "{608D3DF8-8128-4AA7-A428-F55E49267291}"
+_PROPID_ACC_DESCRIPTION = "{4D48DFE4-BD3F-491F-A648-492D6F20C588}"
+#: On a control that has the shortcut of a command.
+_OWN_SHORTCUT_ATTR = "_winzapp_own_shortcut"
 
 _services = None
 _unavailable = False
@@ -104,20 +107,29 @@ def set_keyboard_shortcut(hwnd, text) -> bool:
     return _set_text_property(hwnd, _PROPID_ACC_KEYBOARDSHORTCUT, text)
 
 
-def _spoken_handles(control):
-    """The windows a screen reader takes the shortcut of *control* from. For a
-    wx.RadioBox its options too: they are what gets the focus, and NVDA does not
-    read the shortcut of a group the focus enters."""
-    import wx
-    options = control.GetChildren() if isinstance(control, wx.RadioBox) else ()
-    return [control.GetHandle(), *(option.GetHandle() for option in options)]
+def set_description(hwnd, text) -> bool:
+    """Annotate window *hwnd* with *text* as its description."""
+    return _set_text_property(hwnd, _PROPID_ACC_DESCRIPTION, text)
 
 
 def set_spoken_shortcut(control, text, setter=None) -> bool:
-    """Annotate *control* with *text* wherever its shortcut is read from. False
-    when Windows refuses."""
-    setter = setter or set_keyboard_shortcut
-    return all([setter(hwnd, text) for hwnd in _spoken_handles(control)])
+    """Annotate *control* with *text* wherever its shortcut is read from. For a
+    group of options (wx.RadioBox) that is the description as well: NVDA never
+    reads the shortcut of a group the focus enters, and reads the description
+    right after its name ("Filter chats grouping Alt+Shift+F"). False when
+    Windows refuses."""
+    import wx
+    hwnd = control.GetHandle()
+    written = (setter or set_keyboard_shortcut)(hwnd, text)
+    if written and isinstance(control, wx.RadioBox):
+        written = (setter or set_description)(hwnd, text)
+    return written
+
+
+def has_own_shortcut(control) -> bool:
+    """Whether `annotate_shortcut` speaks for *control*: a command's shortcut,
+    which the letter of its label must not replace."""
+    return getattr(control, _OWN_SHORTCUT_ATTR, False)
 
 
 def set_name(hwnd, text) -> bool:
@@ -162,6 +174,7 @@ def annotate_shortcut(control, accessible, setter=None) -> bool:
     lost. Returns True when the annotation is in place."""
     setter = setter or set_keyboard_shortcut
     accessible._annotated_control = weakref.ref(control)
+    setattr(control, _OWN_SHORTCUT_ATTR, True)
     annotation = _Annotation(control, accessible)
     if not _apply(annotation, setter):
         del accessible._annotated_control

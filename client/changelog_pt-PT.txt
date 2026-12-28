@@ -380,7 +380,7 @@ CORREÇÕES
 - Alterações no WhatsApp Web (WPPConnect): uma versão recente do WhatsApp Web impedia o WinZapp de adicionar participantes a uma chamada, de mostrar qual o voto numa sondagem e qual a resposta a um evento que eram seus, de responder a mensagens de lista e de confirmar as informações de uma encomenda. Tudo isto voltou a funcionar.
 - Disposição ao estilo do WhatsApp: ao passar o rato sobre as mensagens de uma conversa, o NVDA agora lê a mensagem apontada. Antes, passar de um balão para outro não era anunciado.
 - Modo escuro (PR 1410, de tareh7z): as caixas de verificação e os botões de opção voltam a indicar ao leitor de ecrã o que são e se estão marcados. Antes, com o modo escuro ligado, essa informação perdia-se. Para isso, o WinZapp passou a usar o wxPython 4.4.0.
-- Atalhos dos grupos de opções: Alt mais a letra do nome de um grupo de botões de opção, como os da categoria Notificações das Definições, leva agora o foco à opção escolhida do grupo, e o NVDA lê esse atalho em cada opção, como já fazia nas caixas de verificação. Antes, a letra não fazia nada e não era lida. O filtro da lista de conversas passa também a ter o seu atalho lido.
+- Atalhos dos grupos de opções: Alt mais a letra do nome de um grupo de botões de opção, como os da categoria Notificações das Definições, leva agora o foco à opção escolhida do grupo, e o NVDA lê esse atalho juntamente com o nome do grupo. Antes, a letra não fazia nada e não era lida. O filtro da lista de conversas, incluindo na lista das arquivadas, passa também a ter o seu atalho lido.
 
 V3.0.1.0
 

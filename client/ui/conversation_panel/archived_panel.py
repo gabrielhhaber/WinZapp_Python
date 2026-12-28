@@ -16,6 +16,7 @@ from core.menu_binds import releases_menu_binds
 from ui.list_column_fit import bind_single_column_fit
 from ui.debounced_search import bind_debounced_search
 from ui.accessible import (
+    AccessibleConversationFilter,
     AccessibleMessagesListControl,
     AccessibleSearchConversations,
 )
@@ -92,6 +93,7 @@ class ArchivedConversationsPanel(ChatListSelectionMixin, wx.Panel):
             majorDimension=1,
             style=wx.RA_SPECIFY_ROWS,
         )
+        annotate_shortcut(self._filter_radio, AccessibleConversationFilter())
         self._filter_radio.Bind(wx.EVT_RADIOBOX, self._on_filter_changed)
         sizer.Add(self._filter_radio, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 5)
 

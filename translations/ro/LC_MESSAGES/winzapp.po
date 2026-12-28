@@ -7461,7 +7461,7 @@ msgstr "Dezac&tivați comunitatea"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "communities_demote"
 msgid "&Demote community admin..."
-msgstr "Eliminați ca administrator a&l comunității..."
+msgstr "Eliminați ca administrator al c&omunității..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "communities_details"
@@ -7520,7 +7520,7 @@ msgstr "Nu faceți parte din acest grup, așa că nu poate fi deschis aici."
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/communities.py
 msgctxt "communities_groups_filter"
 msgid "F&ilter groups"
-msgstr "&Filtrați grupurile"
+msgstr "Fi&ltrați grupurile"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "communities_groups_list"

@@ -245,10 +245,6 @@ def test_windows_reports_it_for_a_text_field_and_a_radio_box_too(wx_app):
 
         assert _keyboard_shortcut_windows_reports(field.GetHandle()) == "Ctrl+F"
         assert _keyboard_shortcut_windows_reports(radio.GetHandle()) == "Alt+Shift+F"
-        # The options too: NVDA does not read the shortcut of a group.
-        assert radio.GetChildren()
-        assert {_keyboard_shortcut_windows_reports(option.GetHandle())
-                for option in radio.GetChildren()} == {"Alt+Shift+F"}
     finally:
         destroy_now(frame)
 
