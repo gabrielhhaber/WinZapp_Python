@@ -524,11 +524,12 @@ def test_the_open_question_is_raised_whichever_kind_it_is(monkeypatch):
                                  Raise=lambda: None, GetHandle=lambda: 2)
     monkeypatch.setattr(df.wx, "GetTopLevelWindows", lambda: [ours], raising=False)
     monkeypatch.setattr(df, "_last_active_popup", lambda hwnd: 3)
-    assert df.bring_open_question_to_front(window) and raised == [2]
-    monkeypatch.setattr(df.wx, "GetTopLevelWindows", lambda: [], raising=False)
-    assert df.bring_open_question_to_front(window) and raised == [2, 3]     # the native box
-    monkeypatch.setattr(df, "_last_active_popup", lambda hwnd: hwnd)        # none open
-    assert not df.bring_open_question_to_front(window) and raised == [2, 3]
+    # Settings (ours) lies under the native question: the question is raised.
+    assert df.bring_open_question_to_front(window) and raised == [3]
+    monkeypatch.setattr(df, "_last_active_popup", lambda hwnd: hwnd)        # Windows knows none
+    assert df.bring_open_question_to_front(window) and raised == [3, 2]
+    monkeypatch.setattr(df.wx, "GetTopLevelWindows", lambda: [], raising=False)     # none open
+    assert not df.bring_open_question_to_front(window) and raised == [3, 2]
 
 
 def test_a_question_that_failed_can_be_asked_again(dialogs, monkeypatch):

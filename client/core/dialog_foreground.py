@@ -139,13 +139,14 @@ def bring_open_question_to_front(main_window) -> bool:
 
     With the window hidden it is a real wx dialog; otherwise the native message
     box, which wx does not know (see above) but Windows does: it is the last
-    active popup of its owner."""
-    modal = open_modal_dialog(wx.GetTopLevelWindows())
-    if modal is not None:
-        return bring_modal_to_front(modal)
+    active popup of its owner. Windows is asked first: with Settings open under
+    the question, wx would only know of Settings."""
     owner = main_window.GetHandle()
     popup = _last_active_popup(owner)
-    return bool(popup) and popup != owner and force_foreground(popup)
+    if popup and popup != owner:
+        return force_foreground(popup)
+    modal = open_modal_dialog(wx.GetTopLevelWindows())
+    return modal is not None and bring_modal_to_front(modal)
 
 
 def _last_active_popup(hwnd) -> int:
