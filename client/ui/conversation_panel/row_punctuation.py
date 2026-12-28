@@ -26,8 +26,8 @@ not pauses, so a link at the end of a message is closed like any other word.
 """
 from __future__ import annotations
 
-from core.sentence_end import (  # noqa: F401  (re-exported: the rule moved to core)
-    CLOSERS, INVISIBLE, LOOK_BACK, PAUSES, close_sentence, ends_with_pause)
+# ends_with_pause is re-exported for the rows' modules: the rule lives in core.
+from core.sentence_end import close_sentence, ends_with_pause  # noqa: F401
 
 #: The optional pauses, stored as a list of these names in
 #: ``user_interface.message_row_pauses``; none is on by default.

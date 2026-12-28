@@ -617,6 +617,9 @@ class SoundSystem:
         ok = False
         if idx is not None:
             try:
+                if idx != self.output._device:      # set_device() frees BASS only to change
+                    from core.end_signal import channels_freed
+                    channels_freed()
                 self.output.set_device(idx)
                 ok = True
             except Exception as e:

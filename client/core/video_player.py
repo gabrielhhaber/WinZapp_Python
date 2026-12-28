@@ -165,13 +165,17 @@ _reaper_thread = None
 
 def _reap(proc, paths):
     """Wait (bounded) for a killed ffmpeg to be gone, then delete the temporary
-    copies it held open: Windows refuses to delete a file a process still has."""
-    try:
-        proc.wait(timeout=2)
-    except Exception as exc:
-        logging.warning("[video_player] ffmpeg (pid=%s) did not exit within 2s "
-                        "after being killed — it may still be running: %s",
-                        getattr(proc, "pid", "?"), exc)
+    copies it held open: Windows refuses to delete a file a process still has.
+    *proc* may be None: the copies are then only tried again."""
+    if proc is not None:
+        try:
+            proc.wait(timeout=2)
+        except Exception as exc:
+            # The actual leak signal: kill() was sent but the process did not
+            # exit within 2s, so it may still be running after this.
+            logging.warning("[video_player] ffmpeg (pid=%s) did not exit within 2s "
+                            "after being killed — it may still be running: %s",
+                            getattr(proc, "pid", "?"), exc)
     left = list(paths)
     for _ in range(3):
         left = remove_owned_files(left)
@@ -786,13 +790,9 @@ class VideoPlayer:
                 self._eof_reached = True
 
     def _on_playback_finished(self):
-        self.is_playing = False
-        try:
-            self._timer.Stop()
-        except Exception:
-            pass
         # Played to the end: let go of the streams and delete an owned copy now,
-        # not at the next stop (the plaintext would wait in %TEMP%).
+        # not at the next stop (the plaintext would wait in %TEMP%). Still marked
+        # as playing here: stop() tells the status bar only what changes.
         self.stop()
 
     def _audio_still_active(self) -> bool:
@@ -949,38 +949,6 @@ class VideoPlayer:
             except queue.Empty:
                 break
 
-    def _kill_ffmpeg_locked(self):
-        proc = self._ffmpeg_proc
-        self._ffmpeg_proc = None
-        if proc is not None:
-            try:
-                proc.kill()
-            except Exception as exc:
-                # Silently swallowed before this change — a report of
-                # ffmpeg.exe processes piling up over a long session had
-                # nothing in log.log to explain why. Usually benign (the
-                # process had already exited on its own right as stop()
-                # was called), but worth a trace either way.
-                logging.warning(
-                    "[video_player] failed to signal ffmpeg (pid=%s) to stop: %s",
-                    proc.pid, exc,
-                )
-            try:
-                proc.wait(timeout=2)
-            except Exception as exc:
-                # This one is the actual leak signal: kill() was sent but
-                # the process did not exit within 2s, so it may still be
-                # running after this call returns.
-                logging.warning(
-                    "[video_player] ffmpeg (pid=%s) did not exit within 2s "
-                    "after being killed — it may still be running: %s",
-                    proc.pid, exc,
-                )
-
-    def _kill_ffmpeg(self):
-        with self._pipe_lock:
-            self._kill_ffmpeg_locked()
-
     def release_files(self, paths):
         """Delete temporary copies a caller made for this player, after stop().
         While the process that was just killed still holds them open Windows
@@ -990,7 +958,10 @@ class VideoPlayer:
         if dying is not None and dying.poll() is None:
             hand_to_reaper(dying, paths)
         else:
-            remove_owned_files(paths)
+            # Still open: held by an ffmpeg that a seek killed a moment ago.
+            left = remove_owned_files(paths)
+            if left:
+                hand_to_reaper(None, left)
 
     def _kill_ffmpeg_without_waiting(self):
         """Signal ffmpeg to stop and return its process (or None) without

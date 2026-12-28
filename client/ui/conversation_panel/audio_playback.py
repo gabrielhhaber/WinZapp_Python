@@ -764,11 +764,12 @@ class AudioPlaybackMixin:
 
     def on_video_state_changed(self):
         """The video player started, paused, resumed or stopped: repaint the
-        status bar now, and run the progress tick only while it plays."""
+        status bar now, and run the progress tick except during a pause. A video
+        stopped from elsewhere needs the tick too: it takes the controls away
+        and then stops itself."""
         status_bar_changed(self)
-        player = self._video_player
-        if (self._current_video_msg_id is not None and player.is_playing
-                and not player.is_paused and not self._audio_timer.IsRunning()):
+        if (self._current_video_msg_id is not None and not self._video_player.is_paused
+                and not self._audio_timer.IsRunning()):
             self._audio_timer.Start(30)
 
     def on_audio_timer(self, event):
@@ -817,11 +818,11 @@ class AudioPlaybackMixin:
                      if m.get("key", {}).get("id") == finished_id),
                     None,
                 )
-                # Cut off short of its end (a lost device): unloaded, but not
-                # "played" and not followed by the next message.
-                # Only BASS's own end signal says it ran out of data: a stop
-                # from outside (device lost, output stopped, exit) near the
-                # end is a cut-off, however close it came.
+                # Which end was it? Only BASS's own end signal says it ran out
+                # of data: a stop from outside (device lost, output stopped,
+                # exit) is a cut-off, however close to the end it came. A
+                # cut-off message is unloaded, but not "played" and not
+                # followed by the next one.
                 now = time.monotonic()
                 since = getattr(self, "_audio_end_wait_since", None)
                 if since is None:
@@ -833,6 +834,9 @@ class AudioPlaybackMixin:
                 self._audio_end_wait_since = None
                 if not completed:
                     finished_msg = None
+                    if finished_id and pos:
+                        # Enter goes on from here, as after a preempted message.
+                        self._audio_positions[finished_id] = pos
                 self._in_auto_timer_stop = True
                 try:
                     self._stop_audio()

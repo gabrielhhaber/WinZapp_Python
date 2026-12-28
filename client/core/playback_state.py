@@ -1,10 +1,10 @@
 """When a voice message has really finished, and what the status bar says of it.
 
 The 30 ms timer of the panel used to end a voice message only when the
-channel's position reached its length. A slowed message (a negative BASS_FX
-tempo) stops a few thousand bytes short of the length, so the position never
-got there: the message was over, but the panel kept it loaded and the status
-bar went on saying it was playing. BASS knows better: the channel reports
+channel's position reached its length. A message played through BASS_FX tempo
+can stop a few hundred bytes short of the length (measured at 1.5x), so the
+position never got there: the message was over, but the panel kept it loaded
+and the status bar went on saying it was playing. BASS knows better: the channel reports
 BASS_ACTIVE_STOPPED when it has nothing left to play, whatever its position.
 """
 
@@ -25,12 +25,12 @@ def playback_status(stream_loaded: bool, is_playing_flag: bool, stopped: bool):
     return "playing" if is_playing_flag else "paused"
 
 
-#: A channel BASS reports as stopped this close to its end finished by itself:
-#: a slowed message stops a few hundred bytes short (measured), which is under
-#: 1% of a normal message but could be over 5% of a clip under a second, so the
-#: margin is the larger of a fraction and a fixed number of bytes (about a third
-#: of a second of 16-bit audio). Stopped any earlier it was cut off (a stream
-#: lost): it is unloaded, but neither "played" nor followed by the next message.
+#: A channel BASS reports as stopped this close to its end may have finished by
+#: itself: a message at 1.5x stops a few hundred bytes short (measured), which is
+#: under 1% of a normal message but could be over 5% of a clip under a second, so
+#: the margin is the larger of a fraction and a fixed number of bytes (about a
+#: third of a second of 16-bit audio). Stopped any earlier it was cut off (a
+#: stream lost). Within the margin the end signal decides (finish_verdict).
 COMPLETED_FRACTION = 0.95
 COMPLETED_SLACK_BYTES = 65536
 

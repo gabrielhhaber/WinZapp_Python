@@ -20359,7 +20359,7 @@ msgstr "Redare: {elapsed} din {total}"
 #, python-brace-format
 msgctxt "status_bar_playback_paused"
 msgid "Paused: {elapsed} of {total}"
-msgstr "În pauză: {elapsed} din {total}"
+msgstr "Întrerupt: {elapsed} din {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format

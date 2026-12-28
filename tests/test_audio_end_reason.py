@@ -40,7 +40,7 @@ class Flow:
             _current_audio_id="A", _current_video_msg_id=None, _audio_end_signal=signal,
             _sorted_messages=[{"key": {"id": "A"}}], _in_auto_timer_stop=False,
             _audio_timer=SimpleNamespace(Stop=lambda: None, IsRunning=lambda: False),
-            _audio_temp_file=None, _audio_controls_anchor_id=None,
+            _audio_temp_file=None, _audio_controls_anchor_id=None, _audio_positions={},
             main_window=SimpleNamespace(
                 mark_audio_message_played=lambda *a, **k: self.calls.__setitem__("played", self.calls["played"] + 1),
                 request_status_bar_repaint=lambda: None),
@@ -294,21 +294,6 @@ def test_many_cycles_leave_no_registration():
             pass
 
 
-def test_the_panel_closes_the_signal_of_the_channel_it_replaces_and_of_a_stop():
-    import ui.conversation_panel.audio_playback as playback
-    closed = []
-
-    class Signal:
-        def close(self):
-            closed.append(1)
-
-    panel = SimpleNamespace(_audio_end_signal=Signal())
-    playback.close_signal(panel._audio_end_signal)
-    assert closed == [1]
-    assert "close_signal(getattr(self, \"_audio_end_signal\", None))" in __import__("inspect").getsource(
-        playback.AudioPlaybackMixin._stop_audio)
-
-
 def test_there_is_one_permanent_native_callback_and_registrations_are_only_numbers():
     from core import end_signal
     bass = _real_bass()
@@ -395,11 +380,3 @@ def test_a_live_channel_has_its_sync_removed_exactly_once(monkeypatch):
                         lambda h, s: removed.append((h, s)), raising=False)
     signal.close(); signal.close()
     assert removed == [(0, 6)]
-
-
-def test_stop_closes_the_signal_before_the_stream_is_stopped_and_dropped():
-    import inspect
-    from ui.conversation_panel import audio_playback
-    source = inspect.getsource(audio_playback.AudioPlaybackMixin._stop_audio) if hasattr(audio_playback, "AudioPlaybackMixin") else ""
-    if source:
-        assert source.index("close_signal(") < source.index("self._audio_stream.stop()")

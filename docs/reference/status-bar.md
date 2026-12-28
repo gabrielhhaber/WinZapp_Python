@@ -66,12 +66,28 @@ own state ("Paused"), not "Playing".
 
 BASS_ChannelIsActive returns 1 while playing, 3 when paused, and 0 (stopped)
 for a natural end, a manual channel stop, a stop of the device (BASS_Stop) and
-a freed handle (where position and length also raise). A stopped channel is
-therefore told apart by how far it got: within 5 percent of its length (at
-least 65536 bytes of slack) it ended, anything shorter was cut off and is not
-counted as played or chained. All three app speeds ended within that margin
-(1.5x stops 214 bytes short of 8820 for a 0.2 s clip, 16 bytes of 88200 for
-2 s). A stalled channel (state 2) cannot occur with local files.
+a freed handle (where position and length also raise). The
+state alone therefore does not tell the end from a cut-off, and neither does
+the position: all three app speeds end within 5 percent of the length (1.5x
+stops 214 bytes short of 8820 for a 0.2 s clip, 16 bytes of 88200 for 2 s), but
+a stop from outside in the last 10 to 200 ms leaves the channel just as close.
+Only `BASS_SYNC_END` separates them: measured with real BASS at tempo 0, 50 and
+100 (the app's 1.0x, 1.5x and 2.0x), it fires once at a natural end and never at
+a device stop or a channel stop.
+
+So `core/end_signal.EndSignal` puts that sync on every channel the panel plays,
+and `core/playback_state.finish_verdict()` decides:
+
+- the signal came: the message ended. It counts as played and the next one follows;
+- no signal, stopped near the end: wait up to 0.3 s for it (it is raised on
+  BASS's own thread), then it is a cut-off;
+- no signal, stopped earlier: a cut-off at once. The message is unloaded, not
+  marked as played and not followed by the next one, and Enter plays it again
+  from where it stopped;
+- a channel on which BASS refused the sync falls back to the position: within
+  5 percent of the length (at least 65536 bytes) it ended.
+
+A stalled channel (state 2) cannot occur with local files.
 
 ## How the text is put together
 
@@ -92,13 +108,7 @@ selection (`ConversationsPanel.selected_messages`, the set the group actions
 use), counted over the messages still in the list. The native
 `GetSelectedItemCount()` is 1 for any focused row, so it is never read.
 
-Measured with real BASS at tempo 0, 50 and 100 (the app's 1.0x, 1.5x, 2.0x): a
-natural end fires BASS_SYNC_END once and leaves the channel stopped at (or a few
-hundred bytes short of) its length. A device stop or channel stop in the last 10,
-50, 100 or 200 ms leaves it stopped within the same margin and fires no sync, so
-it counts as the end; an earlier stop is a cut-off. The sync is a possible
-second signal, but the stopped state plus position already tells the cases apart
-for every speed, so the implementation was not changed.
+## A video without a picture
 
 When ffmpeg is missing or cannot start, the player has no frame pipe and no
 frame timer to notice the end: `VideoPlayer._without_picture()` then marks the

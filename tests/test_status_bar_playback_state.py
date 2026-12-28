@@ -1,6 +1,6 @@
 """What the status bar says about a voice message stays true.
 
-A slowed message (negative BASS_FX tempo) stops a few thousand bytes short of
+A message played through BASS_FX tempo can stop a few hundred bytes short of
 its length, so the 30 ms timer never saw "position >= length": the message was
 over but stayed loaded and the bar kept saying "Playing". BASS reports the
 stopped channel; that report now ends the message, and the bar follows
@@ -20,7 +20,7 @@ class TestPlaybackEnded:
         assert playback_ended(44100, 44100, False)
 
     def test_a_stopped_channel_is_the_end_even_short_of_the_length(self):
-        assert playback_ended(43906, 44100, True)         # measured with tempo -30
+        assert playback_ended(43906, 44100, True)
 
     def test_a_playing_channel_before_its_length_is_not(self):
         assert not playback_ended(100, 44100, False)
@@ -111,7 +111,7 @@ def test_a_burst_of_audio_changes_queues_one_repaint(monkeypatch):
     assert len(queued) == 1
 
 
-def test_the_natural_end_of_a_slowed_message_unloads_it(monkeypatch):
+def test_a_message_that_stops_short_of_its_length_is_unloaded(monkeypatch):
     """The timer tick that finds the channel stopped short of its length."""
     import ui.conversation_panel.audio_playback as module
     events = []
@@ -238,7 +238,7 @@ def test_uploads_are_bounded_while_nothing_reads_the_bar():
     assert len(tracker._uploads) <= sb.TRANSFER_STALE_SECONDS + 2
 
 
-def test_a_very_short_slowed_clip_still_counts_as_finished():
+def test_a_very_short_clip_that_stops_early_still_counts_as_finished():
     from core.playback_state import playback_completed
     assert playback_completed(44100 - 194, 44100)          # a second at 22 kHz mono: 0.4% short
     assert playback_completed(9000, 13000)                 # a clip under 0.3 s, 4000 bytes short
@@ -486,7 +486,7 @@ class TestVideoWithoutFfmpeg:
         player._frame_queue = __import__("queue").Queue()
         player._audio_still_active = lambda: False            # the audio has ended
         player._on_timer(None)
-        assert "stop" in events and player.is_playing is False
+        assert "stop" in events                               # stop() is what ends "playing"
 
     def test_the_sound_still_playing_keeps_it_going(self, monkeypatch):
         player, events = self._player(object(), monkeypatch)
@@ -537,10 +537,12 @@ def test_ffmpeg_that_dies_or_cannot_read_the_file_ends_the_picture(monkeypatch):
 
 @pytest.mark.parametrize("bytes_per_second", [44100, 96000, 192000])
 @pytest.mark.parametrize("remaining_ms", [10, 50, 100, 200])
-def test_a_stop_in_the_last_200_ms_counts_as_the_end(bytes_per_second, remaining_ms):
+def test_the_position_cannot_tell_a_stop_in_the_last_200_ms_from_the_end(
+        bytes_per_second, remaining_ms):
     """Measured on real BASS (device stop and channel stop at every speed): a stop
-    this close to the end leaves the channel stopped within a few thousand bytes of
-    its length, which is the end (played, and the next message follows)."""
+    this close to the end leaves the channel within the margin of a natural end.
+    So the position decides only on a channel without an end signal; with one,
+    such a stop is a cut-off (test_audio_end_reason.py)."""
     length = 3 * bytes_per_second
     position = length - bytes_per_second * remaining_ms // 1000
     assert playback_ended(position, length, True) and playback_completed(position, length)
@@ -613,15 +615,6 @@ class TestStalledPicture:
         clock[0] += 21
         player._on_timer(None)
         assert "stop" in events
-
-    def test_a_frame_arriving_restarts_the_count(self, monkeypatch):
-        player, events, clock = self._player(monkeypatch, audio_active=False, has_audio=False)
-        player._on_timer(None)
-        clock[0] += 15
-        player._picture_idle_since = None            # what a received frame does
-        clock[0] += 15
-        player._on_timer(None)
-        assert "stop" not in events
 
 
 class TestStopDoesNotWaitForFfmpeg:

@@ -20314,7 +20314,7 @@ msgstr "Reproduzindo: {elapsed} de {total}"
 #, python-brace-format
 msgctxt "status_bar_playback_paused"
 msgid "Paused: {elapsed} of {total}"
-msgstr "Em pausa: {elapsed} de {total}"
+msgstr "Pausado: {elapsed} de {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
