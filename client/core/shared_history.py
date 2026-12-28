@@ -130,7 +130,7 @@ def shared_until(conn, src_made_from_this=False, this_made_from_src=False) -> fl
     if has_table(conn, "src", "messages"):
         # By id alone: a chat may have changed its address in one of the copies.
         for _when, message_id in sorted(_noted(conn), reverse=True):
-            row = conn.execute("SELECT MAX(timestamp) FROM src.messages WHERE message_id=?",
+            row = conn.execute("SELECT MIN(timestamp) FROM src.messages WHERE message_id=?",
                                (message_id,)).fetchone()
             if row[0]:
                 until = row[0]
