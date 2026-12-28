@@ -29,7 +29,7 @@ comparable_local_records()), reused rather than restated:
 
 import json
 
-from core.incremental_sync import timestamp_seconds
+from core.message_time import message_seconds
 from core.remote_deletions import comparable_local_records
 from core.remote_reconcile import MAX_MIRRORED_DELETIONS
 
@@ -41,12 +41,6 @@ def _record_id(record) -> str:
     return ((record or {}).get("key") or {}).get("id") or ""
 
 
-def _record_ts(record) -> int:
-    record = record or {}
-    return timestamp_seconds(
-        record.get("messageTimestamp") or record.get("timestamp") or record.get("t") or 0)
-
-
 def stale_ids_in_fetched_window(records, fetched_ids, is_content=lambda r: True) -> list:
     """Ids of *records* the server contradicts: inside its window, not returned.
 
@@ -56,7 +50,7 @@ def stale_ids_in_fetched_window(records, fetched_ids, is_content=lambda r: True)
     is never a reason to delete.
     """
     fetched_ids = {i for i in (fetched_ids or ()) if i}
-    fetched_ts = [_record_ts(r) for r in records or () if _record_id(r) in fetched_ids]
+    fetched_ts = [message_seconds(r) for r in records or () if _record_id(r) in fetched_ids]
     fetched_ts = [ts for ts in fetched_ts if ts]
     if not fetched_ts:
         return []
@@ -66,7 +60,7 @@ def stale_ids_in_fetched_window(records, fetched_ids, is_content=lambda r: True)
     return [
         _record_id(r) for r in candidates
         if _record_id(r) not in fetched_ids
-        and _record_ts(r) <= newest
+        and message_seconds(r) <= newest
         and not any(r.get(flag) for flag in _LOCAL_ONLY_FLAGS)
     ]
 

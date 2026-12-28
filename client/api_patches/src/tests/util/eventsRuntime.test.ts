@@ -14,7 +14,7 @@ function eventMsg(extra: any = {}) {
   };
 }
 
-function withPage(msg: any, run: (chatMsgs: any[]) => Promise<void>) {
+function withPage(msg: any, run: (chatMsgs: any[]) => Promise<void>, meModule = 'WAWebUserUtils') {
   const root = globalThis as any;
   const previous = [root.require, root.WPP];
   calls.length = 0;
@@ -24,7 +24,7 @@ function withPage(msg: any, run: (chatMsgs: any[]) => Promise<void>) {
     WAWebAddonHydrationUtils: { hydrateAddons: async (o: any) => calls.push(['hydrate', o.hydrationType]) },
     WAWebFrontendMsgGetters: { getAsEventCreation: (m: any) => ({ event: m }) },
     WAWebReferentialMsgKey: { getReferentialMsgKey: (e: any) => e.event.id },
-    WAWebUserPrefsMeUser: { isMeAccount: (s: any) => (s?._serialized || s) === 'me@lid' },
+    WAWebUserPrefsMeUser: {}, WAWebUserUtils: {}, [meModule]: { isMeAccount: (s: any) => (s?._serialized || s) === 'me@lid' },
     WAWebEventResponseCollection: { EventResponseCollection: { byParent: () => ({ toArray: () => [
       { sender: { _serialized: 'me@lid' }, eventResponse: 1 },
       { sender: 'ana@lid', eventResponse: 3, extraGuestCount: 2 },
@@ -55,6 +55,11 @@ test('answers are read with who answered what and which one is mine', () => with
   ] } });
   expect(calls).toEqual([['hydrate', 'event_response']]);
 }));
+
+test('a build that still has isMeAccount in the older module knows my answer too', () => withPage(eventMsg(), async () => {
+  const got: any = await readEventResponses({ messageIds: [ID] });
+  expect(got[ID].mine).toBe(1);
+}, 'WAWebUserPrefsMeUser'));
 
 test('an answer goes through WhatsApp Web own action, never to a canceled event', async () => {
   await withPage(eventMsg(), async () => {

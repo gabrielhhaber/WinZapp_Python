@@ -28,6 +28,7 @@ import re
 from aiohttp import web
 
 import app_state_mirror
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -136,7 +137,7 @@ def register_routes(r, *, session):
             return failure("invalid_status_privacy", 400)
         if not app_state_mirror.supported():
             return failure("status_privacy_unsupported", 501)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return failure("privacy_unavailable", 503)
         try:
             now = await asyncio.get_running_loop().run_in_executor(None, apply, s, *parsed)

@@ -174,3 +174,13 @@ class TestGetSystemUiLanguage:
             raise OSError("no UI languages")
         monkeypatch.setattr(lf, "_get_windows_ui_language_raw", _raise)
         assert lf.get_system_ui_language() is None
+
+
+@pytest.mark.parametrize("speed, separator, expected", [
+    (1.0, ",", "1,0×"), (1.5, ",", "1,5×"), (0.75, ".", "0.8×"), (2, ".", "2.0×"),
+])
+def test_a_speed_is_read_with_the_locales_decimal_separator(speed, separator, expected):
+    class I18n:
+        def t(self, key):
+            return {"decimal_separator": separator}[key]
+    assert lf.speed_text(speed, I18n()) == expected

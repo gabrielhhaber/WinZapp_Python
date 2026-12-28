@@ -10,6 +10,7 @@ and no more.
 
 import logging
 import wx
+from account_ui import relabel_stock_buttons
 from core import commerce
 from core.commerce import ACCEPTED, DECLINED, CommerceError
 from ui.dialogs.labelled_control import add_labelled
@@ -66,6 +67,7 @@ class OrderDialog(BackgroundWork, wx.Dialog):
         """An optional note; None when the user cancelled."""
         dialog = wx.TextEntryDialog(self, prompt, self.GetTitle(), "")
         try:
+            relabel_stock_buttons(dialog, self._i18n)
             dialog.SetMaxLength(commerce.NOTE_LIMIT)
             return dialog.GetValue() if dialog.ShowModal() == wx.ID_OK else None
         finally:

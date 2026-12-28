@@ -24,7 +24,7 @@ import re
 import time
 from dataclasses import dataclass
 
-from core.api_client import api_post, api_request
+from core.api_client import account_endpoint, api_post, api_request
 
 NAME_LIMIT = 100
 INVITE_MESSAGE_LIMIT = 500
@@ -335,13 +335,8 @@ def sorted_channels(channels):
 # ── requests ────────────────────────────────────────────────────────────────
 
 
-def _url(connection, endpoint):
-    server, port, token = connection
-    return f"{server}:{port}/api/{token}/{endpoint}", {"Authorization": f"Bearer {token}"}
-
-
 def _post(connection, endpoint, payload, code, timeout=30):
-    url, headers = _url(connection, endpoint)
+    url, headers = account_endpoint(connection, endpoint)
     response = api_post(url, json=payload, headers=headers, timeout=timeout)
     if response.status_code not in (200, 201):
         raise ValueError(code)
@@ -492,7 +487,7 @@ def set_channel_admin_profiles(connection, jid, enabled):
 
 
 def edit_channel(connection, jid, name, description):
-    url, headers = _url(connection, f"newsletter/{jid}")
+    url, headers = account_endpoint(connection, f"newsletter/{jid}")
     response = api_request("PUT", url, json={"name": name[:NAME_LIMIT],
                                              "description": description[:DESCRIPTION_LIMIT]},
                            headers=headers, timeout=60)
@@ -501,7 +496,7 @@ def edit_channel(connection, jid, name, description):
 
 
 def delete_channel(connection, jid):
-    url, headers = _url(connection, f"newsletter/{jid}")
+    url, headers = account_endpoint(connection, f"newsletter/{jid}")
     response = api_request("DELETE", url, headers=headers, timeout=60)
     if response.status_code not in (200, 201):
         raise ValueError("channel_delete_failed")

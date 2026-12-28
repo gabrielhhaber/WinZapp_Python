@@ -24,6 +24,7 @@ from aiohttp import web
 
 import app_state_mirror
 import contact_sync
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -102,7 +103,7 @@ def register_routes(r, *, session, jid_from_text):
             return failure("contact_invalid")
         if not app_state_mirror.supported():
             return failure("contact_operation_unsupported")
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return failure("contact_not_available")
         loop = asyncio.get_running_loop()
         digits = wid.partition("@")[0]

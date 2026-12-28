@@ -18,6 +18,7 @@ import wx
 
 from app_paths import data_path
 from core import account_merge as merge
+from core.ordered_db_writes import finish_leftovers_before_adding_history
 
 
 class AccountMergeMixin:
@@ -47,7 +48,8 @@ class AccountMergeMixin:
     def _run_account_merge(self, own, source):
         t = self.i18n.t
         try:
-            counts = merge.merge_account_data(source, own)
+            counts = merge.merge_account_data(
+                source, own, lambda: finish_leftovers_before_adding_history(self))
         except merge.MergeError as error:
             logging.warning("[account-merge] refused: %s", error.code)
             wx.MessageBox(t("account_merge_not_a_copy"), "WinZapp", wx.OK | wx.ICON_WARNING)

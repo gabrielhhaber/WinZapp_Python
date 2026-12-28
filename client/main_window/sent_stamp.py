@@ -12,6 +12,7 @@ from urllib.parse import quote as _url_quote
 import wx
 
 from core.api_client import api_get
+from core.message_insert import store_message_in_background
 from core.sent_stamp import apply_server_stamp
 from core.wpp_message_time import wpp_message_seconds
 
@@ -71,14 +72,8 @@ class SentStampMixin:
         if not apply_server_stamp(records, real_id, seconds):
             return
         record = next((r for r in records if (r.get("key") or {}).get("id") == real_id), None)
-        db = getattr(self, "db", None)
-        if record is not None and db is not None:
-            def _persist():
-                try:
-                    db.insert_message(remote_jid, record)
-                except Exception:
-                    logging.exception("[sent_stamp] could not store the server time")
-            self._msg_bg_executor.submit(_persist)
+        if record is not None and getattr(self, "db", None) is not None:
+            store_message_in_background(self, remote_jid, record, "sent_stamp")
         panel = getattr(self, "conversations_panel", None)
         if panel is not None and (getattr(panel, "conversation", None) or {}).get("remoteJid") == remote_jid:
             panel.refresh_messages_if_changed()

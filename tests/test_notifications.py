@@ -184,7 +184,7 @@ class TestCoalesceSettleWindow:
 
     def test_an_item_arriving_during_the_settle_window_supersedes_the_first(self):
         mgr = _Stub()
-        mgr._COALESCE_SETTLE_SECONDS = 0.2
+        mgr._COALESCE_SETTLE_SECONDS = 2.0
 
         def _deliver_second_soon():
             time.sleep(0.05)
@@ -259,7 +259,7 @@ class TestCoalesceSettleWindow:
 
     def test_a_shutdown_signal_during_the_settle_window_is_honoured(self):
         mgr = _Stub()
-        mgr._COALESCE_SETTLE_SECONDS = 0.2
+        mgr._COALESCE_SETTLE_SECONDS = 2.0
 
         def _shutdown_soon():
             time.sleep(0.05)
@@ -276,12 +276,12 @@ class TestCoalesceSettleWindow:
         not each restart the clock — otherwise a steady trickle could delay
         the toast indefinitely."""
         mgr = _Stub()
-        mgr._COALESCE_SETTLE_SECONDS = 0.30
+        mgr._COALESCE_SETTLE_SECONDS = 2.0
 
         def _deliver_two():
             time.sleep(0.04)
             mgr._queue.put(("Bruno", "segunda", "j1@g.us"))
-            time.sleep(0.04)
+            time.sleep(1.2)
             mgr._queue.put(("Carla", "terceira", "j1@g.us"))
 
         import threading
@@ -295,7 +295,7 @@ class TestCoalesceSettleWindow:
         assert dropped == 2
         # Bounded by the single deadline set at call time, not extended by
         # each arrival — well under 2x the settle window.
-        assert elapsed < 0.30 * 2
+        assert elapsed < 3.0
 
 
 class _History:

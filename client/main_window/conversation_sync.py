@@ -14,12 +14,13 @@ import wx
 from core.message_sync_diagnostics import fetched_page_summary, newest_message_seconds
 from core.sync_lifecycle import (capture_sync_context, sync_context_is_current,
                                  message_response, chat_content_identity)
+from core.message_insert import delete_again_what_was_deleted, settle_claimed, without_deleted
 from core.message_stars import apply_star_fields, carry_over_stars, stamp_star_snapshot
+from core.ordered_db_writes import deletes_so_far
 from core.wpp_message_time import carry_over_known_timestamps
 from main_window.message_rules import (
     _MAX_ABSENT_CHAT_RETRIES,
     _MAX_EMPTY_DELTA_RETRIES,
-    _message_ts,
     apply_history_sync_unread_correction,
     history_gap_closed,
     history_gap_detected,
@@ -51,6 +52,7 @@ from core.message_edit import (
     carry_over_edited_marker,
     is_edit_event,
 )
+from core.message_time import in_seconds, message_timestamp
 from core.quote_recovery import (
     carry_over_known_content,
     fill_placeholders_from_replies,
@@ -66,6 +68,8 @@ from core.remote_deletions import (
     message_timestamp_seconds,
 )
 from core.transcription import stored as stored_transcription
+from core.own_sent_ids import known_sent_ids
+from core.unsent_rows import claim_delivered
 
 
 class ConversationSyncMixin:
@@ -234,6 +238,7 @@ class ConversationSyncMixin:
                            fetched_ids_out=None, outcome_out=None, expected_context=None):
         fetch_started_at = time.time()
         star_snapshot_started = time.time_ns()
+        deletes_before = deletes_so_far(self)
         context = expected_context if expected_context is not None else capture_sync_context(self)
         if not sync_context_is_current(self, context):
             return False
@@ -636,7 +641,7 @@ class ConversationSyncMixin:
                 # Ceiling of the hole: the oldest message the narrow page
                 # reached. Everything stored below it is the far side we are
                 # trying to get back down to.
-                hole_top_ts = min(_message_ts(message) for message in all_messages)
+                hole_top_ts = min(message_timestamp(message) for message in all_messages)
                 logging.warning(
                     "[history-gap] %s: newest window of %d is disjoint from %d stored "
                     "message(s) — widening the window.",
@@ -772,6 +777,8 @@ class ConversationSyncMixin:
                 local_records,
             )
 
+        # What the server returned, before the local rows are merged into it.
+        fetched, sent_ids = list(all_messages), known_sent_ids(self)
         if local_records:
             carry_over_stars(all_messages, local_records)
             # A server copy with no time of its own (a quote stand-in,
@@ -824,10 +831,12 @@ class ConversationSyncMixin:
             # A copy an edit event was once stored as is local-only by
             # construction — keeping it is the duplicate (core/message_edit.py).
             dropped_edit_ids = getattr(self, "_dropped_edit_event_ids", set())
+            delivered = claim_delivered(fetched, local_records, sent_ids)
             extra   = [r for r in local_records
                        if r.get("key", {}).get("id") and
                           r.get("key", {}).get("id") not in api_ids
                           and r.get("key", {}).get("id") not in dropped_edit_ids
+                          and r.get("_local_id") not in delivered
                           # Also apply the clear-chat cutoff here: local_records
                           # comes from the on-disk cache, which can still hold
                           # pre-clear messages if the app was closed before the
@@ -888,10 +897,16 @@ class ConversationSyncMixin:
             stored_transcription.carry_over_transcriptions(all_messages, live_records)
             current_ids = {r.get("key", {}).get("id") for r in all_messages}
             dropped_edit_ids = getattr(self, "_dropped_edit_event_ids", set())
+            # Again: a send may have been given up while the fetch was in flight.
+            delivered = claim_delivered(fetched, live_records, sent_ids)
+            if delivered:
+                all_messages = [r for r in all_messages if r.get("_local_id") not in delivered]
+                wx.CallAfter(settle_claimed, self, remote_jid, delivered)
             late_extra  = [r for r in live_records
                            if r.get("key", {}).get("id") and
                               r.get("key", {}).get("id") not in current_ids
                               and r.get("key", {}).get("id") not in dropped_edit_ids
+                              and r.get("_local_id") not in delivered
                               and not self._is_cleared_message(remote_jid, r)]
             if late_extra:
                 all_messages = all_messages + late_extra
@@ -902,6 +917,8 @@ class ConversationSyncMixin:
                         m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0
                     )
                 )
+
+        all_messages = without_deleted(self, deletes_before, remote_jid, all_messages)
 
         # A reply fetched here -- or one already stored -- may quote an
         # "Aguardando mensagem" in this chat; the batch write below persists
@@ -956,8 +973,7 @@ class ConversationSyncMixin:
         candidates = [m for m in all_messages if self._counts_as_last_message(m)]
         if candidates:
             def _get_m_ts(m):
-                val = int(m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0)
-                return val // 1000 if val > 1_000_000_000_000 else val
+                return in_seconds(int(m.get("messageTimestamp") or m.get("timestamp") or m.get("t") or 0))
             last_m = max(candidates, key=_get_m_ts)
             chat["lastMessage"] = last_m
             last_ts = _get_m_ts(last_m)
@@ -1145,6 +1161,7 @@ class ConversationSyncMixin:
             # harmless re-fetch), never a new marker without its message.
             if api_ok and all_messages:
                 self.db.insert_messages_batch(remote_jid, all_messages)
+                delete_again_what_was_deleted(self, deletes_before, remote_jid, all_messages)
             if message_fetch_satisfied:
                 self.db.upsert_chat(remote_jid, chat)
                 # Same condition as committing the marker, for the same reason:

@@ -35,6 +35,8 @@ import time
 import enc_secrets
 import msgmap
 import group_receipts
+from proto_access import jid_text
+from groups import account_users
 
 log = logging.getLogger("bridge")
 
@@ -241,12 +243,6 @@ def serialize_text(text: str) -> bytes:
 
 
 # --------------------------------------------------------------- receiving
-def jid_text(jid) -> str:
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return f"{jid.User}@{jid.Server}"
-
-
 def resolve_parent_serial(s, chat: str, parent_id: str, from_me: bool, author_wpp: str) -> str:
     """The serialized id of the commented message: the stored message's, which
     is what the client has, or the one deduced from the key."""
@@ -254,10 +250,6 @@ def resolve_parent_serial(s, chat: str, parent_id: str, from_me: bool, author_wp
     if stored_message is not None:
         return stored_message["id"]["_serialized"]
     return message_serial(chat, parent_id, from_me, author_wpp)
-
-
-def _own_users(s) -> set:
-    return {x.partition("@")[0].split(":")[0] for x in (s.me, s.lid) if x} - {""}
 
 
 def announce(s, chat: str, parent_id: str, parent_serial: str):
@@ -333,7 +325,7 @@ def _comment_received(s, chat, o, e, enc) -> bool:
     kind, text = _open(s, chat, enc, sender, from_me, e)
     author = msgmap.jid_wpp(sender) or (msgmap.jid_wpp(s.me) if from_me else "")
     parent_author = msgmap.jid_wpp(key.participant)
-    parent_is_mine = (parent_author.partition("@")[0] in _own_users(s)) \
+    parent_is_mine = (parent_author.partition("@")[0] in account_users(s)) \
         or (bool(key.fromMe) and from_me)
     parent_serial = resolve_parent_serial(s, chat, key.ID, parent_is_mine, parent_author)
     s.db.store_comment(e.Info.ID, key.ID, chat, author, msgmap.seconds(e.Info.Timestamp),

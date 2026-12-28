@@ -26,7 +26,7 @@ import json
 import re
 from urllib.parse import quote, urlsplit
 
-from core.api_client import api_post
+from core.api_client import account_endpoint, api_post
 
 MAX_BUTTONS = 32
 LABEL_LIMIT = 80
@@ -230,11 +230,10 @@ def reply_to_button(connection, message_id, button):
             or isinstance(button.get("index"), bool) or not isinstance(button.get("index"), int)
             or not 0 <= button["index"] < MAX_BUTTONS):
         raise ButtonReplyError("invalid_request")
-    server, port, token = connection
-    url = f"{server}:{port}/api/{token}/reply-button/{quote(message_id, safe='')}"
+    url, headers = account_endpoint(connection, f"reply-button/{quote(message_id, safe='')}")
     try:
         response = api_post(url, json={"source": button["source"], "index": button["index"]},
-                            headers={"Authorization": f"Bearer {token}"}, timeout=45)
+                            headers=headers, timeout=45)
         body = response.json()
     except Exception:
         raise ButtonReplyError() from None

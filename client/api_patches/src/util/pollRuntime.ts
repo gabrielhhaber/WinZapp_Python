@@ -11,6 +11,9 @@
 //    = the voter cleared the vote);
 //  - WAWebPollsSendVoteMsgAction.sendVote(pollMsg, Set<localId>) casts or
 //    changes the current user's vote; an empty Set clears it.
+//  - who this account is: WAWebUserUtils (2.3000.1060814934, read 2026-12-26);
+//    earlier builds kept the same functions in WAWebUserPrefsMeUser, which
+//    still exists without them. Each function here looks in both.
 // readPollVotes returns only counts and option names. readPollVoters is the one
 // that returns who voted what, for the "View votes" window; it is only called
 // when the user asks for it, and only sender ids and option ids leave the page.
@@ -32,7 +35,8 @@ export async function readPollVotes({ messageIds }) {
   if (typeof collection?.getForParentAddressingModeInsensitive !== 'function') {
     throw new Error('poll_votes_unavailable');
   }
-  const meUser = loadModule('WAWebUserPrefsMeUser');
+  const meUser = ['WAWebUserUtils', 'WAWebUserPrefsMeUser'].map(loadModule)
+    .find((found) => typeof found?.getMeLidUserOrThrow === 'function');
   const hydrate = loadModule('WAWebAddonHydrationUtils')?.hydrateAddons;
   const hydrationType = loadModule('WAWebMsgType')?.MSG_TYPE?.POLL_UPDATE;
   const result = {};
@@ -97,10 +101,11 @@ export async function readPollVoters({ messageId }) {
     if (typeof hydrate === 'function' && hydrationType !== undefined) {
       try { await hydrate({ ids: [msg.id], hydrationType }); } catch { /* best effort */ }
     }
+    const meUser = ['WAWebUserUtils', 'WAWebUserPrefsMeUser'].map(loadModule)
+      .find((found) => typeof found?.getMeLidUserOrThrow === 'function');
     let me = '';
-    try { me = idOf(loadModule('WAWebUserPrefsMeUser')?.getMeLidUserOrThrow?.()); } catch { /* unknown */ }
+    try { me = idOf(meUser?.getMeLidUserOrThrow()); } catch { /* unknown */ }
     const group = collection.getForParentAddressingModeInsensitive([msg.id])?.[0];
-    const meUser = loadModule('WAWebUserPrefsMeUser');
     const contacts = loadModule('WAWebContactCollection')?.ContactCollection;
     const voters = new Array();
     for (const vote of group?.toArray?.() ?? []) {

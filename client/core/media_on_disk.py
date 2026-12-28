@@ -14,15 +14,12 @@ Tested in test_media_on_disk.py.
 """
 from app_paths import data_path
 from core.media_save import has_cache_entry
+from core.message_ids import bare_id
 
 
 def stored_id(raw_id) -> str:
     """The id a downloaded file is named after."""
-    raw_id = str(raw_id or "")
-    if "_" in raw_id:
-        parts = raw_id.split("_")
-        return parts[2] if len(parts) > 2 else parts[-1]
-    return raw_id
+    return bare_id(str(raw_id or ""))
 
 
 def stored_path(msg, message_type, path=data_path) -> str:

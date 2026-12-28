@@ -33,6 +33,9 @@ _CLSID_ACC_PROP_SERVICES = "{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}"
 _IID_ACC_PROP_SERVICES = "{6E26E776-04F0-495D-80E4-3330352E3169}"
 _PROPID_ACC_KEYBOARDSHORTCUT = "{7D9BCEEE-7D1E-4979-9382-5180F4172C34}"
 _PROPID_ACC_NAME = "{608D3DF8-8128-4AA7-A428-F55E49267291}"
+_PROPID_ACC_DESCRIPTION = "{4D48DFE4-BD3F-491F-A648-492D6F20C588}"
+#: On a control that has the shortcut of a command.
+_OWN_SHORTCUT_ATTR = "_winzapp_own_shortcut"
 
 _services = None
 _unavailable = False
@@ -104,6 +107,31 @@ def set_keyboard_shortcut(hwnd, text) -> bool:
     return _set_text_property(hwnd, _PROPID_ACC_KEYBOARDSHORTCUT, text)
 
 
+def set_description(hwnd, text) -> bool:
+    """Annotate window *hwnd* with *text* as its description."""
+    return _set_text_property(hwnd, _PROPID_ACC_DESCRIPTION, text)
+
+
+def set_spoken_shortcut(control, text, setter=None) -> bool:
+    """Annotate *control* with *text* wherever its shortcut is read from. For a
+    group of options (wx.RadioBox) that is the description as well: NVDA never
+    reads the shortcut of a group the focus enters, and reads the description
+    right after its name ("Filter chats grouping Alt+Shift+F"). False when
+    Windows refuses."""
+    import wx
+    hwnd = control.GetHandle()
+    written = (setter or set_keyboard_shortcut)(hwnd, text)
+    if written and isinstance(control, wx.RadioBox):
+        written = (setter or set_description)(hwnd, text)
+    return written
+
+
+def has_own_shortcut(control) -> bool:
+    """Whether `annotate_shortcut` speaks for *control*: a command's shortcut,
+    which the letter of its label must not replace."""
+    return getattr(control, _OWN_SHORTCUT_ATTR, False)
+
+
 def set_name(hwnd, text) -> bool:
     """Annotate window *hwnd* with *text* as the name of the control itself;
     its rows keep theirs. False when Windows refuses or there is no
@@ -129,7 +157,7 @@ def _apply(annotation, setter) -> bool:
     text = annotation.accessible.GetKeyboardShortcut(0)[1] or ""
     if text == annotation.text:
         return True
-    if not setter(control.GetHandle(), text):
+    if not set_spoken_shortcut(control, text, setter):
         return False
     annotation.text = text
     return True
@@ -144,8 +172,8 @@ def annotate_shortcut(control, accessible, setter=None) -> bool:
     and nothing else, since nothing else is carried over. It is installed
     after all when the annotation cannot be written, so the shortcut is never
     lost. Returns True when the annotation is in place."""
-    setter = setter or set_keyboard_shortcut
     accessible._annotated_control = weakref.ref(control)
+    setattr(control, _OWN_SHORTCUT_ATTR, True)
     annotation = _Annotation(control, accessible)
     if not _apply(annotation, setter):
         del accessible._annotated_control
@@ -185,5 +213,4 @@ def refresh_shortcut_annotations(window, setter=None):
     annotations = getattr(window, "_shortcut_annotations", None)
     if not annotations:
         return
-    setter = setter or set_keyboard_shortcut
     annotations[:] = [a for a in annotations if _apply(a, setter)]

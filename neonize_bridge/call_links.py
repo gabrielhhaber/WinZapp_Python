@@ -15,11 +15,13 @@ for it (calls.record_finished).
 
 The pure functions are at the top (tested in test_call_links.py).
 """
-import asyncio
 import logging
 import re
 
-from aiohttp import web
+from inputs import body_of
+from loop_threads import in_thread
+from responses import connected, error
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -66,24 +68,11 @@ def waiting_rows(room, name_of) -> list:
 def register_routes(r, *, session, ok):
     """Wire the call-link routes to the aiohttp router `r`."""
 
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    async def in_thread(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except Exception:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     def ready(s):
         media = getattr(s, "call_media", None)
         if media is None or not media.call_links_available():
             return None, error("this neonize build has no call links", 501)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return None, error("Disconnected", 400)
         return media, None
 
@@ -138,8 +127,7 @@ def register_routes(r, *, session, ok):
             return error("A call id is required", 400)
 
         def name_of(jid, lid):
-            found = s.db.contact_of(jid, lid)
-            return found.get("name") or found.get("pushname") or ""
+            return known_name(s.db.contact_of(jid, lid))
 
         def read():
             room = media.waiting_room(call_id)

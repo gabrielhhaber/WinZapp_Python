@@ -54,6 +54,16 @@ def camera_names(ffmpeg_output: str) -> list[str]:
     return names
 
 
+def fit_size(width: int, height: int, box_width: int, box_height: int) -> tuple[int, int]:
+    """The largest size of the same proportion that fits the box; (0, 0) when
+    either has no area."""
+    if min(width, height, box_width, box_height) <= 0:
+        return 0, 0
+    scale = min(box_width / width, box_height / height)
+    return (max(1, min(box_width, round(width * scale))),
+            max(1, min(box_height, round(height * scale))))
+
+
 def list_camera_devices(ffmpeg: str) -> list[str]:
     """Enumerate DirectShow camera names via the same probe CameraCapture.start() uses."""
     if sys.platform != 'win32' or not ffmpeg:

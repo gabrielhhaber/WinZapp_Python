@@ -56,7 +56,8 @@ def test_a_hundred_cycles_leave_no_thread_flag_or_reference(monkeypatch, size):
         _cycle(panel, monkeypatch, i, size)
     panel._sorted_messages.clear()
     gc.collect()
-    assert threading.active_count() == threads
+    # not ==: a thread an earlier test left behind may end while this one runs
+    assert threading.active_count() <= threads
     assert panel._delete_in_progress is False
     assert probe() is None                 # the first batch of messages is not held
 

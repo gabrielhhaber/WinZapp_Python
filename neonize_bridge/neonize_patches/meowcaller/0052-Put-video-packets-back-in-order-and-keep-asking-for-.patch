@@ -1,0 +1,532 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gabriel Haberkamp <gabrielhhaber@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:48:33 +0000
+Subject: [PATCH] Put video packets back in order and keep asking for a
+ keyframe until one arrives
+
+The relay does not keep RTP order and every jump in the sequence made the
+H.264 assembler discard frames until a keyframe, asked for only once: when
+that request or the keyframe was lost the picture stayed frozen for the rest
+of the call. The audio receive summary now counts the video frames too.
+---
+ audio_receive_stats.go    |  10 +++
+ engine_media.go           | 156 ++++++++++++++++++++++++++------------
+ engine_media_test.go      |  35 +++++++++
+ rtp/h264.go               |   4 +
+ rtp/video_reorder.go      | 125 ++++++++++++++++++++++++++++++
+ rtp/video_reorder_test.go |  76 +++++++++++++++++++
+ 6 files changed, 356 insertions(+), 50 deletions(-)
+ create mode 100644 rtp/video_reorder.go
+ create mode 100644 rtp/video_reorder_test.go
+
+diff --git a/audio_receive_stats.go b/audio_receive_stats.go
+index ecac310..d24beed 100644
+--- a/audio_receive_stats.go
++++ b/audio_receive_stats.go
+@@ -37,6 +37,13 @@ type audioReceiveStats struct {
+ 	// decoded frames by sender in a group call ("pid 1", or "ssrc 0x.." for a
+ 	// sender without a PID): who is heard, and who stopped being heard
+ 	framesBySender map[string]uint64
++	// WinZapp: what became of the video packets, over every sender.
++	videoFrames           uint64 // access units handed on to be decoded
++	videoFramesDiscarded  uint64 // thrown away while waiting for a keyframe
++	videoKeyframeRequests uint64
++	videoReordered        uint64
++	videoLate             uint64
++	videoLost             uint64
+ }
+ 
+ func (s *audioReceiveStats) Packet(kind mediaPayloadKind, payloadType uint8) {
+@@ -112,6 +119,9 @@ func (s *audioReceiveStats) Log(log zerolog.Logger) {
+ 		Uint64("concealed", s.concealed).Uint64("recovered", s.recovered).
+ 		Uint64("silent", s.silent).
+ 		Str("frames_by_sender", s.bySender()).
++		Uint64("video_frames", s.videoFrames).Uint64("video_frames_discarded", s.videoFramesDiscarded).
++		Uint64("video_keyframe_requests", s.videoKeyframeRequests).Uint64("video_reordered", s.videoReordered).
++		Uint64("video_late", s.videoLate).Uint64("video_lost_packets", s.videoLost).
+ 		Msg("audio receive summary (totals since the media started)")
+ }
+ 
+diff --git a/engine_media.go b/engine_media.go
+index 0c751a8..d37f496 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -31,9 +31,13 @@ const (
+ 	groupRegistryInstallMaxAttempts = 32
+ 	groupRegistryInstallBackoff     = 5 * time.Millisecond
+ 	videoPLIInterval                = 300 * time.Millisecond
++	// videoPLIRetryInterval is how often a keyframe is asked for again while none has
++	// arrived: the request, or the keyframe itself, is lost as easily as any packet.
++	videoPLIRetryInterval = time.Second
+ )
+ 
+ type videoReceiveState struct {
++	reorder     rtp.VideoReorderBuffer
+ 	assembler   rtp.H264AccessUnitAssembler
+ 	orientation int
+ }
+@@ -829,6 +833,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	videoReceiveStates := make(map[*participantAudioReceiver]*videoReceiveState)
+ 	appDataReceivers := make(map[*participantAudioReceiver]*appDataReceiver)
+ 	lastVideoPLI := make(map[uint32]time.Time)
++	// the rotation the sink was last told: one sink hears every sender of a group
++	// call, so it is told again whenever the next frame's sender is held another way
++	toldOrientation := -1
+ 	var rosterGeneration uint64
+ 	hasRosterGeneration := false
+ 	var videoWirePacket, videoWireFrame uint64
+@@ -1238,9 +1245,6 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				orientation := vh.VideoExtension.DisplayOrientation()
+ 				if orientation != videoState.orientation {
+ 					videoState.orientation = orientation
+-					if sink, ok := callVideoSink(call).(VideoOrientationSink); ok {
+-						sink.SetOrientation(orientation)
+-					}
+ 					log.Debug().
+ 						Int("orientation", orientation).
+ 						Uint8("media_frame_info", vh.VideoExtension.MediaFrameInfo).
+@@ -1265,57 +1269,75 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				})
+ 			}
+ 			videoWirePacket++
+-			frame, complete, recoveryNeeded := videoState.assembler.Push(
+-				vh.SequenceNumber,
+-				vh.Marker,
+-				media.Payload,
+-			)
+-			if recoveryNeeded && shouldSendVideoPLI(lastVideoPLI, vh.Ssrc, time.Now()) {
+-				packet, feedbackErr := videoRtcp.pictureLossIndication(vh.Ssrc)
+-				if feedbackErr == nil {
+-					_, feedbackErr = ch.Send(packet)
+-				}
+-				if feedbackErr != nil {
+-					log.Warn().Err(feedbackErr).Uint32("ssrc", vh.Ssrc).Msg("failed to request video keyframe after RTP loss")
+-				}
+-			}
+-			if complete {
+-				if videoWireFrame < videoWireFrameLimit {
+-					e.c.diag.Emit("video_wire", map[string]any{
+-						"event": "access_unit", "direction": "in", "call_id": callID,
+-						"frame": videoWireFrame, "ssrc": vh.Ssrc, "rtp_ts": vh.Timestamp,
+-						"idr": rtp.AUHasIDR(frame), "bytes": len(frame),
+-					})
++			order := &videoState.reorder
++			reordered, late, lost := order.Reordered, order.Late, order.Lost
++			released := order.Push(rtp.VideoPacket{
++				Sequence: vh.SequenceNumber, Marker: vh.Marker, Payload: media.Payload,
++			}, time.Now())
++			receiveStats.videoReordered += order.Reordered - reordered
++			receiveStats.videoLate += order.Late - late
++			receiveStats.videoLost += order.Lost - lost
++			for _, packet := range released {
++				frame, complete, recoveryNeeded := videoState.assembler.Push(packet.Sequence, packet.Marker, packet.Payload)
++				keyframeNeeded := videoState.assembler.NeedsKeyframe()
++				if keyframeNeeded && packet.Marker {
++					receiveStats.videoFramesDiscarded++
+ 				}
+-				videoWireFrame++
+-				e.c.diag.Emit("video", map[string]any{"event": "frame", "ssrc": vh.Ssrc, "bytes": len(frame)})
+-				deliveredParticipantFrame := false
+-				if call != nil {
+-					deliveredParticipantFrame = call.dispatchParticipantVideoFrame(ParticipantVideoFrame{
+-						ParticipantID: media.ParticipantID,
+-						Sender:        media.UserJID,
+-						Device:        media.DeviceJID,
+-						PID:           media.PID,
+-						HasPID:        media.HasPID,
+-						SSRC:          vh.Ssrc,
+-						Orientation:   videoState.orientation,
+-						AccessUnit:    frame,
+-					})
++				if shouldRequestKeyframe(recoveryNeeded, keyframeNeeded, lastVideoPLI, vh.Ssrc, time.Now()) {
++					receiveStats.videoKeyframeRequests++
++					packet, feedbackErr := videoRtcp.pictureLossIndication(vh.Ssrc)
++					if feedbackErr == nil {
++						_, feedbackErr = ch.Send(packet)
++					}
++					if feedbackErr != nil {
++						log.Warn().Err(feedbackErr).Uint32("ssrc", vh.Ssrc).Msg("failed to request video keyframe after RTP loss")
++					}
+ 				}
+-				if sink := callVideoSink(call); sink != nil {
+-					if err := sink.WriteVideo(frame); err != nil {
+-						log.Warn().Err(err).Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("failed to write WhatsApp video frame to sink")
+-					} else {
+-						if videoFrameIn == 0 {
+-							log.Info().Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("first WhatsApp video frame written to sink")
+-						}
+-						videoFrameIn++
++				if complete {
++					receiveStats.videoFrames++
++					if videoWireFrame < videoWireFrameLimit {
++						e.c.diag.Emit("video_wire", map[string]any{
++							"event": "access_unit", "direction": "in", "call_id": callID,
++							"frame": videoWireFrame, "ssrc": vh.Ssrc, "rtp_ts": vh.Timestamp,
++							"idr": rtp.AUHasIDR(frame), "bytes": len(frame),
++						})
++					}
++					videoWireFrame++
++					e.c.diag.Emit("video", map[string]any{"event": "frame", "ssrc": vh.Ssrc, "bytes": len(frame)})
++					deliveredParticipantFrame := false
++					if call != nil {
++						deliveredParticipantFrame = call.dispatchParticipantVideoFrame(ParticipantVideoFrame{
++							ParticipantID: media.ParticipantID,
++							Sender:        media.UserJID,
++							Device:        media.DeviceJID,
++							PID:           media.PID,
++							HasPID:        media.HasPID,
++							SSRC:          vh.Ssrc,
++							Orientation:   videoState.orientation,
++							AccessUnit:    frame,
++						})
+ 					}
+-				} else if !deliveredParticipantFrame {
+-					if videoSinkMissing == 0 {
+-						log.Warn().Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("WhatsApp video frame arrived with no sink attached")
++					if sink := callVideoSink(call); sink != nil {
++						if turned, ok := sink.(VideoOrientationSink); ok {
++							if next, changed := videoRotationToTell(toldOrientation, videoState.orientation); changed {
++								toldOrientation = next
++								turned.SetOrientation(next)
++							}
++						}
++						if err := sink.WriteVideo(frame); err != nil {
++							log.Warn().Err(err).Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("failed to write WhatsApp video frame to sink")
++						} else {
++							if videoFrameIn == 0 {
++								log.Info().Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("first WhatsApp video frame written to sink")
++							}
++							videoFrameIn++
++						}
++					} else if !deliveredParticipantFrame {
++						if videoSinkMissing == 0 {
++							log.Warn().Uint32("ssrc", vh.Ssrc).Int("bytes", len(frame)).Msg("WhatsApp video frame arrived with no sink attached")
++						}
++						videoSinkMissing++
+ 					}
+-					videoSinkMissing++
+ 				}
+ 			}
+ 			if vidIn++; vidIn == 1 {
+@@ -1672,6 +1694,40 @@ func shouldSendVideoPLI(lastSent map[uint32]time.Time, mediaSSRC uint32, now tim
+ 	return true
+ }
+ 
++// shouldRequestKeyframe asks at once when a loss is seen, and again while the
++// assembler still waits.
++func shouldRequestKeyframe(lossSeen, stillNeeded bool, lastSent map[uint32]time.Time, mediaSSRC uint32, now time.Time) bool {
++	if lossSeen {
++		return shouldSendVideoPLI(lastSent, mediaSSRC, now)
++	}
++	return stillNeeded && shouldRetryVideoPLI(lastSent, mediaSSRC, now)
++}
++
++// videoRotationToTell is what to tell the sink before a frame, and whether it
++// differs from what it was told (-1: nothing yet). A sender that reports no
++// rotation (-1) counts as upright once another has been told.
++func videoRotationToTell(told, sender int) (int, bool) {
++	if sender < 0 {
++		if told < 0 {
++			return told, false
++		}
++		sender = 0
++	}
++	return sender, sender != told
++}
++
++// shouldRetryVideoPLI is the request repeated while a keyframe is still missing.
++func shouldRetryVideoPLI(lastSent map[uint32]time.Time, mediaSSRC uint32, now time.Time) bool {
++	if lastSent == nil {
++		return false
++	}
++	if previous, ok := lastSent[mediaSSRC]; ok && now.Sub(previous) < videoPLIRetryInterval {
++		return false
++	}
++	lastSent[mediaSSRC] = now
++	return true
++}
++
+ func (s *mediaSrtcpSender) pictureLossIndication(mediaSSRC uint32) ([]byte, error) {
+ 	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/41095d4e6ba4610e054e9ede3af1d5e88a83faee/wacore/src/voip/e2e_srtp.rs#L34-L70
+ 	s.mu.Lock()
+diff --git a/engine_media_test.go b/engine_media_test.go
+index 7afa071..cec98ad 100644
+--- a/engine_media_test.go
++++ b/engine_media_test.go
+@@ -5,6 +5,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"strings"
++	"slices"
+ 	"testing"
+ 	"time"
+ 
+@@ -50,6 +51,40 @@ func TestVideoPLIThrottleIsParticipantScoped(t *testing.T) {
+ 	}
+ }
+ 
++func TestVideoKeyframeIsAskedForAgainUntilItArrives(t *testing.T) {
++	lastSent := make(map[uint32]time.Time)
++	now := time.Unix(100, 0)
++	if !shouldRequestKeyframe(true, true, lastSent, 1, now) {
++		t.Fatal("a loss asks at once")
++	}
++	if shouldRequestKeyframe(false, true, lastSent, 1, now.Add(videoPLIRetryInterval-time.Millisecond)) {
++		t.Fatal("asked again too soon")
++	}
++	if !shouldRequestKeyframe(false, true, lastSent, 1, now.Add(videoPLIRetryInterval)) {
++		t.Fatal("still waiting: ask again")
++	}
++	if shouldRequestKeyframe(false, false, lastSent, 1, now.Add(3*videoPLIRetryInterval)) {
++		t.Fatal("the keyframe arrived")
++	}
++	if !shouldRequestKeyframe(false, true, lastSent, 2, now) {
++		t.Fatal("each sender on its own")
++	}
++}
++
++func TestVideoRotationFollowsTheSenderOfEachFrame(t *testing.T) {
++	told := -1
++	var got []int
++	for _, sender := range []int{-1, 0, 1, 1, 0, 1, -1} {
++		if next, changed := videoRotationToTell(told, sender); changed {
++			told = next
++			got = append(got, next)
++		}
++	}
++	if want := []int{0, 1, 0, 1, 0}; !slices.Equal(got, want) {
++		t.Fatalf("told %v, want %v", got, want)
++	}
++}
++
+ func TestVideoSenderStartsAtIDRAndUsesWhatsappHeaders(t *testing.T) {
+ 	callKey := iota32()
+ 	pipe, err := NewMediaPipeline(callKey, "111111111111111:0@lid", "222222222222222:0@lid", 0x55667788, FrameSamples)
+diff --git a/rtp/h264.go b/rtp/h264.go
+index de3b01a..ebcbea9 100644
+--- a/rtp/h264.go
++++ b/rtp/h264.go
+@@ -176,6 +176,10 @@ type H264AccessUnitAssembler struct {
+ 	keyframeNeeded bool
+ }
+ 
++// NeedsKeyframe reports that a loss was seen and no keyframe has arrived since: every
++// frame is being discarded.
++func (a *H264AccessUnitAssembler) NeedsKeyframe() bool { return a.keyframeNeeded }
++
+ // Push consumes one ordered RTP payload and returns a complete, decodable access
+ // unit when the marker closes the frame.
+ func (a *H264AccessUnitAssembler) Push(sequence uint16, marker bool, payload []byte) ([]byte, bool, bool) {
+diff --git a/rtp/video_reorder.go b/rtp/video_reorder.go
+new file mode 100644
+index 0000000..379d4dd
+--- /dev/null
++++ b/rtp/video_reorder.go
+@@ -0,0 +1,125 @@
++package rtp
++
++import (
++	"bytes"
++	"time"
++)
++
++// WinZapp: the relay does not keep RTP order, and H264AccessUnitAssembler reads any
++// jump in the sequence as a loss that only a keyframe repairs. VideoReorderBuffer puts
++// the packets of one video stream back in order before they reach it.
++const (
++	// videoReorderMaxHeld bounds the packets held behind a missing one (about half a
++	// second of a phone's video).
++	videoReorderMaxHeld = 64
++	// videoReorderMaxWait is how long a missing packet is waited for.
++	videoReorderMaxWait = 150 * time.Millisecond
++	// videoReorderResync is a sequence jump, either way, that is a new numbering and
++	// not a late or lost packet.
++	videoReorderResync = 1000
++)
++
++// VideoPacket is one video RTP payload in sequence order.
++type VideoPacket struct {
++	Sequence uint16
++	Marker   bool
++	Payload  []byte
++}
++
++// VideoReorderBuffer is not safe for concurrent use. The zero value is ready.
++type VideoReorderBuffer struct {
++	started   bool
++	next      uint16
++	held      map[uint16]VideoPacket
++	waitSince time.Time
++
++	// Reordered counts packets that arrived ahead of a missing one and were put back;
++	// Late counts packets dropped as duplicates or too old; Lost counts sequence
++	// numbers given up on.
++	Reordered, Late, Lost uint64
++}
++
++// Push takes a packet as it arrives and returns the ones now deliverable, in order.
++// The payload of a held packet is copied.
++func (b *VideoReorderBuffer) Push(packet VideoPacket, now time.Time) []VideoPacket {
++	if !b.started {
++		b.started, b.next = true, packet.Sequence
++	}
++	ahead := int(int16(packet.Sequence - b.next))
++	var out []VideoPacket
++	switch {
++	case ahead >= videoReorderResync || ahead <= -videoReorderResync:
++		out = b.flush(out)
++		b.next = packet.Sequence
++		ahead = 0
++	case ahead < 0:
++		b.Late++
++		return nil
++	}
++	if ahead > 0 {
++		if _, duplicate := b.held[packet.Sequence]; duplicate {
++			b.Late++
++		} else {
++			if b.held == nil {
++				b.held = make(map[uint16]VideoPacket)
++			}
++			if len(b.held) == 0 {
++				b.waitSince = now
++			}
++			packet.Payload = bytes.Clone(packet.Payload)
++			b.held[packet.Sequence] = packet
++			b.Reordered++
++		}
++	} else {
++		out = append(out, packet)
++		b.next++
++		out = b.drain(out, now)
++	}
++	for len(b.held) > 0 && (len(b.held) >= videoReorderMaxHeld || now.Sub(b.waitSince) >= videoReorderMaxWait) {
++		b.skipGap()
++		out = b.drain(out, now)
++	}
++	return out
++}
++
++// drain releases the held packets that follow on; what stays waits from now.
++func (b *VideoReorderBuffer) drain(out []VideoPacket, now time.Time) []VideoPacket {
++	released := false
++	for {
++		packet, ok := b.held[b.next]
++		if !ok {
++			break
++		}
++		delete(b.held, b.next)
++		out = append(out, packet)
++		b.next++
++		released = true
++	}
++	if released {
++		b.waitSince = now
++	}
++	return out
++}
++
++// skipGap gives up on the missing numbers before the oldest held packet.
++func (b *VideoReorderBuffer) skipGap() {
++	best := -1
++	for sequence := range b.held {
++		if ahead := int(uint16(sequence - b.next)); best < 0 || ahead < best {
++			best = ahead
++		}
++	}
++	if best > 0 {
++		b.Lost += uint64(best)
++		b.next += uint16(best)
++	}
++}
++
++// flush releases everything held, in order, giving up on the gaps.
++func (b *VideoReorderBuffer) flush(out []VideoPacket) []VideoPacket {
++	for len(b.held) > 0 {
++		b.skipGap()
++		out = b.drain(out, b.waitSince)
++	}
++	return out
++}
+diff --git a/rtp/video_reorder_test.go b/rtp/video_reorder_test.go
+new file mode 100644
+index 0000000..29ccffa
+--- /dev/null
++++ b/rtp/video_reorder_test.go
+@@ -0,0 +1,76 @@
++package rtp
++
++import (
++	"slices"
++	"testing"
++	"time"
++)
++
++func pushAll(b *VideoReorderBuffer, now time.Time, sequences ...uint16) []uint16 {
++	var got []uint16
++	for _, sequence := range sequences {
++		for _, packet := range b.Push(VideoPacket{Sequence: sequence, Payload: []byte{byte(sequence)}}, now) {
++			got = append(got, packet.Sequence)
++		}
++	}
++	return got
++}
++
++func TestVideoReorderPutsSwappedPacketsBackAcrossTheWrap(t *testing.T) {
++	var b VideoReorderBuffer
++	got := pushAll(&b, time.Unix(0, 0), 65534, 0, 65535, 1, 65535)
++	if want := []uint16{65534, 65535, 0, 1}; !slices.Equal(got, want) {
++		t.Fatalf("got %v, want %v", got, want)
++	}
++	if b.Reordered != 1 || b.Late != 1 || b.Lost != 0 {
++		t.Fatalf("counters = %d %d %d", b.Reordered, b.Late, b.Lost)
++	}
++}
++
++func TestVideoReorderGivesUpAfterTheWaitAndTheBound(t *testing.T) {
++	var b VideoReorderBuffer
++	start := time.Unix(0, 0)
++	if got := pushAll(&b, start, 10, 12, 13); !slices.Equal(got, []uint16{10}) {
++		t.Fatalf("got %v", got)
++	}
++	if got := pushAll(&b, start.Add(videoReorderMaxWait), 14); !slices.Equal(got, []uint16{12, 13, 14}) || b.Lost != 1 {
++		t.Fatalf("after the wait got %v, lost %d", got, b.Lost)
++	}
++	var full VideoReorderBuffer
++	pushAll(&full, start, 0)
++	var released []uint16
++	for sequence := uint16(2); len(released) == 0; sequence++ {
++		released = pushAll(&full, start, sequence)
++		if len(full.held) > videoReorderMaxHeld {
++			t.Fatalf("held %d packets", len(full.held))
++		}
++	}
++	if released[0] != 2 || len(released) != videoReorderMaxHeld {
++		t.Fatalf("at the bound released %d from %d", len(released), released[0])
++	}
++}
++
++func TestVideoReorderTakesANewNumberingAsItComes(t *testing.T) {
++	var b VideoReorderBuffer
++	got := pushAll(&b, time.Unix(0, 0), 100, 102, 40000, 40001)
++	if want := []uint16{100, 102, 40000, 40001}; !slices.Equal(got, want) {
++		t.Fatalf("got %v, want %v", got, want)
++	}
++}
++
++func TestH264AssemblerSaysItWaitsForAKeyframeUntilOneArrives(t *testing.T) {
++	var a H264AccessUnitAssembler
++	a.Push(1, true, []byte{0x41, 0x01})
++	if a.NeedsKeyframe() {
++		t.Fatal("no loss yet")
++	}
++	a.Push(3, true, []byte{0x41, 0x01})
++	a.Push(4, true, []byte{0x41, 0x01})
++	if !a.NeedsKeyframe() {
++		t.Fatal("still waiting")
++	}
++	a.Push(5, true, []byte{0x65, 0x01})
++	if a.NeedsKeyframe() {
++		t.Fatal("the keyframe ends the wait")
++	}
++}

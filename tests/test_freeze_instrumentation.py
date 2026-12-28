@@ -110,11 +110,17 @@ class TestTheWatchdogWritesTheOtherThreads:
         stub = _Stub()
         try:
             stub.start_ui_watchdog()
-            time.sleep(0.4)
+            deadline = time.monotonic() + 10
+            while (not any("other threads at" in r.getMessage() for r in list(caplog.records))
+                   and time.monotonic() < deadline):
+                time.sleep(0.01)
+            time.sleep(0.2)          # a second dump would be a mistake
         finally:
             stub._shutting_down = True
             release.set()
-            time.sleep(0.2)
+            for thread in threading.enumerate():
+                if thread.name == "ui-watchdog":
+                    thread.join(5)
 
         dumps = [r.getMessage() for r in caplog.records
                  if "other threads at" in r.getMessage()]

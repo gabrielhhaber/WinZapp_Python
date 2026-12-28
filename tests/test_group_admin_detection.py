@@ -1,5 +1,5 @@
 """Tests for ConversationDataDialog's "is the current user a group admin"
-detection — _participant_phone_part() and _participant_is_me().
+detection — participant_digits() and _participant_is_me().
 
 Reported live: the edit-name/edit-description buttons and the participant
 context menu never showed up even for a group the user genuinely
@@ -17,7 +17,8 @@ helpers are a direct port of its logic so the two call sites can't drift
 apart again.
 """
 
-from ui.dialogs.conversation_data_dialog import _participant_is_me, _participant_phone_part
+from main_window.identity_rules import participant_digits
+from ui.dialogs.conversation_data_dialog import _participant_is_me
 
 
 def _phone_digits_equivalent(a: str, b: str) -> bool:
@@ -36,19 +37,19 @@ def _phone_digits_equivalent(a: str, b: str) -> bool:
 
 class TestParticipantPhonePart:
     def test_strips_at_suffix(self):
-        assert _participant_phone_part("5511999999999@s.whatsapp.net") == "5511999999999"
+        assert participant_digits("5511999999999@s.whatsapp.net") == "5511999999999"
 
     def test_strips_device_suffix_too(self):
         """The exact reported bug: WPPConnect's participant "id" commonly
         carries a ":device" suffix a bare .split("@")[0] never stripped."""
-        assert _participant_phone_part("5511999999999:60@s.whatsapp.net") == "5511999999999"
+        assert participant_digits("5511999999999:60@s.whatsapp.net") == "5511999999999"
 
     def test_lid_jid(self):
-        assert _participant_phone_part("123456789012345@lid") == "123456789012345"
+        assert participant_digits("123456789012345@lid") == "123456789012345"
 
     def test_non_string_is_empty(self):
-        assert _participant_phone_part(None) == ""
-        assert _participant_phone_part({"id": "x"}) == ""
+        assert participant_digits(None) == ""
+        assert participant_digits({"id": "x"}) == ""
 
 
 class TestParticipantIsMe:

@@ -396,7 +396,17 @@ def test_batch_script_stays_free_of_localised_text():
     assert not re.search(r"[^\x00-\x7f]", m.group(0))
 
 
-@pytest.mark.skipif(shutil.which("gcc") is None, reason="gcc not installed")
+def _gcc_target():
+    """What the gcc on PATH compiles for, "" without one."""
+    if shutil.which("gcc") is None:
+        return ""
+    return subprocess.run(["gcc", "-dumpmachine"], capture_output=True, text=True,
+                          timeout=60).stdout.strip()
+
+
+# build.py needs mingw-w64 (MSYS2 UCRT64). The old 32-bit MinGW.org compiler has
+# headers without LSTATUS and with another swprintf, so it says nothing here.
+@pytest.mark.skipif("w64" not in _gcc_target(), reason="needs a mingw-w64 gcc")
 @pytest.mark.parametrize("name", ["installer.c", "uninstaller.c"])
 def test_stub_compiles_syntax_only(name):
     # Same flags build.py passes to gcc; -fsyntax-only never links or runs.

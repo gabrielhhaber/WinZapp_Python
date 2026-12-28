@@ -24,7 +24,6 @@ Usage:
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -201,6 +200,12 @@ CUSTOM_SRC_FILES = [
     "src/tests/controller/groupMembershipRequestsController.test.ts",
     "src/controller/commerceController.ts",
     "src/tests/controller/commerceController.test.ts",
+    "src/controller/contactDetailsController.ts",
+    "src/tests/controller/contactDetailsController.test.ts",
+    "src/controller/memberTagsController.ts",
+    "src/tests/controller/memberTagsController.test.ts",
+    "src/controller/contactSafetyController.ts",
+    "src/tests/controller/contactSafetyController.test.ts",
     "src/controller/pinnedMessagesController.ts",
     "src/util/privacyRuntime.ts",
     "src/util/profileRuntime.ts",
@@ -523,6 +528,7 @@ def _restore_custom_files(custom_contents: dict):
         print(f"[INFO] Restored custom file: {rel_path}")
 
 
+from core.source_patches import apply_pairs
 from core.wppconnect_host_layer_patch import (
     patch_host_layer_source as _patch_host_layer_source,
 )
@@ -622,21 +628,7 @@ def _patch_wppconnect_status_layer(client_api_dir: str = None) -> bool:
     with open(status_layer_path, encoding="utf-8") as f:
         content = f.read()
 
-    applied = 0
-    already = 0
-    missing = 0
-    for (original, patched), alternatives in zip(
-        _STATUS_LAYER_PATCHES, _STATUS_LAYER_ALTERNATIVES
-    ):
-        if patched in content:
-            already += 1
-            continue
-        source = next((t for t in (original, *alternatives) if t in content), None)
-        if source is None:
-            missing += 1
-        else:
-            content = content.replace(source, patched, 1)
-            applied += 1
+    content, applied, already, missing = apply_pairs(content, _STATUS_LAYER_PATCHES, _STATUS_LAYER_ALTERNATIVES)
 
     if applied:
         with open(status_layer_path, "w", encoding="utf-8") as f:
@@ -677,17 +669,7 @@ def _patch_wppconnect_sender_layer(client_api_dir: str = None) -> bool:
     with open(sender_layer_path, encoding="utf-8") as f:
         content = f.read()
 
-    applied = 0
-    already = 0
-    missing = 0
-    for original, patched in _SENDER_LAYER_PATCHES:
-        if patched in content:
-            already += 1
-        elif original in content:
-            content = content.replace(original, patched, 1)
-            applied += 1
-        else:
-            missing += 1
+    content, applied, already, missing = apply_pairs(content, _SENDER_LAYER_PATCHES)
 
     # patch_sender_layer_source() additionally migrates a couple of
     # transitional intermediate states from this patch's own iterative
@@ -746,17 +728,7 @@ def _patch_wppconnect_welcome_layer(client_api_dir: str = None) -> bool:
         )
         return True
 
-    applied = 0
-    already = 0
-    missing = 0
-    for original, patched in _WELCOME_LAYER_PATCHES:
-        if patched in content:
-            already += 1
-        elif original in content:
-            content = content.replace(original, patched, 1)
-            applied += 1
-        else:
-            missing += 1
+    content, applied, already, missing = apply_pairs(content, _WELCOME_LAYER_PATCHES)
 
     if applied:
         with open(welcome_layer_path, "w", encoding="utf-8") as f:
@@ -773,6 +745,14 @@ def _patch_wppconnect_welcome_layer(client_api_dir: str = None) -> bool:
     return missing == 0
 
 
+def _apply_and_print(patch, client_api_dir: str = None) -> bool:
+    """Run one of the patches whose file handling lives in its own core/
+    module, and print the note it returns."""
+    ok, note = patch(client_api_dir or CLIENT_API_DIR)
+    print(f"[{'OK' if ok else 'WARNING'}] {note}")
+    return ok
+
+
 def _patch_wa_js_bundle(client_api_dir: str = None) -> bool:
     """Patch @wppconnect/wa-js's compiled bundle so a message to Meta AI is
     sent without a persona id, the way WhatsApp Web sends it, instead of
@@ -781,31 +761,23 @@ def _patch_wa_js_bundle(client_api_dir: str = None) -> bool:
     docstring. The search-and-replace and the file handling both live there,
     so this and ApiSetupDialog's call can't drift apart.
     """
-    ok, note = _patch_wa_js_bundle_file(client_api_dir or CLIENT_API_DIR)
-    print(f"[{'OK' if ok else 'WARNING'}] {note}")
-    return ok
+    return _apply_and_print(_patch_wa_js_bundle_file, client_api_dir)
 
 
 def _patch_chat_lookup_bundle(client_api_dir: str = None) -> bool:
     """Use WhatsApp's cache-aware action rather than its low-level DB lookup."""
-    ok, note = _patch_chat_lookup_bundle_file(client_api_dir or CLIENT_API_DIR)
-    print(f"[{'OK' if ok else 'WARNING'}] {note}")
-    return ok
+    return _apply_and_print(_patch_chat_lookup_bundle_file, client_api_dir)
 
 
 def _patch_newsletter_chat_bundle(client_api_dir: str = None) -> bool:
     """A post to a channel finds the channel's chat (NewsletterStore)."""
-    ok, note = _patch_newsletter_chat_bundle_file(client_api_dir or CLIENT_API_DIR)
-    print(f"[{'OK' if ok else 'WARNING'}] {note}")
-    return ok
+    return _apply_and_print(_patch_newsletter_chat_bundle_file, client_api_dir)
 
 
 def _patch_meta_loader_bundle(client_api_dir: str = None) -> bool:
     """WhatsApp Web's login-only page: wa-js stops re-requiring the modules it
     never defines, so WPP.isReady and the QR code arrive."""
-    ok, note = _patch_meta_loader_bundle_file(client_api_dir or CLIENT_API_DIR)
-    print(f"[{'OK' if ok else 'WARNING'}] {note}")
-    return ok
+    return _apply_and_print(_patch_meta_loader_bundle_file, client_api_dir)
 
 
 def _patch_wppconnect_browser(client_api_dir: str = None) -> bool:
@@ -815,9 +787,7 @@ def _patch_wppconnect_browser(client_api_dir: str = None) -> bool:
     module docstring. The search-and-replace and the file handling both live
     there, so this and ApiSetupDialog's call can't drift apart.
     """
-    ok, note = _patch_browser_controller_file(client_api_dir or CLIENT_API_DIR)
-    print(f"[{'OK' if ok else 'WARNING'}] {note}")
-    return ok
+    return _apply_and_print(_patch_browser_controller_file, client_api_dir)
 
 
 def _merge_package_json_dependencies():
@@ -1046,9 +1016,9 @@ def _main_with_catalogue(refresh_catalogue):
             print(f"[INFO] client/api_patches/{rel_path} not found — stashed current client/api/{rel_path} instead")
 
     if already_cloned:
-        print(f"[INFO] client/api/ already exists — skipping clone (checking for updates below).")
+        print("[INFO] client/api/ already exists — skipping clone (checking for updates below).")
     else:
-        print(f"[INFO] Cloning WPPConnect Server …")
+        print("[INFO] Cloning WPPConnect Server …")
         temp_node_modules = os.path.join(ROOT_DIR, "temp_node_modules")
         node_modules_path = os.path.join(CLIENT_API_DIR, "node_modules")
         has_node_modules = os.path.isdir(node_modules_path)

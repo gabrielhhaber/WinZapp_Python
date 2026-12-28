@@ -219,6 +219,12 @@ def test_the_components_job_says_the_reducers_own_sentence():
     assert total_bytes(["cudart_cu12"]) == catalog.COMPONENTS["cudart_cu12"].install_bytes
 
 
+#: In place of the network. If the stand-in for store.install is ever missed
+#: (a module loaded twice by another test file), the job stops here: without it
+#: these tests downloaded the 750 MB of the real components, into the data folder.
+_NO_NETWORK = object()
+
+
 @pytest.mark.parametrize("code, expected", [
     ("no_space", "NO_DISK_SPACE"),
     ("corrupted", "CUDA_RUNTIME_CORRUPTED"),
@@ -227,7 +233,7 @@ def test_the_components_job_says_the_reducers_own_sentence():
     ("download_failed", "CUDA_RUNTIME_DOWNLOAD_FAILED"),
     ("something new", "CUDA_RUNTIME_DOWNLOAD_FAILED"),
 ])
-def test_the_components_job_says_why_an_install_failed(monkeypatch, code, expected):
+def test_the_components_job_says_why_an_install_failed(monkeypatch, tmp_path, code, expected):
     from core.cuda_components.job import ComponentsInstallJob
     from core.transcription import errors
 
@@ -235,18 +241,27 @@ def test_the_components_job_says_why_an_install_failed(monkeypatch, code, expect
         raise store.ComponentError(code, "detail")
     monkeypatch.setattr(store, "install", fail)
     with pytest.raises(errors.TranscriptionError) as caught:
-        ComponentsInstallJob(["cudart_cu12"])._perform()
+        ComponentsInstallJob(["cudart_cu12"], root=str(tmp_path), session=_NO_NETWORK)._perform()
     assert caught.value.code == getattr(errors, expected)
 
 
-def test_the_components_job_installs_each_one_in_order(monkeypatch):
+def test_the_components_job_installs_each_one_in_order(monkeypatch, tmp_path):
     from core.cuda_components.job import ComponentsInstallJob
-    installed = []
+    installed, root = [], str(tmp_path)
     monkeypatch.setattr(store, "install",
                         lambda cid, **kwargs: installed.append((cid, kwargs["root"])))
     ids = ["cudart_cu12", model.SHARED_CUBLAS_CU12]
-    assert ComponentsInstallJob(ids, root="R")._perform() == tuple(ids)
-    assert installed == [(cid, "R") for cid in ids]
+    assert ComponentsInstallJob(ids, root=root, session=_NO_NETWORK)._perform() == tuple(ids)
+    assert installed == [(cid, root) for cid in ids]
+
+
+def test_the_shared_component_is_fetched_with_the_session_it_was_given(monkeypatch):
+    from core.transcription import cuda_runtime
+    seen = []
+    monkeypatch.setattr(cuda_runtime, "install_cuda_runtime",
+                        lambda **kwargs: seen.append(kwargs["session"]))
+    store.install(model.SHARED_CUBLAS_CU12, session=_NO_NETWORK)
+    assert seen == [_NO_NETWORK]
 
 
 def test_an_orphan_download_is_still_offered_for_removal(tmp_path, monkeypatch):

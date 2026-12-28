@@ -336,6 +336,8 @@ class _FakeMainWindowForResend:
 
 class _ResendStub:
     _on_menu_resend_message = ConversationsPanel._on_menu_resend_message
+    _drop_resent_row = ConversationsPanel._drop_resent_row
+    _send_row_again = ConversationsPanel._send_row_again
 
     def __init__(self, sorted_messages):
         self.main_window = _FakeMainWindowForResend()

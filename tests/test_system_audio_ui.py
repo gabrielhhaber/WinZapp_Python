@@ -13,6 +13,9 @@ from unittest.mock import Mock
 from tests.god_modules import conversations_source_files, conversations_source
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'client'))  # run without conftest too (above)
+from core.recording_silence import silences_all_speech, suppresses_button_focus  # noqa: E402
+
 # ConversationsPanel is split across client/ui/conversations.py (init_UI /
 # refresh_labels / __init__) and one mixin per responsibility under
 # client/ui/conversation_panel/ — the system-audio methods extracted here
@@ -32,6 +35,8 @@ def functions(paths, names, namespace=None):
     # The dictation guard of the recording methods (core/dictation.py): none is running here.
     ns.setdefault("dictation", SimpleNamespace(
         is_active=lambda panel: False, REFUSED_BY_DICTATION_I18N_KEY=''))
+    ns.setdefault("silences_all_speech", silences_all_speech)
+    ns.setdefault("suppresses_button_focus", suppresses_button_focus)
     remaining = set(names)
     for path in paths:
         if not remaining:

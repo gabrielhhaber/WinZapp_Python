@@ -38,6 +38,7 @@ import sys
 
 from accounts import is_valid_account_id
 from core import shared_changes
+from core.account_folders import read_json, same_dir
 
 UNINSTALL_KEY = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WinZapp"
 INSTALLED_MARKER = "installed_files.dat"
@@ -84,18 +85,11 @@ def candidate_install_dirs(registry_locations, local_app_data) -> list:
     return candidates
 
 
-def _same_dir(a, b) -> bool:
-    try:
-        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
-    except (OSError, ValueError):
-        return False
-
-
 def find_installed_dir(own_dir, candidates):
     """The first candidate that is an installed WinZapp with a registry of
     accounts, other than this very copy; None when there is none."""
     for folder in candidates:
-        if not folder or _same_dir(folder, own_dir):
+        if not folder or same_dir(folder, own_dir):
             continue
         if (os.path.isfile(os.path.join(folder, INSTALLED_MARKER))
                 and os.path.isfile(os.path.join(folder, "data", "global", "accounts.json"))):
@@ -103,17 +97,9 @@ def find_installed_dir(own_dir, candidates):
     return None
 
 
-def _read_json(path):
-    try:
-        with open(path, "r", encoding="utf-8") as handle:
-            return json.load(handle)
-    except (OSError, ValueError):
-        return None
-
-
 def read_registry(install_dir) -> dict:
     """The installed copy's accounts.json, read only; {} when unusable."""
-    data = _read_json(os.path.join(install_dir, "data", "global", "accounts.json"))
+    data = read_json(os.path.join(install_dir, "data", "global", "accounts.json"))
     return data if isinstance(data, dict) and isinstance(data.get("accounts"), list) else {}
 
 
@@ -146,7 +132,7 @@ def installed_running(install_dir, is_alive) -> bool:
     for name in names:
         if name.endswith(".tmp"):
             continue
-        lease = _read_json(os.path.join(folder, name))
+        lease = read_json(os.path.join(folder, name))
         if not isinstance(lease, dict):
             continue
         pid, created = lease.get("pid"), lease.get("create_time")
@@ -162,7 +148,7 @@ def installed_running(install_dir, is_alive) -> bool:
 
 def active_session_names(account_dir) -> list:
     """The WhatsApp sessions the account uses now (sessions.json, ``active``)."""
-    data = _read_json(os.path.join(account_dir, "sessions.json"))
+    data = read_json(os.path.join(account_dir, "sessions.json"))
     names = []
     for entry in (data or {}).get("sessions", []) if isinstance(data, dict) else []:
         if not isinstance(entry, dict):
@@ -187,7 +173,7 @@ def _turn_autostart_off(account_dir) -> None:
     kept the autostart setting would take it over from the installed copy and
     start on its own beside it (issue #1023)."""
     path = os.path.join(account_dir, "settings.json")
-    data = _read_json(path)
+    data = read_json(path)
     general = data.get("general") if isinstance(data, dict) else None
     if not isinstance(general, dict) or not general.get("autostart"):
         return
@@ -207,7 +193,7 @@ def copy_account(install_dir, data_root, account_id, written) -> None:
     account_source = os.path.join(source, "accounts", account_id)
     written.append(account_target)
     _copy_tree(account_source, account_target,
-               ignore=lambda folder, names: ["logs"] if _same_dir(folder, account_source) else [])
+               ignore=lambda folder, names: ["logs"] if same_dir(folder, account_source) else [])
     _turn_autostart_off(account_target)
     try:
         from core.account_merge import remember_origin
@@ -315,12 +301,12 @@ def _offer_i18n(i18n, install_dir, data_root):
     own language when it has one, else the installed copy's — the copied
     app.json sets that same language, so the offer matches what the user
     gets after answering. The installed copy is only read: app.json comes
-    from _read_json, never AppSettings (its lock file would be a write)."""
-    own = _read_json(os.path.join(data_root, "global", "app.json")) or {}
+    from read_json, never AppSettings (its lock file would be a write)."""
+    own = read_json(os.path.join(data_root, "global", "app.json")) or {}
     language = own.get("language")
     if isinstance(language, str) and language:
         return i18n
-    installed = _read_json(os.path.join(install_dir, "data", "global", "app.json")) or {}
+    installed = read_json(os.path.join(install_dir, "data", "global", "app.json")) or {}
     language = installed.get("language")
     if not (isinstance(language, str) and language):
         return i18n

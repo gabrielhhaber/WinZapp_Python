@@ -25,17 +25,11 @@ def quote_missing_before_send(response) -> bool:
 
 def mark_missing_reply_quote(chats, local_id):
     """Keep the failed text in its own chat even after the panel moved away."""
-    if not local_id:
-        return None
-    for jid, chat in chats.items():
-        records = chat.get("messages", {}).get("messages", {}).get("records", [])
-        for record in records:
-            if record.get("_local_id") == local_id:
-                record["_local_pending"] = False
-                record["_send_failed"] = True
-                record["_reply_quote_missing"] = True
-                return jid, record
-    return None
+    from core.unsent_rows import row_by_local_id
+    found = row_by_local_id(chats, local_id)
+    if found is not None:
+        found[1].update(_local_pending=False, _send_failed=True, _reply_quote_missing=True)
+    return found
 
 
 #: What the composer held when a quoted reply was queued, kept on the row only
@@ -57,5 +51,8 @@ def clear_reply_draft(record) -> None:
         # "try sending again" reads it, and a delivered message has nothing
         # to send again. Kept, it is a local path (user and folder names) in
         # messages.db for every attachment ever sent.
-        from core.message_resend import RESEND_PATH_KEY
+        # The contact, poll or recording it would send again goes for the
+        # same reason.
+        from core.message_resend import RESEND_DATA_KEY, RESEND_PATH_KEY
         record.pop(RESEND_PATH_KEY, None)
+        record.pop(RESEND_DATA_KEY, None)

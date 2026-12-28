@@ -20,7 +20,6 @@ SEND NOT VALIDATED: the `EncCommentMessage` goes out through neonize's
 another type. If the server refuses or discards the stanza, nothing happens
 besides the comment not arriving. This can only be proven with a real account.
 """
-import asyncio
 import logging
 import os
 import time
@@ -30,6 +29,9 @@ from aiohttp import web
 import comments as com
 import enc_secrets
 import msgmap
+from loop_threads import in_thread
+from responses import connected
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -64,9 +66,6 @@ def is_community_announcement(info) -> bool:
 def register_routes(r, *, session, ok, jid_from_text):
     """Wire the comment routes to the aiohttp router `r`."""
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
     def error(code, status, **extra):
         return web.json_response({"status": "error", "code": code, **extra}, status=status)
 
@@ -81,7 +80,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         if stored and stored[1] > time.monotonic():
             return stored[0]
         try:
-            info = await execute(s.client.get_group_info, jid_from_text(group))
+            info = await in_thread(s.client.get_group_info, jid_from_text(group))
             value = is_community_announcement(info)
         except Exception as e:
             log.warning("message-comments: group data unavailable (%s)", type(e).__name__)
@@ -100,12 +99,9 @@ def register_routes(r, *, session, ok, jid_from_text):
             return error("not_community_announcement", 400)
         return None
 
-    def ready(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     def name_of(s, author_wpp):
         found = s.db.contact_of(msgmap.jid_whatsmeow(author_wpp)) if author_wpp else {}
-        return found.get("name") or found.get("pushname") or ""
+        return known_name(found)
 
     async def get_comments(req):
         s = session(req)
@@ -116,7 +112,7 @@ def register_routes(r, *, session, ok, jid_from_text):
             return error("not_community_announcement" if from_other_chat(serial)
                          else "invalid_comment_request", 400)
         _, group, parent_id, _ = parts
-        if not ready(s):
+        if not connected(s):
             return unavailable()
         refusal = await check(s, group, parent_id)
         if refusal is not None:
@@ -172,13 +168,13 @@ def register_routes(r, *, session, ok, jid_from_text):
         parent_from_me, group, parent_id, parent_author = parts
         if not parent_from_me and not parent_author:
             return error("invalid_comment_request", 400)
-        if not ready(s):
+        if not connected(s):
             return unavailable()
         refusal = await check(s, group, parent_id)
         if refusal is not None:
             return refusal
         try:
-            message, reason = await execute(
+            message, reason = await in_thread(
                 prepare_send, s, group, parent_id, parent_from_me, parent_author, text)
         except Exception as e:
             log.warning("message-comments: did not encrypt (%s)", type(e).__name__)
@@ -186,7 +182,7 @@ def register_routes(r, *, session, ok, jid_from_text):
         if message is None:         # nothing was sent
             return error(reason, 503, retrySafe=True)
         try:
-            response = await execute(s.client.send_message, jid_from_text(group), message)
+            response = await in_thread(s.client.send_message, jid_from_text(group), message)
         except Exception as e:
             log.warning("message-comments: send without confirmation (%s)", type(e).__name__)
             return error("comment_unconfirmed", 502, retrySafe=False)

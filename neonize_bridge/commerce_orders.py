@@ -23,7 +23,6 @@ Amounts go as {value: thousandths, offset: 1000}. Only a business account
 answers an order it received. The pure functions are at the top (tested in
 test_commerce_orders.py). Not run against a real account.
 """
-import asyncio
 import json
 import logging
 import time
@@ -32,8 +31,9 @@ from aiohttp import web
 
 import catalog_graphql
 import commerce_common as cc
-import raw_queries as rq
 from interactive_send import interactive, to_message
+from inputs import json_object
+from loop_threads import in_thread
 
 log = logging.getLogger("bridge")
 
@@ -156,15 +156,8 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
                     quoted_context):
     """Wire the order routes to the aiohttp router `r`."""
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
     def failure(error):
         return web.json_response({"status": "error", "code": error.code}, status=error.status)
-
-    def ready(s):
-        if s.client is None or s.status != "CONNECTED" or not rq.available(s.client):
-            raise cc.CommerceRefused("commerce_unavailable")
 
     def business(s):
         try:
@@ -213,7 +206,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
         return ""
 
     def answer(s, serialized, action, note="", status="", payment=""):
-        ready(s)
+        cc.require_ready(s)
         if not business(s):
             raise cc.CommerceRefused("not_business")
         mine, chat, wpp, order, info = read_order(s, serialized)
@@ -245,7 +238,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
         return out, new_status
 
     def buyer(s, serialized, confirm):
-        ready(s)
+        cc.require_ready(s)
         mine, chat, wpp = stored(s, serialized)
         if not wpp or wpp.get("nativeFlowName") != "order_details" or not flow_params(wpp):
             raise cc.CommerceRefused("not_an_order")
@@ -283,17 +276,10 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
     async def order(req):
         async def run():
             s, serialized = session(req), message_of(req)
-            ready(s)
-            mine, _chat, wpp, _order, info = await execute(read_order, s, serialized)
-            return success({"order": order_body(wpp, info, mine, await execute(business, s))})
+            cc.require_ready(s)
+            mine, _chat, wpp, _order, info = await in_thread(read_order, s, serialized)
+            return success({"order": order_body(wpp, info, mine, await in_thread(business, s))})
         return await guarded(req, run)
-
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except ValueError:
-            body = {}
-        return body if isinstance(body, dict) else {}
 
     def note_of(body, key="note"):
         note = body.get(key)
@@ -304,15 +290,15 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
 
     async def act(req, action):
         async def run():
-            s, serialized, body = session(req), message_of(req), await body_of(req)
+            s, serialized, body = session(req), message_of(req), await json_object(req)
             note = note_of(body) if action != "accept" else ""
             status = payment = ""
             if action == "status":
                 status, payment = body.get("status"), body.get("paymentStatus") or ""
                 if status not in ORDER_STATUSES or (payment and payment not in PAYMENT_STATUSES):
                     raise cc.CommerceRefused("invalid_request")
-            sends, new_status = await execute(answer, s, serialized, action, note, status,
-                                              payment)
+            sends, new_status = await in_thread(answer, s, serialized, action, note, status,
+                                                payment)
             record(s, sends)
             return success({"accepted": True, "status": new_status})
         return await guarded(req, run)
@@ -329,7 +315,7 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
     async def order_details(req, confirm):
         async def run():
             s, serialized = session(req), message_of(req)
-            state, send = await execute(buyer, s, serialized, confirm)
+            state, send = await in_thread(buyer, s, serialized, confirm)
             if send is not None:
                 record(s, [send])
             return success(state)
@@ -345,8 +331,8 @@ def register_routes(r, *, session, jid_from_text, jid_text, destination_of, stor
         s = session(req)
         serialized = req.match_info["messageId"]
         try:
-            ready(s)
-            _mine, _chat, _wpp, order, info = await execute(read_order, s, serialized)
+            cc.require_ready(s)
+            _mine, _chat, _wpp, order, info = await in_thread(read_order, s, serialized)
         except Exception as error:
             return web.json_response({"status": "error", "message": "Error on get order",
                                       "error": getattr(error, "code", "")}, status=500)

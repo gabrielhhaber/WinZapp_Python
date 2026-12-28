@@ -1,6 +1,7 @@
 """An explicit account deletion removes one message, never an absent page."""
 import wx
 
+from core.early_live_events import repeat_after_waiting
 from core.ordered_db_writes import submit_db_write
 from core.server_event_journal import op_delete_message
 from core.remote_message_state import message_target, chat_aliases
@@ -9,6 +10,7 @@ from core.remote_message_state import message_target, chat_aliases
 def apply_message_deleted(mw, jid, mid):
     if getattr(mw, "_shutting_down", False):
         return
+    repeat_after_waiting(mw, lambda: apply_message_deleted(mw, jid, mid))
     aliases = chat_aliases(mw, jid)
     panel = getattr(mw, "conversations_panel", None)
     shown = ((getattr(panel, "conversation", None) or {}).get("remoteJid", "")

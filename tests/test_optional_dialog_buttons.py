@@ -17,7 +17,8 @@ from core.button_visibility import SCREENS
     ("ui.dialogs.add_member_dialog", "AddMemberDialog", "group_member",
      ("ContactListPicker", "get_countries", "TypeAheadComboBox")),
     ("status_tab.status_dialogs", "MyStatusDialog", "own_status",
-     ("AccessibleStatusPrev", "AccessibleStatusNext", "AccessibleStatusDelete", "VideoPlayer")),
+     ("AccessibleStatusPrev", "AccessibleStatusNext", "AccessibleStatusDelete", "VideoPlayer",
+      "CenteredBitmapPanel")),
     ("ui.dialogs.transcription_result", "TranscriptionResultDialog", "transcription", ()),
 ])
 def test_dialog_builders_use_their_own_account(monkeypatch, module, dialog_class, screen, helpers):
