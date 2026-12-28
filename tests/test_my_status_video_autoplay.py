@@ -15,7 +15,7 @@ def _dialog(msg_type, temp_paths=()):
     return SimpleNamespace(
         _mw=Mock(), _statuses=[status], _current=0, _download_generation=0,
         _content_lbl=Mock(), _video_player=Mock(), _video_bitmap=Mock(),
-        _play_pause_btn=Mock(), _refit_dialog=Mock(), _is_closed=False,
+        _play_pause_btn=Mock(), _panel=Mock(), _is_closed=False,
         _owned_temp_paths=set(temp_paths), _content_label_text=lambda: "label",
         _on_play_pause_video=Mock(), _download_and_show_image=Mock(),
     )
