@@ -941,3 +941,89 @@ def test_a_failed_row_that_became_sent_or_unconfirmed_leaves_the_count_within_on
     Now.value += 2
     module.StatusBarMixin._status_bar_failed_count(win)
     assert win._status_bar_failed["count"] == 0    # the interval passed: no stale count
+
+
+class TestFailedCountFollowsEveryExit:
+    """A failed row that is deleted, resent, or whose chat is deleted or cleared
+    starts the same background recount as a new failure does."""
+
+    def _window(self):
+        from tests.test_status_bar import window
+        win = window()
+        win._status_bar_failed = {"at": 5.0, "count": 1, "running": False}
+        win.request_status_bar_repaint = lambda: None
+        win._recompute_chat_last_message = lambda *a, **k: None
+        win._schedule_save = win._schedule_set_chats = lambda *a, **k: None
+        return win
+
+    def _panel(self, records, win):
+        from ui.conversation_panel.message_actions import MessageActionsMixin
+
+        class Panel:
+            remove_messages_by_id = MessageActionsMixin.remove_messages_by_id
+            selected_messages = set()
+            _sorted_messages = []
+            _all_sorted_messages = []
+            _messages_offset = 0
+            _unread_sep_idx = -1
+            messages_list = SimpleNamespace(GetFocusedItem=lambda: -1, GetItemCount=lambda: 0)
+            main_window = win
+            conversation = {"remoteJid": "x", "messages": {"messages": {"records": records}}}
+
+            def __getattr__(self, name):
+                return lambda *a, **k: ""
+
+        return Panel()
+
+    def _remove(self, monkeypatch, records):
+        import ui.conversation_panel.message_actions as module
+        for name in ("retire_message_notifications", "submit_db_write", "op_delete_messages",
+                     "chat_aliases", "discard_nr_pending_resend", "write_rows_deleted", "data_path"):
+            monkeypatch.setattr(module, name, lambda *a, **k: None)
+        win = self._window()
+        self._panel(records, win).remove_messages_by_id({"f"})
+        return win._status_bar_failed
+
+    def test_removing_a_failed_row_asks_for_a_recount(self, monkeypatch):
+        state = self._remove(monkeypatch, [{"key": {"id": "f"}, "_send_failed": True}])
+        assert state["dirty"] is True and state["at"] == 0.0
+
+    def test_removing_an_ordinary_row_does_not(self, monkeypatch):
+        state = self._remove(monkeypatch, [{"key": {"id": "f"}}])
+        assert not state.get("dirty") and state["at"] == 5.0
+
+    def test_deleting_or_clearing_a_chat_asks_for_a_recount(self):
+        from main_window.chat_actions import ChatActionsMixin as C
+        win = self._window()
+        win.chats = {"j": {"messages": {"messages": {"records": [{"_send_failed": True}]}}}}
+        win._deleted_chats = set()
+        win._forget_chat_lock = lambda jid: None
+        win.__dict__.setdefault("db", None)
+        win._schedule_save = win._schedule_set_chats = lambda *a, **k: None
+        C.delete_chat_local(win, "j@g.us")
+        assert win._status_bar_failed["dirty"] is True
+        win._status_bar_failed.update(dirty=False, at=5.0)
+        win.chats = {"j": {"messages": {"messages": {"records": [{"_send_failed": True}]}}}}
+        C.clear_chat_messages_local(win, "j", record_cutoff=False)
+        assert win._status_bar_failed["dirty"] is True
+
+    def test_many_events_start_one_scan_at_a_time(self, monkeypatch):
+        import main_window.status_bar as module
+        monkeypatch.setattr(module.wx, "CallAfter", lambda fn, *a: None)
+        monkeypatch.setattr(module.sb, "items_of", lambda s: [{"id": "failed", "on": True}])
+        started = []
+
+        class Held:
+            def __init__(self, target, **k):
+                pass
+
+            def start(self):
+                started.append(1)          # the scan never finishes during the test
+        monkeypatch.setattr(module.threading, "Thread", Held)
+        win = self._window()
+        win.settings = {}
+        win.chats = {}
+        for _ in range(20):
+            module.send_failures_changed(win)
+            module.StatusBarMixin._status_bar_failed_count(win)
+        assert len(started) == 1 and win._status_bar_failed["dirty"] is True

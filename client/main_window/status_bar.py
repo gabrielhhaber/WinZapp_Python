@@ -28,12 +28,14 @@ _FAILED_SCAN_SECONDS = 20.0
 
 
 def send_failures_changed(window):
-    """A message was just marked "not sent": count it now.
+    """The set of failed sends may have changed: count again now.
 
-    The count is otherwise taken by a background scan at most every
-    _FAILED_SCAN_SECONDS. Marking is the one event every path shares; the
-    paths that unmark (delete, resend, chat removal, resync replacing the
-    record) are too many to hook, so the scan stays for them."""
+    Called when a row is marked not sent and when a failed row leaves (deleted,
+    resent, its chat deleted or cleared). The count is taken by one background
+    scan that never runs twice at once: events that arrive meanwhile only set
+    `dirty`, so the next scan follows at the next tick. The periodic scan every
+    _FAILED_SCAN_SECONDS stays as the fallback for the paths not hooked (a sync
+    replacing a record)."""
     state = getattr(window, "_status_bar_failed", None)
     if state is None:
         return
