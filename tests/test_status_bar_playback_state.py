@@ -860,3 +860,170 @@ class TestHeldSeekKeyStartsFewerPipes:
         player._stop_event.set()
         time.sleep(0.4)
         assert player.started == [1.0]
+
+
+class TestFailedAndUnconfirmedSends:
+    """Upstream tells a send that certainly did not go out ("_send_failed") from
+    one that may have reached WhatsApp ("_send_unconfirmed"). The bar counts and
+    announces only the first."""
+
+    def test_the_count_ignores_unconfirmed_rows(self):
+        from core.status_bar import count_failed_sends
+        records = [{"_send_failed": True}, {"_send_unconfirmed": True}, {}]
+        chats = {"a": {"messages": {"messages": {"records": records}}}}
+        assert count_failed_sends(chats) == 1
+
+    def _panel(self, calls):
+        from types import SimpleNamespace
+        from ui.conversation_panel import text_sending
+        from ui.conversation_panel.text_sending import TextSendingMixin
+        message = {"_local_id": "l1", "_local_pending": True}
+
+        class Panel:
+            _mark_message_not_sent = TextSendingMixin._mark_message_not_sent
+            _hide_media_transfer_gauge = lambda self: None
+            _render_message_line = lambda self, msg: ""
+            _outgoing_virtual_messages = {}
+            _sorted_messages = [message]
+            messages_list = SimpleNamespace(SetItemText=lambda *a: None, RefreshItem=lambda *a: None)
+            main_window = SimpleNamespace(_schedule_save=lambda *a, **k: None)
+            conversation = {"remoteJid": "x"}
+
+            def __getattr__(self, name):
+                return lambda *a, **k: None
+
+        return Panel(), message, text_sending
+
+    def test_a_certain_failure_updates_the_bar_and_an_unconfirmed_one_does_not(self, monkeypatch):
+        calls = []
+        panel, message, module = self._panel(calls)
+        monkeypatch.setattr(module, "send_failures_changed", lambda window: calls.append("rescan"))
+        panel._mark_message_not_sent("l1", "_send_unconfirmed")
+        assert message.get("_send_unconfirmed") and not message.get("_send_failed") and calls == []
+        message2 = {"_local_id": "l2", "_local_pending": True}
+        type(panel)._sorted_messages = [message2]
+        panel._mark_message_not_sent("l2", "_send_failed")
+        assert message2["_send_failed"] and calls == ["rescan"]
+
+
+def test_a_failed_row_that_became_sent_or_unconfirmed_leaves_the_count_within_one_scan_interval(monkeypatch):
+    """The count is rescanned every _FAILED_SCAN_SECONDS, and at once when a
+    failure is marked, so a row leaving the failed state (resent and confirmed,
+    or turned unconfirmed, or deleted) cannot stay counted longer than that."""
+    import main_window.status_bar as module
+    from tests.test_status_bar import window
+    monkeypatch.setattr(module.wx, "CallAfter", lambda fn, *a: None)
+    monkeypatch.setattr(module.sb, "items_of", lambda s: [{"id": "failed", "on": True}])
+
+    class Now:
+        value = 1000.0
+    monkeypatch.setattr(module.time, "monotonic", lambda: Now.value)
+
+    class Inline:
+        def __init__(self, target, **k):
+            self.target = target
+
+        def start(self):
+            self.target()
+    monkeypatch.setattr(module.threading, "Thread", Inline)
+    win = window()
+    win.settings = {}
+    record = {"_send_failed": True}
+    win.chats = {"a": {"messages": {"messages": {"records": [record]}}}}
+    win._status_bar_failed = {"at": 0.0, "count": None, "running": False}
+    module.StatusBarMixin._status_bar_failed_count(win)
+    assert win._status_bar_failed["count"] == 1
+    record.pop("_send_failed")                     # the resend was confirmed
+    record["_send_unconfirmed"] = True
+    Now.value += module._FAILED_SCAN_SECONDS - 1
+    module.StatusBarMixin._status_bar_failed_count(win)
+    assert win._status_bar_failed["count"] == 1    # not yet scanned: bounded by the interval
+    Now.value += 2
+    module.StatusBarMixin._status_bar_failed_count(win)
+    assert win._status_bar_failed["count"] == 0    # the interval passed: no stale count
+
+
+class TestFailedCountFollowsEveryExit:
+    """A failed row that is deleted, resent, or whose chat is deleted or cleared
+    starts the same background recount as a new failure does."""
+
+    def _window(self):
+        from tests.test_status_bar import window
+        win = window()
+        win._status_bar_failed = {"at": 5.0, "count": 1, "running": False}
+        win.request_status_bar_repaint = lambda: None
+        win._recompute_chat_last_message = lambda *a, **k: None
+        win._schedule_save = win._schedule_set_chats = lambda *a, **k: None
+        return win
+
+    def _panel(self, records, win):
+        from ui.conversation_panel.message_actions import MessageActionsMixin
+
+        class Panel:
+            remove_messages_by_id = MessageActionsMixin.remove_messages_by_id
+            selected_messages = set()
+            _sorted_messages = []
+            _all_sorted_messages = []
+            _messages_offset = 0
+            _unread_sep_idx = -1
+            messages_list = SimpleNamespace(GetFocusedItem=lambda: -1, GetItemCount=lambda: 0)
+            main_window = win
+            conversation = {"remoteJid": "x", "messages": {"messages": {"records": records}}}
+
+            def __getattr__(self, name):
+                return lambda *a, **k: ""
+
+        return Panel()
+
+    def _remove(self, monkeypatch, records):
+        import ui.conversation_panel.message_actions as module
+        for name in ("retire_message_notifications", "submit_db_write", "op_delete_messages",
+                     "chat_aliases", "discard_nr_pending_resend", "write_rows_deleted", "data_path"):
+            monkeypatch.setattr(module, name, lambda *a, **k: None)
+        win = self._window()
+        self._panel(records, win).remove_messages_by_id({"f"})
+        return win._status_bar_failed
+
+    def test_removing_a_failed_row_asks_for_a_recount(self, monkeypatch):
+        state = self._remove(monkeypatch, [{"key": {"id": "f"}, "_send_failed": True}])
+        assert state["dirty"] is True and state["at"] == 0.0
+
+    def test_removing_an_ordinary_row_does_not(self, monkeypatch):
+        state = self._remove(monkeypatch, [{"key": {"id": "f"}}])
+        assert not state.get("dirty") and state["at"] == 5.0
+
+    def test_deleting_or_clearing_a_chat_asks_for_a_recount(self):
+        from main_window.chat_actions import ChatActionsMixin as C
+        win = self._window()
+        win.chats = {"j": {"messages": {"messages": {"records": [{"_send_failed": True}]}}}}
+        win._deleted_chats = set()
+        win._forget_chat_lock = lambda jid: None
+        win.__dict__.setdefault("db", None)
+        win._schedule_save = win._schedule_set_chats = lambda *a, **k: None
+        C.delete_chat_local(win, "j@g.us")
+        assert win._status_bar_failed["dirty"] is True
+        win._status_bar_failed.update(dirty=False, at=5.0)
+        win.chats = {"j": {"messages": {"messages": {"records": [{"_send_failed": True}]}}}}
+        C.clear_chat_messages_local(win, "j", record_cutoff=False)
+        assert win._status_bar_failed["dirty"] is True
+
+    def test_many_events_start_one_scan_at_a_time(self, monkeypatch):
+        import main_window.status_bar as module
+        monkeypatch.setattr(module.wx, "CallAfter", lambda fn, *a: None)
+        monkeypatch.setattr(module.sb, "items_of", lambda s: [{"id": "failed", "on": True}])
+        started = []
+
+        class Held:
+            def __init__(self, target, **k):
+                pass
+
+            def start(self):
+                started.append(1)          # the scan never finishes during the test
+        monkeypatch.setattr(module.threading, "Thread", Held)
+        win = self._window()
+        win.settings = {}
+        win.chats = {}
+        for _ in range(20):
+            module.send_failures_changed(win)
+            module.StatusBarMixin._status_bar_failed_count(win)
+        assert len(started) == 1 and win._status_bar_failed["dirty"] is True
