@@ -17,7 +17,6 @@
 
 The pure functions are at the top (tested in test_maintenance.py).
 """
-import asyncio
 import gc
 import logging
 import os
@@ -25,6 +24,8 @@ import tempfile
 import time
 
 from aiohttp import web
+from loop_threads import in_thread
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -104,23 +105,20 @@ def register_routes(r, *, session, ok, destination_of, store_sent, send_media,
     """Wire the routes to the aiohttp router `r`."""
     import contacts
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
     async def unhealthy(req):
         return web.Response(status=503)
 
     async def collect_page_garbage(req):
         session(req)
-        return ok(status="success", response=await execute(collect))
+        return ok(status="success", response=await in_thread(collect))
 
     async def profile(req):
         s = session(req)
         digits = "".join(ch for ch in req.match_info["phone"].split("@")[0] if ch.isdigit())
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
         try:
-            answer = await execute(contacts.number_status, s.client, digits, jid_from_text, jid_text)
+            answer = await in_thread(contacts.number_status, s.client, digits, jid_from_text, jid_text)
         except Exception:
             log.exception("profile")
             return web.json_response({"status": "error", "message": "Error on get number profile"},
@@ -143,7 +141,7 @@ def register_routes(r, *, session, ok, destination_of, store_sent, send_media,
 
     async def chatwoot(req):
         s = session(req)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return web.json_response({"status": "error", "message": "Disconnected"}, status=400)
         try:
             body = await req.json()
@@ -156,15 +154,15 @@ def register_routes(r, *, session, ok, destination_of, store_sent, send_media,
         try:
             if not plan["attachments"] and plan["text"]:
                 from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
-                resp = await execute(s.client.send_message, destination,
-                                     Message(conversation=plan["text"]))
+                resp = await in_thread(s.client.send_message, destination,
+                                       Message(conversation=plan["text"]))
                 store_sent(s, destination, resp)
             for item in plan["attachments"]:
-                path, mime = await execute(download, item["url"])
+                path, mime = await in_thread(download, item["url"])
                 try:
-                    resp = await execute(send_media, s, destination, item["kind"], path,
-                                         plan["text"], os.path.basename(item["url"]),
-                                         mime, item["kind"] == "audio")
+                    resp = await in_thread(send_media, s, destination, item["kind"], path,
+                                           plan["text"], os.path.basename(item["url"]),
+                                           mime, item["kind"] == "audio")
                     store_sent(s, destination, resp)
                 finally:
                     os.remove(path)

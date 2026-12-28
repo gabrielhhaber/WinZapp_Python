@@ -14,7 +14,7 @@ saying "not confirmed".
 
 import re
 from dataclasses import dataclass
-from core.api_client import api_get, api_post
+from core.api_client import account_endpoint, api_get, api_post
 from core.group_operations import group_jid
 from core import read_back
 
@@ -94,13 +94,8 @@ def parse_communities(body):
     return communities
 
 
-def _url(connection, endpoint):
-    server, port, token = connection
-    return f"{server}:{port}/api/{token}/{endpoint}", {"Authorization": f"Bearer {token}"}
-
-
 def list_communities(connection):
-    url, headers = _url(connection, "communities")
+    url, headers = account_endpoint(connection, "communities")
     response = api_get(url, headers=headers, timeout=20)
     if response.status_code != 200:
         raise ValueError("communities_unavailable")
@@ -111,7 +106,7 @@ def refresh_community(connection, jid):
     """*jid*'s community after asking WhatsApp for the groups the account is
     not in, as WhatsApp Web does when a community is opened (a read); None
     when it could not be read."""
-    url, headers = _url(connection, f"community-subgroups/{jid}")
+    url, headers = account_endpoint(connection, f"community-subgroups/{jid}")
     response = api_get(url, headers=headers, timeout=20)
     if response.status_code != 200:
         return None
@@ -127,7 +122,7 @@ def _membership(connection, community_jid, subgroup_jid, action):
     """One join or cancel, never retried: a request that timed out may have
     reached WhatsApp. The state it ended in, or ValueError with the server's
     code ("unavailable" when there was none)."""
-    url, headers = _url(connection, f"community-subgroups/{community_jid}/{subgroup_jid}/{action}")
+    url, headers = account_endpoint(connection, f"community-subgroups/{community_jid}/{subgroup_jid}/{action}")
     try:
         response = api_post(url, json={}, headers=headers, timeout=60)
         body = response.json()
@@ -189,7 +184,7 @@ def empty_groups_key(community, which):
 def _act(connection, endpoint, payload):
     """Send one action. Returns when it was not refused, which is not yet
     "it happened": run_action() reads the effect back."""
-    url, headers = _url(connection, endpoint)
+    url, headers = account_endpoint(connection, endpoint)
     response = api_post(url, json=payload, headers=headers, timeout=60)
     if response.status_code != 200:
         raise ValueError("community_action_refused")

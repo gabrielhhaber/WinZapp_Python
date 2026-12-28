@@ -44,6 +44,8 @@ from datetime import datetime
 from core.save_location import resolve_save_dialog_folder
 from core.save_dialog_selection import schedule_deselect_extension
 from core.coalesced_callback import CoalescedCallback
+from core.message_ids import bare_id
+from core.message_time import in_seconds
 
 
 #: Name of the decrypted copy a video message is played from; core.transcription.
@@ -70,14 +72,6 @@ class MediaFilesMixin:
     """Media on disk: opening, the media viewer, video, saving, downloading and
     transfer progress.
     """
-
-    def _on_ctrl_shift_s(self, event):
-        index = self.messages_list.GetFirstSelected()
-        if index < 0 or index >= len(self._sorted_messages):
-            return
-        msg_type = self._sorted_messages[index].get("messageType", "")
-        if msg_type in ("documentMessage", "imageMessage", "videoMessage", "audioMessage"):
-            self._on_action_save_as(None)
 
     # ── Media controls helpers ──────────────────────────────────────────────
 
@@ -203,10 +197,7 @@ class MediaFilesMixin:
         label = self.main_window.i18n.t("photo" if kind == "image" else "video")
 
         msg_id = msg.get("key", {}).get("id", "")
-        clean_msg_id = msg_id
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        clean_msg_id = bare_id(msg_id)
         media_path = data_path("media", f"{clean_msg_id}.wzmedia")
         filename = self._resolve_media_filename(msg)
         suffix = os.path.splitext(filename)[1]
@@ -423,10 +414,7 @@ class MediaFilesMixin:
         else:
             return
 
-        clean_msg_id = msg_id
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        clean_msg_id = bare_id(msg_id)
         media_path = data_path("media", f"{clean_msg_id}.wzmedia")
 
         def _run():
@@ -469,10 +457,7 @@ class MediaFilesMixin:
             self._video_player.toggle_pause()
             return
 
-        clean_msg_id = msg_id
-        if "_" in msg_id:
-            parts = msg_id.split("_")
-            clean_msg_id = parts[2] if len(parts) > 2 else parts[-1]
+        clean_msg_id = bare_id(msg_id)
         media_path = data_path("media", f"{clean_msg_id}.wzmedia")
 
         def _run():
@@ -680,9 +665,7 @@ class MediaFilesMixin:
         if guessed_ext == ".oga": guessed_ext = ".ogg"
 
         # Friendly timestamp suffix for fallbacks (e.g. 2026-08-07_03h55)
-        msg_ts = int(msg.get("messageTimestamp", 0) or time.time())
-        if msg_ts > 1_000_000_000_000:
-            msg_ts //= 1000
+        msg_ts = in_seconds(int(msg.get("messageTimestamp", 0) or time.time()))
         time_str = datetime.fromtimestamp(msg_ts).strftime("%Y%m%d_%H%M%S") if msg_ts > 0 else ""
 
         i18n = self.main_window.i18n

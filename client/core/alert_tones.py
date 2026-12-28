@@ -8,7 +8,11 @@ ALERT_TONE_COUNT = 10
 ALERT_TONE_EXTENSIONS = {".ogg", ".wav", ".mp3"}
 
 
-def _pack_relative_file(pack: dict, rel_path) -> str:
+def pack_relative_file(pack: dict, rel_path) -> str:
+    """Join a pack-relative path onto the pack's dir. Returns '' if the path
+    is missing or (a corrupted/hand-edited manifest) absolute — a manifest
+    must never carry an absolute path, so one is treated as not resolvable
+    rather than trusted."""
     if not rel_path or not isinstance(rel_path, str) or os.path.isabs(rel_path):
         return ""
     pack_dir = os.path.abspath(pack["dir"])
@@ -34,7 +38,7 @@ def _alert_tones_from_pack(pack: "dict | None") -> list[tuple[str, str]]:
     found: list[tuple[str, str, str]] = []
     seen_paths: set[str] = set()
     for key, rel_path in pack.get("alerts", {}).items():
-        path = _pack_relative_file(pack, rel_path)
+        path = pack_relative_file(pack, rel_path)
         if not path or not os.path.isfile(path):
             continue
         normalized = os.path.normcase(os.path.normpath(rel_path))
@@ -103,7 +107,7 @@ def resolve_alert_tone_path(active_pack, default_pack, choice: str, custom_path:
         else:
             source = pack.get("events", {}) if key == "message_background" else pack.get("alerts", {})
             rel_path = source.get(key, "")
-        path = _pack_relative_file(pack, rel_path)
+        path = pack_relative_file(pack, rel_path)
         if path and os.path.isfile(path):
             return path
     return ""

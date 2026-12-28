@@ -164,6 +164,15 @@ def _read_rejected(global_dir):
         return {}
 
 
+def _write_rejected(global_dir, data):
+    path = _rejected_path(global_dir)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
 def note_profile_rejected(global_dir, session_name, fingerprint=None):
     """Remember that WhatsApp refused to restore a session from THIS profile
     state, so no later launch offers the same bytes back to it.
@@ -193,12 +202,7 @@ def note_profile_rejected(global_dir, session_name, fingerprint=None):
         seen = [f for f in data.get(session_name, []) if f != fingerprint]
         seen.append(fingerprint)
         data[session_name] = seen[-_REJECTED_HISTORY:]
-        path = _rejected_path(global_dir)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
+        _write_rejected(global_dir, data)
         return True
     except Exception:
         logging.debug("[profile-recovery] could not record a rejected profile",
@@ -237,11 +241,7 @@ def clear_rejected_profiles(global_dir, session_name):
         if session_name not in data:
             return False
         data.pop(session_name, None)
-        path = _rejected_path(global_dir)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
+        _write_rejected(global_dir, data)
         return True
     except Exception:
         return False

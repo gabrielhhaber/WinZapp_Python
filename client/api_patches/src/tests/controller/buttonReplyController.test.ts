@@ -2,7 +2,7 @@ import { replyButtonInPage, replyToButton } from '../../controller/buttonReplyCo
 
 const ID = 'false_5511900000001@lid_3EB0AAAAAAAAAAAA';
 
-function fakePage({ present = true, extra = {}, withSender = true }: any = {}) {
+function fakePage({ present = true, extra = {}, withSender = true, meModule = 'WAWebUserUtils' }: any = {}) {
   const chat = { id: 'chat' };
   const sendButtonReply = jest.fn(async () => {});
   const sendText = jest.fn(async () => {});
@@ -29,7 +29,7 @@ function fakePage({ present = true, extra = {}, withSender = true }: any = {}) {
     WAWebSendButtonsMsgReplyChatAction: withSender ? sendButtonReply : undefined,
     WAWebSendTextMsgChatAction: { sendTextMsgToChat: sendText },
     WAWebBizInteractiveMessageQuickReplyAction: { markInteractiveButtonClicked: mark },
-    WAWebUserPrefsMeUser: { getMePnUserOrThrow_DO_NOT_USE: () => 'me' },
+    WAWebUserPrefsMeUser: {}, WAWebUserUtils: {}, [meModule]: { getMePnUserOrThrow_DO_NOT_USE: () => 'me' },
     WAWebMsgKey: class { static newId = async () => 'NEWID'; constructor(public parts: any) {} },
     WAWebAck: { ACK: { CLOCK: 0 } },
     WATimeUtils: { unixTime: () => 1790000000 },
@@ -56,6 +56,12 @@ async function inPage(fake: any, source: string, index: number, messageId = ID) 
     root.WPP = previous.WPP;
   }
 }
+
+test('a list row is answered on a build that keeps who I am in the older module too', async () => {
+  const fake = fakePage({ meModule: 'WAWebUserPrefsMeUser' });
+  expect(await inPage(fake, 'list', 1)).toEqual({ sent: true });
+  expect(fake.sendList).toHaveBeenCalledWith(fake.chat, expect.objectContaining({ from: 'me' }));
+});
 
 test('a reply button of a plain message is answered the way WhatsApp Web does', async () => {
   const fake = fakePage();

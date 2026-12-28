@@ -45,6 +45,19 @@ class ModelSelectionMixin:
             self._refresh_model_choices()
             self.status.ChangeValue("")
 
+    def _cancel_probe(self):
+        self._probe_generation += 1
+        if self._probe:
+            self._probe.cancel()
+        self._probe = None
+
+    def _destroyed(self, event):
+        if event.GetEventObject() is self:
+            self._alive = False
+            self._cancel_model_list()
+            self._cancel_probe()
+        event.Skip()
+
     def _tell(self, text):
         """Show *text* in the status and say it: the field is read-only, and
         the focus stays on the button that was pressed."""

@@ -22,6 +22,7 @@ import time
 
 import wx
 
+from core.revoked_record import is_revoked_record
 from core.transcription import _fileops, message_run, statuses
 from core.transcription import stored as stored_transcription
 from core.utils import encrypt
@@ -90,6 +91,10 @@ class StatusTranscriptionMixin:
         if not existing and not statuses.may_cache(self.settings, value):
             return stored_transcription.SAVE_DISABLED
         cached = self._cached_status_records(msg_id)
+        if any(is_revoked_record(record) for _participant, record in cached):
+            # Deleted by its poster while the run was going: the text is the
+            # withdrawn content in another form.
+            return stored_transcription.SAVE_MISSING
         if not cached:
             # Shown from the API's answer and never cached: it becomes a
             # cached status like any other, pruned when it expires.

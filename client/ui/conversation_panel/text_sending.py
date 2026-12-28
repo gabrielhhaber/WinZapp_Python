@@ -29,6 +29,7 @@ from core.message_edit import (
     restore_edit_state,
     snapshot_edit_state,
 )
+from core.message_time import in_seconds
 from core.utils import normalize_line_separators, to_editor_line_endings
 
 
@@ -474,12 +475,8 @@ class TextSendingMixin:
         records.append(virtual_msg)
         
         # Update chat timestamp (t) so the sending chat floats to the top immediately
-        msg_ts = int(virtual_msg.get("messageTimestamp", 0) or time.time())
-        if msg_ts > 1_000_000_000_000:
-            msg_ts //= 1000
-        current_t = int(chat.get("t", 0) or 0)
-        if current_t > 1_000_000_000_000:
-            current_t //= 1000
+        msg_ts = in_seconds(int(virtual_msg.get("messageTimestamp", 0) or time.time()))
+        current_t = in_seconds(int(chat.get("t", 0) or 0))
         if msg_ts > current_t:
             chat["t"] = msg_ts
 
@@ -554,6 +551,7 @@ class TextSendingMixin:
                 _played.add(local_id)
                 msg["_ui_sent"] = True
                 msg["_local_pending"] = False
+                msg.pop("_send_unconfirmed", None)      # its echo came late
                 clear_reply_draft(msg)
                 # The quoted send failed and the message went out as a plain
                 # send: drop the reply contextInfo so the row no longer reads
@@ -644,17 +642,36 @@ class TextSendingMixin:
 
     def _mark_message_failed(self, local_id: str):
         """Mark a virtual pending message as permanently failed (exhausted retries)."""
+        self._mark_message_not_sent(local_id, "_send_failed")
+
+    def _mark_message_not_sent(self, local_id: str, state: str):
+        """End the pending state of *local_id* as *state*, on screen or not.
+
+        Its chat may not be the open one: the record is marked all the same.
+        Left pending, the echo of the next message of its type would take it,
+        and it would read "sending" when the chat is opened again.
+        """
         self._hide_media_transfer_gauge()
-        self._outgoing_virtual_messages.pop(local_id, None)
+        tracked = self._outgoing_virtual_messages.pop(local_id, None)
+        if tracked is not None:
+            tracked["_local_pending"] = False
+            tracked[state] = True
         for i, msg in enumerate(self._sorted_messages):
             if msg.get("_local_id") == local_id:
                 msg["_local_pending"] = False
-                msg["_send_failed"]   = True
-                send_failures_changed(self.main_window)
+                msg[state] = True
                 self.messages_list.SetItemText(i, self._render_message_line(msg))
-                if self.conversation:
-                    self.main_window._schedule_save(dirty_jid=self.conversation.get("remoteJid"))
+                try:
+                    self.messages_list.RefreshItem(i)
+                except Exception:
+                    pass
+                tracked = msg
                 break
+        if tracked is not None:
+            self.main_window._schedule_save(
+                dirty_jid=(tracked.get("key") or {}).get("remoteJid"))
+            if state == "_send_failed":
+                send_failures_changed(self.main_window)
 
     def _mark_message_unconfirmed(self, local_id: str):
         """Mark a virtual message whose send timed out with an unknown outcome.
@@ -665,20 +682,7 @@ class TextSendingMixin:
         as "sending" forever before, which reads as success once the spinner
         stops meaning anything.
         """
-        self._hide_media_transfer_gauge()
-        self._outgoing_virtual_messages.pop(local_id, None)
-        for i, msg in enumerate(self._sorted_messages):
-            if msg.get("_local_id") == local_id:
-                msg["_local_pending"]     = False
-                msg["_send_unconfirmed"]  = True
-                self.messages_list.SetItemText(i, self._render_message_line(msg))
-                try:
-                    self.messages_list.RefreshItem(i)
-                except Exception:
-                    pass
-                if self.conversation:
-                    self.main_window._schedule_save(dirty_jid=self.conversation.get("remoteJid"))
-                break
+        self._mark_message_not_sent(local_id, "_send_unconfirmed")
 
     def _remember_cancelled_pending(self, local_id: str, msg: dict):
         """Stash the virtual message of a row deleted while it was still pending."""

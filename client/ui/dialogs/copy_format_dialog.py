@@ -12,7 +12,8 @@ import wx
 
 from core.message_copy_format import (
     COPY_ASK_SETTING, COPY_FIELDS_SETTING, copy_asks_first, dialog_rows,
-    fields_from_dialog, move_field)
+    fields_from_dialog)
+from ui.dialogs.checked_order_list import CheckedOrderListMixin
 
 _LABELS = {
     "datetime": "copy_format_field_datetime",
@@ -21,8 +22,10 @@ _LABELS = {
 }
 
 
-class CopyFormatDialog(wx.Dialog):
+class CopyFormatDialog(CheckedOrderListMixin, wx.Dialog):
     """After ShowModal() == wx.ID_OK, ``fields()`` is the chosen list."""
+
+    SPACE_WITH_MODIFIERS = True
 
     def __init__(self, parent, main_window, current, ask=None):
         self._mw = main_window
@@ -30,21 +33,12 @@ class CopyFormatDialog(wx.Dialog):
         super().__init__(parent, title=i18n.t("copy_format_title"),
                          style=wx.DEFAULT_DIALOG_STYLE)
         self._order, self._checked = dialog_rows(current)
-        self._rendering = False
 
         sizer = wx.BoxSizer(wx.VERTICAL)
         label = i18n.t("copy_format_list_label")
         sizer.Add(wx.StaticText(self, label=label), 0,
                   wx.LEFT | wx.TOP | wx.RIGHT, 8)
-        self._list = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
-        self._list.InsertColumn(0, label.replace("&", ""), width=300)
-        self._list.EnableCheckBoxes(True)
-        self._list.Bind(wx.EVT_LIST_ITEM_CHECKED, self._on_checked)
-        self._list.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._on_checked)
-        self._list.Bind(wx.EVT_KEY_DOWN, self._on_list_key)
-        self._list.Bind(wx.EVT_LIST_ITEM_ACTIVATED,
-                        lambda event: self._toggle(event.GetIndex()))
-        sizer.Add(self._list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        sizer.Add(self._make_checked_list(label), 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
         sizer.Add(wx.StaticText(self, label=i18n.t("copy_format_hint")), 0,
                   wx.ALL, 8)
         self._ask = wx.CheckBox(self, label=i18n.t("ui_copy_format_ask_label"))
@@ -71,57 +65,6 @@ class CopyFormatDialog(wx.Dialog):
 
     def _label(self, name: str) -> str:
         return self._mw.i18n.t(_LABELS[name])
-
-    def _render(self, focus: int):
-        self._rendering = True  # CheckItem fires EVT_LIST_ITEM_CHECKED
-        self._list.Freeze()
-        try:
-            self._list.DeleteAllItems()
-            for index, name in enumerate(self._order):
-                self._list.InsertItem(index, self._label(name))
-                if name in self._checked:
-                    self._list.CheckItem(index, True)
-        finally:
-            self._list.Thaw()
-            self._rendering = False
-        self._list.Focus(focus)
-        self._list.Select(focus)
-
-    def _toggle(self, index: int):
-        if 0 <= index < len(self._order):
-            self._list.CheckItem(index, not self._list.IsItemChecked(index))
-
-    def _on_checked(self, event):
-        if self._rendering:
-            return
-        index = event.GetIndex()
-        if not 0 <= index < len(self._order):
-            return
-        name = self._order[index]
-        if self._list.IsItemChecked(index):
-            self._checked.add(name)
-        else:
-            self._checked.discard(name)
-
-    def _on_list_key(self, event):
-        key = event.GetKeyCode()
-        if key == wx.WXK_SPACE:
-            self._toggle(self._list.GetFocusedItem())
-            return
-        if (event.AltDown() and event.ShiftDown() and not event.ControlDown()
-                and key in (wx.WXK_UP, wx.WXK_DOWN)):
-            self._move(-1 if key == wx.WXK_UP else 1)
-            return
-        event.Skip()
-
-    def _move(self, step: int):
-        index = self._list.GetFocusedItem()
-        target = move_field(self._order, index, step)
-        if target == index:
-            return
-        self._render(target)
-        self._mw.output(self._label(self._order[target]), interrupt=True)
-
 
 def choose_copy_format(parent, main_window, fields, ask) -> "tuple[list, bool] | None":
     """Show the dialog over `fields` and `ask`; (fields, ask) on OK, else None.

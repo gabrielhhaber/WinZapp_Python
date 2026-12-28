@@ -675,7 +675,7 @@ def test_a_voice_call_link_is_never_sent_to_the_video_switch(monkeypatch):
 
 def test_a_stopped_remote_video_clears_the_window_image_only_for_that_call(monkeypatch):
     calls = []
-    image = SimpleNamespace(SetBitmap=lambda bmp: calls.append(bmp))
+    image = SimpleNamespace(clear=lambda: calls.append("clear"))
     active = {"identity": "A"}
     stub = SimpleNamespace(call_video_image=image, _active_voice_call=active,
                            _call_remote_video_rendered=True)

@@ -22,6 +22,7 @@ import wx
 from core import commerce
 from core.commerce import BuyerOrder, CommerceError
 from core.pix_key import pix_key_text
+from ui.clipboard_text import copy_text
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
 from core.type_ahead_controls import TypeAheadListBox
@@ -76,12 +77,7 @@ class OrderUpdateDialog(BackgroundWork, wx.Dialog):
     # ── a Pix key ──────────────────────────────────────────────────────────
 
     def _on_copy(self, event):
-        copied = False
-        if wx.TheClipboard.Open():
-            try:
-                copied = wx.TheClipboard.SetData(wx.TextDataObject(self._pix))
-            finally:
-                wx.TheClipboard.Close()
+        copied = copy_text(self._pix)
         i18n = self._i18n
         self._announce(i18n.t("commerce_pix_copied") if copied else i18n.t("commerce_pix_copy_failed"))
 

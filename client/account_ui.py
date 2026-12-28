@@ -358,7 +358,6 @@ def build_accounts_menu(menu, accounts, current_account_id, i18n, id_factory):
     dict mapping wx ids to an action: {'switch': account_id} or
     {'open_switch': True}/{'open_manager': True}/{'close_current': True}.
     """
-    wx = _wx()
     id_map: dict = {}
     for slot, acc in accelerator_slots(switchable_accounts(accounts)):
         item_id = id_factory()

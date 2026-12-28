@@ -79,6 +79,7 @@ from core.bass_plugins import (
 from core.audio_devices import find_output_device_index, find_default_output_device_index
 from core.alert_tones import (
     discover_alert_tone_choices,  # noqa: F401 - reached from the alert dialogs
+    pack_relative_file,
     resolve_alert_tone_path,  # noqa: F401 - reached from the alert dialogs
 )
 
@@ -970,7 +971,7 @@ def resolve_classic_sound_path(default_pack, event_key: str) -> str:
     name = CLASSIC_EVENT_FILES.get(event_key) or CLASSIC_ONLY_EVENT_FILES.get(event_key)
     if not name or not default_pack:
         return ""
-    path = _pack_relative_file(default_pack, f"{CLASSIC_SOUNDS_FOLDER}/{name}")
+    path = pack_relative_file(default_pack, f"{CLASSIC_SOUNDS_FOLDER}/{name}")
     return path if path and os.path.isfile(path) else ""
 
 
@@ -1044,23 +1045,6 @@ def discover_sound_packs(sounds_root: str) -> dict:
     return packs
 
 
-def _pack_relative_file(pack: dict, rel_path) -> str:
-    """Join a pack-relative path onto the pack's dir. Returns '' if the path
-    is missing or (a corrupted/hand-edited manifest) absolute — a manifest
-    must never carry an absolute path, so one is treated as not resolvable
-    rather than trusted."""
-    if not rel_path or not isinstance(rel_path, str) or os.path.isabs(rel_path):
-        return ""
-    pack_dir = os.path.abspath(pack["dir"])
-    candidate = os.path.abspath(os.path.join(pack_dir, rel_path))
-    try:
-        if os.path.commonpath((pack_dir, candidate)) != pack_dir:
-            return ""
-    except ValueError:
-        return ""
-    return candidate
-
-
 def resolve_sound_event_path(active_pack, default_pack, event_key: str, override_path: str = "") -> str:
     """Resolve the file to play for a Sound Events entry, in priority order:
     1. `override_path` (a per-event custom path the user set), if it exists.
@@ -1085,7 +1069,7 @@ def resolve_sound_event_path(active_pack, default_pack, event_key: str, override
         if not pack:
             continue
         for key in keys:
-            p = _pack_relative_file(pack, pack.get("events", {}).get(key, ""))
+            p = pack_relative_file(pack, pack.get("events", {}).get(key, ""))
             if p and os.path.isfile(p):
                 return p
     return ""

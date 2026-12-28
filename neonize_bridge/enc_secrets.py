@@ -21,7 +21,7 @@ log = logging.getLogger("bridge")
 def root_info(chat: str, sender: str, from_me: bool, msg_id: str):
     """The neonize `MessageInfo` of the commented or reacted-to message, which
     is all whatsmeow reads of it (chat, sender, id and who sent it)."""
-    from neonize.proto.Neonize_pb2 import JID, MessageInfo, MessageSource
+    from neonize.proto.Neonize_pb2 import MessageInfo, MessageSource
     from neonize.utils import build_jid
 
     def jid(text):

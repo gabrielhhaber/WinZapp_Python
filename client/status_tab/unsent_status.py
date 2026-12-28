@@ -54,7 +54,8 @@ def can_retry(post, file_exists=os.path.isfile) -> bool:
 
 def restored_row(old_row, unsent_id, entry, row_unsent, contact_row, contacts, count):
     """The row to focus after the list was rebuilt: the same unsent post, or
-    the same contact (found by its entry: the rebuild re-sorts them), else
+    the same contact (found by its entry, or by its JID when the statuses were
+    loaded again: the rebuild re-sorts them), else
     the old row number kept inside the list; -1 for an empty list."""
     if count <= 0:
         return -1
@@ -64,9 +65,28 @@ def restored_row(old_row, unsent_id, entry, row_unsent, contact_row, contacts, c
                 return row
     if entry is not None:
         for index, candidate in enumerate(contacts):
-            if candidate is entry and index in contact_row:
+            same = candidate is entry or (entry.get("jid") and candidate.get("jid") == entry["jid"])
+            if same and index in contact_row:
                 return contact_row[index]
     return min(max(old_row, 0), count - 1)
+
+
+def status_id_at(entry, index):
+    """The id of a contact's status by its position, or None."""
+    statuses = (entry or {}).get("statuses") or []
+    return (statuses[index].get("key") or {}).get("id") if 0 <= index < len(statuses) else None
+
+
+def keep_chosen_contact(panel, row, status_id):
+    """The rebuild forgot which contact, and which of their statuses, the like,
+    reply and copy keys act on: the contact of the focused row, on the status
+    with this id if it is still there."""
+    index = panel._status_row_contact.get(row, -1)
+    if not 0 <= index < len(panel._status_contacts):
+        return
+    panel._selected_contact_idx = index
+    ids = [(s.get("key") or {}).get("id") for s in panel._status_contacts[index].get("statuses", [])]
+    panel._current_status_idx = ids.index(status_id) if status_id in ids else 0
 
 
 class UnsentStatusMixin:
@@ -94,10 +114,12 @@ class UnsentStatusMixin:
     def _redraw_unsent_rows(self):
         """Rebuild the list with the rows as they are now, keeping the user on
         the same row by what it is (the rebuild inserts or removes unsent rows
-        above it and re-sorts the contacts), inside Freeze/Thaw.
+        above it and re-sorts the contacts), inside Freeze/Thaw. Statuses that a
+        quiet load left in `_waiting_statuses` come in with it.
 
         Not while a status is open in the inline viewer (the rebuild closes
-        it, and showing it again restarts a video being watched), nor while
+        it, and showing it again restarts a video being watched) or in the
+        media viewer (which goes back to its contact by position), nor while
         a status is being composed (the list is hidden then). The rows wait
         (`_unsent_redraw_pending`) until the viewer or the composer closes
         (`_flush_unsent_redraw()`) or the list is rebuilt anyway, which brings
@@ -109,7 +131,8 @@ class UnsentStatusMixin:
         if getattr(self, "_list_is_loading", False) or not hasattr(self, "_status_contacts"):
             return
         composing = getattr(self, "_is_status_composer_open", None)
-        if self._viewer_panel.IsShown() or (callable(composing) and composing()):
+        if (self._viewer_panel.IsShown() or getattr(self, "_media_viewer_open", False)
+                or (callable(composing) and composing())):
             self._unsent_redraw_pending = True
             return
         self._unsent_redraw_pending = False
@@ -119,19 +142,25 @@ class UnsentStatusMixin:
         contact_idx = getattr(self, "_status_row_contact", {}).get(row, -1)
         contacts = self._status_contacts
         entry = contacts[contact_idx] if 0 <= contact_idx < len(contacts) else None
+        chosen = getattr(self, "_selected_contact_idx", -1) == contact_idx >= 0
+        current = status_id_at(entry, getattr(self, "_current_status_idx", 0))
+        my_statuses, contacts = (getattr(self, "_waiting_statuses", None)
+                                 or (self._my_statuses, contacts))
         lst.Freeze()
         try:
-            self._populate_list(self._my_statuses, contacts)
+            self._populate_list(my_statuses, contacts, focus_first=False)
             target = restored_row(row, unsent_id, entry, self._status_row_unsent,
                                   self._status_contact_row, self._status_contacts,
                                   lst.GetItemCount())
-            if target > 0:
+            if target >= 0:
                 self._restoring_status_row = True
                 try:
                     lst.Focus(target)
                     lst.Select(target)
                 finally:
                     self._restoring_status_row = False
+                if chosen:
+                    keep_chosen_contact(self, target, current)
         finally:
             lst.Thaw()
 

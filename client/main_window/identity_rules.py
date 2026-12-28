@@ -143,6 +143,13 @@ def record_linked_phone_if_unknown(main_window, linked_value) -> bool:
 
 
 def participant_digits(jid) -> str:
+    """*jid* without its @suffix AND without any ":device" companion suffix
+    ("5511999999999:60@s.whatsapp.net" -> "5511999999999"); "" when it is not
+    text. WPPConnect's group-participant "id" values commonly carry the device
+    suffix; comparing against it verbatim (a bare ``.split("@")[0]``) never
+    matched the current user's own JID, so the "am I an admin of this group"
+    check always came back False even for a genuine admin.
+    """
     if not isinstance(jid, str):
         return ""
     return jid.rsplit("@", 1)[0].split(":")[0]

@@ -78,12 +78,11 @@ import hashlib
 import logging
 import os
 import re
-import time
 import zipfile
 from dataclasses import dataclass
 
 from app_paths import global_dir
-from coord_locks import LockTimeout, models_lock
+from coord_locks import LockTimeout
 from core import tls_trust
 from core.transcription import device, errors, model_store
 from core.transcription._fileops import (
@@ -181,11 +180,6 @@ _CHUNK_BYTES = 1024 * 1024
 # (connect, read) — as in model_store: the read timeout is per read and has to
 # survive a stalled CDN, not bound the transfer.
 _HTTP_TIMEOUT = (30, 300)
-
-# See model_store._hold_models_lock() for why the wait is sliced and why the
-# deadline is this far out; the reasoning is the same lock and the same user.
-_LOCK_TIMEOUT_SECONDS = 12 * 60 * 60.0
-_LOCK_POLL_SECONDS = 2.0
 
 
 @dataclass(frozen=True)
@@ -523,7 +517,6 @@ def _resolve(directory) -> str:
     return str(directory) if directory else default_cuda_runtime_dir()
 
 
-@contextlib.contextmanager
 def _hold_runtime_lock(directory, should_cancel=None):
     """Hold the cross-process lock on `directory`, still answering Cancel.
 
@@ -533,24 +526,12 @@ def _hold_runtime_lock(directory, should_cancel=None):
     slices for the reason spelled out at model_store._hold_models_lock(): the
     underlying wait cannot be interrupted, so between attempts is the only
     place a user's Cancel can be noticed.
+
+    The lock FILE goes in the global dir, not inside `directory`: the flock
+    fallback creates it, and a file of ours in there would defeat the "leave no
+    directory of ours behind" cleanup below.
     """
-    deadline = time.monotonic() + _LOCK_TIMEOUT_SECONDS
-    while True:
-        # The lock FILE goes in the global dir, not inside `directory`: the
-        # flock fallback creates it, and a file of ours in there would defeat
-        # the "leave no directory of ours behind" cleanup below.
-        lock = models_lock(directory, global_dir(), timeout=_LOCK_POLL_SECONDS)
-        try:
-            lock.acquire()
-            break
-        except LockTimeout:
-            _check_cancel(should_cancel)
-            if time.monotonic() >= deadline:
-                raise
-    try:
-        yield lock
-    finally:
-        lock.release()
+    return model_store.hold_directory_lock(directory, should_cancel)
 
 
 def _install_locked(directory, root_created, progress, should_cancel, session):

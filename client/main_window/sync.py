@@ -15,7 +15,7 @@ from core.jid_device import strip_device_suffix
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current, schedule_backfill
 from core.database_bridge import DatabaseBridge
 from core.ordered_db_writes import pending_snapshot
-from core.pending_delete_reads import hide_pending_in_chats
+from core.pending_delete_reads import hide_pending_at_start
 from core.remote_reconcile import (
     MAX_MIRRORED_DELETIONS,
     outside_rollback_gaps as _outside_rollback_gaps,
@@ -39,6 +39,8 @@ from core.sync_progress import ProgressThrottle
 from core.resume_message_sync import promote_resume_rechecks
 from ui.dialogs.checkbox_confirm import confirm_with_checkbox
 from app_paths import data_path
+from core.early_live_events import release_soon
+from core.ordered_db_writes import start_server_event_writes
 from core.conversation_resync import (
     deletions_to_apply,
     record_fingerprints,
@@ -450,12 +452,7 @@ class SyncMixin:
         if getattr(self, "_identity_writer", None) is None:
             from core.ordered_writer import OrderedWriter
             self._identity_writer = OrderedWriter("identity-db-writes")
-        # Changes a server event asked for that an earlier run did not finish
-        # writing (core/server_event_journal.py): queued again, reads hide them.
-        try:
-            self._server_event_writes.adopt_journal()
-        except Exception as exc:
-            logging.warning("[prepare_sync] server-event journal: %s", type(exc).__name__)
+        start_server_event_writes(self)
         logging.info("[prepare_sync] DatabaseBridge open — loading metadata")
         self._load_chat_lock_vault()
         # Load persistent metadata from database with fallback/bootstrap from settings.json
@@ -646,8 +643,7 @@ class SyncMixin:
         queued_deletes = pending_snapshot(self)
         self.chats = self.get_chats()
         # A delete an earlier run did not finish writing stays deleted here too.
-        for jid in hide_pending_in_chats(queued_deletes, self.chats):
-            self._recompute_chat_last_message(jid, persist=False)
+        hide_pending_at_start(self, queued_deletes)
         misfiled_group_repair.refresh_after_return(self, *returned)
         self._reconstruct_last_reactions_from_records()
         logging.info("[prepare_sync] local chats loaded (%d) — loading LID cache", len(self.chats))
@@ -821,6 +817,7 @@ class SyncMixin:
         # coming to re-fetch anything, so live events are the only source of
         # new data there is — dropping them would be strictly worse.
         self._sync_ever_started = True
+        release_soon(self)
         self._last_sync_attempt_ts = time.time()
         try:
             # Handed down rather than re-read inside (issue #198): a

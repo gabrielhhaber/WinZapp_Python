@@ -305,12 +305,6 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         if self._alive and generation == self._probe_generation:
             self._tell(self._t(error or "ai_local_connection_ok"))
 
-    def _cancel_probe(self):
-        self._probe_generation += 1
-        if self._probe:
-            self._probe.cancel()
-        self._probe = None
-
     def _ok(self, event):
         """Keep the window open, saying why, while the address or the model
         cannot be used. A blank model is allowed: the provider is then simply
@@ -345,10 +339,3 @@ class AILocalProviderDialog(ModelSelectionMixin, wx.Dialog):
         """The draft: the normalized address, the model ("" when none was
         chosen), the key ("" for none) and the on/off switch."""
         return self._result
-
-    def _destroyed(self, event):
-        if event.GetEventObject() is self:
-            self._alive = False
-            self._cancel_model_list()
-            self._cancel_probe()
-        event.Skip()

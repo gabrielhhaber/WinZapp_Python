@@ -4,6 +4,7 @@ import time
 
 import wx
 
+from core.early_live_events import repeat_after_waiting
 from core.message_stars import apply_remote_star, remote_star_state
 from core.remote_message_state import message_target, chat_aliases
 
@@ -12,6 +13,7 @@ def apply_star_changed(mw, jid, mid, state):
     """Main thread: mutate resident flags and schedule an atomic disk update."""
     if getattr(mw, "_shutting_down", False):
         return
+    repeat_after_waiting(mw, lambda: apply_star_changed(mw, jid, mid, state))
     aliases = chat_aliases(mw, jid)
     for alias in aliases:
         locked = getattr(mw, "is_chat_locked", lambda j: False)(alias)

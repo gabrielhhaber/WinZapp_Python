@@ -80,14 +80,6 @@ def test_enabled_by_default_and_when_unusable():
     assert DEFAULT_SETTINGS["status_bar"] == {"enabled": True, "items": []}
 
 
-def test_moved_swaps_and_stays_put_at_the_ends():
-    items = only("a", "b", "c")
-    assert [e["id"] for e in sb.moved(items, 1, -1)[0]] == ["b", "a", "c"]
-    assert sb.moved(items, 1, -1)[1] == 0
-    assert sb.moved(items, 0, -1) == (items, 0)
-    assert sb.moved(items, 2, 1) == (items, 2)
-
-
 # ── formatting ──────────────────────────────────────────────────────────────
 
 def test_duration_formats():

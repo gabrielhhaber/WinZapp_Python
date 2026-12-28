@@ -12,16 +12,18 @@ lists every member with a state, and the call goes on while someone is
 
 The pure functions are at the top (tested in test_ongoing_calls.py).
 """
-import asyncio
 import logging
 import threading
 import time
 
-from aiohttp import web
 
 import msgmap
-from groups import user_of
+from groups import account_users, user_of
 from redaction import redact
+from inputs import body_of
+from loop_threads import in_thread
+from responses import connected, error
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -213,24 +215,11 @@ def known(media) -> Known:
 def register_routes(r, *, session, ok):
     """Wire the ongoing group call routes to the aiohttp router `r`."""
 
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    async def in_thread(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except Exception:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     def ready(s):
         media = getattr(s, "call_media", None)
         if media is None or not media.ongoing_available():
             return None, error("this neonize build does not find ongoing group calls", 501)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return None, error("Disconnected", 400)
         return media, None
 
@@ -246,9 +235,6 @@ def register_routes(r, *, session, ok):
         if answer is None:
             registry.forget(call["id"])
         return answer
-
-    def mine_of(s):
-        return {user_of(s.me or ""), user_of(s.lid or "")} - {""}
 
     def live_entry(media, call, mine):
         """entry_of() a call still going on, or None."""
@@ -273,7 +259,7 @@ def register_routes(r, *, session, ok):
         if not group.endswith("@g.us"):
             return error("A group chat is required", 400)
         call = known(media).for_chat(group)
-        entry = await in_thread(live_entry, media, call, mine_of(s)) if call else None
+        entry = await in_thread(live_entry, media, call, account_users(s)) if call else None
         return ok(status="success", response=None if entry is None else {
             "id": entry["id"], "groupJid": group, "isVideo": entry["isVideo"]})
 
@@ -283,7 +269,7 @@ def register_routes(r, *, session, ok):
         if refused is not None:
             return refused
 
-        mine = mine_of(s)
+        mine = account_users(s)
 
         def collect():
             return [e for e in (live_entry(media, c, mine) for c in known(media).recent()) if e]
@@ -297,11 +283,10 @@ def register_routes(r, *, session, ok):
         call_id = str((await body_of(req)).get("callId") or "")
         if not call_id or len(call_id) > 512:
             return error("A call id is required", 400)
-        mine = mine_of(s)
+        mine = account_users(s)
 
         def name_of(jid, lid):
-            found = s.db.contact_of(jid, lid)
-            return found.get("name") or found.get("pushname") or ""
+            return known_name(s.db.contact_of(jid, lid))
 
         def read():
             if media.in_call(call_id):
