@@ -4,6 +4,8 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Powiadomienia: po aktywowaniu powiadomienia WinZapp otwiera czat i ustawia fokus dokładnie na wiadomości, której dotyczy powiadomienie, a nie na separatorze nieprzeczytanych ani na innej wiadomości; wiadomość starsza niż wczytana strona jest czytana z bazy danych w tle.
+- Czaty: jeśli zapis danych czatu (liczby nieprzeczytanych, nazwy, stanu archiwizacji, ostatniej wiadomości) się nie powiedzie, na przykład z powodu chwilowej blokady bazy danych, WinZapp zachowuje czat jako oczekujący i próbuje ponownie kilka razy oraz jeszcze raz przy zamykaniu, zamiast o nim zapomnieć.
 - Zarchiwizowane czaty: w Ustawienia → Powiadomienia grupa „Powiadomienia z zarchiwizowanych czatów” pozwala wybrać, kiedy program ma powiadamiać o wiadomościach. Domyślnie obowiązuje „Nigdy nie powiadamiaj”, tak jak w WhatsAppie. Możesz powiadamiać o nowych wiadomościach z niewyciszonych czatów albo tylko wtedy, gdy jest widoczna lista zarchiwizowanych czatów lub ostatnio otwarty czat jest zarchiwizowany. Ustawienie nie wycisza odczytu wiadomości w czacie otwartym na pierwszym planie.
 - Czaty z botami (Meta AI i inne): w oknie informacji o czacie przycisk „Zmień nazwę czatu” (Alt+M) pozwala nadać czatowi własną nazwę na tym komputerze. Pozostaw puste pole, aby przywrócić pierwotną nazwę. Nazwa na telefonie pozostanie taka sama.
 - Ustawienia (zgłoszenie #1203): w kategorii „Transkrypcja lokalna” są trzy tryby automatycznej transkrypcji odebranych wiadomości głosowych i filmów: „Brak”, „Lokalnie, za pomocą Whispera” i „Online, za pomocą usług AI”. Transkrypcja starszych wiadomości odebranych z opóźnieniem jest dostępna w trybie lokalnym.
