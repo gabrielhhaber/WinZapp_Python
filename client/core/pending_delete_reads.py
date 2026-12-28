@@ -65,25 +65,23 @@ def hide_pending_in_chats(snapshot, chats) -> list:
     if not snapshot:
         return stale
     for jid, chat in chats.items():
-        box = (chat.get("messages") or {}).get("messages") or {}
-        records = box.get("records")
-        if records:
-            box["records"] = hide_pending_deletes(snapshot, jid, records)
-        last = chat.get("lastMessage")
-        if isinstance(last, dict) and any(t.hides(jid, last) for t in snapshot):
-            stale.append(jid)
+        try:
+            box = (chat.get("messages") or {}).get("messages") or {}
+            records = box.get("records")
+            if records:
+                box["records"] = hide_pending_deletes(snapshot, jid, records)
+            last = chat.get("lastMessage")
+            if isinstance(last, dict) and any(t.hides(jid, last) for t in snapshot):
+                stale.append(jid)
+        except Exception as exc:        # this chat only: the others are still filtered
+            logging.warning("[pending-deletes] a chat was not filtered: %s", type(exc).__name__)
     return stale
 
 
 def hide_pending_at_start(mw, snapshot) -> None:
     """`hide_pending_in_chats` for the chats just loaded, and their previews.
     One malformed record must not stop the window from opening."""
-    try:
-        stale = hide_pending_in_chats(snapshot, mw.chats)
-    except Exception as exc:
-        logging.warning("[pending-deletes] not hidden at start: %s", type(exc).__name__)
-        return
-    for jid in stale:
+    for jid in hide_pending_in_chats(snapshot, mw.chats):
         try:
             mw._recompute_chat_last_message(jid, persist=False)
         except Exception as exc:

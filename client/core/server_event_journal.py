@@ -20,6 +20,7 @@ The file holds no message text. A line that does not decrypt is skipped.
 """
 import json
 import logging
+import os
 import threading
 import time
 
@@ -131,6 +132,11 @@ class Journal:
         self._line_checked = False
         self._read_failed = False     # the last read could not read the file
         self._skipped = 0             # lines the last read left out (unreadable, other account)
+
+    @property
+    def folder(self) -> str:
+        """The account's data folder, where the file is."""
+        return os.path.dirname(self._path_fn())
 
     def _line(self, record):
         return self._fernet_fn().encrypt(json.dumps(record).encode()) + b"\n"

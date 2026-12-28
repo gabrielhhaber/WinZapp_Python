@@ -25,6 +25,7 @@ from core.local_history_import import (
     run_import,
     undo_import_from_backup,
 )
+from core.ordered_db_writes import finish_leftovers_before_adding_history
 from core.local_history_import.filters import has_active_filters
 from core.local_history_import.temp_dirs import sweep_leftover_decrypted_dirs_in_background
 from core.local_history_import.ui_helpers import (
@@ -194,6 +195,7 @@ class LocalHistoryImportMixin:
             request = consume_pending_import(own, self.key)
             if request is None:
                 return
+            finish_leftovers_before_adding_history(self)
             self._execute_startup_local_import(own, request, i18n)
         except Exception:
             logging.exception("[local-import] startup local import failed")

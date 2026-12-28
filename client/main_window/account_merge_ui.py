@@ -18,6 +18,7 @@ import wx
 
 from app_paths import data_path
 from core import account_merge as merge
+from core.ordered_db_writes import finish_leftovers_before_adding_history
 
 
 class AccountMergeMixin:
@@ -46,6 +47,7 @@ class AccountMergeMixin:
 
     def _run_account_merge(self, own, source):
         t = self.i18n.t
+        finish_leftovers_before_adding_history(self)
         try:
             counts = merge.merge_account_data(source, own)
         except merge.MergeError as error:

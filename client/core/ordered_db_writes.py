@@ -41,6 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from cryptography.fernet import Fernet
 
 from app_paths import data_path
+from core.leftover_deletes import finish_before_adding_history, leftovers
 from core.message_time import in_seconds
 from core.server_event_journal import Journal, apply_op, is_valid_op, tombstone_for
 
@@ -106,7 +107,7 @@ class OrderedDbWrites:
         """At start: queue what an earlier run left unfinished."""
         if self._journal is None:
             return 0
-        found = self._journal.pending()
+        found = leftovers(self._journal)
         for seq, op in found:
             self._queue(_Entry(seq, op))
         return len(found)
@@ -234,6 +235,18 @@ class OrderedDbWrites:
         return done
 
 
+def _journal_of(mw):
+    return Journal(lambda: data_path("server_event_journal.bin"),
+                   lambda: Fernet(mw.key),
+                   lambda: str(getattr(mw, "account_id", "") or ""))
+
+
+def finish_leftovers_before_adding_history(mw) -> None:
+    """For what adds history to the closed database at start (an import, a
+    merge): see core/leftover_deletes.py."""
+    finish_before_adding_history(mw.key, _journal_of(mw))
+
+
 def start_server_event_writes(mw) -> None:
     """Give the window its writer, one thread in order, drained before the
     database closes, and queue what an earlier run left in the journal: until
@@ -246,10 +259,7 @@ def start_server_event_writes(mw) -> None:
     if getattr(mw, "_server_event_writes", None) is not None:
         return
     mw._server_event_writes = OrderedDbWrites(
-        get_db=lambda: getattr(mw, "db", None),
-        journal=Journal(lambda: data_path("server_event_journal.bin"),
-                        lambda: Fernet(mw.key),
-                        lambda: str(getattr(mw, "account_id", "") or "")))
+        get_db=lambda: getattr(mw, "db", None), journal=_journal_of(mw))
     try:
         mw._server_event_writes.adopt_journal()
     except Exception as exc:

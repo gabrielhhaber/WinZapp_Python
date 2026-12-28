@@ -109,8 +109,12 @@ class TestStartup:
         mw.chats, mw._recompute_chat_last_message = mw.db.get_chats(), recompute
         reads.hide_pending_at_start(mw, mw._server_event_writes.snapshot())
         assert sorted(redone) == sorted([(OTHER, False), (JID, False)])
-        mw.chats = {JID: "not a chat"}
-        reads.hide_pending_at_start(mw, mw._server_event_writes.snapshot())
+
+    def test_a_malformed_chat_does_not_leave_the_next_ones_unfiltered(self, mw):
+        mw._server_event_writes.submit_op(op_clear(OTHER, 2000, [], []))
+        chats = {"broken@s.whatsapp.net": "not a chat", **mw.db.get_chats()}
+        assert reads.hide_pending_in_chats(mw._server_event_writes.snapshot(), chats) == [OTHER]
+        assert chats[OTHER]["messages"]["messages"]["records"] == []
 
     def test_prepare_sync_filters_what_it_loads(self):
         import inspect
