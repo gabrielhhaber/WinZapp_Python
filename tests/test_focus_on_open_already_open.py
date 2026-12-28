@@ -70,6 +70,9 @@ class _Stub(PinnedMessagesMixin, ReadingPositionMixin):
     _focus_already_open_conversation = ConversationsPanel._focus_already_open_conversation
     _focus_composer = ConversationsPanel._focus_composer
     navigate_to_conversation = ConversationsPanel.navigate_to_conversation
+    _set_message_focus_request = ConversationsPanel._set_message_focus_request
+    _focus_after_open = ConversationsPanel._focus_after_open
+    _place_in_control = ConversationsPanel._place_in_control
 
     def __init__(self, setting="message_field", rows=5, sep_idx=-1, field_enabled=True):
         self.main_window = type("MW", (), {
@@ -149,6 +152,16 @@ class TestAnAlreadyOpenConversation:
         _open_again(stub, monkeypatch)
         assert stub.message_field.focused == 0
         assert stub.messages_list.set_focus_calls == 1
+
+    def test_a_notifications_message_wins_over_the_setting(self, monkeypatch):
+        stub = _Stub(setting="message_field")
+        located = []
+        stub.locate_message_row = lambda jid, mid, wanted, done: located.append((jid, mid))
+        stub._current_focus = lambda: None
+        _open_again(stub, monkeypatch, focus_message_id="C")
+        assert located == [(JID, "C")] and stub.message_field.focused == 0
+        _open_again(stub, monkeypatch)                  # the next opening is an ordinary one
+        assert len(located) == 1 and stub.message_field.focused == 1
 
     def test_take_focus_false_moves_nothing(self, monkeypatch):
         stub = _Stub(setting="message_field")

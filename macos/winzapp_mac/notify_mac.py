@@ -70,7 +70,7 @@ def _handle(response):
         wx.CallAfter(mgr._do_react, jid, key, action.split(":", 1)[1])
         return
     if action in (str(UN.UNNotificationDefaultActionIdentifier), "reply"):
-        wx.CallAfter(mgr._do_open, jid)
+        wx.CallAfter(mgr._do_open, jid, json.loads(str(info.get("focus") or "null")) or key)
 
 
 def _ensure_center(mgr):
@@ -109,7 +109,7 @@ def _register_categories(mgr):
     _center.setNotificationCategories_(cats)
 
 
-def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
+def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, focus_key=None):
     """Mirror of NotificationManager._dispatch for the Mac notifier."""
     from core.quiet_hours import is_quiet_hours_active
     from core.notification_decision import (
@@ -163,6 +163,7 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None):
         content.setThreadIdentifier_(identifier)
         content.setCategoryIdentifier_(CAT_PLAIN if locked else CAT_INTERACTIVE)
         content.setUserInfo_({"jid": remote_jid, "key": json.dumps(msg_key if not locked else None),
+                              "focus": json.dumps(focus_key if not locked else None),
                               "wz_acct": self._toast_group()})
         # Silent: WinZapp plays its own per-chat sound (above).
         req = UN.UNNotificationRequest.requestWithIdentifier_content_trigger_(

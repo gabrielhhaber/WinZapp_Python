@@ -77,6 +77,7 @@ Where to look (and where new code goes):
     links                    links panel of the focused message
     mentions                 @mentions panel and suggestions
     bookmarks                message bookmarks
+    message_locate           a message's row by its id (bookmarks, notifications): resident, or read from the database
     reading_position         "continue where you left off": the row each conversation was left on
     pinned_messages          pinned-message overview and history navigation
     message_list_proxy       the message list's menu and shortcuts run on a message from a window over it
