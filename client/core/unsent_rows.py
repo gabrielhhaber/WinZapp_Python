@@ -15,16 +15,12 @@ has.
 
 from core.message_resend import needs_resend
 from core.message_time import message_seconds
-from core.send_refusal import wire_text
+from core.send_refusal import may_be_copy, wire_text
 from core.transcription.stored import is_unsent
 
 
 #: On an unsent row: the id of the copy of it that a sync brought.
 DELIVERED_ID = "_delivered_id"
-
-#: How far the PC's clock, which dates an unsent row, may be ahead of WhatsApp's.
-_CLOCK_SLACK = 300
-
 
 def _records(chat) -> list:
     return list(((chat.get("messages") or {}).get("messages") or {}).get("records") or [])
@@ -62,9 +58,9 @@ def claim_delivered(fetched, resident, sent_ids=()) -> dict:
 
     A sync can bring a message before its echo, which then finds its id already
     there and claims nothing (unconfirmed_text_row()). Same rule: only a text,
-    by its text, and each message claims one row. It has to be new here (in no
-    row, and not in *sent_ids*, the ids other sends were answered with) and not
-    older than the row, or an old "ok" would pass for the one just written.
+    by its text and time (may_be_copy()), and each message claims one row. It has
+    to be new here (in no row, and not in *sent_ids*, the ids other sends were
+    answered with).
 
     A row still being sent keeps the id it was claimed by, for the answer of its
     send to settle it (delivered_id())."""
@@ -76,11 +72,9 @@ def claim_delivered(fetched, resident, sent_ids=()) -> dict:
     taken.update(sent_ids, (r.get(DELIVERED_ID) for r in waiting))
     for message in sorted(fetched, key=message_seconds):
         key = message.get("key") or {}
-        text = wire_text(message)
-        if not (key.get("fromMe") and text) or key.get("id") in taken:
+        if not (key.get("fromMe") and wire_text(message)) or key.get("id") in taken:
             continue
-        row = next((r for r in waiting if not r.get(DELIVERED_ID) and wire_text(r) == text
-                    and message_seconds(message) >= message_seconds(r) - _CLOCK_SLACK), None)
+        row = next((r for r in waiting if not r.get(DELIVERED_ID) and may_be_copy(message, r)), None)
         if row is not None:
             row[DELIVERED_ID] = key.get("id")
             taken.add(key.get("id"))

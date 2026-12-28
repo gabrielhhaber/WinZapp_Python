@@ -231,6 +231,14 @@ def test_a_late_echo_finds_its_own_unconfirmed_text_and_no_other():
         assert send_refusal.unconfirmed_text_row(rows, other) is None
 
 
+@pytest.mark.parametrize("echoed_at, claims", [(10, False), (99_700, True), (100_005, True)])
+def test_an_echo_older_than_the_unsent_row_does_not_claim_it(echoed_at, claims):
+    """A backlog can bring an old "ok" sent from the phone after a new one failed."""
+    row = _text("ok", _send_unconfirmed=True, _local_id="L", messageTimestamp=100_000)
+    found = send_refusal.unconfirmed_text_row([row], _text("ok", messageTimestamp=echoed_at))
+    assert (found is row) is claims
+
+
 @pytest.mark.parametrize("cancelled, dialog, spoken", [
     (False, False, ["why"]), (False, True, []), (True, False, [])])
 def test_a_refused_message_is_marked_failed_and_said_once(cancelled, dialog, spoken):
