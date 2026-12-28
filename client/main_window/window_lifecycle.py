@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import wx
+from main_window.chats_store import FLUSH_ROUND_WAIT_SECONDS
 from main_window.typing_feedback import stop_typing_sound
 from main_window.close_action import (
     ask_close_action, close_decision, confirm_exit_with_unsent, resolve_close_action)
@@ -905,7 +906,7 @@ class WindowLifecycleMixin:
             # leaving it unset would strand that caller for its full timeout.
             self._teardown_complete_event.set()
 
-    def _flush_pending_debounced_saves(self):
+    def _flush_pending_debounced_saves(self, round_wait: float = FLUSH_ROUND_WAIT_SECONDS):
         """Synchronously run any pending debounced save BEFORE it can be lost.
 
         _schedule_save() (0.15s debounce, chats/contacts -> self.db) and
@@ -920,7 +921,8 @@ class WindowLifecycleMixin:
         Called from both _perform_shutdown() and _on_end_session()
         (WM_ENDSESSION) — the latter never calls _perform_shutdown(), so
         without this call here too a Windows shutdown/logoff would lose the
-        same pending writes with no protection at all.
+        same pending writes with no protection at all. *round_wait* is how long
+        to wait for a save that is already running (shorter for Windows).
 
         Not airtight: the WebSocket stays connected throughout
         _stop_wpp_server(), so a live event landing between this call
@@ -947,7 +949,7 @@ class WindowLifecycleMixin:
                 self._save_timer = None
         if pending_chat_save:
             try:
-                self._do_save(final=True)
+                self._do_save(final=True, round_wait=round_wait)
             except Exception:
                 logging.exception("[_flush_pending_debounced_saves] _do_save() failed")
         # What user actions queued on the bridge: a Windows logoff never

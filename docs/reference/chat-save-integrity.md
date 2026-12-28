@@ -43,10 +43,13 @@ Now (`core/dirty_chats.py`, `_do_save`):
 - `clear_local_data()` (logout, account switch, F5) cancels the timer and empties
   the set, so nothing waiting or retrying can write the old data back.
 - `_flush_pending_debounced_saves()` also writes when something is still owed and no
-  timer is left. If a round is running it waits for it, up to 3 s
-  (`_FLUSH_ROUND_WAIT_SECONDS`), and then writes what that round could not. A round
-  still stuck after that is a database that does not answer: what it holds is lost,
-  and the log says so. A normal exit runs this on the shutdown thread; a Windows
+  timer is left. If a round is running it waits for it, up to 6 s
+  (`FLUSH_ROUND_WAIT_SECONDS`, longer than the 5 s SQLite itself waits for a lock),
+  and then writes what that round could not. A round still stuck after that is a
+  database that does not answer: what it holds is lost, and the log says so. At a
+  Windows session end the wait is 3 s (`SESSION_END_ROUND_WAIT_SECONDS`), because
+  Windows ends the process soon after: there a lock held longer than that does lose
+  the chat rows of the round. A normal exit runs this on the shutdown thread; a Windows
   session end runs it on the UI thread, which is answering Windows. The retry timers
   are daemon threads and the waits for a write are the bridge's own (20 s per call).
 
@@ -75,6 +78,8 @@ Checked with a real database and a restart in between
 - Pinned, muted, local per-chat settings and drafts are not in this table; they
   are written by their own paths (shared files, drafts file) and are not touched
   by this change.
+- When Windows calls the shutdown off, `resume_owed_saves()` arms the save again
+  for what the flush could not write.
 - After the five automatic retries the chat stays pending: the next ordinary
   save, the exit flush, or the next change writes it. Nothing is retried in a
   loop and nothing is written twice by a retry that meets the exit flush.

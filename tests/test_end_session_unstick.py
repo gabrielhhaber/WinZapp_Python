@@ -57,7 +57,7 @@ class _Stub:
     def _stop_wpp_server(self, budget=None):
         self.stop_wpp_server_calls += 1
 
-    def _flush_pending_debounced_saves(self):
+    def _flush_pending_debounced_saves(self, round_wait=None):
         self.flush_calls += 1
 
     def GetHandle(self):
@@ -190,7 +190,7 @@ class TestTheSessionReallyEnds:
         s._terminate_process = lambda: s.order.append(
             ("quit", s._teardown_complete_event.is_set()))
         s._write_pending_settings_file = lambda: s.order.append("settings file")
-        s._flush_pending_debounced_saves = lambda: s.order.append("settings")
+        s._flush_pending_debounced_saves = lambda wait: s.order.append("settings")
         s.db = SimpleNamespace(close=lambda: s.order.append("database"))
         s.conversations_panel = SimpleNamespace(
             flush_message_drafts=lambda: s.order.append("drafts"))

@@ -23,6 +23,7 @@ import inspect
 import threading
 
 from main import MainWindow
+from main_window.chats_store import SESSION_END_ROUND_WAIT_SECONDS
 
 
 class _Stub:
@@ -49,8 +50,9 @@ class _Stub:
     def _stop_wpp_server(self, budget=None):
         self.stopped_with.append(budget)
 
-    def _flush_pending_debounced_saves(self):
+    def _flush_pending_debounced_saves(self, round_wait=None):
         self.flushes += 1
+        self.round_wait = round_wait
 
     def _restart_wpp_after_cancelled_shutdown(self):
         pass
@@ -112,6 +114,7 @@ class TestEndSessionIsStillALastChance:
 
         assert stub.stopped_with == [stub._WINDOWS_SHUTDOWN_BUDGET]
         assert stub.flushes == 1
+        assert stub.round_wait == SESSION_END_ROUND_WAIT_SECONDS     # Windows is waiting
 
 
 class TestTheOrderingIsPinnedInTheSource:

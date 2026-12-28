@@ -76,8 +76,13 @@ _DIRTY_CREATE_LOCK = threading.Lock()
 
 #: How long the exit waits for a save round that is already running, so that
 #: what the round could not write is written (or known to be lost) before the
-#: database closes. Fits in the 8 s of _EXIT_HARD_DEADLINE_SECONDS.
-_FLUSH_ROUND_WAIT_SECONDS = 3.0
+#: database closes. A write that meets another program's lock is held for up to
+#: SQLite's busy timeout (database.BUSY_TIMEOUT_MS, 5 s): waiting less would leave
+#: before it ends. Counted in ipc._QUIT_RELEASE_POLL_SECONDS.
+FLUSH_ROUND_WAIT_SECONDS = 6.0
+#: The same at a Windows session end, where Windows is waiting for the answer and
+#: the last saves have _EXIT_HARD_DEADLINE_SECONDS (8 s) in all.
+SESSION_END_ROUND_WAIT_SECONDS = 3.0
 
 
 def discard_pending_chat_saves(window) -> None:
@@ -95,6 +100,14 @@ def discard_pending_chat_saves(window) -> None:
             dirty.clear()
     except Exception:
         logging.exception("[clear_local_data] discarding pending chat saves failed")
+
+
+def resume_owed_saves(window) -> None:
+    """Try again what is still owed, after an exit that did not happen (Windows
+    called the shutdown off): the flush had armed no retry, since it was leaving."""
+    owed = getattr(window, "_dirty_chats", None)
+    if callable(owed) and owed().pending():
+        window._arm_save_timer(0.15)
 
 
 class ChatsStoreMixin:
@@ -2027,16 +2040,17 @@ class ChatsStoreMixin:
         return isinstance(exc, (DatabaseBridgeTimeout, DatabaseBridgeClosed,
                                 sqlite3.OperationalError))
 
-    def _do_save(self, retry: bool = False, final: bool = False):
+    def _do_save(self, retry: bool = False, final: bool = False,
+                 round_wait: float = FLUSH_ROUND_WAIT_SECONDS):
         """Timer callback: incrementally persist dirty chats and contacts.
 
         One round at a time: a timer that finds one running leaves its marks to
         it, and that round asks for another when it ends. *final* is the exit
-        flush, which waits a little for the running round, because what that one
+        flush, which waits *round_wait* seconds for the running round, because what that one
         fails to write has to be taken here or it is lost.
         """
         dirty = self._dirty_chats()
-        if not dirty.begin_round(_FLUSH_ROUND_WAIT_SECONDS if final else 0.0):
+        if not dirty.begin_round(round_wait if final else 0.0):
             if final:
                 logging.warning("[_do_save] a save is still running at exit; "
                                 "what it does not write is lost")

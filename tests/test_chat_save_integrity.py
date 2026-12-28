@@ -541,7 +541,7 @@ def test_the_exit_flush_waits_for_a_failing_round_and_writes_what_it_could_not(f
     begin = w._dirty_chats().begin_round
 
     def waited(wait=0.0):
-        assert 0 < wait <= 8                            # bounded, inside the hard exit
+        assert wait == chats_store.FLUSH_ROUND_WAIT_SECONDS
         gate, w.db.gate = w.db.gate, None
         real_restore = w._dirty_chats().restore
 
@@ -561,12 +561,53 @@ def test_the_exit_flush_waits_for_a_failing_round_and_writes_what_it_could_not(f
     assert [t for t in live(fake_timers) if t.kwargs.get("retry")] == []     # leaving: no retry
 
 
-def test_the_exit_flush_gives_up_on_a_round_that_never_ends(fake_timers, monkeypatch):
-    monkeypatch.setattr(chats_store, "_FLUSH_ROUND_WAIT_SECONDS", 0.05)
+def test_the_exit_waits_longer_than_sqlite_waits_for_a_lock():
+    """Leaving earlier closes the database on a write that was about to end. At a
+    Windows session end the last saves have 8 s in all, so that wait is shorter."""
+    from core import database
+    from main_window.window_lifecycle import WindowLifecycleMixin as Exit
+    assert chats_store.FLUSH_ROUND_WAIT_SECONDS > database.BUSY_TIMEOUT_MS / 1000
+    assert chats_store.SESSION_END_ROUND_WAIT_SECONDS < Exit._EXIT_HARD_DEADLINE_SECONDS
+
+
+def test_a_failed_exit_flush_arms_no_retry(fake_timers):
+    jid = "a@s.whatsapp.net"
+    w = Window(RecordingDb())
+    w._shutting_down = True
+    w.db.error = sqlite3.OperationalError("database is locked")
+    w.chats[jid] = chat(jid)
+    w._dirty_chats().mark(jid)
+    w._flush_pending_debounced_saves()
+    assert fake_timers == [] and w._dirty_chats().pending()
+    w._shutting_down = False                            # Windows called the shutdown off
+    w.db.error = None
+    chats_store.resume_owed_saves(w)
+    fake_timers[-1].target()
+    assert [j for j, _ in w.db.written] == [jid]
+    chats_store.resume_owed_saves(w)                    # nothing owed: nothing armed
+    assert len(fake_timers) == 1
+
+
+def test_a_request_made_as_a_round_ends_is_not_erased():
+    dirty = DirtyChats()
+    assert dirty.begin_round()
+
+    class Asked(threading.Event):
+        def is_set(self):                               # another thread asks right after the reading
+            before = super().is_set()
+            self.set()
+            return before
+
+    dirty._asked = Asked()
+    assert dirty.end_round() is False
+    assert threading.Event.is_set(dirty._asked)
+
+
+def test_the_exit_flush_gives_up_on_a_round_that_never_ends(fake_timers):
     w = Window(RecordingDb())
     assert w._dirty_chats().begin_round()               # held by a round that is stuck
     w._dirty_chats().mark("a@s.whatsapp.net")
-    w._flush_pending_debounced_saves()
+    w._flush_pending_debounced_saves(0.05)
     assert w.db.written == []
 
 
@@ -657,6 +698,45 @@ def test_the_other_rekeys_take_the_mark_along(no_timers):
     w._dirty_chats().mark_many(["1@c.us", "stale@g.us"])
     w.deduplicate_chats(w.chats)
     assert w._dirty_chats().take()[0] == {"1@s.whatsapp.net", "120@g.us"}
+
+
+@pytest.mark.parametrize("other", ["5511988887777@g.us", "551188887777@s.whatsapp.net"])
+def test_a_second_copy_of_the_self_chat_takes_the_mark_along(no_timers, other):
+    """Passes 0 and 0b: a group made of our own digits, and our number's other form."""
+    me = "5511988887777@s.whatsapp.net"
+    w = RenamingWindow(RecordingDb())
+    w.db.merge_or_rename_chat = lambda old, new: None
+    w.my_jid = me
+    w._is_self_jid = lambda jid: jid in (me, "551188887777@s.whatsapp.net")
+    w._phone_digits_equivalent = lambda a, b: a == b
+    w.chats[me], w.chats[other] = chat(me), chat(other)
+    w._dirty_chats().mark(other)
+    w.deduplicate_chats(w.chats)
+    assert list(w.chats) == [me] and w._dirty_chats().take()[0] == {me}
+
+
+@pytest.mark.parametrize("entry", ["local delete", "remote delete"])
+def test_a_chat_row_written_directly_stays_owed_when_that_fails(fake_timers, entry):
+    from types import SimpleNamespace
+    from main_window.chat_list import ChatListMixin
+    from main_window.message_events import MessageEventsMixin
+    jid = "a@s.whatsapp.net"
+    w = Window(RecordingDb())
+    w.db.error = sqlite3.OperationalError("database is locked")
+    message = {"key": {"id": "M"}, "message": {"conversation": "x"}, "messageTimestamp": 1}
+    w.chats[jid] = chat(jid) | {"lastMessage": message,
+                                "messages": {"messages": {"records": [message]}}}
+    if entry == "local delete":
+        w._counts_as_last_message = lambda m: True
+        ChatListMixin._recompute_chat_last_message(w, jid)
+    else:
+        w._normalize_jid = lambda j: j
+        w._msg_bg_executor = SimpleNamespace(submit=lambda fn: fn())
+        MessageEventsMixin._revoke_stored_copies(w, jid, "M", {"protocolMessage": {}})
+    assert w.db.written == [] and w._dirty_chats().pending()
+    w.db.error = None
+    fake_timers[-1].target()
+    assert [j for j, _ in w.db.written] == [jid]
 
 
 def test_the_live_merge_of_a_lid_takes_the_mark_along(no_timers):

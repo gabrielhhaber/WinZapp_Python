@@ -41,7 +41,7 @@ class _Stub:
         self.do_save_raises = False
         self.save_settings_raises = False
 
-    def _do_save(self, final=False):
+    def _do_save(self, final=False, round_wait=0.0):
         assert final, "the exit flush waits for a running round"
         self.do_save_calls += 1
         if self.do_save_raises:
@@ -67,7 +67,7 @@ class TestQueuedDatabaseWritesAreAwaited:
     def test_the_bridge_is_waited_on_after_the_chat_save(self):
         s = _Stub()
         order = []
-        s._do_save = lambda final=False: order.append("save")
+        s._do_save = lambda final=False, round_wait=0.0: order.append("save")
         s.db = SimpleNamespace(
             wait_for_event_writes=lambda timeout: order.append(("wait", timeout)))
         s._save_timer = threading.Timer(999, lambda: None)

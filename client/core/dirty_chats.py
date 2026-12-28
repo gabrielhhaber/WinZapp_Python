@@ -123,7 +123,8 @@ class DirtyChats:
         that, so it is always seen here."""
         self._round.release()
         asked = self._asked.is_set()
-        self._asked.clear()
+        if asked:                               # a request made since stays for its round
+            self._asked.clear()
         return asked
 
     def round_finished(self, failed: bool, retry: bool = False) -> float | None:
