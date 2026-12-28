@@ -17,7 +17,7 @@ It makes **finding** cheaper. It does not make the work smaller:
   reason to check less.
 - Not available (not approved, no `uvx`, no network on the first start), or every
   question fails? Use the normal search and go on; nothing in the project depends
-  on it. It needs `node` and `npm` on the PATH (WinZapp's own `client/node` does
+  on it. It needs `node` and `npm` on the PATH (WinZapp's own `client/node/` does
   not count): when one language server cannot start, Serena stops them all,
   the Python one too.
 
