@@ -545,6 +545,7 @@ def _send_unix(global_dir: str, account_id: str, req: dict, timeout: float) -> O
 
 def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float):  # pragma: no cover
     import win32file
+    import win32pipe
     import pywintypes
 
     name = _pipe_name(global_dir, account_id)
@@ -560,10 +561,15 @@ def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float): 
             continue
         try:
             win32file.WriteFile(handle, (json.dumps(req) + "\n").encode("utf-8"))
-            win32file.FlushFileBuffers(handle)
+            # Never FlushFileBuffers or a bare ReadFile here: both wait for the
+            # other side without a limit, so a peer whose threads are stuck held
+            # this one past any timeout. Polled like _read_pipe_message.
             data = b""
             while time.monotonic() < deadline:
                 try:
+                    if win32pipe.PeekNamedPipe(handle, 0)[1] <= 0:
+                        time.sleep(0.01)
+                        continue
                     data += win32file.ReadFile(handle, 65536)[1]
                 except pywintypes.error:
                     break

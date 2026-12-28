@@ -4,7 +4,6 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
-- Starting WinZapp while the previous window is still closing (for example right after Exit) now waits for it to finish, for up to 45 seconds, and then opens normally, instead of ending without opening anything and needing a second start. After a second of waiting it says once that WinZapp is still closing and will start by itself.
 - Archived chats: new option "Archived chat notifications" in Settings > General > Notifications. By default WinZapp never notifies archived chats, like WhatsApp; you can change it to notify unless the chat is muted, or only while the archived list is selected or the last opened chat is archived.
 - Chats with bots (Meta AI and others): in Chat info, the "Rename chat" button (Alt+R) gives the chat any name you like. The name stays on this computer only; nothing changes on your phone. Leave the field blank to go back to the original name.
 - Settings (issue 1203): on the Transcription tab, the automatic transcription of voice messages is now a single list with three choices: None, Local with Whisper, or Online with the AI providers. Picking one turns the other off, and transcribing messages of any age stays local-only.
@@ -191,6 +190,7 @@ WHAT'S NEW
 
 FIXES
 
+- Starting WinZapp while the previous window is still closing (for example right after Exit) now waits for it to finish, for up to 45 seconds, and then opens normally, instead of ending without opening anything and needing a second start. After a second of waiting it says once that WinZapp is still closing and will start by itself.
 - Silent voice messages: when a recording captures no sound at all, WinZapp now says that the recorded audio has no sound, in chats and in status, so you can check your microphone. If noise reduction erases all the sound of a recording that had audio, it counts as a failed reduction (the message is sent without it or kept pending, as you chose). The log now also records which microphone was used and how loud the recording was.
 - Security: with WPPConnect, photos, videos, audio and other received files are now only ever downloaded from WhatsApp's own servers. Before, a specially crafted message could make WinZapp connect to an address chosen by the sender.
 - Calls (Neonize): closing WinZapp or disconnecting the account during a call now hangs up first. Before, the other person could stay in a silent call until WhatsApp ended it. Disconnecting the account, on either engine, also closes the call window and the microphone, and a call still ringing here stops ringing.

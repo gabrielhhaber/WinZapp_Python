@@ -4,7 +4,6 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
-- Uruchomienie WinZapp, gdy poprzednie okno jeszcze się zamyka (na przykład zaraz po Zakończ), czeka teraz na koniec zamykania, do 45 sekund, a potem otwiera się normalnie, zamiast kończyć bez otwarcia czegokolwiek i wymagać drugiego uruchomienia. Po sekundzie oczekiwania raz informuje, że WinZapp jeszcze się zamyka i uruchomi się sam.
 - Zarchiwizowane czaty: w Ustawienia → Powiadomienia grupa „Powiadomienia z zarchiwizowanych czatów” pozwala wybrać, kiedy program ma powiadamiać o wiadomościach. Domyślnie obowiązuje „Nigdy nie powiadamiaj”, tak jak w WhatsAppie. Możesz powiadamiać o nowych wiadomościach z niewyciszonych czatów albo tylko wtedy, gdy jest widoczna lista zarchiwizowanych czatów lub ostatnio otwarty czat jest zarchiwizowany. Ustawienie nie wycisza odczytu wiadomości w czacie otwartym na pierwszym planie.
 - Czaty z botami (Meta AI i inne): w oknie informacji o czacie przycisk „Zmień nazwę czatu” (Alt+M) pozwala nadać czatowi własną nazwę na tym komputerze. Pozostaw puste pole, aby przywrócić pierwotną nazwę. Nazwa na telefonie pozostanie taka sama.
 - Ustawienia (zgłoszenie #1203): w kategorii „Transkrypcja lokalna” są trzy tryby automatycznej transkrypcji odebranych wiadomości głosowych i filmów: „Brak”, „Lokalnie, za pomocą Whispera” i „Online, za pomocą usług AI”. Transkrypcja starszych wiadomości odebranych z opóźnieniem jest dostępna w trybie lokalnym.
@@ -191,6 +190,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Uruchomienie WinZapp, gdy poprzednie okno jeszcze się zamyka (na przykład zaraz po Zakończ), czeka teraz na koniec zamykania, do 45 sekund, a potem otwiera się normalnie, zamiast kończyć bez otwarcia czegokolwiek i wymagać drugiego uruchomienia. Po sekundzie oczekiwania raz informuje, że WinZapp jeszcze się zamyka i uruchomi się sam.
 - Wiadomości głosowe bez dźwięku: w czacie i podczas nagrywania statusu WinZapp informuje, że w nagraniu nie słychać dźwięku, i prosi o sprawdzenie mikrofonu. Jeśli redukcja szumów usunie cały dźwięk z nagrania, WinZapp traktuje to jak nieudaną redukcję. Zależnie od ustawienia wiadomość zostaje wysłana bez redukcji lub oczekuje na wysłanie. Dziennik zapisuje też użyty mikrofon i poziom nagrania.
 - Bezpieczeństwo: w WPPConnect odebrane zdjęcia, filmy, pliki audio i inne pliki są teraz pobierane wyłącznie z serwerów WhatsApp. Wcześniej specjalnie przygotowana wiadomość mogła sprawić, że WinZapp łączył się z adresem wybranym przez nadawcę.
 - Połączenia (Neonize): zamknięcie WinZappa lub rozłączenie konta w trakcie rozmowy najpierw kończy połączenie. Wcześniej u drugiej osoby połączenie mogło trwać w ciszy, dopóki WhatsApp go nie zakończył. W obu silnikach rozłączenie konta zamyka okno połączenia, wyłącza mikrofon i zatrzymuje dzwonek przy połączeniu, które nie zostało jeszcze odebrane.

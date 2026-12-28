@@ -4,7 +4,6 @@ Bu sürüm 3.0.0.0 üzerine düzeltmeler getirir.
 
 YENİLİKLER
 
-- Önceki pencere hâlâ kapanırken (örneğin Çıkış'tan hemen sonra) WinZapp'ı başlatmak artık kapanmanın bitmesini en fazla 45 saniye bekler ve ardından normal şekilde açılır; hiçbir şey açmadan sona ermez ve ikinci bir başlatma gerektirmez. Bir saniyelik beklemeden sonra WinZapp'ın hâlâ kapandığını ve kendiliğinden başlayacağını bir kez bildirir.
 - Arşivlenmiş sohbetler: Ayarlar > Genel > Bildirimler altında yeni "Arşivlenmiş sohbet bildirimleri" seçeneği. WinZapp varsayılan olarak, WhatsApp gibi, arşivlenmiş sohbetler için hiç bildirim vermez; bunu, sohbet sessize alınmadıkça bildirecek ya da yalnızca arşivlenmiş paneli seçiliyken veya son açılan sohbet arşivlenmişse bildirecek şekilde değiştirebilirsiniz.
 - Botlarla sohbetler (Meta AI ve diğerleri): Sohbet bilgisi içindeki "Sohbeti yeniden adlandır" (Alt+A) düğmesi sohbete istediğiniz adı verir. Ad yalnızca bu bilgisayarda kalır; telefonda hiçbir şey değişmez. Özgün ada dönmek için alanı boş bırakın.
 - Ayarlar (issue 1203): Döküm sekmesinde sesli mesajların otomatik dökümü artık üç seçenekli tek bir liste: Yok, Whisper ile yerel veya yapay zekâ sağlayıcılarıyla çevrimiçi. Birini seçmek diğerini kapatır ve her yaştaki mesajı dökme seçeneği yalnızca yerel için kalır.
@@ -191,6 +190,7 @@ YENİLİKLER
 
 DÜZELTMELER
 
+- Önceki pencere hâlâ kapanırken (örneğin Çıkış'tan hemen sonra) WinZapp'ı başlatmak artık kapanmanın bitmesini en fazla 45 saniye bekler ve ardından normal şekilde açılır; hiçbir şey açmadan sona ermez ve ikinci bir başlatma gerektirmez. Bir saniyelik beklemeden sonra WinZapp'ın hâlâ kapandığını ve kendiliğinden başlayacağını bir kez bildirir.
 - Sessiz sesli mesajlar: bir kayıt hiç ses yakalamadığında WinZapp artık sohbetlerde ve durumda kaydedilen seste hiç ses olmadığını söyler, böylece mikrofonunuzu kontrol edebilirsiniz. Gürültü azaltma, sesi olan bir kaydın tüm sesini silerse bu başarısız azaltma sayılır (seçiminize göre mesaj azaltma uygulanmadan gönderilir veya beklemede kalır). Günlük artık kullanılan mikrofonu ve kayıt düzeyini de yazar.
 - Güvenlik: WPPConnect ile alınan fotoğraflar, videolar, sesler ve diğer dosyalar artık yalnızca WhatsApp'ın kendi sunucularından indiriliyor. Önceden özel olarak hazırlanmış bir mesaj, WinZapp'in gönderenin seçtiği bir adrese bağlanmasına yol açabiliyordu.
 - Aramalar (Neonize): arama sırasında WinZapp'i kapatmak veya hesabın bağlantısını kesmek artık önce aramayı sonlandırıyor. Önceden karşıdaki kişi, WhatsApp aramayı bitirene kadar sessiz bir aramada kalabiliyordu. Hesabın bağlantısını kesmek, her iki motorda da, arama penceresini ve mikrofonu da kapatır, hâlâ çalan bir aramayı da susturur.

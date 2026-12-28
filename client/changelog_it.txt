@@ -4,7 +4,6 @@ Questa versione porta correzioni rispetto alla 3.0.0.0.
 
 NOVITÀ
 
-- Avviare WinZapp mentre la finestra precedente si sta ancora chiudendo (ad esempio subito dopo Esci) ora attende la fine della chiusura, fino a 45 secondi, e poi si apre normalmente, invece di terminare senza aprire nulla e richiedere un secondo avvio. Dopo un secondo di attesa avvisa una volta che WinZapp si sta ancora chiudendo e si avvierà da solo.
 - Chat archiviate: nuova opzione "Notifiche delle chat archiviate" in Impostazioni > Generale > Notifiche. Per impostazione predefinita WinZapp non notifica mai le chat archiviate, come WhatsApp; puoi scegliere di notificare a meno che la chat non sia silenziata, oppure solo quando è selezionato il pannello delle chat archiviate o l'ultima chat aperta è archiviata.
 - Chat con bot (Meta AI e altri): in Informazioni chat, il pulsante "Rinomina chat" (Alt+M) dà alla chat il nome che preferisci. Il nome resta solo su questo computer; sul telefono non cambia nulla. Lascia il campo vuoto per tornare al nome originale.
 - Impostazioni (issue 1203): nella scheda Trascrizione, la trascrizione automatica dei messaggi vocali è ora un unico elenco con tre scelte: Nessuna, Locale con Whisper oppure Online con i provider IA. Sceglierne una disattiva l'altra e la trascrizione di messaggi di qualsiasi età resta solo locale.
@@ -191,6 +190,7 @@ NOVITÀ
 
 CORREZIONI
 
+- Avviare WinZapp mentre la finestra precedente si sta ancora chiudendo (ad esempio subito dopo Esci) ora attende la fine della chiusura, fino a 45 secondi, e poi si apre normalmente, invece di terminare senza aprire nulla e richiedere un secondo avvio. Dopo un secondo di attesa avvisa una volta che WinZapp si sta ancora chiudendo e si avvierà da solo.
 - Messaggi vocali senza suono: quando una registrazione non cattura alcun audio, WinZapp ora avvisa che l'audio registrato non ha suono, nelle chat e nello stato, così puoi controllare il microfono. Se la riduzione del rumore cancella tutto il suono di una registrazione che aveva audio, conta come una riduzione non riuscita (il messaggio viene inviato senza o resta in sospeso, secondo la tua scelta). Il registro ora indica anche il microfono usato e il volume registrato.
 - Sicurezza: con WPPConnect, foto, video, audio e altri file ricevuti vengono ora scaricati solo dai server di WhatsApp. Prima, un messaggio preparato appositamente poteva far connettere WinZapp a un indirizzo scelto da chi lo inviava.
 - Chiamate (Neonize): chiudere WinZapp o disconnettere l'account durante una chiamata ora riaggancia prima la chiamata. Prima, l'altra persona poteva restare in una chiamata muta finché WhatsApp non la terminava. Disconnettere l'account, con entrambi i motori, chiude anche la finestra della chiamata e il microfono, e una chiamata che sta ancora squillando qui smette di squillare.

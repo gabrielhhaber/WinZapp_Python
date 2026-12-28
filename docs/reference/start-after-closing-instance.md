@@ -7,8 +7,10 @@ start WinZapp twice.
 
 Now (`core/startup_handoff.py`, `ipc.py`, `autostart.reacquire_single_instance_mutex`):
 
-- A process that has confirmed its exit (`_exit_requested` (the same flag the shutdown change reads), set by `real_exit`,
-  `quit_all_accounts` after the confirmation, and `_ipc_quit`) answers an activation
+- A process whose exit can no longer be taken back (`_exit_requested`, read only by the listener's
+  `closing_predicate`; set by `real_exit`, `_ipc_quit`, and `quit_all_accounts` once the questions
+  are answered and no update install took the exit over, since an install that fails asks again and
+  the person may keep the window) answers an activation
   or link request with "closing" instead of an acknowledgement, and shows nothing.
 - A launch that finds the mutex held first asks with a probe (`ipc.probe_instance`,
   which brings nothing forward, so a minimised or background launch does not wake a
@@ -19,7 +21,10 @@ Now (`core/startup_handoff.py`, `ipc.py`, `autostart.reacquire_single_instance_m
   the process ends, whether it ends normally or unexpectedly, and the first
   waiting launch takes it and starts normally. Launches that arrive meanwhile find
   it held and a running instance and are handled as any second launch.
-- After the 45 s it falls back to the "not answering" notice and exits; the
+- A holder that said "closing" and then stops answering may already be another waiting launch,
+  which holds the mutex and answers only when its window is built. The 45 s then start again,
+  once, so this launch finds it running instead of saying it does not answer.
+- After the wait it falls back to the "not answering" notice and exits; the
   closing process forces its own end after 150 s at the latest.
 - Nothing else changes: a second launch of a running instance, the updater (it
   waits for the peers to end on its own), and the portable edition (same mutex
@@ -28,17 +33,30 @@ Now (`core/startup_handoff.py`, `ipc.py`, `autostart.reacquire_single_instance_m
 - Measured with real processes (previous instance holding the mutex and a closing
   listener for 3 s, three launches at once): exactly one took over, after 2.3 s
   from its start, the other two found it running; no busy loop.
+- A probe ends at its timeout even when the closing process no longer reads its pipe: the
+  asker polls (`PeekNamedPipe`) and never flushes or reads blindly.
+- The outcome of a wait goes to `bootstrap.log`, since the account's own log is not open yet.
 
-Not covered: waiting is silent (no new spoken message, which would need a
-string in every locale); the person simply sees WinZapp open when the old one is done.
+## Limits
+
+- **An update of another account.** The waiting launch keeps its runtime lease, which protects the
+  program files it runs from, for as long as it waits. If account B asked account A to quit in order
+  to update and the person opens A again meanwhile, the updater waits its own 20 s for the peers,
+  finds A's new launch and says that another account is open. Letting the lease go during the wait
+  would allow the installer to replace files this process is using.
+- **macOS** has no named mutex: `autostart_mac` replaces `acquire_single_instance_mutex` with a file
+  lock, which the wait polls the same way. The claim that lets only one waiting launch speak is a
+  Windows mutex, so there each waiting launch speaks. Tested with a stand-in, not on a Mac.
 
 ## The spoken notice
 
 A launch that has waited a second for the closing instance says "WinZapp is
-still closing. It will start automatically when ready." through the screen reader
-(or SAPI), once, from a background thread. It is not a dialog: nothing to answer,
+still closing. It will start automatically when ready." once, from a background thread.
+It speaks through `AccessibleSpeechOutput` with the account's saved settings, so "no system
+voice" and "no extended screen reader support" hold here too. It is not a dialog: nothing to answer,
 nothing takes focus, the start goes on by itself. It is skipped for a quick
-hand-over, for a background launch (autostart, an update restart), and when
+hand-over, for a background launch (`--background`: autostart, other accounts connected at
+startup; an update restart is an ordinary launch and speaks), and when
 another waiting launch already said it (the account's "closing notice" mutex).
 There is no visible text: no window exists yet, and a message box would stop the
 start. Whether NVDA reads it was not checked here: that is in the manual test.
@@ -47,7 +65,7 @@ start. Whether NVDA reads it was not checked here: that is in the manual test.
 
 An ordinary exit finishes in seconds. A stuck account is ended by the process
 itself at 150 s; a launch is not asked to wait that long for a window that did
-not open, so after 45 s the old "not answering" box appears. The wait ends the
+not open, so after 45 s (90 s when another launch may have taken over) the old "not answering" box appears. The wait ends the
 moment the old process ends (its mutex is released): the check is a short poll
 every 0.25 s on the mutex, which is the only reliable signal, not a long probe.
 

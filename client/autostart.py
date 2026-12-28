@@ -125,8 +125,11 @@ def reacquire_single_instance_mutex() -> bool:
     # Hold nothing between polls: while this launch (or another waiting one)
     # keeps a handle on the mutex it stays alive after its owner ended, and
     # two waiting launches would keep it alive for each other for good.
-    ctypes.windll.kernel32.CloseHandle(_mutex_handle)
-    _mutex_handle = None
+    # macOS replaces acquire_single_instance_mutex with a file lock, which
+    # leaves no handle here and holds nothing when it fails.
+    if _mutex_handle:
+        ctypes.windll.kernel32.CloseHandle(_mutex_handle)
+        _mutex_handle = None
     return False
 
 

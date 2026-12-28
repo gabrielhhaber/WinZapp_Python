@@ -101,10 +101,9 @@ def test_a_closing_instance_answers_closing_and_shows_nothing(tmp_path):
     try:
         assert ipc.probe_instance(gd, account, timeout=2.0) == ipc.CLOSING
         assert ipc.request_activate(gd, account, timeout=2.0) is False       # not acknowledged
-        time.sleep(0.2)
-        assert activated == []                                               # never brought forward
     finally:
         listener.stop()
+    assert activated == []                  # never brought forward, not even late: the listener is done
 
 
 def test_a_running_instance_answers_a_probe_without_activating(tmp_path):
@@ -112,7 +111,6 @@ def test_a_running_instance_answers_a_probe_without_activating(tmp_path):
     gd, account, listener = _listener(tmp_path, closing, activated)
     try:
         assert ipc.probe_instance(gd, account, timeout=2.0) == ipc.ALIVE
-        time.sleep(0.2)
         assert activated == []                       # a minimised launch must not wake the window
         assert ipc.request_activate(gd, account, timeout=2.0) is True
         for _ in range(50):
@@ -218,6 +216,7 @@ def test_the_notice_is_spoken_once_off_the_waiting_thread_and_never_for_a_backgr
     assert background.announce() is False and len(spoken) == 1
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="named mutex")
 def test_of_several_waiting_launches_only_one_speaks():
     import ctypes
     from core.closing_notice import _claim_mutex, _mutex_name
@@ -252,6 +251,20 @@ def test_a_pipe_that_is_gone_a_moment_before_the_mutex_is_still_handed_over():
     assert outcome == handoff.NO_ANSWER
 
 
+class _Auto:
+    """accessible_output2's Auto over the given outputs."""
+    def __init__(self, *outputs):
+        self.outputs = list(outputs)
+
+    def get_first_available_output(self):
+        return self.outputs[0] if self.outputs else None
+
+
+class _NoCom:
+    def CoInitialize(self): pass
+    def CoUninitialize(self): pass
+
+
 def test_the_system_voice_fallback_gets_a_com_apartment_and_is_kept_until_it_is_done():
     from core import closing_notice
     events = []
@@ -265,10 +278,7 @@ def test_the_system_voice_fallback_gets_a_com_apartment_and_is_kept_until_it_is_
         def speak(self, text, interrupt=False): events.append(("speak", text))
         def is_system_output(self): return True
 
-    class Auto:
-        def get_first_available_output(self): return Voice()
-
-    closing_notice._speak_with_screen_reader("hi", auto_factory=Auto, com=Com())
+    closing_notice._speak_with_screen_reader("hi", {}, auto_factory=lambda: _Auto(Voice()), com=Com())
     assert events == ["init", ("speak", "hi"), ("wait", closing_notice.WAIT_FOR_SYSTEM_VOICE_MS), "uninit"]
 
 
@@ -280,10 +290,7 @@ def test_with_no_output_at_all_com_is_still_released_and_nothing_is_raised():
         def CoInitialize(self): events.append("init")
         def CoUninitialize(self): events.append("uninit")
 
-    class Auto:
-        def get_first_available_output(self): return None
-
-    closing_notice._speak_with_screen_reader("hi", auto_factory=Auto, com=Com())
+    closing_notice._speak_with_screen_reader("hi", {}, auto_factory=_Auto, com=Com())
     assert events == ["init", "uninit"]
 
 
@@ -295,8 +302,256 @@ def test_a_screen_reader_is_not_waited_for():
         def speak(self, text, interrupt=False): events.append("speak")
         def is_system_output(self): return False
 
-    class Auto:
-        def get_first_available_output(self): return Reader()
-
-    closing_notice._speak_with_screen_reader("hi", auto_factory=Auto, com=type("C", (), {"CoInitialize": lambda s: None, "CoUninitialize": lambda s: None})())
+    closing_notice._speak_with_screen_reader("hi", {}, auto_factory=lambda: _Auto(Reader()), com=_NoCom())
     assert events == ["speak"]
+
+
+@pytest.mark.parametrize("accessibility", [
+    {"sapi_fallback_enabled": False}, {"extended_sr_compat_enabled": False}])
+def test_the_notice_obeys_the_accounts_speech_settings(tmp_path, accessibility):
+    import json
+    from core import closing_notice
+    (tmp_path / "settings.json").write_text(json.dumps({"accessibility": accessibility}), encoding="utf-8")
+    settings = closing_notice._account_settings(str(tmp_path))
+    spoken = []
+
+    class Voice:
+        def speak(self, text, **kw): spoken.append(text)
+        def is_system_output(self): return True
+        def is_active(self): return True
+
+    closing_notice._speak_with_screen_reader("hi", settings, lambda: _Auto(Voice()), _NoCom())
+    assert spoken == []
+    closing_notice._speak_with_screen_reader("hi", {}, lambda: _Auto(Voice()), _NoCom())
+    assert spoken == ["hi"]
+
+
+def test_settings_that_are_missing_or_broken_mean_the_defaults(tmp_path):
+    from core.closing_notice import _account_settings
+    assert _account_settings(str(tmp_path)) == {}
+    (tmp_path / "settings.json").write_text("{broken", encoding="utf-8")
+    assert _account_settings(str(tmp_path)) == {}
+
+
+def test_a_launch_whose_notice_is_already_claimed_stays_silent():
+    from core.closing_notice import ClosingNotice
+    notice = ClosingNotice("t", background=False, data_dir="x",
+                           speak=lambda text: pytest.fail("spoken twice"), claim=lambda: (False, None))
+    assert notice.announce() is False
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="named mutex")
+def test_letting_go_of_the_notice_lets_a_later_one_speak():
+    from core.closing_notice import ClosingNotice
+    folder = "test-dir-" + uuid.uuid4().hex
+    spoke = threading.Event()
+
+    def notice():
+        return ClosingNotice("t", background=False, data_dir=folder, speak=lambda text: spoke.set())
+
+    first, second, later = notice(), notice(), notice()
+    assert first.announce() is True and second.announce() is False
+    first.release()
+    second.release()
+    assert later.announce() is True
+    later.release()
+    assert spoke.wait(2)
+
+
+# ── the wait, details that only show in odd orders ───────────────────────────
+
+def test_a_launch_that_took_over_and_is_still_opening_is_given_time():
+    """The holder said "closing" and ended; another waiting launch took the mutex
+    and answers only once its window is built, past this one's first 45 s."""
+    clock = Clock()
+
+    def ask(timeout=3.0):
+        return ipc.CLOSING if clock.now < 15 else (ipc.NO_ANSWER if clock.now < 50 else ipc.ALIVE)
+
+    outcome = handoff.wait_out_closing_instance(ask, lambda: False, clock=clock, sleep=clock.sleep)
+    assert outcome == handoff.RUNNING and 50 <= clock.now < 52
+
+
+def test_the_extra_time_is_given_only_once():
+    outcome, _, _, clock = wait([ipc.CLOSING, ipc.NO_ANSWER], budget=45.0)
+    assert outcome == handoff.TIMED_OUT and clock.now < 92
+
+
+def test_probes_made_while_waiting_are_short():
+    clock, timeouts = Clock(), []
+
+    def ask(timeout=None):
+        timeouts.append(timeout)
+        return ipc.CLOSING
+
+    handoff.wait_out_closing_instance(ask, lambda: False, budget=5.0, clock=clock, sleep=clock.sleep)
+    assert timeouts[0] is None and set(timeouts[1:]) == {handoff.PROBE_SECONDS}
+
+
+def test_the_mutex_is_tried_before_each_probe():
+    order, clock = [], Clock()
+
+    def ask(timeout=3.0):
+        order.append("ask")
+        return ipc.CLOSING
+
+    handoff.wait_out_closing_instance(
+        ask, lambda: order.append("mutex"), budget=5.0, poll=1.0, clock=clock, sleep=clock.sleep)
+    later = [i for i, step in enumerate(order) if step == "ask"][1:]
+    # once at the top of the round, and once more right before the probe
+    assert later and all(order[i - 2:i] == ["mutex", "mutex"] for i in later)
+
+
+# ── what main.py calls ───────────────────────────────────────────────────────
+
+class _Notice:
+    released = 0
+    def announce(self): pass
+    def release(self): self.released += 1
+
+
+@pytest.mark.parametrize("outcome, first", [
+    (handoff.ACQUIRED, True), (handoff.RUNNING, False),
+    (handoff.NO_ANSWER, False), (handoff.TIMED_OUT, False)])
+def test_only_the_launch_that_holds_the_mutex_starts(outcome, first):
+    notice, asked, seen, logged = _Notice(), [], {}, []
+
+    def fake_wait(ask, reacquire, **kw):
+        ask(0.5)
+        seen.update(kw, reacquire=reacquire)
+        return outcome
+
+    got = handoff.take_over_closing_instance(
+        "gd", "acc", "data", background=False, notice_text=lambda: "t", wait=fake_wait,
+        probe=lambda gd, account, timeout: asked.append((gd, account, timeout)),
+        notice=notice, record=lambda reason, account, event: logged.append((reason, account)))
+    import autostart
+    assert got is first and notice.released == 1
+    assert asked == [("gd", "acc", 0.5)]
+    assert seen["reacquire"] is autostart.reacquire_single_instance_mutex
+    assert seen["on_waiting"] == notice.announce
+    # a second launch of a running instance is everyday, the rest is worth a line
+    assert logged == ([] if outcome == handoff.RUNNING else [(outcome, "acc")])
+
+
+def test_a_wait_that_fails_leaves_the_old_handling_and_a_trace():
+    notice, logged = _Notice(), []
+
+    def fake_wait(*a, **kw):
+        raise OSError("no pipe")
+
+    assert handoff.take_over_closing_instance(
+        "gd", "acc", "data", background=True, notice_text=lambda: "t", wait=fake_wait,
+        notice=notice, record=lambda reason, account, event: logged.append(reason)) is False
+    assert logged == ["failed (OSError)"] and notice.released == 1
+
+
+def test_without_a_mutex_handle_a_retry_still_answers(monkeypatch):
+    """macOS: a file lock takes the mutex's place and leaves no handle."""
+    import autostart
+    answers = [False, True]
+    monkeypatch.setattr(autostart, "_mutex_handle", None)
+    monkeypatch.setattr(autostart, "acquire_single_instance_mutex", lambda: answers.pop(0))
+    assert autostart.reacquire_single_instance_mutex() is False
+    assert autostart.reacquire_single_instance_mutex() is True
+
+
+# ── the instance that is closing ─────────────────────────────────────────────
+
+@pytest.mark.skipif(sys.platform != "win32", reason="named pipe")
+def test_a_peer_that_never_reads_cannot_hold_the_asker(tmp_path):
+    """A closing process whose threads are stuck keeps its pipe open."""
+    import win32file
+    import win32pipe
+    gd, account = str(tmp_path), uuid.uuid4().hex
+    pipe = win32pipe.CreateNamedPipe(
+        ipc._pipe_name(gd, account), win32pipe.PIPE_ACCESS_DUPLEX,
+        win32pipe.PIPE_TYPE_BYTE | win32pipe.PIPE_WAIT, 1, 65536, 65536, 0, None)
+    answers, done = [], threading.Event()
+
+    def ask():
+        answers.append(ipc.probe_instance(gd, account, timeout=0.3))
+        done.set()
+
+    threading.Thread(target=ask, daemon=True).start()
+    try:
+        assert done.wait(10), "the probe outlived its timeout"
+    finally:
+        win32file.CloseHandle(pipe)
+    assert answers == [ipc.NO_ANSWER]
+
+
+def test_a_link_for_a_closing_instance_is_answered_closing(tmp_path):
+    opened = []
+    listener = ipc.IpcListener(
+        str(tmp_path), "acc", on_activate=lambda s: None, on_quit=lambda: None,
+        on_open_link=opened.append, closing_predicate=lambda: True)
+    replies = listener._handle_message(
+        '{"cmd": "open_link", "request_id": "1", "link": "https://wa.me/15550100"}')
+    assert "closing" in "".join(replies) and opened == []
+
+
+def test_the_window_tells_its_listener_when_it_is_closing(monkeypatch):
+    from types import SimpleNamespace
+    from main_window.window_chrome import WindowChromeMixin
+    built = {}
+
+    class Listener:
+        def __init__(self, *a, **kw): built.update(kw)
+        def start(self): pass
+        def wait_ready(self, timeout): return True
+
+    monkeypatch.setattr(ipc, "IpcListener", Listener)
+    window = SimpleNamespace(global_dir="gd", account_id="acc")
+    WindowChromeMixin._start_ipc_listener(window)
+    assert built["closing_predicate"]() is False
+    window._exit_requested = True
+    assert built["closing_predicate"]() is True
+
+
+def _exiting_window(install_takes_over):
+    from unittest.mock import Mock
+    window = Mock(global_dir=None, account_id=None, _exit_requested=False)
+    window._update_checker.install_staged_on_exit.return_value = install_takes_over
+    return window
+
+
+def test_an_exit_says_closing_only_when_nothing_can_take_it_back(monkeypatch):
+    """An update installed on exit can fail, and the exit is then asked for again:
+    the person may keep the window, which must not go on saying it is closing."""
+    from main_window import window_chrome
+    from main_window.window_chrome import WindowChromeMixin
+    monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda window: True)
+    window = _exiting_window(install_takes_over=True)
+    WindowChromeMixin.quit_all_accounts(window)
+    assert window._exit_requested is False                 # the installer decides from here
+
+    window = _exiting_window(install_takes_over=False)
+    WindowChromeMixin.quit_all_accounts(window)
+    assert window._exit_requested is True
+    window.real_exit.assert_called_once_with()
+
+    monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda window: False)
+    window = _exiting_window(install_takes_over=False)
+    WindowChromeMixin.quit_all_accounts(window)
+    assert window._exit_requested is False
+
+
+def test_a_quit_asked_by_another_account_says_closing_before_the_teardown():
+    from unittest.mock import Mock
+    from main_window.window_chrome import WindowChromeMixin
+    window, seen = Mock(_exit_requested=False), []
+    window._perform_shutdown.side_effect = lambda: seen.append(window._exit_requested) or True
+    WindowChromeMixin._ipc_quit(window)
+    assert seen == [True]
+
+
+def test_the_real_exit_says_closing_before_the_teardown(monkeypatch):
+    from unittest.mock import Mock
+    from main_window import window_lifecycle
+    monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **kw: None)
+    window, seen, done = Mock(_exit_requested=False), [], threading.Event()
+    window._perform_shutdown.side_effect = lambda: seen.append(window._exit_requested) or True
+    window._terminate_process.side_effect = done.set
+    window_lifecycle.WindowLifecycleMixin.real_exit(window)
+    assert done.wait(5) and seen == [True]

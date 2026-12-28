@@ -938,13 +938,16 @@ class WindowChromeMixin:
         """
         if not confirm_exit_with_unsent(self):
             return
-        self._exit_requested = True       # confirmed: nothing below can cancel it
         # An update downloaded for "install when I exit" goes in now, and the
         # app is not started again (update_on_exit.py).
         checker = getattr(self, "_update_checker", None)
         install_on_exit = getattr(checker, "install_staged_on_exit", None)
         if callable(install_on_exit) and install_on_exit():
             return
+        # Only now is it certain. An install that ends without launching asks
+        # to exit again, and that question can still keep this window open: a
+        # flag set earlier would leave it telling every launch it is closing.
+        self._exit_requested = True
 
         gd = getattr(self, "global_dir", None)
         acc_id = getattr(self, "account_id", None)
