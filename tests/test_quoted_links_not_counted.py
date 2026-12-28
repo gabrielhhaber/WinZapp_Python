@@ -112,7 +112,7 @@ class TestTheRowItselfStillShowsTheQuote:
     def test_the_rendered_row_keeps_the_quoted_preview(self):
         stub = _Stub("corpo", quoted_preview="veja https://citada.com")
         line = stub._render_message_line(_reply())
-        assert "Mensagem citada: veja https://citada.com" in line
+        assert "mensagem citada: veja https://citada.com" in line
 
     def test_only_the_link_pass_suppresses_it(self):
         stub = _Stub("corpo", quoted_preview="veja https://citada.com")

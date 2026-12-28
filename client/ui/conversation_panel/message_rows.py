@@ -22,6 +22,7 @@ import time
 from core.list_row_diff import consecutive_runs, plan_row_diff
 from core.message_id_index import RowReads, build_id_index
 from ui.conversation_panel.list_bulk import write_rows_deleted
+from ui.conversation_panel.row_punctuation import row_pauses
 from ui.conversation_panel.typing_row import message_row_count, typing_row_shown
 
 # SysListView32 hands back at most this many UTF-16 units from GetItemText(),
@@ -149,14 +150,15 @@ def _position_suffix_state(panel):
 
 
 def _render_mode(panel):
-    """What the text of a row depends on besides the message: the suffix and
-    the reading profile. Rows recorded under another mode are not reused."""
+    """What the text of a row depends on besides the message: the suffix, the
+    reading profile and the optional pauses. Rows recorded under another mode are not reused."""
     try:
         from ui.conversation_panel.row_reading import reading_profile
         profile = reading_profile(panel.main_window.settings)
     except Exception:
         profile = None
-    return (_position_suffix_state(panel), profile)
+    pauses = row_pauses(getattr(getattr(panel, "main_window", None), "settings", None))
+    return (_position_suffix_state(panel), profile, pauses)
 
 
 def _today():

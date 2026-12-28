@@ -1366,6 +1366,9 @@ DEFAULT_SETTINGS = {
         # How a message row is ordered and trimmed: "default", "content_first"
         # or "concise" (ui/conversation_panel/row_reading.py).
         "message_reading_profile": "default",
+        # Extra pauses inside a message row, all off unless checked
+        # (ui/conversation_panel/row_punctuation.py).
+        "message_row_pauses": [],
         # Copy format of Copy selected messages (core/message_copy_format.py):
         # the fields copied, in order, and whether to ask before each copy.
         "copy_format_fields": ["datetime", "sender", "text"],
