@@ -6,6 +6,7 @@
   "itens": {
     "a02afac11066": "Notificações: ao ativar uma notificação, o WinZapp abre a conversa e coloca o fo",
     "90e9c24cf56c": "Conversas: se o salvamento dos dados de uma conversa (contagem de não lidas, nom",
+    "18c2256299ca": "Sair: se uma mensagem de voz estiver sendo gravada (mesmo em pausa), o WinZapp a",
     "3314740122c2": "Conversas arquivadas: nova opção \"Notificações de conversas arquivadas\" em Confi",
     "1be191c8decb": "Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão \"Renomear",
     "c18d9aaef360": "Configurações (issue 1203): na aba Transcrição, a transcrição automática de mens",

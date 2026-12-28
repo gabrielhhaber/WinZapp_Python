@@ -201,7 +201,7 @@ class _Stub:
         self.voice_calls = []
         self.media_calls = []
 
-    def _stop_recording_stream(self):
+    def _stop_recording_stream(self, wait=True):
         self._recording_stream = None
         self._recording_pa = None
 
@@ -666,6 +666,7 @@ class _RecordingStub(_Stub):
 
     _start_voice_recording = StatusPanel._start_voice_recording
     _on_close_voice_panel  = StatusPanel._on_close_voice_panel
+    _cancel_active_recording = StatusPanel._cancel_active_recording
     _on_record_voice_button = StatusPanel._on_record_voice_button
 
     def __init__(self, pa_works=True, device_name="Microfone USB"):
@@ -981,3 +982,69 @@ class TestABatchSurvivesAHelperRaising:
         # The user's own picked file must still be there — only the temp OGG
         # is ever unlinked.
         assert os.path.isfile(audio)
+
+
+class _Stream:
+    def __init__(self, fails=False):
+        self.closed, self._fails = False, fails
+
+    def stop_stream(self):
+        if self._fails:
+            raise RuntimeError("unplugged")
+
+    def close(self):
+        self.closed = True
+
+
+def _recording_status(stream):
+    from unittest.mock import MagicMock
+    panel = MagicMock()
+    panel._recording_stream, panel._is_recording, panel._recording_open_token = stream, True, 4
+    for name in ("_stop_recording_stream", "_cancel_active_recording"):
+        setattr(panel, name, getattr(status_panel_module.StatusPanel, name).__get__(panel))
+    return panel
+
+
+def test_discarding_a_voice_status_closes_the_microphone_off_the_ui_thread(monkeypatch):
+    from status_tab import status_voice
+    threads = []
+    monkeypatch.setattr(status_voice.threading, "Thread", lambda target, **kw: threads.append(target)
+                        or types.SimpleNamespace(start=lambda: None))
+    stream, later = _Stream(fails=True), _Stream()
+    panel = _recording_status(stream)
+    panel._cancel_active_recording()
+    assert not panel._is_recording and panel._recording_open_token == 5
+    assert panel._recording_frames == [] and not stream.closed
+    panel._leave_status_composer.assert_not_called()        # an exit leaves the tab as it is
+    panel._recording_stream = later
+    threads[0]()
+    assert stream.closed and not later.closed and panel._recording_stream is later
+
+
+def test_a_discarded_recordings_last_audio_never_reaches_the_next_one(monkeypatch):
+    """The stream closes in the background, so its callback may still run."""
+    monkeypatch.setattr(status_panel_module.threading, "Thread", _CapturedThread)
+    patch_status_panel_global(monkeypatch, "find_input_device_index", lambda *a, **kw: 3)
+    patch_status_panel_global(monkeypatch, "pyaudio", types.SimpleNamespace(paInt16=8, paContinue=0))
+    monkeypatch.setattr(status_panel_module.wx, "CallAfter", lambda *a, **kw: None)
+    stub = _RecordingStub()
+    opened, callbacks = [], []
+    stub._recording_pa = types.SimpleNamespace(
+        open=lambda **kw: opened.append(kw["stream_callback"]) or _FakeStream())
+    for _ in range(2):
+        _CapturedThread.created = []
+        stub._start_voice_recording()
+        _CapturedThread.created[0].target()
+        stub._recording_starting = False
+        callbacks.append(opened[-1])
+    callbacks[0](b"old", 1, None, 0)
+    assert stub._recording_frames == []
+    callbacks[1](b"new", 1, None, 0)
+    assert stub._recording_frames == [b"new"]
+
+
+def test_sending_a_voice_status_still_waits_for_the_last_frames():
+    stream = _Stream()
+    panel = _recording_status(stream)
+    panel._stop_recording_stream()
+    assert stream.closed and panel._recording_stream is None
