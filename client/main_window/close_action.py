@@ -57,9 +57,9 @@ def recording_panels(window) -> list:
             continue
         try:
             session = getattr(panel, "_system_audio_session", None)
-            if (getattr(panel, "_is_recording", False)
-                    or getattr(panel, "_recording_starting", False)
-                    or (session is not None and not session.get("stopped"))):
+            if (getattr(panel, "_is_recording", False) is True
+                    or getattr(panel, "_recording_starting", False) is True
+                    or (isinstance(session, dict) and not session.get("stopped"))):
                 found.append(panel)
         except Exception:
             continue
