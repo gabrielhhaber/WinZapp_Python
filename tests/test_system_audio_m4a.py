@@ -253,6 +253,9 @@ class TestMixedComposer(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('mixed_composer_queue', ROOT / 'client/core/message_queue.py')
         queue_module = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {'wx': fake_wx}): spec.loader.exec_module(queue_module)
+        # Imported before audio_transcode is replaced below: they take more from it.
+        from ui import conversations  # noqa: F401
+        from core import audio_prepare  # noqa: F401
         self.modules = patch.dict(sys.modules, {
             'core.audio_transcode': SimpleNamespace(encode_system_audio_to_m4a=self.encoder),
             'core.audio_processing': SimpleNamespace(apply_noise_gate=self.gate),
@@ -546,7 +549,8 @@ class TestMixedComposer(unittest.TestCase):
         mw.message_sent_sound = SimpleNamespace(play=Mock())
         # No row from the originating chat is visible any more.
         mw.conversations_panel = SimpleNamespace(_mark_message_sent=Mock())
-        namespace = dict(logging=logging, os=os, threading=self.threads,
+        from core.send_refusal import streak_of
+        namespace = dict(logging=logging, os=os, threading=self.threads, streak_of=streak_of,
                          data_path=lambda name: str(self.folder / name))
         from tests.god_modules import main_window_source_files
         sent = functions(main_window_source_files(), ['_on_message_sent'], namespace)['_on_message_sent']
@@ -637,7 +641,8 @@ class TestMixedComposer(unittest.TestCase):
         def post(url, **kwargs):
             payloads.append((url, kwargs['json']))
             return SimpleNamespace(status_code=201, json=lambda: {'status': 'success', 'response': {'id': 'real-id', 'ack': 1}})
-        ns = dict(logging=logging, os=os, api_post=post,
+        from core.send_refusal import refused_response
+        ns = dict(logging=logging, os=os, api_post=post, refused_response=refused_response,
                   base64=base64, voice_data_uri=voice_data_uri,
                   accepted_message_id=modules['core.send_contract'].accepted_message_id)
         from tests.god_modules import main_window_source_files

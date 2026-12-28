@@ -21,6 +21,7 @@ import wx
 
 from ui.optional_button import OptionalButton
 
+from account_ui import relabel_stock_buttons
 from core import channels as ch
 from ui.dialogs.attach_contact_dialog import AttachContactDialog
 from ui.dialogs.background_work import BackgroundWork
@@ -256,6 +257,7 @@ class ChannelAdminsDialog(BackgroundWork, wx.Dialog):
         # The button's label, without its mnemonic, as the dialog's title.
         with wx.TextEntryDialog(self, i18n.t("channel_admin_invite_message"),
                                 split_mnemonic(i18n.t("channel_admin_invite"))[0]) as ask:
+            relabel_stock_buttons(ask, i18n)
             ask.SetMaxLength(ch.INVITE_MESSAGE_LIMIT)
             if ask.ShowModal() != wx.ID_OK:
                 return

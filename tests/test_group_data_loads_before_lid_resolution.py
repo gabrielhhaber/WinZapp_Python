@@ -259,6 +259,7 @@ def _row_stub(raw_jids, admins, mw):
         _participant_is_admin=list(admins),
         _participant_names=[""] * len(raw_jids),
         _participant_jids=list(raw_jids),
+        _member_tag_clause=lambda jid: "",
     )
     stub._participant_row = types.MethodType(ConversationDataDialog._participant_row, stub)
     return stub

@@ -216,6 +216,7 @@ class _HotkeyCapture(wx.TextCtrl):
 from core.utils import DEFAULT_SETTINGS, SEARCH_NORMALIZATION_MODES, search_normalization_mode, GROUP_MEDIA_TYPES, AUTO_DOWNLOAD_MEDIA_TYPES
 from core import local_api_port, save_location
 from core import message_drafts
+from core.locale_format import speed_text
 from core.profile_backup import (
     CLOSE_HOURS_MINIMUM, DEFAULT_CLOSE_HOURS, DEFAULT_LIVE_HOURS, LIVE_HOURS_MINIMUM,
     parse_hours_field, stored_hours,
@@ -397,8 +398,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
 
     def _format_speed(self, speed: float) -> str:
         """Format a speed float as a locale-sensitive label (e.g. '1,5×')."""
-        sep = self.main_window.i18n.t("decimal_separator")
-        return f"{speed:.1f}".replace(".", sep) + "×"
+        return speed_text(speed, self.main_window.i18n)
 
     # ── UI construction ──────────────────────────────────────────────────────
 

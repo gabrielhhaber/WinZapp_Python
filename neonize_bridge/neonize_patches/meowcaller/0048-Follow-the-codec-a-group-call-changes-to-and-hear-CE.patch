@@ -1,0 +1,897 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 02:04:44 -0300
+Subject: [PATCH] Follow the codec a group call changes to, and hear CELT
+ inside MLow at 16 kHz
+
+The codec was read from voip_settings when a one-to-one call started and
+never again, while a group update, a group invite and a group ack carry
+their own <voip_settings>: WhatsApp Web applies them
+(handle_group_info_voip_params) and recreates the audio stream when
+use_mlow_codec changed. Opus read as MLow is not an error, it is silence:
+every packet was counted as a decoded voice and nobody was heard for as
+long as the group stayed on the other codec.
+
+- The settings travel with the group update and are installed with it, so
+  every entry point takes them and a stale update does not.
+- Each sender is also checked against its RTP clock, 16 ticks per ms in
+  MLow and 48 in Opus: six packets in a row that only fit the other codec
+  change that sender's decoder.
+- The MLow encoder changes to CELT above a bitrate threshold. Those
+  packets were decoded only with 48 kHz PCM; at 16 kHz, the default, they
+  were silence.
+- The receive summary counts silent frames.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ audio_codec.go            |  17 ++-
+ audio_codec_runtime.go    |   3 +
+ audio_group_codec_test.go | 278 ++++++++++++++++++++++++++++++++++++++
+ audio_receive_runtime.go  |   9 +-
+ audio_receive_stats.go    |  15 ++
+ audio_wire_codec.go       | 138 +++++++++++++++++++
+ codec.go                  |  11 ++
+ engine_call_link_test.go  |  23 ++++
+ engine_group_control.go   |  10 ++
+ group_control_types.go    |   2 +
+ group_media_receive.go    |   6 +-
+ signaling/group.go        |  22 +++
+ signaling/group_test.go   |  39 ++++++
+ signaling/voipsettings.go |  12 +-
+ 14 files changed, 576 insertions(+), 9 deletions(-)
+ create mode 100644 audio_group_codec_test.go
+ create mode 100644 audio_wire_codec.go
+
+diff --git a/audio_codec.go b/audio_codec.go
+index 5affd18..296f8da 100644
+--- a/audio_codec.go
++++ b/audio_codec.go
+@@ -82,9 +82,16 @@ func newCallAudioDecoder(codec AudioCodec, rates ...int) *callAudioDecoder {
+ 	return decoder
+ }
+ 
++// isEscapedOpus reports an Opus CELT packet inside the MLow stream: the MLow
++// encoder changes to CELT above a bitrate threshold, and marks the packet with
++// both top bits of the first byte. The MLow decoder plays it as silence.
++func isEscapedOpus(payload []byte) bool {
++	return len(payload) > 0 && payload[0]&0xc0 == 0xc0
++}
++
+ func (d *callAudioDecoder) Decode(payload []byte) []float32 {
+ 	var output []float32
+-	escaped := d.codec != AudioCodecOpus && d.PCMRate() == FullbandSampleRate && len(payload) > 0 && payload[0]&0xc0 == 0xc0
++	escaped := d.codec != AudioCodecOpus && isEscapedOpus(payload)
+ 	if escaped {
+ 		payload = append([]byte(nil), payload...)
+ 		toc := payload[0]
+@@ -123,6 +130,11 @@ func (d *callAudioDecoder) DecodeRed(payload []byte) []float32 {
+ 	if d.codec == AudioCodecOpus {
+ 		return d.Decode(payload)
+ 	}
++	if frames, err := mlow.DepackSplitRed(payload); err == nil && len(frames) > 0 {
++		if main := frames[len(frames)-1].Data; isEscapedOpus(main) {
++			return d.Decode(main)
++		}
++	}
+ 	d.decodedOpus = false
+ 	output := d.mlow.DecodeRed(payload)
+ 	if d.PCMRate() == FullbandSampleRate {
+@@ -139,6 +151,9 @@ func (d *callAudioDecoder) DecodeRecovered(frame []byte) []float32 {
+ 	if d.codec == AudioCodecOpus {
+ 		return nil
+ 	}
++	if isEscapedOpus(frame) {
++		return d.Decode(frame)
++	}
+ 	d.decodedOpus = false
+ 	output := d.mlow.DecodeRecovered(frame)
+ 	if len(output) == 0 {
+diff --git a/audio_codec_runtime.go b/audio_codec_runtime.go
+index 2660d30..d6cbd4a 100644
+--- a/audio_codec_runtime.go
++++ b/audio_codec_runtime.go
+@@ -55,6 +55,9 @@ func (a *callAudioRuntime) Receive(packet []byte, now time.Time) ([]decodedParti
+ 	}
+ 	clock := audioRTPClock(a.codec)
+ 	frames, ok := a.receivers.ReceiveAudio(packet, clock, now)
++	if len(frames) > 0 && frames[0].Clock != 0 {
++		clock = frames[0].Clock // this sender was found on the other codec
++	}
+ 	return frames, ok, clock, nil
+ }
+ 
+diff --git a/audio_group_codec_test.go b/audio_group_codec_test.go
+new file mode 100644
+index 0000000..92ffc2c
+--- /dev/null
++++ b/audio_group_codec_test.go
+@@ -0,0 +1,278 @@
++package meowcaller
++
++import (
++	"bytes"
++	"math"
++	"testing"
++	"time"
++
++	"github.com/purpshell/meowcaller/rtp"
++	"github.com/purpshell/meowcaller/signaling"
++	"go.mau.fi/whatsmeow/types"
++)
++
++// codecSender is a remote phone that sends a voice in whichever codec it is told.
++type codecSender struct {
++	pipe    *MediaPipeline
++	encoder callAudioEncoder
++	n       int
++}
++
++func newCodecSender(t *testing.T, key []byte, from, to types.JID) *codecSender {
++	t.Helper()
++	ssrc, err := rtp.DeriveWasmParticipantSsrc("CID", rtp.FormatE2ESrtpParticipantID(from.String()), 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	pipe, err := NewMediaPipeline(key, from.String(), to.String(), ssrc, FrameSamples)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return &codecSender{pipe: pipe}
++}
++
++func (s *codecSender) use(t *testing.T, codec AudioCodec) {
++	t.Helper()
++	encoder, err := newCallAudioEncoder(codec)
++	if err != nil {
++		t.Fatal(err)
++	}
++	s.encoder = encoder
++	s.pipe.setAudioTimestampStride(audioRTPClock(codec) * 60 / 1000)
++}
++
++func (s *codecSender) packet(t *testing.T) []byte {
++	t.Helper()
++	frame := make([]float32, FrameSamples)
++	for i := range frame {
++		frame[i] = float32(.3 * math.Sin(2*math.Pi*440*float64(i+s.n*FrameSamples)/SampleRate))
++	}
++	s.n++
++	payload, err := s.encoder.Encode(frame)
++	if err != nil {
++		t.Fatal(err)
++	}
++	packet, err := s.pipe.ProtectAudio(payload)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return packet
++}
++
++func rmsOfFrames(frames []decodedParticipantAudio) float64 {
++	var sum float64
++	var n int
++	for _, frame := range frames {
++		for _, sample := range frame.PCM {
++			sum += float64(sample) * float64(sample)
++		}
++		n += len(frame.PCM)
++	}
++	if n == 0 {
++		return 0
++	}
++	return math.Sqrt(sum / float64(n))
++}
++
++type codecCall struct {
++	audio   *callAudioRuntime
++	codec   *AudioCodec
++	senders []*codecSender
++	clock   int64
++}
++
++func newCodecCall(t *testing.T, codec AudioCodec, rates ...int) *codecCall {
++	t.Helper()
++	self, peer, added, pending := mediaTestJID("100", 1), mediaTestJID("200", 2), mediaTestJID("300", 3), mediaTestJID("400", 4)
++	key := bytes.Repeat([]byte{7}, 32)
++	registry, err := newParticipantReceiveRegistry("CID", key, self.String(), peer.String(), nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(registry.clear)
++	registry.configureAudioCodec(codec, rates...)
++	if err = registry.ApplyGroupUpdate(mediaTestGroupUpdate(self, peer, added, pending, 1, true)); err != nil {
++		t.Fatal(err)
++	}
++	encoder, err := newCallAudioEncoder(codec, rates...)
++	if err != nil {
++		t.Fatal(err)
++	}
++	selfSSRC, _ := rtp.DeriveWasmParticipantSsrc("CID", rtp.FormatE2ESrtpParticipantID(self.String()), 0)
++	out, err := NewMediaPipeline(key, self.String(), peer.String(), selfSSRC, FrameSamples)
++	if err != nil {
++		t.Fatal(err)
++	}
++	negotiated := codec
++	call := &codecCall{codec: &negotiated, senders: []*codecSender{
++		newCodecSender(t, key, peer, self), newCodecSender(t, key, added, self)}}
++	call.audio = &callAudioRuntime{pcmRate: audioPCMRate(rates...), codec: codec, encoder: encoder,
++		receivers: registry, sender: out, current: func() AudioCodec { return negotiated }}
++	return call
++}
++
++// hear plays n packets of every sender and returns how loud each came out over
++// the second half, once a change of codec has had time to be noticed.
++func (c *codecCall) hear(t *testing.T, codec AudioCodec, n int) []float64 {
++	t.Helper()
++	heard := make([][]decodedParticipantAudio, len(c.senders))
++	for _, sender := range c.senders {
++		sender.use(t, codec)
++	}
++	for i := 0; i < n; i++ {
++		c.clock += 60
++		for j, sender := range c.senders {
++			frames, ok, _, err := c.audio.Receive(sender.packet(t), time.UnixMilli(c.clock))
++			if err != nil || !ok {
++				t.Fatalf("receive: ok=%v err=%v", ok, err)
++			}
++			if i >= n/2 {
++				heard[j] = append(heard[j], frames...)
++			}
++		}
++	}
++	levels := make([]float64, len(heard))
++	for j := range heard {
++		levels[j] = rmsOfFrames(heard[j])
++	}
++	return levels
++}
++
++const audible = .1 // the tone sent has an RMS of .21
++
++func TestGroupKeepsBeingHeardWhenItMovesToOpusAndBack(t *testing.T) {
++	for _, announced := range []bool{true, false} {
++		for _, rate := range []int{SampleRate, FullbandSampleRate} {
++			call := newCodecCall(t, AudioCodecMlow, rate)
++			for phase, codec := range []AudioCodec{AudioCodecMlow, AudioCodecOpus, AudioCodecMlow, AudioCodecOpus} {
++				if announced {
++					*call.codec = codec
++				}
++				for sender, level := range call.hear(t, codec, 40) {
++					if level < audible {
++						t.Fatalf("announced=%v rate=%d phase=%d %s: sender %d heard at %.4f",
++							announced, rate, phase, codec, sender, level)
++					}
++				}
++			}
++		}
++	}
++}
++
++func TestTheWireNeverContradictsTheRightCodec(t *testing.T) {
++	for _, codec := range []AudioCodec{AudioCodecMlow, AudioCodecOpus} {
++		call := newCodecCall(t, codec)
++		call.hear(t, codec, 300)
++		for _, receiver := range call.audio.receivers.byDeviceID {
++			if receiver.wire.found || receiver.wire.votes != 0 {
++				t.Fatalf("%s: a correct codec got votes against it: %+v", codec, receiver.wire)
++			}
++		}
++	}
++}
++
++func TestWireCodecNeedsAStreakAndIgnoresGapsAndLatePackets(t *testing.T) {
++	opus60 := []byte{11 << 3, 1, 2} // SILK wideband, one 60 ms frame
++	send := func(w *wireCodecDetector, seq uint16, ts uint32) AudioCodec {
++		return w.Observe(rtp.RtpHeader{SequenceNumber: seq, Timestamp: ts, PayloadType: rtp.RtpPayloadTypeOpus}, opus60, AudioCodecMlow)
++	}
++	var w wireCodecDetector
++	seq := uint16(math.MaxUint16 - 2) // wraps on the way
++	ts := uint32(math.MaxUint32 - 5000)
++	send(&w, seq, ts)
++	for i := 1; i < wireCodecVotes; i++ {
++		if got := send(&w, seq+uint16(i), ts+uint32(i)*2880); got != AudioCodecMlow {
++			t.Fatalf("changed after %d packets", i)
++		}
++	}
++	if send(&w, seq, ts) != AudioCodecMlow || w.votes != wireCodecVotes-1 {
++		t.Fatal("a late packet counted")
++	}
++	// a lost packet and a pause say nothing either way
++	next := seq + wireCodecVotes + 1
++	send(&w, next, ts+uint32(wireCodecVotes+1)*2880)
++	send(&w, next+1, ts+900000)
++	if w.votes != wireCodecVotes-1 {
++		t.Fatalf("votes = %d", w.votes)
++	}
++	if send(&w, next+2, ts+900000+2880) != AudioCodecOpus || !w.found {
++		t.Fatal("the streak did not change the codec")
++	}
++}
++
++func TestMlowPayloadTypesAreMlowInAnOpusCall(t *testing.T) {
++	for _, pt := range []uint8{rtp.RtpPayloadTypeMlow, rtp.RtpPayloadTypeMlowRed} {
++		var w wireCodecDetector
++		got := AudioCodecOpus
++		for i := 0; i < wireCodecVotes; i++ {
++			got = w.Observe(rtp.RtpHeader{SequenceNumber: uint16(i), Timestamp: uint32(i) * 960, PayloadType: pt}, []byte{0x50}, AudioCodecOpus)
++		}
++		if got != AudioCodecMlow {
++			t.Fatalf("payload type %d kept Opus", pt)
++		}
++	}
++}
++
++func TestOpusPacketTicks(t *testing.T) {
++	for _, c := range []struct {
++		payload []byte
++		want    uint32
++	}{
++		{nil, 0}, {[]byte{0x58}, 2880}, {[]byte{0x48}, 960}, {[]byte{0x4b, 3}, 2880}, {[]byte{0x4b}, 0},
++		{[]byte{0x78}, 960}, {[]byte{0xf9}, 1920}, {[]byte{0xfb, 0x83}, 2880}, {[]byte{0xe0}, 120},
++	} {
++		if got := opusPacketTicks(c.payload); got != c.want {
++			t.Errorf("% x lasts %d, want %d", c.payload, got, c.want)
++		}
++	}
++}
++
++func TestCeltInsideTheMlowStreamIsHeardAt16kHz(t *testing.T) {
++	encoder, err := newCallAudioEncoder(AudioCodecOpus, FullbandSampleRate)
++	if err != nil {
++		t.Fatal(err)
++	}
++	decoder := newCallAudioDecoder(AudioCodecMlow)
++	var energy float64
++	for i := 0; i < 5; i++ {
++		packet, err := encoder.Encode(pcm48Tone(440, 2880))
++		if err != nil {
++			t.Fatal(err)
++		}
++		packet[0] = 0xfd // the MLow stream's mark for this CELT configuration
++		pcm := decoder.Decode(packet)
++		if len(pcm) != FrameSamples {
++			t.Fatalf("%d samples", len(pcm))
++		}
++		for _, sample := range pcm {
++			energy += float64(sample * sample)
++		}
++	}
++	if energy < 1 {
++		t.Fatalf("CELT inside MLow is silent: energy %g", energy)
++	}
++}
++
++func TestGroupUpdateDecidesTheCodec(t *testing.T) {
++	settings := func(raw string) *signaling.VoipSettings {
++		vs, err := signaling.ParseVoipSettings([]byte(raw))
++		if err != nil {
++			t.Fatal(err)
++		}
++		return vs
++	}
++	for _, c := range []struct {
++		name          string
++		current, want AudioCodec
++		settings      *signaling.VoipSettings
++	}{
++		{"none keeps", AudioCodecOpus, AudioCodecOpus, nil},
++		{"unnamed keeps", AudioCodecOpus, AudioCodecOpus, settings(`{"encode":{"frame_ms":"60"}}`)},
++		{"opus", AudioCodecMlow, AudioCodecOpus, settings(`{"encode":{"use_mlow_codec_v1":"false"}}`)},
++		{"mlow", AudioCodecOpus, AudioCodecMlow, settings(`{"encode":{"use_mlow_codec_v1":"true"}}`)},
++	} {
++		if got := groupUpdateCodec(c.current, groupCallUpdate{VoipSettings: c.settings}); got != c.want {
++			t.Errorf("%s: %s, want %s", c.name, got, c.want)
++		}
++	}
++}
+diff --git a/audio_receive_runtime.go b/audio_receive_runtime.go
+index 8be32cc..d3e872d 100644
+--- a/audio_receive_runtime.go
++++ b/audio_receive_runtime.go
+@@ -11,11 +11,13 @@ func (r *participantReceiveRegistry) configureAudioCodec(codec AudioCodec, rates
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
+ 	rate := audioPCMRate(rates...)
++	r.audioCodec, r.audioPCMRate = codec, rate
+ 	r.decoderFactory = func() participantAudioDecoder { return newCallAudioDecoder(codec, rate) }
+ 	for _, receiver := range r.byDeviceID {
+ 		receiver.mu.Lock()
+ 		receiver.decoder = r.decoderFactory()
+ 		receiver.order = audioReceiveOrder{}
++		receiver.wire = wireCodecDetector{}
+ 		receiver.mu.Unlock()
+ 	}
+ }
+@@ -37,6 +39,7 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 	if !ok {
+ 		return nil, false
+ 	}
++	clock = r.followWireCodecLocked(receiver, header, payload, clock)
+ 	packets := receiver.order.Push(orderedAudioPacket{sequence: header.SequenceNumber,
+ 		timestamp: header.Timestamp, payloadType: header.PayloadType, payload: payload}, now)
+ 	var output []decodedParticipantAudio
+@@ -62,7 +65,7 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 			if concealer, ok := receiver.decoder.(interface{ Conceal(int) []float32 }); ok && conceal > 0 {
+ 				output = append(output, decodedParticipantAudio{
+ 					ParticipantID: receiver.participantID, UserJID: receiver.userJID, DeviceJID: receiver.deviceJID,
+-					PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc,
++					PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc, Clock: clock,
+ 					Timestamp: start, PCM: concealer.Conceal(conceal), Concealed: true,
+ 				})
+ 				start += uint32(conceal)
+@@ -75,7 +78,7 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 					}
+ 					output = append(output, decodedParticipantAudio{
+ 						ParticipantID: receiver.participantID, UserJID: receiver.userJID, DeviceJID: receiver.deviceJID,
+-						PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc,
++						PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc, Clock: clock,
+ 						Timestamp: start, PCM: pcm, Recovered: true,
+ 					})
+ 					start += uint32(len(pcm))
+@@ -93,7 +96,7 @@ func (r *participantReceiveRegistry) ReceiveAudio(packet []byte, clock uint32, n
+ 		}
+ 		output = append(output, decodedParticipantAudio{
+ 			ParticipantID: receiver.participantID, UserJID: receiver.userJID, DeviceJID: receiver.deviceJID,
+-			PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc,
++			PID: receiver.pid, HasPID: receiver.hasPID, SSRC: header.Ssrc, Clock: clock,
+ 			Timestamp: timestamp, PCM: pcm,
+ 		})
+ 	}
+diff --git a/audio_receive_stats.go b/audio_receive_stats.go
+index c7d21c9..ecac310 100644
+--- a/audio_receive_stats.go
++++ b/audio_receive_stats.go
+@@ -32,6 +32,7 @@ type audioReceiveStats struct {
+ 	frames        uint64
+ 	pcmSamples    uint64
+ 	concealed     uint64 // frames invented for lost packets
++	silent        uint64 // decoded frames with no sound at all: pauses, or a codec that is not the sender's
+ 	recovered     uint64 // lost packets given back by a later PT 121 packet's redundancy
+ 	// decoded frames by sender in a group call ("pid 1", or "ssrc 0x.." for a
+ 	// sender without a PID): who is heard, and who stopped being heard
+@@ -68,6 +69,9 @@ func (s *audioReceiveStats) Audio(authenticated bool, frames []decodedParticipan
+ 		for _, frame := range frames {
+ 			s.frames++
+ 			s.pcmSamples += uint64(len(frame.PCM))
++			if !frame.Concealed && isSilentPCM(frame.PCM) {
++				s.silent++
++			}
+ 			if frame.Concealed {
+ 				s.concealed++
+ 			}
+@@ -106,10 +110,21 @@ func (s *audioReceiveStats) Log(log zerolog.Logger) {
+ 		Uint64("unprotect_failed", s.unprotectFail).Uint64("no_frames", s.noFrames).
+ 		Uint64("frames", s.frames).Uint64("pcm_samples", s.pcmSamples).
+ 		Uint64("concealed", s.concealed).Uint64("recovered", s.recovered).
++		Uint64("silent", s.silent).
+ 		Str("frames_by_sender", s.bySender()).
+ 		Msg("audio receive summary (totals since the media started)")
+ }
+ 
++// isSilentPCM reports a frame made only of zeros.
++func isSilentPCM(pcm []float32) bool {
++	for _, sample := range pcm {
++		if sample != 0 {
++			return false
++		}
++	}
++	return true
++}
++
+ // frameSender names who a decoded frame came from, without any JID.
+ func frameSender(frame decodedParticipantAudio) string {
+ 	if frame.HasPID {
+diff --git a/audio_wire_codec.go b/audio_wire_codec.go
+new file mode 100644
+index 0000000..2d87738
+--- /dev/null
++++ b/audio_wire_codec.go
+@@ -0,0 +1,138 @@
++package meowcaller
++
++import (
++	"github.com/purpshell/meowcaller/mlow"
++	"github.com/purpshell/meowcaller/rtp"
++)
++
++// The codec comes from voip_settings, and Opus and MLow share payload type 120.
++// When the two sides disagree the decoder does not fail: it plays silence (or
++// noise) for as long as the call lasts. The RTP clock tells the codecs apart, so
++// each sender is also checked against it: consecutive packets are one packet's
++// duration away, 16 ticks per ms in MLow and 48 in Opus, and the first byte says
++// the duration in each codec's own way.
++
++// wireCodecVotes in a row, about 400 ms of speech, are needed to go against the
++// negotiated codec; one packet that fits it starts the count again.
++const wireCodecVotes = 6
++
++type wireCodecDetector struct {
++	has       bool
++	sequence  uint16
++	timestamp uint32
++	mlowTicks uint32 // what the previous packet lasts, read as MLow and as Opus
++	opusTicks uint32
++	votes     int
++	found     bool // this sender's codec is not the negotiated one
++}
++
++// opusPacketTicks is an Opus packet's duration in its 48 kHz clock (RFC 6716,
++// section 3.1), 0 when it cannot be read.
++func opusPacketTicks(payload []byte) uint32 {
++	if len(payload) == 0 {
++		return 0
++	}
++	toc, config := payload[0], payload[0]>>3
++	var frame uint32
++	switch {
++	case config < 12:
++		frame = []uint32{480, 960, 1920, 2880}[config&3]
++	case config < 16:
++		frame = []uint32{480, 960}[config&1]
++	default:
++		frame = []uint32{120, 240, 480, 960}[config&3]
++	}
++	switch toc & 3 {
++	case 0:
++		return frame
++	case 1, 2:
++		return 2 * frame
++	}
++	if len(payload) < 2 {
++		return 0
++	}
++	return uint32(payload[1]&63) * frame
++}
++
++// mlowPacketTicks is an MLow packet's duration in its 16 kHz clock, 0 when it is
++// not known: a multi-frame container, or Opus inside the MLow stream.
++func mlowPacketTicks(payload []byte) uint32 {
++	if len(payload) == 0 || payload[0] == 0x92 || isEscapedOpus(payload) {
++		return 0
++	}
++	return uint32(mlow.ParseSmplTOC(payload[0]).FrameMs) * SampleRate / 1000
++}
++
++// Observe takes one authenticated packet and returns the codec to decode this
++// sender with: the negotiated one until its packets have said otherwise.
++func (w *wireCodecDetector) Observe(header rtp.RtpHeader, payload []byte, negotiated AudioCodec) AudioCodec {
++	current := negotiated
++	if w.found {
++		current = otherAudioCodec(negotiated)
++	}
++	step := uint32(0)
++	if w.has && header.SequenceNumber == w.sequence+1 {
++		step = header.Timestamp - w.timestamp
++	}
++	var isMlow, isOpus bool
++	if header.PayloadType != rtp.RtpPayloadTypeOpus {
++		isMlow = true // payload types 121 and 122 are MLow's own
++	} else if step != 0 {
++		isMlow, isOpus = step == w.mlowTicks, step == w.opusTicks
++	}
++	if w.has && int16(header.SequenceNumber-w.sequence) <= 0 {
++		return current // late or repeated: says nothing, and is not a new reference
++	}
++	w.has, w.sequence, w.timestamp = true, header.SequenceNumber, header.Timestamp
++	w.mlowTicks, w.opusTicks = 0, 0
++	if header.PayloadType == rtp.RtpPayloadTypeOpus {
++		w.mlowTicks, w.opusTicks = mlowPacketTicks(payload), opusPacketTicks(payload)
++	}
++	if isMlow == isOpus {
++		return current // a pause, a lost packet, or no telling
++	}
++	heard := AudioCodecOpus
++	if isMlow {
++		heard = AudioCodecMlow
++	}
++	if heard == current {
++		w.votes = 0
++		return current
++	}
++	if w.votes++; w.votes < wireCodecVotes {
++		return current
++	}
++	w.votes, w.found = 0, !w.found
++	return heard
++}
++
++func otherAudioCodec(codec AudioCodec) AudioCodec {
++	if codec == AudioCodecOpus {
++		return AudioCodecMlow
++	}
++	return AudioCodecOpus
++}
++
++// followWireCodecLocked gives a sender the decoder of the codec it really sends
++// and returns the RTP clock of its packets. The caller holds r.mu and receiver.mu.
++func (r *participantReceiveRegistry) followWireCodecLocked(
++	receiver *participantAudioReceiver, header rtp.RtpHeader, payload []byte, clock uint32,
++) uint32 {
++	if r.audioPCMRate == 0 {
++		return clock
++	}
++	before := receiver.wire.found
++	codec := receiver.wire.Observe(header, payload, r.audioCodec)
++	if receiver.wire.found != before {
++		receiver.decoder = newCallAudioDecoder(codec, r.audioPCMRate)
++		receiver.order = audioReceiveOrder{}
++		r.log.Info().Str("call_id", r.callID).Uint32("ssrc", header.Ssrc).
++			Str("participant_id", receiver.participantID).
++			Str("negotiated", r.audioCodec.String()).Str("heard", codec.String()).
++			Msg("audio packets follow the other codec's clock; decoding this sender with it")
++	}
++	if receiver.wire.found {
++		return audioRTPClock(codec)
++	}
++	return clock
++}
+diff --git a/codec.go b/codec.go
+index 5cf8918..b71de6f 100644
+--- a/codec.go
++++ b/codec.go
+@@ -33,3 +33,14 @@ func selectAudioCodec(vs *signaling.VoipSettings) AudioCodec {
+ 	}
+ 	return AudioCodecOpus
+ }
++
++// groupUpdateCodec is the codec of the call once this group update is in force.
++// The server picks it for the group as a whole: a participant without MLow moves
++// everybody to Opus, and MLow comes back when they leave. An update that does not
++// name the codec keeps the one in use.
++func groupUpdateCodec(current AudioCodec, update groupCallUpdate) AudioCodec {
++	if update.VoipSettings == nil || !update.VoipSettings.MlowCodecStated {
++		return current
++	}
++	return selectAudioCodec(update.VoipSettings)
++}
+diff --git a/engine_call_link_test.go b/engine_call_link_test.go
+index 916a322..1be9a7e 100644
+--- a/engine_call_link_test.go
++++ b/engine_call_link_test.go
+@@ -2,6 +2,7 @@ package meowcaller
+ 
+ import (
+ 	"context"
++	"github.com/purpshell/meowcaller/signaling"
+ 	"strconv"
+ 	"sync"
+ 	"testing"
+@@ -268,3 +269,25 @@ func TestAGroupCallVideoStateIsShapedLikeWhatsAppWebs(t *testing.T) {
+ 	}
+ 	eng.finishCall("LCID", "test")
+ }
++
++func TestAGroupUpdateChangesTheCodecOnceAndAStaleOneDoesNot(t *testing.T) {
++	previous := callLinkHeartbeatInterval
++	callLinkHeartbeatInterval = time.Hour
++	defer func() { callLinkHeartbeatInterval = previous }()
++	eng, _ := linkTestEngine(linkJoinAck(false))
++	if _, err := eng.joinPublicCallLink(context.Background(), "TOKEN", CallLinkOptions{}); err != nil {
++		t.Fatalf("join: %v", err)
++	}
++	next := cloneGroupCallUpdate(*eng.lookup("LCID").groupUpdate)
++	next.TransactionID += 2
++	next.VoipSettings = &signaling.VoipSettings{Present: true, MlowCodecStated: true}
++	if !eng.applyGroupUpdate(next) || eng.lookup("LCID").codec != AudioCodecOpus {
++		t.Fatal("the group's codec was not taken")
++	}
++	stale := cloneGroupCallUpdate(next)
++	stale.TransactionID--
++	stale.VoipSettings = &signaling.VoipSettings{Present: true, MlowCodecStated: true, UseMlowCodecV1: true}
++	if eng.applyGroupUpdate(stale) || eng.lookup("LCID").codec != AudioCodecOpus {
++		t.Fatal("a stale update changed the codec back")
++	}
++}
+diff --git a/engine_group_control.go b/engine_group_control.go
+index c61130e..a8e362c 100644
+--- a/engine_group_control.go
++++ b/engine_group_control.go
+@@ -214,6 +214,8 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
+ 	previousSnapshot := m.groupUpdate
+ 	m.group = true
+ 	m.groupUpdate = &stored
++	codecBefore, codec := m.codec, groupUpdateCodec(m.codec, update)
++	m.codec = codec // the media loop takes it at the next packet
+ 	if !update.CallCreator.IsEmpty() {
+ 		m.creator = update.CallCreator
+ 	}
+@@ -223,6 +225,14 @@ func (e *engine) applyGroupUpdate(update groupCallUpdate) bool {
+ 	m.waitingRoomCancel = nil
+ 	videoPending := m.localVideo && m.videoGate
+ 	e.mu.Unlock()
++	if codec != codecBefore {
++		e.c.log.Info().
++			Str("call_id", update.CallID).
++			Uint32("transaction_id", update.TransactionID).
++			Str("from", codecBefore.String()).
++			Str("to", codec.String()).
++			Msg("group update changed the audio codec of the call")
++	}
+ 	// A one-to-one call turned into a group call keeps its media; it now needs the
+ 	// group <heartbeat> too (started once, see maybeStartMedia).
+ 	e.startGroupHeartbeat(update.CallID)
+diff --git a/group_control_types.go b/group_control_types.go
+index 92ea59b..51855b2 100644
+--- a/group_control_types.go
++++ b/group_control_types.go
+@@ -21,6 +21,7 @@ type groupCallUpdate struct {
+ 	RekeyRequested bool
+ 	Participants   []groupCallParticipant
+ 	Relay          *groupCallRelay
++	VoipSettings   *signaling.VoipSettings // nil when the update carries none
+ }
+ 
+ type groupCallParticipant struct {
+@@ -118,6 +119,7 @@ func groupCallUpdateFromSignaling(update signaling.GroupCallUpdate) groupCallUpd
+ 		Media: update.Media, ConnectedLimit: update.ConnectedLimit,
+ 		Joinable: update.Joinable, AVUpgradable: update.AVUpgradable,
+ 		RekeyRequested: update.RekeyRequested,
++		VoipSettings:   update.VoipSettings,
+ 		Participants:   make([]groupCallParticipant, len(update.Participants)),
+ 	}
+ 	for i, participant := range update.Participants {
+diff --git a/group_media_receive.go b/group_media_receive.go
+index 4f0980c..0ba2990 100644
+--- a/group_media_receive.go
++++ b/group_media_receive.go
+@@ -39,7 +39,8 @@ type decodedParticipantAudio struct {
+ 	Timestamp     uint32
+ 	PCM           []float32
+ 	Concealed     bool
+-	Recovered     bool // decoded from a later packet's redundant copy of a lost one
++	Recovered     bool   // decoded from a later packet's redundant copy of a lost one
++	Clock         uint32 // RTP clock its timestamps came in
+ }
+ 
+ type unprotectedParticipantMedia struct {
+@@ -70,6 +71,7 @@ type participantAudioReceiver struct {
+ 	srtcp         *mediaSrtcpReceiver
+ 	decoder       participantAudioDecoder
+ 	order         audioReceiveOrder
++	wire          wireCodecDetector
+ }
+ 
+ type installedGroupRawEpoch struct {
+@@ -120,6 +122,8 @@ type participantReceiveRegistry struct {
+ 	rosterGeneration uint64
+ 	hasGroupUpdate   bool
+ 	decoderFactory   func() participantAudioDecoder
++	audioCodec       AudioCodec
++	audioPCMRate     int // 0 until configureAudioCodec names the codec
+ 	byDeviceID       map[string]*participantAudioReceiver
+ 	byPID            map[uint32]*participantAudioReceiver
+ 	bySSRC           map[uint32]*participantAudioReceiver
+diff --git a/signaling/group.go b/signaling/group.go
+index 040d096..24b3a5b 100644
+--- a/signaling/group.go
++++ b/signaling/group.go
+@@ -67,6 +67,9 @@ type GroupCallUpdate struct {
+ 	RekeyRequested bool
+ 	Participants   []GroupCallParticipant
+ 	Relay          *GroupCallRelay
++	// VoipSettings is what the server says about the call as a group: it may
++	// change the audio codec of a call already going on. Nil when absent.
++	VoipSettings *VoipSettings
+ }
+ 
+ // GroupCallParticipant is one user in a group-call roster.
+@@ -353,6 +356,7 @@ func ParseGroupInviteSnapshot(offer *waBinary.Node) (*GroupCallUpdate, bool, err
+ 		return nil, false, err
+ 	}
+ 	update.Joinable = attrs.OptionalString("joinable") == "1"
++	update.VoipSettings = parseGroupVoipSettings(offer)
+ 	return update, true, nil
+ }
+ 
+@@ -381,6 +385,7 @@ func ParseInitialGroupCallAck(node *waBinary.Node) (*GroupCallUpdate, bool, erro
+ 		}
+ 		update.Relay = parsed
+ 	}
++	update.VoipSettings = parseGroupVoipSettings(node)
+ 	return update, true, nil
+ }
+ 
+@@ -412,9 +417,26 @@ func ParseGroupUpdate(node *waBinary.Node) (*GroupCallUpdate, error) {
+ 		}
+ 		update.Relay = parsed
+ 	}
++	update.VoipSettings = parseGroupVoipSettings(node)
+ 	return update, nil
+ }
+ 
++// parseGroupVoipSettings reads the <voip_settings> beside the roster. WhatsApp
++// Web applies it on every group update (handle_group_info_voip_params) and
++// recreates the audio stream when use_mlow_codec changed. Settings that cannot be
++// read never cost the roster or the relay: they are left out.
++func parseGroupVoipSettings(node *waBinary.Node) *VoipSettings {
++	child, ok := node.GetOptionalChildByTag("voip_settings")
++	if !ok {
++		return nil
++	}
++	settings, err := ParseVoipSettings(nodeBytes(&child))
++	if err != nil || !settings.Present {
++		return nil
++	}
++	return settings
++}
++
+ func parseGroupInfo(node *waBinary.Node, update *GroupCallUpdate) error {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/68f039c1d44407788d543f2a510afd550c25591c/datasheets/voip-group-update-ingest.md#L20-L78
+ 	attrs := node.AttrGetter()
+diff --git a/signaling/group_test.go b/signaling/group_test.go
+index 32da437..e736e7a 100644
+--- a/signaling/group_test.go
++++ b/signaling/group_test.go
+@@ -246,3 +246,42 @@ func TestParseCallControlEnvelopeAllowsRekeyWithoutTimestamp(t *testing.T) {
+ 		t.Fatalf("envelope = %+v", envelope)
+ 	}
+ }
++
++func TestGroupVoipSettingsAreReadFromEveryRosterCarrier(t *testing.T) {
++	creator := types.NewJID("100", types.HiddenUserServer)
++	info := waBinary.Node{Tag: "group_info", Attrs: waBinary.Attrs{"call-id": "CID", "call-creator": creator,
++		"media": "audio", "transaction-id": "3", "connected-limit": "32"}}
++	settings := func(raw string) []waBinary.Node {
++		return []waBinary.Node{info, {Tag: "voip_settings", Attrs: waBinary.Attrs{"uncompressed": "1"}, Content: []byte(raw)}}
++	}
++	parse := map[string]func([]waBinary.Node) (*GroupCallUpdate, error){
++		"group_update": func(children []waBinary.Node) (*GroupCallUpdate, error) {
++			return ParseGroupUpdate(&waBinary.Node{Tag: "group_update",
++				Attrs: waBinary.Attrs{"call-id": "CID", "call-creator": creator}, Content: children})
++		},
++		"ack": func(children []waBinary.Node) (*GroupCallUpdate, error) {
++			update, _, err := ParseInitialGroupCallAck(&waBinary.Node{Tag: "ack", Content: children})
++			return update, err
++		},
++		"offer": func(children []waBinary.Node) (*GroupCallUpdate, error) {
++			update, _, err := ParseGroupInviteSnapshot(&waBinary.Node{Tag: "offer",
++				Attrs: waBinary.Attrs{"call-id": "CID", "call-creator": creator}, Content: children})
++			return update, err
++		},
++	}
++	for name, read := range parse {
++		update, err := read(settings(`{"encode":{"use_mlow_codec_v1":"false"}}`))
++		if err != nil || update.VoipSettings == nil || !update.VoipSettings.MlowCodecStated || update.VoipSettings.UseMlowCodecV1 {
++			t.Errorf("%s: err=%v settings=%+v", name, err, update)
++		}
++		// Settings nobody can read never cost the roster.
++		for _, raw := range []string{"", "{broken"} {
++			if update, err = read(settings(raw)); err != nil || update.VoipSettings != nil || update.TransactionID != 3 {
++				t.Errorf("%s with %q: err=%v update=%+v", name, raw, err, update)
++			}
++		}
++		if update, err = read([]waBinary.Node{info}); err != nil || update.VoipSettings != nil {
++			t.Errorf("%s without settings: err=%v update=%+v", name, err, update)
++		}
++	}
++}
+diff --git a/signaling/voipsettings.go b/signaling/voipsettings.go
+index b21eb15..ff19e58 100644
+--- a/signaling/voipsettings.go
++++ b/signaling/voipsettings.go
+@@ -21,6 +21,9 @@ type VoipSettings struct {
+ 	// UseMlowCodecV1 mirrors encode.use_mlow_codec_v1: true => Meta's 16 kHz MLow
+ 	// codec, false => RFC Opus. Absent => true (MLow), matching current behavior.
+ 	UseMlowCodecV1 bool
++	// MlowCodecStated reports whether the blob names use_mlow_codec_v1 at all. A
++	// group update that leaves it out says nothing about the codec in use.
++	MlowCodecStated bool
+ 	// FrameMs mirrors encode.frame_ms (audio frame duration in ms); 0 if absent.
+ 	FrameMs int
+ 	// TargetBitrate mirrors rc.target_bitrate in bits/s; 0 if absent.
+@@ -53,10 +56,11 @@ func ParseVoipSettings(raw []byte, log ...zerolog.Logger) (*VoipSettings, error)
+ 		return nil, fmt.Errorf("signaling: parse voip_settings: %w", err)
+ 	}
+ 	vs := &VoipSettings{
+-		UseMlowCodecV1: doc.Encode.UseMlowCodecV1 != "false",
+-		FrameMs:        atoiOrZero(doc.Encode.FrameMs),
+-		TargetBitrate:  atoiOrZero(doc.RC.TargetBitrate),
+-		Present:        true,
++		UseMlowCodecV1:  doc.Encode.UseMlowCodecV1 != "false",
++		MlowCodecStated: doc.Encode.UseMlowCodecV1 != "",
++		FrameMs:         atoiOrZero(doc.Encode.FrameMs),
++		TargetBitrate:   atoiOrZero(doc.RC.TargetBitrate),
++		Present:         true,
+ 	}
+ 	lg.Debug().
+ 		Bool("use_mlow_codec_v1", vs.UseMlowCodecV1).

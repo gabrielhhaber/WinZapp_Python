@@ -198,6 +198,49 @@ What the patches carry today:
   can arrive before it. A one-to-one switch to video still waiting for the
   other person when the call becomes a group call is sent again the group way.
   Covered by Go tests, not seen live yet.
+- **meowcaller 0047**: a group call moved to another relay by a `group_update`
+  whose new relay forwards nothing (STUN answers, `rtp=0`) tries the other
+  relays of the allocation, in the order of 0043, instead of staying mute, and
+  subscribes again when the relay or the participants' ids change under the
+  same transaction (issue #1378, third call). Covered by Go tests, not seen
+  live yet.
+- **meowcaller 0048**: the call's codec follows the group. A `group_update`, a
+  group invite and a group ack carry their own `<voip_settings>`; only the ones
+  of a one-to-one offer, its ack and a link join were read, so a group that
+  moved to Opus was decoded as MLow, which is not an error but silence, with
+  every packet counted as a decoded voice (the likely cause of part 3 of issue
+  #1052: three people in the call and nobody heard until the third one left).
+  WhatsApp Web does the same (`handle_group_info_voip_params`,
+  `media.encoder.use_mlow_codec was changed, need to recreate audio stream`).
+  An update that does not name the codec keeps it. Each sender is checked
+  against its RTP clock too, so a change nobody announced is followed after
+  six packets (`audio packets follow the other codec's clock`); what we send
+  follows only the settings. CELT packets inside the MLow stream, which were
+  silence with 16 kHz PCM (the default), are decoded. `silent` in the receive
+  summary counts frames with no sound at all: close to `frames` while people
+  speak means the wrong codec. Covered by Go tests, not seen live yet.
+- **meowcaller 0049**: what the search of 0047 left the call with. When no relay
+  delivers media it goes back to the one the allocation gives first (silence may
+  only mean that the others are muted); nothing is searched while nobody else is
+  connected; a newer allocation that still lists the relay in use, or a first
+  dial that fails, no longer ends it. A channel that dies while the search is
+  dialing waits for that move instead of spending its three attempts, which
+  ended the call, and a dial given up on closes its socket (the DTLS handshake
+  had no deadline and leaked its goroutines). `relay_search.go`.
+- **meowcaller 0050**: a sender already heard changes codec when its own packets
+  do, not at the announcement: MLow read as Opus is noise at full scale, and one
+  that had changed before the announcement was started over, which the playout
+  drops as old audio for up to 1.7 s. After an announcement two packets are
+  enough; against it, still six. Packets that may be MLow are silent while Opus
+  is in use. Our reception reports no longer compare times of two clocks, and
+  settings of a group update that cannot be read are logged (`group update
+  carries call settings that cannot be read`).
+- **meowcaller 0051**: when the relay channel of a group call is replaced (0034),
+  the microphone, keepalive and report loops go on in the new one. Each ended at
+  its first failed send, so nobody heard the user for the rest of a call that
+  looked recovered. The media also ends with the call when its relay delivers
+  nothing. `engine_media_relay_test.go` runs the whole media loop against a relay
+  on the loopback.
 - **meowcaller 0045**: a voice group call switches to video the way WhatsApp
   Web does: `<video state=3 dec=H264 voip_settings=video
   device_orientation=0 transaction-id=N/>` to `<call-id>@call` (WPPConnect
@@ -406,6 +449,16 @@ What the patches carry today:
   (`mediaReupload.ts`): that also recovers what WhatsApp Web gave up on after a
   failed try and messages its page does not hold (23 of 27 files; the phone no
   longer had the other 4).
+- **whatsmeow 0021**: `Client.SecurityCodeKeys` gives the identity keys of
+  every device of the account and of a contact, for the chat's security code.
+  They come from the store (`SQLStore.GetIdentity`); a device never talked to
+  has its key fetched and stored by opening a session. A device that has no key
+  after that is an error, never a shorter list: the code would be wrong.
+- **whatsmeow 0022**: the same function leaves this device out of the list it
+  reads from the store. `GetUserDevices` includes it, whatever its comment says,
+  and its key was counted twice: no code matched (`identitykeys_test.go`).
+- **neonize 0042**: `SecurityCodeKeys` exports it as JSON
+  (`client.security_code_keys`; used by `neonize_bridge/security_code.py`).
 
 - **meowcaller 0026**: `go.mod` / `go.sum` follow neonize's whatsmeow pin
   (`neonize_upstream.json` `whatsmeow.version`), as meowcaller 0001 did for the

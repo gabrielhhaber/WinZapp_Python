@@ -2,6 +2,7 @@
 
 import math
 
+from core.message_time import in_seconds
 from core.utils import is_phone_like, parse_bool_flag
 
 
@@ -132,8 +133,7 @@ def _preview_seconds(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or value <= 0:
         return 0
-    value = int(value)
-    return value // 1000 if value > 1_000_000_000_000 else value
+    return in_seconds(int(value))
 
 
 def _clean_reply_preview(preview):

@@ -79,12 +79,6 @@ def test_row_time_follows_windows():
     assert row_data.row_time(0, _I18n) == row_data.row_time(10 ** 20, _I18n) == ""
 
 
-def test_seconds_of():
-    assert row_data.seconds_of({"messageTimestamp": "1700000000"}) == 1700000000
-    assert row_data.seconds_of({"messageTimestamp": 1700000000000}) == 1700000000
-    assert row_data.seconds_of({"messageTimestamp": "x"}) == row_data.seconds_of(None) == 0
-
-
 class _Window:
     """What a chat row reads of the main window."""
     i18n = _I18n

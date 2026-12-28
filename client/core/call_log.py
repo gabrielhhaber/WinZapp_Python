@@ -22,6 +22,7 @@ build the same label from the same record.
 from __future__ import annotations
 
 from core.call_log_participants import call_participant_jids
+from core.message_time import in_seconds
 
 CALL_LOG_MESSAGE_TYPE = "callLogMessage"
 # What builds before this module stored: the raw WhatsApp type with no call
@@ -359,7 +360,7 @@ def _timestamp(msg) -> int:
         ts = int((msg or {}).get("messageTimestamp") or 0)
     except (TypeError, ValueError):
         return 0
-    return ts // 1000 if ts > 1_000_000_000_000 else ts
+    return in_seconds(ts)
 
 
 def collect_call_logs(stored_rows, chats) -> list:

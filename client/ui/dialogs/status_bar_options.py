@@ -11,6 +11,7 @@ from ui.optional_button import OptionalButton
 from core import status_bar as sb
 from ui.reorder_keys import reorder_direction
 from core.checklist_control import ChecklistCtrl
+from core.list_order import moved
 
 
 def item_labels(i18n, items):
@@ -104,7 +105,7 @@ class StatusBarDialog(wx.Dialog):
         index = self._list.GetFirstSelected()
         if index == wx.NOT_FOUND:
             return
-        self._items, target = sb.moved(self._items, index, step)
+        self._items, target = moved(self._items, index, step)
         self._reload(target)
 
     def _on_restore(self, event):

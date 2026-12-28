@@ -45,6 +45,9 @@ from __future__ import annotations
 
 from typing import Callable, Iterable, Optional
 
+from core.message_time import in_seconds
+from core.transcription.stored import is_unsent
+
 
 def message_timestamp_seconds(record: dict) -> int:
     """The record's timestamp in seconds, or 0 when it has none usable."""
@@ -55,9 +58,7 @@ def message_timestamp_seconds(record: dict) -> int:
         ts = int(ts)
     except (TypeError, ValueError):
         return 0
-    if ts > 1_000_000_000_000:
-        ts //= 1000
-    return max(ts, 0)
+    return max(in_seconds(ts), 0)
 
 
 def oldest_timestamp(records: Iterable[dict]) -> Optional[int]:
@@ -100,7 +101,9 @@ def comparable_local_records(
         recent = records
     out = []
     for r in recent:
-        if not isinstance(r, dict) or r.get("_local_pending"):
+        # Sending, failed or not confirmed: WhatsApp never listed it, so its
+        # absence from the phone is no deletion.
+        if is_unsent(r):
             continue
         mid = (r.get("key") or {}).get("id")
         # Synthetic ids (``_rxn_<target>``…) are WinZapp's own keys for things

@@ -80,6 +80,7 @@ class ChatMenuMixin:
             lambda e, c=chat: self._on_open_media_tab(chat=c),
             media_item,
         )
+        self._append_chat_export_item(menu, chat)
 
         menu.AppendSeparator()
 

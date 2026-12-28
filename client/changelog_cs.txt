@@ -183,6 +183,10 @@ NOVINKY
 - Ukončení: když ukončíte WinZapp a nějaké zprávy ještě čekají na odeslání, nyní se nejdřív zeptá a výchozí tlačítko nechá WinZapp otevřený. Skrytí do oznamovací oblasti a konec relace Windows se nikdy neptají.
 - Kopírování zpráv: po zkopírování několika vybraných textových zpráv WinZapp nyní oznámí, kolik jich bylo zkopírováno.
 - Klávesové zkratky: když je klávesa zvolená pro funkci už použitá jinou funkcí, WinZapp se nyní zeptá, zda ji druhé funkci odebrat a použít ji zde, místo aby vyžadoval její předchozí odebrání. Jakákoli jiná odpověď než Ano ponechá vše beze změny a výměna se projeví až po stisku OK nebo Použít.
+- Informace o chatu (issue 258): karta "Přehled" chatu s osobou nyní uvádí také uživatelské jméno, modrý odznak ověřeného účtu a u firmy její kategorii, popis, otevírací dobu, adresu, e-mail, webové stránky a odkdy je na WhatsAppu. Oznámí, když je zapnuté pokročilé soukromí chatu, i ve skupinách, a když firma ke správě chatu používá společnost Meta nebo jiné společnosti.
+- Informace o chatu (issue 258): dvě nová tlačítka v chatu s osobou. "Bezpečnostní kód..." ukáže 60 číslic k porovnání s telefonem dané osoby a umožní je zkopírovat. "Nahlásit kontakt..." po potvrzení odešle WhatsAppu posledních 5 zpráv přijatých v chatu a může kontakt také zablokovat.
+- Štítky členů ve skupinách: okno "Informace o skupině" nyní za jménem říká štítek každého účastníka, tedy krátký text, který o sobě ve skupině napsal. Tlačítko "Můj štítek v této skupině…" na kartě Účastníci nastaví, změní nebo odstraní ten váš; je také v kontextové nabídce vašeho vlastního řádku. Funguje s oběma enginy. S enginem Neonize zná účet připojený před touto verzí jen štítky změněné od této chvíle.
+- Export chatu: nová položka "Exportovat chat…" v kontextové nabídce chatu nebo skupiny uloží zprávy do textového souboru, celý chat nebo jen zvolené období. Soubor lze do WinZappu importovat zpět. Stejně jako ve WhatsAppu jsou fotky, videa a hlasové zprávy jen zmíněny, zprávy k jednorázovému zobrazení a mizející zprávy se vynechají a chat se zapnutým pokročilým soukromím exportovat nelze.
 
 OPRAVY
 
@@ -358,7 +362,25 @@ OPRAVY
 - Řádky zpráv: další oddělování částí řádku je nyní volitelné a vypnuté, takže se řádek opět čte s čárkami jako dříve. V Nastavení > Přístupnost, u mluveného obsahu, má seznam "Pauzy navíc v řádcích zpráv" políčko pro každou pauzu: Mezi textem zprávy a časem; Před citovanou zprávou (na samostatném řádku); Před reakcemi (na samostatném řádku); Mezi slovem Reakce a první reakcí. V řádku už není přebytečná mezera před čárkami. Text zprávy, to, co kopírujete, a to, co se odesílá, se nemění.
 - Správce úložiště: přehled nyní ukazuje volné místo na discích, kde jsou vaše data, program a dočasné soubory, a nová karta Zbytky změří a odstraní staré balíčky aktualizací a dočasné kopie, které WinZapp nechal v dočasné složce.
 - Archivované chaty: zkratky filtrů chatů (všechny, nepřečtené, skupiny, jednotlivci a přechod na filtry) nyní fungují i v seznamu archivovaných a vrátí vás do hlavního seznamu s použitým filtrem.
+- Stavy: stav, který smazal ten, kdo ho zveřejnil, nyní zmizí ze seznamu. Dříve v něm zůstával, dokud neuplynulo jeho 24 hodin.
+- Spouštění WinZapp: smazané a upravené zprávy, reakce a změny skupin, které dorazí dříve, než je okno připravené, se už neztratí. U Neonize to zahrnuje i to, co dorazí, když se modul po pádu sám znovu spouští.
+- Neonize (issue 1185 a 1176): smazání chatu ve WinZapp ho nyní odstraní i z telefonu, když jeho poslední zpráva do WinZapp nikdy nedorazila.
+- Odesílání zpráv (issue 1091): když WhatsApp zprávu odmítne, WinZapp to nyní řekne i s kódem chyby, místo aby oznámil, že nebyla potvrzena. Když není potvrzeno několik zpráv za sebou, řekne, co dělat. WinZapp se také ke svému modulu už nepřipojuje přes proxy systému Windows, což mohlo odesílání znemožnit.
+- Hlasové zprávy, soubory a kontakty už nedorazí dvakrát, když modul WinZappu ztratí odpověď WhatsAppu. Zpráva zůstane nepotvrzená a je na vás, zda ji zkusíte odeslat znovu. Už doručená zpráva se také neoznamuje jako nepotvrzená. Zpráva, která selhala nebo nebyla potvrzena, teď zůstává v chatu až do zavření WinZappu a znovu lze odeslat i hlasové zprávy, kontakty a ankety.
+- Skupinové hovory (Neonize, issue 1378 a 1052): když se připojí další osoba nebo WhatsApp přesune hovor na jiný server, WinZapp nyní hledá zvuk na ostatních serverech a přizpůsobí se novému formátu zvuku hovoru, místo aby ho nechal v tichu.
+- Skupinové hovory (Neonize): když spojení hovoru vypadne a WinZapp se sám znovu připojí, váš mikrofon se dál odesílá. Dříve jste všechny slyšeli, ale vás už nikdo neslyšel.
+- Karta Stav: když stav dorazí, je smazán nebo vyprší, seznam se už nevyprázdní a nevrátí se na položku "Můj status". Zůstanete na stejném kontaktu a stav, který si prohlížíte, se už nezavře.
+- Smazání nebo vymazání chatu: když se změna nedostane do telefonu, WinZapp to nyní oznámí. Dříve chat zůstal v telefonu bez jakéhokoli upozornění.
+- Kopírování: klíč Pix, odkaz pozvánky do skupiny, překlad, odpověď AI a živé titulky lze nyní vložit i po zavření WinZapp. Když odkaz kanálu nebo pozvánky do skupiny, překlad nebo odpověď AI nelze zkopírovat, WinZapp to nyní oznámí.
+- Smazané zprávy: zpráva smazaná ve chvíli, kdy ji WinZapp ještě ukládal nebo načítal zprávy chatu, se už znovu neobjeví.
+- Přeposílání: soubor přeposlaný s popiskem se už neoznámí jako přeposlaný, když se ho nepodařilo odeslat.
+- Přečtené chaty (Neonize): přečtení chatu ve WinZapp se nyní dostane do telefonu i tehdy, když je v něm poslední oznámení skupiny, a chat přečtený na telefonu už nezůstává nepřečtený, když ho WhatsApp uvádí pod jinou adresou.
+- Aktualizace: aktualizace přerušená v polovině nebo s používaným souborem už nenechá WinZapp se soubory dvou verzí, kvůli kterým se při spuštění zavřel s chybou "The _imaging extension was built for another version of Pillow or PIL". Když novou verzi nelze umístit, vrátí se předchozí, a pokud se soubory přesto smíchají, WinZapp to při spuštění oznámí a vysvětlí, jak je opravit.
+- Malá okna, která žádají text (název seznamu chatů, štítek zprávy, odkaz nebo pozvánka do kanálu, poznámka k objednávce): tlačítka OK a Zrušit jsou nyní v jazyce WinZappu, ne vždy v angličtině.
+- Změny ve WhatsApp Webu (WPPConnect): nedávná verze WhatsApp Webu bránila WinZappu přidávat účastníky do hovoru, ukázat, který hlas v anketě a která odpověď na událost jsou vaše, odpovídat na zprávy se seznamem a potvrdit údaje objednávky. Vše opět funguje.
 - Rozvržení ve stylu WhatsApp: když přejedete myší přes zprávy v chatu, NVDA nyní přečte zprávu pod ukazatelem. Dříve se přechod z jedné bubliny na druhou neohlašoval.
+- Tmavý režim (PR 1410, od tareh7z): zaškrtávací políčka a přepínače opět sdělují odečítači obrazovky, co jsou zač a zda jsou zaškrtnuté. Dříve se tato informace při zapnutém tmavém režimu ztrácela. WinZapp proto nyní používá wxPython 4.4.0.
+- Zkratky skupin voleb: Alt a písmeno z názvu skupiny přepínačů, například těch v kategorii Oznámení v Nastavení, nyní přesune fokus na vybranou volbu skupiny a NVDA tuto zkratku čte spolu s názvem skupiny. Dříve písmeno nedělalo nic a nečetlo se. Nově se čte i zkratka filtru seznamu chatů, a to i v seznamu archivovaných.
 
 V3.0.1.0
 

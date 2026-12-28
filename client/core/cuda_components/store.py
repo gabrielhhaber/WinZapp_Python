@@ -138,7 +138,8 @@ def install(component_id, progress=None, should_cancel=None, session=None, root=
     """Put one component on this machine (a no-op when it is installed)."""
     if component_id == SHARED_CUBLAS_CU12:
         from core.transcription import cuda_runtime
-        cuda_runtime.install_cuda_runtime(progress=progress, should_cancel=should_cancel)
+        cuda_runtime.install_cuda_runtime(progress=progress, should_cancel=should_cancel,
+                                          session=session)
         return
     component = COMPONENTS[component_id]
     folder = component_dir(component_id, root)

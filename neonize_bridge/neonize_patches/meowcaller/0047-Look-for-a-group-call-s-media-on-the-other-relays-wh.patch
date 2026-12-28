@@ -1,0 +1,382 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 00:10:48 -0300
+Subject: [PATCH] Look for a group call's media on the other relays when a move
+ leaves it mute
+
+A member left a group call, the media moved to a relay of the new
+allocation, and that relay answered every allocate and keepalive (stun=10 a
+window) while forwarding nothing (rtp=0 for the remaining 90 seconds); the
+microphone kept being sent and the call stayed open and mute. The PID
+subscribed to was the one of the member who stayed (WinZapp issue 1378).
+
+When media was arriving before a move and none does after it, the other
+relays of the same allocation are now tried once each, with the failover of
+one-to-one calls. The call is never ended by it: the ones left may only be
+muted. A newer allocation or media arriving stops it.
+
+The group allocate is also sent again when the connected devices' PIDs change
+without a new relay transaction, or when the media moved to another relay of
+the same one; until now only a newer transaction refreshed the subscriptions.
+---
+ engine_group_relay.go      | 28 +++++++++++++++--
+ engine_group_relay_test.go | 34 ++++++++++++++++++++
+ engine_media.go            | 58 +++++++++++++++++++++++++++++-----
+ relay_failover.go          | 64 +++++++++++++++++++++++++++++++++++++-
+ relay_failover_test.go     | 46 +++++++++++++++++++++++++++
+ relay_traffic.go           |  8 +++++
+ 6 files changed, 227 insertions(+), 11 deletions(-)
+
+diff --git a/engine_group_relay.go b/engine_group_relay.go
+index 6d0f010..7b7081e 100644
+--- a/engine_group_relay.go
++++ b/engine_group_relay.go
+@@ -3,6 +3,7 @@ package meowcaller
+ import (
+ 	"bytes"
+ 	"fmt"
++	"slices"
+ 	"sync"
+ 
+ 	"github.com/purpshell/meowcaller/rtp"
+@@ -15,7 +16,12 @@ type groupRelayAllocateState struct {
+ 	key           []byte
+ 	transactionID uint32
+ 	hasGroup      bool
+-	hbhFECSSRCs   [2]uint32
++	// What the last group allocate asked for: a device's PID may come in an
++	// update that brings no new relay transaction, and the media may move to
++	// another relay of the same transaction.
++	relayName   string
++	subscribed  []uint32
++	hbhFECSSRCs [2]uint32
+ }
+ 
+ func newGroupRelayAllocateStateWithHBHFEC(
+@@ -70,8 +76,14 @@ func (s *groupRelayAllocateState) ApplyWithSubscriptions(
+ 	}
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
+-	if s.hasGroup && relayUpdate.TransactionID <= s.transactionID {
+-		return false, nil
++	if s.hasGroup {
++		if relayUpdate.TransactionID < s.transactionID {
++			return false, nil
++		}
++		if relayUpdate.TransactionID == s.transactionID && endpoint != nil &&
++			endpoint.relayName == s.relayName && samePIDs(participantPIDs, s.subscribed) {
++			return false, nil
++		}
+ 	}
+ 	if endpoint == nil || endpoint.relayName == "" || len(endpoint.addresses) == 0 ||
+ 		endpoint.addresses[0].ipv4 == "" || endpoint.addresses[0].port == 0 {
+@@ -119,9 +131,19 @@ func (s *groupRelayAllocateState) ApplyWithSubscriptions(
+ 	s.key = append(s.key[:0], relayUpdate.Key...)
+ 	s.transactionID = relayUpdate.TransactionID
+ 	s.hasGroup = true
++	s.relayName = endpoint.relayName
++	s.subscribed = slices.Clone(participantPIDs)
+ 	return true, nil
+ }
+ 
++// samePIDs is whether two subscriptions ask for the same devices, in any order.
++func samePIDs(a, b []uint32) bool {
++	a, b = slices.Clone(a), slices.Clone(b)
++	slices.Sort(a)
++	slices.Sort(b)
++	return slices.Equal(a, b)
++}
++
+ func buildRelayBindingSuccess(request, integrityKey []byte) ([]byte, bool) {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/a9e4195fb846a730f30ce98c26a7d1c03993fdb2/datasheets/group-media-relay-refresh.md#L72-L92
+ 	messageType, ok := stun.StunMessageType(request)
+diff --git a/engine_group_relay_test.go b/engine_group_relay_test.go
+index a890e9d..2e6e178 100644
+--- a/engine_group_relay_test.go
++++ b/engine_group_relay_test.go
+@@ -123,3 +123,37 @@ func TestConnectedRemoteParticipantPIDsExcludesSelfAndInactive(t *testing.T) {
+ 		t.Fatalf("connected remote PIDs = %v, want [22]", got)
+ 	}
+ }
++
++// A device's PID can come in an update without a new relay transaction: the
++// relay must be asked for it all the same, and only when something changed.
++func TestGroupRelayAllocateIsSentAgainWhenThePIDsOrTheRelayChange(t *testing.T) {
++	state := newGroupRelayAllocateStateWithHBHFEC([]byte{0}, []byte{1}, [2]uint32{})
++	at := func(name string) *relayEndpoint {
++		return &relayEndpoint{relayName: name, addresses: []relayAddress{{ipv4: "192.0.2.1", port: 3478}}}
++	}
++	update := &groupCallRelay{
++		TransactionID: 4, Key: bytes.Repeat([]byte{0x24}, 16),
++		Tokens:    [][]byte{bytes.Repeat([]byte{0x42}, 174)},
++		Endpoints: []groupCallRelayEndpoint{{RelayName: "gru1c01"}, {RelayName: "eze1c01"}},
++	}
++	for i, step := range []struct {
++		relay string
++		tx    uint32
++		pids  []uint32
++		want  bool
++	}{
++		{"gru1c01", 4, []uint32{0, 2}, true},
++		{"gru1c01", 4, []uint32{2, 0}, false}, // the same devices
++		{"gru1c01", 4, []uint32{0, 2, 3}, true},
++		{"eze1c01", 4, []uint32{0, 2, 3}, true},
++		{"eze1c01", 3, []uint32{0}, false}, // an older allocation
++		{"eze1c01", 5, []uint32{0, 2, 3}, true},
++	} {
++		update.TransactionID = step.tx
++		sent, err := state.ApplyWithSubscriptions(at(step.relay), update, [9]uint32{}, 0, step.pids, [12]byte{},
++			func([]byte) error { return nil })
++		if err != nil || sent != step.want {
++			t.Fatalf("step %d: sent = (%v, %v), want %v", i, sent, err, step.want)
++		}
++	}
++}
+diff --git a/engine_media.go b/engine_media.go
+index bef31d1..d6da5fa 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -533,13 +533,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	// forms.
+ 	var movingRelay atomic.Bool
+ 	var lastRelayMove time.Time
+-	moveGroupRelay := func(update groupCallUpdate) bool {
+-		defer movingRelay.Store(false)
+-		nextRelay, moveErr := groupRelayData(update, inbound)
+-		if moveErr != nil {
+-			log.Warn().Err(moveErr).Str("call_id", callID).Msg("group allocation has no usable relay to move to")
+-			return false
+-		}
++	moveGroupRelayTo := func(update groupCallUpdate, nextRelay *relayData) bool {
+ 		next, _, moveErr := e.connectAndAllocate(ctx, nextRelay, streamSsrcs, inbound)
+ 		if moveErr != nil {
+ 			log.Warn().Err(moveErr).Str("call_id", callID).Msg("could not open the relay of the new group allocation")
+@@ -575,6 +569,56 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			Msg("moved group media to a relay of the new allocation")
+ 		return true
+ 	}
++	moveGroupRelay := func(update groupCallUpdate) bool {
++		defer movingRelay.Store(false)
++		nextRelay, moveErr := groupRelayData(update, inbound)
++		if moveErr != nil {
++			log.Warn().Err(moveErr).Str("call_id", callID).Msg("group allocation has no usable relay to move to")
++			return false
++		}
++		wasReceiving := traffic.receivedWithin(relayMoveRetry)
++		if !moveGroupRelayTo(update, nextRelay) {
++			return false
++		}
++		if wasReceiving {
++			movedTo := activeRelay.Load()
++			// The roster as it is now, or nil once another allocation came: the
++			// relays being tried are no longer the call's.
++			latest := func() *groupCallUpdate {
++				e.mu.Lock()
++				defer e.mu.Unlock()
++				c := e.calls[callID]
++				if c == nil || c.groupUpdate == nil || c.groupUpdate.Relay == nil ||
++					c.groupUpdate.Relay.TransactionID != update.Relay.TransactionID {
++					return nil
++				}
++				cloned := cloneGroupCallUpdate(*c.groupUpdate)
++				return &cloned
++			}
++			go recoverGroupMedia(ctx, relayFailoverCandidates(nextRelay, inbound), relayRetireDelay, time.Second,
++				traffic.counts,
++				func() bool { return activeRelay.Load() == movedTo && latest() != nil },
++				func(ep *relayEndpoint) bool {
++					if !movingRelay.CompareAndSwap(false, true) {
++						return false
++					}
++					defer movingRelay.Store(false)
++					roster := latest()
++					if roster == nil {
++						return false
++					}
++					log.Warn().Str("call_id", callID).Str("to", ep.relayName).
++						Msg("no media since the group call moved relay; trying the next one of the allocation")
++					next := onlyRelay(nextRelay, ep)
++					if !moveGroupRelayTo(*roster, next) {
++						return false
++					}
++					movedTo = next
++					return true
++				})
++		}
++		return true
++	}
+ 	// A relay that answers the allocate but never bridges the peer's media: move to
+ 	// the next relay of the allocation, and end the call when none does
+ 	// (relay_failover.go). Group calls move relays through their own allocations.
+diff --git a/relay_failover.go b/relay_failover.go
+index b3ea4a1..c6e63b1 100644
+--- a/relay_failover.go
++++ b/relay_failover.go
+@@ -1,6 +1,9 @@
+ package meowcaller
+ 
+-import "time"
++import (
++	"context"
++	"time"
++)
+ 
+ // A relay can answer the allocate and the keepalive (STUN) for a whole call and
+ // still never bridge the peer's media: reported live, with the two sides of a
+@@ -110,3 +113,62 @@ func relayMediaExpected(inbound, localAnswered, peerAccepted bool) bool {
+ 	}
+ 	return peerAccepted
+ }
++
++// onlyRelay is rd with ep as its single endpoint, so that everything choosing
++// a relay from it (the keepalive, the next allocation) stays on ep.
++func onlyRelay(rd *relayData, ep *relayEndpoint) *relayData {
++	single := *rd
++	single.endpoints = []relayEndpoint{*ep}
++	return &single
++}
++
++// recoverGroupMedia follows a group call that has just moved to a relay of a
++// new allocation. Reported live: a member left, the media moved, the new relay
++// answered every allocate and keepalive and forwarded nothing more, while the
++// microphone kept being sent; the call stayed open and mute until the user hung
++// up. When media was arriving before the move and none does after it, the
++// other relays of the same allocation are tried in turn, once each.
++//
++// It never ends the call: silence may only mean that the ones left are muted.
++// It stops when media arrives, when current says that another allocation took
++// over, or after the last relay. settle is waited first, while the replaced
++// relay may still deliver; now and move are the call's.
++func recoverGroupMedia(
++	ctx context.Context,
++	candidates []*relayEndpoint,
++	settle, step time.Duration,
++	now func() relayTrafficCounts,
++	current func() bool,
++	move func(*relayEndpoint) bool,
++) {
++	if len(candidates) == 0 {
++		return
++	}
++	select {
++	case <-ctx.Done():
++		return
++	case <-time.After(settle):
++	}
++	failover := newRelayFailover(candidates)
++	baseline := now()
++	ticker := time.NewTicker(step)
++	defer ticker.Stop()
++	for {
++		select {
++		case <-ctx.Done():
++			return
++		case <-ticker.C:
++		}
++		if !current() {
++			return
++		}
++		// A tick counts as a second whatever step is: the tests run it fast.
++		action, ep := failover.tick(now().since(baseline), true, time.Second)
++		switch action {
++		case relayFailoverDone, relayFailoverGiveUp:
++			return
++		case relayFailoverMove:
++			move(ep)
++		}
++	}
++}
+diff --git a/relay_failover_test.go b/relay_failover_test.go
+index 3e30600..f4e2913 100644
+--- a/relay_failover_test.go
++++ b/relay_failover_test.go
+@@ -1,6 +1,8 @@
+ package meowcaller
+ 
+ import (
++	"context"
++	"sync/atomic"
+ 	"testing"
+ 	"time"
+ )
+@@ -119,3 +121,47 @@ func TestRelayMediaExpectedWaitsForTheAnswerOnBothDirections(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// The relay a group call moved to forwards nothing: the others are tried once
++// each, and the call is never ended by it.
++func TestGroupMediaIsLookedForOnTheOtherRelays(t *testing.T) {
++	candidates := relayFailoverCandidates(failoverRelayData(), true)
++	still := func() bool { return true }
++	var rtp atomic.Uint64
++	rtp.Store(500) // what came before the move does not count
++	counts := func() relayTrafficCounts { return relayTrafficCounts{rtp: rtp.Load()} }
++
++	var moves []string
++	recoverGroupMedia(context.Background(), candidates, 0, time.Millisecond, counts, still,
++		func(ep *relayEndpoint) bool { moves = append(moves, ep.relayName); return true })
++	if len(moves) != 2 || moves[0] != "poa1c01" || moves[1] != "gru2c02" {
++		t.Fatalf("moves = %v", moves)
++	}
++
++	moves = nil
++	recoverGroupMedia(context.Background(), candidates, 0, time.Millisecond, counts, still,
++		func(ep *relayEndpoint) bool { moves = append(moves, ep.relayName); rtp.Add(1); return true })
++	if len(moves) != 1 {
++		t.Fatalf("kept moving after media came back: %v", moves)
++	}
++
++	recoverGroupMedia(context.Background(), candidates, 0, time.Millisecond, counts,
++		func() bool { return false },
++		func(*relayEndpoint) bool { t.Fatal("moved a call that has another allocation"); return false })
++
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	recoverGroupMedia(ctx, candidates, time.Hour, time.Millisecond, counts, still,
++		func(*relayEndpoint) bool { t.Fatal("moved a call that ended"); return false })
++}
++
++func TestOnlyRelayKeepsTheCallOnTheRelayTried(t *testing.T) {
++	rd := failoverRelayData()
++	single := onlyRelay(rd, &rd.endpoints[2])
++	if chosen := getMediaRelayEndpoint(single, true); chosen == nil || chosen.relayName != "gru2c02" {
++		t.Fatalf("chosen = %+v", chosen)
++	}
++	if len(rd.endpoints) != 3 || len(single.relayTokens) != 3 {
++		t.Fatal("the allocation itself was changed")
++	}
++}
+diff --git a/relay_traffic.go b/relay_traffic.go
+index 5e1b34b..4a15d75 100644
+--- a/relay_traffic.go
++++ b/relay_traffic.go
+@@ -21,6 +21,7 @@ const relayTrafficInterval = 5 * time.Second
+ // seconds" and whether SRTCP or STUN kept coming. It only counts.
+ type relayTraffic struct {
+ 	rtp, rtcp, stun, other atomic.Uint64
++	lastRTP                atomic.Int64 // when the last RTP packet came, Unix ns
+ 
+ 	// The STUN message types the relay answered with, so "stun=10" says
+ 	// whether that was allocate-success and pong, or an allocate error.
+@@ -60,6 +61,7 @@ func (t *relayTraffic) note(kind relay.RelayPacketKind) {
+ 	switch kind {
+ 	case relay.RelayPacketRtp:
+ 		t.rtp.Add(1)
++		t.lastRTP.Store(time.Now().UnixNano())
+ 	case relay.RelayPacketRtcp:
+ 		t.rtcp.Add(1)
+ 	case relay.RelayPacketStun:
+@@ -69,6 +71,12 @@ func (t *relayTraffic) note(kind relay.RelayPacketKind) {
+ 	}
+ }
+ 
++// receivedWithin is whether media arrived in the last d.
++func (t *relayTraffic) receivedWithin(d time.Duration) bool {
++	last := t.lastRTP.Load()
++	return last != 0 && time.Since(time.Unix(0, last)) <= d
++}
++
+ func (t *relayTraffic) counts() relayTrafficCounts {
+ 	return relayTrafficCounts{t.rtp.Load(), t.rtcp.Load(), t.stun.Load(), t.other.Load()}
+ }

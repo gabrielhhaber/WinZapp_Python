@@ -6,11 +6,10 @@ nothing), so the response formats follow what WPPConnect Server returns
 ({status, response}) and the ids come out as WhatsApp Web writes them (@c.us).
 
 The pure functions are at the top (tested in test_groups_extra.py);
-`register_routes` wires the routes to the server. No `neonize` nor `aiohttp` at
-the top: both only come in inside `register_routes`, so the pure functions can
-be tested without them.
+`register_routes` wires the routes to the server. No `neonize` at the top: it
+only comes in inside `register_routes`, so the pure functions can be tested
+without it.
 """
-import asyncio
 import base64
 import binascii
 import io
@@ -19,6 +18,9 @@ import time
 
 import ephemeral_messages
 import msgmap
+from loop_threads import in_thread
+from proto_access import jid_text
+from responses import connected, error
 
 log = logging.getLogger("bridge")
 
@@ -59,13 +61,6 @@ def as_boolean(value, default=True) -> bool:
     return bool(value)
 
 
-def jid_text_of(jid) -> str:
-    """neonize JID -> 'user@server' (empty if there is none)."""
-    if jid is None or not getattr(jid, "User", ""):
-        return ""
-    return "%s@%s" % (jid.User, jid.Server)
-
-
 def wid_of(text) -> dict:
     """'5511@s.whatsapp.net' -> {server, user, _serialized} (WhatsApp Web's Wid)."""
     serial = msgmap.jid_wpp(text)
@@ -75,8 +70,8 @@ def wid_of(text) -> dict:
 
 def participant_jid(p) -> str:
     """The id that identifies the person: the number when known, else JID, else LID."""
-    return (jid_text_of(p.PhoneNumber) or jid_text_of(p.JID)
-            or jid_text_of(p.LID))
+    return (jid_text(p.PhoneNumber) or jid_text(p.JID)
+            or jid_text(p.LID))
 
 
 _MASK = "∙•·*"
@@ -97,7 +92,7 @@ def participant_to_wpp(p) -> dict:
     row = {"id": wid_of(participant_jid(p)),
            "isAdmin": bool(p.IsAdmin or p.IsSuperAdmin),
            "isSuperAdmin": bool(p.IsSuperAdmin)}
-    lid = jid_text_of(p.LID)
+    lid = jid_text(p.LID)
     if lid:
         row["lid"] = wid_of(lid)
     if p.DisplayName and not is_masked_number(p.DisplayName):
@@ -120,8 +115,8 @@ def administrator_ids(info) -> list:
 
 def group_to_chat(info) -> dict:
     """GroupInfo -> a row of all-groups (a group chat with its metadata)."""
-    jid = jid_text_of(info.JID)
-    owner = jid_text_of(info.OwnerPN) or jid_text_of(info.OwnerJID)
+    jid = jid_text(info.JID)
+    owner = jid_text(info.OwnerPN) or jid_text(info.OwnerJID)
     return {
         "id": wid_of(jid), "name": info.GroupName.Name, "isGroup": True,
         "groupMetadata": {
@@ -170,17 +165,7 @@ def photo_to_jpeg(data: bytes) -> bytes:
 def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
     """Wire the routes to the aiohttp router `r`. Same arguments as
     groups.register_routes (not all of them are used here)."""
-    from aiohttp import web
     from groups import not_administrator
-
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
 
     def failure(e, name):
         if not_administrator(e):
@@ -194,8 +179,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         if not connected(s):
             return None, error("Disconnected", 400)
         try:
-            return await execute(s.client.get_group_info,
-                                 jid_from_text(group_jid(req.match_info["groupId"]))), None
+            return await in_thread(s.client.get_group_info,
+                                   jid_from_text(group_jid(req.match_info["groupId"]))), None
         except Exception as e:
             log.info("%s: %s", name, type(e).__name__)
             return None, error(e, 404)
@@ -205,7 +190,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            groups = await execute(s.client.get_joined_groups)
+            groups = await in_thread(s.client.get_joined_groups)
         except Exception as e:
             log.exception("all-groups")
             return error(e)
@@ -228,8 +213,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            link = await execute(s.client.get_group_invite_link,
-                                 jid_from_text(group_jid(req.match_info["groupId"])), revoke)
+            link = await in_thread(s.client.get_group_invite_link,
+                                   jid_from_text(group_jid(req.match_info["groupId"])), revoke)
         except Exception as e:
             return failure(e, "group-invite-link")
         return ok(status="success", response=link)
@@ -257,7 +242,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         value = as_boolean(body.get(field), True)
         try:
             for target in targets:
-                await execute(func, jid_from_text(target), value)
+                await in_thread(func, jid_from_text(target), value)
         except Exception as e:
             return failure(e, name)
         return ok(status="success", response={})
@@ -276,8 +261,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             return error("Disconnected", 400)
         try:
             for target in targets:
-                await execute(ephemeral_messages.apply_timer, s.client,
-                              jid_from_text(target), seconds, time.time(), s)
+                await in_thread(ephemeral_messages.apply_timer, s.client,
+                                jid_from_text(target), seconds, time.time(), s)
         except Exception as e:
             return failure(e, "group-property")
         return ok(status="success", response={})
@@ -321,13 +306,13 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         if not data:
             return error("the image is required", 400)
         try:
-            jpeg = await execute(photo_to_jpeg, data)
+            jpeg = await in_thread(photo_to_jpeg, data)
         except Exception:
             return error("the file is not a valid image", 400)
         ids = []
         try:
             for target in targets:
-                ids.append(await execute(s.client.set_group_photo, jid_from_text(target), jpeg))
+                ids.append(await in_thread(s.client.set_group_photo, jid_from_text(target), jpeg))
         except Exception as e:
             return failure(e, "group-pic")
         return ok(status="success", response={"pictureId": ids[0] if len(ids) == 1 else ids})

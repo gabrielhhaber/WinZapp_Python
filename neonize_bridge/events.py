@@ -28,6 +28,8 @@ import time
 from aiohttp import web
 
 import msgmap
+from inputs import body_of
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -270,16 +272,6 @@ def merged_event(original, fields, cancel):
 def register_routes(r, *, session, ok, destination_of, store_sent, in_thread):
     def error(code, status=400):
         return web.json_response({"status": "error", "code": code}, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except Exception:
-            body = {}
-        return body if isinstance(body, dict) else {}
 
     def target_of(s, serial):
         """(MessageKey, chat, creator address, secret, stored message) of an event id."""

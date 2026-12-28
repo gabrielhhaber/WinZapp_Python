@@ -32,18 +32,20 @@ const modules = {
   WAWebMsgGetters: { getIsGroupCall: call => call.isGroupCall === true,
     getCallParticipants: call => call.callParticipants },
   WAWebVoipWaCallEnums: { CallParticipantState: { Connected: 71, Terminated: 72, Invited: 73, Incoming: 74 } },
-  WAWebUserPrefsMeUser: { isMeAccount: wid => wid?._serialized === '555000099@lid',
+  WAWebUserPrefsMeUser: {},
+  WAWebUserUtils: { isMeAccount: wid => wid?._serialized === '555000099@lid',
     getMeLidUserOrThrow: () => ({ _serialized: '555000099@lid' }) },
   WAWebContactCollection: { ContactCollection: { get: wid => ({ name: wid?._serialized === person ? 'Synthetic Person' : '' }) } },
   WAWebVoipOngoingCallCollection: { WAWebVoipOngoingCallCollection: calls },
   WAWebVoipCheckOngoingCalls: { checkOngoingCalls: async () => { checks++; } },
   WAWebVoipInitEventEmitter: { VoipInitEventEmitter: { getIsVoipInited: () => true } },
   WAWebCallCollection: { get activeCall() { return active; }, get pendingOutgoingCall() { return pending; } },
-  WAWebVoipStartCall: { inviteToCall: async w => {
+  WAWebVoipInviteToCall: { inviteToCall: async w => {
     if (w._serialized === '555000666@lid') throw new Error('blocked 555000666');
     invited.push(w._serialized);
     if (hangUpAfterFirstInvite) active = null;
-  }, joinOngoingWAWebVoipGroupCallPN: async p => {
+  } },
+  WAWebVoipStartCall: { joinOngoingWAWebVoipGroupCallPN: async p => {
     joined.push(p);
     if (autoConnect) active = typeof autoConnect === 'function' ? autoConnect(p) : { id: p.callId, getState: () => 6 };
   } },
@@ -175,6 +177,12 @@ function fresh() {
   active = { id: 'call-1', getState: () => 6, isGroup: true };
   roster = await api.participants('call-1');
   assert.equal(roster.participants.length, 5, 'the connected local user is included once');
+  assert.deepEqual(roster.participants.filter(p => p.isSelf).map(p => p.jid), ['555000099@lid']);
+  // who I am, where an older build keeps it (the module stays, without it, in the new one)
+  const users = modules.WAWebUserUtils;
+  modules.WAWebUserPrefsMeUser = users; modules.WAWebUserUtils = {};
+  assert.deepEqual((await api.participants('call-1')).participants, roster.participants);
+  modules.WAWebUserUtils = users; modules.WAWebUserPrefsMeUser = {};
   record = null;
   await assert.rejects(api.participants('call-1'), /unavailable/, 'never substitute group membership for a roster');
   active = { id: 'individual', peerJid: personChat.id, isGroup: false, getState: () => 6 };
@@ -195,6 +203,15 @@ function fresh() {
   const self = await api.invite({ callId: 'call-1', participants: ['555000099@lid', '555000004@lid'] });
   assert.deepEqual(invited, ['555000004@lid']);
   assert.deepEqual(self.results.map(r => [r.status, r.error]), [['failed', 'self'], ['invited', undefined]]);
+  // An older build: the same functions, where WhatsApp Web kept them before.
+  const now = { ...modules };
+  modules.WAWebVoipStartCall = { ...now.WAWebVoipStartCall, ...now.WAWebVoipInviteToCall };
+  modules.WAWebUserPrefsMeUser = now.WAWebUserUtils;
+  delete modules.WAWebVoipInviteToCall; delete modules.WAWebUserUtils;
+  invited = [];
+  const older = await api.invite({ callId: 'call-1', participants: ['555000099@lid', '555000004@lid'] });
+  assert.deepEqual(older.results.map(r => [r.status, r.error]), [['failed', 'self'], ['invited', undefined]]);
+  Object.assign(modules, now);
   // a hangup halfway through the list sends nobody else anywhere
   api = fresh(); active = { id: 'call-1', getState: () => 6, isGroup: true };
   hangUpAfterFirstInvite = true;

@@ -24,7 +24,7 @@ Pure functions first (tests/test_events.py); the HTTP calls at the bottom.
 
 import datetime
 
-from core.api_client import api_post
+from core.api_client import account_endpoint, api_post
 from core.locale_format import get_datetime_format, get_time_format
 
 EVENT_MESSAGE_TYPE = "eventMessage"
@@ -260,9 +260,8 @@ def can_answer(event, from_me, now) -> bool:
 
 # ------------------------------------------------------------------ HTTP
 def _post(connection, endpoint, payload, timeout=30):
-    server, port, token = connection
-    response = api_post(f"{server}:{port}/api/{token}/{endpoint}", json=payload,
-                        headers={"Authorization": f"Bearer {token}"}, timeout=timeout)
+    url, headers = account_endpoint(connection, endpoint)
+    response = api_post(url, json=payload, headers=headers, timeout=timeout)
     try:
         body = response.json()
     except ValueError:

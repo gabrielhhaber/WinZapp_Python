@@ -95,7 +95,7 @@ def register_routes(r, *, session, ok, error, destination_of, in_thread, now):
             seconds = timer_seconds(body.get("value"), body.get("duration"))
         except ValueError as e:
             return error(e, 400)
-        if s.client is None or s.status != "CONNECTED":
+        if not responses.connected(s):
             return responses.disconnected()
         group = boolean(body.get("isGroup"), False)
         try:

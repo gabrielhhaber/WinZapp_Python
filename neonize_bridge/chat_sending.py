@@ -83,9 +83,6 @@ def with_group(phone, group):
 def register_routes(r, *, session, ok, error, destination_of, store_sent, send_media,
                     quoted_context, in_thread):
     """Wire the send routes to the aiohttp router `r`."""
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     async def send(req, name, build):
         """JSON body -> `build(s, body, destination)` (runs on a thread and returns
         neonize's SendResponse) -> response in the send-message format."""
@@ -96,7 +93,7 @@ def register_routes(r, *, session, ok, error, destination_of, store_sent, send_m
             prepared = build(s, body, destination)
         except (KeyError, ValueError) as e:
             return error("invalid request: %s" % e, 400)
-        if not connected(s):
+        if not responses.connected(s):
             return responses.disconnected()
         try:
             resp = await in_thread(prepared)

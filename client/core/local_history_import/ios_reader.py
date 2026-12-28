@@ -11,7 +11,6 @@ import mimetypes
 import os
 import sqlite3
 import time
-import urllib.parse
 from typing import Callable, Iterable
 
 from core.local_history_import.filters import (
@@ -46,6 +45,7 @@ from core.local_history_import.models import (
     SOURCE_IOS_BACKUP,
     SOURCE_IOS_FOLDER,
 )
+from core.local_history_import.source_db import any_match, open_readonly, source_stats
 
 APPLE_CORE_DATA_EPOCH = 978307200
 
@@ -107,30 +107,6 @@ def resolve_ios_folder(path: str) -> tuple[str, str, str]:
             raise LocalImportError("e2ee_excluded")
 
     raise LocalImportError("source_not_found")
-
-
-def _open_sqlite_readonly(path: str) -> sqlite3.Connection:
-    abs_path = os.path.abspath(path).replace("\\", "/")
-    encoded = urllib.parse.quote(abs_path, safe="/:")
-    conn: sqlite3.Connection | None = None
-    for params in ("mode=ro", "mode=ro&immutable=1"):
-        try:
-            conn = sqlite3.connect(f"file:{encoded}?{params}", uri=True)
-            break
-        except sqlite3.Error:
-            continue
-    if conn is None:
-        conn = sqlite3.connect(path)
-    for pragma in (
-        "PRAGMA temp_store = MEMORY",
-        "PRAGMA cache_size = -65536",
-        "PRAGMA mmap_size = 268435456",
-    ):
-        try:
-            conn.execute(pragma)
-        except sqlite3.Error:
-            pass
-    return conn
 
 
 def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
@@ -418,7 +394,7 @@ def read_ios_storage(
 ) -> tuple[list[ImportedChat], list[ImportedContact], dict[str, str], Iterable[ImportedMessage], list[str]]:
     """Parse ``ChatStorage.sqlite`` with SQLite pushdown and batched streaming."""
     try:
-        conn = _open_sqlite_readonly(chat_storage_path)
+        conn = open_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
@@ -509,21 +485,9 @@ def read_ios_storage(
         )
 
         def _load_source_stats() -> tuple[int, int, int]:
-            agg_where = f"WHERE {type_clause}" if type_clause else ""
-            if "ZMESSAGEDATE" in msg_cols:
-                agg_sql = (
-                    "SELECT COUNT(*), "
-                    "MIN(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END), "
-                    "MAX(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END) "
-                    f"FROM ZWAMESSAGE {agg_where}"
-                )
-            else:
-                agg_sql = f"SELECT COUNT(*), NULL, NULL FROM ZWAMESSAGE {agg_where}"
-            agg_row = conn.execute(agg_sql).fetchone()
-            return (
-                int(agg_row[0] or 0) if agg_row else 0,
-                _apple_ts(agg_row[1]) if agg_row else 0,
-                _apple_ts(agg_row[2]) if agg_row else 0,
+            return source_stats(
+                conn, "ZWAMESSAGE", "ZMESSAGEDATE" if "ZMESSAGEDATE" in msg_cols else "",
+                type_clause, _apple_ts,
             )
 
         date_clauses, date_params = _ios_date_sql_clauses(msg_cols, date_from_ts, date_to_ts)
@@ -541,9 +505,7 @@ def read_ios_storage(
         def _check_period_has_matches() -> bool | None:
             if not has_date_filter:
                 return None
-            p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
-            hit = conn.execute(f"SELECT 1 FROM ZWAMESSAGE m {p_where} LIMIT 1", base_params).fetchone()
-            return hit is not None
+            return any_match(conn, "ZWAMESSAGE m", base_clauses, base_params)
 
         where_clauses = list(base_clauses)
         params = list(base_params)
@@ -989,7 +951,7 @@ def summarize_ios_storage_chats(
     if progress_cb is not None:
         progress_cb(50)
     try:
-        conn = _open_sqlite_readonly(chat_storage_path)
+        conn = open_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
@@ -1171,7 +1133,7 @@ def summarize_ios_storage_preview(
     if progress_cb is not None:
         progress_cb(45)
     try:
-        conn = _open_sqlite_readonly(chat_storage_path)
+        conn = open_readonly(chat_storage_path)
         conn.row_factory = sqlite3.Row
     except sqlite3.Error as exc:
         raise LocalImportError("corrupt_source") from exc
@@ -1219,21 +1181,9 @@ def summarize_ios_storage_preview(
         )
 
         def _load_source_stats() -> tuple[int, int, int]:
-            agg_where = f"WHERE {type_clause}" if type_clause else ""
-            if "ZMESSAGEDATE" in msg_cols:
-                agg_sql = (
-                    "SELECT COUNT(*), "
-                    "MIN(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END), "
-                    "MAX(CASE WHEN ZMESSAGEDATE > 0 THEN ZMESSAGEDATE END) "
-                    f"FROM ZWAMESSAGE {agg_where}"
-                )
-            else:
-                agg_sql = f"SELECT COUNT(*), NULL, NULL FROM ZWAMESSAGE {agg_where}"
-            agg_row = conn.execute(agg_sql).fetchone()
-            return (
-                int(agg_row[0] or 0) if agg_row else 0,
-                _apple_ts(agg_row[1]) if agg_row else 0,
-                _apple_ts(agg_row[2]) if agg_row else 0,
+            return source_stats(
+                conn, "ZWAMESSAGE", "ZMESSAGEDATE" if "ZMESSAGEDATE" in msg_cols else "",
+                type_clause, _apple_ts,
             )
 
         date_clauses, date_params = _ios_date_sql_clauses(msg_cols, date_from_ts, date_to_ts)
@@ -1251,11 +1201,7 @@ def summarize_ios_storage_preview(
         def _check_period_matched() -> int:
             if not has_date_filter:
                 return 0
-            p_where = f"WHERE {' AND '.join(base_clauses)}" if base_clauses else ""
-            hit = conn.execute(
-                f"SELECT 1 FROM ZWAMESSAGE m {p_where} LIMIT 1", base_params
-            ).fetchone()
-            return 1 if hit is not None else 0
+            return 1 if any_match(conn, "ZWAMESSAGE m", base_clauses, base_params) else 0
 
         where_clauses = list(base_clauses)
         params = list(base_params)

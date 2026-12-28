@@ -22,12 +22,13 @@ class ProgressThrottle:
     """Counts finished items and says when the next report is due.
 
     Not thread-safe: call ``step()`` from the single thread that collects the
-    results (the ``as_completed`` loop), never from the workers.
+    results (the ``as_completed`` loop), never from the workers. *total* is None
+    for work whose size is not known beforehand.
     """
 
-    def __init__(self, total: int, interval: float = PROGRESS_INTERVAL_SECONDS,
+    def __init__(self, total: "int | None", interval: float = PROGRESS_INTERVAL_SECONDS,
                  clock=None):
-        self.total = max(0, int(total))
+        self.total = None if total is None else max(0, int(total))
         self.done = 0
         self._interval = interval
         self._clock = clock or time.monotonic
@@ -36,7 +37,7 @@ class ProgressThrottle:
     def step(self) -> bool:
         """Record one finished item; True when a report is due now."""
         self.done += 1
-        if self.done >= self.total:
+        if self.total is not None and self.done >= self.total:
             # The sweep's completion announcement covers the end.
             return False
         now = self._clock()

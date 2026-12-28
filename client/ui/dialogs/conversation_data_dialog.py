@@ -33,6 +33,7 @@ from core import bot_chat_rename, conversation_auto_ai, phone_contacts
 from core.transcription import auto_queue
 from core.chat_notices import encryption_lines
 from core.chat_settings import chat_settings_lines
+from core.contact_details import advanced_privacy_lines, contact_details_lines
 from core.contact_identity import contact_identity_lines
 from core.group_operations import group_permissions
 from ui.dialogs.common_groups_tab import CommonGroupsTabMixin
@@ -48,6 +49,9 @@ from ui.dialogs.labelled_control import add_labelled
 from core.starred_list import StarredEntry
 from ui.dialogs.personal_presence import presence_line, stop_personal_presence, track_personal_presence
 from ui.dialogs.personal_presence_reader import capture_personal_reader_visit
+from main_window.contact_details import fetch_contact_details
+from main_window.identity_rules import participant_digits
+from main_window.member_tags import fetch_member_tags
 from main_window.profile_presence import refresh_dialog_presence
 from ui.accessible import AccessibleSaveAs, split_mnemonic
 from core.utils import (
@@ -65,7 +69,10 @@ from ui.conversation_panel.message_list import enter_transcribes
 from ui.conversation_panel.copy_target import copy_method_for_message
 from app_paths import data_path
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
+from core.message_time import in_seconds
 from ui.dialogs.conversation_edit_alerts import show_edit_alerts
+from ui.dialogs.contact_safety import ContactSafetyMixin
+from ui.dialogs.member_tags_tab import MemberTagsMixin
 from ui.dialogs.sound_file_picker import browse_label, pick_sound_file
 from core.sound_system import (
     discover_alert_tone_choices, resolve_alert_tone_path, AlertPreviewController,
@@ -87,27 +94,17 @@ _MEDIA_MENU_ACTIONS = (
 )
 
 
-def _participant_phone_part(j) -> str:
-    """Strip both the @suffix AND any ":device" companion suffix (e.g.
-    "5511999999999:60@s.whatsapp.net" -> "5511999999999") from a participant
-    JID. WPPConnect's group-participant "id" values commonly carry the
-    device suffix; comparing against it verbatim (a bare ``.split("@")[0]``)
-    never matched the current user's own JID, so the "am I an admin of this
-    group" check always came back False even for a genuine admin — mirrors
-    MainWindow._is_group_send_restricted()'s identical helper (main.py).
-    """
-    if not isinstance(j, str):
-        return ""
-    return j.rsplit("@", 1)[0].split(":")[0]
-
-
 def _participant_is_me(p_jid: str, my_phone_digits: str, my_lid_digits: str, phone_digits_equivalent) -> bool:
     """True if participant JID *p_jid* is the current user, matching either
     their phone JID (tolerating the Brazilian 8/9-digit variant via
     *phone_digits_equivalent*, e.g. MainWindow._phone_digits_equivalent) or
     their @lid JID (exact digit match — @lid digits are an opaque device
-    identifier, not a phone number, so no digit-count tolerance applies)."""
-    p_digits = _participant_phone_part(p_jid)
+    identifier, not a phone number, so no digit-count tolerance applies).
+
+    Stricter on purpose than identity_rules.group_participant_is_me: an id
+    with no suffix, or an @lid whose digits equal the phone number, is not
+    the user here, because this decides who gets the admin buttons."""
+    p_digits = participant_digits(p_jid)
     if not p_digits:
         return False
     if p_jid.endswith("@lid"):
@@ -144,16 +141,15 @@ def _fmt_ts(ts, i18n):
     if not ts:
         return ""
     try:
-        ts_val = int(ts)
-        if ts_val > 1_000_000_000_000:
-            ts_val //= 1000
+        ts_val = in_seconds(int(ts))
         dt = datetime.fromtimestamp(ts_val)
         return dt.strftime(get_datetime_format(i18n.t("datetime_fmt")))
     except Exception:
         return str(ts)
 
 
-class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, wx.Dialog):
+class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin,
+                             ContactSafetyMixin, MemberTagsMixin, wx.Dialog):
     """
     Shows conversation or group metadata in an accessible modal dialog.
 
@@ -202,6 +198,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._participant_jids: list = []
         self._participant_names: list = []
         self._participant_is_admin: list = []
+        self._participant_is_own: list = []
         # The JID each row was built from, exactly as /group-info returned it
         # — what _refresh_participant_rows() re-resolves once the background
         # @lid resolution has learned more (see _resolve_participant_lids()).
@@ -369,6 +366,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._build_sound_picker(overview_page, ov_sizer)
         self._build_auto_ai_options(overview_page, ov_sizer)
         self._add_edit_alerts_button(overview_page, ov_sizer)
+        self._add_contact_safety_buttons(overview_page, ov_sizer)
 
         overview_page.SetSizer(ov_sizer)
         self._notebook.AddPage(overview_page, self._i18n.t("group_overview_tab"))
@@ -677,6 +675,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._add_members_btn.Disable()   # updated from group permissions
         self._add_members_btn.Bind(wx.EVT_BUTTON, self._on_add_members)
         pt_sizer.Add(self._add_members_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._add_member_tag_button(part_page, pt_sizer)
         part_page.SetSizer(pt_sizer)
         self._notebook.AddPage(part_page, self._i18n.t("group_participants_tab"))
 
@@ -849,6 +848,13 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                 # database plus the media folder.
                 self._load_media_history()
                 data = self._mw.get_group_info(self._jid)
+                # Before the rows, which are read when the focus reaches them.
+                details = fetch_contact_details(self._mw, self._jid) if data else {}
+                if details:
+                    data = {**data, "details": details}
+                tags = fetch_member_tags(self._mw, self._jid) if data else None
+                if tags is not None:
+                    data = {**data, "memberTags": tags}
                 # Media count needs one os.path.isfile() stat call per media
                 # message in the group — computed here, on the background
                 # thread, rather than inside _populate_group() (which runs via
@@ -892,6 +898,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
                     except Exception:
                         pass
                 data = self._mw.get_contact_profile(self._jid)
+                data["details"] = fetch_contact_details(self._mw, self._jid)
                 wx.CallAfter(self._populate_personal, data)
                 refresh_dialog_presence(self)
                 # After the profile is posted, so a slow answer here never
@@ -968,6 +975,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if about:
             lines.append(f"{i18n.t('about_label')}: {about}")
 
+        # Username, verified badge and business profile (core/contact_details.py).
+        details = data.get("details")
+        lines.extend(contact_details_lines(details, i18n))
+
         # Read the shared snapshot after the profile worker's cache callback.
         # Captured HTTP values must not override later live/withheld information.
         before = list(lines)
@@ -979,7 +990,8 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         # Mute and disappearing messages, from what the client already holds
         # (its mute map and the chat-list snapshot); no line when it has none.
         lines.extend(chat_settings_lines(self._mw, self._jid, i18n, _fmt_ts))
-        lines.extend(encryption_lines(self._jid, i18n))
+        lines.extend(advanced_privacy_lines(details, i18n))
+        lines.extend(encryption_lines(self._jid, i18n, (details or {}).get("managedBy")))
 
         self._info_ctrl.SetValue("\n".join(lines))
         self._info_ctrl.SetFocus()
@@ -1106,6 +1118,9 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         row_label = (
             f"{p_name}, {i18n.t('group_admin_suffix')}" if is_admin else p_name
         )
+        tag = self._member_tag_clause(p_jid)
+        if tag:
+            row_label = f"{row_label}, {tag}"
         # Store the best available JID for conversation navigation
         resolved_jid = lid_to_phone.get(p_jid, p_jid) if p_jid.endswith("@lid") else p_jid
         return row_label, p_phone, p_name, resolved_jid
@@ -1170,6 +1185,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         if creation:
             ov_lines.append(f"{i18n.t('created_at').format(date=creation)}")
         ov_lines.append(f"{i18n.t('group_size').format(count=size)}")
+        ov_lines.extend(advanced_privacy_lines(data.get("details"), i18n))
         self._overview_ctrl.SetValue("\n".join(ov_lines))
         # Kept for the "edit name/description" dialogs below, pre-filled
         # with whatever is currently set (blank string if the group has no
@@ -1192,13 +1208,15 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._participant_jids = []
         self._participant_names: list = []
         self._participant_is_admin: list = []
+        self._participant_is_own: list = []
         self._participant_raw_jids = []
         participants = data.get("participants", [])
 
-        my_phone_digits = _participant_phone_part(getattr(self._mw, "my_jid", ""))
-        my_lid_digits   = _participant_phone_part(getattr(self._mw, "my_lid", ""))
+        my_phone_digits = participant_digits(getattr(self._mw, "my_jid", ""))
+        my_lid_digits   = participant_digits(getattr(self._mw, "my_lid", ""))
         user_is_admin = False
         user_is_member = False
+        self._keep_member_tags(data.get("memberTags"))      # before the rows that tell them
         for p in participants:
             if not isinstance(p, dict):
                 continue
@@ -1206,9 +1224,10 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             # get_group_info()'s real participant shape is {"id", "isAdmin"}
             # — "admin" doesn't exist on it, so this always read False.
             is_admin_bool = bool(p.get("isAdmin") or p.get("admin"))
-            if _participant_is_me(
+            is_me = _participant_is_me(
                 p_jid, my_phone_digits, my_lid_digits, self._mw._phone_digits_equivalent
-            ):
+            )
+            if is_me:
                 user_is_member = True
                 user_is_admin = user_is_admin or is_admin_bool
             row_label, p_phone, p_name, resolved_jid = self._participant_row(p_jid, is_admin_bool)
@@ -1219,6 +1238,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
             self._participant_jids.append(resolved_jid)
             self._participant_names.append(p_name)
             self._participant_is_admin.append(is_admin_bool)
+            self._participant_is_own.append(is_me)
             self._participant_raw_jids.append(p_jid)
 
         self._user_is_admin = user_is_admin
@@ -1227,6 +1247,7 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         self._user_can_edit_group, can_add = group_permissions(user_is_admin, user_is_member, data)
         self._add_members_btn.Enable(can_add)
         self._add_members_btn_overview.Enable(can_add)
+        self._show_member_tag_button(data.get("memberTags"), user_is_member)
         self._edit_name_btn.Show(self._user_can_edit_group)
         self._edit_desc_btn.Show(self._user_can_edit_group)
         self._edit_name_btn.GetParent().Layout()
@@ -2068,21 +2089,28 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         Remove/promote/demote are admin-only server-side actions — the menu
         items are left out entirely (not just disabled) when the current
         user isn't a group admin, rather than showing options that would
-        just fail.
+        just fail. The user's own row offers their member tag, admin or not.
         """
         idx = self._part_list.GetFirstSelected()
         if idx < 0:
             idx = self._part_list.GetFocusedItem()
         if idx < 0 or idx >= len(self._participant_jids):
             return
-        if not self._user_is_admin:
-            return
         jid       = self._participant_jids[idx]
         name      = self._participant_names[idx] if idx < len(self._participant_names) else jid
         is_admin  = self._participant_is_admin[idx] if idx < len(self._participant_is_admin) else False
-        i18n      = self._i18n
 
         menu = wx.Menu()
+        self._append_member_tag_item(menu, idx < len(self._participant_is_own) and self._participant_is_own[idx])
+        if self._user_is_admin:
+            self._append_admin_items(menu, jid, name, is_admin)
+        if menu.GetMenuItemCount():
+            refresh_popup_shortcuts(self, 'messages', menu)
+            self.PopupMenu(menu)
+        menu.Destroy()
+
+    def _append_admin_items(self, menu, jid, name, is_admin):
+        i18n = self._i18n
         remove_item = menu.Append(wx.ID_ANY, i18n.t("remove_member"))
         self.Bind(wx.EVT_MENU, lambda e, j=jid, n=name: self._on_remove_member(j, n), remove_item)
 
@@ -2092,10 +2120,6 @@ class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin, 
         else:
             promote_item = menu.Append(wx.ID_ANY, i18n.t("promote_to_admin"))
             self.Bind(wx.EVT_MENU, lambda e, j=jid, n=name: self._on_promote_member(j, n), promote_item)
-
-        refresh_popup_shortcuts(self, 'messages', menu)
-        self.PopupMenu(menu)
-        menu.Destroy()
 
     def _show_group_action_error(self, message: str):
         wx.MessageBox(

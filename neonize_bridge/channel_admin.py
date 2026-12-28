@@ -14,7 +14,6 @@ edited); `picture` is the base64 of a JPEG of at most 640 px, "" removes it
 (edit) or `true` (delete). A neonize build without raw queries answers 501
 "newsletter_unsupported", as before. Not run against a real account.
 """
-import asyncio
 import base64
 import logging
 
@@ -22,6 +21,8 @@ from aiohttp import web
 
 import raw_queries as rq
 from channels import channel_id, image_from_text
+from loop_threads import in_thread
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -73,15 +74,9 @@ def register_routes(r, *, session):
     """Wire the routes to the aiohttp router `r`."""
     from groups_extra import photo_to_jpeg
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
     def error(message, status, code="newsletter_failed"):
         return web.json_response({"status": "error", "code": code, "message": str(message)},
                                  status=status)
-
-    def ready(s):
-        return s.client is not None and s.status == "CONNECTED"
 
     async def edit(req):
         s = session(req)
@@ -90,7 +85,7 @@ def register_routes(r, *, session):
             return error("not a newsletter id", 400)
         if not rq.available(s.client):
             return error("neonize cannot edit a channel", 501, "newsletter_unsupported")
-        if not ready(s):
+        if not connected(s):
             return error("Disconnected", 400)
         try:
             body = await req.json()
@@ -101,8 +96,8 @@ def register_routes(r, *, session):
         except (ValueError, OSError) as e:
             return error(e, 400, "invalid_newsletter_edit")
         try:
-            answer = await execute(rq.send_mex, s.client, UPDATE_QUERY,
-                                   {"newsletter_id": channel, "updates": updates}, UPDATE_FIELD)
+            answer = await in_thread(rq.send_mex, s.client, UPDATE_QUERY,
+                                     {"newsletter_id": channel, "updates": updates}, UPDATE_FIELD)
         except rq.QueryError as e:
             log.warning("newsletter edit refused: %s", e)
             return error("WhatsApp did not edit the channel", 502)
@@ -115,11 +110,11 @@ def register_routes(r, *, session):
             return error("not a newsletter id", 400)
         if not rq.available(s.client):
             return error("neonize cannot delete a channel", 501, "newsletter_unsupported")
-        if not ready(s):
+        if not connected(s):
             return error("Disconnected", 400)
         try:
-            await execute(rq.send_mex, s.client, DELETE_QUERY,
-                          {"newsletter_id": channel}, DELETE_FIELD)
+            await in_thread(rq.send_mex, s.client, DELETE_QUERY,
+                            {"newsletter_id": channel}, DELETE_FIELD)
         except rq.QueryError as e:
             log.warning("newsletter delete refused: %s", e)
             return error("WhatsApp did not delete the channel", 502)

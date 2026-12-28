@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gustavo Almeida Barrios <gabarrios2006@gmail.com>
+Date: Sat, 26 Dec 2026 06:07:18 -0300
+Subject: [PATCH] security code: do not count this device's key twice
+
+GetUserDevices includes the local device although its comment says it does
+not, and SecurityCodeKeys adds the local key itself: the digits matched
+nobody's, or no code came out when the server refused our own prekeys.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ identitykeys.go      | 18 ++++++++++++++----
+ identitykeys_test.go | 27 +++++++++++++++++++++++++--
+ 2 files changed, 39 insertions(+), 6 deletions(-)
+
+diff --git a/identitykeys.go b/identitykeys.go
+index 5d18f07..6bd2144 100644
+--- a/identitykeys.go
++++ b/identitykeys.go
+@@ -61,7 +61,7 @@ func (cli *Client) SecurityCodeKeys(ctx context.Context, contact types.JID) (min
+ 	if err != nil {
+ 		return nil, nil, fmt.Errorf("failed to get devices: %w", err)
+ 	}
+-	devices = withoutHosted(devices)
++	devices = withStoredIdentity(devices, cli.getOwnID(), cli.getOwnLID())
+ 	keys, err := cli.identityKeysOf(ctx, getter, devices)
+ 	if err != nil {
+ 		return nil, nil, err
+@@ -77,16 +77,26 @@ func (cli *Client) SecurityCodeKeys(ctx context.Context, contact types.JID) (min
+ 	return mine, theirs, nil
+ }
+ 
+-func withoutHosted(devices []types.JID) []types.JID {
++// withStoredIdentity is the devices whose key is read from the store: not the hosted ones, and not
++// this one, whose key is not stored as an identity and which SecurityCodeKeys adds itself.
++// GetUserDevices does include the local device, whatever its comment says (a send skips it the same
++// way): counted twice, the digits match nobody's, which reads as somebody listening to the chat.
++func withStoredIdentity(devices []types.JID, ownPN, ownLID types.JID) []types.JID {
+ 	kept := make([]types.JID, 0, len(devices))
+ 	for _, device := range devices {
+-		if device.Server != types.HostedServer && device.Server != types.HostedLIDServer {
+-			kept = append(kept, device)
++		if device.Server == types.HostedServer || device.Server == types.HostedLIDServer ||
++			sameDevice(device, ownPN) || sameDevice(device, ownLID) {
++			continue
+ 		}
++		kept = append(kept, device)
+ 	}
+ 	return kept
+ }
+ 
++func sameDevice(a, b types.JID) bool {
++	return a.User == b.User && a.Server == b.Server && a.Device == b.Device
++}
++
+ func splitIdentityKeys(devices []types.JID, keys map[types.JID][32]byte, own types.JID) (mine, theirs [][32]byte) {
+ 	for _, device := range devices {
+ 		if device.User == own.User && device.Server == own.Server {
+diff --git a/identitykeys_test.go b/identitykeys_test.go
+index e37596a..48bca51 100644
+--- a/identitykeys_test.go
++++ b/identitykeys_test.go
+@@ -6,6 +6,7 @@ import (
+ 	"reflect"
+ 	"testing"
+ 
++	waBinary "go.mau.fi/whatsmeow/binary"
+ 	"go.mau.fi/whatsmeow/types"
+ )
+ 
+@@ -59,16 +60,38 @@ func TestAnUnreadableIdentityStoreIsAnError(t *testing.T) {
+ 
+ func TestHostedDevicesAreLeftOutOfTheSecurityCode(t *testing.T) {
+ 	phone := identityDevice("111", types.HiddenUserServer, 0)
+-	got := withoutHosted([]types.JID{
++	got := withStoredIdentity([]types.JID{
+ 		phone,
+ 		identityDevice("111", types.HostedLIDServer, 99),
+ 		identityDevice("222", types.HostedServer, 99),
+-	})
++	}, types.EmptyJID, types.EmptyJID)
+ 	if !reflect.DeepEqual(got, []types.JID{phone}) {
+ 		t.Fatalf("devices = %v", got)
+ 	}
+ }
+ 
++// GetUserDevices lists this device too, and its key is added apart: twice in the list, the digits
++// are not the ones the other person sees.
++func TestThisDeviceIsNotCountedTwiceInTheSecurityCode(t *testing.T) {
++	myPhone, myOther := identityDevice("999", types.HiddenUserServer, 0), identityDevice("999", types.HiddenUserServer, 8)
++	theirs := identityDevice("111", types.HiddenUserServer, 7)
++	ownPN, ownLID := identityDevice("5511", types.DefaultUserServer, 7), identityDevice("999", types.HiddenUserServer, 7)
++	listed := parseDeviceList(types.NewJID("999", types.HiddenUserServer), waBinary.Node{Tag: "devices",
++		Content: []waBinary.Node{{Tag: "device-list", Content: []waBinary.Node{
++			{Tag: "device", Attrs: waBinary.Attrs{"id": "0"}}, {Tag: "device", Attrs: waBinary.Attrs{"id": "7"}},
++			{Tag: "device", Attrs: waBinary.Attrs{"id": "8"}}}}}})
++	if len(listed) != 3 {
++		t.Fatalf("listed = %v", listed)
++	}
++	got := withStoredIdentity(append(listed, theirs), ownPN, ownLID)
++	if !reflect.DeepEqual(got, []types.JID{myPhone, myOther, theirs}) {
++		t.Fatalf("devices = %v", got)
++	}
++	if got = withStoredIdentity([]types.JID{ownPN}, ownPN, ownLID); len(got) != 0 {
++		t.Fatalf("by number: devices = %v", got)
++	}
++}
++
+ func TestIdentityKeysGoToTheirOwner(t *testing.T) {
+ 	own := types.NewJID("999", types.HiddenUserServer)
+ 	theirPhone := identityDevice("111", types.HiddenUserServer, 0)
