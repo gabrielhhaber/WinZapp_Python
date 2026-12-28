@@ -359,6 +359,7 @@ FIXES
 - Storage manager: the summary now shows the free space of the disks where your data, the program and the temporary files are, and a new Leftovers tab measures and removes the old update packages and temporary copies WinZapp left in the temporary folder.
 - Archived chats: the chat filter shortcuts (all, unread, groups, individual and going to the filters) now work from the archived list, taking you back to the main list with the filter applied.
 - WhatsApp-style layout: when you move the mouse over the messages of a chat, NVDA now reads the message under it. Before, moving from one bubble to another was not announced.
+- Video calls (Neonize): the other person's picture could stay frozen for almost the whole call when packets were lost or arrived out of order. WinZapp now puts the packets back in order and keeps asking for a full picture until it arrives. The picture also keeps its proportion instead of being stretched, shows upright when the phone is turned, and no longer flickers.
 
 V3.0.1.0
 

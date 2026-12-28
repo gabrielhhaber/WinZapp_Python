@@ -359,6 +359,7 @@ POPRAWKI
 - Menedżer pamięci: podsumowanie pokazuje wolne miejsce na dyskach z danymi, programem i folderem tymczasowym. Karta „Pozostałości” mierzy stare pakiety aktualizacji i kopie tymczasowe pozostawione przez WinZappa. Pozwala usunąć je po potwierdzeniu.
 - Zarchiwizowane czaty: na tej liście skróty filtrów przenoszą do głównej listy. Możesz włączyć filtr „Wszystkie”, „Nieprzeczytane”, „Grupy” lub „Osobiste” albo przejść do listy filtrów.
 - Układ w stylu WhatsApp: po najechaniu myszą na wiadomości w czacie NVDA odczytuje teraz wskazaną wiadomość. Wcześniej przejście z jednego dymka na drugi nie było ogłaszane.
+- Rozmowy wideo (Neonize): obraz drugiej osoby potrafił stać w miejscu przez prawie całą rozmowę, gdy pakiety ginęły lub docierały w złej kolejności. WinZapp porządkuje teraz pakiety i prosi o pełny obraz, aż on dotrze. Obraz zachowuje też proporcje zamiast się rozciągać, jest wyświetlany pionowo, gdy telefon jest obrócony, i już nie migocze.
 
 V3.0.1.0
 

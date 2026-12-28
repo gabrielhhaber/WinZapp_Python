@@ -359,6 +359,7 @@ DÜZELTMELER
 - Depolama yöneticisi: özet artık verilerinizin, programın ve geçici dosyaların bulunduğu disklerin boş alanını gösterir ve yeni Artıklar sekmesi, WinZapp'ın geçici klasörde bıraktığı eski güncelleme paketlerini ve geçici kopyaları ölçüp kaldırır.
 - Arşivlenmiş sohbetler: sohbet filtresi kısayolları (tümü, okunmamış, gruplar, bireysel ve filtrelere gitme) artık arşiv listesinde de çalışıyor ve filtre uygulanmış olarak ana listeye dönüyor.
 - WhatsApp tarzı düzen: fareyi bir sohbetteki iletilerin üzerinde gezdirdiğinizde NVDA artık gösterilen iletiyi okuyor. Önceden bir baloncuktan diğerine geçmek duyurulmuyordu.
+- Görüntülü aramalar (Neonize): paketler kaybolduğunda veya sırasız geldiğinde karşı tarafın görüntüsü neredeyse tüm arama boyunca donuk kalabiliyordu. WinZapp artık paketleri yeniden sıraya koyuyor ve tam bir görüntü gelene kadar istemeyi sürdürüyor. Görüntü ayrıca esnetilmeden oranını koruyor, telefon çevrildiğinde dik gösteriliyor ve artık titremiyor.
 
 V3.0.1.0
 

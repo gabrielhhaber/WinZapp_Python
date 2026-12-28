@@ -359,6 +359,7 @@ CORRECCIONES
 - Administrador de almacenamiento: el resumen muestra ahora el espacio libre de los discos donde están sus datos, el programa y los archivos temporales, y una nueva pestaña Restos mide y elimina los paquetes de actualización antiguos y las copias temporales que WinZapp dejó en la carpeta temporal.
 - Chats archivados: los atajos de filtro (todos, no leídos, grupos, individuales e ir a los filtros) funcionan ahora en la lista de archivados y vuelven a la lista principal con el filtro aplicado.
 - Diseño al estilo de WhatsApp: al pasar el ratón por los mensajes de un chat, NVDA ahora lee el mensaje señalado. Antes, pasar de una burbuja a otra no se anunciaba.
+- Videollamadas (Neonize): la imagen de la otra persona podía quedarse congelada durante casi toda la llamada cuando se perdían paquetes o llegaban desordenados. WinZapp ahora reordena los paquetes y pide una imagen completa hasta que llega. La imagen además mantiene su proporción, sin estirarse, se ve derecha cuando el móvil está girado y ya no parpadea.
 
 V3.0.1.0
 

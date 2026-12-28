@@ -359,6 +359,7 @@ CORECTĂRI
 - Manager de stocare: rezumatul arată acum spațiul liber al discurilor cu datele dvs., programul și fișierele temporare, iar o filă nouă Resturi măsoară și elimină pachetele de actualizare vechi și copiile temporare lăsate de WinZapp în folderul temporar.
 - Conversații arhivate: comenzile rapide pentru filtre (toate, necitite, grupuri, individuale și mersul la filtre) funcționează acum și în lista arhivată, revenind la lista principală cu filtrul aplicat.
 - Aspect în stil WhatsApp: când treceți cu mouse-ul peste mesajele unei conversații, NVDA citește acum mesajul indicat. Înainte, trecerea de la un balon la altul nu era anunțată.
+- Apeluri video (Neonize): imaginea celeilalte persoane putea rămâne blocată aproape tot apelul când se pierdeau pachete sau ajungeau în altă ordine. WinZapp pune acum pachetele la loc în ordine și cere o imagine completă până când aceasta ajunge. Imaginea își păstrează și proporția în loc să fie întinsă, apare dreaptă când telefonul este rotit și nu mai pâlpâie.
 
 V3.0.1.0
 

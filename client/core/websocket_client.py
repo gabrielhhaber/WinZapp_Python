@@ -2891,10 +2891,12 @@ class WebSocketClient:
                     )
                 handler = getattr(self.main_window, "on_call_remote_video", None)
                 if handler is not None:
+                    extra = {}
                     if 'mediaEpoch' in data:
-                        handler(jpeg, media_epoch=data['mediaEpoch'])
-                    else:
-                        handler(jpeg)
+                        extra['media_epoch'] = data['mediaEpoch']
+                    if data.get('orientation') in (1, 2, 3):
+                        extra['orientation'] = data['orientation']
+                    handler(jpeg, **extra)
         except Exception:
             logging.exception("[WebSocketClient] on_call_video_remote error")
 
