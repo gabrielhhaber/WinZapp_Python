@@ -6,7 +6,7 @@ import os
 import re
 import zipfile
 from datetime import datetime
-from typing import Callable, Iterable
+from typing import Callable
 
 from core.local_history_import.jid_normalize import (
     clean_imported_name,

@@ -15,6 +15,8 @@ import time
 import wx
 import wx.adv
 
+from main_window.identity_rules import participant_digits
+
 # Waits (seconds) between the reads of an open group's participants while the
 # answer has none yet: about a minute in all, for a group just joined.
 GROUP_PARTICIPANT_RETRY_DELAYS = (3, 5, 10, 15, 30)
@@ -55,7 +57,7 @@ class MentionsMixin:
         jid = mw._normalize_jid(jid)
         if jid.endswith("@lid"):
             jid = getattr(mw, "_lid_to_phone", {}).get(jid, jid)
-        return jid.rsplit("@", 1)[0].split(":")[0]
+        return participant_digits(jid)
 
     def _mention_all_keyword(self) -> str:
         """This locale's word for mentioning everyone, or "" without i18n."""
@@ -101,7 +103,7 @@ class MentionsMixin:
             norm = mw._normalize_jid(jid)
             forms = {jid, norm, lid_to_phone.get(norm, ""), phone_to_lid.get(norm, "")}
             digits = {self._mention_identity(form) for form in forms if form}
-            digits |= {form.rsplit("@", 1)[0].split(":")[0] for form in forms if form}
+            digits |= {participant_digits(form) for form in forms if form}
             if digits & tokens:
                 seen.add(jid)
                 out.append((self._get_participant_name(jid), jid))

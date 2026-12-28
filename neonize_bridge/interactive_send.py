@@ -35,13 +35,16 @@ wa-js's legacy copy for linked devices (encryptAndParserMsgButtons, only for
 a viewOnce message) does not apply to it either. The pure functions are at
 the top (tested in test_interactive_send.py).
 """
-import asyncio
 import base64
 import json
 import logging
 import secrets
 
 from aiohttp import web
+from inputs import json_object
+from loop_threads import in_thread
+from responses import connected, error
+from groups import user_of
 
 log = logging.getLogger("bridge")
 
@@ -218,42 +221,26 @@ def register_routes(r, *, session, destination_of, store_sent, jid_from_text):
     """Wire the routes to the aiohttp router `r`."""
     import commerce_common as cc
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    def ready(s):
-        return s.client is not None and s.status == "CONNECTED"
-
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except ValueError:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     async def send_each(s, phones, build):
         """Sends `build()` (a Message dict) to each phone; their results."""
         results = []
         for phone in phones:
             destination = destination_of(phone)
             message = to_message(build())
-            resp = await execute(s.client.send_message, destination, message)
+            resp = await in_thread(s.client.send_message, destination, message)
             results.extend(json.loads(store_sent(s, destination, resp).text)["response"])
         return results
 
     async def sent(req, label, build, phones=None):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         phones = phones_of(body.get("phone")) if phones is None else phones
         if not phones:
             return error("phone is required", 400)
-        if not ready(s):
+        if not connected(s):
             return error("Disconnected", 400)
         try:
             # an order looks its products up: off the loop
-            builder = await execute(build, s, body)
+            builder = await in_thread(build, s, body)
         except SendRefused as e:
             return error(e, 400)
         except Exception:
@@ -304,7 +291,7 @@ def register_routes(r, *, session, destination_of, store_sent, jid_from_text):
             options = body.get("options") if isinstance(body.get("options"), dict) else {}
             ids = [str(r.get("id")) for r in rows or () if isinstance(r, dict)
                    and (r.get("type") == "product" or (r.get("id") and not r.get("name")))]
-            me = (s.me or "").split("@")[0].split(":")[0]
+            me = user_of(s.me or "")
             products = cc.products_by_id(s.client, f"{me}@s.whatsapp.net", ids) if ids else {}
             items = charge_items(rows, products)
             currency = options.get("currency") or currency_of(me)
@@ -318,13 +305,13 @@ def register_routes(r, *, session, destination_of, store_sent, jid_from_text):
         return await sent(req, "send order message", build)
 
     async def send_link_catalog(req):
-        s, body = session(req), await body_of(req)
+        s, body = session(req), await json_object(req)
         phones = phones_of(body.get("phones"))
         if not phones:
             return web.json_response({"message": "phones was not informed"}, status=401)
-        if not ready(s):
+        if not connected(s):
             return error("Disconnected", 400)
-        me = (s.me or "").split("@")[0].split(":")[0]
+        me = user_of(s.me or "")
         link = f"https://wa.me/c/{me}"
         text = f"{body.get('message') or ''} {link}"
         buttons = native_flow_buttons([{"url": link, "text": "Abrir catálogo"}])

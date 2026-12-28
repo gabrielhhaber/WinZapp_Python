@@ -20,6 +20,7 @@ from main_window.group_activity import announce_group_activity, group_entries, m
 from core.group_activity import group_activity_text
 from core.conversation_view import conversation_in_view, window_is_active_and_running
 from core.unsaved_contact_marker import marked_chat_name
+from core.early_live_events import repeat_after_waiting
 from core.pinned_chat_order import sync_pinned_order
 from main_window.backlog_flood import defer_list_update
 from main_window.chat_row_position import place_chat_row
@@ -33,9 +34,9 @@ from core.utils import (
     is_phone_like,
 )
 from core.locale_format import (
-    get_datetime_format,
-    get_time_format,
+    preview_time_text,
 )
+from core.message_time import in_seconds
 
 class ChatEventsMixin:
     """Chat-level server events: message status (acks), presence, unread counters,
@@ -150,6 +151,10 @@ class ChatEventsMixin:
             logging.info(f"[on_message_status_update] ignored stale downgrade {status} "
                          f"for msg_id={msg_id} (a later stage is already recorded)")
             return
+
+        if not found_msg:
+            # The message may be one that is still waiting for the first sync.
+            repeat_after_waiting(self, lambda: self.on_message_status_update(update))
 
         # ── Persist updated message record to DB ─────────────────────────────────
         # Merge only ack fields into the stored row: an edit or revoke may
@@ -283,16 +288,9 @@ class ChatEventsMixin:
         last_seen = presence.get("lastSeen")
         if last_seen:
             try:
-                from datetime import datetime as _dt
-                ts = int(last_seen)
-                if ts > 1_000_000_000_000:
-                    ts //= 1000
-                dt = _dt.fromtimestamp(ts)
-                if dt.date() == _dt.now().date():
-                    time_str = dt.strftime(get_time_format(self.i18n.t("time_fmt")))
-                else:
-                    time_str = dt.strftime(get_datetime_format(self.i18n.t("datetime_fmt")))
-                return self.i18n.t("presence_last_seen").format(time=time_str)
+                time_str = preview_time_text(in_seconds(int(last_seen)), self.i18n)
+                if time_str:
+                    return self.i18n.t("presence_last_seen").format(time=time_str)
             except Exception:
                 pass
 
@@ -1061,6 +1059,10 @@ class ChatEventsMixin:
 
     def on_chat_archive_update(self, jid: str, archived: bool):
         """Handle archive/unarchive status change from chats.update."""
+        # A message that is waiting may still create the chat. Repeated even
+        # when it exists: an older change may be waiting to be repeated, and the
+        # last one that arrived must be the last one applied.
+        repeat_after_waiting(self, lambda: self.on_chat_archive_update(jid, archived))
         normalized, chat = self._resolve_chat_for_event(jid)
         if chat is None:
             return
@@ -1068,6 +1070,8 @@ class ChatEventsMixin:
 
     def on_chat_pin_update(self, jid: str, is_pinned: bool):
         """Handle pin/unpin status change from chats.update."""
+        # As in on_chat_archive_update().
+        repeat_after_waiting(self, lambda: self.on_chat_pin_update(jid, is_pinned))
         sync_pinned_order(self)
         normalized = self._normalize_jid(jid)
         chat = self.chats.get(normalized)

@@ -29,6 +29,7 @@ import re
 from aiohttp import web
 
 import app_state_mirror
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -193,7 +194,7 @@ def register_routes(r, *, session, jid_from_text, jid_text):
     def ready(s):
         if not app_state_mirror.supported():
             raise ListError("lists_not_available", 501)
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             raise ListError("lists_not_available")
         if not app_state_mirror.ensure_seeded(s, COLLECTION):
             raise ListError("lists_not_available")

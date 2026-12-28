@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS recent_stickers(
 CREATE TABLE IF NOT EXISTS sticker_words(
     filehash TEXT PRIMARY KEY, ts INTEGER NOT NULL, words TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS sticker_words_by_ts ON sticker_words(ts, filehash);
+-- what each member of a group says of themselves (member_tags.py); an empty tag
+-- is one that was removed at `ts`
+CREATE TABLE IF NOT EXISTS member_tags(
+    chat TEXT NOT NULL, who TEXT NOT NULL, tag TEXT NOT NULL, ts INTEGER NOT NULL,
+    PRIMARY KEY(chat, who));
 """
 
 # Databases written before the bridge's names were in English use these table and
@@ -232,6 +237,11 @@ class Store:
                     self._conn.execute(f"ALTER TABLE chats ADD COLUMN {column} INTEGER DEFAULT 0")
                 except sqlite3.OperationalError:
                     pass
+            for column in ("privacy", "privacy_ts"):    # advanced_privacy.py
+                try:
+                    self._conn.execute(f"ALTER TABLE chats ADD COLUMN {column} INTEGER DEFAULT 0")
+                except sqlite3.OperationalError:
+                    pass
             try:    # the chat's endOfHistoryTransferType, from the history (older_history.py)
                 self._conn.execute("ALTER TABLE chats ADD COLUMN history_end INTEGER")
             except sqlite3.OperationalError:
@@ -246,6 +256,10 @@ class Store:
                 pass
             try:
                 self._conn.execute("ALTER TABLE chats ADD COLUMN account_lid TEXT DEFAULT ''")
+            except sqlite3.OperationalError:
+                pass
+            try:    # newest message known to exist but not stored (chat_actions.chat_range)
+                self._conn.execute("ALTER TABLE chats ADD COLUMN seen_ts INTEGER DEFAULT 0")
             except sqlite3.OperationalError:
                 pass
             try:    # how far up a cached channel update's answer reached (channel_updates.py)
@@ -281,6 +295,49 @@ class Store:
                 "SELECT ephemeral, ephemeral_ts FROM chats WHERE jid=?", (jid,)).fetchone()
         return None if r is None else (int(r["ephemeral"] or 0), int(r["ephemeral_ts"] or 0))
 
+    def chat_privacy(self, jid):
+        """(on, setting timestamp in ms) of the chat's advanced privacy; None
+        when nothing ever told it."""
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT privacy, privacy_ts FROM chats WHERE jid=? AND privacy_ts>0", (jid,)).fetchone()
+        return None if r is None else (bool(r["privacy"]), int(r["privacy_ts"]))
+
+    def set_chat_privacy(self, rows):
+        """Rows (jid, on, ms) of chats already stored. An older setting never
+        replaces a newer one, whatever the order they arrive in."""
+        with self._lock:
+            self._conn.executemany(
+                "UPDATE chats SET privacy=?2, privacy_ts=?3 WHERE jid=?1 AND "
+                "coalesce(privacy_ts, 0)<?3", [(jid, int(on), ts) for jid, on, ts in rows])
+            self._commit()
+
+    def member_tags(self, chat):
+        """(who, tag, seconds) of the group's member tags, the removed ones too."""
+        with self._lock:
+            return [tuple(r) for r in self._conn.execute(
+                "SELECT who, tag, ts FROM member_tags WHERE chat=?", (chat,))]
+
+    def set_member_tags(self, rows):
+        """Rows (chat, who, tag, seconds). An older change never replaces a
+        newer one, whatever the order they arrive in."""
+        with self._lock:
+            self._conn.executemany(
+                "INSERT INTO member_tags(chat, who, tag, ts) VALUES (?,?,?,?) "
+                "ON CONFLICT(chat, who) DO UPDATE SET tag=excluded.tag, ts=excluded.ts "
+                "WHERE member_tags.ts<=excluded.ts", rows)
+            self._commit()
+
+    def drop_member_tags(self, chat, who=None):
+        """Forgets the tags of the members `who`, or all of the group's."""
+        with self._lock:
+            if who is None:
+                self._conn.execute("DELETE FROM member_tags WHERE chat=?", (chat,))
+            else:
+                self._conn.executemany("DELETE FROM member_tags WHERE chat=? AND who=?",
+                                       [(chat, w) for w in who])
+            self._commit()
+
     def chats_in_batch(self, rows):
         """Rows (jid, fields) as `chat` writes them, in one transaction: a
         history block brings up to two thousand chats, and a commit for each
@@ -309,20 +366,17 @@ class Store:
                     (r["archived"], r["pinned"], r["muted"], destination))
                 self._commit()
 
-    def has_chat(self, jid):
-        with self._lock:
-            return self._conn.execute(
-                "SELECT 1 FROM chats WHERE jid=?", (jid,)).fetchone() is not None
-
     def revocation(self, chat, wpp):
         """A 'delete for everyone' notice: the original becomes deleted. Returns
         False, storing nothing, when neither the original nor the chat is known,
-        so a stray notice never makes up a conversation (issue #762)."""
+        so a stray notice never makes up a conversation (issue #762). The
+        statuses are not one: their notice is always kept, so that an original
+        that is only decrypted later is known to be deleted."""
         target = wpp["protocolMessageKey"]["id"]
         with self.batch():      # the count and the deletion commit together
             self._uncount_unread(chat, target)  # while it still has its own type
             found = self.change_message(target, type="revoked", body="")
-            if not found and not self.has_chat(chat):
+            if not found and chat != "status@broadcast" and not self.chat_exists(chat):
                 return False
             self.message(chat, wpp)
         return True
@@ -1146,6 +1200,38 @@ class Store:
         """The most recent stored message (any author), or None."""
         items = self.messages(chat, 1)
         return items[0] if items else None
+
+    def heard_of(self, jid, ts):
+        """A message of `jid` at `ts` (seconds) exists on the phone and is not
+        stored here (it could not be decrypted): kept in `seen_ts`, never
+        going back. A chat that is not stored is not created."""
+        with self._lock:
+            self._conn.execute(
+                "UPDATE chats SET seen_ts=? WHERE jid=? AND IFNULL(seen_ts, 0)<?",
+                (int(ts), jid, int(ts)))
+            self._commit()
+
+    def known_until(self, chats):
+        """Seconds of the newest activity known in a chat (`chats`: its
+        addresses), stored message or not; 0 when nothing is known."""
+        chats = tuple(chats)
+        marks = ",".join("?" * len(chats))
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT MAX(MAX(IFNULL(ts, 0), IFNULL(seen_ts, 0))) AS t "
+                f"FROM chats WHERE jid IN ({marks})", chats).fetchone()
+        return int(r["t"] or 0)
+
+    def unstored_until(self, chats):
+        """Seconds of the newest message heard of and not stored (`heard_of`)
+        in a chat (`chats`: its addresses); 0 when there is none."""
+        chats = tuple(chats)
+        marks = ",".join("?" * len(chats))
+        with self._lock:
+            r = self._conn.execute(
+                f"SELECT MAX(IFNULL(seen_ts, 0)) AS t FROM chats WHERE jid IN ({marks})",
+                chats).fetchone()
+        return int(r["t"] or 0)
 
     def last(self, chat):
         items = self.messages(chat, 1)

@@ -13,6 +13,8 @@ import time
 import types
 from types import SimpleNamespace as N
 
+import pytest
+
 import server
 import status_viewers
 from test_chats_server import _msg  # noqa: F401
@@ -212,3 +214,18 @@ def test_mark_status_seen_skips_my_own_and_unknown_statuses():
                  status="CONNECTED", receipt_for=lambda *a: None)
         assert server.Session.mark_status_seen(stub, "ST1") is False
     assert calls == []
+
+
+@pytest.mark.parametrize("poster, deleter, status, expected", [
+    ("1@lid", "2@lid", True, True),
+    ("1@lid", "1:7@lid", True, False),
+    ("1@lid", "1@lid", True, False),
+    ("55@c.us", "2@lid", True, False),      # two kinds of address say nothing
+    ("551@c.us", "559@c.us", True, False),  # nor two forms of a number
+    ("1@lid", "", True, False),
+    ("1@lid", "2@lid", False, False),       # a group: its admins may
+])
+def test_only_who_posted_a_status_deletes_it(poster, deleter, status, expected):
+    original = {"isStatus": status, "author": poster}
+    assert status_viewers.deleted_by_another(original, {"author": deleter}) is expected
+    assert not status_viewers.deleted_by_another(None, {"author": deleter})

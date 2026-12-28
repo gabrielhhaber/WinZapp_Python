@@ -12,6 +12,7 @@ import time
 import wx
 from core.call_logic import incoming_call_announcement
 from core.conversation_view import ARCHIVED, MAIN
+from core.recording_silence import silences_all_speech
 from main_window.content_panels import hide_side_panels
 
 
@@ -414,7 +415,7 @@ class ShortcutsMixin:
         voice message is actually being recorded right now. Passed as
         AccessibleSpeechOutput's suppressed_getter, so it's ignored entirely
         (returns False) whenever no recording is in progress."""
-        if not self.settings.get("speech_content", {}).get("silence_while_recording", False):
+        if not silences_all_speech(self.settings):
             return False
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and getattr(cp, "_dictation_listening", False):

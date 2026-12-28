@@ -1,11 +1,14 @@
 """Main-thread group updates: patch stated fields, preserve everything else."""
 import wx
 
+from core.early_live_events import admit
 from core.group_event_data import group_update, merge_participants
 
 
 def apply_group_update(mw, jid, fields, membership):
-    if getattr(mw, "_shutting_down", False) or not mw._live_events_ready():
+    if getattr(mw, "_shutting_down", False):
+        return
+    if not admit(mw, lambda: apply_group_update(mw, jid, fields, membership)):
         return
     chat = mw.chats.get(jid)
     if not isinstance(chat, dict):

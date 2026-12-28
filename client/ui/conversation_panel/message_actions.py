@@ -6,6 +6,7 @@ ConversationsPanel.__init__/init_UI is available here.
 """
 
 from ui.shortcut_bindings import set_shortcut_label
+import copy
 import logging
 import threading
 import time
@@ -18,7 +19,7 @@ from core.message_edit import (
 )
 from core.message_queue import PendingMessage
 from core.pending_timestamp import pending_send_timestamp
-from core.message_resend import resend_request
+from core.message_resend import RESEND_DATA_KEY, resend_request
 from core.reply_failure import is_missing_quote_failure
 from ui.conversation_panel.typing_row import append_message_row, message_row_count
 from app_paths import data_path
@@ -27,7 +28,8 @@ from ui.conversation_panel.media_paths import (
     discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
 from core.notification_sync import retire_message_notifications
-from core.ordered_db_writes import submit_db_write
+from core.message_insert import delete_again_if_deleted
+from core.ordered_db_writes import deletes_so_far, submit_db_write
 from core.remote_message_state import chat_aliases
 from core.server_event_journal import op_delete_messages
 
@@ -74,11 +76,13 @@ class MessageActionsMixin:
         if db is None or not msgs:
             return
         records = [dict(m) for m in msgs]
+        before = deletes_so_far(self.main_window)
 
         def _do(j=jid, records=records):
             for record in records:
                 try:
                     db.insert_message(j, record)
+                    delete_again_if_deleted(self.main_window, before, j, record)
                 except Exception as exc:
                     logging.warning("[_persist_message_local_flag] failed for %s: %s", j, exc)
         threading.Thread(target=_do, daemon=True, name="message_actions-persist_message_local_flags").start()
@@ -420,7 +424,8 @@ class MessageActionsMixin:
         outright (see delete_flow.py,
         which already treats this state as nothing-to-revoke). A text goes
         as its wire text; an attachment as the file it was sent from
-        (core/message_resend.py), through the attachment panel's own path.
+        (core/message_resend.py), through the attachment panel's own path; a
+        voice message, contact card or poll as what its row was sent with.
 
         Deliberately does not attempt to preserve a quote or @mentions the
         original had: rebuilding those faithfully from contextInfo is more
@@ -456,23 +461,6 @@ class MessageActionsMixin:
         # lines.
         content = request[1] if request[0] == "text" else ""
 
-        old_local_id = str(msg.get("_local_id") or "")
-        # The row goes under both ids: a send WhatsApp itself reported as
-        # failed (ack -1) already carries its real id in key.id, and removing
-        # only the local one left the failed row focused and offering this
-        # action again, so each press sent another copy.
-        old_ids = {i for i in (old_local_id, str((msg.get("key") or {}).get("id") or "")) if i}
-
-        def _drop_old_row():
-            if old_local_id:
-                # Harmless no-op on message_queue's side — an unconfirmed send
-                # has already left its queue by definition — but still clears
-                # this row's own tracking entries the same way a dismiss would.
-                self.main_window.message_queue.cancel(old_local_id)
-                self._outgoing_virtual_messages.pop(old_local_id, None)
-            if old_ids:
-                self.remove_messages_by_id(old_ids, focus_previous=True)
-
         if request[0] == "media":
             _kind, path, media_type, caption = request
             if media_type == "audio" and msg.get("_nr_pending_retry"):
@@ -494,7 +482,7 @@ class MessageActionsMixin:
             # Only once the copy is queued: a file that can no longer be sent
             # (too large now) keeps its failed row instead of vanishing.
             if self._send_attachment_file(remote_jid, path, media_type, caption, None):
-                _drop_old_row()
+                self._drop_resent_row(msg)
                 self.main_window._schedule_set_chats()
                 # After the focus move remove_messages_by_id() made, or the
                 # focus announcement cuts it off.
@@ -502,9 +490,46 @@ class MessageActionsMixin:
                              interrupt=True)
             return
 
-        _drop_old_row()
+        if request[0] == "voice":
+            _kind, path, mimetype = request
+            self._resend_voice_copy(msg, remote_jid, path, mimetype)
+            return
 
         local_id = str(uuid.uuid4())
+        if request[0] == "text":
+            row = {"messageType": "conversation", "message": {"conversation": content}}
+            pending = PendingMessage(local_id, remote_jid, text=content)
+        else:
+            row = {"messageType": msg.get("messageType"),
+                   "message": copy.deepcopy(msg.get("message") or {}),
+                   RESEND_DATA_KEY: request}
+            pending = PendingMessage(
+                local_id, remote_jid,
+                **{"contact_info" if request[0] == "contact" else "poll": request[1]})
+        self._send_row_again(msg, row, pending)
+
+    def _drop_resent_row(self, msg: dict):
+        """Remove the row of a message that was just sent again."""
+        old_local_id = str(msg.get("_local_id") or "")
+        # The row goes under both ids: a send WhatsApp itself reported as
+        # failed (ack -1) already carries its real id in key.id, and removing
+        # only the local one left the failed row focused and offering this
+        # action again, so each press sent another copy.
+        old_ids = {i for i in (old_local_id, str((msg.get("key") or {}).get("id") or "")) if i}
+        if old_local_id:
+            # Harmless no-op on message_queue's side — an unconfirmed send
+            # has already left its queue by definition — but still clears
+            # this row's own tracking entries the same way a dismiss would.
+            self.main_window.message_queue.cancel(old_local_id)
+            self._outgoing_virtual_messages.pop(old_local_id, None)
+        if old_ids:
+            self.remove_messages_by_id(old_ids, focus_previous=True)
+
+    def _send_row_again(self, msg: dict, row: dict, pending):
+        """Put a new pending row (*row*: its type, body and resend data) in the
+        place of *msg* and queue *pending*, whose ids the row takes."""
+        self._drop_resent_row(msg)
+        local_id, remote_jid = pending.local_id, pending.jid
         virtual_msg = {
             "_local_pending": True,
             "_local_id":      local_id,
@@ -513,11 +538,10 @@ class MessageActionsMixin:
                 "fromMe":   True,
                 "remoteJid": remote_jid,
             },
-            "messageType":      "conversation",
-            "message":          {"conversation": content},
             "messageTimestamp": pending_send_timestamp(
                 time.time(), self._sorted_messages),
             "pushName":         "",
+            **row,
         }
         self._clear_empty_placeholder()
         self._sorted_messages.append(virtual_msg)
@@ -526,9 +550,7 @@ class MessageActionsMixin:
         if last >= 0:
             self.messages_list.EnsureVisible(last)
 
-        self.main_window.message_queue.enqueue(
-            PendingMessage(local_id, remote_jid, text=content)
-        )
+        self.main_window.message_queue.enqueue(pending)
 
         self._register_virtual_msg(virtual_msg)
         self.main_window._schedule_set_chats()

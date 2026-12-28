@@ -3,7 +3,8 @@
 A message delete changes memory at once and the database later
 (`core/ordered_db_writes.py`), so the window thread never waits for SQLite.
 Tests: `tests/test_ordered_db_writes.py`, `tests/test_batch_delete_messages.py`,
-`tests/test_batch_delete_integrity.py`, `tests/test_pending_delete_reads.py`.
+`tests/test_batch_delete_integrity.py`, `tests/test_pending_delete_reads.py`,
+`tests/test_message_insert.py`, `tests/test_deleted_during_fetch.py`.
 
 ## What goes through it
 
@@ -27,8 +28,14 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
 - **Durable.** Each change is appended to an encrypted journal
   (`server_event_journal.bin` in the account's data folder, Fernet with the
   database key, ids only, no message text) before it is queued, and marked done
-  once the database has it. At start `prepare_sync` queues what is left.
+  once the database has it. At start `prepare_sync` makes the writer as soon as
+  the database is open and queues what is left (`start_server_event_writes`).
   Every change is a DELETE, so running one twice is harmless.
+- **History added later is never erased.** An import and a merge run at start,
+  with the database closed, and add nothing until what the journal still holds
+  was finished and the file, read again, is empty (`core/leftover_deletes.py`).
+  When it cannot be emptied they fail with their usual message. So a change found
+  later was always asked for after that history was there.
 - **Bounded exit.** `close(5)` stops running queued work after 5 seconds and
   returns. What is left is in the journal; nothing is dropped and nothing is
   run against the closing database. After `close()` a change is only journaled.
@@ -43,6 +50,16 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   A failed change keeps its tombstone for the session
   and is retried before the next change (5 attempts per run), then at next start.
 - **Order.** One writer thread, first in first out.
+- **A row written late does not undo a delete.** Messages are written by another
+  pool, which also downloads media, so a delete can run before the row it names
+  is there. `core/message_insert.py` asks `deleted_since()` after the write and
+  deletes the row again; only changes handed over after the message count, and
+  the last 256 are remembered. **A new writer of message rows on another thread
+  uses it** (or `delete_again_if_deleted()` after its own write). The quote
+  recovery reads the stored row again before writing instead. A page fetched from
+  the server has the same gap: the sync and the older messages take
+  `deletes_so_far()` before asking, and leave out (`without_deleted()`) what was
+  deleted while the answer was on its way.
 - **Logs.** Exception type only.
 
 ## Known limits and options
@@ -59,6 +76,8 @@ The chat row (preview, order) is saved by the debounced save, not by the delete.
   the next start it is recomputed only if the replayed change is still waiting
   when the chats are loaded, which is not the usual case: normally the preview
   follows the next message or sync of that chat.
+- What the alphas of 3.1.0.0 left in the journal before this rule is not run: they
+  never ran it either, so it can be older than an import made since.
 - Cleaning up media files and the backup read the database as it is: they may
   still count a message that is waiting to be deleted.
 

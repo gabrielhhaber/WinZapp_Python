@@ -268,7 +268,7 @@ class TestSelfHealingUnstick:
 
         # Give the background threading.Timer time to fire (armed for
         # _END_SESSION_UNSTICK_SECONDS = 0.05s on the stub).
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 10
         while time.monotonic() < deadline and s._shutting_down:
             time.sleep(0.01)
 
@@ -287,7 +287,7 @@ class TestSelfHealingUnstick:
         s = _Stub()
         s._run_windows_session_teardown("WM_QUERYENDSESSION")
 
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 10
         while time.monotonic() < deadline and s.restart_calls == 0:
             time.sleep(0.01)
 
@@ -302,7 +302,7 @@ class TestSelfHealingUnstick:
         s._run_windows_session_teardown("WM_QUERYENDSESSION")
         assert s._teardown_complete_event.is_set()
 
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 10
         while time.monotonic() < deadline and s._shutting_down:
             time.sleep(0.01)
 

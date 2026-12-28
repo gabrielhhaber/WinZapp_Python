@@ -13,6 +13,7 @@ from core import deleted_chats
 from core.ordered_db_writes import save_metadata, submit_db_write
 from core.server_event_journal import op_clear, op_delete_chat
 from core.jid_device import strip_device_suffix
+from core.phone_removal_failure import announce_phone_removal_failed
 from core.pinned_chat_order import sync_pinned_order
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.utils import (
@@ -150,7 +151,8 @@ class ChatActionsMixin:
 
     def block_contact(self, jid: str, action: str = "block"):
         """action: 'block' or 'unblock'. Runs on a background thread (see
-        callers in conversations.py)."""
+        callers in conversations.py). True when WhatsApp accepted it; a refusal
+        is undone and told here."""
         blocked = action == "block"
         self._apply_block_state(jid, blocked)
         endpoint = "block-contact" if blocked else "unblock-contact"
@@ -179,9 +181,11 @@ class ChatActionsMixin:
                 # believing a contact was blocked when WhatsApp never
                 # actually blocked it. Roll back immediately instead.
                 wx.CallAfter(self._on_block_sync_rejected, jid, blocked)
+            return bool(resp.ok)
         except Exception as exc:
             logging.warning("[block_contact] request failed for %s: %s", jid, exc)
             wx.CallAfter(self._on_block_sync_rejected, jid, blocked)
+            return False
 
     def _on_block_sync_rejected(self, jid: str, attempted_blocked: bool):
         """Revert an optimistic block/unblock that WhatsApp did not actually
@@ -732,8 +736,10 @@ class ChatActionsMixin:
                 )
                 if not r.ok:
                     logging.warning("[delete_chat] API error %s for %s: %s", r.status_code, jid, r.text[:200])
+                    wx.CallAfter(announce_phone_removal_failed, self)
             except Exception as exc:
                 logging.warning("[delete_chat] Request failed for %s: %s", jid, exc)
+                wx.CallAfter(announce_phone_removal_failed, self)
         threading.Thread(target=_api, daemon=True, name="chat_actions-delete_chat").start()
 
     def clear_chat(self, jid: str, keep_starred: bool = True):
@@ -760,6 +766,7 @@ class ChatActionsMixin:
                 )
                 if not r.ok:
                     logging.warning("[clear_chat] API error %s for %s: %s", r.status_code, jid, r.text[:200])
+                    wx.CallAfter(announce_phone_removal_failed, self)
                 elif not keep_starred:
                     try:
                         body = r.json()
@@ -784,6 +791,7 @@ class ChatActionsMixin:
                         wx.CallAfter(self._announce_starred_clear_unsupported)
             except Exception as exc:
                 logging.warning("[clear_chat] Request failed for %s: %s", jid, exc)
+                wx.CallAfter(announce_phone_removal_failed, self)
         threading.Thread(target=_api, daemon=True, name="chat_actions-clear_chat").start()
 
     def _resolve_jid_for_chat_state(self, jid: str) -> str:

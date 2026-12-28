@@ -20,21 +20,12 @@ Pure logic, no wx; tested in tests/test_group_invites.py.
 
 import re
 
+from core import invite_fields
+
 GROUP_INVITE = "groupInviteMessage"
 INVITE_TYPES = (GROUP_INVITE,)
 WPP_TYPE = "groups_v4_invite"
 _CODE = re.compile(r"[A-Za-z0-9]{10,64}")
-
-
-def _jid(value) -> str:
-    """A group id as text: a Wid serializes as {_serialized} or {user, server}."""
-    if isinstance(value, dict):
-        serialized = value.get("_serialized")
-        if isinstance(serialized, str) and serialized:
-            return serialized
-        user, server = value.get("user"), value.get("server")
-        return f"{user}@{server}" if user and server else ""
-    return value if isinstance(value, str) else ""
 
 
 def from_wpp(wpp_type, wpp_msg):
@@ -46,25 +37,17 @@ def from_wpp(wpp_type, wpp_msg):
         return None
     code = wpp_msg.get("inviteCode")
     caption = wpp_msg.get("caption") or wpp_msg.get("body") or ""
-    content = {"groupJid": _jid(wpp_msg.get("inviteGrp")),
+    content = {"groupJid": invite_fields.wid_text(wpp_msg.get("inviteGrp")),
                "groupName": str(wpp_msg.get("inviteGrpName") or ""),
                "inviteCode": code if isinstance(code, str) and _CODE.fullmatch(code) else "",
                "caption": caption if isinstance(caption, str) else ""}
-    try:
-        expiration = int(wpp_msg.get("inviteCodeExp") or 0)
-    except (TypeError, ValueError):
-        expiration = 0
-    if expiration:
-        content["inviteExpiration"] = expiration
+    content.update(invite_fields.expiration_field(wpp_msg.get("inviteCodeExp")))
     return GROUP_INVITE, {GROUP_INVITE: content}
 
 
 def content_of(msg) -> dict:
     """The invitation's fields of a client message, or {}."""
-    if not isinstance(msg, dict) or msg.get("messageType") not in INVITE_TYPES:
-        return {}
-    body = (msg.get("message") or {}).get(msg["messageType"])
-    return body if isinstance(body, dict) else {}
+    return invite_fields.content_of(msg, INVITE_TYPES)
 
 
 def link_of(msg) -> str:
@@ -77,6 +60,4 @@ def row_text(i18n, msg) -> str:
     """The message list's text: the group and the inviter's words."""
     body = content_of(msg)
     name = (body.get("groupName") or "").strip() or i18n.t("unknown_group")
-    text = i18n.t("group_invite_row").format(name=name)
-    caption = (body.get("caption") or "").strip()
-    return f"{text}. {caption}" if caption else text
+    return invite_fields.with_caption(i18n.t("group_invite_row").format(name=name), body)

@@ -67,15 +67,6 @@ def test_joining_a_group_brings_name_description_and_settings():
     assert ge.join_updates(N()) == []
 
 
-def test_has_uses_hasfield_when_it_exists():
-    class Proto:
-        def HasField(self, field):
-            return field == "Name"
-        Name = N(Name="a")
-        Topic = N(Topic="b", TopicDeleted=False)
-    assert ge._has(Proto(), "Name") and not ge._has(Proto(), "Topic")
-
-
 # ------------------------------------------------- handlers, without neonize
 class _Cli:
     def __init__(self, pairs=None):

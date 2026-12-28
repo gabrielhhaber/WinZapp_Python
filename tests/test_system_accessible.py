@@ -29,7 +29,7 @@ def procedure():
         passed.append((hwnd, message, wparam, lparam))
         return 0x1122334455667788
 
-    address = sa._load_code(sa._machine_code(ctypes.cast(following, ctypes.c_void_p).value))
+    address = sa.load_code(sa._machine_code(ctypes.cast(following, ctypes.c_void_p).value))
     call = ctypes.WINFUNCTYPE(*signature, ctypes.c_size_t, ctypes.c_size_t)(address)
     yield (lambda *message: call(*message, 7, 9)), passed
     kernel32 = ctypes.WinDLL("kernel32")
@@ -239,9 +239,9 @@ def test_other_controls_are_not_touched(frame, monkeypatch):
 def test_controls_that_come_and_go_leave_one_page_of_code(frame, monkeypatch):
     import wx
     built = []
-    load = sa._load_code
+    load = sa.load_code
     monkeypatch.setattr(sa, "_hooks", None)
-    monkeypatch.setattr(sa, "_load_code", lambda code: built.append(1) or load(code))
+    monkeypatch.setattr(sa, "load_code", lambda code: built.append(1) or load(code))
     for number in range(200):
         button = wx.Button(frame, label=str(number))
         sa.update_control(button)

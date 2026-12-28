@@ -2,6 +2,7 @@
 paths:
   - "client/core/accessible_speech.py"
   - "client/core/focus_cloak.py"
+  - "client/core/recording_silence.py"
   - "client/ui/conversations.py"
   - "client/status_panel.py"
   - "client/status_tab/*.py"

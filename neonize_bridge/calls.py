@@ -34,6 +34,9 @@ import call_trace
 import ongoing_calls
 from redaction import redact
 from call_placement_errors import placement_failure
+from inputs import body_of
+from loop_threads import in_thread
+from responses import connected
 
 log = logging.getLogger("bridge")
 
@@ -661,7 +664,7 @@ def register_routes(r, *, session, ok):
             body = await req.json()
         except Exception:
             body = {}
-        if s.client is None or s.status != "CONNECTED":
+        if not connected(s):
             return error("Disconnected", 400)
         ringing = getattr(s, "ringing_calls", None)
         ids = ringing.to_refuse(body) if ringing is not None else []
@@ -683,13 +686,6 @@ def register_routes(r, *, session, ok):
             return error(e)
         return ok(status="success", response=refusal_response(ids))
 
-    async def body_of(req):
-        try:
-            body = await req.json()
-        except Exception:
-            body = {}
-        return body if isinstance(body, dict) else {}
-
     def media_route(action, needs_connection=True):
         """A call/* route that needs the session's call layer."""
         async def route(req):
@@ -698,13 +694,10 @@ def register_routes(r, *, session, ok):
             media = getattr(s, "call_media", None)
             if media is None:
                 return error(NO_MEDIA_REASON, 501)
-            if needs_connection and (s.client is None or s.status != "CONNECTED"):
+            if needs_connection and not connected(s):
                 return error("Disconnected", 400)
             return await action(media, body)
         return route
-
-    async def in_thread(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
 
     async def placed(place, *args):
         try:
@@ -791,7 +784,7 @@ def register_routes(r, *, session, ok):
         ringing = getattr(s, "ringing_calls", None)
         count = len(ringing.to_refuse({})) if ringing is not None else 0
         return ok(status="success", response=diagnostics(
-            getattr(s, "call_media", None), s.client is not None and s.status == "CONNECTED",
+            getattr(s, "call_media", None), connected(s),
             count))
 
     r.add_get("/api/{tok}/call/diagnostics", call_diagnostics)

@@ -1,6 +1,7 @@
 """Locale-aware formatting for copied message blocks."""
 
 from datetime import datetime
+from core.list_order import moved
 
 
 def format_copied_message(timestamp, sender: str, text: str,
@@ -49,10 +50,7 @@ def copy_asks_first(settings) -> bool:
 def move_field(order: list, index: int, step: int) -> int:
     """Move ``order[index]`` by *step* (-1 up, +1 down) inside *order* and
     return its new index; at either end nothing moves and *index* comes back."""
-    target = index + step
-    if not (0 <= index < len(order)) or not (0 <= target < len(order)):
-        return index
-    order[index], order[target] = order[target], order[index]
+    order[:], target = moved(order, index, step)
     return target
 
 

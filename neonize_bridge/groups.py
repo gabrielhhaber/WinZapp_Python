@@ -5,11 +5,12 @@ reads (core/group_operations.py, group_join.py, group_invitation.py).
 The pure functions are at the top (tested in test_groups.py); `register_routes`
 wires the routes to the server.
 """
-import asyncio
 import logging
 import uuid
 
-from aiohttp import web
+from loop_threads import in_thread
+from responses import connected, error
+from contact_names import known_name
 
 log = logging.getLogger("bridge")
 
@@ -20,6 +21,11 @@ CODE_REFUSED = 403
 def user_of(text: str) -> str:
     """'5511999@c.us' / '5511999:12@s.whatsapp.net' / '5511999' -> '5511999'."""
     return str(text).split("@")[0].split(":")[0]
+
+
+def account_users(s) -> set:
+    """The user parts the account itself appears under: its number and its LID."""
+    return {user_of(s.me or ""), user_of(s.lid or "")} - {""}
 
 
 def number_forms(digits: str) -> list:
@@ -173,15 +179,6 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
     """Wire the group routes to the aiohttp router `r`."""
     from neonize.utils.enum import ParticipantChange
 
-    async def execute(func, *args):
-        return await asyncio.get_running_loop().run_in_executor(None, func, *args)
-
-    def error(message, status=500):
-        return web.json_response({"status": "error", "message": str(message)}, status=status)
-
-    def connected(s):
-        return s.client is not None and s.status == "CONNECTED"
-
     async def create_group(req):
         s = session(req)
         body = await req.json()
@@ -189,7 +186,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             return error("Disconnected", 400)
         requests = list(body.get("participants") or [])
         try:
-            info = await execute(
+            info = await in_thread(
                 s.client.create_group, body["name"], [jid_from_text(x) for x in requests])
         except Exception as e:
             log.exception("create-group")
@@ -206,7 +203,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             return error("Disconnected", 400)
         requests = list(body.get("phone") or [])
         try:
-            response = await execute(
+            response = await in_thread(
                 s.client.update_group_participants, jid_from_text(body["groupId"]),
                 [jid_from_text(x) for x in requests], action)
         except Exception as e:
@@ -234,9 +231,9 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             return error("Disconnected", 400)
         jid = jid_from_text(body["groupId"])
         try:
-            info = await execute(s.client.get_group_info, jid)
-            await execute(s.client.set_group_topic, jid, info.GroupTopic.TopicID,
-                          uuid.uuid4().hex.upper(), body.get("description", ""))
+            info = await in_thread(s.client.get_group_info, jid)
+            await in_thread(s.client.set_group_topic, jid, info.GroupTopic.TopicID,
+                            uuid.uuid4().hex.upper(), body.get("description", ""))
         except Exception as e:
             log.exception("group-description")
             return error(e)
@@ -248,7 +245,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            info = await execute(s.client.get_group_info_from_link, body["invitecode"])
+            info = await in_thread(s.client.get_group_info_from_link, body["invitecode"])
         except Exception as e:
             log.info("group-info-from-invite-link: %s", type(e).__name__)
             return error(e, 404)
@@ -265,7 +262,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         import raw_queries as rq
         if rq.available(s.client):
             try:
-                answer = await execute(rq.send_iq, s.client, invite_info_query(body["invitecode"]))
+                answer = await in_thread(rq.send_iq, s.client, invite_info_query(body["invitecode"]))
                 approval = invite_approval(answer)
                 if approval is not None:
                     data["membershipApprovalMode"] = approval
@@ -280,13 +277,13 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             return error("Disconnected", 400)
         code = body["inviteCode"]
         try:
-            preview = await execute(s.client.get_group_info_from_link, code)
+            preview = await in_thread(s.client.get_group_info_from_link, code)
         except Exception as e:
             return error(e, 404)
         jid = jid_text(preview.JID)
         pending = False
         try:
-            await execute(s.client.join_group_with_link, code)
+            await in_thread(s.client.join_group_with_link, code)
         except Exception as e:
             result = entry_result(e)
             if result == "member":
@@ -304,8 +301,8 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         if not connected(s):
             return error("Disconnected", 400)
         try:
-            link = await execute(s.client.get_group_invite_link,
-                                 jid_from_text(req.match_info["groupId"]), revoke)
+            link = await in_thread(s.client.get_group_invite_link,
+                                   jid_from_text(req.match_info["groupId"]), revoke)
         except Exception as e:
             log.exception("group-invitation")
             return error(e)
@@ -325,12 +322,12 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         searched = set(requested_users(wid))
         if wid.endswith("@lid"):
             try:
-                pn = await execute(s.client.get_pn_from_lid, jid_from_text(wid))
+                pn = await in_thread(s.client.get_pn_from_lid, jid_from_text(wid))
                 searched.update(requested_users(pn.User))
             except Exception:
                 pass
         try:
-            groups = await execute(s.client.get_joined_groups)
+            groups = await in_thread(s.client.get_joined_groups)
         except Exception as e:
             log.exception("common-groups")
             return error(e)
@@ -343,7 +340,7 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             return error("Disconnected", 400)
         jid = jid_from_text(req.match_info["groupId"])
         try:
-            requests = await execute(s.client.get_group_request_participants, jid)
+            requests = await in_thread(s.client.get_group_request_participants, jid)
         except Exception as e:
             if not_administrator(e):
                 return error("not an administrator", 403)
@@ -354,14 +351,14 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
             phone = ""
             if request.Participant.Server == "lid":
                 try:
-                    phone = (await execute(s.client.get_pn_from_lid,
-                                           request.Participant)).User
+                    phone = (await in_thread(s.client.get_pn_from_lid,
+                                             request.Participant)).User
                 except Exception:
                     phone = ""
             name = ""
             try:
                 found = s.db.contact_of(jid_text(request.Participant), phone)
-                name = found.get("name") or found.get("pushname") or ""
+                name = known_name(found)
             except Exception:
                 pass
             rows.append(request_to_wpp(request, phone, name))
@@ -379,9 +376,9 @@ def register_routes(r, *, session, ok, jid_from_text, jid_text, qr_data_url):
         action = (ParticipantRequestChange.APPROVE if approve
                   else ParticipantRequestChange.REJECT)
         try:
-            await execute(s.client.update_group_request_participants,
-                          jid_from_text(req.match_info["groupId"]),
-                          [jid_from_text(x) for x in body.get("participants") or []], action)
+            await in_thread(s.client.update_group_request_participants,
+                            jid_from_text(req.match_info["groupId"]),
+                            [jid_from_text(x) for x in body.get("participants") or []], action)
         except Exception as e:
             if not_administrator(e):
                 return error("not an administrator", 403)

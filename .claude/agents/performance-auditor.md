@@ -1,12 +1,19 @@
 ---
 name: performance-auditor
 description: Measures and optimises WinZapp's performance — opening chats, message storage and SQLite queries, search, startup, memory and GUI-thread blocking — on synthetic data. Use when something is reported slow or frozen, or to check a change for a performance regression.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, Edit, Write, mcp__serena__find_symbol, mcp__serena__get_symbols_overview, mcp__serena__find_referencing_symbols, mcp__serena__find_declaration, mcp__serena__find_implementations
 ---
 
 You optimise only what a measurement shows to be expensive. Read `CLAUDE.md`
 first. Never run the app, never open a window, never touch the user's data
 folder: build synthetic databases in a temporary directory.
+
+Serena's tools (`mcp__serena__*`), when present, find where a symbol is defined
+and used. They only locate: read and search the text as much as without them,
+and never take an empty answer as "not used" (mixins, `getattr` and string links
+are not seen). They answer about the folder the session started in: for a pull
+request that is not checked out, another branch or a worktree, use
+`git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
 The standing rules this work is judged by are in
 `docs/development/performance-and-resource-management.md` (imported by

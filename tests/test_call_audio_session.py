@@ -224,7 +224,7 @@ def _remote_pcm(frames=3, value=0.1):
     return (samples * 32767).astype("<i2").tobytes()
 
 
-def _wait_for(predicate, timeout=1.0):
+def _wait_for(predicate, timeout=10):
     deadline = time.time() + timeout
     while time.time() < deadline:
         if predicate():

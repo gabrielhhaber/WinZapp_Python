@@ -3,6 +3,7 @@
 import re
 
 import wx
+from account_ui import relabel_stock_buttons
 from core.chat_lists import list_contains
 from ui.optional_button import OptionalButton
 from ui.conversation_panel.chat_lists import list_completion_text
@@ -132,6 +133,7 @@ class WhatsAppListsDialog(wx.Dialog):
         i18n = self._mw.i18n
         dialog = wx.TextEntryDialog(self, i18n.t("wa_lists_name"), _manage_title(i18n), value=current)
         try:
+            relabel_stock_buttons(dialog, i18n)
             if dialog.ShowModal() != wx.ID_OK:
                 return None
             name = dialog.GetValue().strip()

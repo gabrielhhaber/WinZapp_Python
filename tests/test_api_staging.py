@@ -323,10 +323,10 @@ class TestLongPath:
         monkeypatch.setattr(api_staging.os.path, "abspath", lambda p: p)
         plain = bs.join(["D:", "WinzApp", "api_old"])
         prefix = bs * 2 + "?" + bs
-        assert api_staging._long_path(plain) == prefix + plain
-        assert api_staging._long_path(prefix + plain) == prefix + plain
+        assert api_staging.filesystem_path(plain) == prefix + plain
+        assert api_staging.filesystem_path(prefix + plain) == prefix + plain
         unc = bs * 2 + bs.join(["srv", "share", "x"])
-        assert api_staging._long_path(unc) == prefix + "UNC" + bs + unc[2:]
+        assert api_staging.filesystem_path(unc) == prefix + "UNC" + bs + unc[2:]
 
 
 class TestALeftoverThatCannotBeDeleted:

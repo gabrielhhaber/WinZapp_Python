@@ -38,6 +38,11 @@ if len(sys.argv) > 1 and sys.argv[1] == "--model-worker":
     from core.model_process import main as _model_worker_main
     sys.exit(_model_worker_main())
 
+# Before the first import that loads a compiled extension: after an update that
+# stopped half-way those imports are what fails (core/install_consistency.py).
+from core.install_consistency import stop_if_mixed as _stop_if_mixed
+_stop_if_mixed()
+
 import shutil  # noqa: F401 - reached from tests/test_broken_browser_payload.py
 
 import subprocess
@@ -68,8 +73,9 @@ from app_paths import resource_path, data_path, global_dir as _global_dir
 from core.message_queue import MessageQueue
 import wx
 
-from ui import system_accessible
+from ui import radio_box_letters, system_accessible
 from ui.optional_button import OptionalButton
+from ui.call_video_view import CallVideoView
 import wx.adv
 from ui.dialogs.connect import Connect
 from ui.navigation import NavigationPanel
@@ -142,12 +148,10 @@ from main_window.message_rules import (  # noqa: F401
     note_unread_discount_state,
     records_cover_snapshot,
     apply_history_sync_unread_correction,
-    _message_ts,
     own_message_marks_chat_read,
     unread_after_history_sync,
     reconcile_open_chat_unread,
     _log_refused_read_receipt,
-    _unread_seconds,
     reconcile_snapshot_unread,
     history_gap_detected,
     history_gap_closed,
@@ -1111,17 +1115,6 @@ class MainWindow(
         self._transcription_write_queue = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="transcription-db"
         )
-        # Database writes a server event asks for (a chat cleared or a message
-        # deleted on the phone): one thread, in order, drained before the
-        # database closes (core/ordered_db_writes.py).
-        from core.ordered_db_writes import OrderedDbWrites
-        from core.server_event_journal import Journal
-        from cryptography.fernet import Fernet
-        self._server_event_writes = OrderedDbWrites(
-            get_db=lambda: getattr(self, "db", None),
-            journal=Journal(lambda: data_path("server_event_journal.bin"),
-                            lambda: Fernet(self.key),
-                            lambda: str(getattr(self, "account_id", "") or "")))
         # jid -> Future of the most recent message insert submitted for an
         # @lid chat, so _merge_lid_into_phone() can wait for it before moving
         # that chat's rows to the phone JID (see its own comment). Only @lid
@@ -1364,7 +1357,7 @@ class MainWindow(
         )
         call_panel = wx.Panel(self.voice_call_window)
         call_sizer = wx.BoxSizer(wx.VERTICAL)
-        self.call_video_image = wx.StaticBitmap(call_panel, bitmap=wx.Bitmap(640, 360))
+        self.call_video_image = CallVideoView(call_panel)
         call_sizer.Add(self.call_video_image, 1, wx.EXPAND | wx.ALL, 8)
         self.call_video_image.Hide()
         controls = wx.BoxSizer(wx.HORIZONTAL)
@@ -2172,6 +2165,7 @@ if __name__ == "__main__":
         app = wx.App()
         accessible_ab.apply(wx)
         system_accessible.install(app)
+        radio_box_letters.install(app)
         # WinZapp only ever exits on purpose (real_exit(), the tray, Windows
         # ending the session). wx's default is to end the main loop when the
         # last VISIBLE top-level window goes away — and with the main window

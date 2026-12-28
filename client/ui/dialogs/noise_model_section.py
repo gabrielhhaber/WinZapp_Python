@@ -54,6 +54,14 @@ def run_noise_model_download(parent, main_window) -> None:
     main_window.speak_output.output(outcome_text(i18n, result, error))
 
 
+def refused_while_downloading(main_window) -> bool:
+    """True (and says so) while a background download runs."""
+    if not main_window.transcription_background_running():
+        return False
+    main_window.speak_output.output(main_window.i18n.t("noise_reducer_background_busy"))
+    return True
+
+
 class NoiseModelSectionMixin:
     def _build_noise_model_section(self, parent, sizer):
         i18n = self.main_window.i18n
@@ -101,11 +109,7 @@ class NoiseModelSectionMixin:
     def _background_busy(self) -> bool:
         """True (and says so) while a background download runs: removing
         what it installs, or starting another, waits for it to end."""
-        mw = self.main_window
-        if not mw.transcription_background_running():
-            return False
-        mw.speak_output.output(mw.i18n.t("noise_reducer_background_busy"))
-        return True
+        return refused_while_downloading(self.main_window)
 
     def _refresh_noise_model_section(self):
         i18n = self.main_window.i18n

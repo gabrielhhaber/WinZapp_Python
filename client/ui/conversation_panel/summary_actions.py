@@ -230,11 +230,14 @@ class SummaryActionsMixin:
     def _summary_sender(self, row, chat):
         """Who sent ``row``. For a private chat summarized from the list, never
         _sender_label: without a participant it falls back to the OPEN chat's
-        name, and the summary would put words in another person's mouth."""
+        name, and the summary would put words in another person's mouth. For
+        the same reason a group's row without a participant (a text history
+        imported into it) has only the name it came with."""
         key = row.get("key") or {}
-        if (chat is None or key.get("fromMe") or key.get("participant")
-                or chat.get("remoteJid", "").endswith("@g.us")):
+        if chat is None or key.get("fromMe") or key.get("participant"):
             return self._sender_label(row)
+        if chat.get("remoteJid", "").endswith("@g.us"):
+            return row.get("pushName") or ""
         mw = self.main_window
         name = (mw._resolve_contact_name(chat) or chat.get("name") or chat.get("pushName")
                 or mw.find_name_through_messages(chat))
