@@ -4,6 +4,7 @@ Questa versione porta correzioni rispetto alla 3.0.0.0.
 
 NOVITÀ
 
+- Chat: se il salvataggio dei dati di una chat (conteggio dei non letti, nome, stato di archiviazione, ultimo messaggio) non riesce, ad esempio perché il database è bloccato per un attimo, WinZapp ora tiene la chat in sospeso e riprova alcune volte, e ancora una volta all'uscita, invece di dimenticarla.
 - Chat archiviate: nuova opzione "Notifiche delle chat archiviate" in Impostazioni > Generale > Notifiche. Per impostazione predefinita WinZapp non notifica mai le chat archiviate, come WhatsApp; puoi scegliere di notificare a meno che la chat non sia silenziata, oppure solo quando è selezionato il pannello delle chat archiviate o l'ultima chat aperta è archiviata.
 - Chat con bot (Meta AI e altri): in Informazioni chat, il pulsante "Rinomina chat" (Alt+M) dà alla chat il nome che preferisci. Il nome resta solo su questo computer; sul telefono non cambia nulla. Lascia il campo vuoto per tornare al nome originale.
 - Impostazioni (issue 1203): nella scheda Trascrizione, la trascrizione automatica dei messaggi vocali è ora un unico elenco con tre scelte: Nessuna, Locale con Whisper oppure Online con i provider IA. Sceglierne una disattiva l'altra e la trascrizione di messaggi di qualsiasi età resta solo locale.

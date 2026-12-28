@@ -18,6 +18,7 @@ from core.group_jid import is_legacy_hyphenated_group
 from core.sync_lifecycle import capture_sync_context, sync_context_is_current
 from core.conversation_view import conversation_in_view
 from core.chat_contact_names import learn_chat_names
+from core.dirty_chats import DirtyChats
 from core.channel_chats import add_followed_channels
 from core.ordered_db_writes import save_metadata
 from core.listed_chats import channels_listed, is_listed_chat
@@ -67,6 +68,26 @@ def lids_kept_on_clear(lid_to_phone, wipe_metadata) -> dict:
     return {lid: phone for lid, phone in lid_to_phone.items()
             if isinstance(lid, str) and lid.endswith("@lid")
             and isinstance(phone, str) and phone.endswith("@s.whatsapp.net")}
+
+_DIRTY_CREATE_LOCK = threading.Lock()
+
+
+def discard_pending_chat_saves(window) -> None:
+    """Forget what waits to be written: the timer and the dirty set. Never raises."""
+    try:
+        lock = vars(window).get("_save_timer_lock")
+        if lock is not None:
+            with lock:
+                timer = vars(window).get("_save_timer")
+                if timer is not None:
+                    timer.cancel()
+                    window._save_timer = None
+        dirty = vars(window).get("_dirty_chat_saves")
+        if dirty is not None:
+            dirty.take()
+    except Exception:
+        logging.exception("[clear_local_data] discarding pending chat saves failed")
+
 
 class ChatsStoreMixin:
     """Local chat storage: clearing local data, chat getters, remote chat fetch,
@@ -191,6 +212,9 @@ class ChatsStoreMixin:
         self._persist_backfill_pending_state()
         self._persist_history_gap_jids()
         self._persist_message_retry_jids()
+        # What was waiting to be written belongs to data that no longer exists:
+        # neither a pending nor a retrying save may write it back.
+        discard_pending_chat_saves(self)
         self.chats = {}
         self.contacts = {}
         self._status_updates = {}
@@ -1954,36 +1978,97 @@ class ChatsStoreMixin:
         threading.Thread(target=_run, daemon=True,
                          name="chats_store-fallback_full_save").start()
 
-    def _do_save(self):
+    def _dirty_chats(self):
+        """The bookkeeping of what still has to be written (core/dirty_chats.py)."""
+        found = vars(self).get("_dirty_chat_saves")
+        if found is None:
+            with _DIRTY_CREATE_LOCK:
+                found = vars(self).setdefault("_dirty_chat_saves", DirtyChats())
+        return found
+
+    @staticmethod
+    def _database_is_busy(exc) -> bool:
+        """A locked or unresponsive database: every further write in this round
+        would wait just as long, so the round stops instead of paying it per chat."""
+        text = str(exc).lower()
+        return (type(exc).__name__ == "DatabaseBridgeTimeout"
+                or "locked" in text or "busy" in text)
+
+    def _do_save(self, retry: bool = False):
         """Timer callback: incrementally persist dirty chats and contacts.
 
         Uses targeted upsert_chat() / upsert_contacts_batch() instead of the
         old save_data() full dump.  This avoids re-encrypting every message
         blob on every save — the dominant source of idle CPU usage.
+
+        A chat counts as saved only when its own write ended without error:
+        a failed one goes back into the dirty set and is tried again after a
+        growing wait (a handful of times; core/dirty_chats.RETRY_DELAYS), then
+        by the next change or by the flush at exit.
         """
-        # ── 1. Dirty chats ────────────────────────────────────────────────────
-        dirty_chats: set[str] = set(getattr(self, "_dirty_jids_for_save", None) or set())
-        self._dirty_jids_for_save = set()
+        dirty = self._dirty_chats()
+        dirty_chats, contacts_dirty = dirty.take()
 
         # Only save explicitly dirty chats.  The old "save all as fallback"
         # behaviour wrote every chat on every unrelated event (e.g. mark-as-read,
         # status updates), causing 1-second DB writes even during idle operation.
+        failed: set[str] = set()
+        closed = False
+        busy = False
         for jid in dirty_chats:
+            if busy:
+                failed.add(jid)             # not tried: owed to the next round
+                continue
+            # Read now, not when it was marked: a chat deleted since is simply
+            # not there, and the newest content is what goes to disk.
             chat = self.chats.get(jid)
             if not chat:
                 continue
             try:
                 self.db.upsert_chat(jid, chat)
             except Exception as exc:
-                logging.warning("[_do_save] upsert_chat %s: %s", jid, exc)
+                failed.add(jid)
+                closed = closed or type(exc).__name__ == "DatabaseBridgeClosed"
+                busy = busy or self._database_is_busy(exc)
+                logging.warning("[_do_save] upsert_chat failed (%s); it stays pending",
+                                type(exc).__name__)
 
-        # ── 2. Contacts (only when explicitly marked dirty) ───────────────────
-        if getattr(self, "_contacts_dirty_for_save", False):
-            self._contacts_dirty_for_save = False
+        contacts_failed = False
+        if contacts_dirty and busy:
+            contacts_failed = True
+        elif contacts_dirty:
             try:
                 self.db.upsert_contacts_batch(dict(self.contacts))
             except Exception as exc:
-                logging.warning("[_do_save] upsert_contacts_batch: %s", exc)
+                contacts_failed = True
+                closed = closed or type(exc).__name__ == "DatabaseBridgeClosed"
+                logging.warning("[_do_save] upsert_contacts_batch failed (%s); it stays pending",
+                                type(exc).__name__)
+
+        if failed or contacts_failed:
+            dirty.restore(failed, contacts_failed)
+        wait = dirty.round_finished(bool(failed or contacts_failed), retry)
+        if wait is not None and not closed:
+            self._arm_save_timer(wait, retry=True)
+
+    def _arm_save_timer(self, delay: float, retry: bool = False) -> None:
+        """The one pending-save timer. A newer request replaces an older one, but
+        never a sooner deadline with a later one (a retry must not postpone the
+        write a new message just asked for)."""
+        with self._save_timer_lock:
+            now = time.monotonic()
+            due = now + delay
+            current = self._save_timer
+            if (current is not None and getattr(self, "_save_timer_due", 0.0) > now
+                    and self._save_timer_due <= due):
+                return
+            if current is not None:
+                current.cancel()
+            timer = threading.Timer(delay, self._do_save, kwargs={"retry": retry})
+            timer.daemon = True
+            self._save_timer = timer
+            self._save_timer_due = due
+            timer.start()
 
     def _schedule_save(
         self,
@@ -2001,26 +2086,19 @@ class ChatsStoreMixin:
         contacts_dirty :
             Set to True to also flush self.contacts to the contacts table.
         """
-        if not hasattr(self, "_dirty_jids_for_save"):
-            self._dirty_jids_for_save = set()
+        dirty = self._dirty_chats()
         if dirty_jid:
-            self._dirty_jids_for_save.add(dirty_jid)
+            dirty.mark(dirty_jid)
         else:
             # No specific JID given — the caller wants the full chat set
             # persisted (see docstring). _do_save() only writes JIDs found
-            # in _dirty_jids_for_save, so without this the "save everything"
+            # in the dirty set, so without this the "save everything"
             # call was silently a no-op (e.g. resolved group names and
             # mark-as-unread never reached disk).
-            self._dirty_jids_for_save.update(self.chats.keys())
+            dirty.mark_many(list(self.chats.keys()))
         if contacts_dirty:
-            self._contacts_dirty_for_save = True
-        with self._save_timer_lock:
-            if self._save_timer is not None:
-                self._save_timer.cancel()
-            t = threading.Timer(0.15, self._do_save)
-            t.daemon = True
-            self._save_timer = t
-            t.start()
+            dirty.mark_contacts()
+        self._arm_save_timer(0.15)
 
     # Stories/status updates are only ever valid for 24h on WhatsApp's own
     # side; nothing pruned this table before, so it grew forever — every

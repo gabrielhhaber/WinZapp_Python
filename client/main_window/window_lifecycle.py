@@ -937,7 +937,11 @@ class WindowLifecycleMixin:
                             "still queued", writer.pending)
         with self._save_timer_lock:
             pending_chat_save = self._save_timer is not None
-            if pending_chat_save:
+            # Also what a failed write put back with no timer left (retries used up).
+            owed = getattr(self, "_dirty_chats", None)
+            if not pending_chat_save and callable(owed):
+                pending_chat_save = owed().pending()
+            if pending_chat_save and self._save_timer is not None:
                 self._save_timer.cancel()
                 self._save_timer = None
         if pending_chat_save:
