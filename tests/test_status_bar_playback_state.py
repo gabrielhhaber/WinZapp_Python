@@ -904,3 +904,40 @@ class TestFailedAndUnconfirmedSends:
         type(panel)._sorted_messages = [message2]
         panel._mark_message_not_sent("l2", "_send_failed")
         assert message2["_send_failed"] and calls == ["rescan"]
+
+
+def test_a_failed_row_that_became_sent_or_unconfirmed_leaves_the_count_within_one_scan_interval(monkeypatch):
+    """The count is rescanned every _FAILED_SCAN_SECONDS, and at once when a
+    failure is marked, so a row leaving the failed state (resent and confirmed,
+    or turned unconfirmed, or deleted) cannot stay counted longer than that."""
+    import main_window.status_bar as module
+    from tests.test_status_bar import window
+    monkeypatch.setattr(module.wx, "CallAfter", lambda fn, *a: None)
+    monkeypatch.setattr(module.sb, "items_of", lambda s: [{"id": "failed", "on": True}])
+
+    class Now:
+        value = 1000.0
+    monkeypatch.setattr(module.time, "monotonic", lambda: Now.value)
+
+    class Inline:
+        def __init__(self, target, **k):
+            self.target = target
+
+        def start(self):
+            self.target()
+    monkeypatch.setattr(module.threading, "Thread", Inline)
+    win = window()
+    win.settings = {}
+    record = {"_send_failed": True}
+    win.chats = {"a": {"messages": {"messages": {"records": [record]}}}}
+    win._status_bar_failed = {"at": 0.0, "count": None, "running": False}
+    module.StatusBarMixin._status_bar_failed_count(win)
+    assert win._status_bar_failed["count"] == 1
+    record.pop("_send_failed")                     # the resend was confirmed
+    record["_send_unconfirmed"] = True
+    Now.value += module._FAILED_SCAN_SECONDS - 1
+    module.StatusBarMixin._status_bar_failed_count(win)
+    assert win._status_bar_failed["count"] == 1    # not yet scanned: bounded by the interval
+    Now.value += 2
+    module.StatusBarMixin._status_bar_failed_count(win)
+    assert win._status_bar_failed["count"] == 0    # the interval passed: no stale count
