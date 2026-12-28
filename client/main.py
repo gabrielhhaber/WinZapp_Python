@@ -75,6 +75,7 @@ import wx
 
 from ui import radio_box_letters, system_accessible
 from ui.optional_button import OptionalButton
+from ui.call_video_view import CallVideoView
 import wx.adv
 from ui.dialogs.connect import Connect
 from ui.navigation import NavigationPanel
@@ -1356,7 +1357,7 @@ class MainWindow(
         )
         call_panel = wx.Panel(self.voice_call_window)
         call_sizer = wx.BoxSizer(wx.VERTICAL)
-        self.call_video_image = wx.StaticBitmap(call_panel, bitmap=wx.Bitmap(640, 360))
+        self.call_video_image = CallVideoView(call_panel)
         call_sizer.Add(self.call_video_image, 1, wx.EXPAND | wx.ALL, 8)
         self.call_video_image.Hide()
         controls = wx.BoxSizer(wx.HORIZONTAL)
