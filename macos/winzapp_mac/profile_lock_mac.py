@@ -120,7 +120,8 @@ def wait_for_profile_release(self, session_name, timeout=20.0, extra_kill=True):
     polls = unreadable = 0
     while time.monotonic() < deadline:
         polls += 1
-        holders = chrome_pids_owning_session(self, session_name)
+        holders = chrome_pids_owning_session(
+            self, session_name, timeout=max(1.0, min(15.0, deadline - time.monotonic())))
         if holders is None:
             unreadable += 1
             time.sleep(0.5)
@@ -139,6 +140,8 @@ def wait_for_profile_release(self, session_name, timeout=20.0, extra_kill=True):
         time.sleep(0.5)
     logging.warning("[profile-lock] %s still held after %.0fs — stopping the holder(s)",
                     session_name[:12], timeout)
+    if not extra_kill:      # under a shutdown budget: the caller's own kill follows
+        return False
     kill_orphaned_chrome_for_session(self, session_name)
     if chrome_pids_owning_session(self, session_name) == []:
         return True

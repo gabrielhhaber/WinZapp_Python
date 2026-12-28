@@ -282,3 +282,31 @@ def test_the_call_audio_stops_before_any_step_that_waits_for_the_ui():
     assert order.index("call audio") < order.index("queue") < order.index("wpp")
     assert order.index("call audio") < order.index("presence")
     assert order.count("call audio") == 1
+
+
+class TestSoundPlayAfterSilence:
+    """Sound.play reads `silenced` with a default only for stand-ins: a Sound
+    without any sound system still fails loudly, and a silenced real system
+    refuses the sound."""
+
+    def _sound(self, system):
+        from core import sound_system
+        sound = sound_system.Sound.__new__(sound_system.Sound)
+        sound.sound_system = system
+        sound.event_key = sound.pack_id = None
+        sound.allow_device_recovery = False
+        return sound_system, sound
+
+    def test_a_silenced_system_refuses_to_play(self):
+        from types import SimpleNamespace
+        module, sound = self._sound(SimpleNamespace(silenced=True))
+        assert module.Sound.play(sound) is False
+
+    def test_a_sound_without_a_system_still_reports_the_failure(self, caplog):
+        module, sound = self._sound(None)
+        module.Sound.play(sound)
+        assert "PLAY_FAILED AttributeError" in caplog.text
+
+    def test_the_real_system_starts_not_silenced(self):
+        from core.sound_system import SoundSystem
+        assert SoundSystem.silenced is False
