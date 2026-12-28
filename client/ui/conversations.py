@@ -126,6 +126,7 @@ from ui.conversation_panel.message_accels import MessageAccelsMixin
 from ui.conversation_panel.semantic_jump import SemanticJumpMixin
 from ui.conversation_panel.dictation import DictationMixin
 from ui.conversation_panel.bookmarks import BookmarksMixin
+from ui.conversation_panel.message_locate import MessageLocateMixin
 from ui.conversation_panel.reading_position import ReadingPositionMixin
 from ui.conversation_panel.message_search import MessageSearchMixin
 from ui.conversation_panel.status_bar_context import StatusBarContextMixin
@@ -203,6 +204,7 @@ class ConversationsPanel(
     SemanticJumpMixin,
     DictationMixin,
     BookmarksMixin,
+    MessageLocateMixin,
     ReadingPositionMixin,
     MessageSearchMixin,
     StatusBarContextMixin,

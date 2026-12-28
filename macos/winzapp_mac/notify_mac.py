@@ -70,7 +70,7 @@ def _handle(response):
         wx.CallAfter(mgr._do_react, jid, key, action.split(":", 1)[1])
         return
     if action in (str(UN.UNNotificationDefaultActionIdentifier), "reply"):
-        wx.CallAfter(mgr._do_open, jid)
+        wx.CallAfter(mgr._do_open, jid, key)
 
 
 def _ensure_center(mgr):

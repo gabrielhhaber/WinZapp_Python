@@ -135,6 +135,9 @@ class TestTheReaders:
             main_window=mw, conversation={"remoteJid": JID}, _msg_bookmarks={1: (JID, "M1")},
             _find_index_by_msg_id=lambda mid: -1,
             _resident_message_index=lambda m: pytest.fail("merged a deleted message back"))
+        from ui.conversation_panel.message_locate import MessageLocateMixin
+        panel.locate_message_row = lambda *a: MessageLocateMixin.locate_message_row(panel, *a)
+        panel._jump_to_bookmarked_row = lambda *a: BookmarksMixin._jump_to_bookmarked_row(panel, *a)
         panel._select_bookmarked_message = (
             lambda *a, **k: BookmarksMixin._select_bookmarked_message(panel, *a, **k))
         i18n = SimpleNamespace(t=lambda key: key)

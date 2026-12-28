@@ -352,6 +352,37 @@ fake center on Windows too. **Never run on a Mac in the session that wrote
 this**: the real UserNotifications behaviour and VoiceOver are to be checked by
 hand (`rucno-testiranje`, tests 20 to 32).
 
+## Where focus lands after a click
+
+A click on the body of a toast opens the chat and ends on the message the toast
+was made for. The identity is the message id of the key the toast captured
+(`core/notification_target.py`), never a row number, text or time: one toast
+exists per chat and a newer message replaces it, so a click means the message
+its toast shows. A key of another chat is ignored (the same chat is decided by the window's own
+identity rules, `_chat_jids_equivalent` and `same_chat`: `@c.us`, the `@lid`
+bridge, the Brazilian 8 and 9 digit forms; a similar number is never enough),
+and a locked chat's toast
+carries no key at all, so nothing of it is pointed at.
+
+The key travels `_do_open(jid, msg_key)` (Windows and `notify_mac.py`) to
+`navigate_to_conversation_jid(jid, name, focus_message_id)` and on to
+`navigate_to_conversation(..., focus_message_id=)`. The panel records one
+request per opening (`message_locate.py`) and serves it in the same
+`wx.CallAfter` slot that applies "focus on open", so the generic focus never
+runs first and never runs after it. The row is found by id, in the loaded list
+or, for an older message, read from the account database on a background thread
+and added to the list (the same locator the bookmarks use). The answer is
+dropped when the user opened another chat, another request replaced this one,
+the app is closing, or a dialog of the app has the keyboard. A message that is
+gone or unreadable leaves the normal "focus on open" in place. The unread
+separator is never a target because only ids are looked up.
+
+Limits: a toast of an earlier run on Windows has lost its handlers (see above),
+so it opens nothing and focuses nothing; on the Mac its `userInfo` still holds
+the key, so a click focuses the message. Not changed: when notifications are
+sent or removed, sound, Do Not Disturb, limits, grouping, unread counts,
+privacy, reply and react.
+
 ## Other limits that are intended
 
 - A notification of a chat that disappears from the chat dictionary for good
@@ -423,3 +454,7 @@ instead of freeing a stream BASS has numbered the same since. The stream is rele
 when a newer one replaces it, when its sound has ended (checked at the next sound),
 before `BASS_Free()` in `_reinit_output_device`, and at shutdown
 (`window_lifecycle.py`). At most one is held.
+
+Rule: moving to a message always goes through its message id (`key.id`) in
+the chat identified with the window's own JID rules, never through a row
+position or a similarity of phone numbers.

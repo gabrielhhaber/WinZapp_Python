@@ -58,6 +58,8 @@ from core.notification_decision import (
 from core.commerce import message_label as commerce_message_label
 from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
+from core.notification_target import message_id_to_focus
+from core.virtual_buffer_chats import same_chat
 from core.notification_ledger import NotificationLedger
 from core.utils import (
     CONTEXT_SUB_KEYS, has_binary_signature, link_preview_text, is_voice_message, video_label)
@@ -1625,6 +1627,8 @@ class NotificationManager:
 
             jid_snapshot = remote_jid
             msg_key_snapshot = msg_key
+            # What a click focuses: nothing of a locked chat is pointed at.
+            open_key = None if locked else msg_key
 
             if self._interactable and not locked:
                 # `caption` (-> the toast XML's `title` attribute) renders as
@@ -1684,12 +1688,12 @@ class NotificationManager:
                     if reply_text:
                         wx.CallAfter(self._do_reply, jid_snapshot, reply_text, msg_key_snapshot)
                     else:
-                        wx.CallAfter(self._do_open, jid_snapshot)
+                        wx.CallAfter(self._do_open, jid_snapshot, open_key)
 
                 toast.on_activated = _after_shutdown_safe(on_activated)
             else:
                 def on_activated(event):
-                    wx.CallAfter(self._do_open, jid_snapshot)
+                    wx.CallAfter(self._do_open, jid_snapshot, open_key)
 
                 toast.on_activated = _after_shutdown_safe(on_activated)
 
@@ -1913,7 +1917,19 @@ class NotificationManager:
             daemon=True, name="notification_manager-send_reaction",
         ).start()
 
-    def _do_open(self, jid: str):
+    def _same_chat(self, left: str, right: str) -> bool:
+        """The window's own identity rules (@c.us, the @lid bridge, the
+        Brazilian 8/9-digit forms); nothing is inferred from a similar number."""
+        mw = self.main_window
+        equivalent = getattr(mw, "_chat_jids_equivalent", None)
+        if callable(equivalent) and equivalent(left, right):
+            return True
+        normalize = getattr(mw, "_normalize_jid", None)
+        return callable(normalize) and same_chat(left, right, normalize)
+
+    def _do_open(self, jid: str, msg_key: dict = None):
+        """Open the chat of a notification and end on its message (msg_key), when
+        the toast was made for one; otherwise as the chat opens."""
         # A click wins over a chat the virtual buffer's chat keys chose.
         getattr(self.main_window, "_virtual_buffer_forget_pending", lambda: None)()
         self.main_window.restore_window()
@@ -1921,4 +1937,5 @@ class NotificationManager:
         # mark-as-read thread, so we must not start a competing thread here —
         # that race condition would zero unreadCount before the snapshot is taken
         # and suppress the unread separator.
-        wx.CallAfter(self.main_window.navigate_to_conversation_jid, jid)
+        wx.CallAfter(self.main_window.navigate_to_conversation_jid, jid, "",
+                     message_id_to_focus(msg_key, jid, self._same_chat))

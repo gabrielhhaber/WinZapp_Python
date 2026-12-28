@@ -70,6 +70,8 @@ class _Stub(PinnedMessagesMixin, ReadingPositionMixin):
     _focus_already_open_conversation = ConversationsPanel._focus_already_open_conversation
     _focus_composer = ConversationsPanel._focus_composer
     navigate_to_conversation = ConversationsPanel.navigate_to_conversation
+    _set_message_focus_request = ConversationsPanel._set_message_focus_request
+    _focus_after_open = ConversationsPanel._focus_after_open
 
     def __init__(self, setting="message_field", rows=5, sep_idx=-1, field_enabled=True):
         self.main_window = type("MW", (), {
