@@ -395,6 +395,8 @@ class _Server:
 
 _lock = threading.Lock()
 _current = None
+#: Set when WinZapp is closing: no server is started or used any more.
+_closing = False
 
 
 def transcribe(config, audio_path, language, progress=None, should_cancel=None, server_factory=_Server):
@@ -406,6 +408,9 @@ def transcribe(config, audio_path, language, progress=None, should_cancel=None, 
     global _current
     if sys.platform != "win32":
         raise ServerUnavailable("only on Windows")
+    if _closing:
+        # Not ServerUnavailable: that one falls back to a whisper-cli process.
+        raise errors.TranscriptionError(errors.CANCELLED, "WinZapp is closing")
     if not _lock.acquire(blocking=False):
         raise ServerUnavailable("busy with another transcription")
     try:
@@ -419,13 +424,31 @@ def transcribe(config, audio_path, language, progress=None, should_cancel=None, 
             _current = server
             try:
                 server.wait_until_ready(should_cancel)
+            except ServerUnavailable:
+                _current = None
+                if _closing:
+                    # stop_for_exit killed the server while it loaded; a
+                    # whisper-cli process must not start during the exit.
+                    raise errors.TranscriptionError(errors.CANCELLED, "WinZapp is closing") from None
+                raise
             except BaseException:
                 _current = None
                 raise
             logging.info("[transcription] whisper.cpp server ready in %.1fs (gpu=%s vad=%s)",
                          time.monotonic() - started, config.use_gpu, bool(config.vad_model))
+        if _closing:
+            # Closing began while the server was starting: nobody stops it later.
+            server.stop()
+            _current = None
+            raise errors.TranscriptionError(errors.CANCELLED, "WinZapp is closing")
         try:
             return server.transcribe(audio_path, language, progress, should_cancel)
+        except ServerUnavailable:
+            if _closing:
+                # The exit stopped the server under this request; a whisper-cli
+                # process must not start now.
+                raise errors.TranscriptionError(errors.CANCELLED, "WinZapp is closing")
+            raise
         finally:
             if not server.alive():
                 server.stop()
@@ -450,6 +473,22 @@ def stop(wait_seconds=5.0) -> bool:
         return True
     finally:
         _lock.release()
+
+
+def stop_for_exit() -> bool:
+    """End the server as WinZapp closes and start none again; True when one was
+    running. Not through the lock, like the noise reducer's stop: a request in
+    flight holds it, and the exit must not wait. Its own `os._exit` skips the
+    atexit hook below, and until the process ended the model stayed in memory
+    (the job object only takes it with the process)."""
+    global _closing, _current
+    _closing = True
+    server, _current = _current, None
+    if server is None:
+        return False
+    server.stop()
+    logging.info("[transcription] whisper.cpp server stopped for the exit")
+    return True
 
 
 def running() -> bool:

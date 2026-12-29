@@ -14,7 +14,6 @@ never JIDs.
 """
 
 import dataclasses
-import datetime
 import logging
 
 import wx
@@ -266,11 +265,8 @@ class ChannelAdminsDialog(BackgroundWork, wx.Dialog):
         def said(expiration):
             if not expiration:
                 return i18n.t("channel_admin_invited").format(name=name)
-            # in the app's language, as the conversation writes dates
-            panel = getattr(self._mw, "conversations_panel", None)
-            date = (panel._format_date(expiration) if panel is not None
-                    and hasattr(panel, "_format_date")
-                    else datetime.datetime.fromtimestamp(expiration).strftime("%x %X"))
+            # As the conversation writes dates ("yesterday at", the hour for today).
+            date = self._mw.conversations_panel._format_date(expiration)
             return i18n.t("channel_admin_invited_until").format(name=name, date=date)
 
         self._send(lambda connection, jid: ch.invite_admin(connection, jid, user,

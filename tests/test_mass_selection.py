@@ -27,6 +27,7 @@ import wx
 from ui.conversations import ConversationsPanel, _SAVEABLE_MESSAGE_TYPES
 from ui.conversation_panel.pinned_messages import PinnedMessagesMixin
 from tests.god_modules import patch_conversations_global
+from tests.regional_format import pin_regional_format
 
 
 class _FakeI18n:
@@ -1279,12 +1280,11 @@ def fake_clipboard(monkeypatch):
 
 @pytest.fixture
 def fixed_datetime_format(monkeypatch):
-    """Pins core.locale_format.get_datetime_format() (which otherwise reads
-    the real machine's Windows regional settings) to a fixed pattern, so
+    """Pins the Regional format (core.locale_format otherwise reads the real
+    machine's Windows settings) to a fixed pattern, so
     _on_mass_copy_messages's output doesn't depend on the test runner's
     locale."""
-    patch_conversations_global(monkeypatch, "get_datetime_format", lambda fallback: "%d/%m/%Y %H:%M"
-    )
+    pin_regional_format(monkeypatch, date="%d/%m/%Y", time="%H:%M")
 
 
 def _expected_line(ts, sender, text):

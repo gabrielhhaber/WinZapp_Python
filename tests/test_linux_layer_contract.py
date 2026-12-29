@@ -199,7 +199,7 @@ def _scan(path):
 def test_the_scan_sees_the_linux_layers_patches():
     found = {(m, ".".join(p)) for f in _layer_files() for m, p, _ in _scan(f).refs}
     assert ("main_window.wpp_server", "WppServerMixin._stop_wpp_server") in found
-    assert ("core.locale_format", "_windows_date_strftime") in found
+    assert ("core.locale_format", "_read_date_strftime") in found
     assert ("ui.conversations", "ConversationsPanel.init_UI") in found
     assert len(found) > 35
 

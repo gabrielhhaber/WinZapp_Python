@@ -37,6 +37,7 @@ from core.ai_media.summary_context import enrich_text
 from core.ai_media.summary_visual import MAX_VISUAL_DESCRIPTIONS
 from core.ai_media.summary_parts import MAX_CALLS, MAX_PARTS, may_need_parts, plan_parts
 from core.ai_media.summary_voice_choice import MODE_LOCAL, MODE_ONLINE
+from core.locale_format import regional_pattern
 from core.message_copy_format import format_copied_message
 from core.ordered_db_writes import hide_pending_deletes, pending_snapshot
 from core.utils import format_number, is_phone_like
@@ -395,7 +396,7 @@ class SummaryActionsMixin:
         if not self._summary_ready(config):
             mw.output(t(self._summary_unavailable_key(config)))
             return
-        fmt = t("datetime_fmt")
+        fmt = regional_pattern(t)
         def line(row, text):
             return format_copied_message(
                 self._extract_timestamp(row), self._summary_sender(row, chat), text, fmt)

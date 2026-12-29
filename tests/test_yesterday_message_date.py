@@ -3,7 +3,7 @@ usuário > "Mostrar mensagens do dia anterior com data omitida (ontem)"
 (user_interface.show_yesterday_label, default on).
 
 A message timestamped anywhere on the calendar day before today announces as
-"ontem às HH:MM" (still through get_time_format(), so it follows the user's
+"ontem às HH:MM" (the hour still in the user's Regional format, so it follows the user's
 own time format) instead of the full date/time — unless the setting is off,
 which keeps the pre-existing behavior (always the full date).
 
@@ -17,16 +17,15 @@ from datetime import datetime, timedelta
 import pytest
 
 from ui.conversations import ConversationsPanel
-from tests.god_modules import patch_conversations_global
+from tests.regional_format import pin_regional_format
 
 
 @pytest.fixture(autouse=True)
 def _fixed_locale_format(monkeypatch):
-    """Pin get_time_format/get_datetime_format to their fallback argument —
+    """Leave only the language file's formats —
     see test_message_status_history.py's identical fixture for why (avoids
     depending on the test runner's actual Windows regional format)."""
-    patch_conversations_global(monkeypatch, "get_time_format", lambda fallback: fallback)
-    patch_conversations_global(monkeypatch, "get_datetime_format", lambda fallback: fallback)
+    pin_regional_format(monkeypatch)
 
 
 class _FakeI18n:
