@@ -21,24 +21,34 @@ that can freeze a window for a minute or more:
 """
 
 import inspect
+from types import SimpleNamespace
 
 from main import MainWindow
 
 
 class TestQuitAllAccounts:
-    def test_the_peer_loop_runs_on_a_worker_thread(self):
-        src = inspect.getsource(MainWindow.quit_all_accounts)
-        assert "threading.Thread(target=" in src, (
-            "quit_all_accounts() runs request_quit() for every peer inline on "
-            "the wx main thread — with request_quit()'s 85s default that "
-            "freezes this window for minutes"
-        )
-        # The request itself must live inside the worker, not before it.
-        # (Compared against the nested def, not the Thread() call, so the
-        # docstring naming request_quit() doesn't decide the outcome.)
-        assert src.index("def _quit_peers_then_exit") < src.index("ipc.request_quit("), (
-            "request_quit() is called outside the worker function"
-        )
+    def test_the_peers_are_asked_from_a_worker_thread(self, monkeypatch):
+        """request_quit() inline on the wx main thread froze this window for
+        minutes: its default timeout is 85 s, for each peer."""
+        import node_coord
+        from core import quit_peers
+        from main_window import window_chrome
+        did, handed = [], []
+        monkeypatch.setattr(window_chrome, "silence_for_exit", lambda window: None)
+        monkeypatch.setattr(window_chrome, "arm_exit_before_real_exit", lambda window: None)
+        monkeypatch.setattr(window_chrome, "start_exit_thread",
+                            lambda work, name: handed.append(work))
+        monkeypatch.setattr(window_chrome.wx, "CallAfter", lambda step: step())
+        monkeypatch.setattr(node_coord, "live_node_leases",
+                            lambda *a, **k: [{"account_id": "me"}, {"account_id": "other"}])
+        monkeypatch.setattr(quit_peers, "ask_peers_to_quit",
+                            lambda others, ask: did.append(others))
+        window = SimpleNamespace(global_dir="g", account_id="me", Hide=lambda: did.append("hide"),
+                                 real_exit=lambda: did.append("exit"))
+        MainWindow.quit_all_accounts(window, confirmed=True)
+        assert did == ["hide"] and len(handed) == 1
+        handed[0]()
+        assert did == ["hide", ["other"], "exit"]
 
     def test_it_still_exits_when_there_are_no_peers_to_ask(self):
         """The early-out path (no account/global_dir) must reach real_exit()

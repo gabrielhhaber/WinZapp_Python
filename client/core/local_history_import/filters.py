@@ -24,7 +24,7 @@ from core.local_history_import.models import (
     SOURCE_EXPORT_TXT,
     SourceChatSummary,
 )
-from core.locale_format import get_date_format
+from core.locale_format import typed_pattern
 
 CHAT_SORT_RECENT = "recent"
 CHAT_SORT_MESSAGES = "messages"
@@ -49,18 +49,13 @@ _MAX_YEAR = 2100
 
 
 def resolve_date_format(t=None, date_fmt: str | None = None) -> str:
-    """Return the active short-date strftime pattern (Windows regional format first)."""
+    """Return the active short-date strftime pattern (Windows regional format
+    first). A window with date fields reads it once, when it opens, and passes it
+    as *date_fmt* from then on: what was typed after its example must not be read
+    in another order because the Regional format changed meanwhile."""
     if isinstance(date_fmt, str) and "%" in date_fmt:
         return date_fmt
-    fallback = "%d/%m/%Y"
-    if callable(t):
-        try:
-            cand = t("date_fmt")
-        except KeyError:
-            cand = None
-        if isinstance(cand, str) and "%" in cand:
-            fallback = cand
-    return get_date_format(fallback)
+    return typed_pattern(t, "date")
 
 
 def date_format_example(t=None, date_fmt: str | None = None) -> str:

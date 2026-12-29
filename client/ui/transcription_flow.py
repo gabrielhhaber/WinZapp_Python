@@ -83,13 +83,12 @@ the whole transcription package, checked by `tests/test_transcription_flow.py`.
 
 import logging
 import time
-from datetime import datetime
 
 import wx
 
 from app_paths import data_path
 from coord_locks import LockTimeout
-from core.locale_format import get_datetime_format
+from core.locale_format import moment_text
 from core.transcription import (
     audio_prep,
     backend as backend_module,
@@ -392,14 +391,10 @@ def title_name(panel, msg):
 def saved_when(i18n, at) -> str:
     """When a stored transcription was made, in the user's own regional format.
 
-    The same pattern the conversation uses for a message's date
-    (`get_datetime_format()` over the language file's `datetime_fmt`), so the
-    two read alike.
+    Written by the function the conversation uses for a message's full date
+    (`moment_text()`), so the two read alike.
     """
-    try:
-        return datetime.fromtimestamp(at).strftime(get_datetime_format(i18n.t("datetime_fmt")))
-    except (OverflowError, OSError, ValueError, TypeError):
-        return ""
+    return moment_text(at, i18n)
 
 
 def saved_announcement(i18n, value, external_references=()) -> management.Announcement:

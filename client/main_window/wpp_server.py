@@ -1535,8 +1535,8 @@ class WppServerMixin:
                     token, timeout=_phase_timeout(self._SHUTDOWN_FLUSH_TIMEOUT)
                 ):
                     browser_closed_cleanly = True
-                    logging.info("[shutdown] session flushed cleanly (CLOSED)")
-                    self._shutdown_audit("FLUSH OK — session reached CLOSED")
+                    logging.info("[shutdown] session closed (see the last status polled)")
+                    self._shutdown_audit("FLUSH OK — session closed (see the last status polled)")
                 else:
                     logging.warning("[shutdown] session did not confirm CLOSED "
                                     "before timeout — proceeding to stop Node")

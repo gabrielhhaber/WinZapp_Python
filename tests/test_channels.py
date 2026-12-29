@@ -275,7 +275,8 @@ def test_edit_and_delete_use_put_and_delete(monkeypatch):
 
 class I18n:
     def t(self, key):
-        return {"channels_unnamed": "unnamed", "channels_verified": "verified",
+        return {"time_fmt": "%H:%M", "date_fmt": "%d.%m.%Y", "datetime_fmt": "%d.%m.%Y %H:%M",
+                "channels_unnamed": "unnamed", "channels_verified": "verified",
                 "channels_role_owner": "yours", "channels_role_admin": "admin",
                 "channels_following": "following", "channels_muted": "muted",
                 "channels_followers": "followers {count}", "channels_you_are_owner": "you own it",

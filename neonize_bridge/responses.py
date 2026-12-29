@@ -99,7 +99,8 @@ def send_failed(error):
 
 def edit_refused(reason):
     """Edit refusal that the client knows happened before anything was sent;
-    `reason` (not_mine, not_stored, outside_window) only helps reading the log."""
+    `reason` (not_mine, not_stored,
+    outside_window, broadcast_copy) only helps reading the log."""
     return web.json_response(
         {"status": "error", "message": EDIT_REFUSED_TEXT, "reason": reason},
         status=400)

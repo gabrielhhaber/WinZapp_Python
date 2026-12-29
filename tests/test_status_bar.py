@@ -2,6 +2,7 @@
 transfer tracker, the values the main window and the open conversation hand
 over, and the saved configuration. No window is created: the mixins are called
 unbound on plain stubs."""
+import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,12 +11,14 @@ import pytest
 from core import status_bar as sb
 from core.message_queue import MessageQueue, PendingMessage
 from core.utils import DEFAULT_SETTINGS
+from tests.regional_format import pin_regional_format
 
 ROOT = Path(__file__).resolve().parents[1] / "client"
 
 
 class I18n:
     TEXT = {
+        "time_fmt": "%H:%M", "date_fmt": "%d.%m.%Y", "datetime_fmt": "%d.%m.%Y %H:%M",
         "status_bar_connected": "Connected", "status_bar_disconnected": "Disconnected",
         "status_bar_offline_mode": "Offline mode", "status_bar_syncing": "Syncing",
         "status_bar_last_sync": "Last synchronization: {time}",
@@ -90,9 +93,13 @@ def test_duration_formats():
     assert sb.format_duration("x") == ""
 
 
-def test_clock_of_a_bad_time_is_empty():
-    assert sb.format_clock(None) == ""
-    assert len(sb.format_clock(1_700_000_000)) == 5
+def test_the_clock_follows_windows_and_a_bad_time_is_empty(monkeypatch):
+    moment = datetime.datetime(2026, 3, 4, 17, 5).timestamp()
+    pin_regional_format(monkeypatch, date="%m/%d/%Y", time="%I:%M %p")
+    assert sb.format_clock(moment, I18n()) == "05:05 PM"
+    pin_regional_format(monkeypatch, date="%m/%d/%Y", time="%H:%M")
+    assert sb.format_clock(moment, I18n()) == "17:05"
+    assert sb.format_clock(None, I18n()) == ""
 
 
 # ── fields ──────────────────────────────────────────────────────────────────
