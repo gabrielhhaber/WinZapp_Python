@@ -27,7 +27,7 @@ import functools
 import json
 from pathlib import Path
 
-import polib
+from winzapp_tools.translation_sources import load_po
 
 LANGUAGES_DIR = Path(__file__).resolve().parents[1] / "client" / "languages"
 LANGUAGE_MAP = LANGUAGES_DIR / "language_map.json"
@@ -75,6 +75,6 @@ def _parsed_strings(locale: str) -> dict[str, str]:
     path = CATALOGS_DIR / locale / "LC_MESSAGES" / "winzapp.po"
     return {
         entry.msgctxt: entry.msgstr
-        for entry in polib.pofile(str(path), encoding="utf-8", check_for_duplicates=True)
+        for entry in load_po(path)
         if entry.msgctxt and not entry.obsolete
     }

@@ -133,8 +133,10 @@ class UpdateOnExitMixin:
             self._do_install(*args, extracted_dir=extract_dir)
         finally:
             # Still here: the install did not take the app down. The prompt
-            # claim was released by _do_install().
-            self._background_version = ""
+            # claim was released by _do_install(), unless the package was kept
+            # because of a recording (update_questions.py).
+            if not pending_install.waiting_package(self):
+                self._background_version = ""
         return True
 
     def install_staged_on_exit(self) -> bool:

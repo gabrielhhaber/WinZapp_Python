@@ -30,6 +30,7 @@ def test_exit_without_update_on_exit_support_calls_real_exit():
 
 def test_update_on_exit_hook_can_take_over_exit_when_present():
     stub = _window()
+    stub.global_dir = None      # no other account to ask
     stub._update_checker = Mock()
     stub._update_checker.install_staged_on_exit.return_value = True
 

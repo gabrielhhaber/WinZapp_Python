@@ -9501,6 +9501,16 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "exit_other_recording_message"
+msgid ""
+"A voice message is being recorded in: {accounts}. Discard the recording and "
+"exit?"
+msgstr ""
+"A voice message is being recorded in: {accounts}. Discard the recording and "
+"exit?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_recording_discard"
 msgid "&Discard and exit"
 msgstr "&Discard and exit"
@@ -12341,6 +12351,7 @@ msgid "Chats marked as read: {count}."
 msgstr "Chats marked as read: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/close_action.py
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/chat_menu.py
@@ -15952,8 +15963,12 @@ msgstr "&Rename chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Use a name with letters. Numbers alone are not accepted."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17564,15 +17579,15 @@ msgstr "Alt+Shift+M: jump to the previous message that mentions you"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17686,12 +17701,14 @@ msgstr "Ctrl+Alt+Shift+E: forward the selected messages"
 msgctxt "shortcut_bulk_override_note"
 msgid ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 msgstr ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18225,11 +18242,11 @@ msgctxt "shortcut_esc_ctrl_w_label"
 msgid ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18778,11 +18795,11 @@ msgctxt "shortcut_space_label"
 msgid ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -21290,6 +21307,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr "{count} items could not be reviewed, so they are kept."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
 msgctxt "storage_leftovers_updates"
 msgid "Update leftovers: {count} items, {size}."
 msgstr "Update leftovers: {count} items, {size}."
@@ -23352,23 +23375,19 @@ msgstr ""
 msgctxt "transcription_error_external_model_changed"
 msgid ""
 "The files in the chosen model's folder have changed since it was verified. "
-"Verify the model again in the Local Transcription tab in the settings, or "
-"choose another model."
+"Verify the model again in Settings > Whisper, or choose another model."
 msgstr ""
 "The files in the chosen model's folder have changed since it was verified. "
-"Verify the model again in the Local Transcription tab in the settings, or "
-"choose another model."
+"Verify the model again in Settings > Whisper, or choose another model."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_changed_file"
 msgid ""
 "The chosen model's file has changed since it was verified. Verify the model "
-"again in the Local Transcription tab in the settings, or choose another "
-"model."
+"again in Settings > Whisper, or choose another model."
 msgstr ""
 "The chosen model's file has changed since it was verified. Verify the model "
-"again in the Local Transcription tab in the settings, or choose another "
-"model."
+"again in Settings > Whisper, or choose another model."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_missing"
@@ -25991,6 +26010,20 @@ msgstr "Ask for &confirmation before deleting chats"
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "Ask for confirmation before &deleting messages"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_other_recording"
+msgid ""
+"Ask for confirmation before exiting while another account is recording a "
+"voice message"
+msgstr ""
+"Ask for confirmation before exiting while another account is recording a "
+"voice message"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_recording"
+msgid "Ask for confirmation before exiting while recording a voice message"
+msgstr "Ask for confirmation before exiting while recording a voice message"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_confirm_mark_all_read"

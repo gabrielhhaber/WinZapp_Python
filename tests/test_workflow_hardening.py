@@ -30,7 +30,8 @@ def _jobs(text):
 
 def test_every_third_party_action_is_pinned_to_a_commit_sha():
     offenders = []
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+    local_actions = WORKFLOWS.parent.glob("actions/*/action.yml")
+    for path in sorted([*WORKFLOWS.glob("*.yml"), *local_actions]):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             match = re.search(r"^\s*(?:-\s*)?uses:\s*(\S+)", line)
             if not match or match.group(1).startswith("./"):
@@ -38,6 +39,12 @@ def test_every_third_party_action_is_pinned_to_a_commit_sha():
             if not re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", match.group(1)):
                 offenders.append(f"{path.name}:{number}: {match.group(1)}")
     assert not offenders, "Pin these to a full commit SHA:\n" + "\n".join(offenders)
+
+
+def test_the_pins_of_local_actions_are_kept_current_too():
+    """Dependabot's "/" covers the workflows and not .github/actions."""
+    settings = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    assert re.search(r'^    directories: \["/", "/\.github/actions/\*"\]$', settings, re.MULTILINE)
 
 
 def test_stable_pipeline_starts_from_a_tag_and_only_ever_leaves_a_draft():

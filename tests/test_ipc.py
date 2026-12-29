@@ -102,6 +102,33 @@ def test_reject_ringing_call_without_a_listener_is_no(tmp_path):
     assert ipc.request_reject_ringing_call(_gd(tmp_path), "d" * 32, timeout=0.3) is False
 
 
+@pytest.mark.parametrize("predicate, expected", [
+    (lambda: True, True), (lambda: False, False),
+    (lambda: 1 / 0, False),             # a question that cannot be answered
+    (None, False)])                     # a listener that does not know the command
+def test_recording_answers_whether_that_account_is_recording(tmp_path, predicate, expected):
+    """Exit in another account ends this one too, and asks first."""
+    gd = _gd(tmp_path)
+    acc = "9" * 32
+    listener = ipc.IpcListener(gd, acc, on_activate=lambda s: None, on_quit=lambda: None,
+                               recording_predicate=predicate)
+    listener.start()
+    try:
+        assert listener.wait_ready(timeout=2.0)
+        assert ipc.request_recording(gd, acc, timeout=2.0) is expected
+    finally:
+        listener.stop()
+
+
+def test_recording_without_a_listener_is_no(tmp_path, monkeypatch):
+    assert ipc.request_recording(_gd(tmp_path), "8" * 32, timeout=0.3) is False
+
+    def _gone(*a):
+        raise OSError("the pipe ended before the write")
+    monkeypatch.setattr(ipc, "_send", _gone)
+    assert ipc.request_recording("gd", "8" * 32) is False
+
+
 @pytest.mark.parametrize("buffer, takes, expected, asked", [
     ("chats", True, True, ["chats"]),
     (None, True, True, [None]),          # a silent handoff (closing, turned off)

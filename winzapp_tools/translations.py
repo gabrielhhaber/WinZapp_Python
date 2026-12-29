@@ -24,21 +24,26 @@ def main(argv=None) -> int:
     if args.allow_incomplete and args.command != "check":
         parser.error("--allow-incomplete is only valid with check")
     try:
-        catalogs = updated_catalogs(ROOT, args.catalog_dir)
-        if args.command == "update":
-            validate_catalogs(catalogs, complete=False)
-            save_catalogs(args.catalog_dir, catalogs)
+        if args.command == "compile":
+            # Reads, checks and validates every catalog itself, and refuses an
+            # unfinished one: doing it here first was the whole work twice.
+            payload = prepare_runtime(ROOT, args.mo_dir, folder=args.catalog_dir)
+            locales, pending = sum(path.suffix == ".mo" for path in payload), 0
         else:
-            check_freshness(args.catalog_dir, catalogs)
-            validate_catalogs(catalogs, complete=not args.allow_incomplete)
-            if args.command == "compile":
-                prepare_runtime(ROOT, args.mo_dir, folder=args.catalog_dir)
+            catalogs = updated_catalogs(ROOT, args.catalog_dir)
+            if args.command == "update":
+                validate_catalogs(catalogs, complete=False)
+                save_catalogs(args.catalog_dir, catalogs)
+            else:
+                check_freshness(args.catalog_dir, catalogs)
+                validate_catalogs(catalogs, complete=not args.allow_incomplete)
+            locales = len(catalogs) - 1
+            pending = sum(len(c.untranslated_entries()) + len(c.fuzzy_entries())
+                          for p, c in catalogs.items() if p.suffix == ".po")
     except (OSError, ValueError, SyntaxError) as exc:
         print(f"Translation catalogs: {exc}", file=sys.stderr)
         return 1
-    pending = sum(len(c.untranslated_entries()) + len(c.fuzzy_entries())
-                  for p, c in catalogs.items() if p.suffix == ".po")
-    print(f"Translation catalogs: {args.command} OK ({len(catalogs) - 1} locales; {pending} pending)")
+    print(f"Translation catalogs: {args.command} OK ({locales} locales; {pending} pending)")
     return 0
 
 

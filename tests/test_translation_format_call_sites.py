@@ -38,11 +38,7 @@ import pytest
 
 CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
 from tests.locales import load_strings, registered_locale_codes
-
-# Directories under client/ that are not WinZapp's own Python: the vendored
-# WPPConnect Server clone and the portable Node runtime (both git-ignored, both
-# absent on a bare checkout).
-_NOT_OUR_SOURCE = {"api", "api_patches", "node"}
+from winzapp_tools.client_sources import client_sources
 
 
 def _placeholders_by_key():
@@ -69,9 +65,7 @@ def _format_call_sites():
     can be resolved against the language files; a computed one (``t(name)``) is
     skipped rather than guessed at.
     """
-    for path in sorted(CLIENT.rglob("*.py")):
-        if _NOT_OUR_SOURCE & set(path.relative_to(CLIENT).parts):
-            continue
+    for path in sorted(client_sources()):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if not (isinstance(node, ast.Call)

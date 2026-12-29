@@ -35,14 +35,17 @@ under test, and an in-memory database does not have them.
 
 import os
 import time
+from types import SimpleNamespace
 
 import pytest
+import pytest_asyncio
 from cryptography.fernet import Fernet
 
 from tests.conftest import fastest_of_async
 
 
-pytestmark = pytest.mark.load
+# One worker for the module: under -n each worker would store its own account.
+pytestmark = [pytest.mark.load, pytest.mark.xdist_group("large_account_database")]
 
 
 def _positive_int_env(name: str, default: int) -> int:
@@ -90,11 +93,11 @@ async def disk_db(tmp_path):
         yield db
 
 
-async def _populate(db, chat_count, per_chat):
+async def _populate(db, chat_count, per_chat, first=0):
     """Store the account the way an initial sync does: messages in per-chat
     batches, chats in one bulk upsert."""
     chats = {}
-    for index in range(chat_count):
+    for index in range(first, chat_count):
         jid = _jid(index)
         messages = [_message(jid, n) for n in range(per_chat)]
         await db.insert_messages_batch(jid, messages)
@@ -103,29 +106,83 @@ async def _populate(db, chat_count, per_chat):
     return chats
 
 
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def grown_account(tmp_path_factory):
+    """The whole account, stored once and measured on the way up.
+
+    Storing 48,000 messages takes over a minute on a CI runner, and four tests
+    each stored their own: eight minutes of work that alone made one shard take
+    twice as long as the others. The sizes the tests compare are stages of the
+    same account: a handful of chats, a quarter of it, all of it. The first
+    quarter is stored as an initial sync does (chats in bulk), the rest as chats
+    arrive afterwards (one by one).
+    """
+    from core.database import DatabaseManager
+
+    path = tmp_path_factory.mktemp("large_account") / "messages.db"
+    quarter = min(CHAT_COUNT, max(2, CHAT_COUNT // 4))
+    handful = min(quarter, 20)
+    async with DatabaseManager(str(path), Fernet.generate_key()) as db:
+        async def open_one_chat():
+            await db.get_messages(_jid(1), limit=PER_CHAT)      # warm the page cache
+            started = time.perf_counter()
+            messages = await db.get_messages(_jid(1), limit=PER_CHAT)
+            return messages, max(time.perf_counter() - started, 1e-6)
+
+        async def list_chats():
+            await db.get_chats()                                # warm the page cache
+            # Quickest of several, not one sample — see conftest.fastest_of().
+            # Three, not its usual seven: a run over the whole account takes
+            # seconds, so a stray pause weighs little on it.
+            return max(await fastest_of_async(lambda _i: db.get_chats(), repeats=3), 1e-6)
+
+        started = time.perf_counter()
+        await _populate(db, handful, PER_CHAT)
+        write_elapsed = time.perf_counter() - started
+        _, open_in_a_handful = await open_one_chat()
+
+        started = time.perf_counter()
+        await _populate(db, quarter, PER_CHAT, first=handful)
+        write_elapsed += time.perf_counter() - started
+        list_a_quarter = await list_chats()
+
+        started = time.perf_counter()
+        for index in range(quarter, CHAT_COUNT):
+            jid = _jid(index)
+            messages = [_message(jid, n) for n in range(PER_CHAT)]
+            await db.insert_messages_batch(jid, messages)
+            await db.upsert_chat(jid, _chat(jid, messages[-1]))
+        write_elapsed += time.perf_counter() - started
+        opened, open_in_all = await open_one_chat()
+        list_all = await list_chats()
+
+        yield SimpleNamespace(
+            db=db, quarter=quarter, handful=handful, write_elapsed=write_elapsed,
+            opened=opened, open_in_a_handful=open_in_a_handful, open_in_all=open_in_all,
+            list_a_quarter=list_a_quarter, list_all=list_all)
+
+
 class TestTheWholeAccountRoundTrips:
-    async def test_every_message_of_every_chat_survives_storage(self, disk_db):
+    @pytest.mark.asyncio(loop_scope="module")
+    async def test_every_message_of_every_chat_survives_storage(self, grown_account):
         """Batching, Fernet and the id-less-message guard, over the whole
         account rather than one row. A batch that silently drops part of itself
         looks exactly like a short conversation to every caller above."""
-        started = time.perf_counter()
-        await _populate(disk_db, CHAT_COUNT, PER_CHAT)
-        write_elapsed = time.perf_counter() - started
-
+        db, write_elapsed = grown_account.db, grown_account.write_elapsed
         total = CHAT_COUNT * PER_CHAT
         print(
             f"\n[load] stored {total} messages across {CHAT_COUNT} chats in "
             f"{write_elapsed:.2f}s ({total / max(write_elapsed, 1e-6):.0f} msg/s)"
         )
 
-        jids = await disk_db.get_chat_jids()
+        jids = await db.get_chat_jids()
         assert len(jids) == CHAT_COUNT
 
         # Spot-check across the range rather than all of them: a per-chat count
         # is a query each, and the failure modes here are systematic, not
         # sporadic.
         for index in (0, CHAT_COUNT // 2, CHAT_COUNT - 1):
-            assert await disk_db.get_message_count(_jid(index)) == PER_CHAT
+            assert await db.get_message_count(_jid(index)) == PER_CHAT
 
     async def test_the_encrypted_payload_comes_back_intact(self, disk_db):
         """Fernet is applied per payload. A key/encoding mistake shows up as a
@@ -144,7 +201,8 @@ class TestCostStaysProportionalToTheData:
     """The assertions are ratios, not seconds. A machine four times slower
     fails nothing; a query that got quadratic fails everywhere."""
 
-    async def test_loading_the_chat_list_scales_with_the_chat_count(self, disk_db):
+    @pytest.mark.asyncio(loop_scope="module")
+    async def test_loading_the_chat_list_scales_with_the_chat_count(self, grown_account):
         """get_chats() is on the blocking startup path — prepare_sync() waits
         for it before the window is shown, through DatabaseBridge, which blocks
         the calling thread on a timeout.
@@ -155,12 +213,8 @@ class TestCostStaysProportionalToTheData:
         decrypt per record returned. The growth is linear but the constant is
         large, and the constant is what gets multiplied by the account.
         """
-        await _populate(disk_db, CHAT_COUNT, PER_CHAT)
-
-        await disk_db.get_chats()  # warm the page cache
-        started = time.perf_counter()
-        chats = await disk_db.get_chats()
-        elapsed = time.perf_counter() - started
+        chats = await grown_account.db.get_chats()
+        elapsed = grown_account.list_all
 
         assert len(chats) == CHAT_COUNT
         assert all(
@@ -172,30 +226,16 @@ class TestCostStaysProportionalToTheData:
             f"{elapsed:.3f}s ({elapsed / CHAT_COUNT * 1000:.2f} ms/chat)"
         )
 
-    async def test_the_chat_list_cost_is_linear_in_the_chat_count(self, disk_db):
+    @pytest.mark.asyncio(loop_scope="module")
+    async def test_the_chat_list_cost_is_linear_in_the_chat_count(self, grown_account):
         """Linear is the requirement; the constant is separately large (see
         above). A regression that made this quadratic would be invisible on the
         handful of chats the rest of the suite uses and would push a real
         account past DatabaseBridge's timeout — which reaches the user as
         "WinZapp stopped responding", not as a slow query.
         """
-        quarter = max(2, CHAT_COUNT // 4)
-        await _populate(disk_db, quarter, PER_CHAT)
-        await disk_db.get_chats()          # warm the page cache
-        # Quickest of several, not one sample — see conftest.fastest_of().
-        small_elapsed = max(
-            await fastest_of_async(lambda _i: disk_db.get_chats()), 1e-6)
-
-        for index in range(quarter, CHAT_COUNT):
-            jid = _jid(index)
-            messages = [_message(jid, n) for n in range(PER_CHAT)]
-            await disk_db.insert_messages_batch(jid, messages)
-            await disk_db.upsert_chat(jid, _chat(jid, messages[-1]))
-
-        await disk_db.get_chats()
-        large_elapsed = await fastest_of_async(lambda _i: disk_db.get_chats())
-
-        assert len(await disk_db.get_chats()) == CHAT_COUNT
+        quarter = grown_account.quarter
+        small_elapsed, large_elapsed = grown_account.list_a_quarter, grown_account.list_all
         ratio = large_elapsed / small_elapsed
         print(
             f"\n[load] get_chats() — {quarter} chats: {small_elapsed:.3f}s | "
@@ -243,34 +283,20 @@ class TestCostStaysProportionalToTheData:
             f"storing 4x the messages cost {ratio:.1f}x — that is not linear"
         )
 
+    @pytest.mark.asyncio(loop_scope="module")
     async def test_reading_one_conversation_does_not_scale_with_the_account(
-        self, disk_db
+        self, grown_account
     ):
         """Opening a chat must cost the same on a 20-chat account and a
         1,200-chat one — this is the query behind every conversation the user
         opens, and `remote_jid`/`timestamp` are indexed precisely for it."""
-        await _populate(disk_db, min(CHAT_COUNT, 20), PER_CHAT)
-        await disk_db.get_messages(_jid(1), limit=PER_CHAT)
-        started = time.perf_counter()
-        await disk_db.get_messages(_jid(1), limit=PER_CHAT)
-        small_elapsed = max(time.perf_counter() - started, 1e-6)
-
-        # Grow the account around that same conversation.
-        for index in range(20, CHAT_COUNT):
-            jid = _jid(index)
-            await disk_db.insert_messages_batch(
-                jid, [_message(jid, n) for n in range(PER_CHAT)]
-            )
-
-        await disk_db.get_messages(_jid(1), limit=PER_CHAT)
-        started = time.perf_counter()
-        messages = await disk_db.get_messages(_jid(1), limit=PER_CHAT)
-        large_elapsed = time.perf_counter() - started
+        messages = grown_account.opened
+        small_elapsed, large_elapsed = grown_account.open_in_a_handful, grown_account.open_in_all
 
         assert len(messages) == PER_CHAT
         ratio = large_elapsed / small_elapsed
         print(
-            f"\n[load] open one chat — 20 chats: {small_elapsed:.4f}s | "
+            f"\n[load] open one chat — {grown_account.handful} chats: {small_elapsed:.4f}s | "
             f"{CHAT_COUNT} chats: {large_elapsed:.4f}s | ratio {ratio:.1f}x"
         )
         # An index lookup should be flat. Generous, because these are

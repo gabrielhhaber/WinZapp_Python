@@ -42,8 +42,13 @@ def load_catalog(locale: str) -> dict[str, str]:
             if path.is_file():
                 import polib  # development only; frozen loading never needs it
 
-                catalog = polib.pofile(str(path), encoding="utf-8", check_for_duplicates=True)
-                sources = {e.msgctxt: e.msgid for e in catalog if e.msgctxt and not e.obsolete}
+                # Not check_for_duplicates: it searches every earlier entry for
+                # each one, and the key is what must not repeat.
+                catalog = polib.pofile(str(path), encoding="utf-8")
+                active = [e for e in catalog if e.msgctxt and not e.obsolete]
+                sources = {e.msgctxt: e.msgid for e in active}
+                if len(sources) != len(active):
+                    raise ValueError("duplicate key in the catalog")
                 return _lookup(catalog.to_binary(), sources)
         with open(resource_path("languages", "winzapp.keys"), encoding="utf-8") as stream:
             sources = json.load(stream)

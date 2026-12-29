@@ -35,6 +35,12 @@ def ready_text(mw, version) -> str:
         option=t("menu_install_pending_update").replace("&", ""))
 
 
+def waiting_package(checker):
+    """(args, extract_dir) of the package *checker* holds, or None."""
+    return (getattr(checker, "_pending_install", None)
+            or getattr(checker, "_staged_update", None))
+
+
 def app_pending(mw):
     """A WinZapp package waiting for the user: one left with "Install later"
     (`_pending_install`) or one the install-on-exit mode downloaded and holds
@@ -43,8 +49,7 @@ def app_pending(mw):
     checker = getattr(mw, "_update_checker", None)
     if checker is None:
         return None
-    return (getattr(checker, "_pending_install", None)
-            or getattr(checker, "_staged_update", None))
+    return waiting_package(checker)
 
 
 def wpp_pending(mw):

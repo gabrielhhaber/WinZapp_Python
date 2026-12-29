@@ -23,7 +23,7 @@ import re
 import pytest
 
 _CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
-from tests.client_sources import client_sources
+from winzapp_tools.client_sources import client_sources
 from tests.locales import load_strings, registered_locale_codes
 
 #: Read from language_map.json — the same source tests/test_language_files_in_sync.py

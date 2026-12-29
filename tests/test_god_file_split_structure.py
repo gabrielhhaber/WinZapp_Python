@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.client_sources import client_sources
+from winzapp_tools.client_sources import client_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "client"

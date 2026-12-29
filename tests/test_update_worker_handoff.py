@@ -28,6 +28,8 @@ def worker(monkeypatch):
     )
     d._grant_install_handoff = types.MethodType(UpdateProgressLifecycle._grant_install_handoff, d)
     d._request_install_handoff = types.MethodType(UpdateProgressLifecycle._request_install_handoff, d)
+    # What it asks: tests/test_update_questions.py.
+    monkeypatch.setattr(updater, "may_end_accounts", lambda dialog: True)
     monkeypatch.setattr(updater, "_is_frozen", lambda: True)
     monkeypatch.setattr(updater, "_outer_exe_dir", lambda: "synthetic-install")
     monkeypatch.setattr(updater, "discard_package", lambda path: discarded.append(path))
@@ -95,6 +97,26 @@ class TestWorkerHandoff:
         assert worker.released == worker.discarded == []
         assert worker.dialog._install_ok
         assert worker.ended == [updater.wx.ID_OK]
+
+    @pytest.mark.parametrize("prefetched, package", [("synthetic-package", "synthetic-package"),
+                                                     ("", "downloaded")])
+    def test_declining_to_lose_a_recording_closes_nothing_and_keeps_the_package(
+            self, worker, monkeypatch, prefetched, package):
+        d = worker.dialog
+        d._extracted_dir = prefetched
+        d._quit_other_accounts = lambda: pytest.fail("an account was asked to quit")
+        d._claim_install_slot = lambda: pytest.fail("the install slot was claimed")
+        monkeypatch.setattr(updater, "may_end_accounts", lambda dialog: False)
+        _run(worker)
+        assert worker.launched == worker.discarded == [] and not d._install_ok
+        assert d._kept_package == package and worker.ended == [updater.wx.ID_CANCEL]
+
+    def test_cancelling_while_it_asks_keeps_nothing(self, worker, monkeypatch):
+        d = worker.dialog
+        d._extracted_dir = ""
+        monkeypatch.setattr(updater, "may_end_accounts", lambda dialog: dialog._handoff.cancel() and False)
+        _run(worker)
+        assert not getattr(d, "_kept_package", "") and worker.discarded == ["downloaded"]
 
     @pytest.mark.parametrize("boundary", ["download", "peers", "claim", "queued_grant"])
     def test_cancel_at_each_prelaunch_boundary_never_spawns(self, worker, monkeypatch, boundary):

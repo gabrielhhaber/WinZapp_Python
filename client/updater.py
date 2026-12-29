@@ -36,6 +36,9 @@ from update_channel_choice import AlphaChannelChoiceMixin
 from config import GITHUB_API_LATEST_RELEASE, GITHUB_API_LATEST_STABLE_RELEASE, GITHUB_REPO
 from core import release_feed, update_core_swap
 from update_reconfirm import ReconfirmMixin
+from update_questions import KeepDeclinedUpdateMixin, may_end_accounts
+from core.recording_state import recording_panels
+from main_window.close_action import discard_recordings
 from update_background import BackgroundDownloadMixin, background_downloads_enabled
 from update_on_exit import UpdateOnExitMixin, update_on_exit_enabled
 from update_replace import ReplaceReadyUpdateMixin, is_replacement
@@ -1238,6 +1241,8 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
         self._relaunch_app   = relaunch_app
         self._cancelled      = False
         self._install_ok     = False
+        # The package, when a recording held the install back (update_questions.py).
+        self._kept_package   = ""
         self._error_msg      = ""
         self._handoff        = InstallHandoff()
         self._thread         = None
@@ -1348,7 +1353,12 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
             # mapped and xcopy fails on them. Ask them to quit (each closes
             # its WhatsApp session gracefully on the way out, same as the
             # Exit menu's quit_all_accounts()), then claim the install slot,
-            # which refuses while any of them is still alive.
+            # which refuses while any of them is still alive. First what Exit
+            # asks: a recording in any account ends with them.
+            if not may_end_accounts(self):
+                if not self._handoff.cancelled.is_set():
+                    self._kept_package = extract_dir
+                return
             other_pids = self._quit_other_accounts()
             if self._handoff.cancelled.is_set():
                 return
@@ -1393,8 +1403,10 @@ class UpdateProgressDialog(UpdateProgressLifecycle, wx.Dialog):
                         if update_token is not None:
                             self._end_install_slot(update_token)
                     finally:
-                        # A pre-fetched package belongs to the caller (it may retry).
-                        if not getattr(self, "_extracted_dir", ""):
+                        # A pre-fetched package belongs to the caller (it may retry),
+                        # and so does one kept for later.
+                        if not (getattr(self, "_extracted_dir", "")
+                                or getattr(self, "_kept_package", "")):
                             discard_package(extract_dir)
             finally:
                 self._handoff.settled.set()
@@ -1589,7 +1601,7 @@ class UpdateDialog(wx.Dialog):
 # ── UpdateChecker ─────────────────────────────────────────────────────────────
 
 class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnExitMixin,
-                    ReplaceReadyUpdateMixin, ReconfirmMixin):
+                    ReplaceReadyUpdateMixin, ReconfirmMixin, KeepDeclinedUpdateMixin):
     """
     Runs version checks in a background thread.
     Shows UpdateDialog on the main thread when a newer version is found.
@@ -2266,7 +2278,14 @@ class UpdateChecker(AlphaChannelChoiceMixin, BackgroundDownloadMixin, UpdateOnEx
         if install_launched:
             # Keep the in-process gate held through shutdown. CANCEL/ABORT can
             # be a stale modal answer, not an answer about the child process.
+            # Only now is a recording discarded: until here the install could fail.
+            discard_recordings(recording_panels(self._mw))
             self._mw.real_exit()
+            return
+        kept = getattr(prog, "_kept_package", "")
+        if kept:
+            self._install_pending = False
+            self._keep_declined_update(args[:-1], kept)
             return
         extracted_dir = args[-1]
         if result in (wx.ID_OK, wx.ID_CANCEL):

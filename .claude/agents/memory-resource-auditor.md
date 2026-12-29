@@ -18,6 +18,11 @@ are not seen). They answer about the folder the session started in: for a pull
 request that is not checked out, another branch or a worktree, use
 `git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
+Search text with `git grep -n` (`--untracked` for new files) and file names with
+`git ls-files`, never `grep -r`, `find` or another recursive walk over the root,
+`client/` or `neonize_bridge/`: they hold `node_modules` and virtualenvs, and the
+walk takes minutes (`CLAUDE.md`, "Finding code").
+
 ## Method
 
 1. **Inventory by reading.** For the files named (or the whole of `client/` for

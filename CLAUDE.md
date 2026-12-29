@@ -251,7 +251,18 @@ stays "not synced" forever. Follow the two existing exceptions
   the old code. Read freely, act only when the user asked:
   `docs/reference/live-inspection.md`.
 
-## Finding code (Serena)
+## Finding code
+
+**Search text with `git grep -n <text> [-- <path>]`, never `grep -r`, `rg -uuu`,
+`find`, `du`, `glob("**")` or `Get-ChildItem -Recurse` over the root, `client/` or
+`neonize_bridge/`**: those folders hold git-ignored trees (`client/api/` with its
+`node_modules`, `client/node/`, the virtualenvs, `neonize_build/`) with hundreds
+of thousands of files, and such a walk takes minutes and slows the machine down.
+`git grep` reads only tracked files; add `--untracked` for new ones, a ref
+(`git grep <text> <ref>`) for another branch, `git ls-files '<pattern>'` to find a
+file by name. The editor's search tools that honour `.gitignore` are fine. To look
+inside an ignored tree, name the exact folder or file
+(`client/api/node_modules/@wppconnect/wa-js/dist`), never its parent.
 
 The Serena MCP server (`mcp__serena__*`, when present) finds where a symbol is
 defined and what refers to it. Use it to **find**, never to check less: read the

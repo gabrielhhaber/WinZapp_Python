@@ -47,15 +47,19 @@ class StorageLeftoversPanel(wx.Panel):
         t, i18n = self.owner.i18n.t, self.owner.i18n
         if report.blocked:
             return [t("storage_leftovers_identity")]
+        # "Remove these, then measure again" is only said while there is
+        # something here to remove (the Remove button is off otherwise).
+        unreviewed = "storage_leftovers_unreviewed"
         if report.count == 0:
             lines = [t("storage_leftovers_none")]
+            unreviewed = "storage_leftovers_unreviewed_kept"
         else:
             lines = [t("storage_leftovers_updates").format(
                          count=report.updates, size=size_text(report.update_bytes, i18n)),
                      t("storage_leftovers_temporary").format(
                          count=report.temporaries, size=size_text(report.temporary_bytes, i18n))]
         if report.unreviewed:
-            lines.append(t("storage_leftovers_unreviewed").format(count=report.unreviewed))
+            lines.append(t(unreviewed).format(count=report.unreviewed))
         return lines
 
     def show(self, report):
@@ -157,7 +161,7 @@ class StorageLeftoversPanel(wx.Panel):
         if outcome.skipped:
             text += " " + t("storage_leftovers_skipped_note")
         if unreviewed:
-            text += " " + t("storage_leftovers_unreviewed").format(count=unreviewed)
+            text += " " + t("storage_leftovers_unreviewed_kept").format(count=unreviewed)
         if self.remove_button.HasFocus():
             self.result.SetFocus()
         self.result.ChangeValue(text)

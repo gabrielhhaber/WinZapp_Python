@@ -4,7 +4,7 @@ The queue lives in memory only: a message that has not gone out when WinZapp
 exits is lost. A person who asked to exit is told, with the default (and
 Escape) keeping WinZapp open. Hiding to the tray, the system ending the
 session and WinZapp's own quits never ask. No window opens here:
-wx.MessageDialog is replaced.
+wx.MessageDialog and the dialog with the "don't show again" box are replaced.
 """
 
 import inspect
@@ -36,6 +36,9 @@ def test_the_count_never_gets_in_the_way(queue, expected):
 
 class _Dialog:
     created = []
+    #: the "don't show again" box, as the person leaves it; None: no such box
+    box = None
+    tick = False
 
     def __init__(self, parent, message, title, style):
         self.parent, self.message, self.title, self.style = parent, message, title, style
@@ -63,6 +66,10 @@ class _Window:
         self.i18n = types.SimpleNamespace(t=lambda key: key)
         self._window_hidden = hidden
         self.spoken = []
+        self.settings, self.saved = {"user_interface": {}}, 0
+
+    def save_settings(self):
+        self.saved += 1
 
     def IsShown(self):
         return True  # tray hiding uses SW_HIDE, which wx does not see
@@ -84,7 +91,21 @@ def voices(monkeypatch):
 def dialogs(monkeypatch):
     _Dialog.created = []
     monkeypatch.setattr(close_action.wx, "MessageDialog", _Dialog)
+    monkeypatch.setattr(close_action, "confirm_with_checkbox", _with_checkbox)
     return _Dialog
+
+
+def _with_checkbox(parent, message, title, checkbox_label, *, yes_label, no_label,
+                   checked, default_yes, announce):
+    """confirm_with_checkbox() (it has its own tests) on the same fake dialog."""
+    assert checked is False and default_yes is False
+    dialog = _Dialog(parent, message, title, wx.CANCEL_DEFAULT)
+    dialog.SetOKCancelLabels(yes_label, no_label)
+    dialog.box, dialog.announce = checkbox_label, announce
+    try:
+        return dialog.ShowModal() == wx.ID_OK, dialog.tick
+    finally:
+        dialog.Destroy()
 
 
 def test_nothing_waiting_exits_without_a_question(dialogs):
@@ -245,6 +266,8 @@ def test_exit_from_the_menu_or_tray_stops_when_declined(monkeypatch):
 
     class _Window:
         def __getattr__(self, name):
+            if name == "global_dir":
+                return None         # no other account to ask
             raise AssertionError(f"touched {name} after a declined exit")
 
     monkeypatch.setattr(wc, "confirm_exit_with_unsent", lambda w: False)
@@ -255,7 +278,8 @@ def _closing_account(others=(), **fields):
     window = types.SimpleNamespace(
         global_dir="G", account_id="me", account_name="Me", registry=None,
         i18n=types.SimpleNamespace(t=lambda key: key), did=[],
-        _other_running_account_ids=lambda: list(others), **fields)
+        _other_running_account_ids=lambda: list(others),
+        _closing_ends_every_account=lambda: False, **fields)
     window.registry = types.SimpleNamespace(list=lambda: [{"id": "me"}, {"id": "other"}])
     window.real_exit = lambda: window.did.append("exit")
     window.Hide = lambda: window.did.append("hide")
@@ -408,15 +432,39 @@ def test_a_panel_that_cannot_answer_never_blocks_the_exit(dialogs):
     assert confirm_exit_with_unsent(_recording_window(Opaque())) is True and dialogs.created == []
 
 
-def test_a_hidden_window_uses_the_announcing_choice_box(monkeypatch, dialogs):
-    seen = []
-    monkeypatch.setattr(close_action, "choice_box",
-                        lambda window, message, title, yes, no, announce=None: seen.append((message, yes, no)) or False)
+def test_a_hidden_window_can_announce_the_question(dialogs):
     window = _recording_window(_Panel(recording=True), _window_hidden=True)
-    window.IsShown = lambda: True
-    monkeypatch.setattr(close_action, "parent_is_hidden", lambda w: True)
     assert confirm_exit_with_unsent(window) is False
-    assert seen == [("exit_recording_message", "exit_recording_discard", "cancel")]
+    dialogs.created[0].announce()       # called by the dialog, only when hidden
+    assert window.spoken == [("exit_recording_message", True)]
+
+
+@pytest.mark.parametrize("answer, tick, still_asks", [
+    (wx.ID_OK, True, False), (wx.ID_OK, False, True),
+    (wx.ID_CANCEL, True, True)])        # the box counts only together with the exit
+def test_dont_show_again_turns_the_setting_off(dialogs, monkeypatch, answer, tick, still_asks):
+    window = _recording_window(_Panel(recording=True))
+    monkeypatch.setattr(_Dialog, "tick", tick)
+    _show(monkeypatch, lambda: answer)
+    assert confirm_exit_with_unsent(window) is (answer == wx.ID_OK)
+    assert dialogs.created[0].box == "mark_all_read_dont_show_again"
+    assert window.settings["user_interface"].get("confirm_exit_recording", True) is still_asks
+    assert window.saved == (0 if still_asks else 1)
+
+
+def test_with_the_setting_off_the_recording_is_discarded_without_a_question(dialogs):
+    panel = _Panel(recording=True)
+    window = _recording_window(panel)
+    window.settings["user_interface"]["confirm_exit_recording"] = False
+    assert confirm_exit_with_unsent(window) is True
+    assert dialogs.created == [] and panel.calls == ["cancel", "preview", "temp"]
+
+
+def test_the_unsent_messages_are_asked_about_whatever_the_setting(dialogs):
+    window = _recording_window(_Panel(recording=True), unsent=1)
+    window.settings["user_interface"]["confirm_exit_recording"] = False
+    assert confirm_exit_with_unsent(window) is False
+    assert [(d.message, d.box) for d in dialogs.created] == [("exit_unsent_message", None)]
 
 
 def test_discarding_never_sends(dialogs):
@@ -576,6 +624,7 @@ def test_closing_the_last_account_then_saying_no_keeps_the_recording(monkeypatch
     window.global_dir, window.account_id = "g", "a"
     window.registry = None
     window._other_running_account_ids = lambda: []
+    window._closing_ends_every_account = lambda: False
     window.real_exit = lambda: exits.append(1)
     exits = []
     monkeypatch.setattr(chrome.wx, "MessageBox", lambda *a, **k: chrome.wx.NO)

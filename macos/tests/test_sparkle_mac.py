@@ -352,12 +352,63 @@ class TestInstallChosenInTheUpdateWindow:
         shown[0](S.CHOICE_INSTALL)
         assert replies == [S.CHOICE_DISMISS] and spawned == []
 
+    @pytest.mark.parametrize("go_on", [True, False])
+    def test_the_other_accounts_recordings_are_asked_about_before_they_quit(
+            self, bridge, accounts, monkeypatch, go_on):
+        from main_window import exit_other_accounts
+        accounts = accounts()
+        asked = []
+
+        def ask(mw, on_go, *, stay, wanted):
+            assert accounts.quit_requests == [] and wanted()
+            asked.append(mw)
+            (on_go if go_on else stay)()
+            return True
+        monkeypatch.setattr(exit_other_accounts, "ask_about_other_accounts", ask)
+        monkeypatch.setattr(sm, "_may_end_this_account", lambda: pytest.fail("not ending yet"))
+        replies, shown = _found()
+        shown[0](S.CHOICE_INSTALL)
+        assert asked == [sm._state["mw"]]
+        assert replies == [S.CHOICE_INSTALL if go_on else S.CHOICE_DISMISS]
+        assert accounts.quit_requests == (["acc2"] if go_on else [])
+
     @pytest.mark.parametrize("choice", [S.CHOICE_SKIP, S.CHOICE_DISMISS])
     def test_skip_and_later_are_the_users_choice_and_quit_no_one(self, bridge, accounts, choice):
         accounts = accounts()
         replies, shown = _found()
         shown[0](choice)
         assert replies == [choice] and accounts.quit_requests == []
+
+    @pytest.mark.parametrize("go_on", [True, False])
+    def test_a_downloaded_update_asks_about_this_account_when_it_is_about_to_end(
+            self, bridge, monkeypatch, go_on):
+        """Install there ends this account at once, but only after the others
+        closed: a recording started meanwhile is asked about too."""
+        from main_window import close_action
+        order = []
+        monkeypatch.setattr(close_action, "confirm_what_exit_loses",
+                            lambda mw: order.append("ask") or go_on)
+        monkeypatch.setattr(sm, "_discard_recordings", lambda: order.append("discard"))
+        monkeypatch.setattr(sm, "_other_accounts", lambda mw: [])
+        monkeypatch.setattr(sm, "_claim_update_slot",
+                            lambda mw: order.append("claim") or {"owner_token": "t"})
+        monkeypatch.setattr(sm, "_update_abandoned", lambda: order.append("abandoned"))
+        shown = []
+        sm.on_update_found(_item(), S.STAGE_INSTALLING, order.append, shown.append)
+        shown[0](S.CHOICE_INSTALL)
+        assert order == ["claim", "ask"] + (["discard", S.CHOICE_INSTALL] if go_on
+                                            else [S.CHOICE_DISMISS, "abandoned"])
+        assert sm._state["installing"] is go_on
+
+    @pytest.mark.parametrize("leaving", ["quitting", "_exit_requested", "_shutting_down"])
+    def test_nothing_is_asked_once_the_app_is_quitting(self, bridge, monkeypatch, leaving):
+        from main_window import close_action
+        monkeypatch.setattr(close_action, "confirm_what_exit_loses", lambda mw: pytest.fail("asked"))
+        if leaving == "quitting":
+            sm._state["quitting"] = True
+        else:
+            setattr(sm._state["mw"], leaving, True)
+        assert sm._may_end_this_account() is True
 
     @pytest.mark.parametrize("item", [
         lambda: _item(url="https://evil.example/WinZapp-macOS-arm64.zip"),
@@ -447,6 +498,18 @@ class TestReadyToInstall:
         user(S.CHOICE_INSTALL)
         assert replies == [S.CHOICE_SKIP] and released == [True]
         assert verdict[1] in sm._state["shown"][0]
+
+    @pytest.mark.parametrize("go_on", [True, False])
+    def test_a_recording_here_is_asked_about_before_it_installs(self, bridge, monkeypatch, go_on):
+        from main_window import close_action
+        replies, user, released = self._ready(monkeypatch, (True, "ok"))
+        discarded = []
+        monkeypatch.setattr(close_action, "confirm_what_exit_loses", lambda mw: go_on)
+        monkeypatch.setattr(sm, "_discard_recordings", lambda: discarded.append(True))
+        user(S.CHOICE_INSTALL)
+        assert replies == [S.CHOICE_INSTALL if go_on else S.CHOICE_SKIP]
+        assert discarded == ([True] if go_on else []) and released == ([] if go_on else [True])
+        assert sm._state["shown"] == []         # the person's own choice is no error
 
     def test_the_item_is_checked_again_too(self, bridge, monkeypatch):
         replies, user, released = self._ready(monkeypatch, (True, "ok"), item=_item(kind="package"))
@@ -599,13 +662,15 @@ class TestQuitting:
                             (window_lifecycle.WindowLifecycleMixin, "_perform_shutdown"),
                             (window_lifecycle.WindowLifecycleMixin, "real_exit"),
                             (window_chrome.WindowChromeMixin, "quit_all_accounts"),
+                            (window_chrome.WindowChromeMixin, "_closing_ends_every_account"),
                             (session_lifecycle.SessionLifecycleMixin, "_on_query_end_session"),
                             (settings.SettingsMixin, "choose_global_settings"),
                             (settings.SettingsMixin, "_apply_pulled_global_settings")):
             monkeypatch.setattr(owner, name, getattr(owner, name))      # restored after the test
         monkeypatch.setattr(window_chrome.WindowChromeMixin, "quit_all_accounts",
-                            lambda self: order.append("quit all"))
-        order = []
+                            lambda self: (order.append("quit all"),
+                                          marked.append(self._sparkle_ending_all)))
+        order, marked = [], []
         monkeypatch.setattr(window_lifecycle.WindowLifecycleMixin, "_perform_shutdown",
                             lambda self: order.append("teardown") or True)
         monkeypatch.setattr(window_lifecycle.WindowLifecycleMixin, "real_exit",
@@ -629,7 +694,23 @@ class TestQuitting:
         # ask (and wait for) one that did not answer a second time.
         account = type("Account", (), {})()
         window_chrome.WindowChromeMixin.quit_all_accounts(account)
-        assert order[-1] == "quit all" and account._sparkle_ending_all is True
+        assert order[-1] == "quit all" and marked == [True]
+        # Cancelled at a question: closing this account alone later still ends
+        # them all for the update.
+        assert account._sparkle_ending_all is False
+        account._exit_requested = True
+        window_chrome.WindowChromeMixin.quit_all_accounts(account)
+        assert account._sparkle_ending_all is True
+        # Closing one account knows when it ends the others.
+        armed, others = [""], ["acc2"]
+        monkeypatch.setattr(sm, "armed_install", lambda mw: armed[0])
+        monkeypatch.setattr(sm, "_other_accounts", lambda mw: others)
+        ends = window_chrome.WindowChromeMixin._closing_ends_every_account
+        assert ends(account) is False
+        armed[0] = TAG
+        assert ends(account) is True
+        others.clear()
+        assert ends(account) is False
 
 
 class _Ending:
@@ -1156,6 +1237,7 @@ def test_a_sparkle_that_cannot_start_falls_back_to_winzapps_updater(monkeypatch)
     for owner, name in ((window_lifecycle.WindowLifecycleMixin, "_perform_shutdown"),
                         (window_lifecycle.WindowLifecycleMixin, "real_exit"),
                         (window_chrome.WindowChromeMixin, "quit_all_accounts"),
+                        (window_chrome.WindowChromeMixin, "_closing_ends_every_account"),
                         (session_lifecycle.SessionLifecycleMixin, "_on_query_end_session"),
                         (settings.SettingsMixin, "choose_global_settings"),
                         (settings.SettingsMixin, "_apply_pulled_global_settings")):
