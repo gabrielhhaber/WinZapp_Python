@@ -12584,6 +12584,11 @@ msgid "No date available."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_caption_to_copy"
+msgid "This message has no caption to copy."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "msg_no_text_to_copy"
 msgid "This message has no text to copy."
 msgstr ""

@@ -8,7 +8,6 @@ ConversationsPanel.__init__/init_UI is available here.
 import time
 
 import pyperclip
-
 import wx
 from core.utils import format_number
 from core.message_content_feedback import NOT_A_MESSAGE
@@ -415,9 +414,9 @@ class MessageAccelsMixin:
         msg = (self._sorted_messages[index]
                if 0 <= index < len(self._sorted_messages) else None)
         has_focus = getattr(self.messages_list, "HasFocus", None)
-        if msg is None and has_focus is not None and not has_focus():
-            return None     # the key was pressed in another control
         if msg is None or self._is_separator(msg):
+            if has_focus is not None and not has_focus():
+                return None     # the key was pressed in another control
             self.main_window.output(
                 self.main_window.i18n.t(NOT_A_MESSAGE), interrupt=True)
             return None

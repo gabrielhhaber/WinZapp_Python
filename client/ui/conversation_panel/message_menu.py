@@ -10,11 +10,11 @@ from ui.shortcut_bindings import popup_item_label, refresh_popup_shortcuts
 import logging
 import os
 import pyperclip
-
-from core.message_content_feedback import feedback_key_for_copy, feedback_key_for_show
 import threading
 import wx
 from core.clipboard_files import make_copy_folder
+from core.message_content_feedback import (
+    carries_text, feedback_key_for_caption, feedback_key_for_copy, feedback_key_for_show)
 from core.menu_binds import releases_menu_binds
 from core.message_labels import message_label
 from core.pix_key import is_pix_key_message
@@ -253,9 +253,8 @@ class MessageMenuMixin:
 
         menu.AppendSeparator()
 
-        # Copy text (only for text messages)
-        _TEXT_TYPES = ("conversation", "extendedTextMessage")
-        if msg_type in _TEXT_TYPES:
+        # Copy text (only for a message that has one)
+        if carries_text(msg):
             copy_item = menu.Append(wx.ID_ANY, f"{i18n.t('copy_message_text')}\tCtrl+C")
             self.Bind(
                 wx.EVT_MENU,
@@ -381,8 +380,8 @@ class MessageMenuMixin:
                 react_item,
             )
 
-            # Show text popup (text messages, or a photo/video/document that has a caption)
-            if msg_type in _TEXT_TYPES or _has_caption:
+            # Show text popup (messages with a text, or a photo/video/document that has a caption)
+            if carries_text(msg) or _has_caption:
                 show_text_item = menu.Append(wx.ID_ANY, f"{i18n.t('show_msg_text')}\tAlt+C")
                 self.Bind(
                     wx.EVT_MENU,
@@ -656,7 +655,7 @@ class MessageMenuMixin:
         return (inner.get("caption") or "").strip()
 
     def _on_menu_copy_message(self, msg: dict):
-        text = self._message_text_with_names(msg)
+        text = self._message_own_text(msg)
         reason = feedback_key_for_copy(text)
         if reason:
             self.main_window.output(self.main_window.i18n.t(reason), interrupt=True)
@@ -672,7 +671,7 @@ class MessageMenuMixin:
         separate from _on_menu_copy_message()/Ctrl+C, which for these
         types already copies the actual file to the clipboard."""
         text = self._get_message_caption(msg)
-        reason = feedback_key_for_copy(text)
+        reason = feedback_key_for_caption(text)
         if reason:
             self.main_window.output(self.main_window.i18n.t(reason), interrupt=True)
             return
@@ -1011,11 +1010,7 @@ class MessageMenuMixin:
     def _show_message_text_popup(self, msg: dict, say_why: bool = True):
         """Open a read-only dialog showing the full message text (or, for a
         photo/video/document message, its caption)."""
-        msg_type = msg.get("messageType", "")
-        if msg_type in ("conversation", "extendedTextMessage"):
-            text = self._message_text_with_names(msg)
-        else:
-            text = self._get_message_caption(msg)
+        text = self._message_own_text(msg) or self._get_message_caption(msg)
         reason = feedback_key_for_show(text)
         if reason:
             if not say_why:

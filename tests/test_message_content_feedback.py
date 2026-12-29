@@ -39,12 +39,28 @@ class _Panel:
     _on_menu_copy_caption = ConversationsPanel._on_menu_copy_caption
     _show_message_text_popup = ConversationsPanel._show_message_text_popup
     _get_message_caption = ConversationsPanel._get_message_caption
+    _message_own_text = ConversationsPanel._message_own_text
+    _on_accel_copy_message = ConversationsPanel._on_accel_copy_message
+    activate_message = ConversationsPanel.activate_message
     _is_separator = ConversationsPanel._is_separator
 
     def __init__(self, messages, index=0):
         self.main_window = _Main()
         self._sorted_messages = messages
         self.messages_list = _List(index)
+        self.selected_messages = set()
+
+    def _bulk_shortcuts_enabled(self):
+        return False
+
+    def _focused_link_url(self):
+        return ""
+
+    def _message_own_links(self, msg):
+        return []
+
+    def _get_message_content(self, msg, name_of=None):
+        return f"row of {msg['messageType']}"
 
     def _message_text_with_names(self, msg):
         return ConversationsPanel._message_text_with_names(self, msg)
@@ -127,7 +143,13 @@ def test_caption_copy_without_caption_says_so(clipboard):
     panel = _Panel([{"messageType": "imageMessage", "message": {"imageMessage": {}}}])
     panel._on_accel_copy_caption(None)
     assert clipboard == []
-    assert panel.main_window.said == [fb.NO_TEXT_TO_COPY]
+    assert panel.main_window.said == [fb.NO_CAPTION_TO_COPY]
+
+
+def test_caption_copy_on_a_text_message_does_not_deny_its_text(clipboard):
+    panel = _Panel([_text("hello")])
+    panel._on_accel_copy_caption(None)
+    assert clipboard == [] and panel.main_window.said == [fb.NO_CAPTION_TO_COPY]
 
 
 def test_caption_copy_on_a_separator_says_it_is_not_a_message(clipboard):
@@ -143,8 +165,49 @@ def test_enter_on_a_blank_text_row_stays_quiet():
     assert panel.main_window.said == []
 
 
-def test_a_key_pressed_outside_the_list_says_nothing():
-    panel = _Panel([], index=-1)
-    panel.messages_list.HasFocus = lambda: False
-    panel._on_accel_show_text_popup(None)
+def test_enter_on_a_blank_message_stays_quiet_from_the_list():
+    panel = _Panel([_text("  ")])
+    panel.activate_message(panel._sorted_messages[0])
     assert panel.main_window.said == []
+
+
+@pytest.mark.parametrize("command", [
+    "_on_accel_show_text_popup", "_on_accel_copy_message", "_on_accel_copy_caption"])
+@pytest.mark.parametrize("rows, index", [([], -1), ([{"_type": "unread_separator"}], 0)])
+def test_a_key_pressed_outside_the_list_says_nothing(command, rows, index, clipboard):
+    panel = _Panel(rows, index)
+    panel.messages_list.HasFocus = lambda: False
+    getattr(panel, command)(None)
+    assert panel.main_window.said == [] and clipboard == []
+
+
+@pytest.mark.parametrize("rows, said", [
+    ([{"_type": "unread_separator"}], fb.NOT_A_MESSAGE),
+    ([_text("  ")], fb.NO_TEXT_TO_COPY),
+])
+def test_ctrl_c_says_why_it_copied_nothing(rows, said, clipboard):
+    panel = _Panel(rows)
+    panel._on_accel_copy_message(None)
+    assert clipboard == [] and panel.main_window.said == [said]
+
+
+@pytest.mark.parametrize("msg_type", sorted(fb.ROW_IS_THE_TEXT))
+def test_a_row_that_reads_a_text_is_copied_and_never_denied(msg_type, clipboard):
+    """A bank's message was read aloud and then "has no text"."""
+    msg = {"messageType": msg_type, "message": {msg_type: {}}}
+    panel = _Panel([msg])
+    panel._on_accel_copy_message(None)
+    assert clipboard == [f"row of {msg_type}"]
+    assert panel.main_window.said == ["msg_copied"]
+    assert panel._message_own_text(msg) == f"row of {msg_type}"     # what Alt+C shows
+    assert fb.carries_text(msg)                                     # and the menu offers
+
+
+@pytest.mark.parametrize("msg_type", ["audioMessage", "stickerMessage", "locationMessage",
+                                      "viewOnceUnavailable", "ciphertext", "call_log"])
+def test_a_row_that_only_names_its_kind_has_no_text(msg_type, clipboard):
+    panel = _Panel([{"messageType": msg_type, "message": {msg_type: {}}}])
+    panel._on_accel_show_text_popup(None)
+    panel._on_menu_copy_message(panel._sorted_messages[0])
+    assert clipboard == [] and not fb.carries_text(panel._sorted_messages[0])
+    assert panel.main_window.said == [fb.NO_TEXT_TO_SHOW, fb.NO_TEXT_TO_COPY]

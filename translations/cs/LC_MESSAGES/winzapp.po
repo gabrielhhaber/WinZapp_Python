@@ -13343,6 +13343,11 @@ msgid "No date available."
 msgstr "Datum není k dispozici."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_caption_to_copy"
+msgid "This message has no caption to copy."
+msgstr "Tato zpráva nemá žádný popisek ke zkopírování."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "msg_no_text_to_copy"
 msgid "This message has no text to copy."
 msgstr "Tato zpráva nemá žádný text ke zkopírování."

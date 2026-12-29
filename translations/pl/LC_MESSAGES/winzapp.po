@@ -13529,6 +13529,11 @@ msgid "No date available."
 msgstr "Brak dostępnej daty."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_caption_to_copy"
+msgid "This message has no caption to copy."
+msgstr "Ta wiadomość nie ma podpisu do skopiowania."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "msg_no_text_to_copy"
 msgid "This message has no text to copy."
 msgstr "Ta wiadomość nie ma tekstu do skopiowania."

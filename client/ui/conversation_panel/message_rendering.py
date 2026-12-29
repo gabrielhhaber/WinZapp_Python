@@ -13,6 +13,7 @@ from core.revoked_record import is_revoke_protocol, is_revoked_record
 from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
+from core.message_content_feedback import ROW_IS_THE_TEXT
 from core.message_labels import message_label
 from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
@@ -348,6 +349,17 @@ class MessageRenderingMixin:
             mentioned = self._message_mentioned_jids(msg)
             return self._resolve_mentions_in_text(text, mentioned, name_of) if mentioned else text
         return ""
+
+    def _message_own_text(self, msg: dict) -> str:
+        """What Alt+C shows and Ctrl+C copies: the body of a text message, or
+        the row's own line where that line is all the text there is (a poll, a
+        business message, a group notice; core/message_content_feedback.py).
+
+        Not for the mass copy, which carries text messages and files only
+        (bulk_copy_plan.py)."""
+        if msg.get("messageType", "") in ROW_IS_THE_TEXT:
+            return self._get_message_content(msg)
+        return self._message_text_with_names(msg)
 
     def _resolve_mentions_in_text(self, text: str, mentioned: list, name_of=None) -> str:
         """Replace @{number}/@{lid} placeholders in *text* with display names.

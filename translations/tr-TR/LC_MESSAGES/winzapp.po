@@ -13391,19 +13391,24 @@ msgid "No date available."
 msgstr "Kullanılabilir tarih yok."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_caption_to_copy"
+msgid "This message has no caption to copy."
+msgstr "Bu mesajın kopyalanacak açıklaması yok."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "msg_no_text_to_copy"
 msgid "This message has no text to copy."
-msgstr "Bu iletinin kopyalanacak metni yok."
+msgstr "Bu mesajın kopyalanacak metni yok."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "msg_no_text_to_show"
 msgid "This message has no text to show."
-msgstr "Bu iletinin gösterilecek metni yok."
+msgstr "Bu mesajın gösterilecek metni yok."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "msg_not_a_message"
 msgid "This is not a message."
-msgstr "Bu bir ileti değil."
+msgstr "Bu bir mesaj değil."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_accels.py

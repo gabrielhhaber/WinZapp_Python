@@ -12,6 +12,7 @@ import threading
 import wx
 from ui.conversation_panel.bulk_copy_plan import split_copy_selection
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
+from core.message_content_feedback import has_text
 from core.locale_format import get_datetime_format
 from core.message_copy_format import (
     copy_asks_first, copy_fields_from_settings,
@@ -61,7 +62,7 @@ class BulkMessagesMixin:
         lines = []
         for m in text_msgs:
             text = self._message_text_with_names(m)
-            if not text:
+            if not has_text(text):
                 continue
             sender = self._sender_label(m)
             ts = self._extract_timestamp(m)
