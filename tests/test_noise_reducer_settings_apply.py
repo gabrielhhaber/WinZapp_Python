@@ -342,6 +342,57 @@ def test_closing_winzapp_ends_the_process_without_the_hosts_lock(monkeypatch):
     noise_worker_host.stop_for_exit()                         # nothing running: nothing to do
 
 
+def test_no_process_starts_after_the_exit_stopped_them(monkeypatch):
+    made = []
+    host = NoiseWorkerHost(make_process=lambda d: made.append(d), model_path=lambda: "m.onnx")
+    host.device = "cuda12"
+    monkeypatch.setattr(noise_worker_host, "host", host)
+    monkeypatch.setattr(runtime, "uses_worker", lambda device: True)
+    noise_worker_host.stop_for_exit()
+    with pytest.raises(WorkerError):
+        host.denoise(b"", 48000, 1)
+    assert made == [] and host.failed == set()
+
+
+def test_a_process_still_loading_when_winzapp_closes_ends_and_says_nothing(monkeypatch):
+    """A restart from the settings: `worker` is only set once the model loaded."""
+    stopped, said = [], []
+
+    class _Loading:
+        device, provider = "cuda12", ""
+
+        def start(self, path):
+            noise_worker_host.stop_for_exit()      # the exit comes while it loads
+            raise WorkerError("went away")
+
+        def stop(self, quit_seconds=None):
+            stopped.append(quit_seconds)
+    host = NoiseWorkerHost(make_process=lambda d: _Loading(), model_path=lambda: "m.onnx")
+    host.device, host.say = "cuda12", said.append
+    monkeypatch.setattr(noise_worker_host, "host", host)
+    host._restart("cuda12")
+    assert stopped == [1] and host.worker is None and host.failed == set()
+    assert said == ["noise_reducer_restarting"]
+
+
+def test_a_process_born_while_winzapp_closes_is_ended_at_once(monkeypatch):
+    """stop_for_exit() ran between the check and the start of the process."""
+    host = NoiseWorkerHost()
+    monkeypatch.setattr(noise_worker_host, "host", host)
+    done = []
+    proc = SimpleNamespace(wait=lambda seconds: done.append("ended"), kill=lambda: None,
+                           poll=lambda: None)
+
+    def popen(*args, **kwargs):
+        noise_worker_host.stop_for_exit()
+        return proc
+    listener = SimpleNamespace(address=("127.0.0.1", 1), close=lambda: done.append("closed"))
+    worker = WorkerProcess("cuda12", popen=popen, listen=lambda key: listener)
+    with pytest.raises(WorkerError):
+        worker.launch(["x"], "ADDRESS")
+    assert done == ["ended", "closed"]
+
+
 def test_the_shutdown_stops_the_noise_reducers_process(monkeypatch):
     """That the shutdown runs this step before the Node: tests/test_exit_audit_fixes.py."""
     from main_window import exit_helpers

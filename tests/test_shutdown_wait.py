@@ -39,7 +39,7 @@ class TestRealExitDoesNotBlockTheMainThread:
         did, handed = [], []
         monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **k: None)
         monkeypatch.setattr(window_lifecycle, "silence_for_exit", lambda window: None)
-        monkeypatch.setattr(window_lifecycle, "_start_exit_thread",
+        monkeypatch.setattr(window_lifecycle, "start_exit_thread",
                             lambda work, name: handed.append(work))
         window = SimpleNamespace(
             _QUIT_HARD_DEADLINE_SECONDS=150.0, Hide=lambda: did.append("hide"),
@@ -57,7 +57,7 @@ class TestRealExitDoesNotBlockTheMainThread:
         def work():
             ran.append(threading.current_thread())
             done.set()
-        window_lifecycle._start_exit_thread(work, "winzapp-shutdown")
+        window_lifecycle.start_exit_thread(work, "winzapp-shutdown")
         assert done.wait(5)
         assert ran[0] is not threading.current_thread() and ran[0].daemon
 

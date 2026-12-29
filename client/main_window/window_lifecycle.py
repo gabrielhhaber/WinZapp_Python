@@ -9,7 +9,6 @@ from main_window.status_bar import window_restored
 import ctypes
 import logging
 import os
-import sys
 import threading
 import time
 import wx
@@ -96,7 +95,7 @@ def _arm_hard_exit(seconds: float, reason: str, audit=None) -> threading.Timer:
     return timer
 
 
-def _start_exit_thread(work, name: str) -> None:
+def start_exit_thread(work, name: str) -> None:
     """Run *work* on a thread of its own, or here when the system gives none: an
     exit that raised at this point would leave a hidden process that holds the
     account, and no second request would be heard (first_time)."""
@@ -772,7 +771,7 @@ class WindowLifecycleMixin:
                 self._purge_account_if_requested()
                 self._terminate_process()
 
-        _start_exit_thread(_teardown, "winzapp-shutdown")
+        start_exit_thread(_teardown, "winzapp-shutdown")
 
     def _purge_account_if_requested(self):
         """Accounts > Manage > Delete on the only account, which is the one in
@@ -1062,4 +1061,4 @@ class WindowLifecycleMixin:
             import os
             os._exit(0)
 
-        _start_exit_thread(_finish_exit, "window_lifecycle-finish_exit")
+        start_exit_thread(_finish_exit, "window_lifecycle-finish_exit")

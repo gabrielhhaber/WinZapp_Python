@@ -186,7 +186,7 @@ def test_the_exit_does_not_wait_for_a_request_in_flight(monkeypatch):
         server._lock.release()
 
 
-def _run_teardown(monkeypatch):
+def _run_teardown(monkeypatch, whisper=False):
     """The real _perform_shutdown on a stub; the steps in the order they ran."""
     window, order = _teardown_window()
     window.stop_transcription_runs = lambda: order.append("runs")
@@ -197,6 +197,9 @@ def _run_teardown(monkeypatch):
     from core import model_process
     from core.cuda_components import noise_worker_host
     from core.transcription import probe_worker
+    if whisper:
+        from core.transcription import whisper_cpp_server
+        monkeypatch.setattr(whisper_cpp_server, "stop_for_exit", lambda: order.append("whisper"))
     for module, name in ((noise_worker_host, "noise"), (probe_worker, "probe"), (model_process, "model")):
         monkeypatch.setattr(module, "stop_for_exit", lambda name=name: order.append(name))
     assert WindowLifecycleMixin._perform_shutdown(window) is True
@@ -206,27 +209,11 @@ def _run_teardown(monkeypatch):
 def test_what_the_user_wrote_is_saved_before_any_helper_process_is_waited_for(monkeypatch):
     """A graphics driver may hold a killed process for seconds, and Windows may
     end the session meanwhile."""
-    from core.transcription import whisper_cpp_server
-    ended = []
-    monkeypatch.setattr(whisper_cpp_server, "stop_for_exit", lambda: ended.append(True))
-    order = _run_teardown(monkeypatch)
-    assert ended == [True]
+    order = _run_teardown(monkeypatch, whisper=True)
     steps = [step for step in order if step in
-             ("runs", "settings", "drafts", "saves", "noise", "probe", "model", "wpp", "db")]
-    assert steps == ["runs", "settings", "drafts", "saves", "noise", "probe", "model",
+             ("runs", "settings", "drafts", "saves", "whisper", "noise", "probe", "model", "wpp", "db")]
+    assert steps == ["runs", "settings", "drafts", "saves", "whisper", "noise", "probe", "model",
                      "wpp", "saves", "drafts", "db"]
-
-
-def test_the_whisper_server_ends_between_the_first_writes_and_the_node(monkeypatch):
-    from core.transcription import whisper_cpp_server
-    from main_window import exit_helpers
-    order = []
-    monkeypatch.setattr(whisper_cpp_server, "stop_for_exit", lambda: order.append("whisper"))
-    real = exit_helpers.stop_helper_processes
-    monkeypatch.setattr(window_lifecycle, "stop_helper_processes",
-                        lambda: (real(), order.append("helpers")))
-    _run_teardown(monkeypatch)
-    assert order == ["whisper", "helpers"]
 
 
 def test_an_exit_does_not_load_the_whisper_server_to_stop_it(monkeypatch):

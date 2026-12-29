@@ -90,9 +90,17 @@ class WorkerProcess:
                 command, env=env, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            # stop_for_exit() sets the mark and then stops the process it sees:
+            # started a moment too late for that, it is ended here.
+            if self._winzapp_is_closing():
+                self.stop(0)
+                raise WorkerError("WinZapp is closing")
             self._conn = self._accept(listener)
         finally:
             listener.close()
+
+    def _winzapp_is_closing(self) -> bool:
+        return host.closing
 
     def _accept(self, listener):
         got = {}
@@ -176,6 +184,8 @@ class NoiseWorkerHost:
         self.worker = None
         self.failed = set()
         self.restarting = False
+        self.closing = False       # WinZapp is closing: no process starts any more
+        self._starting = None      # the process that is loading, not yet `worker`
         self.say = None            # say(i18n key) from any thread
 
     @staticmethod
@@ -208,14 +218,20 @@ class NoiseWorkerHost:
         runtime.set_in_process(device)
 
     def _start_locked(self, device):
-        worker = self._make(device)
+        if self.closing:
+            return None
+        worker = self._starting = self._make(device)
         try:
             worker.start(self._path())
         except Exception as exc:
+            if self.closing:
+                return None         # ended on purpose: not a build that failed
             logging.warning("[noise_reduction] the noise reducer's process for %s did not "
                             "start: %s", device, exc)
             self.failed.add(device)
             return None
+        finally:
+            self._starting = None
         logging.info("[noise_reduction] noise reducer's process for %s on %s",
                      device, worker.provider or "?")
         self.worker = worker
@@ -268,6 +284,8 @@ class NoiseWorkerHost:
                 worker = self._start_locked(device)
             finally:
                 self.restarting = False
+        if self.closing:
+            return
         if worker is not None and "CUDA" in (worker.provider or ""):
             self._say("noise_reducer_ready")
         else:
@@ -312,10 +330,14 @@ def stop_for_exit(quit_seconds=1):
     recording being cleaned holds it for minutes, and the exit must not wait.
     The forced exit (os._exit) skips atexit, and in a frozen build the process
     is WinZapp.exe itself, so left running it would keep the program and the
-    graphics libraries locked while the installer copies over them."""
-    worker = host.worker
-    if worker is not None:
-        worker.stop(quit_seconds)
+    graphics libraries locked while the installer copies over them.
+
+    No other process starts after this, and one that is still loading its model
+    ends too: a restart chosen in the settings right before the exit."""
+    host.closing = True
+    for worker in (host._starting, host.worker):
+        if worker is not None:
+            worker.stop(quit_seconds)
 
 
 host = NoiseWorkerHost()

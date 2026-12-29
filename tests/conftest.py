@@ -281,6 +281,8 @@ def _transcription_slot_of_this_process(monkeypatch):
     # a test that ran the exit teardown must not leave "closing" set for the next
     from core.transcription import whisper_cpp_server
     monkeypatch.setattr(whisper_cpp_server, "_closing", False)
+    from core.cuda_components import noise_worker_host
+    monkeypatch.setattr(noise_worker_host.host, "closing", False)
 
 
 # ── Fixtures: Keys / Encryption ───────────────────────────────────────────────

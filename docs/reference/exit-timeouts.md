@@ -38,6 +38,9 @@ Steps add up: a wait in step 4 and one in step 8 are both spent before step 10.
   nothing in flight. On expiry: logged, the exit goes on.
 - Transcription runs (`auto_transcription._SHUTDOWN_JOIN_SECONDS`): 2 s for all
   cancelled runs together, one shared deadline.
+- First flush (`EARLY_FLUSH_QUEUE_WAIT_SECONDS` 1 s per queue, session-end round
+  wait 3 s, bridge writes 3 s). Ends at once when nothing is owed. A save meeting
+  another program's lock waits SQLite's own busy timeout (5 s).
 - Whisper.cpp server (`stop_for_exit`): no wait for a request in flight;
   kill then process wait max 5 s (`_fileops.kill_process`), then its folder.
 - Noise reducer (`noise_worker_host.stop_for_exit`): quit request 1 s plus
@@ -45,9 +48,6 @@ Steps add up: a wait in step 4 and one in step 8 are both spent before step 10.
 - Hardware probe (`probe_worker._kill`): kill then wait 5 s per child.
 - Model processes (`model_process.KILL_SECONDS`): kill then wait 5 s per
   process, one after another. Not counted in the 72 s of `ipc.py`.
-- First flush (`EARLY_FLUSH_QUEUE_WAIT_SECONDS` 1 s per queue, session-end round
-  wait 3 s, bridge writes 3 s). Ends at once when nothing is owed. A save meeting
-  another program's lock waits SQLite's own busy timeout (5 s).
 - Yield to a session restart in progress (`_SELF_RESTART_YIELD_SECONDS`): max
   5 s, only while a restart runs, skipped under the Windows budget.
 - Status probe before the close (`_raw_session_status`): max 10 s, answered in
@@ -56,7 +56,8 @@ Steps add up: a wait in step 4 and one in step 8 are both spent before step 10.
   answers after its own close; the Neonize bridge after the session stopped.
 - Flush wait (`_SHUTDOWN_FLUSH_TIMEOUT`): max 15 s polling status every 0.3 s,
   each poll at most 5 s. Skipped when the close request raised (no answer); an HTTP
-  error is logged and waited for all the same. Ends at the first answer that is CLOSED (and, on Neonize, notLogged or terminalFailure).
+  error is logged and waited for all the same. Ends at the first answer that is
+  CLOSED (and, on Neonize, notLogged or terminalFailure).
 - Token file wait (`_TOKEN_PERSIST_GRACE_SECONDS`): max 5 s, only for a session
   that looked connected, and only for the Node engine.
 - Orphaned-session sweep (custom server only, never Neonize, never under the
@@ -147,7 +148,7 @@ Steps add up: a wait in step 4 and one in step 8 are both spent before step 10.
   removing an account. It now acts once (`first_time`); an overlapping exit by
   IPC still waits for the teardown in progress. Because a second request is not
   heard, the first one cannot be lost: with no thread to be had, the teardown runs
-  on the thread that asked (`_start_exit_thread`).
+  on the thread that asked (`start_exit_thread`).
 
 ## Multi-account
 
