@@ -257,8 +257,10 @@ def python_deps():
     if not brew:
         sys.exit("PortAudio is needed for PyAudio: brew install portaudio")
     env = dict(os.environ, CFLAGS=f"-I{brew}/include", LDFLAGS=f"-L{brew}/lib -lportaudio")
-    run([sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", "--target", PYDEPS,
-         "-r", req], env=env)
+    # --no-compile: PyInstaller compiles what it bundles itself, and compiling
+    # all of .pydeps first (PyObjC alone is hundreds of modules) is for nothing.
+    run([sys.executable, "-m", "pip", "install", "--quiet", "--no-compile", "--upgrade",
+         "--target", PYDEPS, "-r", req], env=env)
     # PyAudio must link Homebrew's PortAudio; a cached wheel built without it
     # imports fine in pip's eyes and fails at runtime.
     probe = subprocess.run([sys.executable, "-s", "-S", "-c", "import pyaudio._portaudio"],
@@ -545,21 +547,21 @@ def bundle_runtime(node_dir):
     api_src = os.path.join(CLIENT, "api")
     os.makedirs(os.path.join(rt, "api"))
     for name in os.listdir(api_src):
-        if name in API_SKIP:
+        if name in API_SKIP or name == "node_modules":
             continue
         src, dst = os.path.join(api_src, name), os.path.join(rt, "api", name)
         if os.path.isdir(src) and not os.path.islink(src):
             run(["ditto", src, dst])
         else:
             shutil.copy2(src, dst, follow_symlinks=False)
-    # Development packages leave the copy only: client/api keeps them for the
-    # next build (runtime_prune.py).
-    removed, missing = runtime_prune.prune_dev_modules(os.path.join(rt, "api"),
-                                                        os.path.join(node_dir, "bin", "node"),
-                                                        NODE_ARCH)
+    # Development packages stay out of the copy only: client/api keeps them for
+    # the next build (runtime_prune.py).
+    left_out, missing = runtime_prune.bundle_node_modules(api_src, os.path.join(rt, "api"),
+                                                          os.path.join(node_dir, "bin", "node"),
+                                                          NODE_ARCH)
     if missing:
         sys.exit(f"the pruned runtime cannot load: {', '.join(missing)}")
-    print(f"   {removed} packages left out")
+    print(f"   {left_out} packages left out")
     trimmed = runtime_prune.trim_wa_catalogue(os.path.join(rt, "api"))
     print(f"   {trimmed} older WhatsApp Web documents left out")
     # Identifies this runtime: the app reinstalls it into Application Support
