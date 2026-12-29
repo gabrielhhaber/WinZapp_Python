@@ -19926,11 +19926,16 @@ msgctxt "status_bar_chat_loaded"
 msgid "Messages loaded: {count}"
 msgstr "Messages loaded: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_chat_selected"
 msgid "Selected messages: {count}"
 msgstr "Selected messages: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+msgctxt "status_bar_chat_selected_one"
+msgid "One message selected"
+msgstr "One message selected"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -20098,11 +20103,17 @@ msgctxt "status_bar_pending"
 msgid "Waiting to send: {count}"
 msgstr "Waiting to send: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "status_bar_playback"
 msgid "Playing: {elapsed} of {total}"
 msgstr "Playing: {elapsed} of {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "status_bar_playback_paused"
+msgid "Paused: {elapsed} of {total}"
+msgstr "Paused: {elapsed} of {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
@@ -20136,14 +20147,14 @@ msgstr "Transfer progress: {percent}%"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_transfers"
-msgid "Uploads: {uploads}, downloads: {downloads}"
-msgstr "Uploads: {uploads}, downloads: {downloads}"
+msgid "Uploads: {uploads}. Downloads: {downloads}"
+msgstr "Uploads: {uploads}. Downloads: {downloads}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_unread"
-msgid "Unread messages: {messages}, unread chats: {chats}"
-msgstr "Unread messages: {messages}, unread chats: {chats}"
+msgid "Unread messages: {messages}. Unread chats: {chats}"
+msgstr "Unread messages: {messages}. Unread chats: {chats}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 msgctxt "status_caption_hint"

@@ -20,14 +20,15 @@ class I18n:
         "status_bar_offline_mode": "Offline mode", "status_bar_syncing": "Syncing",
         "status_bar_last_sync": "Last synchronization: {time}",
         "status_bar_account": "Account: {name}", "status_bar_chats": "Chats: {count}",
-        "status_bar_unread": "Unread messages: {messages}, unread chats: {chats}",
+        "status_bar_unread": "Unread messages: {messages}. Unread chats: {chats}",
         "status_bar_pending": "Waiting to send: {count}",
         "status_bar_failed": "Failed to send: {count}",
-        "status_bar_transfers": "Uploads: {uploads}, downloads: {downloads}",
+        "status_bar_transfers": "Uploads: {uploads}. Downloads: {downloads}",
         "status_bar_transfer_progress": "Transfer progress: {percent}%",
         "status_bar_chat_loaded": "Messages loaded: {count}",
         "status_bar_chat_unread": "Unread in this chat: {count}",
         "status_bar_chat_selected": "Selected messages: {count}",
+        "status_bar_chat_selected_one": "One message selected",
         "status_bar_participants": "Participants: {count}",
         "status_bar_search_results": "Search results: {count}",
         "status_bar_recording": "Recording: {time}",
@@ -109,17 +110,17 @@ def test_disabled_items_are_skipped_and_order_is_kept():
     items = [{"id": "chats", "on": True}, {"id": "account", "on": False},
              {"id": "connection", "on": True}]
     values = {"chats": 4, "account": "Ana", "connection": "online"}
-    assert fields(items, values) == ["Chats: 4", "Connected"]
+    assert fields(items, values) == ["Chats: 4.", "Connected."]
 
 
 def test_connection_states():
     for state, text in (("online", "Connected"), ("offline", "Disconnected"),
                         ("offline_mode", "Offline mode")):
-        assert fields(only("connection"), {"connection": state}) == [text]
+        assert fields(only("connection"), {"connection": state}) == [text + "."]
 
 
 def test_sync_says_syncing_while_it_runs_else_the_last_time():
-    assert fields(only("sync"), {"syncing": True, "last_sync": 1_700_000_000}) == ["Syncing"]
+    assert fields(only("sync"), {"syncing": True, "last_sync": 1_700_000_000}) == ["Syncing."]
     out = fields(only("sync"), {"syncing": False, "last_sync": 1_700_000_000})
     assert out and out[0].startswith("Last synchronization: ")
     assert fields(only("sync"), {"syncing": False}) == []
@@ -128,22 +129,22 @@ def test_sync_says_syncing_while_it_runs_else_the_last_time():
 def test_unread_needs_both_numbers():
     assert fields(only("unread"), {"unread_messages": 3}) == []
     assert fields(only("unread"), {"unread_messages": 3, "unread_chats": 2}) == [
-        "Unread messages: 3, unread chats: 2"]
+        "Unread messages: 3. Unread chats: 2."]
 
 
 def test_zero_pending_and_failed_say_nothing():
     assert fields(only("pending", "failed"), {"pending": 0, "failed": 0}) == []
     assert fields(only("pending", "failed"), {"pending": 2, "failed": 1}) == [
-        "Waiting to send: 2", "Failed to send: 1"]
+        "Waiting to send: 2.", "Failed to send: 1."]
 
 
 def test_transfers_and_progress():
     assert fields(only("transfers"), {"uploads": 0, "downloads": 0}) == []
     assert fields(only("transfers"), {"uploads": 1, "downloads": 2}) == [
-        "Uploads: 1, downloads: 2"]
+        "Uploads: 1. Downloads: 2."]
     assert fields(only("transfer_progress"), {}) == []
     assert fields(only("transfer_progress"), {"transfer_percent": 40}) == [
-        "Transfer progress: 40%"]
+        "Transfer progress: 40%."]
 
 
 def test_context_items():
@@ -152,9 +153,9 @@ def test_context_items():
               "playback": (65, 130)}
     assert fields(only("chat_loaded", "chat_unread", "chat_selected", "participants",
                        "search_results", "recording", "playback"), values) == [
-        "Messages loaded: 30", "Unread in this chat: 0", "Selected messages: 2",
-        "Participants: 12", "Search results: 5", "Recording: 0:07",
-        "Playing: 1:05 of 2:10"]
+        "Messages loaded: 30.", "Unread in this chat: 0.", "Selected messages: 2.",
+        "Participants: 12.", "Search results: 5.", "Recording: 0:07.",
+        "Playing: 1:05 of 2:10."]
 
 
 def test_a_bool_is_not_a_count():
@@ -163,7 +164,7 @@ def test_a_bool_is_not_a_count():
 
 
 def test_background_is_the_status_text():
-    assert fields(only("background"), {"background": "downloading media"}) == ["downloading media"]
+    assert fields(only("background"), {"background": "downloading media"}) == ["downloading media."]
 
 
 # ── transfers ───────────────────────────────────────────────────────────────
@@ -299,10 +300,11 @@ def panel(**kw):
     from ui.conversation_panel.status_bar_context import StatusBarContextMixin
     base = dict(
         conversation={"remoteJid": "120@g.us"},
-        _sorted_messages=[{"id": 1}, {"sep": True}, {"id": 2}],
+        _sorted_messages=[{"id": 1, "key": {"id": "A"}}, {"sep": True}, {"id": 2, "key": {"id": "B"}}],
+        selected_messages={"A", "B"},
         _is_separator=lambda m: bool(m.get("sep")),
         main_window=SimpleNamespace(chats={"120@g.us": {"unreadCount": 0}}),
-        messages_list=SimpleNamespace(GetSelectedItemCount=lambda: 2),
+        messages_list=SimpleNamespace(GetSelectedItemCount=lambda: 1),   # the highlighted row: never the source
         _group_size_known=("120@g.us", 8),
         _search_panel=SimpleNamespace(IsShown=lambda: False),
         _search_field=SimpleNamespace(GetValue=lambda: ""), _search_results=[],
@@ -353,8 +355,9 @@ def test_recording_seconds_come_from_the_captured_frames():
 
 
 def test_playback_is_the_players_own_position():
-    values = panel(audio_progress_seconds=lambda: (5, 20)).status_bar_context()
-    assert values["playback"] == (5, 20)
+    values = panel(audio_progress_seconds=lambda: (5, 20),
+                   audio_playback_status=lambda: "playing").status_bar_context()
+    assert values["playback"] == (5, 20) and values["playback_state"] == "playing"
 
 
 # ── wiring ──────────────────────────────────────────────────────────────────

@@ -20232,11 +20232,16 @@ msgctxt "status_bar_chat_loaded"
 msgid "Messages loaded: {count}"
 msgstr "Wczytane wiadomości: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_chat_selected"
 msgid "Selected messages: {count}"
 msgstr "Zaznaczone wiadomości: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+msgctxt "status_bar_chat_selected_one"
+msgid "One message selected"
+msgstr "Zaznaczona jedna wiadomość"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -20404,11 +20409,17 @@ msgctxt "status_bar_pending"
 msgid "Waiting to send: {count}"
 msgstr "Oczekuje na wysłanie: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "status_bar_playback"
 msgid "Playing: {elapsed} of {total}"
 msgstr "Odtwarzanie: {elapsed} z {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "status_bar_playback_paused"
+msgid "Paused: {elapsed} of {total}"
+msgstr "Wstrzymano: {elapsed} z {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
@@ -20442,14 +20453,14 @@ msgstr "Postęp transferu: {percent}%"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_transfers"
-msgid "Uploads: {uploads}, downloads: {downloads}"
-msgstr "Wysyłanie: {uploads}, pobieranie: {downloads}"
+msgid "Uploads: {uploads}. Downloads: {downloads}"
+msgstr "Wysyłanie: {uploads}. Pobieranie: {downloads}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_unread"
-msgid "Unread messages: {messages}, unread chats: {chats}"
-msgstr "Nieprzeczytane wiadomości: {messages}, nieprzeczytane czaty: {chats}"
+msgid "Unread messages: {messages}. Unread chats: {chats}"
+msgstr "Nieprzeczytane wiadomości: {messages}. Nieprzeczytane czaty: {chats}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 msgctxt "status_caption_hint"

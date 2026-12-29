@@ -567,6 +567,8 @@ class SoundSystem:
             # falls through to the reinit, which is the whole point.
             return True
         self.release_retry_stream()     # BASS_Free() ends every stream, this one too
+        from core.end_signal import channels_freed
+        channels_freed()                # their syncs go with them: never removed afterwards
         try:
             self.output.free()
         except Exception as exc:
@@ -615,6 +617,9 @@ class SoundSystem:
         ok = False
         if idx is not None:
             try:
+                if idx != self.output._device:      # set_device() frees BASS only to change
+                    from core.end_signal import channels_freed
+                    channels_freed()
                 self.output.set_device(idx)
                 ok = True
             except Exception as e:

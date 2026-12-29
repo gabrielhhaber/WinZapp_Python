@@ -20,6 +20,7 @@ from core.send_lid import confirmed_send_jid
 from core.message_queue import MessageCancelled
 from core.channels import channel_post_kinds
 from core.quote_fallback import quote_fallback
+from main_window.status_bar import send_failures_changed
 from core.send_refusal import (
     UnconfirmedStreak,
     failed_response,
@@ -1419,6 +1420,7 @@ class SendingMixin:
         if marked is None:
             return  # Chat/account was removed while the request was in flight.
         jid, record = marked
+        send_failures_changed(self)
         saved = True
         try:
             # _schedule_save writes chat metadata, never the message records.
