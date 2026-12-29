@@ -195,6 +195,7 @@ NOVIDADES
 - Dados da conversa (issue 258): dois botões novos na conversa com uma pessoa. "Código de segurança..." mostra os 60 números para comparar com o celular dela e permite copiá-los. "Denunciar contato..." envia ao WhatsApp as últimas 5 mensagens recebidas na conversa, depois de perguntar, e também pode bloquear o contato.
 - Etiquetas de membro nos grupos: a janela "Dados do grupo" agora diz a etiqueta de cada participante, o texto curto que a pessoa escreve sobre si no grupo, depois do nome. O botão "Minha etiqueta neste grupo…", na aba Participantes, define, muda ou remove a sua; ele também está no menu de contexto da sua própria linha. Funciona nos dois motores. No Neonize, uma conta conectada antes desta versão só conhece as etiquetas alteradas daqui em diante.
 - Exportar conversa: o novo item "Exportar conversa…" do menu de contexto de uma conversa ou grupo salva as mensagens em um arquivo de texto, a conversa toda ou só um período. O arquivo pode ser importado de volta no WinZapp. Como no WhatsApp, fotos, vídeos e mensagens de voz são apenas mencionados, as mensagens de visualização única e temporárias ficam de fora e uma conversa com a privacidade avançada ativada não pode ser exportada.
+- Chamadas: "Compartilhar áudio da área de trabalho" agora também está disponível nas videochamadas e no Windows 10 (versão 2004 ou posterior), e não só nas chamadas de voz no Windows 11. Passar uma chamada de voz para vídeo não interrompe mais o compartilhamento.
 
 CORREÇÕES
 
