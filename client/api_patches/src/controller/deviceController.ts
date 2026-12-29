@@ -1824,6 +1824,9 @@ export async function getMetaAiTerms(req: Request, res: Response) {
       fallbackId: META_AI_NOTICE_ID_FALLBACK,
       ...META_AI_TERMS_QUERY,
     });
+    if (result.failures) {
+      req.logger.info(`[meta-ai-terms] read -> ${JSON.stringify(result)}`);
+    }
     res.status(200).json({ status: 'success', response: result });
   } catch (error: any) {
     req.logger.error(`[meta-ai-terms] read failed: ${error?.message || error}`);

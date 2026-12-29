@@ -1,7 +1,11 @@
 import { metaAiTermsInPage } from '../../util/metaAiTermsRuntime';
 
 const ID = '20250502';
-const wap = (tag: string, attrs: any = null, content?: any) => ({ tag, attrs: attrs || {}, content });
+const wap = (tag: string, attrs: any = null, content?: any) => ({
+  tag,
+  attrs: attrs || {},
+  content,
+});
 
 type Server = {
   accepted?: boolean;
@@ -29,13 +33,21 @@ function page(server: Server) {
           sent.push(stanza);
           const child = stanza.content[0];
           if (stanza.attrs.type === 'set') {
-            if (child.attrs.result === server.refuse) return wap('iq', { type: 'error' });
+            if (child.attrs.result === server.refuse) {
+              return wap('iq', { type: 'error' }, [
+                wap('error', { code: '406' }),
+              ]);
+            }
             if (child.attrs.result === '5') server.accepted = true;
             return wap('iq', { type: 'result' });
           }
           if (server.silent) return new Promise(() => {});
-          const attrs = server.accepted ? { id: ID } : { id: ID, state: 'false' };
-          return wap('iq', { type: 'result' }, [wap('tos', null, [wap('notice', attrs)])]);
+          const attrs = server.accepted
+            ? { id: ID }
+            : { id: ID, state: 'false' };
+          return wap('iq', { type: 'result' }, [
+            wap('tos', null, [wap('notice', attrs)]),
+          ]);
         },
       },
     },
@@ -44,10 +56,17 @@ function page(server: Server) {
 }
 
 const run = (accept: boolean) =>
-  metaAiTermsInPage({ accept, fallbackId: 'other', timeoutMs: 20, rereadMs: 1 });
+  metaAiTermsInPage({
+    accept,
+    fallbackId: 'other',
+    timeoutMs: 20,
+    rereadMs: 1,
+  });
 
 const results = (sent: any[]) =>
-  sent.filter((s) => s.attrs.type === 'set').map((s) => s.content[0].attrs.result);
+  sent
+    .filter((s) => s.attrs.type === 'set')
+    .map((s) => s.content[0].attrs.result);
 
 afterEach(() => {
   delete (globalThis as any).WPP;
@@ -57,7 +76,11 @@ afterEach(() => {
 test('reads the notice from WhatsApp, whatever WhatsApp Web remembers', async () => {
   const sent = page({ local: 'ACCEPTED' });
   expect(await run(false)).toEqual({ noticeId: ID, state: 'NOT_ACCEPTED' });
-  expect(sent[0].attrs).toMatchObject({ to: 's.whatsapp.net', type: 'get', xmlns: 'tos' });
+  expect(sent[0].attrs).toMatchObject({
+    to: 's.whatsapp.net',
+    type: 'get',
+    xmlns: 'tos',
+  });
   expect(sent[0].content[0].content[0].attrs).toEqual({ id: ID });
 });
 
@@ -87,10 +110,17 @@ test('a refused "shown" mark does not stop the acceptance', async () => {
 
 test('a refused acceptance is not a success', async () => {
   page({ refuse: '5' });
-  expect(await run(true)).toEqual({ noticeId: ID, state: 'UNKNOWN', error: 'accept-refused' });
+  expect(await run(true)).toEqual({
+    noticeId: ID,
+    state: 'UNKNOWN',
+    error: 'accept-refused',
+    failures: ['accept: refused 406'],
+  });
 });
 
 test('an acceptance that cannot be read back is not a success', async () => {
   page({ silent: true });
-  expect((await run(true)).state).toBe('UNKNOWN');
+  const result = await run(true);
+  expect(result.state).toBe('UNKNOWN');
+  expect(result.failures).toContain('read: timeout');
 });

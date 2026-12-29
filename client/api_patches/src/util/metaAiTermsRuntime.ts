@@ -12,6 +12,9 @@ export type MetaAiTermsResult = {
   noticeId: string;
   state: 'ACCEPTED' | 'NOT_ACCEPTED' | 'UNKNOWN';
   error?: string;
+  // Why a query or a stanza failed, for the log: there is no other way to
+  // tell a transport that does not work from a refusal. No personal data.
+  failures?: string[];
 };
 
 // Meta AI refuses every message until the account accepted its terms notice.
@@ -37,6 +40,19 @@ export async function metaAiTermsInPage({
   }
   const noticeId = String(gating?.getMasterBotNoticeId?.() ?? fallbackId);
 
+  const failures: string[] = [];
+  const note = (step: string, error: any) =>
+    failures.push(`${step}: ${String(error?.message || error).slice(0, 120)}`);
+  const done = (
+    state: MetaAiTermsResult['state'],
+    error?: string
+  ): MetaAiTermsResult => ({
+    noticeId,
+    state,
+    ...(error ? { error } : {}),
+    ...(failures.length ? { failures } : {}),
+  });
+
   const send = async (type: 'get' | 'set', child: any): Promise<any> => {
     const socket = WPP.whatsapp.websocket;
     const stanza = socket.wap(
@@ -52,7 +68,11 @@ export async function metaAiTermsInPage({
           timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
         }),
       ]);
-      if (!answer || answer.attrs?.type === 'error') throw new Error('refused');
+      if (!answer) throw new Error('empty answer');
+      if (answer.attrs?.type === 'error') {
+        const code = children(answer, 'error')[0]?.attrs?.code;
+        throw new Error(`refused ${code ?? ''}`.trim());
+      }
       return answer;
     } finally {
       clearTimeout(timer);
@@ -60,7 +80,9 @@ export async function metaAiTermsInPage({
   };
 
   const children = (node: any, tag: string): any[] =>
-    Array.isArray(node?.content) ? node.content.filter((c: any) => c?.tag === tag) : [];
+    Array.isArray(node?.content)
+      ? node.content.filter((c: any) => c?.tag === tag)
+      : [];
 
   // As WhatsApp Web reads it: a notice it names is accepted unless state="false".
   const read = async (): Promise<MetaAiTermsResult['state']> => {
@@ -73,40 +95,53 @@ export async function metaAiTermsInPage({
       const notice = children(children(answer, 'tos')[0], 'notice').find(
         (n: any) => String(n.attrs?.id) === noticeId
       );
-      if (!notice) return 'UNKNOWN';
-      return String(notice.attrs.state) === 'false' ? 'NOT_ACCEPTED' : 'ACCEPTED';
-    } catch {
+      if (!notice) {
+        note('read', 'notice not named in the answer');
+        return 'UNKNOWN';
+      }
+      return String(notice.attrs.state) === 'false'
+        ? 'NOT_ACCEPTED'
+        : 'ACCEPTED';
+    } catch (error) {
+      note('read', error);
       return 'UNKNOWN';
     }
   };
 
   const before = await read();
-  if (before === 'ACCEPTED') return { noticeId, state: before };
+  if (before === 'ACCEPTED') return done(before);
   if (!accept) {
-    if (before !== 'UNKNOWN') return { noticeId, state: before };
+    if (before !== 'UNKNOWN') return done(before);
     // WhatsApp could not be asked: what WhatsApp Web remembers locally.
     try {
-      const local = WPP.loader.moduleRequire('WAWebTos').TosManager.getState(noticeId);
+      const local = WPP.loader
+        .moduleRequire('WAWebTos')
+        .TosManager.getState(noticeId);
       if (local === 'ACCEPTED' || local === 'NOT_ACCEPTED') {
-        return { noticeId, state: local };
+        return done(local);
       }
     } catch {
       // No local state either: unknown, and the client sends anyway.
     }
-    return { noticeId, state: 'UNKNOWN' };
+    return done('UNKNOWN');
   }
 
   const record = (result: string) =>
-    send('set', WPP.whatsapp.websocket.wap('trackable', { id: noticeId, result }));
+    send(
+      'set',
+      WPP.whatsapp.websocket.wap('trackable', { id: noticeId, result })
+    );
   try {
     await record('105');
-  } catch {
+  } catch (error) {
     // Only the "shown" mark; the acceptance below is what counts.
+    note('shown', error);
   }
   try {
     await record('5');
-  } catch {
-    return { noticeId, state: 'UNKNOWN', error: 'accept-refused' };
+  } catch (error) {
+    note('accept', error);
+    return done('UNKNOWN', 'accept-refused');
   }
   let state = await read();
   if (state !== 'ACCEPTED') {
@@ -114,5 +149,5 @@ export async function metaAiTermsInPage({
     await new Promise((resolve) => setTimeout(resolve, rereadMs));
     state = await read();
   }
-  return { noticeId, state };
+  return done(state);
 }
