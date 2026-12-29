@@ -40,8 +40,8 @@ class BulkMessagesMixin:
         one paste in Windows Explorer drops them all. A selection of both puts
         the text block and the files on the clipboard together: Explorer
         pastes the files, a text field pastes the text. Other message types
-        (location, contact cards, ...) are silently skipped, same as how
-        _on_menu_copy_message only ever handles text. Order follows
+        (location, contact cards, polls, ...) are silently skipped, also those
+        whose row a single Ctrl+C copies (bulk_copy_plan.py). Order follows
         _sorted_messages, not set iteration order, same as the other mass
         message actions."""
         if not self.selected_messages: return

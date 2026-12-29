@@ -1406,6 +1406,20 @@ class TestMassCopyMessages:
         # Nothing copyable is left as-is, not silently cleared.
         assert panel.selected_messages == {"m1"}
 
+    def test_a_text_of_spaces_only_is_not_copied(self, fake_clipboard, fixed_datetime_format):
+        panel = _Panel(messages=[_text_msg("m1", "  ", ts=1755972565), _text_msg("m2", "oi", ts=1755972566)])
+        panel.selected_messages = {"m1", "m2"}
+        panel._on_mass_copy_messages(None)
+        assert len(fake_clipboard) == 1
+        assert fake_clipboard[0].count("\n") == 0 and fake_clipboard[0].endswith("oi")
+
+    def test_only_blank_texts_announce_that_nothing_can_be_copied(self, fake_clipboard):
+        panel = _Panel(messages=[_text_msg("m1", " \n", ts=1755972565)])
+        panel.selected_messages = {"m1"}
+        panel._on_mass_copy_messages(None)
+        assert fake_clipboard == []
+        assert panel.main_window.announced == ["copy_selected_nothing_to_copy"]
+
     def test_ctrl_c_copies_the_whole_selection_when_bulk_shortcuts_enabled(self, fake_clipboard, fixed_datetime_format):
         msgs = [_text_msg("m1", "a", ts=1755972565), _text_msg("m2", "b", ts=1755972566)]
         panel = _Panel(messages=msgs, focused=0)

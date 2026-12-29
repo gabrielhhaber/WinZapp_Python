@@ -13,7 +13,7 @@ from core.revoked_record import is_revoke_protocol, is_revoked_record
 from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
-from core.message_content_feedback import ROW_IS_THE_TEXT
+from core.message_content_feedback import EMPTY_ROW_KEYS, ROW_IS_THE_TEXT
 from core.message_labels import message_label
 from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
@@ -358,8 +358,15 @@ class MessageRenderingMixin:
         Not for the mass copy, which carries text messages and files only
         (bulk_copy_plan.py)."""
         if msg.get("messageType", "") in ROW_IS_THE_TEXT:
-            return self._get_message_content(msg)
+            text = self._get_message_content(msg)
+            empty = {self.main_window.i18n.t(key) for key in EMPTY_ROW_KEYS}
+            return "" if text in empty else text
         return self._message_text_with_names(msg)
+
+    def _message_inline_text(self, msg: dict) -> str:
+        """The transcription and the description the row reads after the kind of
+        message, one per line; "" when the line has none."""
+        return "\n".join(_inline_clauses(self.main_window, msg, self.main_window.i18n))
 
     def _resolve_mentions_in_text(self, text: str, mentioned: list, name_of=None) -> str:
         """Replace @{number}/@{lid} placeholders in *text* with display names.

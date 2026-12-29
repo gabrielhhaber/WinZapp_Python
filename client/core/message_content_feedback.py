@@ -22,14 +22,23 @@ TEXT_MESSAGE_TYPES = ("conversation", "extendedTextMessage")
 # Messages with no body field of their own whose row says what they hold: the
 # question and options of a poll, a bank's message with buttons, who joined the
 # group. A picture, a voice message, a location or a call is not here: its row
-# only names the kind, and "no text" is true of it.
+# only names the kind, and "no text" is true of it, unless a transcription or a
+# description was asked for in the line (_message_inline_text of the rendering
+# mixin, which the commands read last).
 ROW_IS_THE_TEXT = BUSINESS_MESSAGE_TYPES | frozenset({
     *POLL_MESSAGE_TYPES, EVENT_MESSAGE_TYPE, "groupNotification",
     *channel_invites.INVITE_TYPES, *group_invites.INVITE_TYPES,
     "buttonsResponseMessage", "listResponseMessage",
+    "reactionMessage",          # a row of its own only when the settings say so
+    "stickerPackMessage",
     commerce.ORDER_MESSAGE_TYPE, commerce.ORDER_UPDATE_MESSAGE_TYPE,
     commerce.PRODUCT_MESSAGE_TYPE,
 })
+
+
+# What such a row reads when the message came with nothing in it. These are
+# WinZapp's own words about it, not a text of the message.
+EMPTY_ROW_KEYS = ("business_template_unavailable", "interactive_reply", "list_reply")
 
 
 def carries_text(msg: dict) -> bool:

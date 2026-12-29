@@ -40,6 +40,7 @@ class _Panel:
     _show_message_text_popup = ConversationsPanel._show_message_text_popup
     _get_message_caption = ConversationsPanel._get_message_caption
     _message_own_text = ConversationsPanel._message_own_text
+    _message_inline_text = ConversationsPanel._message_inline_text
     _on_accel_copy_message = ConversationsPanel._on_accel_copy_message
     activate_message = ConversationsPanel.activate_message
     _is_separator = ConversationsPanel._is_separator
@@ -211,3 +212,66 @@ def test_a_row_that_only_names_its_kind_has_no_text(msg_type, clipboard):
     panel._on_menu_copy_message(panel._sorted_messages[0])
     assert clipboard == [] and not fb.carries_text(panel._sorted_messages[0])
     assert panel.main_window.said == [fb.NO_TEXT_TO_SHOW, fb.NO_TEXT_TO_COPY]
+
+
+def _with_line_text(monkeypatch, *parts):
+    from core.transcription import stored
+    monkeypatch.setattr(stored, "inline_row_parts", lambda msg, selection=None: list(parts))
+
+
+class _Opened(Exception):
+    """The window that would open; nothing real may."""
+
+
+def _shown(monkeypatch, panel, msg):
+    """The text the message window would show, without opening it."""
+    from ui.conversation_panel import message_menu
+    seen = []
+
+    def check(text):
+        seen.append(text)
+        raise _Opened
+    monkeypatch.setattr(message_menu, "feedback_key_for_show", check)
+    with pytest.raises(_Opened):
+        panel._show_message_text_popup(msg)
+    return seen[0]
+
+
+@pytest.mark.parametrize("msg_type", ["audioMessage", "stickerMessage", "videoMessage"])
+def test_a_transcription_or_description_read_in_the_line_is_shown(msg_type, monkeypatch):
+    _with_line_text(monkeypatch, ("description", "a cat"), ("transcription", "at eight"))
+    msg = {"messageType": msg_type, "message": {msg_type: {}}}
+    assert _shown(monkeypatch, _Panel([msg]), msg) == "description: a cat\ntranscription: at eight"
+
+
+def test_a_photo_shows_its_caption_before_the_description(monkeypatch):
+    _with_line_text(monkeypatch, ("description", "a cat"))
+    msg = {"messageType": "imageMessage", "message": {"imageMessage": {"caption": "Tom"}}}
+    assert _shown(monkeypatch, _Panel([msg]), msg) == "Tom"
+
+
+def test_ctrl_c_copies_the_description_of_a_sticker(monkeypatch, clipboard):
+    _with_line_text(monkeypatch, ("description", "a cat"))
+    panel = _Panel([{"messageType": "stickerMessage", "message": {"stickerMessage": {}}}])
+    panel._on_accel_copy_message(None)
+    assert clipboard == ["description: a cat"] and panel.main_window.said == ["msg_copied"]
+
+
+def test_a_real_poll_is_copied_as_its_row_reads(clipboard):
+    class _Real(_Panel):
+        _get_message_content = ConversationsPanel._get_message_content
+    poll = {"messageType": "pollCreationMessage", "message": {"pollCreationMessage": {
+        "name": "Lunch?", "options": [{"optionName": "Yes"}, {"optionName": "No"}]}}}
+    panel = _Real([poll])
+    panel._on_menu_copy_message(poll)
+    assert len(clipboard) == 1 and clipboard[0] == panel._get_message_content(poll)
+    assert panel.main_window.said == ["msg_copied"]
+
+
+@pytest.mark.parametrize("msg_type", ["templateMessage", "buttonsResponseMessage", "listResponseMessage"])
+def test_a_notice_of_winzapp_is_not_the_text_of_an_empty_message(msg_type, clipboard):
+    class _Real(_Panel):
+        _get_message_content = ConversationsPanel._get_message_content
+    panel = _Real([{"messageType": msg_type, "message": {msg_type: {}}}])
+    panel._on_menu_copy_message(panel._sorted_messages[0])
+    assert clipboard == [] and panel.main_window.said == [fb.NO_TEXT_TO_COPY]

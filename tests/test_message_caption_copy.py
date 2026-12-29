@@ -42,6 +42,7 @@ class _Stub:
     _on_accel_copy_caption  = ConversationsPanel._on_accel_copy_caption
     _show_message_text_popup = ConversationsPanel._show_message_text_popup
     _message_own_text = ConversationsPanel._message_own_text
+    _message_inline_text = ConversationsPanel._message_inline_text
     _message_text_with_names = ConversationsPanel._message_text_with_names
     _is_separator           = ConversationsPanel._is_separator
     _focused_message_or_say_why = ConversationsPanel._focused_message_or_say_why
