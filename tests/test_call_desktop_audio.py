@@ -204,13 +204,15 @@ def share_ui(monkeypatch):
     return _Window()
 
 
-def test_share_button_offered_only_on_a_connected_running_voice_call():
+def test_share_button_offered_only_on_a_connected_running_call():
     voice = {"is_video": False}
     assert call_desktop_audio.share_button_visible(True, voice, True, False, "ACTIVE")
     assert not call_desktop_audio.share_button_visible(True, voice, True, False, "RINGING")
     # a share that is running keeps its Stop button whatever the state says
     assert call_desktop_audio.share_button_visible(True, voice, True, True, "RECONNECTING")
-    assert not call_desktop_audio.share_button_visible(True, {"is_video": True}, True, True, "ACTIVE")
+    video = {"is_video": True}
+    assert call_desktop_audio.share_button_visible(True, video, True, False, "ACTIVE")
+    assert call_desktop_audio.share_button_visible(True, video, True, True, "RECONNECTING")
     assert not call_desktop_audio.share_button_visible(True, voice, False, False, "ACTIVE")
     assert not call_desktop_audio.share_button_visible(False, voice, True, False, "ACTIVE")
     assert not call_desktop_audio.share_button_visible(True, None, True, False, "ACTIVE")
@@ -373,9 +375,9 @@ def test_share_settings_and_stop_helpers_tolerate_no_session():
     assert ui.call_desktop_share_settings(window) == (False, True, None, 90)
 
 
-def test_upgrade_to_video_stops_the_share_and_says_so_after_the_upgrade():
+def test_upgrade_to_video_keeps_the_share():
     audio = _Audio()
-    audio.desktop_audio = object()
+    share = audio.desktop_audio = object()
     spoken = []
     window = SimpleNamespace(
         _call_audio_session=audio, _call_camera_capture=object(),
@@ -383,8 +385,25 @@ def test_upgrade_to_video_stops_the_share_and_says_so_after_the_upgrade():
         output=lambda text, interrupt=False: spoken.append((text, interrupt)),
     )
     CallsMixin._on_call_upgraded_to_video(window)
-    assert audio.desktop_audio is None
-    assert spoken == [("voice_call_upgraded_to_video", True), ("call_desktop_stopped", False)]
+    assert audio.desktop_audio is share
+    assert spoken == [("voice_call_upgraded_to_video", True)]
+
+
+def test_a_video_call_can_start_a_share(share_ui):
+    window = share_ui
+    window._active_voice_call = {"is_video": True}
+    window._pick_call_desktop_audio(window._active_voice_call, window._call_audio_session, [])
+    assert window._call_audio_session.started == [(True, False, None, 150)]
+
+
+@pytest.mark.parametrize("platform, build, supported", [
+    ("win32", 18363, False), ("win32", 19041, True), ("win32", 19045, True),
+    ("win32", 22631, True), ("darwin", 22631, False),
+])
+def test_sharing_needs_windows_10_version_2004(monkeypatch, platform, build, supported):
+    monkeypatch.setattr(call_desktop_audio, "sys", SimpleNamespace(
+        platform=platform, getwindowsversion=lambda: SimpleNamespace(build=build)))
+    assert call_desktop_audio.desktop_audio_supported() is supported
 
 
 def test_hanging_up_stops_the_share_before_the_end_request(monkeypatch):
