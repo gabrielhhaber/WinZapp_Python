@@ -194,6 +194,7 @@ NOWOŚCI
 - Informacje o czacie (issue 258): dwa nowe przyciski w czacie z osobą. "Kod bezpieczeństwa..." pokazuje 60 cyfr do porównania z telefonem tej osoby i pozwala je skopiować. "Zgłoś kontakt..." po potwierdzeniu wysyła do WhatsApp 5 ostatnich wiadomości otrzymanych w czacie i może też zablokować kontakt.
 - Tagi członków w grupach: okno "Informacje o grupie" podaje teraz po nazwie tag każdego członka, czyli krótki tekst, który dana osoba pisze o sobie w grupie. Przycisk "Mój tag w tej grupie…" na karcie Członkowie ustawia, zmienia lub usuwa Twój tag; jest też w menu kontekstowym Twojego własnego wiersza. Działa z oboma silnikami. W Neonize konto połączone przed tą wersją zna tylko tagi zmienione od teraz.
 - Eksport czatu: nowa pozycja "Eksportuj czat…" w menu kontekstowym czatu lub grupy zapisuje wiadomości w pliku tekstowym, cały czat albo tylko wybrany okres. Plik można z powrotem zaimportować do WinZappa. Tak jak w WhatsApp zdjęcia, filmy i wiadomości głosowe są tylko wspomniane, wiadomości do jednorazowego wyświetlenia i znikające są pomijane, a czatu z włączoną zaawansowaną prywatnością nie można wyeksportować.
+- Połączenia: "Udostępnij dźwięk pulpitu" działa teraz także w połączeniach wideo i w systemie Windows 10 (wersja 2004 lub nowsza), a nie tylko w połączeniach głosowych w systemie Windows 11. Przejście z połączenia głosowego na wideo nie przerywa już udostępniania.
 
 POPRAWKI
 
