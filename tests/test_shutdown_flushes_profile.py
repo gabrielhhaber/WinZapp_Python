@@ -158,7 +158,7 @@ class TestAnUnreadableProcessListIsNotAnAnswer:
             self.audits = []
             self.killed = 0
 
-        def _chrome_pids_owning_session(self, session_name):
+        def _chrome_pids_owning_session(self, session_name, timeout=15):
             return self._answers.pop(0) if self._answers else []
 
         def _shutdown_audit(self, msg):

@@ -106,6 +106,8 @@ class SoundSystem:
     #: Guards only the swap of the slot (never held across a BASS call), so the
     #: GUI thread and the shutdown thread cannot both take the same stream.
     _retry_lock = threading.Lock()
+    #: True once an exit was confirmed (silence_for_exit): nothing plays again.
+    silenced = False
 
     def _take_retry_stream(self, replacement=None, only_if=None):
         """Put *replacement* in the slot and hand back what was in it, or None
@@ -121,6 +123,31 @@ class SoundSystem:
         """Keep *retry* alive while it plays (sound_lib frees a channel when its
         object is collected) and let go of the one before it."""
         self._free_once(self._take_retry_stream(retry))
+
+    def silence_for_exit(self) -> None:
+        """Stop all output at once and refuse new sounds. BASS_Stop() pauses
+        every stream and channel of ONE device, the calling thread's current
+        one, so each initialised device is stopped in turn (the output device
+        and, when the effects sound goes to another one, that device too) and the
+        thread's own device is put back. The output stays stopped: a later
+        play() fails instead of starting again, and handle_playback_failure()
+        no longer reopens the device."""
+        self.silenced = True
+        try:
+            import ctypes
+            from sound_lib.external import pybass
+            previous = pybass.BASS_GetDevice()
+            info = pybass.BASS_DEVICEINFO()
+            device = 1                      # 0 is the "no sound" device
+            while pybass.BASS_GetDeviceInfo(device, ctypes.byref(info)):
+                if info.flags & pybass.BASS_DEVICE_INIT and pybass.BASS_SetDevice(device):
+                    pybass.BASS_Stop()
+                device += 1
+            if previous != -1 and previous != pybass.BASS_GetDevice():
+                pybass.BASS_SetDevice(previous)
+            pybass.BASS_Stop()              # the current device again, whatever the loop found
+        except Exception as exc:
+            logging.debug("[sound_system] BASS_Stop at exit: %s", exc)
 
     def release_retry_stream(self) -> None:
         self._free_once(self._take_retry_stream())
@@ -544,6 +571,8 @@ class SoundSystem:
 
         Never raises. Returns whether a device is usable afterwards.
         """
+        if self.silenced:
+            return False        # the app is leaving: BASS_Free/Init would start the output again
         from sound_lib.external.pybass import BASS_SetDevice
         if not force and self._output_device_is_healthy(device):
             # Nothing to change, and changing it anyway is destructive: a
@@ -567,6 +596,8 @@ class SoundSystem:
             # falls through to the reinit, which is the whole point.
             return True
         self.release_retry_stream()     # BASS_Free() ends every stream, this one too
+        from core.end_signal import channels_freed
+        channels_freed()                # their syncs go with them: never removed afterwards
         try:
             self.output.free()
         except Exception as exc:
@@ -615,6 +646,9 @@ class SoundSystem:
         ok = False
         if idx is not None:
             try:
+                if idx != self.output._device:      # set_device() frees BASS only to change
+                    from core.end_signal import channels_freed
+                    channels_freed()
                 self.output.set_device(idx)
                 ok = True
             except Exception as e:
@@ -757,6 +791,8 @@ class SoundSystem:
         Returns True if it just performed that fallback (caller should open
         and play a brand new stream rather than retry the old one).
         """
+        if self.silenced:
+            return False
         # No gate on _configured_output_device. It used to return False for
         # anyone whose output was "system default", on the reasoning that there
         # is nothing to fall back *to* — but that is precisely the reported
@@ -1221,6 +1257,8 @@ class Sound(stream.FileStream):
         # Stopping a channel that is not playing, or no longer exists, is not
         # a failure worth propagating — the caller asked for a sound, and the
         # try below is what knows how to deliver one.
+        if getattr(self.sound_system, "silenced", False):
+            return False
         try:
             self.sound_system.release_finished_retry_stream()
         except Exception as exc:

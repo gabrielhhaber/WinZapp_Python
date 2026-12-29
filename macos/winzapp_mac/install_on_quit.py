@@ -104,7 +104,8 @@ def end_all(mw, armed_of, other_accounts_of, job_of, launcher_of):
         command = accounts.relaunch_command(os.getpid(), job_of(), launcher_of(), others)
         subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        mw.quit_all_accounts()
+        # The exit is decided (and may already be marked confirmed): no questions.
+        mw.quit_all_accounts(confirmed=True)
         return True
     except Exception:
         logging.exception("[sparkle_mac] could not end the other accounts for the update")

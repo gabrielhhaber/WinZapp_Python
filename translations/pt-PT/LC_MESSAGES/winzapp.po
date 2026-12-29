@@ -9600,6 +9600,21 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_discard"
+msgid "&Discard and exit"
+msgstr "&Descartar e sair"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_message"
+msgid "A voice message is being recorded. Discard the recording and exit?"
+msgstr "Está a ser gravada uma mensagem de voz. Descartar a gravação e sair?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_title"
+msgid "Recording in progress"
+msgstr "Gravação em curso"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_unsent_exit"
 msgid "&Exit and lose them"
 msgstr "&Sair e perdê-las"
@@ -20130,6 +20145,13 @@ msgstr ""
 "fazer perder mensagens. Feche o outro WinZapp e abra este de novo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_still_closing"
+msgid "WinZapp is still closing. It will start automatically when ready."
+msgstr ""
+"O WinZapp ainda está a fechar. Será iniciado automaticamente quando estiver "
+"pronto."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"
@@ -20178,11 +20200,16 @@ msgctxt "status_bar_chat_loaded"
 msgid "Messages loaded: {count}"
 msgstr "Mensagens carregadas: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_chat_selected"
 msgid "Selected messages: {count}"
 msgstr "Mensagens selecionadas: {count}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+msgctxt "status_bar_chat_selected_one"
+msgid "One message selected"
+msgstr "Uma mensagem selecionada"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -20350,11 +20377,17 @@ msgctxt "status_bar_pending"
 msgid "Waiting to send: {count}"
 msgstr "A aguardar envio: {count}"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "status_bar_playback"
 msgid "Playing: {elapsed} of {total}"
 msgstr "A reproduzir: {elapsed} de {total}"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "status_bar_playback_paused"
+msgid "Paused: {elapsed} of {total}"
+msgstr "Em pausa: {elapsed} de {total}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
@@ -20388,14 +20421,14 @@ msgstr "Progresso da transferência: {percent}%"
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_transfers"
-msgid "Uploads: {uploads}, downloads: {downloads}"
-msgstr "Envios: {uploads}, transferências: {downloads}"
+msgid "Uploads: {uploads}. Downloads: {downloads}"
+msgstr "Envios: {uploads}. Transferências: {downloads}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_unread"
-msgid "Unread messages: {messages}, unread chats: {chats}"
-msgstr "Mensagens não lidas: {messages}, conversas não lidas: {chats}"
+msgid "Unread messages: {messages}. Unread chats: {chats}"
+msgstr "Mensagens não lidas: {messages}. Conversas não lidas: {chats}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py
 msgctxt "status_caption_hint"

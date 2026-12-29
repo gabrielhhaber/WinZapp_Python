@@ -4,6 +4,13 @@ Esta versão traz correções sobre a 3.0.0.0.
 
 NOVIDADES
 
+- Notificações: ao ativar uma notificação, o WinZapp abre a conversa e coloca o foco exatamente na mensagem da notificação, e não no separador de não lidas nem em outra mensagem; uma mensagem mais antiga que a página carregada é lida do banco em segundo plano.
+- Conversas: se o salvamento dos dados de uma conversa (contagem de não lidas, nome, estado de arquivada, última mensagem) falhar, por exemplo porque o banco de dados ficou bloqueado por um instante, o WinZapp agora mantém a conversa pendente e tenta de novo algumas vezes, e mais uma vez ao sair, em vez de esquecê-la.
+- Sair: se uma mensagem de voz estiver sendo gravada (mesmo em pausa), o WinZapp agora pergunta antes de sair: "Uma mensagem de voz está sendo gravada. Descartar a gravação e sair?". Cancelar é o padrão e mantém a gravação; "Descartar e sair" para a gravação e a apaga, sem nunca enviá-la. A pergunta não aparece quando o Windows encerra a sessão.
+- Barra de status: cada informação agora é uma frase própria, com ponto final e pausa natural na leitura com NVDA+End, e a barra só diz quantas mensagens estão selecionadas quando você realmente as seleciona, não quando apenas move o foco.
+- Barra de status: ao terminar uma mensagem de voz, a barra deixa de dizer que ela está tocando, passa a dizer "Pausado" quando você pausa e some o download ou envio que já acabou ou falhou.
+- Barra de status: o WinZapp recoloca a barra na borda inferior da janela quando ela volta da bandeja, é maximizada ou redimensionada, para que NVDA+End leia sempre a barra de status e não outra linha.
+- Sair: ao confirmar a saída (Ctrl+Q, menu ou bandeja), a mensagem de voz que estava tocando para na hora, em vez de seguir por alguns segundos, e nenhum som novo começa enquanto o WinZapp fecha.
 - Conversas arquivadas: nova opção "Notificações de conversas arquivadas" em Configurações > Geral > Notificações. Por padrão o WinZapp nunca notifica as arquivadas, como o WhatsApp; você pode mudar para notificar, a menos que a conversa esteja silenciada, ou somente com o painel de arquivadas selecionado ou quando a última conversa aberta for arquivada.
 - Conversas com robôs (Meta AI e outros): nos Dados da conversa, o botão "Renomear conversa" (Alt+M) dá à conversa o nome que você quiser. O nome vale só neste computador; no celular nada muda. Deixe o campo em branco para voltar ao nome original.
 - Configurações (issue 1203): na aba Transcrição, a transcrição automática de mensagens de voz agora é uma única lista com três opções: Nenhuma, Local com o Whisper ou Online com os provedores de IA. Escolher uma desliga a outra e a opção de transcrever mensagens de qualquer idade continua só para a local.
@@ -190,6 +197,7 @@ NOVIDADES
 
 CORREÇÕES
 
+- Iniciar o WinZapp enquanto a janela anterior ainda está fechando (por exemplo logo depois de Sair) agora espera o fim do fechamento, por até 45 segundos, e depois abre normalmente, em vez de terminar sem abrir nada e exigir uma segunda tentativa. Após um segundo de espera, ele avisa uma vez que o WinZapp ainda está fechando e será iniciado sozinho.
 - Mensagens de voz sem som: quando a gravação não capta nenhum áudio, o WinZapp agora avisa que o áudio está sem som, no chat e no status, para você conferir o microfone. Se a redução de ruído apagar todo o som de uma gravação que tinha áudio, isso conta como falha da redução (a mensagem é enviada sem ela ou fica pendente, conforme a sua escolha). O log também passa a registrar o microfone usado e o volume gravado.
 - Segurança: com o WPPConnect, fotos, vídeos, áudios e outros arquivos recebidos agora só são baixados dos servidores do próprio WhatsApp. Antes, uma mensagem preparada de propósito podia fazer o WinZapp se conectar a um endereço escolhido por quem a enviou.
 - Ligações (Neonize): fechar o WinZapp ou desconectar a conta durante uma ligação agora desliga a ligação primeiro. Antes, a outra pessoa podia ficar numa ligação muda até o WhatsApp encerrá-la. Desconectar a conta, em qualquer um dos motores, também fecha a janela da ligação e o microfone, e uma ligação que ainda esteja tocando aqui para de tocar.

@@ -28,6 +28,7 @@ from ui.conversation_panel.media_paths import (
     discard_nr_pending_resend)
 from core.utils import to_editor_line_endings
 from core.notification_sync import retire_message_notifications
+from main_window.status_bar import send_failures_changed
 from core.message_insert import delete_again_if_deleted
 from core.ordered_db_writes import deletes_so_far, submit_db_write
 from core.remote_message_state import chat_aliases
@@ -259,10 +260,14 @@ class MessageActionsMixin:
                 .get("messages", {})
                 .get("records", [])
             )
+            had_failed = any(m.get("_send_failed") for m in records
+                             if isinstance(m, dict) and m.get("key", {}).get("id") in msg_ids)
             self.conversation["messages"]["messages"]["records"] = [
                 m for m in records
                 if m.get("key", {}).get("id") not in msg_ids
             ]
+            if had_failed:           # a failed send left: the status bar's count drops now
+                send_failures_changed(self.main_window)
             # One change for all the ids, off the window's thread: durable,
             # in order, and hidden from reads until the database has it
             # (core/ordered_db_writes.py). It used to be one blocking call per id.

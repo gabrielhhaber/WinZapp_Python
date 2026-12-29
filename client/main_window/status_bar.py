@@ -7,7 +7,10 @@ each says live in ``core/status_bar.py``; this module gathers the live values.
 Values the app does not know are left out of the dict, never estimated.
 """
 
+import ctypes
+import ctypes.wintypes
 import logging
+import sys
 import threading
 import time
 
@@ -24,6 +27,35 @@ _CHAT_SCAN_SECONDS = 3.0
 _FAILED_SCAN_SECONDS = 20.0
 
 
+def send_failures_changed(window):
+    """The set of failed sends may have changed: count again now.
+
+    Called when a row is marked not sent and when a failed row leaves (deleted,
+    resent, its chat deleted or cleared). The count is taken by one background
+    scan that never runs twice at once: events that arrive meanwhile only set
+    `dirty`, so the next scan follows at the next tick. The periodic scan every
+    _FAILED_SCAN_SECONDS stays as the fallback for the paths not hooked (a sync
+    replacing a record)."""
+    state = getattr(window, "_status_bar_failed", None)
+    if state is None:
+        return
+    state["at"] = 0.0
+    state["dirty"] = True          # a scan already running started before this failure
+    repaint = getattr(window, "request_status_bar_repaint", None)
+    if repaint is not None:
+        repaint()
+
+
+def window_restored(window):
+    """The window came back from the tray: put the bar along the bottom edge
+    (ShowWindow resized the frame behind wx's back) and bring its text up to
+    date (the ticks were skipped while hidden)."""
+    for name in ("queue_status_bar_placement", "refresh_status_bar"):
+        action = getattr(window, name, None)
+        if action is not None:
+            action()
+
+
 class StatusBarMixin:
     def install_status_bar(self):
         """Create the bar (hidden when the setting is off) and start its refresh tick."""
@@ -37,7 +69,46 @@ class StatusBarMixin:
         self.SetStatusBar(self.status_bar)
         self._status_bar_timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._on_status_bar_tick, self._status_bar_timer)
+        for event in (wx.EVT_SIZE, wx.EVT_SHOW, wx.EVT_MAXIMIZE, wx.EVT_ACTIVATE):
+            self.Bind(event, self._on_status_bar_geometry_event)
+        self._status_bar_fix_queued = False
         self.apply_status_bar_settings()
+
+    def _on_status_bar_geometry_event(self, event):
+        event.Skip()
+        self.queue_status_bar_placement()
+
+    def queue_status_bar_placement(self):
+        """Check the bar's place once the frame has finished its own layout
+        (one check per burst of resizes, never from inside the size event)."""
+        # Missing flag: install_status_bar() has not run yet, so nothing to place.
+        if getattr(self, "_status_bar_fix_queued", True):
+            return
+        self._status_bar_fix_queued = True
+        wx.CallAfter(self.keep_status_bar_at_bottom)
+
+    def keep_status_bar_at_bottom(self):
+        """Put the bar along the bottom edge when it is not there.
+
+        wx lays the bar out only while the frame is on screen. A window that is
+        hidden to the tray and brought back with ShowWindow, started
+        maximized, or restored from minimized can be resized while the bar keeps
+        its old rectangle, and NVDA+End then reads the row under the window's
+        bottom-left corner (api.getStatusBar() asks for the object there)."""
+        self._status_bar_fix_queued = False
+        bar = getattr(self, "status_bar", None)
+        if bar is None or not bar.IsShown() or sys.platform != "win32" or self.IsIconized():
+            return
+        try:
+            rect = ctypes.wintypes.RECT()
+            if not ctypes.windll.user32.GetClientRect(self.GetHandle(), ctypes.byref(rect)):
+                return
+            wanted = sb.bar_rect_at_bottom(rect.right, rect.bottom, bar.GetSize().height)
+            if sb.is_misplaced(tuple(bar.GetRect()), wanted):
+                bar.SetSize(*wanted)
+                bar.Refresh()
+        except Exception:
+            logging.exception("[status_bar] could not place the bar")
 
     def apply_status_bar_settings(self):
         """Show or hide the bar and repaint it from the saved configuration."""
@@ -56,6 +127,7 @@ class StatusBarMixin:
             self._status_bar_timer.Stop()
             bar.Hide()
         self.SendSizeEvent()
+        self.queue_status_bar_placement()
 
     def refresh_status_bar(self):
         """The chat list or the status changed: repaint on the next tick's work."""
@@ -64,7 +136,25 @@ class StatusBarMixin:
         if bar is not None and bar.IsShown():
             wx.CallAfter(self._paint_status_bar)
 
+    def request_status_bar_repaint(self):
+        """Something the bar shows changed that is not a chat count (a voice
+        message started, paused or ended): repaint once, soon, however many
+        times this is called before the repaint runs."""
+        bar = getattr(self, "status_bar", None)
+        if bar is None or not bar.IsShown() or getattr(self, "_status_bar_repaint_queued", False):
+            return
+        self._status_bar_repaint_queued = True
+        wx.CallAfter(self._run_queued_status_bar_repaint)
+
+    def _run_queued_status_bar_repaint(self):
+        self._status_bar_repaint_queued = False
+        self._paint_status_bar()
+
     def _on_status_bar_tick(self, event):
+        # Hidden in the tray nobody can read the bar; restore_window() repaints
+        # it, so the once-a-second rebuild is skipped meanwhile.
+        if getattr(self, "_window_hidden", False):
+            return
         self._paint_status_bar()
 
     def _paint_status_bar(self):
@@ -112,6 +202,10 @@ class StatusBarMixin:
         else:
             uploads = 0
         tracker = self.status_bar_transfers
+        if not uploads:
+            # The queue is the truth about uploads: with none in it, a fraction
+            # left by one that failed or was cancelled is not a transfer.
+            tracker.clear("upload")
         values["uploads"] = uploads
         values["downloads"] = tracker.download_count()
         fractions = tracker.upload_fractions() + tracker.download_fractions()
@@ -164,8 +258,9 @@ class StatusBarMixin:
         state = self._status_bar_failed
         wanted = any(e["on"] and e["id"] == "failed" for e in sb.items_of(self.settings))
         if (wanted and not state["running"]
-                and time.monotonic() - state["at"] >= _FAILED_SCAN_SECONDS):
+                and (state.get("dirty") or time.monotonic() - state["at"] >= _FAILED_SCAN_SECONDS)):
             state["running"] = True
+            state["dirty"] = False
 
             def scan():
                 try:
@@ -173,8 +268,13 @@ class StatusBarMixin:
                 except Exception:
                     logging.exception("[status_bar] failed-send scan")
                 finally:
-                    state["at"] = time.monotonic()
+                    # A failure marked while this scan ran may not be in its count:
+                    # scan again at the next tick instead of waiting the interval.
+                    state["at"] = 0.0 if state.get("dirty") else time.monotonic()
                     state["running"] = False
+                    repaint = getattr(self, "request_status_bar_repaint", None)
+                    if repaint is not None:
+                        wx.CallAfter(repaint)
 
             threading.Thread(target=scan, daemon=True, name="winzapp-status-bar-scan").start()
         return state["count"]

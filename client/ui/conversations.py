@@ -50,7 +50,6 @@ from ui.accessible import (
     AccessibleReturnCallButton,
     CompatListBoxMessagesCtrl,
 )
-from core.video_player import VideoPlayer
 from core.chain_repaint_guard import ChainRepaintGuard
 from core.call_logic import MAX_GROUP_CALL_PARTICIPANTS
 from core.spell_checker import (
@@ -126,6 +125,7 @@ from ui.conversation_panel.message_accels import MessageAccelsMixin
 from ui.conversation_panel.semantic_jump import SemanticJumpMixin
 from ui.conversation_panel.dictation import DictationMixin
 from ui.conversation_panel.bookmarks import BookmarksMixin
+from ui.conversation_panel.message_locate import MessageLocateMixin
 from ui.conversation_panel.reading_position import ReadingPositionMixin
 from ui.conversation_panel.message_search import MessageSearchMixin
 from ui.conversation_panel.status_bar_context import StatusBarContextMixin
@@ -204,6 +204,7 @@ class ConversationsPanel(
     SemanticJumpMixin,
     DictationMixin,
     BookmarksMixin,
+    MessageLocateMixin,
     ReadingPositionMixin,
     MessageSearchMixin,
     StatusBarContextMixin,
@@ -554,9 +555,7 @@ class ConversationsPanel(
         # In-app video-message playback (audio via BASS, frames via ffmpeg —
         # see core/video_player.py). Created after init_UI() since it needs
         # _media_bitmap to already exist.
-        self._video_player = VideoPlayer(
-            self.main_window, self._media_bitmap, on_frame_size=self._on_video_frame_size_known
-        )
+        self._video_player = self._new_video_player()
         # id of the video message currently loaded in _video_player, or None
         # — lets a second Enter on the SAME video toggle pause instead of
         # restarting it, while Enter on a DIFFERENT video switches to it.

@@ -22,6 +22,12 @@ STARTING = "starting"   # playback was asked for and starts at that second
 FAILED = "failed"
 
 
+def _status_bar_changed(panel):
+    # Imported here: audio_playback imports this module.
+    from ui.conversation_panel.audio_playback import status_bar_changed
+    status_bar_changed(panel)
+
+
 def _byte_position(ctrl, seconds):
     """The position of `seconds` in this stream, or None when it has no length."""
     total = ctrl.get_length()
@@ -55,6 +61,7 @@ def seek_message_audio(panel, msg_id, seconds) -> bool:
             ctrl.play()
             panel._is_audio_playing = True
             panel._audio_timer.Start(30)
+            _status_bar_changed(panel)
         return True
     except Exception as exc:
         logging.info("[transcription] could not move the playback: %s", type(exc).__name__)

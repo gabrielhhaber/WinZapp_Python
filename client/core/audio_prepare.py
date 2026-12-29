@@ -46,7 +46,7 @@ def prepare_audio(file_path, default_ext, key, find_ffmpeg, wanted=lambda: True)
     with open(file_path, "rb") as handle:
         content = decrypt_bytes(handle.read(), key)
     ext = audio_temp_extension(content, default_ext)
-    tmp = tempfile.NamedTemporaryFile(suffix=ext, delete=False)
+    tmp = tempfile.NamedTemporaryFile(prefix="winzapp-audio-", suffix=ext, delete=False)
     try:
         tmp.write(content)
         tmp.close()

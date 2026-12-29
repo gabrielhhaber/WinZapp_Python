@@ -278,7 +278,7 @@ def test_cancelled_windows_shutdown_restarts_presence_without_connection_edge(
     window._END_SESSION_UNSTICK_SECONDS = 60
     window._shutdown_audit = lambda *args: None
     window._stop_wpp_server = lambda **kwargs: None
-    window._flush_pending_debounced_saves = lambda: None
+    window._flush_pending_debounced_saves = lambda round_wait=None: None
 
     def restart():
         if restart_fails:

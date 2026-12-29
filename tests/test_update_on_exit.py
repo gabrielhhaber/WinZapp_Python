@@ -142,6 +142,23 @@ class TestInstallOnExit:
         assert checker.installs == []
         assert checker.released == 1
 
+    def test_the_discarded_package_is_deleted_off_the_calling_thread(self, tmp_path, monkeypatch):
+        import threading
+        import time
+        seen = {}
+        done = threading.Event()
+
+        def discard(path):
+            seen["thread"] = threading.get_ident()
+            done.set()
+
+        monkeypatch.setattr(update_on_exit, "discard_package", discard)
+        checker = _Checker((("9.9", "", "", "", False), str(tmp_path)), enabled=False)
+        started = time.monotonic()
+        checker.install_staged_on_exit()
+        assert done.wait(2) and seen["thread"] != threading.get_ident()
+        assert time.monotonic() - started < 1
+
     def test_an_install_that_does_not_launch_continues_the_exit(self, tmp_path, monkeypatch):
         calls = []
         monkeypatch.setattr(update_on_exit.wx, "CallAfter", lambda fn, *a: calls.append(fn),

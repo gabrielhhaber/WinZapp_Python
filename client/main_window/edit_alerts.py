@@ -159,6 +159,7 @@ class EditAlertsMixin:
             if content is None:
                 self.notification_manager.send_sound_only(remote_jid, sound_event=EDIT_SOUND_EVENT)
             else:
-                self.notification_manager.send(*content, remote_jid, sound_event=EDIT_SOUND_EVENT)
+                self.notification_manager.send(*content, remote_jid, sound_event=EDIT_SOUND_EVENT,
+                                               focus_key=record.get("key"))
         except Exception:
             logging.exception("[_maybe_notify_edit] failed")

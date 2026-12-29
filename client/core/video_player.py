@@ -39,6 +39,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 
 import wx
 import sound_lib.stream as sl_stream
@@ -63,6 +64,19 @@ _FRAME_MAX_QUEUE = 8
 
 _JPEG_SOI = b"\xff\xd8"  # Start Of Image marker
 _JPEG_EOI = b"\xff\xd9"  # End Of Image marker
+
+
+#: Requests closer together than this are one held key.
+SEEK_BURST_GAP = 0.15
+#: A held key's picture waits for this much quiet, and never longer than the cap.
+SEEK_QUIET = 0.12
+SEEK_BURST_CAP = 0.5
+
+
+def is_seek_burst(previous, now) -> bool:
+    """True when a seek request follows the previous one closely (a held key).
+    The first request, and one after a pause, is not: it starts at once."""
+    return previous is not None and (now - previous) < SEEK_BURST_GAP
 
 
 def fit_frame_size(frame_w: int, frame_h: int, target_w: int, target_h: int):
@@ -144,6 +158,55 @@ def remove_owned_files(paths) -> list:
     return left
 
 
+_reaper_lock = threading.Lock()
+_reaper_queue: "queue.Queue" = queue.Queue()
+_reaper_thread = None
+
+
+def _reap(proc, paths):
+    """Wait (bounded) for a killed ffmpeg to be gone, then delete the temporary
+    copies it held open: Windows refuses to delete a file a process still has.
+    *proc* may be None: the copies are then only tried again."""
+    if proc is not None:
+        try:
+            proc.wait(timeout=2)
+        except Exception as exc:
+            # The actual leak signal: kill() was sent but the process did not
+            # exit within 2s, so it may still be running after this.
+            logging.warning("[video_player] ffmpeg (pid=%s) did not exit within 2s "
+                            "after being killed — it may still be running: %s",
+                            getattr(proc, "pid", "?"), exc)
+    left = list(paths)
+    for _ in range(3):
+        left = remove_owned_files(left)
+        if not left:
+            break
+        time.sleep(0.5)
+    if left:
+        logging.info("[video_player] %d temporary copy(ies) left for the next sweep", len(left))
+
+
+def _reaper_loop():
+    while True:
+        job = _reaper_queue.get()
+        try:
+            _reap(*job)
+        except Exception:
+            logging.exception("[video_player] reaping ffmpeg failed")
+
+
+def hand_to_reaper(proc, paths):
+    """One shared worker (not a thread per stop) waits for the killed process and
+    removes its files, so the UI thread never waits for either."""
+    global _reaper_thread
+    with _reaper_lock:
+        if _reaper_thread is None or not _reaper_thread.is_alive():
+            _reaper_thread = threading.Thread(target=_reaper_loop, daemon=True,
+                                              name="video_player-reaper")
+            _reaper_thread.start()
+    _reaper_queue.put((proc, list(paths)))
+
+
 class VideoPlayer:
     """Plays one video file's audio (via BASS, directly on the file) and
     video (via a decoded MJPEG frame sequence rendered into a
@@ -158,7 +221,7 @@ class VideoPlayer:
         player.stop()   # always call when the viewer is closed/torn down
     """
 
-    def __init__(self, main_window, bitmap_ctrl, on_frame_size=None):
+    def __init__(self, main_window, bitmap_ctrl, on_frame_size=None, on_state_changed=None):
         self.main_window = main_window
         self.bitmap_ctrl  = bitmap_ctrl
         # Called once per playback, the moment the first frame's actual
@@ -168,6 +231,10 @@ class VideoPlayer:
         # a generic placeholder box for the whole video — see _on_timer()'s
         # own comment for why this fires once, not every frame.
         self._on_frame_size = on_frame_size
+        # Called (no arguments, on the UI thread) when playing, paused or
+        # stopped changes: the status bar repaints at once instead of at its
+        # next tick.
+        self._on_state_changed = on_state_changed
         self._box_sized = False
 
         self._audio_stream = None
@@ -206,6 +273,14 @@ class VideoPlayer:
         self._generation = 0
         self._speed = 1.0
         self._volume = 1.0
+
+    def _state_changed(self):
+        callback = self._on_state_changed
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                pass
 
     @property
     def is_playing(self) -> bool:
@@ -257,6 +332,9 @@ class VideoPlayer:
         # picture is stopped by the end-of-file check (_on_timer).
         self._start_audio(video_path, self._speed)
         self.is_playing = True
+        notify = getattr(self, "_state_changed", None)
+        if notify is not None:
+            notify()
         threading.Thread(target=self._start_video_pipe, daemon=True, name="video_player-start_video_pipe").start()
 
     def toggle_pause(self):
@@ -350,8 +428,10 @@ class VideoPlayer:
     def stop(self):
         """Stop playback and release everything. Always safe to call even
         if nothing is playing."""
+        was_active = self.is_playing
         self._stop_event.set()
         self._eof_reached = False
+        self._picture_idle_since = None
         try:
             self._timer.Stop()
         except Exception:
@@ -374,13 +454,24 @@ class VideoPlayer:
         # Only after the streams above stopped: BASS may hold the WAV open
         # (Windows refuses to delete an open file).
         self._discard_temp_wav()
-        self._kill_ffmpeg()
+        # The user's stop is immediate; the physical release is not awaited here:
+        # ffmpeg is told to die now, and a worker waits for it and then deletes
+        # the copies it held (see hand_to_reaper).
+        dying = self._kill_ffmpeg_without_waiting()
         # Drain anything left in the queue so a stale frame can't render
         # after a subsequent load_and_play() starts a new video.
         self._drain_frames()
         self.is_playing = False
         self.is_paused  = False
-        self._owned_paths = remove_owned_files(self._owned_paths)
+        self._dying_proc = dying
+        if dying is not None and self._owned_paths:
+            hand_to_reaper(dying, self._owned_paths)
+            self._owned_paths = []
+        else:
+            self._owned_paths = remove_owned_files(self._owned_paths)
+        notify = getattr(self, "_state_changed", None)
+        if was_active and notify is not None:
+            notify()
 
     # ── Internals: audio (BASS, directly on the video file) ─────────────
 
@@ -493,17 +584,17 @@ class VideoPlayer:
         except Exception:
             return ""
 
-    def _start_video_pipe(self, start_seconds: float = 0.0):
+    def _start_video_pipe(self, start_seconds: float = 0.0, generation=None):
         # Capture the generation before spawning ffmpeg. If a seek/stop wins
         # the race while Popen is starting, this process is stale and must
-        # never replace the newer pipe.
-        request_generation = self._generation
+        # never replace the newer pipe. A seek passes the one it was made for.
+        request_generation = self._generation if generation is None else generation
+        if request_generation != self._generation:
+            return
         ffmpeg = self._ffmpeg_bin()
         if not ffmpeg or not os.path.isfile(ffmpeg):
             logging.warning("[video_player] ffmpeg not found — playing audio only, no picture.")
-            # Only claim playback when the audio actually opened — with no
-            # picture pipe and no audio there is nothing playing at all.
-            self.is_playing = self._audio_ctrl() is not None
+            self._without_picture(request_generation)
             return
         if self._stop_event.is_set() or not self._video_path:
             return
@@ -527,8 +618,7 @@ class VideoPlayer:
             )
         except Exception as exc:
             logging.warning("[video_player] failed to start ffmpeg frame pipe: %s", exc)
-            # Audio can still play without a picture — when it opened.
-            self.is_playing = self._audio_ctrl() is not None
+            self._without_picture(request_generation)
             return
 
         with self._pipe_lock:
@@ -537,6 +627,7 @@ class VideoPlayer:
                     proc.kill()
                 except Exception:
                     pass
+                hand_to_reaper(proc, [])       # its exit is awaited off this thread
                 return
             self._ffmpeg_proc = proc
             generation = request_generation
@@ -560,32 +651,115 @@ class VideoPlayer:
                         pass
             wx.CallAfter(_safe_start_timer)
 
+    def _without_picture(self, generation: int):
+        """No frame pipe could be made (ffmpeg missing or not startable).
+
+        The frame timer is what notices the end of a playback, and it is only
+        started with a pipe, so without it a video that plays on as sound never
+        ended: still "playing" after the audio stopped, its 30 ms timer running
+        and its temporary copy kept. Here the end is declared the same way a
+        finished pipe declares it (no more frames, audio still asked about), and
+        a video with no sound either ends at once. Runs on the UI thread."""
+        def settle():
+            if generation != self._generation or self._stop_event.is_set():
+                return                      # replaced or stopped meanwhile: not ours any more
+            if self._audio_ctrl() is None:
+                self._on_playback_finished()     # nothing plays: stop, free, tell the status bar
+                return
+            self._eof_reached = True
+            if not self.is_paused and getattr(self, "bitmap_ctrl", None) and bool(self.bitmap_ctrl):
+                try:
+                    self._timer.Start(self._timer_interval())
+                except Exception:
+                    pass
+        wx.CallAfter(settle)
+
     def _restart_video_pipe(self, seconds: float):
         """Replace only the ffmpeg picture pipe after an audio seek.
 
         set_position() calls this straight from wx seek-slider/shortcut
-        handlers on the UI thread. The generation bump has to happen right
-        here, synchronously, so _read_frames()'s already-running loop
-        notices the mismatch and stops feeding stale frames on its very
-        next iteration — but _kill_ffmpeg_locked() below it blocks on
-        proc.wait(timeout=2), which used to run on that same UI thread and
-        could freeze the whole window (NVDA/JAWS included) for up to two
-        seconds on a single seek if the killed process was slow to reap.
-        Everything past the generation bump is safe to defer to a
-        background thread instead — _pipe_lock still serializes it against
-        any other in-flight restart.
+        handlers on the UI thread, once per key repeat while a key is held.
+        Here, on the caller's thread and without waiting for anything: the
+        generation is bumped (the running reader stops feeding stale frames on
+        its next iteration), the old ffmpeg is told to die and handed to the
+        shared reaper, and the stale frames are dropped. Starting the new
+        pipe (a process launch) is left to ONE worker per player that always
+        serves the newest request: a held key makes any number of requests but
+        never a thread each, never a lock held while waiting for a process, and
+        an older request can never start a pipe after a newer one.
         """
+        self._picture_idle_since = None         # a new pipe, a new count
+        now = time.monotonic()
         with self._pipe_lock:
             self._generation += 1
             self._eof_reached = False
+            # A request soon after the previous one is a held key: its picture
+            # waits for a quiet moment (the sound and the spoken position do
+            # not wait). The first request of a burst starts at once.
+            burst = is_seek_burst(getattr(self, "_seek_last_at", None), now)
+            self._seek_last_at = now
+            self._seek_request = (self._generation, seconds, burst)
+            start_worker = not getattr(self, "_seek_worker_active", False)
+            if start_worker:
+                self._seek_worker_active = True
+            # Taken in the same section as the generation bump: a worker that
+            # serves this very request cannot register its new pipe in a gap
+            # and have it killed by the request that asked for it.
+            dying = self._ffmpeg_proc
+            self._ffmpeg_proc = None
+        if dying is not None:
+            try:
+                dying.kill()
+            except Exception as exc:
+                logging.warning("[video_player] failed to signal ffmpeg (pid=%s) to stop: %s",
+                                getattr(dying, "pid", "?"), exc)
+            hand_to_reaper(dying, [])
+        self._drain_frames()
+        if start_worker:
+            threading.Thread(target=self._seek_worker, daemon=True,
+                             name="video_player-finish_restart").start()
 
-        def _finish_restart():
+    def _wait_for_quiet(self, request, clock=time.monotonic, sleep=time.sleep):
+        """A held key makes a request every ~30 ms and each would start an
+        ffmpeg (measured: 20 starts and 2.1 s of CPU in 4 s). Wait until no new
+        request came for SEEK_QUIET seconds, but never longer than SEEK_BURST_CAP
+        in total, so the picture still follows a long hold. Returns the newest
+        request, or None when the player stopped meanwhile."""
+        started = clock()
+        while (not self._stop_event.is_set()
+               and clock() - getattr(self, "_seek_last_at", 0.0) < SEEK_QUIET
+               and clock() - started < SEEK_BURST_CAP):
+            sleep(0.01)
+        with self._pipe_lock:
+            if self._stop_event.is_set():
+                self._seek_request = None
+                self._seek_worker_active = False
+                return None
+            newest = getattr(self, "_seek_request", None) or request
+            self._seek_request = None
+        return newest
+
+    def _seek_worker(self):
+        """Serves the newest seek request, then ends (no idle thread kept)."""
+        while True:
             with self._pipe_lock:
-                self._kill_ffmpeg_locked()
-                self._drain_frames()
-            self._start_video_pipe(max(0.0, seconds))
-
-        threading.Thread(target=_finish_restart, daemon=True, name="video_player-finish_restart").start()
+                request = getattr(self, "_seek_request", None)
+                self._seek_request = None
+                if request is None or self._stop_event.is_set():
+                    self._seek_worker_active = False
+                    return
+            generation, seconds, burst = request
+            if burst:
+                request = self._wait_for_quiet(request)
+                if request is None:
+                    continue
+                generation, seconds, burst = request
+            if generation != self._generation:
+                continue                       # a newer seek, or a new video, came meanwhile
+            try:
+                self._start_video_pipe(max(0.0, seconds), generation)
+            except Exception:
+                logging.exception("[video_player] starting the pipe after a seek failed")
 
     def _read_frames(self, generation: int, proc):
         if proc is None or proc.stdout is None:
@@ -616,13 +790,9 @@ class VideoPlayer:
                 self._eof_reached = True
 
     def _on_playback_finished(self):
-        self.is_playing = False
-        try:
-            self._timer.Stop()
-        except Exception:
-            pass
         # Played to the end: let go of the streams and delete an owned copy now,
-        # not at the next stop (the plaintext would wait in %TEMP%).
+        # not at the next stop (the plaintext would wait in %TEMP%). Still marked
+        # as playing here: stop() tells the status bar only what changes.
         self.stop()
 
     def _audio_still_active(self) -> bool:
@@ -643,6 +813,37 @@ class VideoPlayer:
             return False
 
     # ── Internals: frame rendering (UI thread, via wx.Timer) ────────────
+
+    #: How long the picture may stay silent after the sound has fully ended.
+    #: Only then: a slow decode of a file whose sound still plays, a pause and a
+    #: buffering ffmpeg are all left alone (the sound is still active or paused).
+    PICTURE_IDLE_AFTER_AUDIO_SECONDS = 2.0
+    #: A video with no sound has nothing to compare with, so only a long silence
+    #: counts: no frame at all for this long while playing (not paused; a seek
+    #: starts a fresh pipe and a fresh count). ffmpeg decodes faster than real
+    #: time without -re, so a healthy file never goes this long without a frame,
+    #: and the user can stop the playback at any moment in either case.
+    PICTURE_IDLE_NO_SOUND_SECONDS = 20.0
+
+    def _finish_if_picture_stalled_after_audio(self):
+        """ffmpeg alive but giving no more frames (so its pipe never reaches
+        EOF) and nothing left to wait for: the playback is over. Without this the
+        video stayed "playing" for good. With a sound, once it has ended (and a
+        short grace); without one, after a long silence of the picture itself."""
+        has_sound = self._audio_ctrl() is not None
+        if self.is_paused or (has_sound and self._audio_still_active()):
+            self._picture_idle_since = None
+            return
+        limit = (self.PICTURE_IDLE_AFTER_AUDIO_SECONDS if has_sound
+                 else self.PICTURE_IDLE_NO_SOUND_SECONDS)
+        now = time.monotonic()
+        since = getattr(self, "_picture_idle_since", None)
+        if since is None:
+            self._picture_idle_since = now
+            return
+        if now - since >= limit:
+            self._picture_idle_since = None
+            self._on_playback_finished()
 
     def _on_timer(self, event):
         if not self.is_playing or self._stop_event.is_set() or not getattr(self, "bitmap_ctrl", None) or not bool(self.bitmap_ctrl):
@@ -670,7 +871,10 @@ class VideoPlayer:
                 if self._audio_still_active():
                     return
                 self._on_playback_finished()
+                return
+            self._finish_if_picture_stalled_after_audio()
             return
+        self._picture_idle_since = None
         try:
             if not getattr(self, "bitmap_ctrl", None) or not bool(self.bitmap_ctrl):
                 self.stop()
@@ -723,6 +927,8 @@ class VideoPlayer:
                 pass
         self._timer.Stop()
         self.is_paused = True
+        self._picture_idle_since = None         # a pause is not a silent picture
+        self._state_changed()
 
     def _resume(self):
         ctrl = self._audio_ctrl()
@@ -733,6 +939,8 @@ class VideoPlayer:
                 pass
         self._timer.Start(self._timer_interval())
         self.is_paused = False
+        self._picture_idle_since = None         # the count starts again from here
+        self._state_changed()
 
     def _drain_frames(self):
         while True:
@@ -741,34 +949,31 @@ class VideoPlayer:
             except queue.Empty:
                 break
 
-    def _kill_ffmpeg_locked(self):
-        proc = self._ffmpeg_proc
-        self._ffmpeg_proc = None
-        if proc is not None:
-            try:
-                proc.kill()
-            except Exception as exc:
-                # Silently swallowed before this change — a report of
-                # ffmpeg.exe processes piling up over a long session had
-                # nothing in log.log to explain why. Usually benign (the
-                # process had already exited on its own right as stop()
-                # was called), but worth a trace either way.
-                logging.warning(
-                    "[video_player] failed to signal ffmpeg (pid=%s) to stop: %s",
-                    proc.pid, exc,
-                )
-            try:
-                proc.wait(timeout=2)
-            except Exception as exc:
-                # This one is the actual leak signal: kill() was sent but
-                # the process did not exit within 2s, so it may still be
-                # running after this call returns.
-                logging.warning(
-                    "[video_player] ffmpeg (pid=%s) did not exit within 2s "
-                    "after being killed — it may still be running: %s",
-                    proc.pid, exc,
-                )
+    def release_files(self, paths):
+        """Delete temporary copies a caller made for this player, after stop().
+        While the process that was just killed still holds them open Windows
+        refuses the delete, so they go to the worker that waits for it."""
+        paths = list(paths)
+        dying = getattr(self, "_dying_proc", None)
+        if dying is not None and dying.poll() is None:
+            hand_to_reaper(dying, paths)
+        else:
+            # Still open: held by an ffmpeg that a seek killed a moment ago.
+            left = remove_owned_files(paths)
+            if left:
+                hand_to_reaper(None, left)
 
-    def _kill_ffmpeg(self):
+    def _kill_ffmpeg_without_waiting(self):
+        """Signal ffmpeg to stop and return its process (or None) without
+        waiting for it to be gone."""
         with self._pipe_lock:
-            self._kill_ffmpeg_locked()
+            proc = self._ffmpeg_proc
+            self._ffmpeg_proc = None
+        if proc is None:
+            return None
+        try:
+            proc.kill()
+        except Exception as exc:
+            logging.warning("[video_player] failed to signal ffmpeg (pid=%s) to stop: %s",
+                            getattr(proc, "pid", "?"), exc)
+        return proc

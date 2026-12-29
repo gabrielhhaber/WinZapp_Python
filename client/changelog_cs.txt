@@ -4,6 +4,13 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Oznámení: po aktivaci oznámení WinZapp otevře chat a přesune fokus přesně na zprávu, ke které oznámení patří, ne na oddělovač nepřečtených ani na jinou zprávu; zpráva starší než načtená stránka se na pozadí přečte z databáze.
+- Chaty: pokud se nepodaří uložit údaje chatu (počet nepřečtených, název, stav archivace, poslední zpráva), například protože je databáze na okamžik zamčená, WinZapp jej nyní ponechá čekající a zkusí to znovu několikrát a ještě jednou při ukončení, místo aby na něj zapomněl.
+- Ukončení: pokud se nahrává hlasová zpráva (i pozastavená), WinZapp se nyní před ukončením zeptá: "Nahrává se hlasová zpráva. Zahodit nahrávku a ukončit aplikaci?". Výchozí je Zrušit a nahrávání pokračuje; "Zahodit a ukončit" nahrávání zastaví a smaže, nikdy ho neodešle. Při ukončení relace systémem Windows se otázka nezobrazí.
+- Stavový řádek: každá informace je nyní samostatná věta s tečkou na konci a přirozenou pauzou při čtení pomocí NVDA+End a řádek uvádí počet vybraných zpráv, jen když je skutečně vyberete, ne když pouze přesunete fokus.
+- Stavový řádek: když hlasová zpráva skončí, řádek už neříká, že se přehrává, při pozastavení říká "Pozastaveno" a už nezobrazuje stahování nebo odesílání, které skončilo nebo selhalo.
+- Stavový řádek: WinZapp vrátí řádek k dolnímu okraji okna, když se okno vrátí z oznamovací oblasti, je maximalizováno nebo mu je změněna velikost, takže NVDA+End vždy přečte stavový řádek, a ne jiný řádek.
+- Ukončení: po potvrzení ukončení (Ctrl+Q, nabídka nebo oznamovací oblast) se přehrávaná hlasová zpráva zastaví okamžitě, místo aby hrála ještě několik sekund, a během zavírání WinZapp nezačne žádný nový zvuk.
 - Archivované chaty: nová volba "Oznámení archivovaných chatů" v Nastavení > Obecné > Oznámení. Ve výchozím nastavení WinZapp na archivované chaty nikdy neupozorňuje, stejně jako WhatsApp; můžete zvolit upozorňování, pokud chat není ztlumený, nebo jen při vybraném panelu archivovaných či když je naposledy otevřený chat archivovaný.
 - Chaty s boty (Meta AI a dalšími): v Informacích o chatu tlačítko "Přejmenovat chat" (Alt+E) dá chatu libovolný název. Název zůstává jen v tomto počítači; v telefonu se nic nemění. Ponecháte-li pole prázdné, vrátí se původní název.
 - Nastavení (issue 1203): na kartě Přepis je automatický přepis hlasových zpráv nyní jeden seznam se třemi volbami: Žádný, Místně s Whisperem nebo Online s poskytovateli AI. Výběr jedné vypne druhou a přepis zpráv libovolného stáří zůstává jen místní.
@@ -190,6 +197,7 @@ NOVINKY
 
 OPRAVY
 
+- Spuštění WinZapp, zatímco se předchozí okno ještě zavírá (například hned po Ukončit), nyní počká na dokončení zavření, nejvýše 45 sekund, a poté se otevře normálně, místo aby skončilo bez otevření čehokoli a vyžadovalo druhé spuštění. Po vteřině čekání jednou oznámí, že se WinZapp ještě zavírá a spustí se sám.
 - Hlasové zprávy bez zvuku: když nahrávka nezachytí žádný zvuk, WinZapp nyní oznámí, že nahraný zvuk je tichý, v chatech i ve stavu, abyste mohli zkontrolovat mikrofon. Pokud redukce šumu vymaže veškerý zvuk z nahrávky, která ho měla, počítá se to jako selhání redukce (zpráva se odešle bez ní, nebo zůstane čekat, podle vaší volby). Do protokolu se nově zapisuje i použitý mikrofon a hlasitost nahrávky.
 - Zabezpečení: s WPPConnectem se přijaté fotky, videa, zvuky a další soubory teď stahují jen ze serverů samotného WhatsAppu. Dříve mohla záměrně připravená zpráva přimět WinZapp připojit se na adresu, kterou zvolil odesílatel.
 - Hovory (Neonize): zavření WinZappu nebo odpojení účtu během hovoru teď hovor nejdřív zavěsí. Dříve mohl druhý člověk zůstat v němém hovoru, dokud ho WhatsApp neukončil. Odpojení účtu, s oběma enginy, zavře také okno hovoru a mikrofon a ztiší hovor, který ještě vyzvání.

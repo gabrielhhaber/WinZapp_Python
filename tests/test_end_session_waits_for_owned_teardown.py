@@ -72,7 +72,7 @@ class _Stub:
     def _stop_wpp_server(self, budget=None):
         self.stopped_with = budget
 
-    def _flush_pending_debounced_saves(self):
+    def _flush_pending_debounced_saves(self, round_wait=None):
         pass
 
 

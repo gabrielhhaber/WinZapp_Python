@@ -4,6 +4,13 @@ This release brings fixes on top of 3.0.0.0.
 
 WHAT'S NEW
 
+- Notifications: activating a notification opens the chat and puts focus on exactly the message the notification is about, not on the unread separator or another message; a message older than the loaded page is read from the database in the background.
+- Chats: if saving a chat's details (unread count, name, archive state, last message) fails, for example because the database is locked for a moment, WinZapp now keeps the chat pending and tries again a few times, and once more when it exits, instead of forgetting it.
+- Exit: if a voice message is being recorded (also paused), WinZapp now asks before exiting: "A voice message is being recorded. Discard the recording and exit?". Cancel is the default and keeps the recording going; "Discard and exit" stops it and deletes it, and never sends it. The question does not appear when Windows ends the session.
+- Status bar: each piece of information is now its own sentence, with a full stop and a natural pause when read with NVDA+End, and the bar only says how many messages are selected when you really select them, not when you merely move the focus.
+- Status bar: when a voice message ends, the bar stops saying it is playing, says "Paused" while you pause it, and no longer shows a download or upload that has already finished or failed.
+- Status bar: WinZapp puts the bar back along the bottom edge of the window when it returns from the tray, is maximized or resized, so NVDA+End always reads the status bar and not another row.
+- Exit: once you confirm leaving (Ctrl+Q, the menu or the tray), the voice message that was playing stops at once instead of going on for a few seconds, and no new sound starts while WinZapp closes.
 - Archived chats: new option "Archived chat notifications" in Settings > General > Notifications. By default WinZapp never notifies archived chats, like WhatsApp; you can change it to notify unless the chat is muted, or only while the archived list is selected or the last opened chat is archived.
 - Chats with bots (Meta AI and others): in Chat info, the "Rename chat" button (Alt+R) gives the chat any name you like. The name stays on this computer only; nothing changes on your phone. Leave the field blank to go back to the original name.
 - Settings (issue 1203): on the Transcription tab, the automatic transcription of voice messages is now a single list with three choices: None, Local with Whisper, or Online with the AI providers. Picking one turns the other off, and transcribing messages of any age stays local-only.
@@ -190,6 +197,7 @@ WHAT'S NEW
 
 FIXES
 
+- Starting WinZapp while the previous window is still closing (for example right after Exit) now waits for it to finish, for up to 45 seconds, and then opens normally, instead of ending without opening anything and needing a second start. After a second of waiting it says once that WinZapp is still closing and will start by itself.
 - Silent voice messages: when a recording captures no sound at all, WinZapp now says that the recorded audio has no sound, in chats and in status, so you can check your microphone. If noise reduction erases all the sound of a recording that had audio, it counts as a failed reduction (the message is sent without it or kept pending, as you chose). The log now also records which microphone was used and how loud the recording was.
 - Security: with WPPConnect, photos, videos, audio and other received files are now only ever downloaded from WhatsApp's own servers. Before, a specially crafted message could make WinZapp connect to an address chosen by the sender.
 - Calls (Neonize): closing WinZapp or disconnecting the account during a call now hangs up first. Before, the other person could stay in a silent call until WhatsApp ended it. Disconnecting the account, on either engine, also closes the call window and the microphone, and a call still ringing here stops ringing.

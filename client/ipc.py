@@ -56,9 +56,18 @@ _IS_WINDOWS = sys.platform == "win32"
 # + MainWindow._SHUTDOWN_FLUSH_TIMEOUT                (15s: poll for CLOSED)
 # + MainWindow._TOKEN_PERSIST_GRACE_SECONDS           (5s:  token-file wait)
 # + ~2s taskkill-confirm poll
-# + _flush_pending_debounced_saves()                  (~3s)
+# + the flush before the Node stop                    (up to 5s, with a stuck
+#   database: chats_store.EARLY_FLUSH_QUEUE_WAIT_SECONDS twice, one per queue, and
+#   SESSION_END_ROUND_WAIT_SECONDS)
+# + _flush_pending_debounced_saves() after it          (up to 14s, the same way:
+#   chats_store.FLUSH_QUEUE_WAIT_SECONDS, FLUSH_ROUND_WAIT_SECONDS, 3s for the bridge)
 # + DatabaseBridge.close()'s own bounds                (12s)
-# = ~56s realistic worst case; 75s leaves real margin. If any of the budgets
+# = 72s with every one of them used up. A save that itself waits out SQLite's
+# busy_timeout (5s) holds the early flush for about 7s instead of 5 (measured), so
+# about 74s: under 75s, with little to spare. Not counted: up to 5s
+# of ServerEventWrites.close() and the UI-thread steps, which only a stuck database
+# or window uses. Past the poll the answer is released:False and this process still
+# ends by itself. If any of the budgets
 # above changes, this number and request_quit()'s own default (below) both
 # need re-checking together — raising only one silently reintroduces a
 # "gave up early, answered released:False for a session still flushing" bug.
@@ -115,8 +124,14 @@ class IpcListener:
         on_reject_ringing_call: Optional[Callable[[], bool]] = None,
         on_virtual_buffer_take: Optional[Callable[[Optional[str]], bool]] = None,
         on_virtual_buffer_resync: Optional[Callable[[], None]] = None,
+        closing_predicate: Optional[Callable[[], bool]] = None,
     ):
         self.global_dir = global_dir
+        # True once this process has committed to exiting (nothing can cancel
+        # it). A launch that asks to be brought forward is then told "closing"
+        # instead of getting an acknowledgement for a window that never shows,
+        # so it can wait for the process to end and start in its place.
+        self.closing_predicate = closing_predicate or (lambda: False)
         # Another account hands this one the virtual buffer's system-wide keys
         # (main_window/virtual_buffer_accounts.py), naming the buffer to land
         # on, or None for a silent handoff. Answers whether the keys are taken.
@@ -447,7 +462,16 @@ class IpcListener:
         cmd = req.get("cmd")
         rid = req.get("request_id")
         replies = []
-        if cmd == "activate":
+        if cmd in ("activate", "open_link", "probe") and self.closing_predicate():
+            replies.append(json.dumps({"request_id": rid, "closing": True}))
+        elif cmd == "probe":
+            # Only "is anyone there, and is it closing": shows nothing, so a
+            # background or minimised launch can ask without waking the window.
+            # A listener of an older version does not know the word and answers
+            # nothing, which the asker reads as "no answer" and then does what
+            # it always did.
+            replies.append(json.dumps({"request_id": rid, "ack": True}))
+        elif cmd == "activate":
             replies.append(json.dumps({"request_id": rid, "ack": True}))
             self._dispatch_activate(req.get("source", "user"))
         elif cmd == "open_link" and self.on_open_link is not None:
@@ -530,6 +554,7 @@ def _send_unix(global_dir: str, account_id: str, req: dict, timeout: float) -> O
 
 def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float):  # pragma: no cover
     import win32file
+    import win32pipe
     import pywintypes
 
     name = _pipe_name(global_dir, account_id)
@@ -544,11 +569,19 @@ def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float): 
             time.sleep(0.05)
             continue
         try:
+            # No FlushFileBuffers: it blocks until the peer reads, ignoring the
+            # deadline when the peer process is frozen. The handle stays open
+            # until the reply (or the deadline), so the data is not lost.
             win32file.WriteFile(handle, (json.dumps(req) + "\n").encode("utf-8"))
-            win32file.FlushFileBuffers(handle)
             data = b""
             while time.monotonic() < deadline:
                 try:
+                    # ReadFile on this PIPE_WAIT handle blocks for good when the
+                    # peer stops answering, so the deadline would never be seen:
+                    # poll for data first, as the listener's own read does.
+                    if win32pipe.PeekNamedPipe(handle, 0)[1] <= 0:
+                        time.sleep(0.01)
+                        continue
                     data += win32file.ReadFile(handle, 65536)[1]
                 except pywintypes.error:
                     break
@@ -582,6 +615,30 @@ def _read_replies(s: socket.socket, deadline: float) -> list[dict]:
                 except ValueError:
                     pass
     return replies
+
+
+#: What asking a running process to come forward can end in.
+ALIVE = "alive"                # it answered and is running normally
+CLOSING = "closing"            # it is exiting for good: wait for it, then start
+NO_ANSWER = "no_answer"        # nobody listening, or it did not answer in time
+
+
+def probe_instance(global_dir: str, account_id: str, timeout: float = 3.0) -> str:
+    """Whether the process holding the account runs normally, is closing, or does
+    not answer. Shows nothing and brings nothing forward."""
+    request = _make_request("probe")
+    try:
+        replies = _send(global_dir, account_id, request, timeout)
+    except Exception as exc:
+        # The process can end between the opening of its pipe and the write
+        # (pywintypes.error 232): gone is an answer too, not a failed wait.
+        logging.info("[ipc] probe not delivered: %s", type(exc).__name__)
+        return NO_ANSWER
+    if any(r.get("ack") for r in replies or []):
+        return ALIVE
+    if any(r.get("closing") for r in replies or []):
+        return CLOSING
+    return NO_ANSWER
 
 
 def request_activate(global_dir: str, account_id: str, source: str = "user",
@@ -671,6 +728,10 @@ def request_virtual_buffer_resync(global_dir: str, account_id: str,
 
 def request_quit(global_dir: str, account_id: str, timeout: float = 85.0) -> bool:
     """Ask the process owning account_id to quit.
+
+    An account still starting holds its lease long before its pipe exists (its
+    window is built after Node answers), so the connection is retried for the
+    whole timeout: giving up sooner would leave it running in the background.
 
     Returns True only once the target confirms it has RELEASED (terminated /
     dropped its mutex+lease), not merely acknowledged the request.

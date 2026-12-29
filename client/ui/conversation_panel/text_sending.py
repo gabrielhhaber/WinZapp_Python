@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from main_window.status_bar import send_failures_changed
 import copy
 import logging
 import threading
@@ -669,6 +670,8 @@ class TextSendingMixin:
         if tracked is not None:
             self.main_window._schedule_save(
                 dirty_jid=(tracked.get("key") or {}).get("remoteJid"))
+            if state == "_send_failed":      # an unconfirmed row is not counted as failed
+                send_failures_changed(self.main_window)
 
     def _mark_message_unconfirmed(self, local_id: str):
         """Mark a virtual message whose send timed out with an unknown outcome.

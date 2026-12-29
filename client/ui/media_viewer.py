@@ -481,7 +481,7 @@ class MediaViewerDialog(wx.Dialog):
                     return
                 if isinstance(result, (bytes, bytearray)):
                     suffix = str(item.get("extension") or "")
-                    tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+                    tmp = tempfile.NamedTemporaryFile(prefix="winzapp-media-", suffix=suffix, delete=False)
                     tmp.write(bytes(result))
                     tmp.close()
                     path2 = tmp.name
@@ -634,6 +634,8 @@ class MediaViewerDialog(wx.Dialog):
             if self._player.is_paused
             else self.i18n.t("media_viewer_pause")
         )
+        if not self._player.is_paused and not self._progress_timer.IsRunning():
+            self._progress_timer.Start(250)
 
     def _on_slider_drag(self, event):
         self._slider_dragging = True
@@ -645,6 +647,8 @@ class MediaViewerDialog(wx.Dialog):
             target = int(length * (self._position_slider.GetValue() / self.SLIDER_MAX))
             self._player.set_position(target)
         self._slider_dragging = False
+        if self._player.is_paused:
+            self._on_progress_timer(None)       # the tick is off while paused: refresh once
         event.Skip()
 
     def _seek_relative(self, delta_seconds: float):
@@ -665,6 +669,8 @@ class MediaViewerDialog(wx.Dialog):
         if not self._slider_dragging:
             value = int(max(0, min(self.SLIDER_MAX, new_pos * self.SLIDER_MAX / length)))
             self._position_slider.SetValue(value)
+        if self._player.is_paused:
+            self._on_progress_timer(None)       # the tick is off while paused: refresh once
 
     def _on_seek_back(self, event):
         self._seek_relative(-self.SEEK_SECONDS)
@@ -714,6 +720,9 @@ class MediaViewerDialog(wx.Dialog):
             )
         except (RuntimeError, wx.wxAssertionError, Exception):
             pass
+        if self._player.is_paused:
+            # Nothing moves while paused; _on_play_pause starts the tick again.
+            self._progress_timer.Stop()
 
     @staticmethod
     def _format_time(seconds: float) -> str:
@@ -868,8 +877,18 @@ class MediaViewerDialog(wx.Dialog):
         # temp files instead of touching a closed dialog.
         self._loading_generation += 1
         self._stop_current_media()
-        for path in list(self._owned_paths):
-            self._safe_unlink(path)
+        player = getattr(self, "_player", None)
+        release = getattr(player, "release_files", None)
+        if callable(release):
+            # ffmpeg may still hold a video copy for a few ms after stop().
+            try:
+                release(list(self._owned_paths))
+            except Exception:
+                for path in list(self._owned_paths):
+                    self._safe_unlink(path)
+        else:
+            for path in list(self._owned_paths):
+                self._safe_unlink(path)
         self._owned_paths.clear()
 
     def _show_error(self):

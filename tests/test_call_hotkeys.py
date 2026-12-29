@@ -608,7 +608,7 @@ def test_shutdown_releases_the_call_keys_before_stopping_anything():
         def _stop_default_output_follow(self):
             order.append("stop default-output watcher")
 
-        def _flush_pending_debounced_saves(self):
+        def _flush_pending_debounced_saves(self, round_wait=None):
             pass
 
     _Stub()._perform_shutdown()

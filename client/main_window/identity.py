@@ -13,6 +13,7 @@ import wx
 from core.jid_device import strip_device_suffix
 from core.jid_alias_guard import lid_phone_pair_allowed, retire_cross_self_aliases
 from core.contact_presence_query import query_targets
+from core.dirty_chats import rename_pending_save
 from core.phone_variants import other_brazilian_mobile_jid
 from main_window.chat_aliases import link_alias
 from main_window.presence_work import presence_work, wake_waiting_presence
@@ -147,6 +148,7 @@ class IdentityMixin:
             lid_chat["remoteJid"] = phone_jid
             self.chats[phone_jid] = lid_chat
         self.chats.pop(lid_jid, None)
+        rename_pending_save(self, lid_jid, phone_jid)
 
         # The in-memory merge above is only half the job: navigate_to_conversation()
         # reloads a conversation's messages straight from the database by its

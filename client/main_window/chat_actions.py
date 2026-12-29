@@ -10,6 +10,7 @@ import threading
 import time
 import wx
 from core import deleted_chats
+from main_window.status_bar import send_failures_changed
 from core.ordered_db_writes import save_metadata, submit_db_write
 from core.server_event_journal import op_clear, op_delete_chat
 from core.jid_device import strip_device_suffix
@@ -593,6 +594,7 @@ class ChatActionsMixin:
             if phone_jid and phone_jid not in self._deleted_chats:
                 self._deleted_chats.add(phone_jid)
         held = self.chats.pop(jid, None) or {}
+        send_failures_changed(self)         # its failed sends no longer count
         held_ids = [(m.get("key") or {}).get("id") for m in
                     (held.get("messages", {}).get("messages", {}).get("records", []) or [])
                     if isinstance(m, dict)]
@@ -635,6 +637,7 @@ class ChatActionsMixin:
             if keep_starred else []
         )
         chat.setdefault("messages", {}).setdefault("messages", {})["records"] = starred
+        send_failures_changed(self)         # cleared failed sends no longer count
         chat["unreadCount"] = 0
         if record_cutoff:
             cutoff = int(time.time())

@@ -4,6 +4,13 @@ W tej wersji dodano tłumaczenie wiadomości głosowych, dyktowanie, napisy na �
 
 NOWOŚCI
 
+- Powiadomienia: po aktywowaniu powiadomienia WinZapp otwiera czat i ustawia fokus dokładnie na wiadomości, której dotyczy powiadomienie, a nie na separatorze nieprzeczytanych ani na innej wiadomości; wiadomość starsza niż wczytana strona jest czytana z bazy danych w tle.
+- Czaty: jeśli zapis danych czatu (liczby nieprzeczytanych, nazwy, stanu archiwizacji, ostatniej wiadomości) się nie powiedzie, na przykład z powodu chwilowej blokady bazy danych, WinZapp zachowuje czat jako oczekujący i próbuje ponownie kilka razy oraz jeszcze raz przy zamykaniu, zamiast o nim zapomnieć.
+- Zamykanie: jeśli nagrywana jest wiadomość głosowa (także wstrzymana), WinZapp pyta przed zamknięciem: "Trwa nagrywanie wiadomości głosowej. Odrzucić nagranie i zakończyć?". Domyślnie wybrane jest Anuluj i nagrywanie trwa dalej; "Odrzuć i zakończ" zatrzymuje je i usuwa, nigdy go nie wysyłając. Pytanie nie pojawia się, gdy Windows kończy sesję.
+- Pasek stanu: każda informacja jest teraz osobnym zdaniem, z kropką na końcu i naturalną pauzą przy czytaniu przez NVDA+End, a pasek podaje liczbę zaznaczonych wiadomości tylko wtedy, gdy rzeczywiście je zaznaczysz, a nie gdy tylko przesuniesz fokus.
+- Pasek stanu: gdy kończy się wiadomość głosowa, pasek przestaje mówić, że jest odtwarzana, mówi "Wstrzymano", gdy ją wstrzymasz, i nie pokazuje już pobierania ani wysyłania, które się skończyło lub nie powiodło.
+- Pasek stanu: WinZapp ustawia pasek z powrotem przy dolnej krawędzi okna, gdy wraca ono z zasobnika, jest maksymalizowane lub zmienia rozmiar, dzięki czemu NVDA+End zawsze czyta pasek stanu, a nie inny wiersz.
+- Wyjście: po potwierdzeniu wyjścia (Ctrl+Q, menu lub zasobnik) odtwarzana wiadomość głosowa zatrzymuje się natychmiast, zamiast grać jeszcze kilka sekund, a podczas zamykania WinZapp nie zaczyna się żaden nowy dźwięk.
 - Zarchiwizowane czaty: w Ustawienia → Powiadomienia grupa „Powiadomienia z zarchiwizowanych czatów” pozwala wybrać, kiedy program ma powiadamiać o wiadomościach. Domyślnie obowiązuje „Nigdy nie powiadamiaj”, tak jak w WhatsAppie. Możesz powiadamiać o nowych wiadomościach z niewyciszonych czatów albo tylko wtedy, gdy jest widoczna lista zarchiwizowanych czatów lub ostatnio otwarty czat jest zarchiwizowany. Ustawienie nie wycisza odczytu wiadomości w czacie otwartym na pierwszym planie.
 - Czaty z botami (Meta AI i inne): w oknie informacji o czacie przycisk „Zmień nazwę czatu” (Alt+M) pozwala nadać czatowi własną nazwę na tym komputerze. Pozostaw puste pole, aby przywrócić pierwotną nazwę. Nazwa na telefonie pozostanie taka sama.
 - Ustawienia (zgłoszenie #1203): w kategorii „Transkrypcja lokalna” są trzy tryby automatycznej transkrypcji odebranych wiadomości głosowych i filmów: „Brak”, „Lokalnie, za pomocą Whispera” i „Online, za pomocą usług AI”. Transkrypcja starszych wiadomości odebranych z opóźnieniem jest dostępna w trybie lokalnym.
@@ -190,6 +197,7 @@ NOWOŚCI
 
 POPRAWKI
 
+- Uruchomienie WinZapp, gdy poprzednie okno jeszcze się zamyka (na przykład zaraz po Zakończ), czeka teraz na koniec zamykania, do 45 sekund, a potem otwiera się normalnie, zamiast kończyć bez otwarcia czegokolwiek i wymagać drugiego uruchomienia. Po sekundzie oczekiwania raz informuje, że WinZapp jeszcze się zamyka i uruchomi się sam.
 - Wiadomości głosowe bez dźwięku: w czacie i podczas nagrywania statusu WinZapp informuje, że w nagraniu nie słychać dźwięku, i prosi o sprawdzenie mikrofonu. Jeśli redukcja szumów usunie cały dźwięk z nagrania, WinZapp traktuje to jak nieudaną redukcję. Zależnie od ustawienia wiadomość zostaje wysłana bez redukcji lub oczekuje na wysłanie. Dziennik zapisuje też użyty mikrofon i poziom nagrania.
 - Bezpieczeństwo: w WPPConnect odebrane zdjęcia, filmy, pliki audio i inne pliki są teraz pobierane wyłącznie z serwerów WhatsApp. Wcześniej specjalnie przygotowana wiadomość mogła sprawić, że WinZapp łączył się z adresem wybranym przez nadawcę.
 - Połączenia (Neonize): zamknięcie WinZappa lub rozłączenie konta w trakcie rozmowy najpierw kończy połączenie. Wcześniej u drugiej osoby połączenie mogło trwać w ciszy, dopóki WhatsApp go nie zakończył. W obu silnikach rozłączenie konta zamyka okno połączenia, wyłącza mikrofon i zatrzymuje dzwonek przy połączeniu, które nie zostało jeszcze odebrane.

@@ -41,7 +41,7 @@ def _stopped_player(owned):
     import threading
     return SimpleNamespace(
         _stop_event=threading.Event(), _eof_reached=True, _timer=SimpleNamespace(Stop=lambda: None),
-        _tempo_ctrl=None, _audio_stream=None, _kill_ffmpeg=lambda: None, _drain_frames=lambda: None,
+        _tempo_ctrl=None, _audio_stream=None, _kill_ffmpeg_without_waiting=lambda: None, _drain_frames=lambda: None,
         _discard_temp_wav=lambda: None,
         _is_active=True, is_playing=True, is_paused=True, _owned_paths=list(owned))
 

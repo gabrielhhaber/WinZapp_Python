@@ -76,7 +76,7 @@ class TestTokenPersistWaitRunsRegardlessOfException:
         # except body in this method ends where the closing dedent to the
         # `if session_was_connected:` gate begins.
         gate_pos = block.index("if session_was_connected:")
-        wait_pos = block.index("self._wait_for_token_persisted(token)")
+        wait_pos = block.index("self._wait_for_token_persisted(")
 
         assert except_start < gate_pos < wait_pos, (
             "_wait_for_token_persisted must be called after (not nested "

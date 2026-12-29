@@ -282,7 +282,7 @@ class _Accounts:
         update_coord.try_create_runtime_lease(self.gd, pid=self.other.pid)
         self.quit_requests = []
 
-        def request_quit(gd, account):
+        def request_quit(gd, account, timeout):
             self.quit_requests.append(account)
             if quits:
                 self.other.kill()
@@ -647,8 +647,8 @@ class _Ending:
     def output(self, text, interrupt=False):
         self.spoken.append(text)
 
-    def quit_all_accounts(self):
-        self.quit_all.append(True)
+    def quit_all_accounts(self, *, confirmed=False):
+        self.quit_all.append(confirmed)
 
 
 class TestAnUpdateDownloadedInTheBackground:

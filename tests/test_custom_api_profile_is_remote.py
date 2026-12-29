@@ -170,8 +170,20 @@ class TestShutdown:
         stub.wpp_process = None
         swept = []
         stub._close_orphaned_server_sessions = lambda: swept.append(True)
-        WppServerMixin._stop_wpp_server(stub, budget=5.0)
+        stub._yield_to_in_progress_self_restart = lambda: None     # only the no-budget path asks
+        WppServerMixin._stop_wpp_server(stub)
         assert swept == [True]
+
+    def test_the_orphan_sweep_is_left_for_the_next_normal_exit_under_a_budget(self):
+        """A Windows session end has seconds; the sweep is optional and takes tens."""
+        stub = _Stub()
+        stub.token = ""
+        stub.global_dir = None
+        stub.wpp_process = None
+        swept = []
+        stub._close_orphaned_server_sessions = lambda: swept.append(True)
+        WppServerMixin._stop_wpp_server(stub, budget=5.0)
+        assert swept == []
 
     def test_a_bundled_server_left_from_a_crash_is_still_found_by_port(self):
         stub = _Stub(custom_api=False)
@@ -180,7 +192,7 @@ class TestShutdown:
         stub.wpp_process = None
         stub.wpp_port = 6300
         looked_up = []
-        stub._find_pid_listening_on_port = lambda port: looked_up.append(port)
+        stub._find_pid_listening_on_port = lambda port, timeout=10: looked_up.append(port)
         WppServerMixin._stop_wpp_server(stub, budget=5.0)
         assert looked_up == [6300]
         assert stub.audits[-1] == "no node pid to kill (proc gone / port free)"

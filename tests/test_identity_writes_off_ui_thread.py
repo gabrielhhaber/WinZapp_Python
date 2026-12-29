@@ -109,7 +109,7 @@ class TestTheWiring:
         src = inspect.getsource(window_lifecycle.WindowLifecycleMixin._flush_pending_debounced_saves)
         assert "writer.drain(" in src
         perform = inspect.getsource(window_lifecycle.WindowLifecycleMixin._perform_shutdown)
-        assert perform.index("self._flush_pending_debounced_saves()") < perform.index(
+        assert perform.index("self._flush_pending_debounced_saves)") < perform.index(
             "self.db.close()")
 
     def test_identity_imports_the_thread_check(self):

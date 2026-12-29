@@ -1488,7 +1488,8 @@ class WppServerMixin:
         # whose status is not exactly CONNECTED/open, which corrupts the profile
         # into 'Session Unpaired' on next launch. If a failing account shows a
         # non-CONNECTED status here, that force-kill path is the culprit.
-        pre_status = self._raw_session_status() if token else "(no token)"
+        pre_status = (self._raw_session_status(timeout=_phase_timeout(10)) if token
+                      else "(no token)")
         self._shutdown_audit(f"_stop_wpp_server START account={getattr(self,'account_id','?')} "
                              f"session={session_name!r} port={getattr(self,'wpp_port','?')} "
                              f"pre_close_status={pre_status!r}")
@@ -1564,7 +1565,9 @@ class WppServerMixin:
             # for, same "nothing to lose" reasoning _on_disconnect() already
             # applies to an unpaired account.
             if session_was_connected:
-                self._wait_for_token_persisted(token)
+                self._wait_for_token_persisted(
+                    token, timeout=_phase_timeout(self._TOKEN_PERSIST_GRACE_SECONDS)
+                    if deadline is not None else None)
 
         # STEP 2: stop OUR OWN Node. Each account now runs its own Node on its
         # own port (revised architecture), so there is no shared server to spare
@@ -1594,7 +1597,10 @@ class WppServerMixin:
         # are other accounts' of this install -- one still starting would be
         # closed, and close-session drops it from the bridge's list of accounts
         # to resume.
-        if getattr(self, "wpp_custom_api", False) and not self._uses_neonize():
+        # Not under a budget (Windows session end): cleaning up other sessions
+        # is optional and takes tens of seconds; the next normal exit does it.
+        if (getattr(self, "wpp_custom_api", False) and not self._uses_neonize()
+                and deadline is None):
             try:
                 self._close_orphaned_server_sessions()
             except Exception:
@@ -1619,7 +1625,8 @@ class WppServerMixin:
             # already open (e.g. a previous session was force-quit and its
             # node.exe never got killed). Locate the orphaned process by the
             # port it's listening on so it doesn't leak across restarts.
-            pid = self._find_pid_listening_on_port(self.wpp_port)
+            pid = self._find_pid_listening_on_port(
+                self.wpp_port, timeout=max(2.0, _phase_timeout(10)))
 
         if pid:
             if not browser_closed_cleanly:
@@ -1630,7 +1637,8 @@ class WppServerMixin:
                 )
             if session_name:
                 if self.wait_for_profile_release(
-                    session_name, timeout=_phase_timeout(15.0)
+                    session_name, timeout=_phase_timeout(15.0),
+                    extra_kill=deadline is None,
                 ):
                     try:
                         released_fp = self._login_store_fingerprint(session_name)
@@ -1653,7 +1661,10 @@ class WppServerMixin:
                         ["taskkill", "/F", "/T", "/PID", str(pid)],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
-                        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+                        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
+                        # Node must still be ended when the budget is spent (a
+                        # survivor holds the profile), so never below 2 s.
+                        timeout=max(2.0, _phase_timeout(10)),
                     )
                 elif proc is not None:
                     proc.terminate()
@@ -1739,7 +1750,7 @@ class WppServerMixin:
         if closed:
             logging.info("[orphan-sweep] closed %d orphaned server session(s)", closed)
 
-    def _find_pid_listening_on_port(self, port):
+    def _find_pid_listening_on_port(self, port, timeout: float = 10):
         """Return the PID of the node.exe process listening on *port* (Windows only).
 
         Used when this session reused an already-running WPPConnect Server
@@ -1756,6 +1767,7 @@ class WppServerMixin:
                 creationflags=no_window,
                 text=True,
                 stderr=subprocess.DEVNULL,
+                timeout=timeout,            # a lookup, never a reason to hold an exit
             )
         except Exception:
             return None
@@ -1777,6 +1789,7 @@ class WppServerMixin:
                     creationflags=no_window,
                     text=True,
                     stderr=subprocess.DEVNULL,
+                    timeout=min(5, max(2.0, timeout)),
                 )
             except Exception:
                 continue

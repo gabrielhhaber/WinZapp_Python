@@ -18,10 +18,10 @@ import subprocess
 import time
 
 
-def find_pid_listening_on_port(self, port):
+def find_pid_listening_on_port(self, port, timeout=10):
     try:
         out = subprocess.run(["lsof", "-nP", f"-iTCP:{int(port)}", "-sTCP:LISTEN", "-t"],
-                             capture_output=True, text=True, timeout=5).stdout
+                             capture_output=True, text=True, timeout=min(5, timeout)).stdout
     except Exception:
         return None
     pids = [int(p) for p in out.split() if p.isdigit()]

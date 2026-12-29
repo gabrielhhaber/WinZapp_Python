@@ -303,7 +303,7 @@ class _ProfileStub:
         self.polls = 0
         self.kills = []
 
-    def _chrome_pids_owning_session(self, session_name):
+    def _chrome_pids_owning_session(self, session_name, timeout=15):
         self.polls += 1
         self.clock.now += self.clock.poll_cost
         return ["4242"]          # a holder that never lets go

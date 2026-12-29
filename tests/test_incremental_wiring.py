@@ -406,13 +406,70 @@ def test_stop_recording_stream_closes_only_the_sessions_own_stream():
     assert session_a["device_failed"] is False
 
 
-def test_stop_recording_stream_without_session_uses_panel_handles():
+def _stop_in_background(panel, monkeypatch):
+    """Start the stop as the UI thread does; the returned function is the thread's work."""
+    threads = []
+    monkeypatch.setattr(vr.threading, "Thread", lambda target, args=(), **kw: threads.append(
+        lambda: target(*args)) or types.SimpleNamespace(start=lambda: None))
+    panel._stop_recording_stream = types.MethodType(
+        vr.VoiceRecordingMixin._stop_recording_stream, panel)
+    vr.VoiceRecordingMixin._stop_recording_in_background(panel)
+    assert len(threads) == 1
+    return threads[0]
+
+
+@pytest.mark.parametrize("attributes", [("_recording_stream",), ("_recording_stream", "_sd_stream")])
+def test_without_a_session_the_panels_stream_is_closed_off_the_ui_thread(monkeypatch, attributes):
     panel = _FakePanel()
+    panel._incremental_session = None
     stream = _FakeStream()
-    panel._recording_stream = stream
-    vr.VoiceRecordingMixin._stop_recording_stream(panel, None)
+    panel._recording_stream = panel._sd_stream = None
+    for name in attributes:
+        setattr(panel, name, stream)
+    work = _stop_in_background(panel, monkeypatch)
+    assert not stream.closed                                # nothing blocks the UI thread
+    assert panel._recording_stream is None and panel._sd_stream is None
+    work()
     assert stream.closed
-    assert panel._recording_stream is None
+
+
+@pytest.mark.parametrize("action", ["_discard_voice_message", "_cancel_active_recording",
+                                    "_send_voice_message"])
+def test_every_way_out_of_a_recording_closes_the_microphone(monkeypatch, action):
+    """Discard, leaving the chat (or the app) and Send: the real method, up to
+    where it stops the capture."""
+    from unittest.mock import MagicMock
+    panel = MagicMock()
+    stream = _FakeStream()
+    panel._is_recording, panel._recording_starting = True, False
+    panel._recording_system_audio = panel._system_audio_interrupted = False
+    panel._recording_open_token, panel._system_audio_session = 0, None
+    panel._incremental_session = panel._sd_stream = None
+    panel._recording_stream, panel._recording_frames = stream, []
+    for name in ("_stop_recording_in_background", "_stop_recording_stream"):
+        setattr(panel, name, types.MethodType(getattr(vr.VoiceRecordingMixin, name), panel))
+    panel._close_stream_handle = vr.VoiceRecordingMixin._close_stream_handle
+    threads = []
+    monkeypatch.setattr(vr.threading, "Thread", lambda target, args=(), **kw: threads.append(
+        lambda: target(*args)) or types.SimpleNamespace(start=lambda: None))
+    getattr(vr.VoiceRecordingMixin, action)(panel, *(
+        () if action == "_cancel_active_recording" else (None,)))
+    assert not stream.closed and panel._recording_stream is None and not panel._is_recording
+    for work in threads:
+        work()
+    assert stream.closed
+
+
+def test_a_slow_close_never_reaches_the_next_recordings_stream(monkeypatch):
+    panel = _FakePanel()
+    panel._incremental_session = panel._sd_stream = None
+    first, second = _FakeStream(), _FakeStream()
+    panel._recording_stream = first
+    work = _stop_in_background(panel, monkeypatch)
+    panel._recording_stream = panel._sd_stream = second     # recorded again meanwhile
+    work()
+    assert first.closed and not second.closed
+    assert panel._recording_stream is second and panel._sd_stream is second
 
 
 def test_stop_recording_stream_failed_close_is_not_reported_confirmed():
@@ -425,14 +482,16 @@ def test_stop_recording_stream_failed_close_is_not_reported_confirmed():
     assert session["device_failed"] is True
 
 
-def test_stop_recording_stream_defaults_to_the_active_session():
+def test_the_active_session_is_taken_before_it_can_be_replaced(monkeypatch):
     panel = _FakePanel()
     panel._sd_stream = None
     panel._recording_stream = None
     session = _session_with_close()
     panel._incremental_session = session
-    vr.VoiceRecordingMixin._stop_recording_stream(panel)   # no explicit session
-    assert session["stopped_event"].is_set()
+    work = _stop_in_background(panel, monkeypatch)
+    later = panel._incremental_session = _session_with_close("later")
+    work()
+    assert session["stopped_event"].is_set() and not later["stopped_event"].is_set()
 
 
 def test_on_destroy_cancels_incremental_for_normal_mic_recording():
@@ -571,8 +630,10 @@ class _SendPanel:
                                 getattr(vr.VoiceRecordingMixin, n)(self, *a, **k))
                      )(_name))
 
-    def _stop_recording_stream(self, session=None):
-        return vr.VoiceRecordingMixin._stop_recording_stream(self, session)
+    _stop_recording_in_background = vr.VoiceRecordingMixin._stop_recording_in_background
+
+    def _stop_recording_stream(self, session=None, streams=()):
+        return vr.VoiceRecordingMixin._stop_recording_stream(self, session, streams)
 
     def _is_cancelled_pending(self, local_id):
         return False

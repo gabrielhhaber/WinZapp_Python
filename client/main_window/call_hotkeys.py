@@ -39,6 +39,7 @@ from core.call_logic import (
     first_answerable_call,
 )
 from core.dialog_foreground import force_foreground
+from main_window.exit_silence import calls_closed
 from core.hotkey_sync import release_hotkey_managers, sync_hotkey_managers
 from main_window.win32_helpers import _HotkeyManager
 
@@ -123,7 +124,7 @@ class CallHotkeysMixin:
         return identity, details
 
     def _answer_call_from_hotkey(self):
-        if getattr(self, "_shutting_down", False):
+        if calls_closed(self) or getattr(self, "_shutting_down", False):
             return
         identity, details = self._ringing_call_for_hotkey()
         if not identity:
