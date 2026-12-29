@@ -92,8 +92,13 @@ def jpeg_frames(data: bytes) -> tuple:
         data = data[end + 2:]
 
 
-def encoder_command(ffmpeg: str) -> list:
-    return [ffmpeg, "-hide_banner", "-loglevel", "error", "-fflags", "nobuffer",
+def encoder_command(ffmpeg: str, platform_name: str = None) -> list:
+    # Linux uses the distribution's ffmpeg, and 6.1 (Ubuntu 24.04) loses
+    # frames of a piped MJPEG stream with "nobuffer"; without it each still
+    # comes out as it goes in.
+    linux = (platform_name or sys.platform).startswith("linux")
+    low_delay = [] if linux else ["-fflags", "nobuffer"]
+    return [ffmpeg, "-hide_banner", "-loglevel", "error", *low_delay,
             "-probesize", "32", "-analyzeduration", "0",
             "-threads", "1", "-f", "mjpeg", "-framerate", str(FPS), "-i", "-", "-an",
             "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p",

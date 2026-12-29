@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WinZapp
+GenericName=WhatsApp Client
+Comment=Accessible WhatsApp desktop client built for screen readers
+Exec=winzapp %U
+Icon=io.github.gabrielhhaber.WinZapp
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=whatsapp;chat;messaging;accessible;orca;
+StartupNotify=true
+StartupWMClass=WinZapp
