@@ -1,0 +1,59 @@
+name: Linux build
+
+# Builds the self-contained Linux bundle (linux/build_app.py) and runs the
+# Linux layer's tests. Path-scoped like build-macos.yml so Windows-only PRs
+# never wait on it; tests/test_linux_layer_contract.py catches client/ renames
+# on every CI run.
+on:
+  pull_request:
+    paths:
+      - "linux/**"
+      - ".github/workflows/build-linux.yml"
+      - "setup_api.py"
+      - "requirements.txt"
+      - "client/api_patches/**"
+      - "client/node_download_config.py"
+      - "client/ui/listbox_list_ctrl.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux build and GTK/audio dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-dev libgirepository1.0-dev libcairo2-dev \
+            portaudio19-dev libsdl2-dev libnotify-bin speech-dispatcher \
+            v4l-utils libspeexdsp1 ffmpeg xvfb
+
+      - name: Build WinZapp for Linux
+        run: python linux/build_app.py --tarball
+
+      # After the build: .pydeps holds pytest and wxPython.
+      - name: Linux layer tests
+        env:
+          PYTHONPATH: .pydeps
+        run: xvfb-run -a python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: WinZapp-linux-x86_64
+          path: linux/dist/WinZapp-linux-*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
