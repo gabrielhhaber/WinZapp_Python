@@ -48,6 +48,23 @@ def clear_open_conversation_toast(window) -> None:
         logging.exception("[notify] clearing the open chat's toast failed")
 
 
+_once_lock = threading.Lock()
+
+
+def first_time(window, flag: str) -> bool:
+    """True the first time it is asked for *flag* on *window*, False after.
+
+    An exit can be reached twice (the close button and the tray, an update's
+    quit and the user's): the second must not arm another deadline, start
+    another teardown thread or remove the account a second time, nor let its
+    thread end the process while the first is still deleting files."""
+    with _once_lock:
+        if vars(window).get(flag):      # not getattr: a Mock answers every name
+            return False
+        setattr(window, flag, True)
+        return True
+
+
 def _arm_hard_exit(seconds: float, reason: str, audit=None) -> threading.Timer:
     """os._exit(0) after `seconds`, whatever else is stuck by then.
 
@@ -706,6 +723,9 @@ class WindowLifecycleMixin:
         See tests/test_shutdown_wait.py.
         """
         silence_for_exit(self)
+        if not first_time(self, "_real_exit_started"):
+            logging.info("[shutdown] real_exit() asked again; the first one is running")
+            return
         # The safety net first: whatever fails below, the process still ends.
         _arm_hard_exit(self._QUIT_HARD_DEADLINE_SECONDS, "quit did not finish",
                        audit=getattr(self, "_shutdown_audit", None))
@@ -744,7 +764,7 @@ class WindowLifecycleMixin:
         finally be removed (account_removal.py). Anything left over is finished
         at the next start."""
         account_id = getattr(self, "_purge_account_on_exit", None)
-        if not account_id:
+        if not account_id or not first_time(self, "_purge_started"):
             return
         try:
             import account_removal
@@ -873,6 +893,16 @@ class WindowLifecycleMixin:
                 except Exception as exc:
                     logging.warning("[shutdown] stopping transcriptions failed: %s",
                                     type(exc).__name__)
+            # After the runs above were cancelled: a whisper.cpp server that
+            # keeps a model loaded, ended now and not with the process.
+            # Only if it was loaded this run: nothing to stop otherwise, and an
+            # import is work the exit should not do.
+            try:
+                whisper_server = sys.modules.get("core.transcription.whisper_cpp_server")
+                if whisper_server is not None:
+                    whisper_server.stop_for_exit()
+            except Exception:
+                logging.warning("[shutdown] stopping the whisper.cpp server failed", exc_info=True)
             # The noise reducer's own process: os._exit() below skips atexit.
             try:
                 from core.cuda_components import noise_worker_host

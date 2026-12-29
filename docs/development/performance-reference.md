@@ -249,3 +249,38 @@ meanwhile. Teardown steps are independent: a failure releasing one resource must
 not stop the release of the others (see `exit_step` in
 `client/main_window/exit_silence.py`). A decrypted copy carries a `winzapp-`
 prefix that `temp_sweep` knows, so a crash cannot leave it forever.
+
+## The exit path
+
+Ctrl+Q until the last process is gone is one more place where every rule above
+applies. The inventory of what waits there, and the reasons, is
+[exit-timeouts.md](../reference/exit-timeouts.md); it is edited in the same change
+as any wait added to, or removed from, the teardown.
+
+- Ownership: a component that owns a thread, process, pipe, stream or temporary
+  file names, when it is written, the step that ends it at exit. `atexit` and
+  `__del__` do not run after `os._exit`, so an `atexit.register` is only a second
+  chance, never the release. The step goes in `_perform_shutdown` through
+  `exit_step`, and only if the module was loaded this run (`sys.modules.get`): an
+  exit does not import code to find nothing to stop.
+- Init: a component that starts work checks, at its entry, that the exit has not
+  begun (`exit_requested`, `_shutting_down`, or its own `_closing`), and refuses
+  with a result its caller does not turn into a fallback (a cancellation, not
+  "unavailable", which starts the slower program).
+- Cancel: what is stopped before an exit can still be called off (a question
+  open) is not stopped; the stop starts at `silence_for_exit`, and nothing
+  un-stops. Answering No leaves sound, sync, microphone and recording as they were.
+- Finish: a wait on the exit path has a maximum, taken from the monotonic clock,
+  and says what happens on expiry. Waits that run one after another share one
+  deadline, or are added in the inventory. A call with its own minimum timeout is
+  written down as an overshoot of the shared budget, with the reason.
+- Release: a process is stopped only when it is proven to be this instance's
+  (a pid file with its creation stamp, a lease, a session name in the command
+  line), never by image name alone, and never when another live account uses it.
+- Behaviour at exit: nothing allocates for the exit. No reload, no copy of a big
+  structure, no new helper process (PowerShell, WMI) that a handle already held
+  could answer; saves write what is dirty, not everything.
+- After an exception: each step stands alone (`exit_step`), the mandatory writes
+  come before the long waits, and the process always ends (the hard deadlines).
+- Twice: every way out can be reached twice; the second does nothing
+  (`window_lifecycle.first_time`).

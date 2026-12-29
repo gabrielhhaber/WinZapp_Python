@@ -278,6 +278,9 @@ def _transcription_slot_of_this_process(monkeypatch):
     # and no gap a connection test recorded reaches the age of another test's message
     from core.transcription import auto_queue
     monkeypatch.setattr(auto_queue, "listening_gaps", auto_queue.ListeningGaps())
+    # a test that ran the exit teardown must not leave "closing" set for the next
+    from core.transcription import whisper_cpp_server
+    monkeypatch.setattr(whisper_cpp_server, "_closing", False)
 
 
 # ── Fixtures: Keys / Encryption ───────────────────────────────────────────────

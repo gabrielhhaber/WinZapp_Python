@@ -319,6 +319,7 @@
     "4fe8ec07c6b1": "Modo escuro (PR 1410, de tareh7z): as caixas de seleção e os botões de opção vol",
     "84589be0cc37": "Atalhos dos grupos de opções: Alt mais a letra do nome de um grupo de botões de ",
     "630576381ffc": "Chamadas de vídeo (Neonize): a imagem da outra pessoa podia ficar parada quase a",
-    "7908b3c3e1e0": "Status: na janela \"Meu status\", os seus vídeos agora tocam sozinhos e a imagem o"
+    "7908b3c3e1e0": "Status: na janela \"Meu status\", os seus vídeos agora tocam sozinhos e a imagem o",
+    "f862225229ae": "Sair: o fechamento deixou de esperar 15 segundos por uma conta do motor Neonize "
   }
 }

@@ -259,6 +259,8 @@ class SessionLifecycleMixin:
         import connection_state as cs
         if timeout is None:
             timeout = self._SHUTDOWN_FLUSH_TIMEOUT
+        # A stub or an old caller without the engine reads as WPPConnect.
+        browserless = bool(getattr(self, "_uses_neonize", lambda: False)())
         deadline = time.monotonic() + timeout
         headers = {"Authorization": f"Bearer {token}"}
         url = f"{self.wpp_server}:{self.wpp_port}/api/{token}/status-session"
@@ -279,7 +281,7 @@ class SessionLifecycleMixin:
                     self._shutdown_audit(
                         f"flush poll #{polls} status={status!r} "
                         f"elapsed={time.monotonic()-started:.1f}s")
-                    if cs.session_closed_after_flush(status):
+                    if cs.session_closed_after_flush(status, browserless):
                         return True
                 else:
                     self._shutdown_audit(
@@ -735,6 +737,10 @@ class SessionLifecycleMixin:
         session_name = (token or "").split(":")[0]
         if not token_dir or not session_name:
             return True  # nothing to check — never block on missing config
+        if getattr(self, "_uses_neonize", lambda: False)():
+            # The bridge writes no <session>.data.json; a token dir left in the
+            # environment by an earlier Node run would only cost the whole wait.
+            return True
         token_file = os.path.join(token_dir, f"{session_name}.data.json")
         grace = self._TOKEN_PERSIST_GRACE_SECONDS
         if timeout is not None:
