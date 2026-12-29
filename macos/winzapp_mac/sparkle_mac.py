@@ -226,6 +226,8 @@ def _quit_other_accounts(mw, others):
         from core.quit_peers import ask_peers_to_quit
         logging.info("[sparkle_mac] asking %d other account(s) to quit before the update", len(others))
         ask_peers_to_quit(others, lambda other, left: ipc.request_quit(gd, other, timeout=left))
+        if others:
+            logging.info("[sparkle_mac] other accounts asked to quit: %d", len(others))
     except Exception:
         logging.exception("[sparkle_mac] quitting the other accounts failed")
 
