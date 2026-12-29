@@ -236,3 +236,16 @@ short and keeps its numbered sections, and the agents point at it.
   operation's owner, not inferred from a position that may never be reached
   (a slowed BASS channel stops short of its length). Do not make a late state
   true sooner by shortening the interval.
+
+## Every resource has a release, and every job a way to end
+
+A component that creates a resource while running (a thread, executor, timer,
+process, pipe, stream, file, temporary or decrypted copy, connection, handle,
+window) defines, when it is written, how that resource is released on a normal
+end, on failure, after a partly finished start, on cancellation and when the
+window or the application closes. A background job states in advance how it is
+cancelled, how it ends and what happens to it if the window or the app closes
+meanwhile. Teardown steps are independent: a failure releasing one resource must
+not stop the release of the others (see `exit_step` in
+`client/main_window/exit_silence.py`). A decrypted copy carries a `winzapp-`
+prefix that `temp_sweep` knows, so a crash cannot leave it forever.

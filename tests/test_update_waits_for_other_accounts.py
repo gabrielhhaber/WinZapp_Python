@@ -99,7 +99,7 @@ class TestQuitOtherAccounts:
                             lambda _gd: [{"pid": 5151}, {"pid": 6161}, {"pid": None, "_corrupt": True}])
         monkeypatch.setattr(node_coord, "live_node_leases",
                             lambda _gd, is_alive: [{"account_id": "me"}, {"account_id": "b"}, {"account_id": "c"}])
-        monkeypatch.setattr(ipc, "request_quit", lambda _gd, acc: asked.append(acc) or True)
+        monkeypatch.setattr(ipc, "request_quit", lambda _gd, acc, **kw: asked.append(acc) or True)
 
         stub = _stub(_mw(gd, "me"))
         pids = stub._quit_other_accounts()
@@ -115,7 +115,7 @@ class TestQuitOtherAccounts:
 
         asked = []
 
-        def _quit(_gd, acc):
+        def _quit(_gd, acc, **kw):
             asked.append(acc)
             if acc == "b":
                 raise OSError("pipe gone")

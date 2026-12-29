@@ -83,6 +83,13 @@ FLUSH_ROUND_WAIT_SECONDS = 6.0
 #: The same at a Windows session end, where Windows is waiting for the answer and
 #: the last saves have _EXIT_HARD_DEADLINE_SECONDS (8 s) in all.
 SESSION_END_ROUND_WAIT_SECONDS = 3.0
+#: The most the exit waits for each queue of writes already handed off (LID mappings
+#: and group permissions; what user actions queued on the bridge, which has 3 s at
+#: most). Counted in ipc._QUIT_RELEASE_POLL_SECONDS.
+FLUSH_QUEUE_WAIT_SECONDS = 5.0
+#: The same in the pass before the Node stop: a stuck database is waited for once,
+#: at the end, not twice.
+EARLY_FLUSH_QUEUE_WAIT_SECONDS = 1.0
 
 
 def discard_pending_chat_saves(window) -> None:

@@ -580,7 +580,7 @@ class TestShutdownCallsIt:
             def _stop_wpp_server(self):
                 order.append("server")
 
-            def _flush_pending_debounced_saves(self):
+            def _flush_pending_debounced_saves(self, round_wait=None):
                 pass
 
         assert _Stub()._perform_shutdown() is True

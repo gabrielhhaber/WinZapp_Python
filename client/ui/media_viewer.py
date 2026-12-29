@@ -481,7 +481,7 @@ class MediaViewerDialog(wx.Dialog):
                     return
                 if isinstance(result, (bytes, bytearray)):
                     suffix = str(item.get("extension") or "")
-                    tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+                    tmp = tempfile.NamedTemporaryFile(prefix="winzapp-media-", suffix=suffix, delete=False)
                     tmp.write(bytes(result))
                     tmp.close()
                     path2 = tmp.name

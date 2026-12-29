@@ -24,6 +24,7 @@ from core.utils import (
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from main_window.close_action import confirm_exit_with_unsent
+from main_window.exit_silence import arm_exit_before_real_exit, exit_step, silence_for_exit
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
@@ -582,6 +583,8 @@ class WindowChromeMixin:
         logging.info("[accounts] closing %s; bringing %s forward", acc_id, target)
         self.output(self.i18n.t("acc_close_current_done").format(
             name=getattr(self, "account_name", "") or acc_id), interrupt=True)
+        silence_for_exit(self)
+        exit_step("safety exit", arm_exit_before_real_exit, self)
         try:
             self.Hide()
         except Exception:
@@ -899,27 +902,36 @@ class WindowChromeMixin:
         main thread — everything below is bounded in tens of seconds and a
         blocked main thread means a frozen, silent window.
         """
+        from main_window.window_lifecycle import _arm_hard_exit
+        # An overall deadline here too (real_exit has one): a step that hangs
+        # must not leave this process alive after it said it was released.
+        _arm_hard_exit(self._QUIT_HARD_DEADLINE_SECONDS, "ipc quit did not finish",
+                       audit=getattr(self, "_shutdown_audit", None))
         did_work = False
-        self._exit_requested = True       # a launch meanwhile waits for this process
+        # Before the teardown: a launch meanwhile waits for this process.
+        silence_for_exit(self)
         try:
             did_work = self._perform_shutdown()
-        finally:
-            # Reachable now (teardown does not call os._exit). Let the IPC
-            # listener observe this and reply released:True to the initiator.
-            self._ipc_released = True
-        # Give the listener thread a moment to send the released reply before we
-        # vanish (its poll loop checks the predicate every 50ms).
-        time.sleep(0.3)
+        except Exception:
+            logging.exception("[ipc] the teardown failed")
         if not did_work:
             # Another path already owns teardown — wait for it to actually
             # finish rather than killing the process out from under its
             # still-in-progress _stop_wpp_server().
-            self._teardown_complete_event.wait(
-                timeout=self._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS
-            )
+            did_work = self._teardown_complete_event.wait(
+                timeout=self._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS)
+        if did_work:
+            # Only now: "released" means the teardown is over, whoever ran it.
+            # The listener sees it and replies released:True to the initiator.
+            self._ipc_released = True
+            # Give the listener thread a moment to send the released reply before
+            # we vanish (its poll loop checks the predicate every 50ms).
+            time.sleep(0.3)
+        else:
+            logging.warning("[ipc] the teardown did not finish in time; not reporting released")
         self._terminate_process()
 
-    def quit_all_accounts(self):
+    def quit_all_accounts(self, *, confirmed=False):
         """Quit the WHOLE app: gracefully stop every OTHER account's background
         process, then exit this one. Bound to the 'Exit' menu item and the tray
         'Exit' — the user expects 'quit' to close WinZapp entirely, not leave
@@ -943,19 +955,26 @@ class WindowChromeMixin:
         bound straight to the Exit menu item and the tray Exit, i.e. it is
         always entered on the wx main thread. The window is hidden first so
         quitting still looks instant.
+
+        ``confirmed``: this account is already ending (real_exit() on the Mac
+        with an update armed, macos/winzapp_mac/install_on_quit.py), so nothing
+        is asked and an exit already marked as confirmed does not stop it.
         """
-        if not confirm_exit_with_unsent(self):
-            return
-        # An update downloaded for "install when I exit" goes in now, and the
-        # app is not started again (update_on_exit.py).
-        checker = getattr(self, "_update_checker", None)
-        install_on_exit = getattr(checker, "install_staged_on_exit", None)
-        if callable(install_on_exit) and install_on_exit():
-            return
-        # Only now is it certain. An install that ends without launching asks
-        # to exit again, and that question can still keep this window open: a
-        # flag set earlier would leave it telling every launch it is closing.
-        self._exit_requested = True
+        if not confirmed:
+            if vars(self).get("_exit_requested"):
+                return          # already quitting: a second Exit starts nothing
+            if not confirm_exit_with_unsent(self):
+                return
+            # An update downloaded for "install when I exit" goes in now, and the
+            # app is not started again (update_on_exit.py).
+            checker = getattr(self, "_update_checker", None)
+            install_on_exit = getattr(checker, "install_staged_on_exit", None)
+            if callable(install_on_exit) and install_on_exit():
+                return      # that exit goes through real_exit(), which silences
+        # Only now is it certain: stop the sound and tell every launch meanwhile
+        # that this process is closing. An install that ends without launching
+        # asks to exit again, and that question can still keep this window open.
+        silence_for_exit(self)
 
         gd = getattr(self, "global_dir", None)
         acc_id = getattr(self, "account_id", None)
@@ -963,6 +982,7 @@ class WindowChromeMixin:
             self.real_exit()
             return
 
+        exit_step("safety exit", arm_exit_before_real_exit, self)
         try:
             self.Hide()
         except Exception:
@@ -976,14 +996,12 @@ class WindowChromeMixin:
                 others = [l.get("account_id") for l in node_coord.live_node_leases(
                     gd, is_alive=update_coord.lease_alive) if not l.get("_corrupt")]
                 others = [a for a in others if a and a != acc_id]
-                for other in others:
-                    try:
-                        logging.info("[quit-all] asking account %s to quit", other)
-                        # No explicit timeout: request_quit()'s own default
-                        # is sized to the other account's worst-case teardown.
-                        ipc.request_quit(gd, other)
-                    except Exception:
-                        logging.exception("[quit-all] request_quit failed for %s", other)
+                from core.quit_peers import ask_peers_to_quit
+                logging.info("[quit-all] asking %d other account(s) to quit", len(others))
+                # One budget for all of them, requests one after another (why:
+                # core/quit_peers.py); each is given what is left of it.
+                ask_peers_to_quit(
+                    others, lambda other, left: ipc.request_quit(gd, other, timeout=left))
             except Exception:
                 logging.exception("[quit-all] enumerating peers failed (non-fatal)")
             # real_exit() only touches wx to Hide() (already done above) and

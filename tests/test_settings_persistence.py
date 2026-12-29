@@ -805,7 +805,7 @@ def test_the_window_flushes_at_exit_and_hears_of_a_failed_write(monkeypatch):
 def test_the_quit_writes_settings_before_stopping_node():
     source = inspect.getsource(WindowLifecycleMixin._perform_shutdown)
     assert source.index("self._write_pending_settings_file()") < source.index(
-        "self._stop_wpp_server()")
+        "self._stop_wpp_server")
 
 
 def test_the_exit_flush_reconciles_holding_both_locks_in_the_usual_order(

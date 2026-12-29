@@ -38,26 +38,6 @@ class TestOtherAccounts:
         assert A.other_accounts("me", []) == []
 
 
-class TestQuitAccounts:
-    def test_each_account_is_asked_in_order(self):
-        asked = []
-        A.quit_accounts(["a", "b"], asked.append)
-        assert asked == ["a", "b"]
-
-    def test_a_failure_does_not_stop_the_next_account(self):
-        asked = []
-
-        def request(account):
-            asked.append(account)
-            if account == "a":
-                raise OSError("no answer")
-        A.quit_accounts(["a", "b"], request)
-        assert asked == ["a", "b"]
-
-    def test_nobody_to_ask_asks_nobody(self):
-        A.quit_accounts([], lambda account: pytest.fail("asked"))
-
-
 class TestClaimSlot:
     def test_the_token_of_the_first_free_try(self):
         sleeps = []

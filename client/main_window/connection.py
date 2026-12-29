@@ -345,13 +345,13 @@ class ConnectionMixin:
                      "definitive stuck/zombie signal — leaving session to the "
                      "normal health loop.")
 
-    def _raw_session_status(self) -> str | None:
+    def _raw_session_status(self, timeout: float = 10) -> str | None:
         """Read an explicit status; an unanswered/malformed probe is unknown."""
         try:
             resp = api_get(
                 f"{self.wpp_server}:{self.wpp_port}/api/{self.token}/status-session",
                 headers={"Authorization": f"Bearer {self.token}"},
-                timeout=10,
+                timeout=timeout,
             )
             if resp.status_code in (200, 201):
                 data = resp.json()
@@ -361,7 +361,7 @@ class ConnectionMixin:
             logging.info("[_raw_session_status] probe failed: %s", e)
         return None
 
-    def _chrome_pids_owning_session(self, session_name: str):
+    def _chrome_pids_owning_session(self, session_name: str, timeout: float = 15):
         """PIDs of chrome.exe processes holding this session's profile.
 
         A list — possibly empty, which is an answer — or None when the
@@ -376,7 +376,7 @@ class ConnectionMixin:
                 ["powershell", "-NoProfile", "-Command",
                  "Get-CimInstance Win32_Process -Filter \"name='chrome.exe'\" | "
                  "ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }"],
-                creationflags=no_window, text=True, stderr=subprocess.DEVNULL, timeout=15,
+                creationflags=no_window, text=True, stderr=subprocess.DEVNULL, timeout=timeout,
             )
         except Exception as e:
             # None, not []. An empty list is an *answer* — "nothing holds this
@@ -432,7 +432,16 @@ class ConnectionMixin:
         except Exception:
             return "unknown"
 
-    def wait_for_profile_release(self, session_name: str, timeout: float = 20.0) -> bool:
+    def wait_for_profile_release(self, session_name: str, timeout: float = 20.0,
+                                 extra_kill: bool = True) -> bool:
+        """True once no chrome.exe holds the session's profile.
+
+        `timeout` is the whole wait, and the process list query inside it gets no
+        more than what is left of it (at least 1 s: a query that is cut short
+        reads as "unknown", never as "released"). `extra_kill=False` is for a
+        caller under a shutdown budget: on expiry it returns False at once
+        instead of killing the holders and waiting up to 5 s more, because the
+        tree kill of Node that follows takes Chrome down with it."""
         if not profile_is_local(self):
             # The browser runs on the custom API server, and its release is
             # that server's to wait for. Polling this machine's chrome.exe
@@ -447,7 +456,8 @@ class ConnectionMixin:
         unreadable = 0
         while time.monotonic() < deadline:
             polls += 1
-            holders = self._chrome_pids_owning_session(session_name)
+            holders = self._chrome_pids_owning_session(
+                session_name, timeout=max(1.0, min(15.0, deadline - time.monotonic())))
             if holders is None:
                 # Could not tell. Keep waiting rather than assuming the best:
                 # the only thing after this gate is a /T kill of the process
@@ -471,10 +481,10 @@ class ConnectionMixin:
                     )
                 return True
             time.sleep(0.5)
-        logging.warning(
-            "[profile-lock] %s still held after %.0fs — killing the holder(s)",
-            session_name[:12], timeout,
-        )
+        logging.warning("[profile-lock] %s still held after %.0fs — %s", session_name[:12], timeout,
+                        "killing the holder(s)" if extra_kill else "left to the caller's own kill")
+        if not extra_kill:
+            return False
         self._kill_orphaned_chrome_for_session(session_name)
         grace_deadline = time.monotonic() + 5.0
         for _ in range(10):
@@ -528,7 +538,7 @@ class ConnectionMixin:
             try:
                 subprocess.run(["taskkill", "/F", "/T", "/PID", pid.strip()],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               creationflags=no_window)
+                               creationflags=no_window, timeout=10)
                 logging.warning("[wake-recover] killed orphaned Chrome pid=%s holding "
                                 "userDataDir lock for session %s", pid.strip(), session_name)
                 killed = True

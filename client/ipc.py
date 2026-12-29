@@ -56,10 +56,18 @@ _IS_WINDOWS = sys.platform == "win32"
 # + MainWindow._SHUTDOWN_FLUSH_TIMEOUT                (15s: poll for CLOSED)
 # + MainWindow._TOKEN_PERSIST_GRACE_SECONDS           (5s:  token-file wait)
 # + ~2s taskkill-confirm poll
-# + _flush_pending_debounced_saves()                  (~3s, and up to 6s more
-#   when a chat save is stuck on a locked database: chats_store.FLUSH_ROUND_WAIT_SECONDS)
+# + the flush before the Node stop                    (up to 5s, with a stuck
+#   database: chats_store.EARLY_FLUSH_QUEUE_WAIT_SECONDS twice, one per queue, and
+#   SESSION_END_ROUND_WAIT_SECONDS)
+# + _flush_pending_debounced_saves() after it          (up to 14s, the same way:
+#   chats_store.FLUSH_QUEUE_WAIT_SECONDS, FLUSH_ROUND_WAIT_SECONDS, 3s for the bridge)
 # + DatabaseBridge.close()'s own bounds                (12s)
-# = ~62s realistic worst case; 75s leaves real margin. If any of the budgets
+# = 72s with every one of them used up. A save that itself waits out SQLite's
+# busy_timeout (5s) holds the early flush for about 7s instead of 5 (measured), so
+# about 74s: under 75s, with little to spare. Not counted: up to 5s
+# of ServerEventWrites.close() and the UI-thread steps, which only a stuck database
+# or window uses. Past the poll the answer is released:False and this process still
+# ends by itself. If any of the budgets
 # above changes, this number and request_quit()'s own default (below) both
 # need re-checking together — raising only one silently reintroduces a
 # "gave up early, answered released:False for a session still flushing" bug.
@@ -561,13 +569,16 @@ def _send_windows(global_dir: str, account_id: str, req: dict, timeout: float): 
             time.sleep(0.05)
             continue
         try:
+            # No FlushFileBuffers: it blocks until the peer reads, ignoring the
+            # deadline when the peer process is frozen. The handle stays open
+            # until the reply (or the deadline), so the data is not lost.
             win32file.WriteFile(handle, (json.dumps(req) + "\n").encode("utf-8"))
-            # Never FlushFileBuffers or a bare ReadFile here: both wait for the
-            # other side without a limit, so a peer whose threads are stuck held
-            # this one past any timeout. Polled like _read_pipe_message.
             data = b""
             while time.monotonic() < deadline:
                 try:
+                    # ReadFile on this PIPE_WAIT handle blocks for good when the
+                    # peer stops answering, so the deadline would never be seen:
+                    # poll for data first, as the listener's own read does.
                     if win32pipe.PeekNamedPipe(handle, 0)[1] <= 0:
                         time.sleep(0.01)
                         continue
@@ -717,6 +728,10 @@ def request_virtual_buffer_resync(global_dir: str, account_id: str,
 
 def request_quit(global_dir: str, account_id: str, timeout: float = 85.0) -> bool:
     """Ask the process owning account_id to quit.
+
+    An account still starting holds its lease long before its pipe exists (its
+    window is built after Node answers), so the connection is retried for the
+    whole timeout: giving up sooner would leave it running in the background.
 
     Returns True only once the target confirms it has RELEASED (terminated /
     dropped its mutex+lease), not merely acknowledged the request.

@@ -537,8 +537,10 @@ def test_an_exit_says_closing_only_when_nothing_can_take_it_back(monkeypatch):
     assert window._exit_requested is False
 
 
-def test_a_quit_asked_by_another_account_says_closing_before_the_teardown():
+def test_a_quit_asked_by_another_account_says_closing_before_the_teardown(monkeypatch):
     from unittest.mock import Mock
+    from main_window import window_lifecycle
+    monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **kw: None)
     from main_window.window_chrome import WindowChromeMixin
     window, seen = Mock(_exit_requested=False), []
     window._perform_shutdown.side_effect = lambda: seen.append(window._exit_requested) or True
@@ -575,3 +577,18 @@ def test_a_process_that_ends_while_it_is_asked_is_no_answer(monkeypatch):
         raise OSError(232, "the pipe is being closed")
     monkeypatch.setattr(ipc, "_send", gone)
     assert ipc.probe_instance("gd", "acc") == ipc.NO_ANSWER
+
+
+@pytest.mark.parametrize("way_out", ["quit_all_accounts", "_ipc_quit", "real_exit"])
+def test_saying_closing_never_comes_before_the_sound_stops(monkeypatch, way_out):
+    """One flag tells a launch to wait and marks the sound as stopped: set on its
+    own first, it would leave the voice message playing through the exit."""
+    from unittest.mock import Mock
+    from main import MainWindow
+    from main_window import window_chrome, window_lifecycle
+    monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **kw: None)
+    monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda window: True)
+    window = _exiting_window(install_takes_over=False)
+    window._perform_shutdown.return_value = True
+    getattr(MainWindow, way_out)(window)
+    window.sound_system.silence_for_exit.assert_called_once_with()

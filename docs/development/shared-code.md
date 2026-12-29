@@ -20,6 +20,8 @@ listed here no longer exists.
 | The digits of a group participant, and whether it is the user | `client/main_window/identity_rules.py`: `participant_digits`, `group_participant_is_me` |
 | Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
 | Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
+| Stopping every sound and call at a confirmed exit, and asking whether one was confirmed | `client/main_window/exit_silence.py`: `silence_for_exit`, `exit_requested`, `calls_closed` |
+| Asking the other accounts to quit, within one budget | `client/core/quit_peers.py`: `ask_peers_to_quit` |
 | Whether a voice message or status is being recorded, and in which panel | `client/core/recording_state.py`: `recording_panels`, `panel_is_recording` |
 | What the settings silence while recording | `client/core/recording_silence.py`: `silences_all_speech`, `suppresses_button_focus` |
 | Address and header of an account's route on the local server | `client/core/api_client.py`: `account_endpoint` |

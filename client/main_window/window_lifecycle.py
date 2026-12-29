@@ -13,7 +13,9 @@ import sys
 import threading
 import time
 import wx
-from main_window.chats_store import FLUSH_ROUND_WAIT_SECONDS
+from main_window.chats_store import (
+    EARLY_FLUSH_QUEUE_WAIT_SECONDS, FLUSH_QUEUE_WAIT_SECONDS, FLUSH_ROUND_WAIT_SECONDS,
+    SESSION_END_ROUND_WAIT_SECONDS)
 from main_window.typing_feedback import stop_typing_sound
 from main_window.close_action import (
     ask_close_action, close_decision, confirm_exit_with_unsent, resolve_close_action)
@@ -22,6 +24,7 @@ from core.away_mode import away_enabled, away_from_computer, away_minutes, stay_
 from core.system_idle import system_idle_seconds
 from core.online_presence_diagnostics import PresenceDiagnostics, diagnostic_headers, record_write
 from main_window.presence_visibility import refresh_missing_presence
+from main_window.exit_silence import exit_step, exit_phase, silence_for_exit
 
 
 def clear_open_conversation_toast(window) -> None:
@@ -457,6 +460,10 @@ class WindowLifecycleMixin:
     def restore_window(self, from_global_shortcut=False):
         """Bring the WinZapp window to the foreground.
 
+        Not once an exit was confirmed: the instance is going away, and a
+        window shown now would flash back (or hand a second launch over to
+        a process that is about to end).
+
         Uses Win32 ShowWindow + SetForegroundWindow directly to avoid wx
         state-drift: _on_close hides the window via SW_HIDE which bypasses
         wx's internal visibility tracking, so wx-level Show()/Raise() calls
@@ -468,6 +475,8 @@ class WindowLifecycleMixin:
         Also refreshes the chat list in case sync updates happened while the
         window was hidden.
         """
+        if getattr(self, "_exit_requested", False):
+            return
         import ctypes
         # The unread tally can have changed while hidden (read on the phone,
         # synced in the background) through a path that never refreshed the
@@ -696,22 +705,20 @@ class WindowLifecycleMixin:
         off the UI thread and needs the teardown to complete before it replies.
         See tests/test_shutdown_wait.py.
         """
-        self._exit_requested = True       # see ipc.IpcListener(closing_predicate=)
+        silence_for_exit(self)
+        # The safety net first: whatever fails below, the process still ends.
+        _arm_hard_exit(self._QUIT_HARD_DEADLINE_SECONDS, "quit did not finish",
+                       audit=getattr(self, "_shutdown_audit", None))
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and hasattr(cp, "close_ai_media"):
-            cp.close_ai_media()
+            exit_step("ai media", cp.close_ai_media)
         # Let any live incremental noise-reduction session cancel itself and
         # clean its own spool while the teardown runs; the drain threads are
         # daemonic and end with the process regardless.
         controller = getattr(self, "_incremental_controller", None)
         if controller is not None:
-            controller.shutdown()
-        try:
-            self.Hide()
-        except Exception:
-            pass
-        _arm_hard_exit(self._QUIT_HARD_DEADLINE_SECONDS, "quit did not finish",
-                       audit=getattr(self, "_shutdown_audit", None))
+            exit_step("incremental noise reduction", controller.shutdown)
+        exit_step("hide window", self.Hide)
 
         def _teardown():
             did_work = False
@@ -775,48 +782,54 @@ class WindowLifecycleMixin:
             if getattr(self, "_shutting_down", False):
                 return False  # another path already owns teardown
             self._shutting_down = True
-        from main_window.storage_runtime import stop as stop_storage_runtime
-        stop_storage_runtime(self)
-        stop_typing_sound(self)
-        cp = getattr(self, "conversations_panel", None)
-        if cp is not None and hasattr(cp, "close_ai_media"):
-            wx.CallAfter(cp.close_ai_media)
+        silence_for_exit(self)      # a quit that came by IPC or Ctrl+C
+        exit_phase(self, "teardown begins")
+        # The sound of a call (ringing, the other person's voice) goes first: it
+        # needs no UI step, and the steps below can wait on the UI loop for
+        # seconds. The call keys are let go before, so a key pressed meanwhile
+        # cannot answer a call into a closing app.
+        release_call_keys = getattr(self, "_release_call_hotkeys", None)
+        if release_call_keys is not None:
+            exit_step("call hotkeys", release_call_keys)
+        if hasattr(self, "call_incoming_sound"):
+            exit_step("ringing sound", lambda: self.call_incoming_sound.stop())
+        exit_step("call audio", lambda: self._stop_voice_call_audio())
+        exit_phase(self, "call audio stopped")
         try:
-            getattr(self, "_stop_away", lambda: None)()
+            from main_window.storage_runtime import stop as stop_storage_runtime
+            exit_step("storage runtime", stop_storage_runtime, self)
+            exit_step("typing sound", stop_typing_sound, self)
+            cp = getattr(self, "conversations_panel", None)
+            if cp is not None and hasattr(cp, "close_ai_media"):
+                exit_step("ai media", wx.CallAfter, cp.close_ai_media)
 
             # Stop the presence keep-alive timer before tearing down. Also
             # cancel a pending debounced activate/deactivate — otherwise it
             # can fire mid-shutdown and spawn a presence POST + restart the
             # timer just stopped. wx.Timer belongs to the UI thread.
             def _stop_presence_timers():
+                # wx timers and the idle filter belong to the UI thread.
+                exit_step("away", getattr(self, "_stop_away", lambda: None))
                 if hasattr(self, "_presence_timer") and self._presence_timer.IsRunning():
                     self._presence_timer.Stop()
                 if (getattr(self, "_presence_debounce_timer", None) is not None
                         and self._presence_debounce_timer.IsRunning()):
                     self._presence_debounce_timer.Stop()
 
-            run_teardown_step_on_ui_thread(_stop_presence_timers)
+            exit_step("presence timers", run_teardown_step_on_ui_thread, _stop_presence_timers)
             if hasattr(self, "_online_presence_sender"):
-                self._online_presence_sender.submit(None)
-            # The global call keys first: pressed while the session is being
-            # stopped, answer would open call audio into a closing server.
-            release_call_keys = getattr(self, "_release_call_hotkeys", None)
-            if release_call_keys is not None:
-                release_call_keys()
+                exit_step("presence sender", self._online_presence_sender.submit, None)
             release_buffer_keys = getattr(self, "_release_virtual_buffer_hotkeys", None)
             if release_buffer_keys is not None:
-                release_buffer_keys()
-            self._stop_default_output_follow()
+                exit_step("buffer hotkeys", release_buffer_keys)
+            exit_step("default output follow", self._stop_default_output_follow)
             for identity in list(getattr(self, "_incoming_call_watchdogs", {})):
-                self._cancel_incoming_call_watchdog(identity)
+                exit_step("call watchdog", self._cancel_incoming_call_watchdog, identity)
             def _close_call_dialogs():
                 for identity in list(getattr(self, "_incoming_call_dialogs", {})):
                     self._close_incoming_call_dialog(identity)
 
-            run_teardown_step_on_ui_thread(_close_call_dialogs)
-            if hasattr(self, "call_incoming_sound"):
-                self.call_incoming_sound.stop()
-            self._stop_voice_call_audio()
+            exit_step("call dialogs", run_teardown_step_on_ui_thread, _close_call_dialogs)
             try:
                 # The stream of a sound replayed after a device failure, held
                 # so it is not cut off; idempotent, and a handle that is gone
@@ -833,24 +846,24 @@ class WindowLifecycleMixin:
                         pass
                     self.tray_icon = None
 
-            run_teardown_step_on_ui_thread(_remove_tray_icon)
+            exit_step("tray icon", run_teardown_step_on_ui_thread, _remove_tray_icon)
             if hasattr(self, "message_queue"):
-                self.message_queue.stop()
+                exit_step("message queue", self.message_queue.stop)
             if getattr(self, "_update_checker", None) is not None:
-                self._update_checker.stop()
+                exit_step("update checker", self._update_checker.stop)
             if getattr(self, "_wpp_update_checker", None) is not None:
-                self._wpp_update_checker.stop()
+                exit_step("wpp update checker", self._wpp_update_checker.stop)
             # A WPPConnect update being built in the background runs npm and
             # Node of its own; they must not outlive the app.
             cancel_wpp_build = getattr(self, "cancel_wpp_background_update", None)
             if cancel_wpp_build is not None:
-                cancel_wpp_build()
+                exit_step("wpp background update", cancel_wpp_build)
             # A model, CUDA or whisper.cpp download running in the background
             # stops at its next check instead of writing on into a closed app.
             cancel_transcription = getattr(
                 self, "cancel_transcription_background", None)
             if cancel_transcription is not None:
-                cancel_transcription()
+                exit_step("transcription background", cancel_transcription)
             # So do automatic and bulk transcriptions, killing their child
             # process and deleting the decrypted audio they made.
             stop_runs = getattr(self, "stop_transcription_runs", None)
@@ -888,9 +901,18 @@ class WindowLifecycleMixin:
                 self._write_pending_settings_file()
             except Exception:
                 logging.exception("[shutdown] writing the pending settings failed")
-            self._stop_wpp_server()
-            self._flush_pending_debounced_saves()
-            save_drafts_before_exit(self)
+            # The mandatory local writes before the long Node stop, so a slow
+            # stop cannot starve them; again after it, for what arrived meanwhile.
+            exit_step("drafts early", save_drafts_before_exit, self)
+            # The short waits here: the second pass waits its full time. Both are
+            # counted in ipc._QUIT_RELEASE_POLL_SECONDS.
+            exit_step("pending saves early", self._flush_pending_debounced_saves,
+                      SESSION_END_ROUND_WAIT_SECONDS, EARLY_FLUSH_QUEUE_WAIT_SECONDS)
+            exit_phase(self, "wpp server stopping")
+            exit_step("wpp server", self._stop_wpp_server)
+            exit_phase(self, "wpp server stopped")
+            exit_step("pending saves", self._flush_pending_debounced_saves)
+            exit_step("drafts", save_drafts_before_exit, self)
             writer = getattr(self, "_server_event_writes", None)
             if writer is not None:
                 try:
@@ -902,6 +924,7 @@ class WindowLifecycleMixin:
                     self.db.close()
                 except Exception:
                     pass
+            exit_phase(self, "database closed")
             return True
         finally:
             # Always, even on an exception above: a caller that lost the
@@ -909,7 +932,8 @@ class WindowLifecycleMixin:
             # leaving it unset would strand that caller for its full timeout.
             self._teardown_complete_event.set()
 
-    def _flush_pending_debounced_saves(self, round_wait: float = FLUSH_ROUND_WAIT_SECONDS):
+    def _flush_pending_debounced_saves(self, round_wait: float = FLUSH_ROUND_WAIT_SECONDS,
+                                       queue_wait: float = FLUSH_QUEUE_WAIT_SECONDS):
         """Synchronously run any pending debounced save BEFORE it can be lost.
 
         _schedule_save() (0.15s debounce, chats/contacts -> self.db) and
@@ -925,7 +949,9 @@ class WindowLifecycleMixin:
         (WM_ENDSESSION) — the latter never calls _perform_shutdown(), so
         without this call here too a Windows shutdown/logoff would lose the
         same pending writes with no protection at all. *round_wait* is how long
-        to wait for a save that is already running (shorter for Windows).
+        to wait for a save that is already running (shorter for Windows), and
+        *queue_wait* the most to wait for each queue of writes already handed off
+        (short for the pass before the Node stop: the last pass waits its full time).
 
         Not airtight: the WebSocket stays connected throughout
         _stop_wpp_server(), so a live event landing between this call
@@ -937,7 +963,7 @@ class WindowLifecycleMixin:
         # go before it closes. Bounded, like the rest of shutdown: a database
         # stuck for good must not hold it.
         writer = getattr(self, "_identity_writer", None)
-        if writer is not None and not writer.drain(5.0):
+        if writer is not None and not writer.drain(queue_wait):
             logging.warning("[shutdown] %d ordered write(s) (LID mappings, group permissions) "
                             "still queued", writer.pending)
         with self._save_timer_lock:
@@ -959,7 +985,7 @@ class WindowLifecycleMixin:
         # closes the database, so nothing else waits for it.
         wait = getattr(getattr(self, "db", None), "wait_for_event_writes", None)
         if wait is not None:
-            wait(timeout=3.0)
+            wait(timeout=min(3.0, queue_wait))
         self._flush_pending_settings_save()
 
     def _flush_pending_settings_save(self):
@@ -1004,6 +1030,7 @@ class WindowLifecycleMixin:
         # Armed BEFORE the wx calls below: they are the ones that can block
         # (a cross-thread Hide() waits for a main thread that may be busy in a
         # modal loop), and a blocked exit is a zombie process.
+        exit_phase(self, "process exit begins")
         _arm_hard_exit(self._EXIT_HARD_DEADLINE_SECONDS, "exit did not complete",
                        audit=getattr(self, "_shutdown_audit", None))
         try:

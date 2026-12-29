@@ -20,6 +20,9 @@ _frames = []
 
 
 def restore_window(self, from_global_shortcut=False):
+    from main_window.exit_silence import exit_requested
+    if exit_requested(self):        # a Dock click while the app is ending
+        return
     self._window_hidden = False
     self.background_mode = False
     if self.IsIconized():

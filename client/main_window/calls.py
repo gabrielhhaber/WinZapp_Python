@@ -13,6 +13,7 @@ from core.recording_state import RECORDING_PANELS, recording_panels
 from main_window.typing_feedback import stop_typing_for_capture
 from main_window.call_late_group import name_ringing_call_group
 from main_window.call_hotkeys import hang_up_source
+from main_window.exit_silence import calls_closed
 from ui.conversation_panel.call_capabilities import refresh_call_controls
 from main_window.call_desktop_audio import call_desktop_share_settings, stop_call_desktop_audio
 from main_window.call_translation import stop_call_translation
@@ -48,6 +49,10 @@ from core.call_log import (
 from core.audio_devices import enumerate_call_output_devices, enumerate_input_devices
 from core.call_media_ownership import valid_media_epoch, retire_media_epoch, is_retired_media_epoch
 from core.type_ahead_controls import TypeAheadComboBox
+
+
+_MONITOR_LOCK = threading.Lock()
+_SESSION_TAKE_LOCK = threading.Lock()
 
 
 class CallsMixin:
@@ -120,6 +125,8 @@ class CallsMixin:
         self._retry_pending_language_switch()
 
     def _show_incoming_call_dialog(self, identity: str, message: str):
+        if calls_closed(self):
+            return
         from ui.dialogs.incoming_call import IncomingCallDialog
 
         # Keep the call surface visibly inside WinZapp.  When the application
@@ -251,8 +258,12 @@ class CallsMixin:
             bar.Hide()
         self.Layout()
 
-    def stop_all_incoming_call_alerts(self):
-        """Stop local call UI/audio, without claiming WhatsApp rejected a call."""
+    def stop_all_incoming_call_alerts(self, *, keep_audio_monitor: bool = False):
+        """Stop local call UI/audio, without claiming WhatsApp rejected a call.
+
+        ``keep_audio_monitor``: leave closing the receive-only audio monitor to
+        the caller (the exit does it off the UI thread: closing a PortAudio
+        stream has no timeout of its own)."""
         for identity in list(getattr(self, "_incoming_call_watchdogs", {})):
             self._cancel_incoming_call_watchdog(identity)
         for identity in list(getattr(self, "_incoming_call_dialogs", {})):
@@ -261,7 +272,8 @@ class CallsMixin:
         getattr(self, "_incoming_call_details", {}).clear()
         if hasattr(self, "call_incoming_sound"):
             self.call_incoming_sound.stop()
-        self._stop_incoming_call_audio_monitor()
+        if not keep_audio_monitor:
+            self._stop_incoming_call_audio_monitor()
         self._sync_incoming_call_bar()
 
     def stop_incoming_call_alert(
@@ -423,6 +435,8 @@ class CallsMixin:
 
     def _start_incoming_call_audio_monitor(self, identity: str):
         """Open only the receive side while an incoming call is ringing."""
+        if calls_closed(self):
+            return False
         if getattr(self, "_call_audio_session", None) is not None:
             return True
         if getattr(self, "_call_ring_audio_session", None) is not None:
@@ -444,8 +458,11 @@ class CallsMixin:
             return False
 
     def _stop_incoming_call_audio_monitor(self):
-        monitor = getattr(self, "_call_ring_audio_session", None)
-        self._call_ring_audio_session = None
+        # One taker only: the exit's worker thread and the teardown can both come
+        # here, and a stream must not be closed twice from two threads.
+        with _MONITOR_LOCK:
+            monitor = getattr(self, "_call_ring_audio_session", None)
+            self._call_ring_audio_session = None
         if monitor is None:
             return
         try:
@@ -470,6 +487,8 @@ class CallsMixin:
         starts unmuted, so a user who had muted and then changed device was
         heard again with nothing spoken to say so.
         """
+        if calls_closed(self):
+            return False
         owner = expected_call if expected_call is not None else getattr(self, "_active_voice_call", None)
         guarded = owner is not None or keep_active_call or expected_call is not None
         if guarded and (owner is None or getattr(self, "_active_voice_call", None) is not owner):
@@ -606,7 +625,7 @@ class CallsMixin:
         if pending is not None:
             pending.cancel()
             self._call_audio_stop_timer = None
-        self._call_audio_session = None
+        session = CallsMixin._take_call_audio_session(self)
         if not keep_call:
             self._stop_call_camera(reset_availability=True)
             self._active_voice_call = None
@@ -623,6 +642,15 @@ class CallsMixin:
                 stop()
         if hasattr(self, "voice_call_window"):
             wx.CallAfter(self._sync_voice_call_bar)
+
+    def _take_call_audio_session(self):
+        """The running audio session, for the one caller that closes it. A
+        confirmed exit stops the call at once on its own thread and the
+        teardown does it again: the second finds None."""
+        with _SESSION_TAKE_LOCK:
+            session = getattr(self, "_call_audio_session", None)
+            self._call_audio_session = None
+            return session
 
     def _restart_active_voice_call_audio(self, *, refresh_device_list: bool = False):
         """Apply changed call devices without ending the WhatsApp call.
@@ -1024,6 +1052,8 @@ class CallsMixin:
             self._call_camera_resuming = False
 
     def accept_incoming_call(self, identity: str, *, with_video: bool | None = None):
+        if calls_closed(self):
+            return
         if getattr(self, "_active_voice_call", None) is not None:
             self.output(self.i18n.t("voice_call_already_active"), interrupt=True)
             return
@@ -1706,6 +1736,8 @@ class CallsMixin:
 
         ``call_link``: join the call of a WhatsApp call link instead
         (main_window/call_links.py); such a call has no chat."""
+        if calls_closed(self):
+            return
         peer_jid = self._normalize_jid(str(peer_jid or ""))
         # The self-chat belongs on this list with the other unreachable kinds.
         # Hiding the call buttons for it (#268) covers the mouse and the Tab
@@ -2548,7 +2580,7 @@ class CallsMixin:
         are expected because the Node bridge has both the public WA-JS event and
         a direct CallStore fallback.
         """
-        if not isinstance(event, dict):
+        if not isinstance(event, dict) or calls_closed(self):
             return
         call_id = str(event.get("id") or "")
         peer_jid = self._normalize_jid(str(event.get("peerJid") or ""))

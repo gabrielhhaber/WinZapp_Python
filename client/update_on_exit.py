@@ -150,7 +150,11 @@ class UpdateOnExitMixin:
         if not update_on_exit_enabled(getattr(self._mw, "settings", None)):
             # Turned off after the download: no silent install.
             logging.info("Auto-updater: update on exit was turned off; discarding the package.")
-            discard_package(extract_dir)
+            # Deleting a package folder takes as long as its size; the Exit
+            # command runs on the UI thread. The quit that follows takes
+            # seconds, and what is left (nothing blocks it) is swept next start.
+            threading.Thread(target=discard_package, args=(extract_dir,), daemon=True,
+                             name="discard-staged-update").start()
             self._release_prompt()
             return False
         if not extract_dir or not os.path.isdir(extract_dir):

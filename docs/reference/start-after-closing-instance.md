@@ -7,8 +7,9 @@ start WinZapp twice.
 
 Now (`core/startup_handoff.py`, `ipc.py`, `autostart.reacquire_single_instance_mutex`):
 
-- A process whose exit can no longer be taken back (`_exit_requested`, read only by the listener's
-  `closing_predicate`; set by `real_exit`, `_ipc_quit`, and `quit_all_accounts` once the questions
+- A process whose exit can no longer be taken back (`_exit_requested`, which the listener's
+  `closing_predicate` reads and only `exit_silence.silence_for_exit` sets, called by `real_exit`,
+  `_ipc_quit`, and `quit_all_accounts` once the questions
   are answered and no update install took the exit over, since an install that fails asks again and
   the person may keep the window) answers an activation
   or link request with "closing" instead of an acknowledgement, and shows nothing.

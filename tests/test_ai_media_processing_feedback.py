@@ -117,7 +117,7 @@ def test_request_owned_sound_cannot_create_an_unstoppable_device_fallback(monkey
     recovery = []
     monkeypatch.setattr(sound_system.stream, "FileStream", lambda **kwargs: recovery.append("new-stream"))
     sound = sound_system.Sound.__new__(sound_system.Sound)
-    sound.sound_system = SimpleNamespace(_effects_device=None,
+    sound.sound_system = SimpleNamespace(_effects_device=None, silenced=False,
                                         handle_playback_failure=lambda: recovery.append("global-reinit"))
     sound.event_key = sound.pack_id = None
     sound.allow_device_recovery = False

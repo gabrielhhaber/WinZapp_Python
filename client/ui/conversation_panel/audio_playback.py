@@ -23,6 +23,7 @@ from core.audio_prepare import (
 from core.media_link import SavedCopyMissing
 from core.media_save import has_cache_entry, is_usable_cache_file
 from core import playback_controls
+from main_window.exit_silence import exit_requested
 from core.end_signal import EndSignal, close_signal
 from core.playback_state import finish_verdict, playback_ended, playback_status
 from core.locale_format import speed_text
@@ -452,6 +453,8 @@ class AudioPlaybackMixin:
         gone is downloaded; without, that is a failure (it was just tried)."""
         if voice_epoch is not None and voice_epoch != getattr(self, "_voice_playback_epoch", 0):
             return
+        if exit_requested(self.main_window):
+            return                  # the app is closing: nothing starts
         if not os.path.isfile(file_path):
             self._announce_audio_failure()
             return
@@ -510,7 +513,8 @@ class AudioPlaybackMixin:
 
     def _audio_job_is_current(self, job) -> bool:
         return (job["token"] == getattr(self, "_audio_prepare_token", None)
-                and not getattr(self.main_window, "_shutting_down", False))
+                and not getattr(self.main_window, "_shutting_down", False)
+                and not exit_requested(self.main_window))
 
     def _deliver_audio_job(self, handler, job, outcome):
         """From the worker: continue on the window's thread, unless the panel

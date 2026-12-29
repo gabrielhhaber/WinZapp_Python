@@ -36,8 +36,8 @@ class _Window:
     def output(self, text, interrupt=False):
         self.spoken.append(text)
 
-    def quit_all_accounts(self):
-        self.quit_all.append(True)
+    def quit_all_accounts(self, *, confirmed=False):
+        self.quit_all.append(confirmed)
 
 
 class TestRecord:
@@ -113,6 +113,26 @@ class TestEndAll:
         # quit_all_accounts() comes back to real_exit() once the others are gone
         assert self._end(mw) is False and len(spawned) == 1
 
+    def test_an_account_already_silenced_for_its_exit_still_ends_them_all(self, monkeypatch):
+        """Closing one account marks the exit confirmed before real_exit(): the
+        guard against a second Exit must not swallow this one."""
+        from main_window import exit_silence, window_chrome, window_lifecycle
+        started, armed = [], []
+        monkeypatch.setattr(Q.subprocess, "Popen", lambda cmd, **kw: None)
+        monkeypatch.setattr(exit_silence.wx, "CallAfter", lambda *a: None)
+        monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **k: armed.append(a[0]))
+        monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda w: pytest.fail("asked again"))
+        monkeypatch.setattr(window_chrome.threading, "Thread",
+                            lambda **k: type("T", (), {"start": lambda self: started.append(k["name"])})())
+        mw = _Window("x")
+        mw.account_id, mw.Hide = "acc1", lambda: None
+        mw.quit_all_accounts = lambda **k: window_chrome.WindowChromeMixin.quit_all_accounts(mw, **k)
+        exit_silence.silence_for_exit(mw)
+        assert self._end(mw) is True
+        assert started == ["winzapp-quit-all"] and armed == [240.0]
+        mw.quit_all_accounts()                      # the Exit command meanwhile
+        assert started == ["winzapp-quit-all"]
+
     @pytest.mark.parametrize("armed, others", [("", ["acc2"]), (TAG, [])])
     def test_otherwise_only_this_account_ends(self, monkeypatch, armed, others):
         mw = _Window("x")
@@ -123,3 +143,15 @@ class TestEndAll:
         def boom(mw):
             raise RuntimeError
         assert Q.end_all(_Window("x"), boom, lambda m: [], lambda: "", lambda: "") is False
+
+
+def test_the_dock_does_not_bring_back_a_window_that_is_ending():
+    from winzapp_mac import lifecycle_mac
+
+    class Ending:
+        _exit_requested = True
+
+        def __getattr__(self, name):
+            pytest.fail(f"touched {name}")
+
+    lifecycle_mac.restore_window(Ending())

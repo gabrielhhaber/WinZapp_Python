@@ -39,13 +39,13 @@ def owning_pids(ps_output, session_name):
     return pids
 
 
-def chrome_pids_owning_session(self, session_name):
+def chrome_pids_owning_session(self, session_name, timeout=15):
     if not session_name:
         return []
     try:
         out = subprocess.check_output(
             ["/bin/ps", "-axww", "-o", "pid=,command="],
-            text=True, stderr=subprocess.DEVNULL, timeout=10)
+            text=True, stderr=subprocess.DEVNULL, timeout=min(10, timeout))
     except Exception as e:
         logging.warning("[profile-lock] could not list browser processes: %s", e)
         return None
@@ -111,7 +111,7 @@ def _alive(pid):
         return True
 
 
-def wait_for_profile_release(self, session_name, timeout=20.0):
+def wait_for_profile_release(self, session_name, timeout=20.0, extra_kill=True):
     from core.profile_recovery import profile_is_local
     if not profile_is_local(self) or not session_name:
         return True
@@ -120,7 +120,8 @@ def wait_for_profile_release(self, session_name, timeout=20.0):
     polls = unreadable = 0
     while time.monotonic() < deadline:
         polls += 1
-        holders = chrome_pids_owning_session(self, session_name)
+        holders = chrome_pids_owning_session(
+            self, session_name, timeout=max(1.0, min(15.0, deadline - time.monotonic())))
         if holders is None:
             unreadable += 1
             time.sleep(0.5)
@@ -137,8 +138,10 @@ def wait_for_profile_release(self, session_name, timeout=20.0):
                              session_name[:12], polls)
             return True
         time.sleep(0.5)
-    logging.warning("[profile-lock] %s still held after %.0fs — stopping the holder(s)",
-                    session_name[:12], timeout)
+    logging.warning("[profile-lock] %s still held after %.0fs — %s", session_name[:12], timeout,
+                    "stopping the holder(s)" if extra_kill else "left to the caller's own kill")
+    if not extra_kill:      # under a shutdown budget: the caller's own kill follows
+        return False
     kill_orphaned_chrome_for_session(self, session_name)
     if chrome_pids_owning_session(self, session_name) == []:
         return True
