@@ -195,6 +195,7 @@ YENİLİKLER
 - Sohbet bilgisi (issue 258): bir kişiyle olan sohbette iki yeni düğme var. "Güvenlik kodu..." o kişinin telefonuyla karşılaştırılacak 60 rakamı gösterir ve kopyalayabilir. "Kişiyi şikayet et..." size sorduktan sonra sohbette alınan son 5 mesajı WhatsApp'a gönderir ve isterseniz kişiyi engeller.
 - Gruplarda üye etiketleri: "Grup bilgisi" penceresi artık her katılımcının etiketini, yani kişinin grupta kendisi hakkında yazdığı kısa metni, adından sonra söylüyor. Katılımcılar sekmesindeki "Bu gruptaki etiketim…" düğmesi sizinkini belirler, değiştirir veya kaldırır; kendi satırınızın bağlam menüsünde de vardır. İki motorla da çalışır. Neonize'da bu sürümden önce bağlanan bir hesap yalnızca bundan sonra değişen etiketleri bilir.
 - Sohbeti dışa aktarma: bir sohbetin veya grubun bağlam menüsündeki yeni "Sohbeti dışa aktar…" öğesi mesajları bir metin dosyasına kaydeder; sohbetin tamamını veya yalnızca bir dönemi. Dosya WinZapp'a geri aktarılabilir. WhatsApp'ta olduğu gibi fotoğraflar, videolar ve sesli mesajlar yalnızca belirtilir, bir kez görüntülenebilen ve kaybolan mesajlar alınmaz ve gelişmiş sohbet gizliliği açık olan bir sohbet dışa aktarılamaz.
+- Aramalar: "Masaüstü sesini paylaş" artık yalnızca Windows 11'deki sesli aramalarda değil, görüntülü aramalarda ve Windows 10'da (sürüm 2004 veya sonrası) da kullanılabiliyor. Sesli aramayı görüntülüye çevirmek artık paylaşımı durdurmuyor.
 
 DÜZELTMELER
 
