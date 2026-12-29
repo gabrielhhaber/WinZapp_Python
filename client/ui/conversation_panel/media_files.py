@@ -34,6 +34,7 @@ from core.utils import (
     video_seconds,
 )
 from ui.media_viewer import MediaViewerDialog
+from ui.conversation_panel.audio_playback import stop_idle_tick
 from ui.conversation_panel.media_paths import (
     _SAVEABLE_MESSAGE_TYPES,
     cached_media_path,
@@ -48,6 +49,7 @@ from core.save_dialog_selection import schedule_deselect_extension
 from core.coalesced_callback import CoalescedCallback
 from core.message_ids import bare_id
 from core.message_time import in_seconds
+from core.video_player import VideoPlayer
 
 
 #: Name of the decrypted copy a video message is played from; core.transcription.
@@ -77,6 +79,14 @@ class MediaFilesMixin:
 
     # ── Media controls helpers ──────────────────────────────────────────────
 
+    def _new_video_player(self):
+        """The player of the video messages: it sizes the picture's box and
+        reports each start, pause and end (on_video_state_changed)."""
+        return VideoPlayer(
+            self.main_window, self._media_bitmap, on_frame_size=self._on_video_frame_size_known,
+            on_state_changed=self.on_video_state_changed,
+        )
+
     def _hide_all_media_controls(self):
         # Selection moved off the playing video row — stop it. Unlike audio
         # playback elsewhere in this file (which is allowed to keep playing
@@ -85,15 +95,18 @@ class MediaFilesMixin:
         # avoiding outright rather than matching audio's more permissive
         # behaviour.
         was_playing_video = self._current_video_msg_id is not None
+        # Before the stop, which reports back (on_video_state_changed): the
+        # controls are taken away here, not by another tick.
+        self._current_video_msg_id = None
         if getattr(self, "_video_player", None) is not None:
             self._video_player.stop()
-        self._current_video_msg_id = None
         if was_playing_video:
             # Video never keeps its shared speed/slider controls visible
             # once stopped here (unlike audio, which can keep playing in
             # the background and re-show them on refocus) — nothing else
             # will hide them since video always stops on defocus.
             self._hide_audio_controls()
+            stop_idle_tick(self)
         # Drop the video-sized box _start_video_playback() installs, so the
         # next still thumbnail sizes itself from its own bitmap again.
         self._media_bitmap.SetMinSize((-1, -1))

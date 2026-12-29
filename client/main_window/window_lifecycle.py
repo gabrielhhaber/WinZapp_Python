@@ -5,6 +5,7 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
+from main_window.status_bar import window_restored
 import ctypes
 import logging
 import os
@@ -513,6 +514,7 @@ class WindowLifecycleMixin:
         except Exception:
             user32.SetForegroundWindow(hwnd)
         self._window_hidden = False
+        window_restored(self)     # bar back at the bottom edge and up to date
         # When started via --background the window was never shown; clear the
         # flag so _allow_ui_focus_changes(), _on_window_activate() and the
         # notification window_active check all work correctly from now on.

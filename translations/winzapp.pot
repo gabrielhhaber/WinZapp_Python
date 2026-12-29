@@ -18809,10 +18809,15 @@ msgctxt "status_bar_chat_loaded"
 msgid "Messages loaded: {count}"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_chat_selected"
 msgid "Selected messages: {count}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+msgctxt "status_bar_chat_selected_one"
+msgid "One message selected"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -18981,10 +18986,16 @@ msgctxt "status_bar_pending"
 msgid "Waiting to send: {count}"
 msgstr ""
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "status_bar_playback"
 msgid "Playing: {elapsed} of {total}"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "status_bar_playback_paused"
+msgid "Paused: {elapsed} of {total}"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
@@ -19019,13 +19030,13 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_transfers"
-msgid "Uploads: {uploads}, downloads: {downloads}"
+msgid "Uploads: {uploads}. Downloads: {downloads}"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/status_bar.py
 #, python-brace-format
 msgctxt "status_bar_unread"
-msgid "Unread messages: {messages}, unread chats: {chats}"
+msgid "Unread messages: {messages}. Unread chats: {chats}"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/status_panel.py

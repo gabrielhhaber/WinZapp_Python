@@ -32,7 +32,7 @@ import time
 
 import pytest
 
-from core.video_player import extract_jpeg_frames, fit_frame_size, VideoPlayer
+from core.video_player import _reap, extract_jpeg_frames, fit_frame_size, VideoPlayer
 from tests.conftest import hidden_frame
 
 
@@ -602,26 +602,25 @@ class TestKillFfmpegLogsFailures:
             if self._wait_exc:
                 raise self._wait_exc
 
-    def test_a_kill_failure_is_logged(self, wx_app, caplog):
+    def test_a_kill_failure_is_logged_and_the_process_is_let_go(self, wx_app, caplog):
         player = _make_player(wx_app)
         proc = self._FakeProcess(kill_exc=ProcessLookupError("no such process"))
         player._ffmpeg_proc = proc
 
         with caplog.at_level(logging.WARNING):
-            player._kill_ffmpeg_locked()
+            assert player._kill_ffmpeg_without_waiting() is proc
 
         assert "failed to signal ffmpeg" in caplog.text
         assert "4242" in caplog.text
+        assert player._ffmpeg_proc is None
 
-    def test_a_wait_timeout_is_logged(self, wx_app, caplog):
-        player = _make_player(wx_app)
+    def test_a_wait_timeout_is_logged(self, caplog):
         proc = self._FakeProcess(
             wait_exc=subprocess.TimeoutExpired(cmd="ffmpeg", timeout=2)
         )
-        player._ffmpeg_proc = proc
 
         with caplog.at_level(logging.WARNING):
-            player._kill_ffmpeg_locked()
+            _reap(proc, [])
 
         assert "did not exit within 2s" in caplog.text
         assert "4242" in caplog.text
@@ -632,26 +631,16 @@ class TestKillFfmpegLogsFailures:
         player._ffmpeg_proc = proc
 
         with caplog.at_level(logging.WARNING):
-            player._kill_ffmpeg_locked()
+            _reap(player._kill_ffmpeg_without_waiting(), [])
 
         assert proc.killed and proc.waited
         assert "video_player" not in caplog.text
-
-    def test_clears_the_tracked_process_regardless_of_failures(self, wx_app):
-        player = _make_player(wx_app)
-        player._ffmpeg_proc = self._FakeProcess(
-            kill_exc=Exception("boom"), wait_exc=Exception("boom too"),
-        )
-
-        player._kill_ffmpeg_locked()
-
-        assert player._ffmpeg_proc is None
 
     def test_no_process_tracked_is_a_no_op(self, wx_app):
         player = _make_player(wx_app)
         player._ffmpeg_proc = None
 
-        player._kill_ffmpeg_locked()  # must not raise
+        assert player._kill_ffmpeg_without_waiting() is None  # must not raise
 
 
 class TestAudioFallsBackToFfmpegWav:

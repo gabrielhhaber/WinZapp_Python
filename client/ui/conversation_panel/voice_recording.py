@@ -5,6 +5,7 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
+from main_window.status_bar import send_failures_changed
 import hashlib
 import io
 import logging
@@ -1128,6 +1129,7 @@ class VoiceRecordingMixin:
         else:
             virtual_msg["_local_pending"] = False
             virtual_msg["_send_failed"] = True
+            send_failures_changed(mw)
             self._outgoing_virtual_messages.pop(local_id, None)
             mw._schedule_save(dirty_jid=remote_jid)
         announce = getattr(mw, "output", None)
