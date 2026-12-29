@@ -547,6 +547,8 @@ def test_closing_this_account_while_another_runs_discards_the_recording(monkeypa
     panel = _Panel(recording=True)
     window = _closing_account(["other"], conversations_panel=panel, message_queue=None,
                               IsShown=lambda: True, _window_hidden=False)
+    from main_window import window_lifecycle
+    monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **k: None)   # never a real timer
     monkeypatch.setattr(wc.threading, "Thread",
                         lambda **k: types.SimpleNamespace(start=lambda: window.did.append("hand over")))
     _show(monkeypatch, lambda: wx.ID_CANCEL, lambda: wx.ID_OK)

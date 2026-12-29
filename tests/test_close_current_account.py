@@ -116,6 +116,17 @@ class TestWithAnotherAccountRunning:
         _Stub(others=["other"])._close_current_account()
         assert inline == [240.0]
 
+    def test_a_safety_exit_that_cannot_be_armed_does_not_stop_the_close(
+            self, inline, switched, answer, monkeypatch):
+        import main_window.window_lifecycle as lifecycle
+
+        def no_thread(*a, **kw):
+            raise RuntimeError("can't start new thread")
+        monkeypatch.setattr(lifecycle, "_arm_hard_exit", no_thread)
+        s = _Stub(others=["other"])
+        s._close_current_account()
+        assert ("hide",) in s.events and s.events[-1] == ("exit",)
+
     def test_says_which_account_was_closed(self, inline, switched, answer):
         s = _Stub(others=["other"])
         s._close_current_account()

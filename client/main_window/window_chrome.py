@@ -24,7 +24,7 @@ from core.utils import (
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from main_window.close_action import confirm_exit_with_unsent
-from main_window.exit_silence import arm_exit_before_real_exit, silence_for_exit
+from main_window.exit_silence import arm_exit_before_real_exit, exit_step, silence_for_exit
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
@@ -584,7 +584,7 @@ class WindowChromeMixin:
         self.output(self.i18n.t("acc_close_current_done").format(
             name=getattr(self, "account_name", "") or acc_id), interrupt=True)
         silence_for_exit(self)
-        arm_exit_before_real_exit(self)
+        exit_step("safety exit", arm_exit_before_real_exit, self)
         try:
             self.Hide()
         except Exception:
@@ -982,7 +982,7 @@ class WindowChromeMixin:
             self.real_exit()
             return
 
-        arm_exit_before_real_exit(self)
+        exit_step("safety exit", arm_exit_before_real_exit, self)
         try:
             self.Hide()
         except Exception:
