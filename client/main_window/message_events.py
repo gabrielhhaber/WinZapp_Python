@@ -43,6 +43,7 @@ from main_window.message_rules import (
 from ui.conversation_panel.head_release import messages_in_use
 from core.meta_ai import RICH_REPLY_FLAG, is_meta_ai_jid
 from main_window.meta_ai_replies import MetaAiRepliesMixin
+from core.kept_context import fill_missing_context, fill_missing_quote
 from core.reply_audio import replace_message, take_reply_audio
 from core.message_edit import (
     apply_caption_edit,
@@ -524,7 +525,12 @@ class MessageEventsMixin:
         old_text = _text_of(existing)
         new_text = _text_of(incoming)
         if old_text is not None and old_text == new_text:
-            if take_reply_audio(existing, incoming):
+            # What the first copy lacked and this one brings: the reply's audio,
+            # the link preview or the excerpt resolved after it (core/kept_context.py).
+            # Same words: an incomplete redelivery, completed. Other words, a
+            # revoke (above) or a copy newly marked edited are authoritative.
+            took_audio = take_reply_audio(existing, incoming)
+            if fill_missing_context(existing, incoming) or took_audio:
                 self._persist_and_repaint_edit(existing, remote_jid)
             # Same text, but WhatsApp now says it was edited: a sync applied the
             # new text before the marker existed (every install that synced
@@ -537,8 +543,14 @@ class MessageEventsMixin:
         if old_text is None or new_text is None:
             return
 
+        before_edit = {"message": existing.get("message")}
         replace_message(existing, incoming.get("message"))
         existing["messageType"] = incoming.get("messageType", existing.get("messageType"))
+        # An authoritative edit: it replaced the message wholesale, so a
+        # preview it does not restate stays gone. Only the quote is carried:
+        # an edit changes the words, never what the message answers (a quote
+        # of another message, another stanzaId, is not overwritten).
+        fill_missing_quote(existing, before_edit)
         if not (is_meta_ai_jid(remote_jid) or existing.get(RICH_REPLY_FLAG)
                 or incoming.get(RICH_REPLY_FLAG)):
             existing["_edited"] = True

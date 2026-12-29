@@ -176,6 +176,30 @@ def fetch_link_preview(url: str, timeout: float = 6.0, report=None) -> dict | No
     }
 
 
+def preview_fields(source) -> dict:
+    """``{"title", "description", "canonicalUrl"}`` of a preview, {} when *source*
+    holds neither a title nor a description.
+
+    The one place that reads those three fields, wherever they sit flat:
+    WPPConnect's raw message (``canonicalUrl`` or ``matchedText``), the
+    composer's resolved preview, a stored extendedTextMessage. ``canonicalUrl``
+    is left out when no address came with it. A preview made only of an address
+    is no preview: there is nothing to read out before the text.
+    """
+    if not isinstance(source, dict):
+        return {}
+    title, description, url = (
+        v if isinstance(v, str) else ""
+        for v in (source.get("title"), source.get("description"),
+                  source.get("canonicalUrl") or source.get("matchedText")))
+    if not (title.strip() or description.strip()):
+        return {}
+    fields = {"title": title, "description": description}
+    if url:
+        fields["canonicalUrl"] = url
+    return fields
+
+
 def message_link_preview(msg) -> dict:
     """The link preview a text message carries, {} when it has none.
 
@@ -197,12 +221,11 @@ def message_link_preview(msg) -> dict:
     ext = inner.get("extendedTextMessage") if isinstance(inner, dict) else None
     if not isinstance(ext, dict):
         return {}
-    title = (ext.get("title") or "").strip()
-    description = (ext.get("description") or "").strip()
-    if not (title or description):
+    fields = preview_fields(ext)
+    if not fields:
         return {}
-    url = (ext.get("canonicalUrl") or ext.get("matchedText") or "").strip()
-    return {"title": title, "description": description,
+    url = fields.get("canonicalUrl", "").strip()
+    return {"title": fields["title"].strip(), "description": fields["description"].strip(),
             "canonicalUrl": url, "matchedText": url}
 
 

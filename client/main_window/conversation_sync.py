@@ -52,6 +52,7 @@ from core.message_edit import (
     carry_over_edited_marker,
     is_edit_event,
 )
+from core.kept_context import carry_over_known_context
 from core.message_time import in_seconds, message_timestamp
 from core.quote_recovery import (
     carry_over_known_content,
@@ -821,6 +822,15 @@ class ConversationSyncMixin:
             if carried_known:
                 logging.info("[sync_chat_messages] %s: kept %d known message(s) over a ciphertext",
                              remote_jid, carried_known)
+            # And a link preview or an excerpt the stored copy has and the
+            # server's lacks (core/kept_context.py). The server's copy here is
+            # an incomplete redelivery only when it says the same words and is
+            # not newly marked edited; an edit or a revoke is authoritative and
+            # kept_context leaves it as it came.
+            carried_context = carry_over_known_context(all_messages, local_records)
+            if carried_context:
+                logging.info("[sync_chat_messages] %s: kept the preview or quote of %d message(s)",
+                             remote_jid, carried_context)
             # And the furthest delivery stage (read, played) a live receipt
             # recorded, which the server's own ack may not have reached yet.
             carried_status = carry_over_reached_status(all_messages, local_records)
@@ -895,6 +905,9 @@ class ConversationSyncMixin:
             # snapshot — and it is the more recent decision, which is the one
             # the rule keeps.
             stored_transcription.carry_over_transcriptions(all_messages, live_records)
+            # Same classification as above: a live record that an edit event
+            # changed has other words, so nothing is carried over it.
+            carry_over_known_context(all_messages, live_records)
             current_ids = {r.get("key", {}).get("id") for r in all_messages}
             dropped_edit_ids = getattr(self, "_dropped_edit_event_ids", set())
             # Again: a send may have been given up while the fetch was in flight.

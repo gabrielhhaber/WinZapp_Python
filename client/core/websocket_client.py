@@ -10,6 +10,7 @@ from core.sticker_sound import sticker_audio_from_wpp
 from core.stickers import sticker_details_from_wpp, sticker_pack_from_wpp
 from core.media_tab_order import MEDIA_SIZE_KEY, wpp_media_size
 from core.poll_events import on_poll_response
+from core.link_preview import preview_fields
 from core.loopback_http import LoopbackDirectSession, websocket_direct
 from core.remote_message_star import on_star_changed
 from core.remote_message_delete import on_message_deleted
@@ -3065,17 +3066,11 @@ class WebSocketClient:
         # extendedTextMessage (like a real quote/mention already does further
         # down) is what makes _get_message_content() render the preview at
         # all; a "chat" message never carries anything but conversation text.
-        _link_preview_title = wpp_msg.get("title") or ""
-        _link_preview_description = wpp_msg.get("description") or ""
-        _link_preview_url = wpp_msg.get("canonicalUrl") or wpp_msg.get("matchedText") or ""
-        _has_link_preview = bool(_link_preview_title or _link_preview_description)
+        _link_preview = preview_fields(wpp_msg)
+        _has_link_preview = bool(_link_preview)
 
         def _with_link_preview(ext):
-            if _has_link_preview:
-                ext["title"] = _link_preview_title
-                ext["description"] = _link_preview_description
-                if _link_preview_url:
-                    ext["canonicalUrl"] = _link_preview_url
+            ext.update(_link_preview)
             return ext
 
         def _safe_media_key(val):
