@@ -1013,11 +1013,12 @@ class MessageMenuMixin:
         )
 
     def _show_message_text_popup(self, msg: dict, say_why: bool = True):
-        """Open a read-only dialog showing the full message text (or, for a
-        photo/video/document message, its caption)."""
+        """Open a read-only dialog showing the full message text or, for a
+        message without one, its caption and the transcription or description
+        its row reads."""
         # The caption before the description: it is what the sender wrote.
-        text = (self._message_own_text(msg) or self._get_message_caption(msg)
-                or self._message_inline_text(msg))
+        text = self._message_own_text(msg) or "\n".join(
+            part for part in (self._get_message_caption(msg), self._message_inline_text(msg)) if part)
         reason = feedback_key_for_show(text)
         if reason:
             if not say_why:

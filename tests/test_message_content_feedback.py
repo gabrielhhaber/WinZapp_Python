@@ -244,10 +244,12 @@ def test_a_transcription_or_description_read_in_the_line_is_shown(msg_type, monk
     assert _shown(monkeypatch, _Panel([msg]), msg) == "description: a cat\ntranscription: at eight"
 
 
-def test_a_photo_shows_its_caption_before_the_description(monkeypatch):
-    _with_line_text(monkeypatch, ("description", "a cat"))
+@pytest.mark.parametrize("line_text, shown", [
+    ([("description", "a cat")], "Tom\ndescription: a cat"), ([], "Tom")])
+def test_a_photo_shows_its_caption_and_then_the_description(monkeypatch, line_text, shown):
+    _with_line_text(monkeypatch, *line_text)
     msg = {"messageType": "imageMessage", "message": {"imageMessage": {"caption": "Tom"}}}
-    assert _shown(monkeypatch, _Panel([msg]), msg) == "Tom"
+    assert _shown(monkeypatch, _Panel([msg]), msg) == shown
 
 
 def test_ctrl_c_copies_the_description_of_a_sticker(monkeypatch, clipboard):
