@@ -61,7 +61,8 @@ def steps_pay_off(panel, shown_rows) -> bool:
     return reusable * 2 >= len(shown_rows)
 
 
-def next_step_size(size: int, elapsed: float, target: float = STEP_TARGET_SECONDS) -> int:
+def next_step_size(size: int, elapsed: float, target: float = STEP_TARGET_SECONDS,
+                   max_rows: int = MAX_STEP_ROWS) -> int:
     """The size of the next step, given that a step of *size* rows took
     *elapsed* seconds. Long rows (a quoted message, many reactions, an
     attachment) cost more per row than short ones, so the step follows the
@@ -70,10 +71,10 @@ def next_step_size(size: int, elapsed: float, target: float = STEP_TARGET_SECOND
     is small (FIRST_STEP_ROWS), so rows that are expensive on a slow computer
     cost one short hold before the size is corrected, not one long one."""
     if elapsed <= 0:
-        return min(MAX_STEP_ROWS, size * 2)
+        return min(max_rows, size * 2)
     wanted = int(size * target / elapsed)
     wanted = max(size // 2, min(size * 2, wanted))
-    return max(MIN_STEP_ROWS, min(MAX_STEP_ROWS, wanted))
+    return max(MIN_STEP_ROWS, min(max_rows, wanted))
 
 
 def merge_is_no_worse(history: list, remaining: int) -> bool:

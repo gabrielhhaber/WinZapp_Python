@@ -32,7 +32,7 @@ MODES = (UNREAD_OR_LAST, LAST_FOCUSED, LAST_FOCUSED_OR_UNREAD)
 DEFAULT = UNREAD_OR_LAST
 
 #: Rows in a list that are not messages (core of _is_separator()).
-_NON_MESSAGE_TYPES = ("unread_separator", "empty_placeholder")
+NON_MESSAGE_TYPES = ("unread_separator", "empty_placeholder")
 
 #: Bounds how far back reopening a conversation fetches from the database to
 #: reach the remembered message. Above it, the default landing applies.
@@ -74,7 +74,7 @@ def is_last_message(rows: list, msg_id: str) -> bool:
 
 
 def _is_message(row) -> bool:
-    return (isinstance(row, dict) and row.get("_type") not in _NON_MESSAGE_TYPES
+    return (isinstance(row, dict) and row.get("_type") not in NON_MESSAGE_TYPES
             and bool((row.get("key") or {}).get("id")))
 
 

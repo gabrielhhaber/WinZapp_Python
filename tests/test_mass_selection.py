@@ -62,6 +62,12 @@ class _FakeList:
         self.select_calls = []
         self.ensure_visible_calls = []
 
+    def Freeze(self):
+        pass
+
+    def Thaw(self):
+        pass
+
     def GetFocusedItem(self):
         return self._focused
 
