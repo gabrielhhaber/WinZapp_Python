@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 
+import msgmap
 import unread_rule
 
 
@@ -168,6 +169,14 @@ CHAT_FIELDS = {"name", "ts", "unread", "marked_unread", "archived", "pinned", "m
 
 #: receipt stage -> WhatsApp Web ack
 STAGE_ACK = {"delivered": 2, "read": 3, "played": 4}
+
+
+def _row_of(rows, chat):
+    """The (chat, message) of `rows` filed under `chat`, else the list copy of
+    the contact that `chat` is an address of; None if neither."""
+    address = msgmap.jid_wpp(chat)
+    return (next((r for r in rows if r[0] == chat), None)
+            or next((r for r in rows if address in (r[1].get("broadcastRecipient") or ())), None))
 
 
 def receipts_ack(receipts):
@@ -660,12 +669,15 @@ class Store:
                 "SELECT chat, data FROM msgs WHERE id=?", (msg_id,))]
 
     def copy_chat(self, msg_id, chat):
-        """`chat` when what it holds under `msg_id` is a broadcast list copy, so
-        a change made there stays there; else None (every row)."""
-        with self._lock:
-            r = self._conn.execute("SELECT data FROM msgs WHERE chat=? AND id=?",
-                                   (chat, msg_id)).fetchone()
-        return chat if r and json.loads(r["data"]).get("broadcastRecipient") else None
+        """Where a change made in `chat` applies: None (every row) unless
+        `msg_id` is a broadcast list copy; then only the copy of that contact,
+        asked by any of their addresses. A contact with no copy gets `chat`
+        itself, which changes nothing: never somebody else's copy."""
+        rows = self.copies(msg_id)
+        if chat.endswith("@broadcast") or not any(w.get("broadcastRecipient") for _, w in rows):
+            return None
+        found = _row_of(rows, chat)
+        return found[0] if found else chat
 
     def apply_revocations(self):
         """Marks as deleted, in place, the original message of each stored 'delete
@@ -822,12 +834,12 @@ class Store:
             self._commit()
 
     def wpp_message(self, msg_id, chat=None):
-        """The message (WhatsApp Web format) of an id, in any chat (the one in
-        `chat` first), or None."""
-        with self._lock:
-            r = self._conn.execute("SELECT data FROM msgs WHERE id=? ORDER BY chat=? DESC",
-                                   (msg_id, chat or "")).fetchone()
-        return json.loads(r["data"]) if r else None
+        """The message (WhatsApp Web format) of an id, in any chat (the one of
+        `chat`, by either address of the contact, first), or None."""
+        rows = self.copies(msg_id)
+        if not rows:
+            return None
+        return ((_row_of(rows, chat) if chat else None) or rows[0])[1]
 
     def set_media_record(self, msg_id, raw):
         """Keeps `raw` as the media record of a stored message, changing nothing

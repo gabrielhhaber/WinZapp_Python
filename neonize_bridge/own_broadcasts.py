@@ -25,6 +25,15 @@ def _addresses(*jids):
     return [msgmap.jid_wpp(j) for j in jids if j]
 
 
+def _both(s, jid):
+    """`jid` and the contact's other address (number <-> LID) when known."""
+    try:
+        return [jid, s._other_address(jid)]
+    except Exception:
+        log.exception("the other address of a list recipient")
+        return [jid]
+
+
 def _mark(list_jid, addresses):
     return {"broadcastList": msgmap.jid_wpp(list_jid), "broadcastRecipient": addresses}
 
@@ -67,6 +76,8 @@ def receipt_chat(s, list_jid, sender, sender_alt, ids):
     """The 1:1 chat a delivery/read receipt on my list is about, filing the
     messages there first if they are not yet; '' when none of them is a list
     message of mine (or nobody is named)."""
+    if sender and not sender_alt:
+        sender_alt = _both(s, sender)[-1]
     addresses = _addresses(sender, sender_alt)
     if not addresses:
         return ""
@@ -84,14 +95,14 @@ def receipt_chat(s, list_jid, sender, sender_alt, ids):
             continue
         held, original = next(((c, w) for c, w in rows if c == list_jid), rows[0])
         stored = next((w for c, w in rows if c == chat), None)
-        _file_copy(s, mid, held, original, chat, _mark(list_jid, addresses), stored)
-        if held == list_jid and not s.db.chat_exists(list_jid):
-            s.db.delete_message(mid, only_chat=list_jid)
+        _file_copy(s, mid, original, chat, _mark(list_jid, addresses), stored)
     return result
 
 
-def _file_copy(s, mid, held, original, chat, mark, stored):
-    """Stores `original` (filed under `held`) in `chat` and tells the app."""
+def _file_copy(s, mid, original, chat, mark, stored):
+    """Stores `original` in `chat` and tells the app. The original waiting under
+    the list is kept (it has no chat row): later recipients are filed from it,
+    whatever was done to the other copies."""
     if stored is not None:      # one more address of a contact who already has it
         known = stored.get("broadcastRecipient") or []
         s.db.change_message(mid, only_chat=chat, broadcastRecipient=list(
@@ -100,6 +111,9 @@ def _file_copy(s, mid, held, original, chat, mark, stored):
     remote = msgmap.jid_wpp(chat)
     key = dict(original["id"], remote=remote, _serialized=f"true_{remote}_{mid}")
     w = dict(original, id=key, to=remote, **mark)
+    w.pop("star", None)         # another contact's copy, when there is no original
+    if w.get("latestEditMsgKey"):
+        w["latestEditMsgKey"] = msgmap.message_key(chat, True, w["latestEditMsgKey"]["id"])
     s.db.message(chat, w, s.db.media_record(mid))
     s.db.on_arrival(chat, w["t"], True)
     log.info("broadcast list message of mine filed in %s", redact(chat))
@@ -126,5 +140,5 @@ def history_rows(s, list_jid, rows, conversation):
             remote = msgmap.jid_wpp(chat)
             key = dict(w["id"], remote=remote, _serialized=f"true_{remote}_{mid}")
             out.append((chat, dict(w, id=key, to=remote,
-                                   **_mark(list_jid, _addresses(person))), raw))
+                                   **_mark(list_jid, _addresses(*_both(s, person)))), raw))
     return out

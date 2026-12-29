@@ -121,7 +121,9 @@ class ChatEventsMixin:
         # This happens when a status event arrives with remote_jid equal to our own
         # LID (the account LID), not the recipient's JID, so none of the candidates
         # matched. The message is actually stored in the recipient's chat.
-        if not found_msg and not stale:
+        # Never for a broadcast list copy: every recipient's chat holds the same
+        # id, and this receipt is one contact's.
+        if not found_msg and not stale and not update.get("broadcastCopy"):
             for jid, chat_data in list(self.chats.items()):
                 if jid in candidates:
                     continue

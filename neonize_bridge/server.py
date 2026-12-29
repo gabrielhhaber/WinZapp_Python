@@ -464,7 +464,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 parts = str(original_key.get("_serialized") or "").split("_", 3)
                 participant = parts[3] if len(parts) > 3 else ""
         self.db.change_message(
-            target, only_chat=self.db.copy_chat(target, key_chat), **fields,
+            target, **fields,
             latestEditMsgKey=msgmap.message_key(chat_w, from_me, edit_id, participant),
             latestEditSenderTimestampMs=msgmap.seconds(edit_timestamp or time.time()))
         return self.db.wpp_message(target, key_chat)
@@ -507,6 +507,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         from_me, conversation, mid, _ = self.id_parts(serial)
         original = self.db.wpp_message(mid)
         # a broadcast list copy: an edit sent to the contact's chat is untested
+        # (the route refuses it first, so the client undoes its text)
         if not from_me or original is None or self.client is None \
                 or self.status != "CONNECTED" or original.get("broadcastRecipient"):
             return False
@@ -1382,6 +1383,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                     return
                 if ack is None:
                     return
+                of_copy = {}    # the other copies of the id keep their own ticks
                 if not is_mine and chat_listing.is_broadcast(chat):
                     # my own list: the tick is of the recipient's copy
                     copy = own_broadcasts.receipt_chat(
@@ -1389,6 +1391,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                         jid_text(e.MessageSource.Sender),
                         jid_text(getattr(e.MessageSource, "SenderAlt", None)), ids)
                     chat = msgmap.jid_wpp(copy) if copy else chat
+                    of_copy = {"broadcastCopy": True} if copy else of_copy
                 kind = self.incoming_receipt_kind(chat, kind)
                 ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
                 group = chat.endswith("@g.us")
@@ -1411,7 +1414,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                             self.emit("onack", {
                                 "session": self.name, "ack": ack, "to": chat, "from": chat,
                                 "id": {"fromMe": True, "remote": chat, "id": mid,
-                                       "_serialized": f"true_{chat}_{mid}"}})
+                                       "_serialized": f"true_{chat}_{mid}"}, **of_copy})
                 if group:
                     # group: the ack only advances when ALL the members got there
                     # (group_receipts.py); a single receipt is not enough. Outside
@@ -3615,7 +3618,10 @@ def create_app(folder, fixed=""):
                 return web.json_response({"status": "error", "message": "not accepted"},
                                          status=500)
             return ok(status="success", response={"edited": True})
-        reason = message_rules.refusal_reason(from_me, s.db.wpp_message(mid), time.time())
+        stored = s.db.wpp_message(mid, msgmap.jid_whatsmeow(conversation))
+        reason = message_rules.refusal_reason(from_me, stored, time.time())
+        if not reason and (stored or {}).get("broadcastRecipient"):
+            reason = "broadcast_copy"   # the client undoes its optimistic text
         if reason:
             return responses.edit_refused(reason)
         mentions = (body.get("options") or {}).get("mentionedJidList") or []

@@ -68,7 +68,7 @@ def test_with_no_recipient_named_the_receipts_file_it(session):
     receipt(session, "READ", ANA)
     receipt(session, "DELIVERED", BIA)
     assert shown(session) == [ANA, BIA]
-    assert sorted(chat for chat, _ in session.db.copies("OWN1")) == [ANA, BIA]
+    assert sorted(chat for chat, _ in session.db.copies("OWN1")) == [LIST, ANA, BIA]
     assert (ack_in(session, ANA), ack_in(session, BIA)) == (3, 2)
     assert not session.db.chat_exists(LIST)
 
@@ -93,6 +93,34 @@ def test_a_change_in_one_conversation_stays_there(session):
     deliver(session)
     session.db.delete_message("OWN1", only_chat=session.db.copy_chat("OWN1", ANA))
     assert [chat for chat, _ in session.db.copies("OWN1")] == [BIA]
+
+
+def test_the_contacts_other_address_changes_only_their_copy(session):
+    session.db.chat(ANA_PN, name="Ana")     # filed under the number, asked by LID
+    deliver(session)
+    assert session.db.wpp_message("OWN1", ANA)["id"]["remote"] == "5511911110001@c.us"
+    session.db.change_message("OWN1", only_chat=session.db.copy_chat("OWN1", ANA), star=True)
+    assert not session.db.wpp_message("OWN1", BIA).get("star")
+    session.db.delete_message("OWN1", only_chat=session.db.copy_chat("OWN1", ANA))
+    assert [chat for chat, _ in session.db.copies("OWN1")] == [BIA]
+    session.db.delete_message("OWN1", only_chat=session.db.copy_chat("OWN1", ANA))
+    assert [chat for chat, _ in session.db.copies("OWN1")] == [BIA]
+
+
+def test_what_was_done_to_one_copy_does_not_reach_a_later_one(session):
+    deliver(session, recipients=())
+    receipt(session, "DELIVERED", ANA)
+    session.db.delete_message("OWN1", only_chat=session.db.copy_chat("OWN1", ANA))
+    receipt(session, "DELIVERED", BIA)
+    assert session.db.wpp_message("OWN1", BIA)["id"]["remote"] == BIA
+    assert sorted(chat for chat, _ in session.db.copies("OWN1")) == [LIST, BIA]
+
+
+def test_a_copys_tick_says_it_is_one(session):
+    deliver(session)
+    session.emitted.clear()
+    receipt(session, "READ", ANA)
+    assert [d.get("broadcastCopy") for n, d in session.emitted if n == "onack"] == [True]
 
 
 def test_a_copy_is_neither_edited_nor_deleted_for_everyone(session):
