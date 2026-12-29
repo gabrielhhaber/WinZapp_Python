@@ -392,6 +392,7 @@ CORECTĂRI
 - Apeluri video (Neonize): imaginea celeilalte persoane putea rămâne blocată aproape tot apelul când se pierdeau pachete sau ajungeau în altă ordine. WinZapp pune acum pachetele la loc în ordine și cere o imagine completă până când aceasta ajunge. Imaginea își păstrează și proporția în loc să fie întinsă, apare dreaptă când telefonul este rotit și nu mai pâlpâie.
 - Stare: în fereastra "Starea mea", videoclipurile dvs. pornesc acum singure, iar imaginea umple fereastra, care se deschide maximizată. Înainte, videoclipul apărea doar după apăsarea butonului "Redă/întrerupe starea" și era afișat într-o casetă mică.
 - Meta AI (WPPConnect): acceptarea termenilor de utilizare în fereastra WinZapp este acum înregistrată cu adevărat în WhatsApp, ca în Neonize. Înainte putea părea acceptată, iar mesajul era totuși refuzat, cu avertismentul de a accepta termenii pe telefon (issue 1428).
+- Notificări: linia "✉️ N mesaje necitite" vine acum după o întrerupere de rând, pentru ca cititorul de ecran să nu o citească împreună cu textul mesajului primit.
 
 V3.0.1.0
 

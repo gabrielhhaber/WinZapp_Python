@@ -624,6 +624,16 @@ class TestUnreadSuffix:
         assert self._body_of(toaster) == "body"
         assert "7" in self._suffix_of(toaster)
 
+    def test_the_unread_line_opens_with_a_line_break(self, monkeypatch):
+        """A screen reader joins the elements with a space only."""
+        monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **kw: None)
+        toaster = _FakeToaster()
+        mgr = _Stub(toaster, chats={"j@g.us": _chat(unread=3, records=5)})
+
+        mgr._dispatch("title", "body", "j@g.us")
+
+        assert self._suffix_of(toaster).startswith("\n✉️ ")
+
     def test_singular_and_plural_take_different_strings(self, monkeypatch):
         monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **kw: None)
         toaster = _FakeToaster()

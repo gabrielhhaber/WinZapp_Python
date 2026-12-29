@@ -511,6 +511,17 @@ def format_toast_unread_suffix(unread_count: int, i18n) -> str:
     return f"✉️ {text}"
 
 
+def toast_unread_field(suffix: str) -> str:
+    """The unread line as a Windows toast's own <text> element carries it.
+
+    A screen reader reads the elements one after the other with only a space
+    between them, so the element opens with a line break of its own to keep
+    "✉️ N mensagens não lidas" apart from the message text. The Mac notifier
+    already joins the two with one.
+    """
+    return f"\n{suffix}" if suffix else ""
+
+
 def format_locked_notification(unread_count: int, i18n, app_name="WinZapp") -> tuple[str, str]:
     """Privacy-preserving title/body for a locked conversation.
 
@@ -1389,7 +1400,8 @@ class NotificationManager:
             if texts[0] == "locked":
                 data.values["text1"], data.values["text2"] = texts[1], texts[2]
             else:
-                data.values[f"text{self._ledger.suffix_field(self._chat_key(jid))}"] = texts[1]
+                field = f"text{self._ledger.suffix_field(self._chat_key(jid))}"
+                data.values[field] = toast_unread_field(texts[1])
             self._toaster.toastNotifier.update_with_tag_and_group(
                 data, self._toast_tag(jid), self._toast_group())
         except Exception:
@@ -1587,15 +1599,16 @@ class NotificationManager:
             toast.group    = self._toast_group()
             toast.duration = ToastDuration.Short   # ~5 seconds on screen
             # Each toast.text_fields entry becomes its own <text> element in
-            # the notification's XML — an embedded "\n" inside a single entry
-            # does NOT force a line break (Windows' toast renderer collapses
-            # it), which is why the "✉️ N não lidas" line used to run
-            # straight into the message body instead of appearing below it.
-            # A separate list entry is a real second line.
+            # the notification's XML. A "\n" between the body and the count
+            # inside one element did not separate them (the "✉️ N não lidas"
+            # line ran into the message), so the count keeps its own element
+            # and also opens with a break for the screen reader (see
+            # toast_unread_field(), do not drop it).
             # A reply to the user is one sentence in the title (the text comes
             # after its colon), so its body is empty and gets no element: an
             # empty one is read as a stray pause.
-            toast.text_fields = [title] + ([body] if body else []) + ([unread_suffix] if unread_suffix else [])
+            toast.text_fields = [title] + ([body] if body else []) + (
+                [toast_unread_field(unread_suffix)] if unread_suffix else [])
             suffix_field = len(toast.text_fields) if unread_suffix else 0
             toast.audio    = ToastAudio(silent=True)  # suppress Windows sound
 
