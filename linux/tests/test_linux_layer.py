@@ -248,10 +248,10 @@ def test_child_processes_get_the_users_library_path():
     from winzapp_linux.paths_linux import restore_library_path
     environ = {"LD_LIBRARY_PATH": "/app/_internal"}
     restore_library_path(environ)
-    assert environ == {}
+    assert environ == {"PYINSTALLER_RESET_ENVIRONMENT": "1"}
     environ = {"LD_LIBRARY_PATH": "/app/_internal:/opt", "LD_LIBRARY_PATH_ORIG": "/opt"}
     restore_library_path(environ)
-    assert environ == {"LD_LIBRARY_PATH": "/opt"}
+    assert environ == {"LD_LIBRARY_PATH": "/opt", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
 
 
 def test_the_linux_bundle_puts_the_bridge_beside_the_program():

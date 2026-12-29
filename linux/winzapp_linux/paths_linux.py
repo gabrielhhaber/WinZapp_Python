@@ -306,12 +306,17 @@ def restore_library_path(environ):
     """Give child processes the user's LD_LIBRARY_PATH back. PyInstaller puts
     the bundle's folder first in it, and a system ffmpeg or xdg-open would load
     the bundled libraries. This process is unaffected: the loader read the
-    variable when it started."""
+    variable when it started.
+
+    A child that is this same program (another account, the transcription
+    worker) would take the variable as already set by its parent, so it is told
+    to start as a new instance and set its own."""
     original = environ.pop("LD_LIBRARY_PATH_ORIG", None)
     if original:
         environ["LD_LIBRARY_PATH"] = original
     else:
         environ.pop("LD_LIBRARY_PATH", None)
+    environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
 
 
 def install():
