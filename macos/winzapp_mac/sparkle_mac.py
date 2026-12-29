@@ -565,7 +565,6 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
                 _forget_armed()
             return
         from main_window.exit_other_accounts import ask_about_other_accounts
-        from update_questions import ask_before_update
         mw = _state["mw"]
 
         def answered(go_on):
@@ -578,12 +577,11 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
         def wanted():
             return not _state["quitting"]
 
-        # What Exit asks, before any account ends (update_questions.py). A
-        # downloaded update ends this account too; any other is downloaded
-        # first, and Ready to Install asks about this account (_ready_checked).
-        if stage == policy.STAGE_INSTALLING:
-            ask_before_update(mw, answered, wanted=wanted)
-        elif not ask_about_other_accounts(mw, lambda: answered(True), wanted=wanted,
+        # What Exit asks (client/update_questions.py): about the others before
+        # they are closed, and about this one when it is about to end, which is
+        # minutes later (_update_slot_claimed, _ready_checked): its window can
+        # be used meanwhile, and a recording started then counts.
+        if not ask_about_other_accounts(mw, lambda: answered(True), wanted=wanted,
                                           stay=lambda: answered(False)):
             answered(True)
     except Exception:
@@ -624,7 +622,12 @@ def _update_slot_claimed(reply, slot, stage=policy.STAGE_NOT_DOWNLOADED):
         # A downloaded update installs and relaunches on this Install; any
         # other is downloaded first, and Ready to Install asks again.
         installing = stage == policy.STAGE_INSTALLING
-        _state["slot"], _state["installing"] = slot, installing
+        _state["slot"] = slot
+        if installing and not _may_end_this_account():
+            logging.info("[sparkle_mac] update not installed: something is being recorded or sent")
+            _call(reply, policy.CHOICE_DISMISS)
+            return _update_abandoned()      # opens the closed accounts again
+        _state["installing"] = installing
         logging.info("[sparkle_mac] update slot claimed (no account can start); Sparkle %s %s",
                      "installs" if installing else "downloads", _state["offered"] or "the update")
         if installing:
@@ -711,8 +714,12 @@ def _ready_checked(reply, tag, fields, verdict):
 
 
 def _may_end_this_account():
-    """What Exit asks about this account. A question that fails keeps it open."""
+    """What Exit asks about this account. A question that fails keeps it open.
+    Already quitting, nothing is asked: the update installs as it would have."""
     try:
+        from main_window.exit_silence import closing
+        if _state["quitting"] or closing(_state["mw"]):
+            return True
         from main_window.close_action import confirm_what_exit_loses
         return confirm_what_exit_loses(_state["mw"])
     except Exception:

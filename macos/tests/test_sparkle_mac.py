@@ -380,19 +380,35 @@ class TestInstallChosenInTheUpdateWindow:
         assert replies == [choice] and accounts.quit_requests == []
 
     @pytest.mark.parametrize("go_on", [True, False])
-    def test_a_downloaded_update_asks_about_this_account_too(self, bridge, monkeypatch, go_on):
-        """Install there ends this account at once."""
-        import update_questions
+    def test_a_downloaded_update_asks_about_this_account_when_it_is_about_to_end(
+            self, bridge, monkeypatch, go_on):
+        """Install there ends this account at once, but only after the others
+        closed: a recording started meanwhile is asked about too."""
+        from main_window import close_action
         order = []
-        monkeypatch.setattr(update_questions, "ask_before_update",
-                            lambda mw, done, *, wanted: done(go_on))
+        monkeypatch.setattr(close_action, "confirm_what_exit_loses",
+                            lambda mw: order.append("ask") or go_on)
         monkeypatch.setattr(sm, "_discard_recordings", lambda: order.append("discard"))
         monkeypatch.setattr(sm, "_other_accounts", lambda mw: [])
-        monkeypatch.setattr(sm, "_claim_update_slot", lambda mw: {"owner_token": "t"})
+        monkeypatch.setattr(sm, "_claim_update_slot",
+                            lambda mw: order.append("claim") or {"owner_token": "t"})
+        monkeypatch.setattr(sm, "_update_abandoned", lambda: order.append("abandoned"))
         shown = []
         sm.on_update_found(_item(), S.STAGE_INSTALLING, order.append, shown.append)
         shown[0](S.CHOICE_INSTALL)
-        assert order == (["discard", S.CHOICE_INSTALL] if go_on else [S.CHOICE_DISMISS])
+        assert order == ["claim", "ask"] + (["discard", S.CHOICE_INSTALL] if go_on
+                                            else [S.CHOICE_DISMISS, "abandoned"])
+        assert sm._state["installing"] is go_on
+
+    @pytest.mark.parametrize("leaving", ["quitting", "_exit_requested", "_shutting_down"])
+    def test_nothing_is_asked_once_the_app_is_quitting(self, bridge, monkeypatch, leaving):
+        from main_window import close_action
+        monkeypatch.setattr(close_action, "confirm_what_exit_loses", lambda mw: pytest.fail("asked"))
+        if leaving == "quitting":
+            sm._state["quitting"] = True
+        else:
+            setattr(sm._state["mw"], leaving, True)
+        assert sm._may_end_this_account() is True
 
     @pytest.mark.parametrize("item", [
         lambda: _item(url="https://evil.example/WinZapp-macOS-arm64.zip"),

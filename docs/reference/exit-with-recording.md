@@ -90,11 +90,13 @@ not asked about again.
   answers "cancel", so the worker never waits for nothing.
 - A background download that finishes, and Help > "Install downloaded update",
   still wait for this account's own recording first (`may_interrupt_now()`).
-- On the Mac, Sparkle's update window asks about the other accounts when Install
-  is chosen, before they are closed, and Ready to Install about this one; an update
-  already downloaded asks both at once. Cancelling answers Sparkle "later" in the
-  update window, and cancels the prepared install at Ready to Install. WinZapp's
-  own Mac updater ends through the Exit command, so it asks there.
+- In an app that is already closing nothing is asked.
+- On the Mac, Sparkle's update window asks about the other accounts when Install is
+  chosen, before they are closed. This account is asked about when it is about to
+  end: at Ready to Install, or for an update already downloaded once the others have
+  closed (the main window can be used until then). Cancelling that second question
+  opens the closed accounts again, and Sparkle offers the update later. WinZapp's own
+  Mac updater ends through the Exit command, so it asks there.
 
 ## What is not asked
 

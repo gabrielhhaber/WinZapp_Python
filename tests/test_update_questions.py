@@ -134,6 +134,19 @@ def test_with_an_exit_question_already_open_the_install_waits(desk):
     assert _ask(window) == [False] and window.spoken == ["leave?"]
 
 
+@pytest.mark.parametrize("flag", ["_exit_requested", "_shutting_down"])
+def test_an_app_already_closing_asks_nothing(desk, flag):
+    window = _Window(recording_here=True, confirm_exit_other_recording=False)
+    setattr(window, flag, True)
+    assert _ask(window) == [False] and desk.questions == []
+
+
+def test_a_question_about_this_account_that_fails_answers_once_and_raises_nothing(desk):
+    window = _Window(recording_here=True, confirm_exit_other_recording=False)
+    desk.answers = [lambda: 1 / 0]
+    assert _ask(window) == [False]
+
+
 def test_a_question_that_fails_still_answers(desk):
     window = _Window()
     desk.recording, desk.answers = {"b"}, [lambda: 1 / 0]
@@ -227,6 +240,14 @@ def test_the_declined_package_waits_and_the_prompt_stays_held(desk, monkeypatch,
     assert discarded == [] and checker.releases == 0 and window.exits == 0
     assert not checker._install_pending and window.spoken == ["update_install_later_said"]
     assert pending_install.has_pending(window)
+
+
+def test_a_package_kept_while_the_app_closes_is_not_announced(desk, monkeypatch):
+    window = _Window()
+    window._exit_requested = True
+    _progress(monkeypatch, kept="dir")
+    _Checker(window)._do_install(*ARGS)
+    assert window.spoken == []
 
 
 @pytest.mark.parametrize("start, slot", [

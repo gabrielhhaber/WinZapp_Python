@@ -22,19 +22,22 @@ import wx
 import pending_install
 from main_window.close_action import confirm_what_exit_loses
 from main_window.exit_other_accounts import ask_about_other_accounts
+from main_window.exit_silence import closing
 from update_on_exit import update_on_exit_enabled
 
 
 def ask_before_update(window, done, *, wanted=lambda: True) -> None:
     """GUI thread. Ask about the other accounts, then about this one, only what
     applies; *done* gets True to go on and is called exactly once, maybe later.
-    *wanted*: False once the install was given up, and then nothing is asked."""
+    *wanted*: False once the install was given up, and then nothing is asked; nor
+    in an app that is already closing. A question that fails is a "keep it"."""
     def own():
         go_on = False
         try:
-            go_on = bool(wanted() and confirm_what_exit_loses(window))
-        finally:
-            done(go_on)
+            go_on = bool(wanted() and not closing(window) and confirm_what_exit_loses(window))
+        except Exception:
+            logging.exception("Auto-updater: could not ask what the update would end")
+        done(go_on)
 
     if not ask_about_other_accounts(window, own, stay=lambda: done(False), wanted=wanted):
         own()
@@ -84,5 +87,6 @@ class KeepDeclinedUpdateMixin:
                 else "_pending_install")
         setattr(self, slot, (args, extract_dir))
         self._background_version = args[0]
-        pending_install.said_later(self._mw)
+        if not closing(self._mw):
+            pending_install.said_later(self._mw)
         self._schedule_retry()          # a newer release may replace it
