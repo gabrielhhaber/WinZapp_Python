@@ -393,6 +393,7 @@ OPRAVY
 - Statusy: v okně "Můj status" se vaše videa nyní přehrávají sama a obraz vyplní okno, které se otevře maximalizované. Dříve se video zobrazilo až po stisknutí "Přehrát/pozastavit status" a bylo v malém rámečku.
 - Meta AI (WPPConnect): přijetí podmínek služby v okně WinZappu se nyní ve WhatsAppu skutečně zaznamená, stejně jako v Neonize. Dříve mohlo vypadat jako přijaté, a zpráva byla přesto odmítnuta s upozorněním, abyste podmínky přijali v telefonu (issue 1428).
 - Oznámení: text zprávy nyní před řádkem "✉️ N nepřečtených zpráv" končí tečkou, takže je čtečka obrazovky nečte dohromady.
+- Hovory (Neonize): když jste přijali hovor na telefonu, WinZapp mohl až 2 hodiny nevyzvánět při dalších hovorech; nyní vyzvání. Nepřijatý hovor ve WinZappu jen přestane vyzvánět, aniž by se odeslalo odmítnutí, které mohlo ukončit probíhající hovor na telefonu. Krátký výpadek připojení k WhatsAppu už hovor neukončí. A zavěšení ukončí jen váš hovor, nikdy jiný, který začne vyzvánět ve stejnou chvíli.
 
 V3.0.1.0
 

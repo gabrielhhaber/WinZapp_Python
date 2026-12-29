@@ -852,6 +852,23 @@ different, and easy to get wrong:
   ourselves, the client wrote it over the call's peer and filed the call in
   the user's own chat (2026-11-09); `on_voice_call_state_event` also never
   takes this account as a call's peer.
+- **A ring that ends by itself sends nothing.** Past `calls.RING_LIMIT` the
+  bridge only stops ringing (`CallMedia.ring_over`). It used to refuse the call
+  over WhatsApp; when the notice that the phone had answered was lost or late,
+  that `<reject>` could take the phone out of its call.
+- **CallAccept can come after CallTerminate.** A call answered on the phone ends
+  here as `accepted_elsewhere`, and its CallAccept came 100 ms later
+  (2026-12-28): it marked the account busy with a call whose end had passed, and
+  nothing rang for 2 hours. `Pending` remembers the calls that are over and
+  ignores a late signal about them. An offer kept silent because of another call
+  is logged (`call received while busy`).
+- **A WhatsApp drop does not end the call.** Its audio has its own relay.
+  `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking
+  `call/status` (answered while disconnected), and when it does end it, ends it
+  in the bridge too (while still offline the other person is not told; their
+  side ends it for lack of media). WPPConnect still ends it at once.
+- **`call/end` names the call** (`call_matching.end_call_payload`), and without
+  an id the bridge ends only a live call, never one that is just ringing.
 - No group calls, no video (`call/group/offer`, `call/upgrade-video` and an
   offer with `isVideo` answer 501). An incoming video or group call is answered
   with voice only.

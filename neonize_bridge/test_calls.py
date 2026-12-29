@@ -5,6 +5,8 @@ from types import SimpleNamespace as N
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
+import pytest
+
 import calls
 
 
@@ -249,23 +251,26 @@ def test_ring_left_counts_from_the_offer_s_own_time():
 
 
 class Media:
+    """No hangup(): the end of a ring must send nothing to WhatsApp."""
+
     def __init__(self, state):
-        self.state, self.hung = state, []
+        self.state, self.over = state, []
 
-    def status(self, call_id):
-        return {"id": call_id, "state": self.state}
-
-    def hangup(self, call_id):
-        self.hung.append(call_id)
+    def ring_over(self, call_id):
+        if self.state != "INCOMING_RING":
+            return False
+        self.over.append(call_id)
         return True
 
 
-def test_only_a_call_still_ringing_unanswered_is_ended():
-    ringing = Media("INCOMING_RING")
-    assert calls.drop_if_unanswered(ringing, "C1") and ringing.hung == ["C1"]
+def test_only_a_call_still_ringing_unanswered_stops_ringing():
+    ringing, pending = Media("INCOMING_RING"), calls.Pending()
+    pending.remember("C1", "creator", 1000)
+    assert calls.drop_if_unanswered(ringing, "C1", pending) and ringing.over == ["C1"]
+    assert pending.to_refuse({}) == []              # a blank refusal no longer reaches it
     for state in ("ACTIVE", "CONNECTING", "ENDED"):
         media = Media(state)
-        assert not calls.drop_if_unanswered(media, "C1") and media.hung == []
+        assert not calls.drop_if_unanswered(media, "C1") and media.over == []
     assert not calls.drop_if_unanswered(None, "C1")
 
 
@@ -648,6 +653,52 @@ def test_busy_call_does_not_register_a_second_offer_or_schedule_a_rejection(monk
     assert session.ringing_calls.to_refuse({"callId": "waiting"}) == []
     session.ringing_calls.forget("phone-call")
     assert not session.ringing_calls.is_busy_elsewhere("waiting", now)
+
+
+@pytest.mark.parametrize("accept_first", [True, False])
+def test_a_call_answered_and_over_on_the_phone_lets_the_next_one_ring(monkeypatch, accept_first):
+    """The CallAccept can come 100 ms after the "accepted_elsewhere" end: it
+    marked the account busy with a call whose end had already passed, and
+    nothing rang here for 2 hours (2026-12-28)."""
+    from neonize import events
+
+    now = 1700000001
+    handlers, emitted = {}, []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    media = N(live_call=lambda: "", answered_here=lambda _: None, elsewhere=lambda _: None,
+              placed_peer=lambda _: "", placed_group=lambda _: None,
+              remember_offer=lambda data, creator="": None)
+    session = N(name="test", emit=lambda key, value: emitted.append((key, value["data"]["id"])),
+                me="5511888@s.whatsapp.net", lid="", call_media=media)
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: N(daemon=False, start=lambda: None))
+    monkeypatch.setattr(calls.ongoing_calls, "remember_offer", lambda *args: None)
+    monkeypatch.setattr(calls, "record_end", lambda *args: None)
+    calls.register_events(client, session)
+    handlers[events.CallOfferEv](client, offer(call_id="first", ts=now))
+    answered = meta("first", creator=jid("5511999"))
+    setattr(answered, "from", jid("5511888"))
+    order = [
+        lambda: handlers[events.CallAcceptEv](client, N(basicCallMeta=answered)),
+        lambda: handlers[events.CallTerminateEv](
+            client, N(basicCallMeta=meta("first"), reason="accepted_elsewhere", data=node())),
+    ]
+    for step in order if accept_first else reversed(order):
+        step()
+    handlers[events.CallOfferEv](client, offer(call_id="second", ts=now))
+    assert ("incomingcall", "second") in emitted
+
+
+def test_calls_that_are_over_are_remembered_within_a_bound_and_until_offered_again():
+    pending = calls.Pending()
+    for number in range(calls.ENDED_KEPT + 5):
+        pending.over(f"C{number}")
+    assert len(pending._ended) == calls.ENDED_KEPT and "C0" not in pending._ended
+    last = f"C{calls.ENDED_KEPT + 4}"
+    pending.remember(last, "creator", 1000)         # the same call offered again
+    assert pending.to_refuse({}) == [last]
+    pending.remember_remote_call(last, 1000)
+    assert pending.is_busy_elsewhere("other", 1001)
 
 
 def test_a_received_offer_hands_its_creator_to_both_call_layers(monkeypatch):

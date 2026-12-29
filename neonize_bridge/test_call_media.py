@@ -827,6 +827,45 @@ def test_a_call_another_device_of_this_account_holds_never_rings_nor_is_refused_
     assert states(sent) == []
 
 
+def test_a_ring_that_lasted_too_long_stops_here_without_refusing_the_call():
+    """The phone may have answered it, with the notice lost: a refusal from here
+    would take the phone out of its call."""
+    fake = OngoingCalls(remote=[None])
+    m, sent = media(fake)
+    m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
+    assert m.ring_over("IN1") and fake.hung == []
+    assert states(sent) == ["NOT_ANSWERED"]             # the client stops its alert
+    assert not m.knows("IN1") and not m.ring_over("IN1")
+    m.handle({"ev": "end", "call": "IN1", "reason": "hangup"})      # the real end, later
+    assert states(sent) == ["NOT_ANSWERED"]
+    m.remember_offer({"id": "IN2", "peerJid": "5511@c.us"})
+    assert m.answer("IN2") and not m.ring_over("IN2") and m.in_call("IN2")
+
+
+def test_calls_held_elsewhere_are_remembered_within_a_bound():
+    m, _ = media(FakeCalls())
+    for number in range(cm.ELSEWHERE_KEPT + 3):
+        m.elsewhere(f"C{number}")
+    assert len(m._elsewhere) == cm.ELSEWHERE_KEPT
+    assert "C2" not in m._elsewhere and "C3" in m._elsewhere
+
+
+def test_hanging_up_a_call_that_just_ended_never_refuses_the_one_that_rings():
+    fake = FakeCalls()
+    m, _ = media(fake)
+    m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
+    assert not m.hangup("") and fake.hung == []
+    assert m.hangup("IN1") and fake.hung == ["IN1"]     # refused by its id, as before
+
+
+def test_the_call_state_can_be_asked_while_whatsapp_reconnects():
+    m, _ = media(FakeCalls())
+    m.dial("5511999990000@c.us")
+    s = N(client=object(), status="INITIALIZING", call_media=m, ringing_calls=calls.Pending())
+    (status, body), = run(s, [("/call/status", {"callId": "OUT1"})])
+    assert status == 200 and body["response"]["live"] is True
+
+
 def test_joining_a_call_this_account_holds_elsewhere_answers_the_invite_held_here():
     fake = OngoingCalls(remote=[None])
     m, sent = media(fake)

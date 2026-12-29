@@ -56,6 +56,8 @@ STATE_OF_PHASE = {1: "CALLING", 2: "RINGING", 3: "CONNECTING", 4: "ACTIVE"}
 LIVE_STATES = ("CALLING", "RINGING", "CONNECTING", "ACTIVE")
 # how many answered calls answered_here remembers
 ANSWERED_KEPT = 50
+# how many calls held elsewhere are remembered: the end of one can be lost
+ELSEWHERE_KEPT = 200
 # How long an outgoing one-to-one call rings before this side gives up. WhatsApp
 # does not always end it for the caller (a callee whose phone is off keeps the
 # offer queued for minutes and no <terminate> ever arrives), and WhatsApp Web
@@ -269,7 +271,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         self._placed_groups = {}
         # ids of calls another device of this account holds (calls.own_device_offer):
         # never a ring here, so never what a hangup without an id refuses
-        self._elsewhere = set()
+        # (id -> None, the oldest first)
+        self._elsewhere = {}
 
     # ---------------------------------------------------------------- state
     def elsewhere(self, call_id):
@@ -277,7 +280,10 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         (meowcaller's offer event may already have recorded one) and ignore
         the ones that come later."""
         with self._lock:
-            self._elsewhere.add(call_id)
+            self._elsewhere.pop(call_id, None)
+            self._elsewhere[call_id] = None
+            while len(self._elsewhere) > ELSEWHERE_KEPT:
+                self._elsewhere.pop(next(iter(self._elsewhere)))
             call = self._calls.get(call_id)
             if call is not None and call["state"] == "INCOMING_RING":
                 self._calls.pop(call_id, None)
@@ -415,7 +421,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             event, state = end_state(ev.get("reason"))
             self._stop_ring_timer(call_id)
             with self._lock:
-                self._elsewhere.discard(call_id)
+                self._elsewhere.pop(call_id, None)
                 call = self._calls.pop(call_id, None)
                 if call and call.get("unanswered"):
                     event, state = "timeout", "NOT_ANSWERED"
@@ -1053,8 +1059,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             return call_id
         joined = str(self.calls.join_ongoing(call_id, creator, video=video)["call"])
         with self._lock:
-            self._elsewhere.discard(call_id)
-            self._elsewhere.discard(joined)
+            self._elsewhere.pop(call_id, None)
+            self._elsewhere.pop(joined, None)
             self._calls[joined] = {"id": joined, "peer": chat, "outgoing": False, "state": "",
                                    "video": bool(video), "connected": True,
                                    "group": chat if chat.endswith("@g.us") else ""}
@@ -1095,7 +1101,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         epoch = uuid.uuid4().hex
         answer = dict(answer, mediaEpoch=epoch)
         with self._lock:
-            self._elsewhere.discard(joined)
+            self._elsewhere.pop(joined, None)
             self._calls[joined] = {"id": joined, "peer": "", "outgoing": False, "state": "",
                                    "video": bool(video), "connected": True, "group": "",
                                    "link": True, "media_epoch": epoch}
@@ -1121,7 +1127,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         with self._lock:
             if call_id not in self._elsewhere:
                 return False
-            self._elsewhere.discard(call_id)
+            self._elsewhere.pop(call_id, None)
             self._calls[call_id] = {"id": call_id, "peer": chat, "outgoing": False,
                                     "state": "INCOMING_RING", "video": bool(video),
                                     "group": chat if chat.endswith("@g.us") else ""}
@@ -1166,9 +1172,23 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             ringing = [c["id"] for c in self._calls.values() if c["state"] == "INCOMING_RING"]
         return ringing[-1] if ringing else ""
 
+    @_serialized
+    def ring_over(self, call_id):
+        """`call_id` rang long enough: it stops ringing here and nothing goes out
+        to WhatsApp (calls.drop_if_unanswered). It stays one that can be joined
+        (`elsewhere`). False when it no longer rings."""
+        call = self._known(call_id)
+        if call is None or call["state"] != "INCOMING_RING":
+            return False
+        self.handle({"ev": "end", "call": call_id, "reason": "timeout"})
+        self.elsewhere(call_id)
+        return True
+
     def hangup(self, call_id=""):
-        """Ends (or rejects while ringing) the call; with no id, the live one."""
-        call_id = call_id or self.live_call() or self._ringing()
+        """Ends (or rejects while ringing) the call; with no id, the live one.
+        Never a ringing one nobody named: it can be somebody else's call,
+        arriving just as the user hangs up."""
+        call_id = call_id or self.live_call()
         return bool(call_id) and self.calls.hangup(call_id)
 
     def status(self, call_id):

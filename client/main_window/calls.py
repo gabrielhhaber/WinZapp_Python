@@ -32,6 +32,7 @@ from core.api_client import (
 from core.call_links import call_link_is_voice_only, joined_call_id
 from core.call_matching import (
     call_event_matches_active,
+    end_call_payload,
     is_terminal_call_event,
     ringing_calls_ended_by_event,
 )
@@ -1226,7 +1227,7 @@ class CallsMixin:
             with self._call_action_lock:
                 try:
                     self._raise_for_call_response(
-                        self._post_call_control("end", {}), "end"
+                        self._post_call_control("end", end_call_payload(ended_call_id)), "end"
                     )
                 except Exception as exc:
                     logging.exception("[call] end failed")
@@ -1929,7 +1930,7 @@ class CallsMixin:
                         )
                         try:
                             self._raise_for_call_response(
-                                self._post_call_control("end", {}), "end"
+                                self._post_call_control("end", end_call_payload(call_id)), "end"
                             )
                         except Exception:
                             logging.exception("[call] failed to end a cancelled outgoing call")

@@ -393,6 +393,7 @@ POPRAWKI
 - Statusy: w oknie "Mój status" Twoje filmy odtwarzają się teraz same, a obraz wypełnia okno, które otwiera się zmaksymalizowane. Wcześniej film pojawiał się dopiero po naciśnięciu "Odtwórz/wstrzymaj status" i był wyświetlany w małym polu.
 - Meta AI (WPPConnect): akceptacja warunków korzystania z usługi w oknie WinZapp jest teraz naprawdę zapisywana w WhatsApp, tak jak w Neonize. Wcześniej mogła wyglądać na przyjętą, a wiadomość i tak była odrzucana z komunikatem, by zaakceptować warunki na telefonie (issue 1428).
 - Powiadomienia: treść wiadomości kończy się teraz kropką przed wierszem "✉️ N nieprzeczytanych wiadomości", dzięki czemu czytnik ekranu nie odczytuje ich razem.
+- Połączenia (Neonize): po odebraniu połączenia na telefonie WinZapp mógł nawet przez 2 godziny nie dzwonić przy kolejnych; teraz dzwoni. Nieodebrane połączenie tylko przestaje dzwonić w WinZapp, bez wysyłania odrzucenia, które mogło zakończyć trwającą rozmowę na telefonie. Krótka utrata łączności z WhatsApp nie kończy już rozmowy. Rozłączenie kończy tylko Twoją rozmowę, nigdy inną, która zaczyna dzwonić w tej samej chwili.
 
 V3.0.1.0
 
