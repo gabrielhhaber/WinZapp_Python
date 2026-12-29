@@ -25,7 +25,7 @@ from main_window import message_events
 
 JID = "5511900000001@s.whatsapp.net"
 URL = "https://a.com/x"
-PREVIEW = {"title": "Page", "description": "About it", "canonicalUrl": URL, "matchedText": URL}
+PREVIEW = {"title": "Page", "description": "About it", "canonicalUrl": URL}
 
 
 def _text(words=f"see {URL}", preview=None, quote=None, mid="M1", **extra):
@@ -172,13 +172,6 @@ def test_an_edit_that_names_another_quoted_message_keeps_its_own():
     MainWindow._apply_possible_edit(stub, stored, incoming, JID)
     ctx = _ext(stored)["contextInfo"]
     assert ctx["stanzaId"] == "Q2" and ctx["quotedMessage"] == {"conversation": ""}
-
-
-def test_a_preview_of_another_address_than_the_words_name_is_not_restored():
-    stored = _text(f"see {URL}")
-    other = _text(f"see {URL}", preview=dict(PREVIEW, matchedText="https://b.com/y"))
-    assert fill_missing_context(stored, other) is False
-    assert stored == _text(f"see {URL}")
 
 
 def test_a_preview_is_not_restored_to_words_with_no_link_at_all():

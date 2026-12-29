@@ -12,15 +12,21 @@ synthetic records, and through the real _apply_possible_edit() on a stub.
 """
 
 import copy
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from core.kept_context import carry_over_known_context, fill_missing_context, fill_missing_quote
-from main import MainWindow
+import pytest
+from cryptography.fernet import Fernet
 
-ROOT = Path(__file__).resolve().parents[1]
+import main as main_module
+from core.database import DatabaseManager
+from core.kept_context import (
+    carry_over_known_context, fill_missing_context, fill_missing_quote, may_lack_context)
+from main import MainWindow
+from tests.test_absent_chat_sync_outcomes import _AbsentStub, _Resp
+
 JID = "5511900000001@s.whatsapp.net"
+SYNCED = "133041125077153@lid"
 PREVIEW = {"title": "Page", "description": "About it", "canonicalUrl": "https://a.com/x"}
 
 
@@ -129,10 +135,112 @@ def test_the_sync_keeps_what_the_stored_copy_has_and_the_server_copy_lacks():
     assert carry_over_known_context(None, None) == 0
 
 
-def test_the_sync_runs_it_over_the_stored_and_the_live_records():
-    source = (ROOT / "client/main_window/conversation_sync.py").read_text(encoding="utf-8")
-    assert "carry_over_known_context(all_messages, local_records)" in source
-    assert "carry_over_known_context(all_messages, live_records)" in source
+@pytest.mark.parametrize("arrives_during_the_fetch", [False, True])
+def test_a_sync_puts_the_kept_context_on_the_screen_and_in_the_database(monkeypatch, arrives_during_the_fetch):
+    """The real sync, over the records stored before it asked the server and
+    over those that arrived while it waited."""
+    def at(msg, ts):
+        msg["key"].update(remoteJid=SYNCED, fromMe=False)
+        return dict(msg, messageTimestamp=ts)
+    complete = [at(_text(preview=PREVIEW, mid="A"), 150), at(_text("answer", quote="original", mid="B"), 160)]
+    stub = _AbsentStub(normalized=[at(_text(mid="A"), 150), at(_text("answer", quote="", mid="B"), 160)])
+    known = {"remoteJid": SYNCED, "messages": {"messages": {"records": complete}}}
+    if not arrives_during_the_fetch:
+        stub.chats[SYNCED] = known
+
+    def get(*args, **kwargs):
+        stub.chats[SYNCED] = known
+        return _Resp(200, {"response": [{"id": "x"}]})
+    monkeypatch.setattr(main_module.requests, "get", get)
+    chat = {"remoteJid": SYNCED, "t": 100}
+    assert MainWindow.sync_chat_messages(stub, chat) is True
+    written = [m for _, rows in stub.db.inserted for m in rows]
+    for records in (chat["messages"]["messages"]["records"], written):
+        by_id = {m["key"]["id"]: m for m in records}
+        assert _ext(by_id["A"])["title"] == "Page"
+        assert _ext(by_id["B"])["contextInfo"]["quotedMessage"] == {"conversation": "original"}
+
+
+# -- the database, which also holds what is not in memory --------------------
+
+def _media(kind="audioMessage", quote="original", stanza="Q1", mid="M1"):
+    ctx = {"stanzaId": stanza, "participant": "b@s.whatsapp.net", "quotedMessage": {"conversation": quote}}
+    return {"key": {"id": mid}, "messageType": kind, "message": {kind: {"contextInfo": ctx}}}
+
+
+MEDIA = ["audioMessage", "imageMessage", "videoMessage", "stickerMessage", "documentMessage"]
+
+
+async def _written(tmp_path, first, second, one_by_one):
+    """What the database holds after *second* is written over *first*."""
+    async with DatabaseManager(str(tmp_path / "m.db"), Fernet.generate_key()) as db:
+        for msg in (first, second):
+            if one_by_one:
+                await db.insert_message(JID, msg)
+            else:
+                await db.insert_messages_batch(JID, [msg])
+        rows = await db.get_messages(JID, limit=5)
+    assert len(rows) == 1
+    return rows[0]
+
+
+@pytest.mark.parametrize("one_by_one", [True, False])
+@pytest.mark.parametrize("full, bare", [
+    (_text(preview=PREVIEW), _text()),
+    (_text("answer", quote="original"), _text("answer", quote="")),
+    (_media(), _media(quote="")),
+])
+@pytest.mark.asyncio
+async def test_an_incomplete_copy_does_not_take_it_from_the_database(tmp_path, full, bare, one_by_one):
+    arrived = copy.deepcopy(bare)
+    kept = await _written(tmp_path, full, arrived, one_by_one)
+    assert kept["message"] == full["message"]
+    assert arrived == bare, "the record of the caller may be on the screen"
+
+
+@pytest.mark.parametrize("change", [
+    _text("other words https://b.com/y"),
+    {"key": {"id": "M1"}, "messageType": "protocolMessage", "message": {"protocolMessage": {"type": "REVOKE"}}},
+])
+@pytest.mark.asyncio
+async def test_an_edit_or_a_revoke_replaces_the_stored_row(tmp_path, change):
+    kept = await _written(tmp_path, _text(preview=PREVIEW), copy.deepcopy(change), False)
+    assert kept["message"] == change["message"]
+
+
+@pytest.mark.parametrize("msg, incomplete", [
+    (_text(), True), (_text(preview=PREVIEW), False), (_text("no link"), False),
+    (_text("answer", quote=""), True), (_text("answer", quote="original"), False),
+    (_media(quote=""), True), (_media(), False),
+    (dict(_text(), _delete_requested=True), False),
+    ({"key": {"id": "M1"}, "messageType": "imageMessage", "message": {"imageMessage": {}}}, False),
+    (None, False),
+])
+def test_only_a_copy_that_may_lack_something_reads_its_stored_row(msg, incomplete):
+    assert may_lack_context(msg) is incomplete
+
+
+@pytest.mark.parametrize("kind", MEDIA)
+def test_a_voice_message_photo_or_sticker_keeps_what_it_answers(kind):
+    fetched = _media(kind, quote="")
+    assert carry_over_known_context([fetched], [_media(kind)]) == 1
+    assert fetched == _media(kind)
+
+
+@pytest.mark.parametrize("source", [_media(stanza="Q2"), _media("imageMessage"), _text("x", quote="original")])
+def test_a_media_reply_takes_no_quote_of_another_message_or_kind(source):
+    fetched = _media(quote="")
+    assert fill_missing_context(fetched, source) is False
+    assert fetched == _media(quote="")
+
+
+@pytest.mark.parametrize("words", ["a-" * 30_000, "a" * 60_000, "a." * 30_000],
+                         ids=["hyphens", "one word", "dots"])
+def test_a_long_text_without_a_link_is_answered(words):
+    """Unbounded, the search took over a minute on the first one, with the
+    window (or the interpreter lock) held."""
+    fetched = _text(words)
+    assert fill_missing_context(fetched, _text(words, preview=PREVIEW)) is False
 
 
 # -- what else the message carries -------------------------------------------

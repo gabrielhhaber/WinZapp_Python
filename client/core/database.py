@@ -23,6 +23,7 @@ Design decisions:
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import logging
 import time
@@ -32,6 +33,7 @@ import aiosqlite
 from cryptography.fernet import Fernet
 
 from core import shared_history
+from core.kept_context import fill_missing_context, may_lack_context
 from core.message_time import in_seconds
 from core.old_sticker_packs import recognise, settle_rows
 from core.phone_contacts import SYNCED_KEY, is_phone_synced
@@ -1011,7 +1013,8 @@ class DatabaseManager:
     def _needs_stored_row(self, msg: dict) -> bool:
         """Whether writing *msg* has to read its stored row first."""
         return (self._video_wants_stored_duration(msg) or may_hold_transcription(msg)
-                or is_undecrypted_placeholder(msg) or bool(msg.get(GUESSED_TIMESTAMP)))
+                or is_undecrypted_placeholder(msg) or bool(msg.get(GUESSED_TIMESTAMP))
+                or may_lack_context(msg))
 
     def _apply_known_local_fields(self, msg: dict, stored: dict | None) -> dict:
         """_with_known_local_fields()'s rules over a row already read."""
@@ -1025,6 +1028,13 @@ class DatabaseManager:
             # (core/quote_recovery.keep_known_content).
             msg = dict(msg)
             keep_known_content(msg, stored)
+        if may_lack_context(msg):
+            # A copy without its preview or its quote never takes them from the
+            # stored row (core/kept_context.py). On a copy: the caller's record
+            # may be on the screen, and the rule writes deep inside it.
+            filled = copy.deepcopy(msg)
+            if fill_missing_context(filled, stored):
+                msg = filled
         if self._video_wants_stored_duration(msg):
             msg = self._with_known_video_duration(msg, stored)
         return with_known_transcription(msg, stored)

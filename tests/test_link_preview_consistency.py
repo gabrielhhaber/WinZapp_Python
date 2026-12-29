@@ -70,7 +70,8 @@ def test_the_stored_preview_is_read_through_the_same_function():
 
 # ── no stray punctuation, nothing said twice, nothing added where it is off ──
 
-TITLES = ["Page", "Great page!", "Is it?", "Done.", "Wait\u2026", "Smile \U0001F642"]
+TITLES = ["Page", "Great page!", "Is it?", "Done.", "Wait\u2026", "Smile \U0001F642", 'He said "wow!"',
+          "Offers,", "Wow! \U0001F60A", "Page!\u200f", "Full\uff0e"]
 TEXTS = ["", "see https://a.com/x", "Visit.", "Hello!", "two\nlines https://a.com/x", "\U0001F600"]
 
 
@@ -81,7 +82,7 @@ TEXTS = ["", "see https://a.com/x", "Visit.", "Hello!", "two\nlines https://a.co
 def test_the_preview_is_joined_without_stray_marks(title, text, position, verbosity):
     ext = {"title": title, "description": "About it.", "canonicalUrl": "https://www.a.com/x"}
     out = format_link_preview(ext, text, position, verbosity)
-    for bad in ("..", "!.", "?.", "\u2026.", ". .", ".  "):
+    for bad in ("..", "!.", "?.", "\u2026.", ". .", ".  ", ",.", '".', "\U0001F60A.", "\u200f.", "\uff0e."):
         assert bad not in out, (bad, out)
     assert not out.startswith((". ", " ")) and not out.endswith(". .")
     assert out.count(title) == 1
@@ -210,6 +211,13 @@ def test_the_context_is_found_wherever_the_record_keeps_it():
     assert reply_context(_reply())["stanzaId"] == "Q1"
     assert reply_context({"message": "not a dict"}) is None
     assert reply_context({"message": {"conversation": "x"}}) is None
+
+
+def test_a_quoted_photo_and_a_quoted_video_are_not_the_same_row():
+    photo, video = _reply(), _reply()
+    photo["contextInfo"]["quotedMessage"] = {"type": "image"}
+    video["contextInfo"]["quotedMessage"] = {"type": "video"}
+    assert row_context_signature(photo) != row_context_signature(video)
 
 
 def test_the_same_record_has_the_same_signature():

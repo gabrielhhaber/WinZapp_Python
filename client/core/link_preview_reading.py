@@ -14,6 +14,7 @@ from __future__ import annotations
 from urllib.parse import urlparse
 
 from core.link_preview import decode_html_entities, find_first_url
+from core.sentence_end import close_sentence
 
 POSITION_BEFORE = "before"
 POSITION_AFTER = "after"
@@ -117,19 +118,14 @@ def preview_parts(ext: dict, text: str, verbosity: str) -> list[str]:
     return parts
 
 
-_SENTENCE_END = (".", "!", "?", "\u2026", ":", ";", "\u061f", "\u061b", "\u3002", "\uff01", "\uff1f", "\u0964")
-
-
 def _then(first: str, second: str) -> str:
-    """*second* after *first* as the next sentence: a full stop between them
-    unless *first* already ends one ("Great page!" then "Text", not "Great page!.
-    Text"), and a message that ends in a line break stays on its own line."""
+    """*second* after *first* as the next sentence, closed by the rule the rows
+    use (core/sentence_end.py: "Great page!" then "Text", not "Great page!.
+    Text"); a message that ends in a line break stays on its own line."""
     stripped = first.rstrip(" ")
     if stripped.endswith("\n"):
         return f"{stripped}{second}"
-    if stripped.endswith(_SENTENCE_END):
-        return f"{stripped} {second}"
-    return f"{stripped}. {second}"
+    return f"{close_sentence(stripped)} {second}"
 
 
 def format_link_preview(ext: dict, text: str, position: str, verbosity: str) -> str:

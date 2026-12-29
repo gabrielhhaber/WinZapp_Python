@@ -31,7 +31,7 @@ def _previous_row_context_signature(msg: dict) -> tuple:
         quoted = ctx.get("quotedMessage")
         if isinstance(quoted, dict):
             quote = (tuple(sorted(str(k) for k in quoted)), quoted_message_text(quoted),
-                     quoted.get("text") or "",
+                     quoted.get("text") or "", str(quoted.get("type") or ""),
                      tuple(quoted.get("mentionedJid") or quoted.get("mentionedJidList") or ()))
     return (stanza, participant, quote, bool(is_message_forwarded(msg)),
             msg.get("replyCount") or 0, message_label(msg))

@@ -716,7 +716,7 @@ class MessageListMixin:
         dlg.Destroy()
 
     def _update_read_more_button(self, idx: int):
-        """Show/hide the "Ler mais" button for a truncated text message row.
+        """Show/hide the "Ler mais" button for a truncated row of any kind.
 
         Only meaningful in classic wx.ListCtrl mode — SysListView32 truncates
         the accessible name of each row at _LIST_CTRL_TEXT_LIMIT characters;
