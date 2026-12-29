@@ -167,6 +167,25 @@ def test_the_ipc_quit_reports_released_once_the_other_teardown_is_over(monkeypat
     assert window._ipc_released is True
 
 
+def test_the_ipc_quit_waits_for_a_teardown_that_is_still_running(monkeypatch):
+    """Ended before it, the process would die halfway through closing its session."""
+    import threading
+    import main_window.window_chrome as chrome
+    import main_window.window_lifecycle as lifecycle
+    monkeypatch.setattr(lifecycle, "_arm_hard_exit", lambda *a, **k: None)
+    monkeypatch.setattr(chrome.time, "sleep", lambda s: None)
+    over, over_at_the_end = threading.Event(), []
+    other_path = threading.Timer(0.1, over.set)
+    window = SimpleNamespace(
+        _perform_shutdown=lambda: other_path.start() or False, _ipc_released=False,
+        _QUIT_HARD_DEADLINE_SECONDS=150.0, _TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS=30.0,
+        _teardown_complete_event=over, _shutdown_audit=None,
+        _terminate_process=lambda: over_at_the_end.append(over.is_set()))
+    chrome.WindowChromeMixin._ipc_quit(window)
+    other_path.join()
+    assert over_at_the_end == [True] and window._ipc_released is True
+
+
 def test_a_confirmed_exit_does_not_bring_the_window_back():
     import main_window.window_lifecycle as lifecycle
     shown = []

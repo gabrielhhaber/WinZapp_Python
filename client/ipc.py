@@ -62,7 +62,9 @@ _IS_WINDOWS = sys.platform == "win32"
 # + _flush_pending_debounced_saves() after it          (up to 14s, the same way:
 #   chats_store.FLUSH_QUEUE_WAIT_SECONDS, FLUSH_ROUND_WAIT_SECONDS, 3s for the bridge)
 # + DatabaseBridge.close()'s own bounds                (12s)
-# = 72s with every one of them used up; 75s leaves a margin. Not counted: up to 5s
+# = 72s with every one of them used up. A save that itself waits out SQLite's
+# busy_timeout (5s) holds the early flush for about 7s instead of 5 (measured), so
+# about 74s: under 75s, with little to spare. Not counted: up to 5s
 # of ServerEventWrites.close() and the UI-thread steps, which only a stuck database
 # or window uses. Past the poll the answer is released:False and this process still
 # ends by itself. If any of the budgets

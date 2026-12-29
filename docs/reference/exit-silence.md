@@ -173,7 +173,8 @@ before, 90 s after; 10 healthy accounts 30 s, unchanged.
 
 - 85 s is `request_quit`'s own wait for one account: its teardown (status probe
   10 s, token wait, profile release, snapshot, the Node or bridge stop) is
-  bounded by about 72 s plus the UI hops (the sum is in `ipc.py`, and
+  bounded by about 72 s (74 s when a save waits out SQLite's own busy timeout)
+  plus the UI hops (the sum is in `ipc.py`, and
   `tests/test_exit_wiring.py` adds it up from the constants). The flush before the
   Node stop waits at most 1 s for each queue and 3 s for a running save; the one
   after it waits its full time. A lone peer still gets exactly that,
