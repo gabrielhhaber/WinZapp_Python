@@ -61,6 +61,7 @@ from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
 from core.notification_target import message_id_to_focus
 from core.notification_ledger import NotificationLedger
+from core.sentence_end import close_sentence
 from core.utils import (
     CONTEXT_SUB_KEYS, contact_dedup_key, has_binary_signature, link_preview_text, is_voice_message, video_label)
 from core.vcard_payload import card_name
@@ -509,6 +510,22 @@ def format_toast_unread_suffix(unread_count: int, i18n) -> str:
     else:
         text = i18n.t("unread_sep_plural").format(count=count)
     return f"✉️ {text}"
+
+
+def text_with_unread_line(title: str, body: str, suffix: str) -> tuple[str, str]:
+    """Title and body as a notification shows them above the unread line: the
+    last of the two that has text is closed with a full stop. Unchanged when
+    there is no unread line.
+
+    A screen reader reads a notification's parts one after the other with only
+    a space between them, and a line break does not change that: the full stop
+    is what keeps "✉️ N mensagens não lidas" apart from the message text.
+    """
+    if not suffix:
+        return title, body
+    if body:
+        return title, close_sentence(body)
+    return close_sentence(title), body
 
 
 def format_locked_notification(unread_count: int, i18n, app_name="WinZapp") -> tuple[str, str]:
@@ -1587,15 +1604,15 @@ class NotificationManager:
             toast.group    = self._toast_group()
             toast.duration = ToastDuration.Short   # ~5 seconds on screen
             # Each toast.text_fields entry becomes its own <text> element in
-            # the notification's XML — an embedded "\n" inside a single entry
-            # does NOT force a line break (Windows' toast renderer collapses
-            # it), which is why the "✉️ N não lidas" line used to run
-            # straight into the message body instead of appearing below it.
-            # A separate list entry is a real second line.
+            # the notification's XML. A "\n", inside an element or at the start
+            # of one, does not separate the count from the message for a screen
+            # reader: see text_with_unread_line().
             # A reply to the user is one sentence in the title (the text comes
             # after its colon), so its body is empty and gets no element: an
             # empty one is read as a stray pause.
-            toast.text_fields = [title] + ([body] if body else []) + ([unread_suffix] if unread_suffix else [])
+            shown_title, shown_body = text_with_unread_line(title, body, unread_suffix)
+            toast.text_fields = ([shown_title] + ([shown_body] if shown_body else [])
+                                 + ([unread_suffix] if unread_suffix else []))
             suffix_field = len(toast.text_fields) if unread_suffix else 0
             toast.audio    = ToastAudio(silent=True)  # suppress Windows sound
 

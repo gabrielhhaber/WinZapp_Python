@@ -7,7 +7,9 @@ unread count — reported live as a reaction to your own already-read
 message still announcing an unread envelope with nothing behind it.
 """
 
-from core.notification_manager import format_toast_unread_suffix
+from core.notification_manager import (
+    format_toast_unread_suffix, text_with_unread_line,
+)
 
 
 class _FakeI18n:
@@ -35,3 +37,13 @@ class TestFormatToastUnreadSuffix:
 
     def test_multiple_uses_plural_with_count(self):
         assert format_toast_unread_suffix(3, _FakeI18n()) == "✉️ 3 mensagens não lidas"
+
+
+def test_only_the_text_right_above_the_unread_line_is_closed():
+    assert text_with_unread_line("Ana", "oi", "✉️ 2") == ("Ana", "oi.")
+    # A reply to the user is all title, with no body.
+    assert text_with_unread_line("Ana replied to you: oi", "", "✉️ 2") == (
+        "Ana replied to you: oi.", "")
+    assert text_with_unread_line("Ana", "oi", "") == ("Ana", "oi")
+    # The shared rule of core/sentence_end.py: no second stop before an emoji.
+    assert text_with_unread_line("Ana", "Pronto. 😊", "✉️ 2") == ("Ana", "Pronto. 😊")

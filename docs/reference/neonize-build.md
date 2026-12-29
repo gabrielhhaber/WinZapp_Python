@@ -514,6 +514,15 @@ rm windows-pins.txt
 `neonize-dll.yml`'s `build-macos` job builds and tests both architectures on
 GitHub's macOS runners, and keeps each build as an artifact.
 
+### Linux
+
+The same build makes `neonize-linux-amd64.so` (or `arm64`) with the system's
+gcc and Go; python-magic uses the distribution's libmagic. There is no
+separate lock: `requirements-macos.lock` and `requirements-build-macos.lock`
+serve Linux too (same packages, hashes of every wheel).
+`build-linux.yml` compiles it, freezes the bridge into the Linux bundle and
+runs the bridge's tests.
+
 ## Building
 
 ```powershell

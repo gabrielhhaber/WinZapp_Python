@@ -159,6 +159,8 @@ MIRRORED_FILES = [
     "src/tests/controller/mediaReuploadRoute.test.ts",
     "src/tests/util/mediaAddress.test.ts",
     "src/util/forwardRuntime.ts",
+    "src/util/metaAiTermsRuntime.ts",
+    "src/tests/util/metaAiTermsRuntime.test.ts",
     "src/util/statusReactionRuntime.ts",
     "src/util/quotedMessagePreflight.ts",
     "src/util/lidNumberPage.ts",

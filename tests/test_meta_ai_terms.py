@@ -204,7 +204,9 @@ class TestNodeSide:
         assert "'/api/:session/meta-ai-terms/accept'" in routes
         assert "export async function getMetaAiTerms" in controller
         assert "export async function acceptMetaAiTerms" in controller
-        assert "maybeUpdateServer" in controller
+        # The legacy ToS call never records this notice (issue #1428).
+        assert "maybeUpdateServer" not in controller
+        assert "page.evaluate(metaAiTermsInPage" in controller
 
     def test_the_link_is_metas_own_terms_page(self):
         assert META_AI_TERMS_URL == "https://www.facebook.com/legal/ai-terms"

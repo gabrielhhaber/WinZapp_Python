@@ -118,7 +118,7 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, 
     )
     from core.notification_manager import (
         EDIT_SOUND_EVENT, REACTION_SOUND_EVENT, SILENT_SOUND_EVENT, format_locked_notification,
-        format_toast_unread_suffix, reaction_silenced_now,
+        format_toast_unread_suffix, reaction_silenced_now, text_with_unread_line,
     )
     from core.utils import effective_unread_count
     # A Focus silences WinZapp's own sound, but the notification is still
@@ -156,8 +156,9 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, 
         if not locked and chat is not None and not chat.get("_unread_count_unsynced"):
             suffix = format_toast_unread_suffix(effective_unread_count(chat), self.i18n)
         content = UN.UNMutableNotificationContent.alloc().init()
-        content.setTitle_(str(title))
-        content.setBody_(f"{body}\n{suffix}".strip() if suffix else str(body))
+        shown_title, shown_body = text_with_unread_line(title, body, suffix)
+        content.setTitle_(str(shown_title))
+        content.setBody_(f"{shown_body}\n{suffix}".strip() if suffix else str(shown_body))
         chat_key = self._chat_key(remote_jid)
         identifier = self._toast_tag(remote_jid)       # private, account-scoped
         content.setThreadIdentifier_(identifier)

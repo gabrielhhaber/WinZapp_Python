@@ -60,10 +60,19 @@ def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
                                                       workflow.get("env", {}).get("GO_VERSION", ""))
                     for name, value in leg.items():
                         key = key.replace("${{ matrix.%s }}" % name, value)
-                    arch = leg.get("go-arch") or leg.get("arch") or "windows"
-                    keys.add((arch, step["with"]["path"], key))
-    assert sorted(arch for arch, _, _ in keys) == ["amd64", "arm64", "windows"], keys
+                    folders = step["with"]["path"]
+                    arch = leg.get("go-arch") or leg.get("arch") or (
+                        "linux" if "~/.cache/go-build" in folders else "windows")
+                    keys.add((arch, folders, key))
+    assert sorted(arch for arch, _, _ in keys) == ["amd64", "arm64", "linux", "windows"], keys
     assert not any("matrix." in key for _, _, key in keys)
+
+
+def test_main_saves_the_cache_the_linux_pull_requests_restore():
+    """Only this workflow uses the Linux Go cache, so it has to run on main."""
+    on = _load(ROOT / ".github" / "workflows" / "build-linux.yml")["on"]
+    assert on["push"]["branches"] == ["main"]
+    assert on["push"]["paths"] == on["pull_request"]["paths"]
 
 
 def test_a_change_to_what_the_mac_build_runs_starts_it():
