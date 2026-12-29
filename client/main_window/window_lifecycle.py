@@ -696,6 +696,7 @@ class WindowLifecycleMixin:
         off the UI thread and needs the teardown to complete before it replies.
         See tests/test_shutdown_wait.py.
         """
+        self._exit_requested = True       # see ipc.IpcListener(closing_predicate=)
         cp = getattr(self, "conversations_panel", None)
         if cp is not None and hasattr(cp, "close_ai_media"):
             cp.close_ai_media()

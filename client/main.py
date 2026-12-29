@@ -2082,6 +2082,18 @@ if __name__ == "__main__":
         from autostart import acquire_single_instance_mutex
         first_instance = acquire_single_instance_mutex()  # keyed on per-account data_path()
         if not first_instance:
+            # The previous process of this account may be exiting for good: this
+            # launch then waits for it to end and starts in its place.
+            from core.startup_handoff import take_over_closing_instance
+            first_instance = take_over_closing_instance(
+                gd, _account_id, data_path(), background=background,
+                notice_text=lambda: _startup_i18n().t("startup_still_closing"))
+            if first_instance:
+                # The other process may have changed both until it ended.
+                _account = _registry.get(_account_id) or _account
+                _account_name = _account.get("name", _account_name)
+                _resume_pending = _account.get("state") == "pending"
+        if not first_instance:
             # Another process already runs THIS account: ask it to come to the
             # foreground via account-scoped IPC (not a title match), then exit.
             _reason = startup_exit_notice.ALREADY_RUNNING_BACKGROUND

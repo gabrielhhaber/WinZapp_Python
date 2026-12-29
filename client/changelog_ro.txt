@@ -196,6 +196,7 @@ NOUTĂȚI
 
 CORECTĂRI
 
+- Pornirea WinZapp în timp ce fereastra anterioară încă se închide (de exemplu imediat după Ieșire) așteaptă acum încheierea, până la 45 de secunde, apoi se deschide normal, în loc să se încheie fără să deschidă nimic și să ceară o a doua pornire. După o secundă de așteptare anunță o dată că WinZapp se mai închide și va porni singur.
 - Mesaje vocale fără sunet: când o înregistrare nu captează niciun sunet, WinZapp anunță acum că sunetul înregistrat este mut, în conversații și în stare, ca să verificați microfonul. Dacă reducerea zgomotului șterge tot sunetul unei înregistrări care avea audio, se consideră o reducere eșuată (mesajul se trimite fără ea sau rămâne în așteptare, după alegerea dvs.). Jurnalul notează acum și microfonul folosit și volumul înregistrat.
 - Securitate: cu WPPConnect, fotografiile, videoclipurile, fișierele audio și celelalte fișiere primite sunt descărcate acum numai de pe serverele WhatsApp. Înainte, un mesaj pregătit special putea face WinZapp să se conecteze la o adresă aleasă de expeditor.
 - Apeluri (Neonize): închiderea WinZapp sau deconectarea contului în timpul unui apel încheie acum mai întâi apelul. Înainte, cealaltă persoană putea rămâne într-un apel mut până când WhatsApp îl încheia. Deconectarea contului, cu oricare dintre motoare, închide și fereastra apelului și microfonul, iar un apel care încă sună aici încetează să mai sune.

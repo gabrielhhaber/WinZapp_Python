@@ -840,6 +840,7 @@ class WindowChromeMixin:
                     name="winzapp-ipc-quit").start(),
                 released_predicate=lambda: getattr(self, "_ipc_released", False),
                 window_ready_predicate=lambda: getattr(self, "_window_ready", False),
+                closing_predicate=lambda: getattr(self, "_exit_requested", False),
                 # Another account's quick device switch (Ctrl+Alt+Shift+H/G).
                 on_audio_device=lambda kind, name: wx.CallAfter(
                     self._ipc_audio_device, kind, name),
@@ -899,6 +900,7 @@ class WindowChromeMixin:
         blocked main thread means a frozen, silent window.
         """
         did_work = False
+        self._exit_requested = True       # a launch meanwhile waits for this process
         try:
             did_work = self._perform_shutdown()
         finally:
@@ -950,6 +952,10 @@ class WindowChromeMixin:
         install_on_exit = getattr(checker, "install_staged_on_exit", None)
         if callable(install_on_exit) and install_on_exit():
             return
+        # Only now is it certain. An install that ends without launching asks
+        # to exit again, and that question can still keep this window open: a
+        # flag set earlier would leave it telling every launch it is closing.
+        self._exit_requested = True
 
         gd = getattr(self, "global_dir", None)
         acc_id = getattr(self, "account_id", None)
