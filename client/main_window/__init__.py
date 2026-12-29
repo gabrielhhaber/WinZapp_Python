@@ -14,6 +14,7 @@ Where to look (and where new code goes):
     window_chrome       menu bar, title, accounts menu, IPC, bookmark/global hotkeys
     window_lifecycle    activation, tray, close/hide/restore, focus, shutdown
     exit_silence        (functions) a confirmed exit: sound and call off, nothing new starts
+    exit_other_accounts (functions) Exit asks first when another account is recording
     status_bar          the status bar: customisable items, live values, no speech (#1162)
     shortcuts           accelerator table, Alt+N navigation, output() speech funnel
     settings            first run, settings load/save/migrate/export, sounds

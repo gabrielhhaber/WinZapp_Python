@@ -165,6 +165,8 @@
         "confirm_delete_message": true,
         "confirm_resync_all": true,
         "confirm_resync_conversation": true,
+        "confirm_exit_recording": true,
+        "confirm_exit_other_recording": true,
         "warn_system_audio_recording": true,
         "system_audio_consent_revision": 0,
         "space_selects_in_selection_mode": true,

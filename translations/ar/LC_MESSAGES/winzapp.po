@@ -9392,6 +9392,14 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "exit_other_recording_message"
+msgid ""
+"A voice message is being recorded in: {accounts}. Discard the recording and "
+"exit?"
+msgstr "يجري تسجيل رسالة صوتية في: {accounts}. هل تريد تجاهل التسجيل والخروج؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_recording_discard"
 msgid "&Discard and exit"
 msgstr "&تجاهل التسجيل والخروج"
@@ -12234,6 +12242,7 @@ msgid "Chats marked as read: {count}."
 msgstr "الدردشات المعيّنة كمقروءة: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/close_action.py
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/chat_menu.py
@@ -25707,6 +25716,18 @@ msgstr "طلب ال&تأكيد قبل حذف الدردشات"
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "طلب التأكيد قبل حذف ال&رسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_other_recording"
+msgid ""
+"Ask for confirmation before exiting while another account is recording a "
+"voice message"
+msgstr "طلب التأكيد قبل الخروج أثناء تسجيل رسالة صوتية في حساب آخر"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_recording"
+msgid "Ask for confirmation before exiting while recording a voice message"
+msgstr "طلب التأكيد قبل الخروج أثناء تسجيل رسالة صوتية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_confirm_mark_all_read"

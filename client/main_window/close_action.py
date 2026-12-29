@@ -11,6 +11,10 @@ import wx
 from core.dialog_foreground import bring_open_question_to_front, choice_box, parent_is_hidden
 from core.ordered_dispatch import voice_dispatcher
 from core.recording_state import recording_panels
+from ui.dialogs.checkbox_confirm import confirm_with_checkbox
+from ui.dialogs.confirmation_prefs import (
+    CONFIRM_EXIT_RECORDING, confirmation_enabled, disable_confirmation,
+)
 
 CLOSE_ACTIONS = ("background", "exit", "ask")
 
@@ -86,6 +90,44 @@ def _ask(window, message, title, yes_label, no_label) -> bool:
     return answer == wx.ID_OK
 
 
+def repeat_open_question(window) -> bool:
+    """With an exit question already open: bring it to the front, repeat it
+    aloud and answer True. False when none is open."""
+    open_question = getattr(window, "_exit_question_open", None)
+    if not open_question:
+        return False
+    # Speech alone can be muted ("silence while recording"), and the question
+    # may be behind another program: raised, the screen reader reads it.
+    try:
+        bring_open_question_to_front(window)
+    except Exception:
+        logging.warning("[exit] the open question could not be brought forward", exc_info=True)
+    window.output(open_question, interrupt=True)
+    return True
+
+
+def ask_exit_question(window, message, title, yes_label, no_label, *, setting=None) -> bool:
+    """One question about what the exit would lose; True to go on exiting.
+
+    *setting* (a user_interface key) gives it a "don't show again" box, which
+    clears that key only together with the first button; Settings > Interface >
+    Confirmations is the way back. While it is open, repeat_open_question()
+    knows it."""
+    window._exit_question_open = message
+    try:
+        if setting is None:
+            return _ask(window, message, title, yes_label, no_label)
+        confirmed, dont_ask_again = confirm_with_checkbox(
+            window, message, title, window.i18n.t("mark_all_read_dont_show_again"),
+            yes_label=yes_label, no_label=no_label, checked=False, default_yes=False,
+            announce=lambda: window.output(message, interrupt=True))
+        if confirmed and dont_ask_again:
+            disable_confirmation(window, setting)
+        return confirmed
+    finally:
+        window._exit_question_open = None
+
+
 def confirm_exit_with_unsent(window) -> bool:
     """True when WinZapp may exit; asks first if something would be lost: a
     voice message being recorded, then messages waiting to be sent.
@@ -102,50 +144,38 @@ def confirm_exit_with_unsent(window) -> bool:
     what is recording at the end. While a question is open, asking to exit again
     (the tray menu) brings it to the front, repeats it aloud and changes nothing. This is the last thing
     a caller asks: after True the exit cannot be called off.
+
+    With the question about a recording turned off (confirm_exit_recording), a
+    recording is discarded without one.
     """
-    open_question = getattr(window, "_exit_question_open", None)
-    if open_question:
-        # Speech alone can be muted ("silence while recording"), and the question
-        # may be behind another program: raised, the screen reader reads it.
-        try:
-            bring_open_question_to_front(window)
-        except Exception:
-            logging.warning("[exit] the open question could not be brought forward", exc_info=True)
-        window.output(open_question, interrupt=True)
+    if repeat_open_question(window) or not _nothing_left_to_lose(window):
         return False
-    try:
-        if not _nothing_left_to_lose(window):
-            return False
-    finally:
-        window._exit_question_open = None
     discard_recordings(recording_panels(window))
     return True
 
 
 def _nothing_left_to_lose(window) -> bool:
     """Ask about each thing the exit would lose, until every one is answered."""
-    def ask(message, title, yes_label, no_label):
-        window._exit_question_open = message
-        return _ask(window, message, title, yes_label, no_label)
-
     asked_recordings, asked_unsent = set(), False
     while True:
         # The token changes with each recording of a panel.
         recording = {(id(panel), getattr(panel, "_recording_open_token", 0))
                      for panel in recording_panels(window)}
-        if recording - asked_recordings:
+        if recording - asked_recordings and confirmation_enabled(window, CONFIRM_EXIT_RECORDING):
             asked_recordings |= recording
             t = window.i18n.t
-            if not ask(t("exit_recording_message"), t("exit_recording_title"),
-                       t("exit_recording_discard"), t("cancel")):
+            if not ask_exit_question(
+                    window, t("exit_recording_message"), t("exit_recording_title"),
+                    t("exit_recording_discard"), t("cancel"), setting=CONFIRM_EXIT_RECORDING):
                 return False
             continue
         count = 0 if asked_unsent else messages_that_would_be_lost(window)
         if count > 0:
             asked_unsent = True
             t = window.i18n.t
-            if not ask(t("exit_unsent_message").format(count=count), t("exit_unsent_title"),
-                       t("exit_unsent_exit"), t("exit_unsent_keep")):
+            if not ask_exit_question(
+                    window, t("exit_unsent_message").format(count=count), t("exit_unsent_title"),
+                    t("exit_unsent_exit"), t("exit_unsent_keep")):
                 return False
             continue
         return True

@@ -23,7 +23,9 @@ from core.utils import (
 )
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
+from core.recording_state import recording_panels
 from main_window.close_action import confirm_exit_with_unsent
+from main_window.exit_other_accounts import ask_about_other_accounts
 from main_window.exit_silence import arm_exit_before_real_exit, exit_step, silence_for_exit
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
@@ -844,6 +846,9 @@ class WindowChromeMixin:
                 released_predicate=lambda: getattr(self, "_ipc_released", False),
                 window_ready_predicate=lambda: getattr(self, "_window_ready", False),
                 closing_predicate=lambda: getattr(self, "_exit_requested", False),
+                # Another account is exiting and would end this one; plain
+                # attribute reads, answered on the listener's thread.
+                recording_predicate=lambda: bool(recording_panels(self)),
                 # Another account's quick device switch (Ctrl+Alt+Shift+H/G).
                 on_audio_device=lambda kind, name: wx.CallAfter(
                     self._ipc_audio_device, kind, name),
@@ -931,7 +936,7 @@ class WindowChromeMixin:
             logging.warning("[ipc] the teardown did not finish in time; not reporting released")
         self._terminate_process()
 
-    def quit_all_accounts(self, *, confirmed=False):
+    def quit_all_accounts(self, *, confirmed=False, others_asked=False):
         """Quit the WHOLE app: gracefully stop every OTHER account's background
         process, then exit this one. Bound to the 'Exit' menu item and the tray
         'Exit' — the user expects 'quit' to close WinZapp entirely, not leave
@@ -959,10 +964,17 @@ class WindowChromeMixin:
         ``confirmed``: this account is already ending (real_exit() on the Mac
         with an update armed, macos/winzapp_mac/install_on_quit.py), so nothing
         is asked and an exit already marked as confirmed does not stop it.
+        ``others_asked``: the other accounts were already asked whether they are
+        recording (exit_other_accounts.py), which comes back here.
         """
         if not confirmed:
             if vars(self).get("_exit_requested"):
                 return          # already quitting: a second Exit starts nothing
+            # First, because the answer comes later and this account's own
+            # question below is final (it discards the recording).
+            if not others_asked and ask_about_other_accounts(
+                    self, lambda: self.quit_all_accounts(others_asked=True)):
+                return
             if not confirm_exit_with_unsent(self):
                 return
             # An update downloaded for "install when I exit" goes in now, and the

@@ -5,6 +5,8 @@ place that asks before an exit the person asked for (the window's close with
 "exit", the Exit menu and tray item, closing the current account). It asks, in
 this order, only what applies:
 
+0. Exit only (menu, tray): another account is recording a voice message; see
+   "The other accounts" below.
 1. A voice message is being recorded (active, paused, still opening the
    microphone, or a system-audio recording), in any of the three conversation
    panels or in the Status tab: "Discard and exit" or "Cancel". Cancel is the
@@ -20,6 +22,13 @@ asked about is asked about; what is discarded is what is recording at the end.
 A second request to exit while a question is open (the tray menu) brings that
 question to the front, repeats it aloud and changes nothing. Speech alone would not
 do: "silence while recording" can mute it.
+
+The questions about a recording carry a "Don't show again" box, which counts only
+together with "Discard and exit" and turns off `confirm_exit_recording` (this
+account) or `confirm_exit_other_recording` (the others). Both are on by default
+and are rows of Settings > Interface > Confirmations, the way to turn them on
+again. With one off, that recording is discarded without a question. The
+question about unsent messages has no such box: it cannot be turned off.
 
 The recording is discarded only after every question has been answered "exit"
 (`discard_recordings()`): if the second dialog is cancelled the recording is
@@ -38,12 +47,28 @@ A caller with a question of its own asks it first: closing the only account
 running asks "closing it quits WinZapp" and then calls this function, whose
 answer is final because it discards the recording.
 
+## The other accounts
+
+Exit closes every account, and each is its own process.
+`client/main_window/exit_other_accounts.py` asks the running ones whether they
+are recording (IPC command `recording`, answered with `recording_panels()`), off
+the GUI thread and at the same time, 1.5 s at most for one that hangs. One
+question names every account that is recording; after "Discard and exit" they are
+asked again, in case another one started meanwhile. Then the exit goes on with
+the questions above, which are last because their answer is final.
+
+An account that does not answer (still starting, already closing, a version
+without the command) counts as not recording. The answer is of that moment: a
+recording started in another account while this one's own questions are open is
+not seen.
+
+Closing only this account (Ctrl+F4, or its window) ends no other process, so
+nobody else is asked.
+
 ## What is not asked
 
 - A Windows session end (no modal dialog may hold a logoff); the recording is
   lost there, as before.
 - Quits WinZapp decides itself.
-- The other accounts. Exit closes every account, but each is its own process and
-  only the one where Exit was chosen asks: a recording or an unsent message in
-  another account is lost without a question.
+- The unsent messages of the other accounts: they are lost without a question.
 - A status (voice, photo, video or text) already posted and still uploading.

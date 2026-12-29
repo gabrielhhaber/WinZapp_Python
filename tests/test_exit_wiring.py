@@ -27,6 +27,7 @@ def armed(monkeypatch):
     monkeypatch.setattr(window_lifecycle, "_arm_hard_exit",
                         lambda seconds, reason, audit=None: asked.append((seconds, reason)))
     monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda window: True)
+    monkeypatch.setattr(ipc, "request_recording", lambda gd, other, timeout=None: False)
     monkeypatch.setattr(exit_silence.wx, "CallAfter", lambda fn, *a: fn(*a))
     monkeypatch.setattr(time, "sleep", lambda s: None)
     return asked

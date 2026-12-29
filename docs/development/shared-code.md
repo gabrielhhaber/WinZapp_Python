@@ -22,6 +22,7 @@ listed here no longer exists.
 | Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
 | Stopping every sound and call at a confirmed exit, and asking whether one was confirmed | `client/main_window/exit_silence.py`: `silence_for_exit`, `exit_requested`, `calls_closed` |
 | Asking the other accounts to quit, within one budget | `client/core/quit_peers.py`: `ask_peers_to_quit` |
+| The questions before an exit the person asked for, about this account and the others | `client/main_window/close_action.py`: `confirm_exit_with_unsent`, `ask_exit_question`; `client/main_window/exit_other_accounts.py` |
 | Whether a voice message or status is being recorded, and in which panel | `client/core/recording_state.py`: `recording_panels`, `panel_is_recording` |
 | What the settings silence while recording | `client/core/recording_silence.py`: `silences_all_speech`, `suppresses_button_focus` |
 | Address and header of an account's route on the local server | `client/core/api_client.py`: `account_endpoint` |
