@@ -109,6 +109,7 @@ import pairing_history
 import key_health
 import pairing_repair
 import broadcast_lists
+import own_broadcasts
 import group_receipts
 import message_rules
 import message_state_events
@@ -297,7 +298,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
     def target_serial(self, chat_w, group, target_id, i_reacted, key_from_me, participant):
         """Serialized id (WPPConnect format) of the target message of a reaction.
         Uses the stored message; otherwise deduces: key.fromMe comes from whoever reacted."""
-        stored_message = self.db.wpp_message(target_id)
+        stored_message = self.db.wpp_message(target_id, chat_w and msgmap.jid_whatsmeow(chat_w))
         if stored_message is not None:
             return stored_message["id"]["_serialized"]
         own = key_from_me if i_reacted else not key_from_me
@@ -452,7 +453,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                     edit_timestamp=None, edit_participant="", **fields):
         """Puts the new text in the stored message, with the edited mark
         (latestEditMsgKey, which the app reads), and returns the message."""
-        original = self.db.wpp_message(target) or {}
+        key_chat = msgmap.jid_whatsmeow(chat_w)
+        original = self.db.wpp_message(target, key_chat) or {}
         original_key = original.get("id") or {}
         participant = ""
         if chat_w.endswith("@g.us"):
@@ -462,10 +464,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 parts = str(original_key.get("_serialized") or "").split("_", 3)
                 participant = parts[3] if len(parts) > 3 else ""
         self.db.change_message(
-            target, **fields,
+            target, only_chat=self.db.copy_chat(target, key_chat), **fields,
             latestEditMsgKey=msgmap.message_key(chat_w, from_me, edit_id, participant),
             latestEditSenderTimestampMs=msgmap.seconds(edit_timestamp or time.time()))
-        return self.db.wpp_message(target)
+        return self.db.wpp_message(target, key_chat)
 
     def _edit_received(self, chat, o, e):
         """True if the message was the notice that someone edited a message."""
@@ -473,7 +475,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         if data is None:
             return False
         target, new = data
-        original = self.db.wpp_message(target)
+        original = self.db.wpp_message(target, chat)
         if original is None:           # a message from before the bridge: nothing to replace
             return True
         w = msgmap.build(
@@ -504,8 +506,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         """Edits a message of mine (WhatsApp only accepts it for about 15 minutes)."""
         from_me, conversation, mid, _ = self.id_parts(serial)
         original = self.db.wpp_message(mid)
+        # a broadcast list copy: an edit sent to the contact's chat is untested
         if not from_me or original is None or self.client is None \
-                or self.status != "CONNECTED":
+                or self.status != "CONNECTED" or original.get("broadcastRecipient"):
             return False
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (
             ContextInfo, ExtendedTextMessage, Message)
@@ -746,10 +749,14 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
     def reactions_wpp(self, serial):
         """Response of GET /reactions/<id>: grouped by emoji, in WPPConnect's
         format (senders with senderUserJid and reactionText)."""
-        _, _, mid, _ = self.id_parts(serial)
+        _, conversation, mid, _ = self.id_parts(serial)
         me = msgmap.jid_wpp(self.me)
         groups, own = {}, ""
+        stored = self.db.wpp_message(mid, msgmap.jid_whatsmeow(conversation)) or {}
+        copy_of = stored.get("broadcastRecipient")  # a list copy: only its contact's
         for who, emoji in self.db.reactions_of(mid):
+            if copy_of and who != "me" and who not in copy_of:
+                continue
             jid = me if who == "me" else who
             if who == "me":
                 own = emoji
@@ -1044,6 +1051,70 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
             except Exception:
                 log.exception("undecryptable message")
 
+        def _deliver(c, e, o, chat, mark, held=False):
+            """The received message as filed in `chat`."""
+            if self.observe_tag(chat, jid_text(o.Sender), e.Message):
+                return
+            if self._reaction_received(chat, o, e):
+                return
+            if self._vote_received(o, e):
+                return
+            if events.received(self, chat, o, e, jid_text):   # answer or edit of an event
+                return
+            if comments.receive(self, chat, o, e):    # announcement comment
+                return
+            if self._edit_received(chat, o, e):
+                return
+            if self._pin_received(chat, e):
+                return
+            w = msgmap.build(
+                chat=chat, from_me=bool(o.IsFromMe), id=e.Info.ID,
+                sender=jid_text(o.Sender), ts=e.Info.Timestamp,
+                message=e.Message, sender_name=e.Info.Pushname)
+            if w is None:
+                return
+            w.update(mark)
+            if w.get("type") == "revoked" and w.get("protocolMessageKey"):
+                original = self.db.wpp_message(w["protocolMessageKey"]["id"])
+                if status_viewers.deleted_by_another(original, w):
+                    log.warning("status deletion from someone who did not post it: ignored")
+                    return
+                if original and original.get("id"):
+                    w["protocolMessageKey"] = dict(original["id"])
+                # deleted for everyone by whoever sent it: the original becomes deleted too
+                if not self.db.revocation(chat, w):
+                    return      # unknown original and chat: not a conversation (#762)
+            elif media_placeholder.expected(self, e.Info.ID):
+                # the phone's copy of a message we asked for (#1242): it is already
+                # in the app, so only its media record is kept
+                raw = msgmap.media_record_of(e.Message)
+                if self.db.wpp_message(e.Info.ID) is not None:
+                    self.db.set_media_record(e.Info.ID, raw)
+                else:       # the bridge never had it (the app did): store it, quietly
+                    self.db.message(chat, w, raw)
+                media_placeholder.answers_of(self).deliver(e.Info.ID, e)
+                return
+            else:
+                self.db.message(chat, w, msgmap.media_record_of(e.Message))
+                if w.get("type") == "event_creation":
+                    events.remember(self, chat, e.Info.ID, bool(o.IsFromMe), o,
+                                    e.Message, jid_text)
+            if held:        # no chat row and no event: nothing shows a list
+                return
+            # a deletion raises the date but is never unread (unread_rule.py)
+            self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
+            try:
+                chat_archive.on_arrival(self, chat, w)
+            except Exception:
+                log.exception("archived chat with a new message")
+            if e.Info.Pushname and not o.IsFromMe:
+                contact_events.store_nickname(c, self, o.Sender, e.Info.Pushname)
+                contact_events.announce_name(c, self, o.Sender, e.Info.Pushname)
+            self.emit("received-message", {"session": self.name, "response": w})
+            if w.get("type") == "revoked" and w.get("protocolMessageKey"):
+                self.emit("onrevokedmessage", socket_events.revoked_message(
+                    self.name, w, self.me))
+
         @cli.event(nev.MessageEv)
         def _message(c, e):
             try:
@@ -1063,7 +1134,15 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                     if message_rules.is_channel_chat(chat):
                         return      # channel posts are not conversations
                     via_list = via_sender = ""
-                    if not o.IsFromMe and chat_listing.is_broadcast(chat):
+                    if chat_listing.is_broadcast(chat):
+                        if o.IsFromMe:      # my own list: each recipient's conversation
+                            found = own_broadcasts.targets(self, o, e.Message, chat)
+                            for target, mark in found:
+                                _deliver(c, e, o, target, mark)
+                            if not found:   # waits for its receipts (own_broadcasts.py)
+                                _deliver(c, e, o, chat, {"broadcastList": msgmap.jid_wpp(chat)},
+                                         held=True)
+                            return
                         # a contact's broadcast list: the message belongs to our
                         # conversation with them (broadcast_lists.py)
                         via_list, via_sender = chat, jid_text(o.Sender)
@@ -1076,67 +1155,10 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                             self.observe_privacy(chat, e.Message, msgmap.seconds(e.Info.Timestamp))
                         except Exception:
                             log.exception("temporary messages timer or advanced privacy")
-                    if self.observe_tag(chat, jid_text(o.Sender), e.Message):
-                        return
-                    if self._reaction_received(chat, o, e):
-                        return
-                    if self._vote_received(o, e):
-                        return
-                    if events.received(self, chat, o, e, jid_text):   # answer or edit of an event
-                        return
-                    if comments.receive(self, chat, o, e):    # announcement comment
-                        return
-                    if self._edit_received(chat, o, e):
-                        return
-                    if self._pin_received(chat, e):
-                        return
-                    w = msgmap.build(
-                        chat=chat, from_me=bool(o.IsFromMe), id=e.Info.ID,
-                        sender=jid_text(o.Sender), ts=e.Info.Timestamp,
-                        message=e.Message, sender_name=e.Info.Pushname)
-                    if w is None:
-                        return
-                    if via_list:
-                        w["broadcastList"] = msgmap.jid_wpp(via_list)
-                        w["broadcastSender"] = msgmap.jid_wpp(via_sender)
-                    if w.get("type") == "revoked" and w.get("protocolMessageKey"):
-                        original = self.db.wpp_message(w["protocolMessageKey"]["id"])
-                        if status_viewers.deleted_by_another(original, w):
-                            log.warning("status deletion from someone who did not post it: ignored")
-                            return
-                        if original and original.get("id"):
-                            w["protocolMessageKey"] = dict(original["id"])
-                        # deleted for everyone by whoever sent it: the original becomes deleted too
-                        if not self.db.revocation(chat, w):
-                            return      # unknown original and chat: not a conversation (#762)
-                    elif media_placeholder.expected(self, e.Info.ID):
-                        # the phone's copy of a message we asked for (#1242): it is already
-                        # in the app, so only its media record is kept
-                        raw = msgmap.media_record_of(e.Message)
-                        if self.db.wpp_message(e.Info.ID) is not None:
-                            self.db.set_media_record(e.Info.ID, raw)
-                        else:       # the bridge never had it (the app did): store it, quietly
-                            self.db.message(chat, w, raw)
-                        media_placeholder.answers_of(self).deliver(e.Info.ID, e)
-                        return
-                    else:
-                        self.db.message(chat, w, msgmap.media_record_of(e.Message))
-                        if w.get("type") == "event_creation":
-                            events.remember(self, chat, e.Info.ID, bool(o.IsFromMe), o,
-                                            e.Message, jid_text)
-                    # a deletion raises the date but is never unread (unread_rule.py)
-                    self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
-                    try:
-                        chat_archive.on_arrival(self, chat, w)
-                    except Exception:
-                        log.exception("archived chat with a new message")
-                    if e.Info.Pushname and not o.IsFromMe:
-                        contact_events.store_nickname(c, self, o.Sender, e.Info.Pushname)
-                        contact_events.announce_name(c, self, o.Sender, e.Info.Pushname)
-                    self.emit("received-message", {"session": self.name, "response": w})
-                    if w.get("type") == "revoked" and w.get("protocolMessageKey"):
-                        self.emit("onrevokedmessage", socket_events.revoked_message(
-                            self.name, w, self.me))
+                    mark = {} if not via_list else {
+                        "broadcastList": msgmap.jid_wpp(via_list),
+                        "broadcastSender": msgmap.jid_wpp(via_sender)}
+                    _deliver(c, e, o, chat, mark)
             except Exception:
                 log.exception("received message")
 
@@ -1360,6 +1382,13 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                     return
                 if ack is None:
                     return
+                if not is_mine and chat_listing.is_broadcast(chat):
+                    # my own list: the tick is of the recipient's copy
+                    copy = own_broadcasts.receipt_chat(
+                        self, jid_text(e.MessageSource.Chat),
+                        jid_text(e.MessageSource.Sender),
+                        jid_text(getattr(e.MessageSource, "SenderAlt", None)), ids)
+                    chat = msgmap.jid_wpp(copy) if copy else chat
                 kind = self.incoming_receipt_kind(chat, kind)
                 ack = {"DELIVERED": 2, "READ": 3, "PLAYED": 4}[kind]
                 group = chat.endswith("@g.us")
@@ -1708,6 +1737,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
 
         total = 0
         chats, rows = [], []
+        copies = []     # (chat, time) of my list messages filed per recipient
         # The phone's answer to an older-history request (older_history.py)
         # carries old messages, not the chat's current state: its date, unread
         # count or archiving would only undo what the live events set since.
@@ -1764,6 +1794,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 chats.append((target, Session._conversation_fields(c, history_end)))
             settings.append((target, c))
             answer = Session._history_rows(target, c)
+            if chat_listing.is_broadcast(jid):
+                answer = own_broadcasts.history_rows(self, jid, answer, c)
+                copies.extend((k, w["t"]) for k, w, _raw in answer if k != jid)
             rows.extend(answer)
             total += len(answer)
         self.db.chats_in_batch(chats)
@@ -1774,6 +1807,8 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         if ends:
             self.db.history_ends_of_existing(ends)
         self.db.messages_in_batch(rows)
+        for key, ts in copies:
+            self.db.on_arrival(key, ts, True)
         if recent_answer:
             recent_conversations.tracker_of(self).answered()
             previews = recent_conversations.new_chat_previews(chats, rows, known)
@@ -2232,7 +2267,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
             SyncActionValue(starAction=StarAction(starred=bool(starred))),
             conversation, extra=(mid, own, participant))
         if ok_:
-            self.db.change_message(mid, star=bool(starred))
+            self.db.change_message(
+                mid, only_chat=self.db.copy_chat(mid, msgmap.jid_whatsmeow(conversation)),
+                star=bool(starred))
         return ok_
 
     def mute(self, conversation, seconds):
@@ -2265,13 +2302,17 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                 messageTimestamp=int(original.get("t", time.time())))),
             conversation, extra=(mid, own, participant))
         if ok_:
-            self.db.delete_message(mid)
+            self.db.delete_message(
+                mid, only_chat=self.db.copy_chat(mid, msgmap.jid_whatsmeow(conversation)))
         return ok_
 
     def delete_for_everyone(self, serial):
         from_me, conversation, mid, author = self.id_parts(serial)
         if self.client is None or self.status != "CONNECTED":
             return False
+        stored = self.db.wpp_message(mid, msgmap.jid_whatsmeow(conversation)) or {}
+        if stored.get("broadcastRecipient"):
+            return False    # a broadcast list copy: deleting it for everyone is untested
         who = message_rules.revocation_author(
             from_me, conversation.endswith("@g.us"), self.me, author,
             self.db.wpp_message(mid) or {})
