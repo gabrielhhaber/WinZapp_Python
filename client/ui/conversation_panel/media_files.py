@@ -32,6 +32,7 @@ from core.utils import (
     video_seconds,
 )
 from ui.media_viewer import MediaViewerDialog
+from ui.conversation_panel.audio_playback import stop_idle_tick
 from ui.conversation_panel.media_paths import (
     _SAVEABLE_MESSAGE_TYPES,
     cached_media_path,
@@ -103,6 +104,7 @@ class MediaFilesMixin:
             # the background and re-show them on refocus) — nothing else
             # will hide them since video always stops on defocus.
             self._hide_audio_controls()
+            stop_idle_tick(self)
         # Drop the video-sized box _start_video_playback() installs, so the
         # next still thumbnail sizes itself from its own bitmap again.
         self._media_bitmap.SetMinSize((-1, -1))

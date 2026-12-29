@@ -274,6 +274,7 @@ def _video_panel(paused, playing=False):
         _audio_timer=SimpleNamespace(IsRunning=lambda: False, Start=lambda ms: events.append("tick"),
                                      Stop=lambda: events.append("tick stopped")),
         _hide_audio_controls=lambda: events.append("controls hidden"),
+        _audio_stream=None, _is_audio_playing=False,
         main_window=SimpleNamespace(request_status_bar_repaint=lambda: None))
     return panel, events
 
@@ -286,23 +287,54 @@ def test_a_paused_video_stopped_from_elsewhere_loses_its_controls():
     assert events == ["tick"]
     events.clear()
     AudioPlaybackMixin.on_audio_timer(panel, None)
-    assert events == ["controls hidden"] and panel._current_video_msg_id is None
-    panel._audio_stream = None
-    AudioPlaybackMixin.on_audio_timer(panel, None)      # nothing left to follow
-    assert events == ["controls hidden", "tick stopped"]
+    assert events == ["controls hidden", "tick stopped"] and panel._current_video_msg_id is None
+
+
+@pytest.mark.parametrize("voice_playing", [True, False])
+@pytest.mark.parametrize("how", ["ended", "paused", "row left"])
+def test_the_tick_goes_on_after_a_video_only_for_a_voice_message_that_plays(voice_playing, how):
+    """One paused under it kept the window's thread waking 33 times a second."""
+    panel, events = _video_panel(paused=how == "paused", playing=how == "paused")
+    panel._audio_stream, panel._is_audio_playing = object(), voice_playing
+    panel._update_video_slider = lambda: None
+    if how == "row left":
+        _leave_the_row(panel)
+    else:
+        AudioPlaybackMixin.on_audio_timer(panel, None)
+    assert ("tick stopped" in events) is not voice_playing
+
+
+def _leave_the_row(panel):
+    from unittest.mock import MagicMock
+    from ui.conversation_panel.media_files import MediaFilesMixin
+    window = MagicMock(**vars(panel))
+    window._video_player.stop = lambda: AudioPlaybackMixin.on_video_state_changed(window)
+    MediaFilesMixin._hide_all_media_controls(window)
+    return window
 
 
 def test_leaving_the_video_row_needs_no_tick_afterwards():
-    from ui.conversation_panel.media_files import MediaFilesMixin
     panel, events = _video_panel(paused=False, playing=True)
-    panel._video_player.stop = lambda: AudioPlaybackMixin.on_video_state_changed(panel)
-    control = SimpleNamespace(Hide=lambda: None, SetMinSize=lambda s: None)
-    panel._media_bitmap = panel._action_open_btn = panel._action_save_as_btn = control
-    try:
-        MediaFilesMixin._hide_all_media_controls(panel)
-    except AttributeError:
-        pass                            # the other buttons do not matter here
-    assert events == ["controls hidden"] and panel._current_video_msg_id is None
+    window = _leave_the_row(panel)
+    assert events == ["controls hidden", "tick stopped"] and window._current_video_msg_id is None
+
+
+@pytest.mark.parametrize("playing", [True, False])
+def test_pausing_and_resuming_a_voice_message_repaints_the_bar_at_once(playing):
+    from unittest.mock import MagicMock
+    panel = MagicMock(_current_audio_id="m", _is_audio_playing=playing)
+    AudioPlaybackMixin._toggle_playback(panel, "m", 3, {}, "path", ".ogg")
+    assert panel._is_audio_playing is not playing
+    panel.main_window.request_status_bar_repaint.assert_called_once_with()
+
+
+def test_a_voice_message_that_starts_repaints_the_bar_at_once():
+    from unittest.mock import MagicMock
+    panel = MagicMock(_audio_positions={}, _audio_start_at=None)
+    AudioPlaybackMixin._start_prepared_audio(
+        panel, {"msg_id": "m", "duration": 3, "voice_epoch": 1, "conv_jid": "j"})
+    assert panel._is_audio_playing is True
+    panel.main_window.request_status_bar_repaint.assert_called_once_with()
 
 
 def test_a_pipe_asked_for_by_an_older_seek_never_starts():

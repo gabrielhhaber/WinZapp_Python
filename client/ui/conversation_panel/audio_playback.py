@@ -107,6 +107,14 @@ def status_bar_changed(panel):
         request()
 
 
+def stop_idle_tick(panel):
+    """No video moves any more: stop the 30 ms tick, which would only wake the
+    window's thread, unless a voice message is playing. This one timer also detects
+    its end; a paused one starts the tick again when it resumes."""
+    if panel._audio_stream is None or not panel._is_audio_playing:
+        panel._audio_timer.Stop()
+
+
 class AudioPlaybackMixin:
     """Playing voice/audio messages: play/pause, chaining, speed, seek and the
     audio controls.
@@ -765,8 +773,8 @@ class AudioPlaybackMixin:
     def on_video_state_changed(self):
         """The video player started, paused, resumed or stopped: repaint the
         status bar now, and run the progress tick except during a pause. A video
-        stopped from elsewhere needs the tick too: it takes the controls away
-        and then stops itself."""
+        stopped from elsewhere needs the tick too: one more takes the controls
+        away."""
         status_bar_changed(self)
         if (self._current_video_msg_id is not None and not self._video_player.is_paused
                 and not self._audio_timer.IsRunning()):
@@ -780,14 +788,13 @@ class AudioPlaybackMixin:
                 # any path that stops the player without going through it).
                 self._current_video_msg_id = None
                 self._hide_audio_controls()
+                stop_idle_tick(self)
                 return
             self._update_video_slider()
-            if (self._video_player.is_paused
-                    and not (self._audio_stream is not None and self._is_audio_playing)):
+            if self._video_player.is_paused:
                 # Nothing moves while paused: no tick until it resumes
-                # (on_video_state_changed starts it again). Not while a voice
-                # message plays on: this one timer also detects its end.
-                self._audio_timer.Stop()
+                # (on_video_state_changed starts it again).
+                stop_idle_tick(self)
             return
         if self._audio_stream is None:
             # Nothing is playing any more: a timer left ticking every 30 ms
