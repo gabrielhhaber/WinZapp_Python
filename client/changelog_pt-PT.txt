@@ -392,6 +392,8 @@ CORREÇÕES
 - Chamadas de vídeo (Neonize): a imagem da outra pessoa podia ficar parada durante quase toda a chamada quando se perdiam pacotes ou chegavam fora de ordem. O WinZapp agora reordena os pacotes e pede uma imagem completa até ela chegar. A imagem também mantém a proporção, sem ficar esticada, aparece direita quando o telemóvel está rodado e já não pisca.
 - Estado: na janela "O meu estado", os seus vídeos passam a reproduzir-se sozinhos e a imagem ocupa a janela, que abre maximizada. Antes o vídeo só aparecia depois de premir "Reproduzir/Pausar estado" e ficava numa caixa pequena.
 - Sair: o fecho deixou de esperar 15 segundos por uma conta do motor Neonize que foi desvinculada pelo telefone ou bloqueada, o servidor de transcrição whisper.cpp, que mantém um modelo na memória, passa a terminar logo que o fecho começa, e pedir para sair uma segunda vez quando o WinZapp já está a fechar não inicia um segundo encerramento.
+- Meta AI (WPPConnect): a aceitação dos termos de serviço feita na janela do WinZapp passa a ficar de facto registada no WhatsApp, como no Neonize. Antes podia parecer aceite e a mensagem ainda ser recusada, com o aviso para aceitar os termos no telemóvel (issue 1428).
+- Notificações: o texto da mensagem passa a terminar com ponto final antes da linha "✉️ N mensagens não lidas", para o leitor de ecrã não ler as duas coisas juntas.
 
 V3.0.1.0
 

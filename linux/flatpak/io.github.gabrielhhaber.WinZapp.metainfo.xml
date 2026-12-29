@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.gabrielhhaber.WinZapp</id>
+  <name>WinZapp</name>
+  <summary>Accessible WhatsApp desktop client</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      WinZapp is a free, open-source WhatsApp desktop client designed from the
+      ground up for accessibility with screen readers.
+    </p>
+    <p>
+      The Linux build runs inside a dedicated compatibility layer that integrates
+      with XDG directories, Speech Dispatcher / Orca, freedesktop notifications,
+      PipeWire/PulseAudio, V4L2 cameras, and the WPPConnect or Neonize engines.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.gabrielhhaber.WinZapp.desktop</launchable>
+  <url type="homepage">https://github.com/gabrielhhaber/WinZapp_Python</url>
+  <url type="bugtracker">https://github.com/gabrielhhaber/WinZapp_Python/issues</url>
+  <url type="vcs-browser">https://github.com/gabrielhhaber/WinZapp_Python</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+  </content_rating>
+  <categories>
+    <category>Network</category>
+    <category>InstantMessaging</category>
+    <category>Chat</category>
+  </categories>
+</component>

@@ -458,12 +458,15 @@ def generate(info):
 
 # ------------------------------------------------------------------ build
 def check_compilers():
-    windows = TARGET.system == "windows"
     if not shutil.which("go"):
-        sys.exit("Go is not on the PATH (" + ("winget install GoLang.Go" if windows else "brew install go") + ").")
+        hint = {"windows": "winget install GoLang.Go", "darwin": "brew install go",
+                "linux": "install Go from https://go.dev/dl/"}[TARGET.system]
+        sys.exit(f"Go is not on the PATH ({hint}).")
     compiler = os.environ.get("CC", platforms.default_compiler(TARGET))
     if not shutil.which(compiler):
-        hint = "winget install BrechtSanders.WinLibs.POSIX.UCRT" if windows else "xcode-select --install"
+        hint = {"windows": "winget install BrechtSanders.WinLibs.POSIX.UCRT",
+                "darwin": "xcode-select --install",
+                "linux": "install gcc with the distribution's package manager"}[TARGET.system]
         sys.exit(f"{compiler} is not on the PATH ({hint}).")
     problem = platforms.compiler_problem(TARGET, run([compiler, "-dumpmachine"], capture=True))
     if problem:

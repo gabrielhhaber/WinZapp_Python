@@ -1,0 +1,51 @@
+app-id: io.github.gabrielhhaber.WinZapp
+runtime: org.gnome.Platform
+runtime-version: '48'
+sdk: org.gnome.Sdk
+command: winzapp
+
+finish-args:
+  # Networking (WhatsApp Web / WPPConnect / Neonize)
+  - --share=network
+  # Display + Chromium shared memory
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Audio (PipeWire / PulseAudio)
+  - --socket=pulseaudio
+  # GPU acceleration and V4L2 webcams for video calls
+  - --device=all
+  # Accessibility (AT-SPI2 / Orca screen reader)
+  - --talk-name=org.a11y.Bus
+  # Speech Dispatcher socket for spoken output fallback
+  - --filesystem=xdg-run/speech-dispatcher:ro
+  # Native notifications, Reveal in Folder, desktop portals
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.portal.Desktop
+  # Keep AT-SPI accessibility bridge enabled inside GTK3
+  - --env=NO_AT_BRIDGE=0
+
+modules:
+  - name: winzapp
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/winzapp /app/bin /app/share/applications /app/share/metainfo
+      - cp -a WinZapp/. /app/share/winzapp/
+      - chmod +x /app/share/winzapp/WinZapp
+      - install -Dm755 winzapp-flatpak.sh /app/bin/winzapp
+      - install -Dm644 io.github.gabrielhhaber.WinZapp.desktop /app/share/applications/io.github.gabrielhhaber.WinZapp.desktop
+      - install -Dm644 io.github.gabrielhhaber.WinZapp.metainfo.xml /app/share/metainfo/io.github.gabrielhhaber.WinZapp.metainfo.xml
+    sources:
+      # Local build: run `python3 linux/build_app.py` first so linux/dist/WinZapp exists.
+      # For Flathub/release builds, replace this dir source with an archive source
+      # pointing to the versioned WinZapp-linux-<arch>.tar.gz release artifact + sha256.
+      - type: dir
+        path: ../dist/WinZapp
+        dest: WinZapp
+      - type: file
+        path: winzapp-flatpak.sh
+      - type: file
+        path: io.github.gabrielhhaber.WinZapp.desktop
+      - type: file
+        path: io.github.gabrielhhaber.WinZapp.metainfo.xml

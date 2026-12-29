@@ -11,10 +11,11 @@ yet: WinZapp builds neonize from the approved upstream release plus
 workflow), this script downloads that package, checks its SHA-256 and what is
 inside it, and puts it in place of the PyPI neonize; without one, or with
 --from-source, it runs build_neonize.py (Go and a C compiler needed: a 64-bit
-MinGW gcc on Windows, the Xcode command line tools on macOS).
+MinGW gcc on Windows, the Xcode command line tools on macOS, gcc on Linux).
 
-Windows x64 and macOS (Apple Silicon and Intel). The published build is the
-Windows DLL, so macOS always builds from source. Standard library only, so it
+Windows x64, macOS (Apple Silicon and Intel) and Linux (x86_64, arm64). The
+published build is the Windows DLL, so macOS and Linux always build from
+source. Standard library only, so it
 runs before anything is installed. Run it again to repair the install; close WinZapp first (the
 bridge keeps the DLL open).
 """
@@ -68,7 +69,8 @@ def run(*cmd):
 def runtime_lock(target) -> str:
     """The hashed lock of the bridge's requirements for this system: neonize
     needs python-magic-bin on Windows and python-magic (Homebrew's libmagic)
-    elsewhere, and the wheels differ."""
+    elsewhere, and the wheels differ. macOS and Linux share one lock: the same
+    packages, with the hashes of every wheel."""
     name = "requirements.lock" if target.system == "windows" else "requirements-macos.lock"
     return os.path.join(HERE, name)
 
@@ -175,8 +177,8 @@ def download_build(release) -> bytes:
 
 
 def main():
-    if TARGET is None or TARGET.system not in ("windows", "darwin"):
-        sys.exit("The Neonize bridge is built for Windows x64 and macOS only.")
+    if TARGET is None:
+        sys.exit("The Neonize bridge is built for Windows x64, macOS and Linux only.")
     if not os.path.isfile(PYTHON):
         print("Creating the virtualenv...")
         run(sys.executable, "-m", "venv", VENV)
@@ -209,7 +211,8 @@ def main():
     print("Done. WinZapp starts the bridge by itself when the Neonize engine is chosen "
           "(Settings, Connection).")
     print("Video thumbnails and stickers use the ffmpeg in client/lib (lib/ in a compiled "
-          "build); other folders go in neonize_bridge/path_extra.txt (one folder per line).")
+          "build; on Linux, the system's); other folders go in neonize_bridge/path_extra.txt "
+          "(one folder per line).")
 
 
 if __name__ == "__main__":
