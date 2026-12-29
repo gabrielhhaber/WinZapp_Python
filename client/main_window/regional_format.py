@@ -7,7 +7,8 @@ watcher set here, on whatever thread asked. Without this only new and
 repainted rows would follow it, and one list would hold 04/03 and 03/04 for the
 same day with nothing saying which is which.
 
-Nothing is said and no focus moves: the rows are rewritten in place. A window that
+WinZapp says nothing and moves no focus: the rows are rewritten in place. The row
+with focus is rewritten too, so a screen reader may read it once more. A window that
 is open keeps what it shows until its own list is loaded again, and its date
 fields keep the format they were filled in on purpose (typed_pattern()).
 """
@@ -44,8 +45,8 @@ def repaint_dates(window) -> None:
     window._regional_repaint_queued = False
     if not window or getattr(window, "_shutting_down", False):
         return
-    for name, step in (("messages", _messages), ("chats", _chats),
-                       ("calls", _calls), ("status", _status)):
+    for name, step in (("messages", _messages), ("last seen", _last_seen), ("chats", _chats),
+                       ("locked chats", _locked_chats), ("calls", _calls), ("status", _status)):
         try:
             step(window)
         except Exception:
@@ -65,12 +66,26 @@ def _messages(window) -> None:
             panel.refresh_message_status(msg_id, "")
 
 
+def _last_seen(window) -> None:
+    window._refresh_open_contact_presence_note()      # nothing without an open contact
+
+
 def _chats(window) -> None:
     # The list's fingerprint does not know the format, so it is cleared or the
     # rebuild is skipped as "nothing changed"; no need to sort or to resolve the
     # names again (as the Settings do for a change of the previews' words).
     window._chats_ui_fp = None
     window.add_chats_to_ui()
+
+
+def _locked_chats(window) -> None:
+    # add_chats_to_ui() does not reach them. Empty while they are locked.
+    panel = window.locked_conversations_panel
+    panel.conversations_list.Freeze()
+    try:
+        panel._repaint_chat_selection()     # every row whose text differs, in place
+    finally:
+        panel.conversations_list.Thaw()
 
 
 def _calls(window) -> None:

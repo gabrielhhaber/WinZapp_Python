@@ -78,6 +78,32 @@ def _storage_modified():
     return modified_text(NS(modified=TS), I18N)
 
 
+def _storage_list(load, value):
+    """What the held files or the history list is filled with."""
+    from ui.dialogs.storage_manager_auxiliary import StorageAuxiliaryMixin
+    shown = []
+    dialog = NS(i18n=I18N, _alive=True, available=lambda: True, say=lambda text: None,
+                service=NS(jobs=NS(start=lambda work, done: done(value, None))),
+                held_list=NS(Freeze=lambda: None, Thaw=lambda: None, Set=shown.extend),
+                history=NS(ChangeValue=shown.append))
+    getattr(StorageAuxiliaryMixin, load)(dialog)
+    return shown[0]
+
+
+def _storage_held():
+    class Page(list):
+        next_cursor = partial = None
+    item = NS(original=NS(category="media"), entry=NS(size=1), created=TS)
+    return _storage_list("load_held", Page([item]))
+
+
+def _community_comment():
+    from ui.dialogs.community_comments import CommunityCommentsDialog
+    window = NS(i18n=I18N, _normalize_jid=lambda jid: jid, self_reference_label=lambda: "me")
+    return CommunityCommentsDialog._row_label(
+        NS(_mw=window, _jid="x@g.us"), {"fromMe": True, "timestamp": TS, "type": "chat", "body": "oi"})
+
+
 def _event():
     from core.events import time_text
     return time_text({"startTime": TS}, I18N)
@@ -116,6 +142,9 @@ BOTH = {
     "chat list preview": lambda: locale_format.preview_time_text(TS, I18N),
     "storage manager, when measured": _storage_summary,
     "storage manager, file": _storage_modified,
+    "storage manager, held files": _storage_held,
+    "storage manager, history": lambda: _storage_list("refresh_history", [{"time": TS}]),
+    "community comment": _community_comment,
     "event": _event,
     "scheduled message": _scheduled,
     "saved transcription": _transcription,

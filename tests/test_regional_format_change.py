@@ -28,6 +28,10 @@ def _window(calls, **changes):
     return Window(**{**dict(
         alive=True, Bind=lambda kind, handler: None, _shutting_down=False, _chats_ui_fp="old", conversations_panel=panel,
         add_chats_to_ui=lambda: calls.append("chats"),
+        _refresh_open_contact_presence_note=lambda: calls.append("last seen"),
+        locked_conversations_panel=NS(
+            conversations_list=NS(Freeze=lambda: None, Thaw=lambda: None),
+            _repaint_chat_selection=lambda: calls.append("locked")),
         calls_panel=NS(_loaded=True, _populate_all=lambda: calls.append("calls")),
         status_panel=NS(_status_list=NS(Refresh=lambda: calls.append("status")))), **changes})
 
@@ -36,7 +40,9 @@ def _window(calls, **changes):
 def later(monkeypatch):
     queue = []
     monkeypatch.setattr(regional_format.wx, "CallAfter", lambda work, *args: queue.append((work, args)))
+    locale_format._regional.clear()
     yield queue
+    locale_format._regional.clear()
     locale_format.watch_regional_format(None)
 
 
@@ -50,7 +56,6 @@ def test_a_change_writes_every_list_again_once(later, monkeypatch):
     calls, now = [], [100.0]
     state = {"v": "HH:mm"}
     window = _window(calls)
-    locale_format._regional.clear()
     monkeypatch.setattr(locale_format, "_clock", lambda: now[0])
     monkeypatch.setattr(locale_format, "_get_windows_locale_pattern", lambda lctype: state["v"])
     regional_format.follow_regional_format(window)
@@ -62,14 +67,12 @@ def test_a_change_writes_every_list_again_once(later, monkeypatch):
         locale_format.get_time_format("x")
     assert len(later) == 1 and calls == []       # nothing is written by who asked
     _run(later)
-    assert calls == [("row", "a", ""), ("row", "b", ""), "chats", "calls", "status"]
+    assert calls == [("row", "a", ""), ("row", "b", ""), "last seen", "chats", "locked", "calls", "status"]
     assert window._chats_ui_fp is None
-    locale_format._regional.clear()
 
 
 def test_coming_back_to_the_window_reads_the_format_at_once(later, monkeypatch):
     calls, state, skipped = [], {"v": "HH:mm"}, []
-    locale_format._regional.clear()
     monkeypatch.setattr(locale_format, "_clock", lambda: 100.0)       # still fresh
     monkeypatch.setattr(locale_format, "_get_windows_locale_pattern", lambda lctype: state["v"])
     bound = {}
@@ -86,7 +89,6 @@ def test_coming_back_to_the_window_reads_the_format_at_once(later, monkeypatch):
     activate(True)
     activate(True)
     assert len(later) == 1 and skipped == [False, True, True]
-    locale_format._regional.clear()
 
 
 def test_two_threads_noticing_queue_one_repaint_and_a_later_change_another(later):
@@ -111,7 +113,7 @@ def test_one_list_that_fails_does_not_stop_the_others():
     calls = []
     window = _window(calls, conversations_panel=None)
     regional_format.repaint_dates(window)
-    assert calls == ["chats", "calls", "status"]
+    assert calls == ["last seen", "chats", "locked", "calls", "status"]
 
 
 def test_no_open_conversation_and_calls_never_loaded_write_nothing():
@@ -120,7 +122,7 @@ def test_no_open_conversation_and_calls_never_loaded_write_nothing():
     window.conversations_panel.conversation = None
     window.calls_panel._loaded = False
     regional_format.repaint_dates(window)
-    assert calls == ["chats", "status"]
+    assert calls == ["last seen", "chats", "locked", "status"]
 
 
 # ── windows with date fields ────────────────────────────────────────────────
@@ -137,6 +139,34 @@ def _future():
     day = datetime.datetime.now() + datetime.timedelta(days=20)
     # A day that reads in both orders, so a wrong order gives another date.
     return day.replace(day=5, hour=17, minute=30, second=0, microsecond=0) + datetime.timedelta(days=31)
+
+
+def _opened(dialog_class, *args):
+    """The dialog's fields' formats, without a window: wx refuses the stub."""
+    dialog = NS()
+    dialog._init_background = lambda window: setattr(dialog, "_i18n", window.i18n)
+    with pytest.raises(TypeError):
+        dialog_class.__init__(dialog, *args)
+    return dialog
+
+
+@pytest.mark.parametrize("hours, used", [("%I:%M", "%H:%M"), ("%I:%M %p", "%I:%M %p")])
+def test_a_window_with_date_fields_never_takes_a_format_it_cannot_read(monkeypatch, hours, used):
+    from ui.dialogs.chat_export_dialog import ChatExportDialog
+    from ui.dialogs.event_dialog import EventDialog
+    from ui.dialogs.schedule_dialog import ScheduleMessageDialog
+    pin_regional_format(monkeypatch, date="%m/%d/%Y", time=hours)
+    window = NS(i18n=_i18n())
+    assert _opened(ScheduleMessageDialog, window)._formats == ("%m/%d/%Y", used)
+    assert _opened(EventDialog, window)._formats == ("%m/%d/%Y", used)
+    pin_regional_format(monkeypatch, date="%m/%d", time=hours)
+    assert _opened(ChatExportDialog, None, window, "Ana", None)._date_format == "%d/%m/%Y"
+
+
+def test_the_import_never_takes_a_format_it_cannot_read(monkeypatch):
+    from core.local_history_import.filters import resolve_date_format
+    pin_regional_format(monkeypatch, date="%m/%d")
+    assert resolve_date_format(_i18n().t) == "%d/%m/%Y"
 
 
 def test_a_schedule_is_read_in_the_format_it_was_shown_in(monkeypatch):

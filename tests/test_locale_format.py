@@ -263,8 +263,8 @@ def test_a_watcher_that_raises_does_not_lose_the_text(monkeypatch):
 
 
 @pytest.mark.parametrize("date, month", [
-    ("%d/%m/%Y", "%m/%Y"), ("%m/%d/%Y", "%m/%Y"), ("%Y-%m-%d", "%Y-%m"), ("%d.%m.%Y г.", "%m.%Y"),
-    ("%d. %m. %Y", "%m. %Y"), ("%d-%b-%y", "%m-%Y"), ("%d/%m", "%m/%Y"), ("%d %Y %y", "%m/%Y")])
+    ("%d/%m/%Y", "%m/%Y"), ("%m/%d/%Y", "%m/%Y"), ("%Y-%m-%d", "%Y-%m"), ("%d.%m.%Y г.", "%m.%Y г."),
+    ("%d. %m. %Y", "%m. %Y"), ("%d-%b-%y", "%m-%Y"), ("%Y年%m月%d日", "%Y年%m月"), ("%d/%m", "%m/%Y"), ("%d %Y %y", "%m/%Y")])
 def test_a_month_follows_the_order_of_the_date(date, month):
     assert lf._month_pattern(date) == month
 
@@ -275,6 +275,8 @@ def test_a_month_follows_the_order_of_the_date(date, month):
     ("time", "h:mm", "%H:%M (language)"),
     ("date", "M/d/yyyy", "%m/%d/%Y"), ("date", "yyyy-MM-dd", "%Y-%m-%d"), ("date", "dd/MM/yy", "%d/%m/%y"),
     ("date", "dd/MM", "%d/%m/%Y (language)"),
+    # Windows takes a field written twice, and strptime raises re.error for it.
+    ("date", "dd/MM/yyyy dd", "%d/%m/%Y (language)"), ("time", "HH:mm HH", "%H:%M (language)"),
 ])
 def test_a_typed_field_uses_only_a_format_that_reads_back(monkeypatch, parts, windows, used):
     monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: windows)

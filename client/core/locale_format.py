@@ -354,8 +354,11 @@ def _month_pattern(date_pattern: str) -> str:
         return "%m/%Y"
     # What is between them, up to the day when the day is there (M/d/yyyy).
     between = re.split(r"%[aAd]", pieces[1])[0]
+    # A word after them belongs to the month or the year; a separator does not.
+    after = re.split(r"%[aAd]", pieces[2])[0].rstrip()
+    after = after if any(c.isalpha() for c in after) else ""
     year_first = order[0] in ("%y", "%Y")
-    return f"%Y{between}%m" if year_first else f"%m{between}%Y"
+    return (f"%Y{between}%m" if year_first else f"%m{between}%Y") + after
 
 
 def typed_pattern(t, parts: str) -> str:
@@ -377,7 +380,7 @@ def typed_pattern(t, parts: str) -> str:
         read = datetime.datetime.strptime(sample.strftime(pattern), pattern)
         good = (read.date() == sample.date() if parts == "date" else
                 (read.hour, read.minute) == (sample.hour, sample.minute))
-    except ValueError:
+    except (ValueError, re.error):      # re.error: a field written twice ("HH:mm HH")
         good = False
     if good:
         return pattern

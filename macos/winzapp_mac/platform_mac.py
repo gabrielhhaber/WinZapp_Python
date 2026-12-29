@@ -14,6 +14,7 @@
 import functools
 import logging
 import os
+import re
 import subprocess
 
 import wx
@@ -32,17 +33,13 @@ def reveal_file_in_folder(filepath):
 
 def _icu_to_windows(pattern):
     """NSDateFormatter uses ICU patterns; WinZapp's translator reads
-    Windows ones. They share d/M/y/h/H/m/s; ICU writes AM/PM as 'a'."""
-    out, quoted = [], False
-    for ch in pattern:
-        if ch == "'":
-            quoted = not quoted
-            out.append(ch)
-        elif ch == "a" and not quoted:
-            out.append("tt")
-        else:
-            out.append(ch)
-    return "".join(out).replace("tttt", "tt")
+    Windows ones. They share d/M/y/h/H/m/s; ICU writes AM/PM as 'a', and the
+    whole year as a single 'y' ("dd/MM/y" in British English)."""
+    def convert(found):
+        text = found.group()
+        return "tt" if text[0] == "a" else "yyyy" if text == "y" else text
+    # Quoted text is matched first, so nothing in it is converted.
+    return re.sub(r"'[^']*(?:'|$)|a+|y+", convert, pattern)
 
 
 def _mac_pattern(date_style, time_style):

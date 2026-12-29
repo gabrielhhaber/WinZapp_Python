@@ -33,13 +33,13 @@ class ScheduleMessageDialog(wx.Dialog):
         self.targets = [target] if target else []
         i18n = main_window.i18n
         t = i18n.t
+        # Read once: the fields are read back with the format they were filled in.
+        self._formats = typed_pattern(t, "date"), typed_pattern(t, "time")
         super().__init__(main_window, title=t("schedule_title"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.text = ""
         self.when = 0
         self.attachment = ""
-        # Read once: the fields are read back with the format they were filled in.
-        self._formats = typed_pattern(t, "date"), typed_pattern(t, "time")
         now = time.time()
         if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
             when = sm.default_when(now)

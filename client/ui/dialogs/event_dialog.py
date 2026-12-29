@@ -32,6 +32,8 @@ class EventDialog(wx.Dialog):
         self._mw = main_window
         self._event = event or {}
         i18n = main_window.i18n
+        # Read once: the fields are read back with the format they were filled in.
+        self._formats = typed_pattern(i18n.t, "date"), typed_pattern(i18n.t, "time")
         super().__init__(main_window, title=i18n.t("event_edit_title" if event else "event_new_title"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.fields = {}
@@ -51,8 +53,6 @@ class EventDialog(wx.Dialog):
 
     def _build(self, i18n):
         t = i18n.t
-        # Read once: the fields are read back with the format they were filled in.
-        self._formats = typed_pattern(t, "date"), typed_pattern(t, "time")
         e = self._event
         start = e.get("startTime") or ev.default_start(time.time())
         start_date, start_time = ev.format_moment(start, *self._formats)
