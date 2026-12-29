@@ -36,9 +36,11 @@ become 1 GB (7 percent less).
 - `parse_bytes(text, gigabytes)`: exact Decimal arithmetic; empty, negative,
   not a number, not finite or above 10**15 bytes raise ValueError, as before.
   "," and "." both write the decimals, in every language. 1.5 GB is 1500000000.
-  Thousands are refused: "2.000" where the decimals take a comma ("2,000" where
-  they take a point) would be read as 2, and a target of 2 MB pauses the
-  downloads. So is a number that would become 0 bytes, which means "no limit".
+  A number that would become 0 bytes, which means "no limit", is refused too.
+- `typed_number(text, separator)`: what `parse_bytes` and the days, minutes and
+  history fields (`number()`) read the text with. Thousands are refused: "2.000"
+  where the decimals take a comma ("2,000" where they take a point) would be read
+  as 2, and a target of 2 MB pauses the downloads.
 - `read_field(text, shown, stored, gigabytes)`: when the text is the one first
   shown, the stored bytes come back untouched; otherwise the text is parsed.
 

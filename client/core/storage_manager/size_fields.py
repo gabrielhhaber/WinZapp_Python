@@ -35,7 +35,8 @@ def field_text(num_bytes: int, gigabytes: bool, separator: str = ".") -> str:
 
 
 # "2.000" where the decimals take a comma, "2,000" where they take a point.
-_THOUSANDS = re.compile(r"[1-9]\d{0,2}([.,])\d{3}")
+# \d and not [0-9]: Decimal reads the digits of every script, so must this.
+_THOUSANDS = re.compile(r"(\d{1,3})([.,])\d{3}")
 
 
 def typed_number(text, separator: str = ".") -> Decimal:
@@ -45,7 +46,7 @@ def typed_number(text, separator: str = ".") -> Decimal:
     if not isinstance(text, str) or not text.strip():
         raise ValueError("missing number")
     thousands = _THOUSANDS.fullmatch(text.strip())
-    if thousands and thousands.group(1) != separator:
+    if thousands and int(thousands.group(1)) and thousands.group(2) != separator:
         raise ValueError("thousands separator")
     try:
         value = Decimal(text.strip().replace(",", "."))

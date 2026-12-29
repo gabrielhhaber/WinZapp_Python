@@ -35,7 +35,7 @@ def test_parse_bytes_is_exact_decimal(text, gb, want):
 
 
 @pytest.mark.parametrize("text, separator", [
-    ("2.000", ","), ("2,000", "."), ("150.000", ","), ("1.234.567", ","), ("1,234.5", ".")])
+    ("2.000", ","), ("\u0662.\u0660\u0660\u0660", ","), ("2,000", "."), ("150.000", ","), ("1.234.567", ","), ("1,234.5", ".")])
 def test_thousands_are_refused_and_never_taken_for_decimals(text, separator):
     """"2.000" for a target of 2000 MB became 2 MB, which pauses the downloads."""
     with pytest.raises(ValueError):

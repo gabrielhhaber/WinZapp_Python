@@ -40,6 +40,27 @@ def test_filtering_invalidates_a_preview_but_keeps_identity_based_selection():
     assert stub._filtered == []
 
 
+def test_the_filter_refuses_days_typed_with_a_thousands_separator():
+    """"1.000" days where the decimals take a comma would filter by one day."""
+    entry = Entry(Root("media", "/fixture", "media", managed=True), "one", 10, 10,
+                  (1, 1, 10, 10, 10), "media", reason="received", media_id="one")
+    prefs, errors = Preferences(match_media=True), []
+
+    def shown(days, separator):
+        stub = SimpleNamespace(service=SimpleNamespace(snapshot=Snapshot(entries=[entry]),
+            references_complete=True, preferences=prefs, effective_preferences=lambda: prefs, present=lambda e: e),
+            invalidate_preview=lambda: None, category=field(0), media_type=field(0),
+            minimum=field("0"), days=field(days), combine=field(0), scope=field(0), state=field(0),
+            sort=field(0), search=field(""), _descending=True, selected=set(),
+            render_rows=lambda: None, error=errors.append,
+            _size_gb=False, i18n=SimpleNamespace(t=lambda key: separator))
+        StorageManagerDialog.filter_rows(stub)
+        return getattr(stub, "_filtered", [])
+
+    assert shown("1000", ",") == [entry] and errors == []
+    assert shown("1.000", ",") == [] and len(errors) == 1
+
+
 def test_space_toggles_a_checkbox_independently_of_keyboard_cursor():
     entry = SimpleNamespace(key="fixed-identity")
     calls = []
