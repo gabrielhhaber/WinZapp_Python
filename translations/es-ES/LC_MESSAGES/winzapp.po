@@ -3920,7 +3920,7 @@ msgid "Stop sharing &desktop audio"
 msgstr "Dejar de compartir audio del &escritorio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/call_desktop_audio.py client/main_window/calls.py
+#: client/main_window/call_desktop_audio.py
 msgctxt "call_desktop_stopped"
 msgid "Desktop audio sharing stopped."
 msgstr "Se ha dejado de compartir el audio del escritorio."
@@ -4273,7 +4273,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/call_links.py
 msgctxt "call_link_waiting_room_button"
 msgid "&Waiting room"
-msgstr "Sala de &espera"
+msgstr "Sala de es&pera"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/call_links.py
 #, python-brace-format
