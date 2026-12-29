@@ -1,10 +1,25 @@
 name: Linux build
 
-# Builds the self-contained Linux bundle (linux/build_app.py) and runs the
-# Linux layer's tests. Path-scoped like build-macos.yml so Windows-only PRs
-# never wait on it; tests/test_linux_layer_contract.py catches client/ renames
-# on every CI run.
+# Builds the self-contained Linux bundle (linux/build_app.py), with the
+# Neonize bridge compiled from source, and runs the Linux layer's and the
+# bridge's tests. Path-scoped like build-macos.yml so Windows-only PRs never
+# wait on it; tests/test_linux_layer_contract.py catches client/ renames on
+# every CI run. The run on main saves the Go cache the pull requests restore.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "linux/**"
+      - ".github/workflows/build-linux.yml"
+      - "setup_api.py"
+      - "requirements.txt"
+      - "client/api_patches/**"
+      - "client/node_download_config.py"
+      - "client/ui/listbox_list_ctrl.py"
+      - "neonize_bridge/**"
+      - "winzapp_tools/bridge_build.py"
+      - "winzapp_tools/bridge_freeze.py"
+      - "client/core/neonize_bridge_process.py"
   pull_request:
     paths:
       - "linux/**"
@@ -14,10 +29,17 @@ on:
       - "client/api_patches/**"
       - "client/node_download_config.py"
       - "client/ui/listbox_list_ctrl.py"
+      - "neonize_bridge/**"
+      - "winzapp_tools/bridge_build.py"
+      - "winzapp_tools/bridge_freeze.py"
+      - "client/core/neonize_bridge_process.py"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  GO_VERSION: "1.27.x"
 
 concurrency:
   group: linux-build-${{ github.ref }}
@@ -42,6 +64,20 @@ jobs:
             portaudio19-dev libsdl2-dev libnotify-bin speech-dispatcher \
             v4l-utils libspeexdsp1 ffmpeg xvfb
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Go caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-
+
       - name: Build WinZapp for Linux
         run: python linux/build_app.py --tarball
 
@@ -50,6 +86,14 @@ jobs:
         env:
           PYTHONPATH: .pydeps
         run: xvfb-run -a python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
+
+      - name: Neonize bridge tests
+        run: |
+          neonize_bridge/.venv/bin/python -m pip install --quiet -r requirements-dev.txt
+          neonize_bridge/.venv/bin/python -m pytest neonize_bridge -q --numprocesses=auto
+
+      - name: Verify bundled Neonize bridge starts
+        run: linux/dist/WinZapp/neonize_bridge/neonize_bridge --help
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
