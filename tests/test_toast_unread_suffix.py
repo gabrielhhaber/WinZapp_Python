@@ -7,10 +7,9 @@ unread count — reported live as a reaction to your own already-read
 message still announcing an unread envelope with nothing behind it.
 """
 
-import sys
-from types import SimpleNamespace
-
-from core.notification_manager import NotificationManager, format_toast_unread_suffix
+from core.notification_manager import (
+    format_toast_unread_suffix, text_with_unread_line,
+)
 
 
 class _FakeI18n:
@@ -40,29 +39,11 @@ class TestFormatToastUnreadSuffix:
         assert format_toast_unread_suffix(3, _FakeI18n()) == "✉️ 3 mensagens não lidas"
 
 
-def test_a_count_updated_in_place_keeps_its_line_break(monkeypatch):
-    """A partly read chat rewrites only the count's element, through data
-    binding; it must open with the same line break as the first toast."""
-    sent = []
-
-    class _Data:
-        def __init__(self):
-            self.values = {}
-
-    monkeypatch.setitem(sys.modules, "winrt.windows.ui.notifications",
-                        SimpleNamespace(NotificationData=_Data))
-    stub = SimpleNamespace(
-        _toaster=SimpleNamespace(toastNotifier=SimpleNamespace(
-            update_with_tag_and_group=lambda data, tag, group: sent.append(data.values))),
-        _ledger=SimpleNamespace(suffix_field=lambda key: 3),
-        _chat_key=lambda jid: jid,
-        _toast_tag=lambda jid: "tag",
-        _toast_group=lambda: "group",
-        _next_sequence=lambda: 1,
-        _unread_update_texts=lambda jid, count: (
-            "suffix", format_toast_unread_suffix(count, _FakeI18n())),
-    )
-
-    NotificationManager._update_unread_text(stub, "x@s.whatsapp.net", 2)
-
-    assert sent == [{"text3": "\n✉️ 2 mensagens não lidas"}]
+def test_only_the_text_right_above_the_unread_line_is_closed():
+    assert text_with_unread_line("Ana", "oi", "✉️ 2") == ("Ana", "oi.")
+    # A reply to the user is all title, with no body.
+    assert text_with_unread_line("Ana replied to you: oi", "", "✉️ 2") == (
+        "Ana replied to you: oi.", "")
+    assert text_with_unread_line("Ana", "oi", "") == ("Ana", "oi")
+    # The shared rule of core/sentence_end.py: no second stop before an emoji.
+    assert text_with_unread_line("Ana", "Pronto. 😊", "✉️ 2") == ("Ana", "Pronto. 😊")
