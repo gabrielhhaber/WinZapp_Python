@@ -123,6 +123,7 @@ jobs:
   # was skipped, however far away.
   images:
     name: Which runner image is in use
+    continue-on-error: true      # without an answer the builds run
     runs-on: windows-latest
     outputs:
       windows: ${{ steps.image.outputs.windows }}

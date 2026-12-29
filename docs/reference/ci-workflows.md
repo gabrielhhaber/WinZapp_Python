@@ -53,8 +53,9 @@ that only touches a text. So the jobs below record what they passed with:
   `macos/tests` imports.
 - `.github/scripts/suite_outside.py` makes a second value of the versions no file here
   pins, as they would be installed now: the newest Go and Python of their series, the
-  Homebrew packages, the test tools, and each of the server's npm packages (npm resolves
-  them without installing). It writes them all to the log. MSYS2's gcc is not there: the
+  Homebrew packages, the test tools, the Mac app's PyObjC, what neonize's code generator
+  needs, the server's commit and each of its npm packages (pip and npm resolve them
+  without installing). It writes them all to the log. MSYS2's gcc is not there: the
   pinned action brings its own.
 - The job `images` asks a runner of each system which image it carries. Its name says
   little (`windows-latest` was `windows-2025-vs2026` in December 2026).
@@ -76,7 +77,9 @@ that only touches a text. So the jobs below record what they passed with:
   their own: their value never passed, so the job runs.
 - One package is left out on purpose: `@wppconnect/wa-version`, WhatsApp Web's documents.
   It is published four or five times a day, no test loads it and the installed app renews
-  it by itself. Counting it, almost nothing would be reused. `@aws-sdk` changes on most
+  it by itself. The Mac build does read it, and stops when the newest version came without
+  a document; that shows on the next build and not at once. Counting it, almost nothing
+  would be reused. `@aws-sdk` changes on most
   weekdays, so Jest and the Mac app run about once a day in a busy pull request.
 - A pass has no expiry of its own; GitHub drops an entry nobody read for 7 days. All of
   this happens on a push: a pull request nobody pushes to keeps its green checks.

@@ -78,6 +78,7 @@ jobs:
   # was skipped, however far away.
   images:
     name: Which runner image is in use (${{ matrix.system }})
+    continue-on-error: true      # without an answer the builds run
     strategy:
       fail-fast: false
       matrix:

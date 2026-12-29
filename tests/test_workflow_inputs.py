@@ -192,6 +192,8 @@ def test_who_may_reuse_a_result(workflow):
     assert changes["if"] == "${{ !cancelled() }}" and changes["needs"] == "images"
     images = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]["images"]
     assert "if" not in images and "needs" not in images
+    # Nor may a Mac runner that failed to answer hold the Windows release.
+    assert images["continue-on-error"] == "true"
 
 
 def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():

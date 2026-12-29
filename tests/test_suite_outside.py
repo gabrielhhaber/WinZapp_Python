@@ -1,5 +1,7 @@
 """What a CI job uses that no file here pins (.github/scripts/suite_outside.py)."""
+import ast
 import importlib.util
+import json
 import re
 from pathlib import Path
 
@@ -94,6 +96,8 @@ def test_the_server_is_resolved_as_setup_api_installs_it(script, monkeypatch):
     commands = []
 
     def run(command, folder=None):
+        if command[1] == "rev-parse":
+            return "abc123\n"
         commands.append(command)
         if command[0] == "git":
             Path(command[-1], "package.json").write_text('{"dependencies": {}}', encoding="utf-8")
@@ -104,13 +108,67 @@ def test_the_server_is_resolved_as_setup_api_installs_it(script, monkeypatch):
     monkeypatch.setattr(script, "_run", run)
     monkeypatch.setattr(script.shutil, "which", lambda name: name)
     monkeypatch.setattr(setup_api, "CLIENT_API_DIR", setup_api.CLIENT_API_DIR)
-    assert script.server_packages() == ["npm:a@1"]
+    assert script.server_packages() == ["server@abc123", "npm:a@1"]
     clone, npm = commands
     assert clone[clone.index("--branch") + 1] == setup_api.tag_to_install(
         setup_api.homologated_wpp_tag(str(ROOT / "client" / "wpp_minimum_version.txt")))
     flags = set(re.findall(r'\[npm_bin, "install", (.+?)\]', (ROOT / "setup_api.py").read_text(
         encoding="utf-8"))[0].replace('"', "").split(", "))
     assert flags <= set(npm)
+
+
+def _resolved(script, monkeypatch, name):
+    """What pip is asked to resolve for *name*."""
+    asked = []
+    monkeypatch.setattr(script, "pip", lambda platform, *wanted: asked.extend(
+        (platform, item) for item in wanted) or [])
+    for source in script.OUTSIDE[name]:
+        if source in (script.test_tools, script.protobuf_plugin, script.mac_packages):
+            source()
+    return asked
+
+
+def test_the_mac_app_counts_what_its_build_adds(script, monkeypatch):
+    """PyObjC has no version anywhere here."""
+    asked = _resolved(script, monkeypatch, "mac_app")
+    assert "pyobjc-framework-Cocoa" in script.mac_extra()
+    assert {("macosx_15_0_arm64", item) for item in script.mac_extra()} <= set(asked)
+
+
+@pytest.mark.parametrize("name", ["neonize", "neonize_dll", "mac_app"])
+def test_the_code_generator_counts_wherever_neonize_is_built(script, monkeypatch, name):
+    upstream = json.loads((ROOT / "neonize_bridge" / "neonize_upstream.json").read_text(encoding="utf-8"))
+    assert f"mypy-protobuf=={upstream['toolchain']['mypy_protobuf']}" in dict(
+        map(reversed, _resolved(script, monkeypatch, name)))
+
+
+def test_no_other_build_step_installs_a_package_without_a_hash():
+    """One more place than these has to be added to OUTSIDE, or to be locked."""
+    found = {}
+    for path in [*ROOT.glob("macos/*.py"), *ROOT.glob("neonize_bridge/*.py"), ROOT / "setup_api.py",
+                 ROOT / "winzapp_tools" / "bridge_build.py"]:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            items = node.elts if isinstance(node, ast.List) else node.args if isinstance(node, ast.Call) else ()
+            words = [item.value for item in items if isinstance(item, ast.Constant)]
+            if {"pip", "install"} <= set(words) and "--require-hashes" not in words:
+                name = path.relative_to(ROOT).as_posix()
+                found[name] = found.get(name, 0) + 1
+    # build_app.py: requirements.txt with MAC_EXTRA, and PyAudio again from source.
+    assert found == {"macos/build_app.py": 2, "neonize_bridge/build_neonize.py": 1}
+
+
+def test_requirements_txt_fixes_every_line():
+    lines = (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if line.strip() and not line.startswith("#") and "==" not in line] == []
+
+
+def test_an_error_cannot_give_github_an_order(script, monkeypatch, capsys):
+    def broken():
+        raise RuntimeError("npm said\n::set-output name=x::y")
+    monkeypatch.setattr(script, "OUTSIDE", {"a": (broken,)})
+    script.main(["a"])
+    seen = capsys.readouterr()
+    assert seen.out == "" and not any(line.startswith("::") for line in seen.err.splitlines())
 
 
 def test_every_job_that_can_be_reused_has_its_outside(script):
