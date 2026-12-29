@@ -85,6 +85,11 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --locked
 
+      # comtypes creates its own cache on the first import; with -n auto several
+      # workers raced to create the same folder (FileExistsError on collection).
+      - name: Warm the comtypes cache
+        run: uv run python -c "import comtypes.client"
+
       - name: Run pytest
         run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/4 --durations=20
 

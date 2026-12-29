@@ -25,9 +25,10 @@ import ast
 import pathlib
 import re
 
+from winzapp_tools.client_sources import client_sources
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "client"
-SKIPPED_DIRS = {"venv", "api", "node", "__pycache__"}
 SPLIT_CLASS = re.compile(r"(Mixin$|^MainWindow$|^ConversationsPanel$|^StatusPanel$)")
 #: wx calls whose label is a control on a screen
 CONTROLS = {"Button", "StaticText", "CheckBox", "RadioButton", "RadioBox", "ToggleButton",
@@ -147,10 +148,7 @@ def units(path):
 
 
 def source_files():
-    for path in sorted(CLIENT.rglob("*.py")):
-        if SKIPPED_DIRS & set(path.relative_to(CLIENT).parts):
-            continue
-        yield path
+    yield from sorted(client_sources())
 
 
 def all_screens(keys=frozenset()):

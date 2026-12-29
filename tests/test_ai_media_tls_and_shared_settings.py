@@ -25,6 +25,7 @@ from core import tls_trust
 from core.ai_media import model_catalog, service
 from ui.conversation_panel import ai_actions
 from ui.conversation_panel.ai_actions import AIActionsMixin
+from winzapp_tools.client_sources import client_sources
 
 CLIENT = Path(__file__).resolve().parent.parent / "client"
 
@@ -106,9 +107,7 @@ class TestTheSharedInstallWideSettingsAreUsed:
         """Covers the AI settings tab, the result dialog's callers and anything
         added later: MainWindow never assigns `app_settings`."""
         offenders = []
-        for path in CLIENT.rglob("*.py"):
-            if "api" in path.relative_to(CLIENT).parts[:1]:
-                continue
+        for path in client_sources():
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if ((isinstance(node, ast.Constant) and node.value == "app_settings")

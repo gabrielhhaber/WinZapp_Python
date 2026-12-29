@@ -17,6 +17,8 @@ costly an accidental confirmation is.
 
 import wx
 
+from core.dialog_foreground import bring_to_front_if_hidden
+
 
 class CheckboxConfirmDialog(wx.Dialog):
     def __init__(self, parent, message, title, checkbox_label, yes_label, no_label,
@@ -70,8 +72,13 @@ class CheckboxConfirmDialog(wx.Dialog):
 
 
 def confirm_with_checkbox(parent, message: str, title: str, checkbox_label: str, *,
-                          yes_label: str, no_label: str, checked: bool, default_yes: bool):
+                          yes_label: str, no_label: str, checked: bool, default_yes: bool,
+                          announce=None):
     """Ask a yes/no question with one checkbox.
+
+    `announce` is for a question that can come up with the window hidden in the
+    tray: it is then called and the dialog brought to the front
+    (core/dialog_foreground.py); with the window visible it changes nothing.
 
     Returns `(confirmed, checkbox_checked)`; the checkbox state is read before
     the dialog is destroyed, and is only meaningful when `confirmed` is True.
@@ -81,6 +88,8 @@ def confirm_with_checkbox(parent, message: str, title: str, checkbox_label: str,
         checked=checked, default_yes=default_yes,
     )
     try:
+        if announce is not None:
+            bring_to_front_if_hidden(parent, dlg, announce)
         confirmed = dlg.ShowModal() == wx.ID_YES
         is_checked = dlg.is_checked()
     finally:

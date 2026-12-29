@@ -29,6 +29,7 @@ class _Registry:
 
 class _Stub:
     _close_current_account = MainWindow._close_current_account
+    _closing_ends_every_account = MainWindow._closing_ends_every_account
     _on_account_hotkey_char = MainWindow._on_account_hotkey_char
     _on_accounts_menu = MainWindow._on_accounts_menu
 
@@ -228,7 +229,7 @@ def test_running_accounts_come_from_the_node_leases_minus_this_one(monkeypatch):
     import node_coord
     seen = {}
 
-    def _leases(gd, is_alive=None):
+    def _leases(gd, is_alive=None, timeout=None):
         seen["gd"] = gd
         return [{"account_id": "me"}, {"account_id": "other"},
                 {"account_id": "broken", "_corrupt": True}, {"account_id": ""}]

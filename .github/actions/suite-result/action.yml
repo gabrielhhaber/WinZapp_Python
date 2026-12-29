@@ -1,0 +1,95 @@
+# Whether a job already passed with exactly these inputs in this pull request
+# (docs/reference/ci-workflows.md).
+#
+# A job records its pass as its last step: a cache entry named after its inputs, the
+# image of its runner, the run and the attempt. A later run finds the newest one, and
+# .github/scripts/suite_passed.py asks GitHub's history of runs whether it still
+# counts. A failure records nothing here, and does not need to: the cache could be
+# down at that very moment, and the pass would survive the failure.
+name: Suite result
+description: Record that a job passed with these inputs, or look up whether it did
+inputs:
+  record:
+    description: '"passed" to record it, empty to look up'
+    required: false
+    default: ""
+  name:
+    description: Which job (and which leg of it)
+    required: true
+  value:
+    description: >-
+      Its inputs, from .github/scripts/suite_inputs.py and suite_outside.py; empty
+      does nothing
+    required: true
+  image:
+    description: To look up, the image a runner of that system carries now
+    required: false
+    default: ""
+  job:
+    description: To look up, the job's name as GitHub shows it
+    required: false
+    default: ""
+  workflow:
+    description: To look up, the file name of the job's workflow
+    required: false
+    default: ""
+outputs:
+  passed:
+    description: '"true" only when these inputs passed and no later execution of the job ended otherwise'
+    value: ${{ steps.confirm.outputs.passed }}
+runs:
+  using: composite
+  steps:
+    # The key itself never exists. The prefix holds the whole value, and of the
+    # entries that begin with it GitHub answers with the newest.
+    - name: The newest pass
+      id: look
+      if: ${{ inputs.record == '' && inputs.value != '' && inputs.image != '' }}
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .suite-result/${{ inputs.name }}
+        key: suite-${{ inputs.name }}-${{ inputs.value }}-${{ inputs.image }}-look
+        restore-keys: suite-${{ inputs.name }}-${{ inputs.value }}-${{ inputs.image }}-
+        enableCrossOsArchive: true
+
+    - name: Does it still count?
+      id: confirm
+      if: ${{ inputs.record == '' && steps.look.outputs.cache-matched-key != '' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RECORD: ${{ steps.look.outputs.cache-matched-key }}
+        NAME: ${{ inputs.name }}
+        JOB: ${{ inputs.job }}
+        WORKFLOW: ${{ inputs.workflow }}
+      run: |
+        answer=$(python3 .github/scripts/suite_passed.py "$RECORD" "$JOB" "$WORKFLOW")
+        echo "$answer" | tee -a "$GITHUB_OUTPUT"
+        if [ "$answer" = "passed=true" ]; then
+          echo "::notice::$NAME: not repeated, the same inputs passed (and any artifact is) in $(cat ".suite-result/$NAME")"
+        else
+          echo "::notice::$NAME: repeated, its earlier pass with the same inputs could not be confirmed or was followed by a run that did not pass"
+        fi
+
+    # This runner's own image, not the one `images` saw: during a rollout they differ.
+    - name: Write the record
+      id: write
+      if: ${{ inputs.record != '' && inputs.value != '' }}
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+      run: |
+        mkdir -p .suite-result
+        echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > ".suite-result/$NAME"
+        if [ -n "$ImageOS" ] && [ -n "$ImageVersion" ]; then
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+        fi
+
+    # The run and the attempt are what suite_passed.py confirms.
+    - name: Keep the record
+      if: ${{ steps.write.outputs.image != '' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .suite-result/${{ inputs.name }}
+        key: suite-${{ inputs.name }}-${{ inputs.value }}-${{ steps.write.outputs.image }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.record }}
+        enableCrossOsArchive: true

@@ -71,6 +71,7 @@ except ImportError:
 
 from core.utils import is_voice_message
 from ui.conversations import ConversationsPanel
+from winzapp_tools.client_sources import client_sources
 
 
 class _FakeI18n:
@@ -374,12 +375,9 @@ class TestTheDefaultMode:
         # that wraps its arguments (settings_dialog._load_ui_page).
         pattern = re.compile(
             r"""['"]voice_message_mode['"]\s*,\s*['"]([a-z_]*)['"]""")
-        client = Path(__file__).resolve().parents[1] / "client"
         divergent = []
         found_any = 0
-        for path in client.rglob("*.py"):
-            if "api" in path.parts or "node" in path.parts:
-                continue
+        for path in client_sources():
             for found in pattern.findall(path.read_text(encoding="utf-8")):
                 found_any += 1
                 if found != expected:

@@ -9579,6 +9579,16 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "exit_other_recording_message"
+msgid ""
+"A voice message is being recorded in: {accounts}. Discard the recording and "
+"exit?"
+msgstr ""
+"Se înregistrează un mesaj vocal în: {accounts}. Eliminați înregistrarea și "
+"ieșiți?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_recording_discard"
 msgid "&Discard and exit"
 msgstr "&Eliminați și ieșiți"
@@ -12494,6 +12504,7 @@ msgid "Chats marked as read: {count}."
 msgstr "Conversații marcate ca citite: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/close_action.py
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/chat_menu.py
@@ -16147,8 +16158,12 @@ msgstr "Redenu&miți conversația"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Folosiți un nume cu litere. Numai cifrele nu sunt acceptate."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Introduceți alt nume. Nu poate fi un număr de telefon, numai cifre sau un "
+"cuvânt precum \"Unknown\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17780,15 +17795,15 @@ msgstr "Alt+Shift+M: accesați mesajul anterior care vă menționează"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: pe un mesaj vocal sau video face ceea ce nu fac Enter și "
-"Spațiu: îl transcrie local cu Whisper în linia lui din listă sau îl redă, îl"
-" pune pe pauză ori îl deschide când Enter și Spațiu sunt setate să transcrie"
-" (Setări > Interfață utilizator)"
+"Alt+Shift+N: pe un mesaj vocal, un videoclip sau un fișier audio ori video "
+"face ceea ce nu fac Enter și Spațiu: îl transcrie local cu Whisper în linia "
+"lui din listă sau îl redă, îl pune pe pauză ori îl deschide când Enter și "
+"Spațiu sunt setate să transcrie (Setări > Audio)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17905,13 +17920,14 @@ msgstr "Ctrl+Alt+Shift+E: redirecționați mesajele selectate"
 msgctxt "shortcut_bulk_override_note"
 msgid ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 msgstr ""
 "Când este activată opțiunea „Înlocuiți comenzile rapide cu acțiuni în bloc "
-"atunci când selectați conversații și mesaje” (Setări > Interfață cu "
-"utilizatorul), comenzile rapide precum redirecționarea, salvarea, golirea și"
-" ștergerea se aplică întregii selecții, dacă există una."
+"atunci când selectați conversații și mesaje” (Setări > Interfață > Selecție "
+"și ciorne), comenzile rapide precum redirecționarea, salvarea, golirea și "
+"ștergerea se aplică întregii selecții, dacă există una."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18450,11 +18466,12 @@ msgctxt "shortcut_esc_ctrl_w_label"
 msgid ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Esc / Ctrl+W: închideți conversația. Dacă sunt selectate mesaje, prima "
 "apăsare a tastei Esc doar le deselectează pe toate, iar abia a doua închide "
-"conversația, dacă opțiunea este activată în Setări, Interfață utilizator"
+"conversația, dacă opțiunea este activată în Setări > Interfață > Selecție și"
+" ciorne"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -19018,12 +19035,12 @@ msgctxt "shortcut_space_label"
 msgid ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Spațiu: redați/puneți pe pauză fișierul audio sau video focalizat. Dacă "
 "există deja o selecție, selectează/deselectează în schimb conversația sau "
-"mesajul focalizat, dacă opțiunea este activată în Setări, Interfață "
-"utilizator"
+"mesajul focalizat, dacă opțiunea este activată în Setări > Interfață > "
+"Selecție și ciorne"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -21563,6 +21580,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr "{count} elemente nu au putut fi verificate, așa că sunt păstrate."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
 msgctxt "storage_leftovers_updates"
 msgid "Update leftovers: {count} items, {size}."
 msgstr "Resturi de actualizare: {count} elemente, {size}."
@@ -23645,22 +23668,20 @@ msgstr ""
 msgctxt "transcription_error_external_model_changed"
 msgid ""
 "The files in the chosen model's folder have changed since it was verified. "
-"Verify the model again in the Local Transcription tab in the settings, or "
-"choose another model."
+"Verify the model again in Settings > Whisper, or choose another model."
 msgstr ""
 "Fișierele din folderul modelului ales s-au schimbat de când a fost "
-"verificat. Verificați din nou modelul în fila Transcriere locală din setări "
-"sau alegeți alt model."
+"verificat. Verificați din nou modelul în Setări > Whisper sau alegeți alt "
+"model."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_changed_file"
 msgid ""
 "The chosen model's file has changed since it was verified. Verify the model "
-"again in the Local Transcription tab in the settings, or choose another "
-"model."
+"again in Settings > Whisper, or choose another model."
 msgstr ""
 "Fișierul modelului ales s-a schimbat de când a fost verificat. Verificați "
-"din nou modelul în fila Transcriere locală din setări sau alegeți alt model."
+"din nou modelul în Setări > Whisper sau alegeți alt model."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_missing"
@@ -26304,6 +26325,21 @@ msgstr "&Cere confirmare înainte de a șterge conversațiile"
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "Cereți confirmare înainte de a șterge mesa&jele"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_other_recording"
+msgid ""
+"Ask for confirmation before exiting while another account is recording a "
+"voice message"
+msgstr ""
+"Cereți confirmare înainte de a ieși când alt cont înregistrează un mesaj "
+"vocal"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_recording"
+msgid "Ask for confirmation before exiting while recording a voice message"
+msgstr ""
+"Cereți confirmare înainte de a ieși în timpul înregistrării unui mesaj vocal"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_confirm_mark_all_read"

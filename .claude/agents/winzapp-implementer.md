@@ -15,6 +15,11 @@ are not seen). They answer about the folder the session started in: for a pull
 request that is not checked out, another branch or a worktree, use
 `git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
+Search text with `git grep -n` (`--untracked` for new files) and file names with
+`git ls-files`, never `grep -r`, `find` or another recursive walk over the root,
+`client/` or `neonize_bridge/`: they hold `node_modules` and virtualenvs, and the
+walk takes minutes (`CLAUDE.md`, "Finding code").
+
 The gateway is WPPConnect Server; the runtime log is `wppconnect.log`. The
 experimental Neonize engine swaps it for the Python bridge in
 `neonize_bridge/` (no Node, no Chrome); its log is
@@ -58,7 +63,7 @@ centralise, delete the old copies in the same change.
 - A feature over ~150 lines is its own module. Size budgets
   (`tests/test_god_file_split_structure.py`): split, do not raise.
 - Pure logic is a module-level function, tested directly.
-- Delete what your change makes dead, with a grep across `client/` and
+- Delete what your change makes dead, with a `git grep` across `client/` and
   `tests/` showing nothing uses it.
 - A private helper earns its place at the third repetition. Extract only
   when it buys a test or removes real duplication.
@@ -137,7 +142,7 @@ what you tested and what you left out. Commit only when the user asks.
 ## When unsure
 
 Ask, or implement the smallest version and state what you assumed. Never
-invent a name, setting key or API — grep for it.
+invent a name, setting key or API — `git grep` for it.
 
 A change that posts, updates or removes a system notification, or that changes
 behaviour both platforms have, must follow

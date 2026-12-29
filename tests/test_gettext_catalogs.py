@@ -193,6 +193,30 @@ class TestCatalogGates:
         with pytest.raises(ValueError, match="Duplicate stable key"):
             updated_catalogs(example_root)
 
+    @pytest.mark.parametrize("first_obsolete, second_obsolete", [
+        (False, False), (False, True), (True, False), (True, True)])
+    def test_load_po_refuses_the_same_repeats_polib_does(
+            self, tmp_path, first_obsolete, second_obsolete):
+        """load_po looks repeats up in a set; polib's check_for_duplicates, which
+        it replaced, compares every entry with all the ones before it and took
+        three minutes of a Mac Intel build. What is refused must stay the same."""
+        path = tmp_path / "winzapp.po"
+        catalog = polib.POFile(encoding="utf-8")
+        for obsolete in (first_obsolete, second_obsolete):
+            catalog.append(polib.POEntry(msgctxt="key", msgid="Open", msgstr="Abrir",
+                                         obsolete=obsolete))
+        catalog.save(str(path))
+
+        def refused(read):
+            try:
+                read()
+            except ValueError:
+                return True
+            return False
+
+        assert refused(lambda: load_po(path)) == refused(
+            lambda: polib.pofile(str(path), encoding="utf-8", check_for_duplicates=True))
+
     def test_empty_source_cannot_turn_into_an_empty_release(self, example_root):
         edit_catalog(example_root, "en-US", lambda c: c.clear())
         with pytest.raises(ValueError, match="source catalog must not be empty"):

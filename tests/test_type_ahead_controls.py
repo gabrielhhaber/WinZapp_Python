@@ -16,6 +16,7 @@ from core.combo_search import (
     next_search_buffer,
     search_step,
 )
+from winzapp_tools.client_sources import client_sources
 
 NAMES = ["Ana", "Ana Marija", "Bane", "Boris", "Branka", "Đorđe", "Šime"]
 CLIENT = Path(__file__).resolve().parents[1] / "client"
@@ -208,12 +209,9 @@ def test_every_list_is_built_with_a_type_ahead_class():
     # A list where jumping by name makes no sense (messages, a mention list that
     # sends typing to the message field) says so on the line that builds it.
     opt_out = "# no type-ahead:"
-    for path in CLIENT.rglob("*.py"):
+    for path in client_sources():
         relative = path.relative_to(CLIENT)
-        # client/venv is where a checkout keeps its virtualenv: wxPython's own
-        # wx.lib is not WinZapp's UI.
-        if (relative.parts[0] in ("api", "node", "venv", ".venv")
-                or relative.name == "type_ahead_controls.py"):
+        if relative.name == "type_ahead_controls.py":
             continue
         source = path.read_text(encoding="utf-8")
         lines = source.splitlines()

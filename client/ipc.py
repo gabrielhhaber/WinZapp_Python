@@ -125,6 +125,7 @@ class IpcListener:
         on_virtual_buffer_take: Optional[Callable[[Optional[str]], bool]] = None,
         on_virtual_buffer_resync: Optional[Callable[[], None]] = None,
         closing_predicate: Optional[Callable[[], bool]] = None,
+        recording_predicate: Optional[Callable[[], bool]] = None,
     ):
         self.global_dir = global_dir
         # True once this process has committed to exiting (nothing can cancel
@@ -132,6 +133,9 @@ class IpcListener:
         # instead of getting an acknowledgement for a window that never shows,
         # so it can wait for the process to end and start in its place.
         self.closing_predicate = closing_predicate or (lambda: False)
+        # Another account is about to exit, which ends this one too: whether a
+        # voice message is being recorded here (main_window/exit_other_accounts.py).
+        self.recording_predicate = recording_predicate
         # Another account hands this one the virtual buffer's system-wide keys
         # (main_window/virtual_buffer_accounts.py), naming the buffer to land
         # on, or None for a silent handoff. Answers whether the keys are taken.
@@ -494,6 +498,13 @@ class IpcListener:
                 logging.exception("[ipc] rejecting the ringing call failed")
                 rejected = False
             replies.append(json.dumps({"request_id": rid, "rejected": rejected}))
+        elif cmd == "recording" and self.recording_predicate is not None:
+            try:
+                recording = bool(self.recording_predicate())
+            except Exception:
+                logging.exception("[ipc] looking for a recording failed")
+                recording = False
+            replies.append(json.dumps({"request_id": rid, "recording": recording}))
         elif cmd == "virtual_buffer_take" and self.on_virtual_buffer_take is not None:
             buffer = req.get("buffer")
             taken = False
@@ -698,6 +709,19 @@ def request_reject_ringing_call(global_dir: str, account_id: str,
     if not replies:
         return False
     return any(r.get("rejected") for r in replies)
+
+
+def request_recording(global_dir: str, account_id: str, timeout: float = 1.5) -> bool:
+    """Whether a voice message is being recorded in the process owning
+    account_id. False when it is not, or when nobody answered (not running, still
+    starting, or an older version, which does not know the question)."""
+    try:
+        replies = _send(global_dir, account_id, _make_request("recording"), timeout)
+    except Exception as exc:
+        # The process can end between the opening of its pipe and the write.
+        logging.info("[ipc] recording query not delivered: %s", type(exc).__name__)
+        return False
+    return any(r.get("recording") for r in replies or [])
 
 
 def request_virtual_buffer_take(global_dir: str, account_id: str,

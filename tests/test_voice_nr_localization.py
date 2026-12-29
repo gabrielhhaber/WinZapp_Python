@@ -1,8 +1,9 @@
 """List choices are plain text, not native label mnemonics."""
 from pathlib import Path
 
-import polib
 import pytest
+
+from winzapp_tools.translation_sources import load_po
 
 ROOT = Path(__file__).resolve().parents[1]
 CHOICE_KEYS = (
@@ -15,7 +16,7 @@ CATALOGS = sorted((ROOT / "translations").glob("*/LC_MESSAGES/winzapp.po"))
 
 @pytest.mark.parametrize("path", CATALOGS, ids=lambda p: p.parents[1].name)
 def test_noise_reduction_combo_choices_have_no_mnemonic_markers(path):
-    catalog = polib.pofile(str(path), check_for_duplicates=True)
+    catalog = load_po(path)
     entries = {entry.msgctxt: entry for entry in catalog if not entry.obsolete}
     for key in CHOICE_KEYS:
         entry = entries[key]

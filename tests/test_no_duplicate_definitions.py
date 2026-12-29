@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from winzapp_tools.client_sources import client_sources
 CLIENT = Path(__file__).resolve().parents[1] / "client"
-SOURCES = sorted(p for p in CLIENT.rglob("*.py")
-                 if p.relative_to(CLIENT).parts[0] not in ("api", "api_patches", "node", "venv"))
+SOURCES = sorted(client_sources())
 
 
 def duplicated(tree):

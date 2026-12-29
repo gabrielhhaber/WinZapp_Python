@@ -74,6 +74,20 @@ class TestConfirmWithCheckbox:
         monkeypatch.setattr(fake_dialog, "checked_on_close", False)
         assert _ask() == (True, False)
 
+    def test_a_question_from_the_tray_is_announced_and_raised_before_it_opens(
+            self, fake_dialog, monkeypatch):
+        """Only when the caller says how to announce it (the exit question)."""
+        order = []
+        monkeypatch.setattr(checkbox_confirm, "bring_to_front_if_hidden",
+                            lambda parent, dlg, announce: order.append((dlg, announce)))
+        monkeypatch.setattr(fake_dialog, "ShowModal",
+                            lambda self: order.append("shown") or wx.ID_NO)
+        _ask()
+        assert order == ["shown"]
+        order.clear()
+        _ask(announce=len)
+        assert order == [(fake_dialog.instances[-1], len), "shown"]
+
     def test_no_is_not_confirmed(self, fake_dialog, monkeypatch):
         monkeypatch.setattr(fake_dialog, "result", wx.ID_NO)
 

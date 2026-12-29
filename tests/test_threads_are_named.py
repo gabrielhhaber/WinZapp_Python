@@ -11,17 +11,13 @@ here. Convention: ``"<module>-<what it does>"``.
 import ast
 from pathlib import Path
 
+from winzapp_tools.client_sources import client_sources
+
 ROOT = Path(__file__).resolve().parents[1]
-#: Third-party, generated or vendored trees: not ours to name.
-SKIP_DIRS = {"api", "node", "node_modules", "neonize_build", "__pycache__", ".venv", "venv",
-             "run", "data", "build", "dist"}
 
 
 def _sources():
-    for path in sorted((ROOT / "client").rglob("*.py")):
-        parts = path.relative_to(ROOT / "client").parts
-        if not any(p in SKIP_DIRS for p in parts[:-1]):
-            yield path
+    yield from sorted(client_sources())
     yield from sorted((ROOT / "neonize_bridge").glob("*.py"))
 
 

@@ -72,9 +72,112 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The image a runner of each system carries now: compilers, SDKs, tools. Only a
+  # runner can tell, and what `windows-latest` means changes too. A pass counts for
+  # the image it was earned on. Without an `if`: GitHub skips what needs a job that
+  # was skipped, however far away.
+  images:
+    name: Which runner image is in use (${{ matrix.system }})
+    continue-on-error: true      # without an answer the builds run
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            system: windows
+          - runner: macos-15
+            system: arm64
+          - runner: macos-15-intel
+            system: amd64
+    runs-on: ${{ matrix.runner }}
+    outputs:
+      windows: ${{ steps.image.outputs.windows }}
+      arm64: ${{ steps.image.outputs.arm64 }}
+      amd64: ${{ steps.image.outputs.amd64 }}
+    steps:
+      - id: image
+        shell: bash
+        run: echo "${{ matrix.system }}=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+
+  # Which builds already passed with exactly the same inputs in this pull request.
+  # The path filter above looks at the whole pull request, so without this every
+  # later commit repeats the build, whatever it touches. A push to main and a run
+  # started by hand always build (they save the caches and the artifacts), and so
+  # does anything in doubt.
+  changes:
+    name: Which neonize builds are new
+    needs: images
+    if: ${{ !cancelled() }}      # without the image nothing is reused
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read       # how earlier runs ended (.github/scripts/suite_passed.py)
+    env:
+      # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
+      # code of a fork's earlier commit could have written the record itself.
+      MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      windows: ${{ steps.windows.outputs.passed != 'true' }}
+      macos: ${{ steps.macos_arm64.outputs.passed != 'true' || steps.macos_amd64.outputs.passed != 'true' }}
+      inputs: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: What the build depends on
+        id: inputs
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        run: python3 .github/scripts/suite_inputs.py neonize_dll | tee -a "$GITHUB_OUTPUT"
+
+      # Not for a fork, whose passes are never reused. No answer: every build runs.
+      - name: Which versions they would use now
+        id: outside
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        shell: bash
+        run: python3 .github/scripts/suite_outside.py neonize_dll | tee -a "$GITHUB_OUTPUT"
+
+      - name: Did the Windows build already pass with these inputs?
+        id: windows
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: neonize-dll
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
+          job: "Build and test the neonize DLL"
+          workflow: neonize-dll.yml
+
+      - name: Did the Apple Silicon build already pass with these inputs?
+        id: macos_arm64
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: neonize-dylib-arm64
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+          image: ${{ needs.images.outputs.arm64 }}
+          job: "Build and test the neonize dylib (macOS arm64)"
+          workflow: neonize-dll.yml
+
+      - name: Did the Intel build already pass with these inputs?
+        id: macos_amd64
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: neonize-dylib-amd64
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+          image: ${{ needs.images.outputs.amd64 }}
+          job: "Build and test the neonize dylib (macOS amd64)"
+          workflow: neonize-dll.yml
+
   build:
     name: Build and test the neonize DLL
-    if: github.event_name != 'schedule' && inputs.check_ref == ''
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.windows != 'false' && github.event_name != 'schedule' && inputs.check_ref == '' }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -90,6 +193,20 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
+
+      # Go's build and module caches: neonize, whatsmeow and the SQLite they
+      # carry compile again only when the approved release or a patch changes
+      # (the build cache is content-addressed, so an older entry restored by
+      # prefix is still safe). One key for every Windows job that builds the
+      # DLL: a pull request reads what main saved and saves no copy of its own.
+      - name: Go caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
 
       - name: Set up MSYS2 (64-bit GCC for cgo)
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
@@ -149,12 +266,22 @@ jobs:
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
 
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: passed
+          name: neonize-dll
+          value: ${{ needs.changes.outputs.inputs }}
+
   # The same build on macOS: the dylib the Mac build's bridge loads
   # (neonize-darwin-<arch>.dylib), with the bridge's tests against it. Apple's
   # clang is cgo's compiler; libmagic is what python-magic needs off Windows.
   build-macos:
     name: Build and test the neonize dylib (macOS ${{ matrix.arch }})
-    if: github.event_name != 'schedule' && inputs.check_ref == ''
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.macos != 'false' && github.event_name != 'schedule' && inputs.check_ref == '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -182,7 +309,8 @@ jobs:
 
       # Go's build and module caches: whatsmeow and neonize compile again only
       # when the approved release or a patch changes (the build cache is
-      # content-addressed, so an older entry restored by prefix is still safe)
+      # content-addressed, so an older entry restored by prefix is still safe).
+      # build-macos.yml reads the entries this job saves on main.
       - name: Go caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -235,6 +363,15 @@ jobs:
             neonize_bridge/neonize_build/dist/SHA256SUMS.txt
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
+
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: passed
+          name: neonize-dylib-${{ matrix.arch }}
+          value: ${{ needs.changes.outputs.inputs }}
 
   release:
     name: Draft the neonize DLL release

@@ -9392,6 +9392,14 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "exit_other_recording_message"
+msgid ""
+"A voice message is being recorded in: {accounts}. Discard the recording and "
+"exit?"
+msgstr "يجري تسجيل رسالة صوتية في: {accounts}. هل تريد تجاهل التسجيل والخروج؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_recording_discard"
 msgid "&Discard and exit"
 msgstr "&تجاهل التسجيل والخروج"
@@ -12234,6 +12242,7 @@ msgid "Chats marked as read: {count}."
 msgstr "الدردشات المعيّنة كمقروءة: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/close_action.py
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/chat_menu.py
@@ -15816,8 +15825,11 @@ msgstr "إعادة تسمية الدرد&شة"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "استخدم اسمًا يحتوي على حروف. لا تُقبل الأرقام وحدها."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"أدخل اسمًا آخر. لا يُقبل رقم هاتف ولا أرقام وحدها ولا كلمة مثل \"Unknown\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17415,15 +17427,15 @@ msgstr "Alt+Shift+M: القفز إلى الرسالة السابقة التي ت
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: على رسالة صوتية أو فيديو، افعل ما لا يفعله Enter و Space: فرغها"
-" نصيًا محليًا باستخدام Whisper إلى سطرها في القائمة، أو شغّلها أو أوقفها أو "
-"افتحها عندما تكون Enter و Space مضبوطة على التفريغ النصي (الإعدادات > واجهة "
-"المستخدم)"
+"Alt+Shift+N: على رسالة صوتية أو فيديو أو ملف صوت أو فيديو، افعل ما لا يفعله "
+"Enter و Space: فرغها نصيًا محليًا باستخدام Whisper إلى سطرها في القائمة، أو "
+"شغّلها أو أوقفها أو افتحها عندما تكون Enter و Space مضبوطة على التفريغ النصي"
+" (الإعدادات > الصوت)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17536,12 +17548,13 @@ msgstr "Ctrl+Alt+Shift+E: إعادة توجيه الرسائل المحددة"
 msgctxt "shortcut_bulk_override_note"
 msgid ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 msgstr ""
 "عند تمكين \"استبدال الاختصارات بإجراءات جماعية عند تحديد الدردشات والرسائل\""
-" (الإعدادات > واجهة المستخدم)، تعمل الاختصارات مثل إعادة التوجيه، الحفظ، "
-"المسح والحذف على التحديد بأكمله كلما كان موجودًا."
+" (الإعدادات > واجهة المستخدم > التحديد والمسودات)، تعمل الاختصارات مثل إعادة"
+" التوجيه، الحفظ، المسح والحذف على التحديد بأكمله كلما كان موجودًا."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18068,11 +18081,11 @@ msgctxt "shortcut_esc_ctrl_w_label"
 msgid ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Esc / Ctrl+W: إغلاق الدردشة. مع الرسائل المحددة، أول Esc يلغي تحديدها جميعًا"
-" والثاني فقط يغلق الدردشة، إذا كان الخيار مفعلًا في الإعدادات، واجهة "
-"المستخدم"
+" والثاني فقط يغلق الدردشة، إذا كان الخيار مفعلًا في الإعدادات > واجهة "
+"المستخدم > التحديد والمسودات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18617,11 +18630,11 @@ msgctxt "shortcut_space_label"
 msgid ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Space: تشغيل/إيقاف الصوت أو الفيديو المركّز مؤقتًا. عندما يوجد تحديد بالفعل "
 "يحدد/يلغي تحديد الدردشة أو الرسالة المركزة بدلاً من ذلك، إذا كان الخيار "
-"مفعلًا في الإعدادات، واجهة المستخدم"
+"مفعلًا في الإعدادات > واجهة المستخدم > التحديد والمسودات"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -21118,6 +21131,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr "عناصر تعذرت مراجعتها وستبقى محفوظة: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
 msgctxt "storage_leftovers_updates"
 msgid "Update leftovers: {count} items, {size}."
 msgstr "مخلفات التحديث: {count} عنصر، {size}."
@@ -23142,21 +23161,19 @@ msgstr "CUDA غير متاح. التبديل إلى المعالج في الإع
 msgctxt "transcription_error_external_model_changed"
 msgid ""
 "The files in the chosen model's folder have changed since it was verified. "
-"Verify the model again in the Local Transcription tab in the settings, or "
-"choose another model."
+"Verify the model again in Settings > Whisper, or choose another model."
 msgstr ""
 "تغيرت الملفات في مجلد النموذج المختار منذ التحقق منه. تحقق من النموذج مرة "
-"أخرى في تبويب التفريغ النصي المحلي في الإعدادات، أو اختر نموذجًا آخر."
+"أخرى في الإعدادات > Whisper، أو اختر نموذجًا آخر."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_changed_file"
 msgid ""
 "The chosen model's file has changed since it was verified. Verify the model "
-"again in the Local Transcription tab in the settings, or choose another "
-"model."
+"again in Settings > Whisper, or choose another model."
 msgstr ""
-"تغير ملف النموذج المختار منذ التحقق منه. تحقق من النموذج مرة أخرى في تبويب "
-"التفريغ النصي المحلي في الإعدادات، أو اختر نموذجًا آخر."
+"تغير ملف النموذج المختار منذ التحقق منه. تحقق من النموذج مرة أخرى في "
+"الإعدادات > Whisper، أو اختر نموذجًا آخر."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_missing"
@@ -25699,6 +25716,18 @@ msgstr "طلب ال&تأكيد قبل حذف الدردشات"
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "طلب التأكيد قبل حذف ال&رسائل"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_other_recording"
+msgid ""
+"Ask for confirmation before exiting while another account is recording a "
+"voice message"
+msgstr "طلب التأكيد قبل الخروج أثناء تسجيل رسالة صوتية في حساب آخر"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_recording"
+msgid "Ask for confirmation before exiting while recording a voice message"
+msgstr "طلب التأكيد قبل الخروج أثناء تسجيل رسالة صوتية"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_confirm_mark_all_read"

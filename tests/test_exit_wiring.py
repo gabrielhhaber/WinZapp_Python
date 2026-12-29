@@ -27,6 +27,7 @@ def armed(monkeypatch):
     monkeypatch.setattr(window_lifecycle, "_arm_hard_exit",
                         lambda seconds, reason, audit=None: asked.append((seconds, reason)))
     monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda window: True)
+    monkeypatch.setattr(ipc, "request_recording", lambda gd, other, timeout=None: False)
     monkeypatch.setattr(exit_silence.wx, "CallAfter", lambda fn, *a: fn(*a))
     monkeypatch.setattr(time, "sleep", lambda s: None)
     return asked
@@ -38,7 +39,9 @@ def peers(monkeypatch):
     import node_coord
     asked = []
     monkeypatch.setattr(node_coord, "live_node_leases",
-                        lambda gd, is_alive=None: [{"account_id": a} for a in ("me", "b", "c")])
+                        lambda gd, is_alive=None, timeout=None:
+                        [{"account_id": a} for a in ("me", "b", "c")])
+    monkeypatch.setattr(ipc, "request_recording", lambda gd, other, timeout=None: False)
     monkeypatch.setattr(ipc, "request_quit",
                         lambda gd, other, timeout=None: asked.append((other, timeout)) or True)
     return asked

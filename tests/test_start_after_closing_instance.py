@@ -509,6 +509,21 @@ def test_the_window_tells_its_listener_when_it_is_closing(monkeypatch):
     assert built["closing_predicate"]() is True
 
 
+def test_the_listener_answers_whether_this_account_is_recording(monkeypatch):
+    from types import SimpleNamespace
+    from main_window.window_chrome import WindowChromeMixin
+    built = {}
+    monkeypatch.setattr(ipc, "IpcListener",
+                        lambda *a, **k: built.update(k) or SimpleNamespace(
+                            start=lambda: None, wait_ready=lambda timeout: True))
+    window = SimpleNamespace(global_dir="gd", account_id="acc",
+                             status_panel=SimpleNamespace(_is_recording=False))
+    WindowChromeMixin._start_ipc_listener(window)
+    assert built["recording_predicate"]() is False
+    window.status_panel._is_recording = True
+    assert built["recording_predicate"]() is True
+
+
 def _exiting_window(install_takes_over):
     from unittest.mock import Mock
     window = Mock(global_dir=None, account_id=None, _exit_requested=False)

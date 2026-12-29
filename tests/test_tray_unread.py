@@ -13,6 +13,7 @@ lightweight stub — same approach as tests/test_reported_bugfixes.py.
 """
 
 from core.tray_manager import TrayIcon
+from winzapp_tools.client_sources import client_sources
 
 
 class _MainWindowStub:
@@ -139,9 +140,7 @@ def test_no_code_walks_the_live_chat_dictionary():
     client = Path(__file__).resolve().parents[1] / "client"
     pattern = re.compile(r"\b(?:self|mw|self\._mw|self\.main_window|main_window)\.chats\.items\(\)")
     live = []
-    for path in client.rglob("*.py"):
-        if "api" in path.relative_to(client).parts[:1] or "venv" in path.parts:
-            continue
+    for path in client_sources():
         text = path.read_text(encoding="utf-8")
         for match in pattern.finditer(text):
             if not text[:match.start()].endswith(("list(", "dict(", "tuple(")):

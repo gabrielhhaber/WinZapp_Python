@@ -1321,6 +1321,10 @@ DEFAULT_SETTINGS = {
         # confirmations' own "don't show again" boxes clear these.
         "confirm_resync_all": True,
         "confirm_resync_conversation": True,
+        # Ask before an exit that would discard a voice message being recorded:
+        # in this account, and in another one (Exit closes them all).
+        "confirm_exit_recording": True,
+        "confirm_exit_other_recording": True,
         "warn_system_audio_recording": True,
         "system_audio_consent_revision": 0,
         # Once a selection exists, plain Space keeps selecting instead of

@@ -1,9 +1,10 @@
 """The "Confirmations" checklist of Settings > Interface.
 
-One row per question WinZapp asks before a chat or message action, checked
-while it still asks. It was a window behind a button of its own; the rows are
-the same switches (`user_interface` settings that start True, the ones the
-"don't show again" box of each question clears), now on the page itself.
+One row per question WinZapp asks before a chat or message action, or before an
+exit that would discard a recording, checked while it still asks. It was a window
+behind a button of its own; the rows are the same switches (`user_interface`
+settings that start True, the ones the "don't show again" box of each question
+clears), now on the page itself.
 """
 
 import wx
@@ -19,6 +20,8 @@ CONFIRMATIONS = (
     ("confirm_delete_message", "ui_confirm_delete_message"),
     ("confirm_resync_all", "ui_confirm_resync_all"),
     ("confirm_resync_conversation", "ui_confirm_resync_conversation"),
+    ("confirm_exit_recording", "ui_confirm_exit_recording"),
+    ("confirm_exit_other_recording", "ui_confirm_exit_other_recording"),
     ("warn_system_audio_recording", "ui_warn_system_audio_recording"),
 )
 

@@ -147,6 +147,8 @@ def test_the_exit_menu_silences_only_after_the_confirmation(monkeypatch):
     monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **k: None)   # never a real timer
     monkeypatch.setattr(window_chrome.threading, "Thread",
                         lambda **k: SimpleNamespace(start=lambda: events.append("peers thread")))
+    # exit_other_accounts.py asks the other accounts first; it has its own tests
+    monkeypatch.setattr(window_chrome, "ask_about_other_accounts", lambda w, go_on: False)
     window = SimpleNamespace(_update_checker=None, global_dir="g", account_id="a",
                              Hide=lambda: events.append("hide"),
                              real_exit=lambda: events.append("real_exit"))
@@ -215,6 +217,7 @@ def test_the_update_install_prompt_comes_before_the_silence(monkeypatch):
     monkeypatch.setattr(window_chrome, "silence_for_exit", lambda w: events.append("silence"))
     monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda w: True)
     checker = SimpleNamespace(install_staged_on_exit=lambda: events.append("install") or True)
+    monkeypatch.setattr(window_chrome, "ask_about_other_accounts", lambda w, go_on: False)
     window = SimpleNamespace(_update_checker=checker, global_dir="g", account_id="a")
     window_chrome.WindowChromeMixin.quit_all_accounts(window)
     assert events == ["install"]

@@ -26,6 +26,7 @@ import wx
 
 import pending_install
 from core.dialog_foreground import message_box
+from core.recording_state import recording_panels
 from update_package import discard_package, download_update_package
 from update_replace import ACTION_NOTIFY, ready_action
 
@@ -69,10 +70,7 @@ def may_interrupt_now(main_window) -> bool:
         return False
     if getattr(main_window, "_wpp_updating", False):
         return False
-    panel = getattr(main_window, "conversations_panel", None)
-    if getattr(panel, "_is_recording", False) or getattr(panel, "_recording_starting", False):
-        return False
-    return True
+    return not recording_panels(main_window)
 
 
 class BackgroundDownloadMixin:
@@ -190,7 +188,9 @@ class BackgroundDownloadMixin:
         finally:
             # Still here: the install did not take the app down (cancelled,
             # failed, or a dev run). _do_install() already released the prompt.
-            self._background_version = ""
+            # Kept because of a recording, it still waits (update_questions.py).
+            if not pending_install.waiting_package(self):
+                self._background_version = ""
 
     def install_pending_update(self) -> bool:
         """Help > "Install downloaded update": the package the user left for

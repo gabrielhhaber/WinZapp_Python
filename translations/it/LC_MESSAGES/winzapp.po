@@ -9625,6 +9625,16 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "exit_other_recording_message"
+msgid ""
+"A voice message is being recorded in: {accounts}. Discard the recording and "
+"exit?"
+msgstr ""
+"È in corso la registrazione di un messaggio vocale in: {accounts}. Eliminare"
+" la registrazione e uscire?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_recording_discard"
 msgid "&Discard and exit"
 msgstr "Elimina ed e&sci"
@@ -12558,6 +12568,7 @@ msgid "Chats marked as read: {count}."
 msgstr "Chats contrassegnate come lette: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/close_action.py
 #: client/ui/conversation_panel/archived_panel.py
 #: client/ui/conversation_panel/chat_list_selection.py
 #: client/ui/conversation_panel/chat_menu.py
@@ -16224,8 +16235,12 @@ msgstr "Rino&mina chat"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
 msgctxt "rename_chat_invalid"
-msgid "Use a name with letters. Numbers alone are not accepted."
-msgstr "Usa un nome con delle lettere. I soli numeri non sono accettati."
+msgid ""
+"Enter another name. It cannot be a phone number, digits alone, or a word "
+"such as \"Unknown\"."
+msgstr ""
+"Inserisci un altro nome. Non può essere un numero di telefono, solo cifre o "
+"una parola come \"Unknown\"."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/rename_bot_chat.py
@@ -17858,15 +17873,16 @@ msgstr "Alt+Shift+M: vai al messaggio precedente in cui sei menzionato"
 #: client/ui/dialogs/shortcuts_dialog.py
 msgctxt "shortcut_alt_shift_n_label"
 msgid ""
-"Alt+Shift+N: on a voice message or video, do what Enter and Space do not: "
-"transcribe it locally with Whisper into its line in the list, or play, pause"
-" or open it when Enter and Space are set to transcribe (Settings > User "
-"Interface)"
+"Alt+Shift+N: on a voice message, a video, or an audio or video file, do what"
+" Enter and Space do not: transcribe it locally with Whisper into its line in"
+" the list, or play, pause or open it when Enter and Space are set to "
+"transcribe (Settings > Audio)"
 msgstr ""
-"Alt+Shift+N: su un messaggio vocale o un video, esegui ciò che Invio e "
-"Spazio non fanno: trascrivilo localmente con Whisper nella sua riga "
-"nell'elenco oppure riproducilo, mettilo in pausa o aprilo quando Invio e "
-"Spazio sono impostati per la trascrizione (Impostazioni > Interfaccia)"
+"Alt+Shift+N: su un messaggio vocale, un video o un file audio o video, "
+"esegui ciò che Invio e Spazio non fanno: trascrivilo localmente con Whisper "
+"nella sua riga nell'elenco oppure riproducilo, mettilo in pausa o aprilo "
+"quando Invio e Spazio sono impostati per la trascrizione (Impostazioni > "
+"Audio)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -17984,13 +18000,14 @@ msgstr "Ctrl+Alt+Shift+E: inoltra i messaggi selezionati"
 msgctxt "shortcut_bulk_override_note"
 msgid ""
 "With \"Replace shortcuts with bulk actions when selecting chats and "
-"messages\" enabled (Settings > User Interface), shortcuts like forward, "
-"save, clear and delete act on the whole selection whenever one exists."
+"messages\" enabled (Settings > Interface > Selection and drafts), shortcuts "
+"like forward, save, clear and delete act on the whole selection whenever one"
+" exists."
 msgstr ""
 "Con l'opzione \"Sostituisci le scorciatoie con azioni in blocco quando si "
-"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia), le "
-"scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\" ed \"Elimina\" "
-"agiscono sull'intera selezione, se presente."
+"selezionano chat e messaggi\" abilitata (Impostazioni > Interfaccia > "
+"Selezione e bozze), le scorciatoie come \"Inoltra\", \"Salva\", \"Cancella\""
+" ed \"Elimina\" agiscono sull'intera selezione, se presente."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -18537,11 +18554,11 @@ msgctxt "shortcut_esc_ctrl_w_label"
 msgid ""
 "Esc / Ctrl+W: close chat. With messages selected, the first Esc only "
 "deselects them all and just the second one closes the chat, if the option is"
-" enabled in Settings, User Interface"
+" enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Esc / Ctrl+W: chiudi la chat. Con i messaggi selezionati, la prima pressione"
 " di Esc deseleziona solo tutti i messaggi e solo la seconda chiude la chat, "
-"se l'opzione è abilitata in Impostazioni, Interfaccia"
+"se l'opzione è abilitata in Impostazioni > Interfaccia > Selezione e bozze"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/shortcuts_dialog.py
@@ -19103,11 +19120,12 @@ msgctxt "shortcut_space_label"
 msgid ""
 "Space: play/pause the focused audio or video. Whenever a selection already "
 "exists it selects/deselects the focused chat or message instead, if the "
-"option is enabled in Settings, User Interface"
+"option is enabled in Settings > Interface > Selection and drafts"
 msgstr ""
 "Barra spaziatrice: riproduci/metti in pausa l'audio o il video selezionato. "
 "Quando è già presente una selezione, seleziona/deseleziona invece la chat o "
-"il messaggio attivo, se l'opzione è abilitata in Impostazioni, Interfaccia"
+"il messaggio attivo, se l'opzione è abilitata in Impostazioni > Interfaccia "
+"> Selezione e bozze"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_status_delete_label"
@@ -21659,6 +21677,13 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
+msgctxt "storage_leftovers_unreviewed_kept"
+msgid "{count} items could not be reviewed, so they are kept."
+msgstr ""
+"{count} elementi non sono stati controllati, quindi vengono conservati."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
 msgctxt "storage_leftovers_updates"
 msgid "Update leftovers: {count} items, {size}."
 msgstr "Residui di aggiornamento: {count} elementi, {size}."
@@ -23766,23 +23791,21 @@ msgstr ""
 msgctxt "transcription_error_external_model_changed"
 msgid ""
 "The files in the chosen model's folder have changed since it was verified. "
-"Verify the model again in the Local Transcription tab in the settings, or "
-"choose another model."
+"Verify the model again in Settings > Whisper, or choose another model."
 msgstr ""
 "I file nella cartella del modello scelto sono stati modificati dopo la "
-"verifica. Verifica nuovamente il modello nella scheda Trascrizione locale "
-"nelle impostazioni oppure scegli un altro modello."
+"verifica. Verifica nuovamente il modello in Impostazioni > Whisper oppure "
+"scegli un altro modello."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_changed_file"
 msgid ""
 "The chosen model's file has changed since it was verified. Verify the model "
-"again in the Local Transcription tab in the settings, or choose another "
-"model."
+"again in Settings > Whisper, or choose another model."
 msgstr ""
 "Il file del modello scelto è cambiato da quando è stato verificato. Verifica"
-" nuovamente il modello nella scheda Trascrizione locale nelle impostazioni "
-"oppure scegli un altro modello."
+" nuovamente il modello in Impostazioni > Whisper oppure scegli un altro "
+"modello."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_error_external_model_missing"
@@ -26462,6 +26485,22 @@ msgstr "Chiedi conferma prima &di eliminare le chat"
 msgctxt "ui_confirm_delete_message"
 msgid "Ask for confirmation before &deleting messages"
 msgstr "Chiedi conferma prima di eliminare i &messaggi"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_other_recording"
+msgid ""
+"Ask for confirmation before exiting while another account is recording a "
+"voice message"
+msgstr ""
+"Chiedi conferma prima di uscire se un altro account sta registrando un "
+"messaggio vocale"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "ui_confirm_exit_recording"
+msgid "Ask for confirmation before exiting while recording a voice message"
+msgstr ""
+"Chiedi conferma prima di uscire durante la registrazione di un messaggio "
+"vocale"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "ui_confirm_mark_all_read"
