@@ -39,7 +39,9 @@ def peers(monkeypatch):
     import node_coord
     asked = []
     monkeypatch.setattr(node_coord, "live_node_leases",
-                        lambda gd, is_alive=None: [{"account_id": a} for a in ("me", "b", "c")])
+                        lambda gd, is_alive=None, timeout=None:
+                        [{"account_id": a} for a in ("me", "b", "c")])
+    monkeypatch.setattr(ipc, "request_recording", lambda gd, other, timeout=None: False)
     monkeypatch.setattr(ipc, "request_quit",
                         lambda gd, other, timeout=None: asked.append((other, timeout)) or True)
     return asked

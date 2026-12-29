@@ -1174,6 +1174,7 @@ def test_a_sparkle_that_cannot_start_falls_back_to_winzapps_updater(monkeypatch)
     for owner, name in ((window_lifecycle.WindowLifecycleMixin, "_perform_shutdown"),
                         (window_lifecycle.WindowLifecycleMixin, "real_exit"),
                         (window_chrome.WindowChromeMixin, "quit_all_accounts"),
+                        (window_chrome.WindowChromeMixin, "_closing_ends_every_account"),
                         (session_lifecycle.SessionLifecycleMixin, "_on_query_end_session"),
                         (settings.SettingsMixin, "choose_global_settings"),
                         (settings.SettingsMixin, "_apply_pulled_global_settings")):
