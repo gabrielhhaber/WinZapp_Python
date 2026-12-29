@@ -3800,7 +3800,7 @@ msgid "Stop sharing &desktop audio"
 msgstr "إيقاف مشاركة صوت سطح المكتب (&D)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/call_desktop_audio.py client/main_window/calls.py
+#: client/main_window/call_desktop_audio.py
 msgctxt "call_desktop_stopped"
 msgid "Desktop audio sharing stopped."
 msgstr "توقفت مشاركة صوت سطح المكتب."

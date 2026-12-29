@@ -195,6 +195,7 @@ WHAT'S NEW
 - Chat info (issue 258): two new buttons in a person's chat. "Security code..." shows the 60 digits to compare with that person's phone, and can copy them. "Report contact..." sends the last 5 messages received in the chat to WhatsApp, after asking you, and can also block the contact.
 - Member tags in groups: the "Group info" window now says each participant's tag, the short text a person writes about themselves in the group, after their name. The button "My tag in this group…", in the Participants tab, sets, changes or removes yours; it is also in the context menu of your own row. It works with both engines. With Neonize, an account connected before this version only knows the tags changed from now on.
 - Export a chat: the new item "Export chat…" in the context menu of a conversation or group saves its messages as a text file, the whole chat or only a period. The file can be imported back into WinZapp. As on WhatsApp, photos, videos and voice messages are only mentioned, view once and disappearing messages stay out, and a chat with advanced chat privacy on cannot be exported.
+- Calls: "Share desktop audio" is now also available in video calls and on Windows 10 (version 2004 or later), not only in voice calls on Windows 11. Turning a voice call into a video call no longer stops the share.
 
 FIXES
 
