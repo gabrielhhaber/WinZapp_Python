@@ -72,8 +72,7 @@ class TestOnARealDatabase:
         bridge.close()
 
     def _fill(self, db, count):
-        for i in range(count):
-            db.insert_message(JID, _record(i))
+        db.insert_messages_batch(JID, [_record(i) for i in range(count)])
 
     def test_only_the_named_messages_of_that_chat_go(self, db):
         self._fill(db, 30)
