@@ -38,7 +38,7 @@ does not carry them and that workflow does not run them.
 
 The rule above looks at the whole pull request, as it must: the last commit is what
 gets merged. On its own it repeats the engine's builds for every commit, also one
-that only touches a text. So the jobs below note what they passed with:
+that only touches a text. So the jobs below record how they ended, and with what:
 
 | Workflow | Jobs |
 | --- | --- |
@@ -51,23 +51,26 @@ that only touches a text. So the jobs below note what they passed with:
   the Mac app, which carries the whole client, everything but `tests/`, `docs/`,
   `.claude/`, `.serena/` and the other workflows, plus the modules of `tests/` that
   `macos/tests` imports.
-- A job whose every step is green saves a small cache entry with that value as its
-  name. The job `changes` looks for it, and only an exact match skips the job. A
-  notice in the run names the run that passed; its artifact is there too.
+- `.github/actions/suite-result` keeps the records, small cache entries named after
+  that value. A job records "started" when it begins and "passed" as its last step.
+  The job `changes` skips it only when the newest record of exactly this value is
+  "passed". A notice names the run that passed; its artifact is there, for as long as
+  GitHub keeps it (14 days for the Mac app).
+- So a pass is taken back by any later run that does not pass: one repeated by hand
+  that fails, is cancelled or loses its runner leaves "started" as the newest record.
 - It compares contents, not commits. A force push, a merge of `main` that brings an
   engine change, a run cancelled by the next push and a failed run need no rule of
   their own: their value never passed, so the job runs.
-- The day (UTC) is part of the value. What no file says, such as the runner's image or
-  an npm package no lock pins, is tried again at least once a day.
+- A pass has no expiry of its own; GitHub drops an entry nobody read for 7 days. What
+  no file says, such as the runner's image or an npm package no lock pins, is not in
+  the value: a pull request nobody pushes to keeps its green checks through the same
+  changes. To try them again, repeat the run by hand; the next pull request does too.
 - Never reused: a run repeated by hand, a push to `main`, a run started by hand, and a
   pull request from a fork, where the code of an earlier commit could have written the
-  note itself. An entry GitHub dropped, or a lookup that fails, runs the job.
+  record itself. An entry GitHub dropped, or a lookup that fails, runs the job.
 - The Mac app's runtime carries the commit it was built from (`STAMP`), so the
   artifact of the earlier run names that commit. Everything else in it is the same.
-- A note is not taken back. If the same inputs pass and then fail in a run repeated by
-  hand (a flaky test, an npm package broken since), the next commit that day still
-  finds the note. Repeat that commit's run by hand to try them again.
-- The two Mac builds of a workflow go together: if one has no note, both run.
+- The two Mac builds of a workflow go together: if one did not pass, both run.
 - The root `tests/` run whole on every commit.
 
 ## Caches

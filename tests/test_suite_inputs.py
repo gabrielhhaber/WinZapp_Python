@@ -1,4 +1,4 @@
-"""The value a passed CI job is remembered by (.github/scripts/suite_inputs.py):
+"""The value a CI job's result is remembered by (.github/scripts/suite_inputs.py):
 it changes with anything the job depends on, and only with that."""
 import importlib.util
 import subprocess
@@ -40,6 +40,7 @@ FILES = {
     ".github/workflows/release.yml": "1\n",
     ".github/scripts/suite_inputs.py": "1\n",
     ".github/scripts/suites_needed.py": "1\n",
+    ".github/actions/suite-result/action.yml": "1\n",
 }
 ALL = {"neonize", "wppconnect", "neonize_dll", "mac_app"}
 
@@ -73,8 +74,8 @@ def repo(tmp_path):
     return _Repo(tmp_path)
 
 
-def _values(script, repo, day="2026-01-01"):
-    return {name: script.inputs(name, repo.folder, day) for name in ALL}
+def _values(script, repo):
+    return {name: script.inputs(name, repo.folder) for name in ALL}
 
 
 def _changed(script, repo, change):
@@ -104,6 +105,7 @@ NEONIZE = {"neonize", "neonize_dll", "mac_app"}
     (".github/workflows/neonize-dll.yml", {"neonize_dll"}),
     (".github/workflows/build-macos.yml", {"mac_app"}),
     (".github/scripts/suite_inputs.py", ALL),
+    (".github/actions/suite-result/action.yml", ALL),
     ("tests/test_a.py", set()),
     ("docs/a.md", set()),
     (".github/workflows/release.yml", set()),
@@ -140,12 +142,6 @@ def test_the_commit_counts_and_not_the_folder(script, repo):
     repo.write("neonize_bridge/server.py", FILES["neonize_bridge/server.py"] + "y = 1\n")
     repo.write("neonize_bridge/neonize_build/out.txt", "built\n")
     assert _values(script, repo) == before
-
-
-def test_a_result_is_good_for_one_day(script, repo):
-    today, tomorrow = _values(script, repo), _values(script, repo, "2026-01-02")
-    assert all(today[name] != tomorrow[name] for name in ALL)
-    assert script.inputs("neonize", repo.folder)[:4].isdigit()
 
 
 def test_a_suite_that_depends_on_nothing_is_an_error(script, repo, monkeypatch):

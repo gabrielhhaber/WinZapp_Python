@@ -154,7 +154,7 @@ def test_a_suite_is_skipped_only_on_a_plain_no(job, output):
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]
     assert jobs["changes"]["outputs"][output] == (
-        "${{ steps.decide.outputs.%s != 'false' && steps.%s_passed.outputs.cache-hit != 'true' }}"
+        "${{ steps.decide.outputs.%s != 'false' && steps.%s_passed.outputs.passed != 'true' }}"
         % (output, output))
     assert jobs[job]["needs"] == "changes"
     assert "!cancelled()" in jobs[job]["if"]

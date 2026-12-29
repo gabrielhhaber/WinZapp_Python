@@ -30,7 +30,8 @@ def _jobs(text):
 
 def test_every_third_party_action_is_pinned_to_a_commit_sha():
     offenders = []
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+    local_actions = WORKFLOWS.parent.glob("actions/*/action.yml")
+    for path in sorted([*WORKFLOWS.glob("*.yml"), *local_actions]):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             match = re.search(r"^\s*(?:-\s*)?uses:\s*(\S+)", line)
             if not match or match.group(1).startswith("./"):

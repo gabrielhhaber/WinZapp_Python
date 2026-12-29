@@ -1,0 +1,70 @@
+# How the last run of a job with exactly these inputs ended, kept as cache
+# entries of the pull request (docs/reference/ci-workflows.md).
+#
+# A job records "started" when it begins and "passed" as its last step, and the
+# newest record is the one that counts. So a run that failed, was cancelled or lost
+# its runner leaves "started" on top and takes back an earlier "passed", without a
+# step that has to run after a failure and without permission to delete anything.
+name: Suite result
+description: Record how a job with these inputs is going, or look up how it last went
+inputs:
+  record:
+    description: '"started", "passed", or empty to look up'
+    required: false
+    default: ""
+  name:
+    description: Which job (and which leg of it)
+    required: true
+  value:
+    description: Its inputs, from .github/scripts/suite_inputs.py; empty does nothing
+    required: true
+outputs:
+  passed:
+    description: '"true" only when the newest record of these inputs is "passed"'
+    value: ${{ endsWith(steps.look.outputs.cache-matched-key, '-passed') }}
+runs:
+  using: composite
+  steps:
+    # The key itself never exists. The prefix holds the whole value, and of the
+    # entries that begin with it GitHub answers with the newest.
+    - name: The newest record
+      id: look
+      if: ${{ inputs.record == '' && inputs.value != '' }}
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .suite-result/${{ inputs.name }}
+        key: suite-${{ inputs.name }}-${{ inputs.value }}-look
+        restore-keys: suite-${{ inputs.name }}-${{ inputs.value }}-
+        enableCrossOsArchive: true
+
+    - name: Say where it passed
+      if: ${{ endsWith(steps.look.outputs.cache-matched-key, '-passed') }}
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+      run: |
+        echo "::notice::$NAME: not repeated, the same inputs passed (and any artifact is) in $(cat ".suite-result/$NAME")"
+
+    - name: Write the record
+      if: ${{ inputs.record != '' && inputs.value != '' }}
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+      run: |
+        mkdir -p .suite-result
+        echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > ".suite-result/$NAME"
+
+    # The run and the attempt make every record a new entry: one cannot be replaced.
+    - name: Keep the record
+      if: ${{ inputs.record != '' && inputs.value != '' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .suite-result/${{ inputs.name }}
+        key: suite-${{ inputs.name }}-${{ inputs.value }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.record }}
+        enableCrossOsArchive: true
+
+    # The job works in a tree with nothing of ours in it.
+    - name: Leave the checkout as it was
+      if: ${{ inputs.record != '' && inputs.value != '' }}
+      shell: bash
+      run: rm -rf .suite-result

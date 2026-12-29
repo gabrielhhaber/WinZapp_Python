@@ -96,6 +96,8 @@ def _legs(job):
         yield fill
 
 
+RESULT = "./.github/actions/suite-result"
+
 #: (workflow, the output that skips the job, the job, the output with its inputs)
 REUSED = [("ci.yml", "neonize", "neonize-bridge", "neonize_inputs"),
           ("ci.yml", "wppconnect", "wppconnect-jest", "wppconnect_inputs"),
@@ -106,36 +108,59 @@ REUSED = [("ci.yml", "neonize", "neonize-bridge", "neonize_inputs"),
 
 @pytest.mark.parametrize("workflow, output, name, inputs", REUSED,
                          ids=[f"{w}-{n}" for w, _, n, _ in REUSED])
-def test_a_job_is_repeated_unless_these_same_inputs_passed_it(workflow, output, name, inputs):
+def test_a_job_is_repeated_unless_it_last_passed_with_these_inputs(workflow, output, name, inputs):
     jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
     job, changes = jobs[name], jobs["changes"]
     assert job["needs"] == "changes"
     # In doubt it runs: only a plain "false" skips it, also after a failed `changes`.
     assert job["if"].startswith("${{ !cancelled() && needs.changes.outputs.%s != 'false'" % output)
 
-    # What it saves, last, is what `changes` looks for, one lookup per leg.
-    note, keep = job["steps"][-2:]
-    assert keep in _steps(job, "actions/cache/save@")
-    assert note["if"] == keep["if"] == "${{ needs.changes.outputs.%s != '' }}" % inputs
-    value = re.fullmatch(r"\$\{\{ (steps\.\w+\.outputs\.\w+_inputs) \}\}", changes["outputs"][inputs]).group(1)
-    lookups = {step["id"]: step for step in _steps(changes, "actions/cache/restore@")}
-    wanted = set()
-    for fill in _legs(job):
-        key = fill(keep["with"]["key"]).replace("needs.changes.outputs." + inputs, value)
-        found = [i for i, step in lookups.items()
-                 if step["with"] == {**keep["with"], "key": key, "path": fill(keep["with"]["path"])}]
-        assert len(found) == 1, key
-        assert value in key, "without the inputs in its name an entry means nothing"
-        assert f"> {fill(keep['with']['path'])}" in fill(note["run"])
-        wanted.add(found[0])
-    for lookup in wanted:
-        assert f"steps.{lookup}.outputs.cache-hit != 'true'" in changes["outputs"][output]
-        assert "restore-keys" not in lookups[lookup]["with"], "a prefix is not the same inputs"
-        assert lookups[lookup]["if"] == "${{ env.MAY_REUSE == 'true' }}"
+    # "started" before any work, "passed" as the very last step, both under the
+    # name and value `changes` looks up, one lookup per leg.
+    records = _steps(job, RESULT)
+    assert [step["with"]["record"] for step in records] == ["started", "passed"]
+    started, passed = (job["steps"].index(step) for step in records)
+    assert passed == len(job["steps"]) - 1
+    assert [step["uses"].split("@")[0] for step in job["steps"][:started]] == ["actions/checkout"]
+    for step in records:
+        assert "if" not in step, "`passed` after a failed step would be a lie"
+        assert step["with"]["value"] == "${{ needs.changes.outputs.%s }}" % inputs
+    assert records[0]["with"]["name"] == records[1]["with"]["name"]
+    lookups = {step["with"]["name"]: step for step in _steps(changes, RESULT)}
+    answer = changes["outputs"][output]
+    legs = [fill(records[0]["with"]["name"]) for fill in _legs(job)]
+    for leg in legs:
+        look = lookups[leg]
+        assert look["with"] == {"name": leg, "value": changes["outputs"][inputs]}
+        assert look["if"] == "${{ env.MAY_REUSE == 'true' }}"
+        assert f"steps.{look['id']}.outputs.passed != 'true'" in answer
     if output in ("neonize", "wppconnect"):
-        assert f"steps.decide.outputs.{output} != 'false' &&" in changes["outputs"][output]
+        assert f"steps.decide.outputs.{output} != 'false' &&" in answer
     else:                       # every leg has to have passed
-        assert changes["outputs"][output].count("||") == len(wanted) - 1
+        assert answer.count("||") == len(legs) - 1
+
+
+def test_the_newest_record_of_exactly_these_inputs_decides():
+    """A run that fails, is cancelled or loses its runner leaves "started" on top
+    of an earlier "passed", and the inputs count as not passed again."""
+    action = _load(ROOT / ".github" / "actions" / "suite-result" / "action.yml")
+    steps = action["runs"]["steps"]
+    look, = _steps(action["runs"], "actions/cache/restore@")
+    keep, = _steps(action["runs"], "actions/cache/save@")
+    prefix = "suite-${{ inputs.name }}-${{ inputs.value }}-"
+    # The prefix ends after the whole value. The exact key must not exist, or it
+    # would win over a newer record.
+    assert look["with"]["restore-keys"] == prefix
+    assert look["with"]["key"] == prefix + "look"
+    assert keep["with"]["key"] == (
+        prefix + "${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.record }}")
+    # Same path and flag, or one system never finds what another one saved.
+    for option in ("path", "enableCrossOsArchive"):
+        assert look["with"][option] == keep["with"][option]
+    assert action["outputs"]["passed"]["value"] == (
+        "${{ endsWith(steps.%s.outputs.cache-matched-key, '-passed') }}" % look["id"])
+    # Without a value nothing is looked up or recorded: every such job would share it.
+    assert all("inputs.value != ''" in step["if"] for step in steps if step["name"] != "Say where it passed")
 
 
 @pytest.mark.parametrize("workflow", ["ci.yml", "neonize-dll.yml", "build-macos.yml"])

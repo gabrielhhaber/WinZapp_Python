@@ -3,11 +3,12 @@ result.
 
     python suite_inputs.py neonize wppconnect
 
-prints, for $GITHUB_OUTPUT, `neonize_inputs=2026-12-29-<hash>` and the like. The
+prints, for $GITHUB_OUTPUT, `neonize_inputs=<hash>` and the like. The
 hash covers the name, the mode and the content of every file the suite depends on,
-in the merged commit that is checked out. A job that passes keeps it as the name
-of a cache entry; a later commit of the same pull request with the same value does
-not run that job again (docs/reference/ci-workflows.md).
+in the merged commit that is checked out. A job records how it ended under that
+value; a later commit of the same pull request with the same value does not run a
+job that passed again (.github/actions/suite-result/action.yml,
+docs/reference/ci-workflows.md).
 
 It is a comparison of contents and not of commits on purpose. "What did this push
 change" answers wrongly after a force push, a merge of main, a push that cancelled
@@ -15,10 +16,9 @@ the run before it, or a run that failed; here each of those is simply a value th
 never passed, and the job runs.
 
 What the files do not say (the runner's image, the newest patch of Go, npm packages
-no lock pins) changes with time, so the day is part of the value: nothing is taken
-as passed for longer than that.
+no lock pins) is not in the value. No commit of the pull request changes it, and a
+pull request nobody pushes to keeps its green checks through the same changes.
 """
-import datetime
 import hashlib
 import subprocess
 import sys
@@ -40,7 +40,8 @@ WORKFLOW = {
     "mac_app": ".github/workflows/build-macos.yml",
 }
 
-ALWAYS = (".github/scripts/suite_inputs.py", ".github/scripts/suites_needed.py")
+ALWAYS = (".github/scripts/suite_inputs.py", ".github/scripts/suites_needed.py",
+          ".github/actions/suite-result/action.yml")
 
 
 def _suite(name, root):
@@ -70,14 +71,12 @@ def tree(root: Path) -> list:
     return [tuple(reversed(entry.split("\t", 1))) for entry in listing.split("\0") if entry]
 
 
-def inputs(name: str, root: Path = suites_needed.ROOT, day: str = "") -> str:
+def inputs(name: str, root: Path = suites_needed.ROOT) -> str:
     depends = rule(name, root)
     files = [f"{path}\0{blob}" for path, blob in sorted(tree(root)) if depends(path)]
     if not files:
         raise SystemExit(f"{name}: depends on nothing in this commit")
-    day = day or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    digest = hashlib.sha256("\n".join(files).encode("utf-8")).hexdigest()
-    return f"{day}-{digest}"
+    return hashlib.sha256("\n".join(files).encode("utf-8")).hexdigest()
 
 
 if __name__ == "__main__":

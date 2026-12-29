@@ -82,11 +82,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
-      # code of a fork's earlier commit could have written the note itself.
+      # code of a fork's earlier commit could have written the record itself.
       MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
     outputs:
-      windows: ${{ steps.windows.outputs.cache-hit != 'true' }}
-      macos: ${{ steps.macos_arm64.outputs.cache-hit != 'true' || steps.macos_amd64.outputs.cache-hit != 'true' }}
+      windows: ${{ steps.windows.outputs.passed != 'true' }}
+      macos: ${{ steps.macos_arm64.outputs.passed != 'true' || steps.macos_amd64.outputs.passed != 'true' }}
       inputs: ${{ steps.inputs.outputs.neonize_dll_inputs }}
     steps:
       - name: Checkout repository
@@ -102,39 +102,28 @@ jobs:
         id: windows
         if: ${{ env.MAY_REUSE == 'true' }}
         continue-on-error: true
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/suite-result
         with:
-          path: .suite-passed/neonize-dll
-          key: passed-neonize-dll-${{ steps.inputs.outputs.neonize_dll_inputs }}
-          enableCrossOsArchive: true
+          name: neonize-dll
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs }}
 
       - name: Did the Apple Silicon build already pass with these inputs?
         id: macos_arm64
         if: ${{ env.MAY_REUSE == 'true' }}
         continue-on-error: true
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/suite-result
         with:
-          path: .suite-passed/neonize-dylib-arm64
-          key: passed-neonize-dylib-arm64-${{ steps.inputs.outputs.neonize_dll_inputs }}
-          enableCrossOsArchive: true
+          name: neonize-dylib-arm64
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs }}
 
       - name: Did the Intel build already pass with these inputs?
         id: macos_amd64
         if: ${{ env.MAY_REUSE == 'true' }}
         continue-on-error: true
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/suite-result
         with:
-          path: .suite-passed/neonize-dylib-amd64
-          key: passed-neonize-dylib-amd64-${{ steps.inputs.outputs.neonize_dll_inputs }}
-          enableCrossOsArchive: true
-
-      - name: Say where a build that is not repeated passed
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          for note in .suite-passed/*; do
-            if [ -f "$note" ]; then echo "::notice::$(basename "$note"): the same inputs passed, and the artifact is, in $(cat "$note")"; fi
-          done
+          name: neonize-dylib-amd64
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs }}
 
   build:
     name: Build and test the neonize DLL
@@ -144,6 +133,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Until "passed" is recorded at the end, these inputs count as not passed,
+      # also after an earlier success (.github/actions/suite-result/action.yml).
+      - name: Record that these inputs are being tried
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: started
+          name: neonize-dll
+          value: ${{ needs.changes.outputs.inputs }}
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -228,24 +227,14 @@ jobs:
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
 
-      # Last, so only a job with every step green gets here. A later commit of
-      # this pull request with the same inputs does not run it again
-      # (.github/scripts/suite_inputs.py).
-      - name: Note that these inputs passed
-        if: ${{ needs.changes.outputs.inputs != '' }}
-        shell: bash
-        run: |
-          mkdir -p .suite-passed
-          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .suite-passed/neonize-dll
-
-      - name: Keep that note
-        if: ${{ needs.changes.outputs.inputs != '' }}
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
         continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/suite-result
         with:
-          path: .suite-passed/neonize-dll
-          key: passed-neonize-dll-${{ needs.changes.outputs.inputs }}
-          enableCrossOsArchive: true
+          record: passed
+          name: neonize-dll
+          value: ${{ needs.changes.outputs.inputs }}
 
   # The same build on macOS: the dylib the Mac build's bridge loads
   # (neonize-darwin-<arch>.dylib), with the bridge's tests against it. Apple's
@@ -267,6 +256,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Until "passed" is recorded at the end, these inputs count as not passed,
+      # also after an earlier success (.github/actions/suite-result/action.yml).
+      - name: Record that these inputs are being tried
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: started
+          name: neonize-dylib-${{ matrix.arch }}
+          value: ${{ needs.changes.outputs.inputs }}
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -336,24 +335,14 @@ jobs:
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
 
-      # Last, so only a job with every step green gets here. A later commit of
-      # this pull request with the same inputs does not run it again
-      # (.github/scripts/suite_inputs.py).
-      - name: Note that these inputs passed
-        if: ${{ needs.changes.outputs.inputs != '' }}
-        shell: bash
-        run: |
-          mkdir -p .suite-passed
-          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .suite-passed/neonize-dylib-${{ matrix.arch }}
-
-      - name: Keep that note
-        if: ${{ needs.changes.outputs.inputs != '' }}
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
         continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/suite-result
         with:
-          path: .suite-passed/neonize-dylib-${{ matrix.arch }}
-          key: passed-neonize-dylib-${{ matrix.arch }}-${{ needs.changes.outputs.inputs }}
-          enableCrossOsArchive: true
+          record: passed
+          name: neonize-dylib-${{ matrix.arch }}
+          value: ${{ needs.changes.outputs.inputs }}
 
   release:
     name: Draft the neonize DLL release
