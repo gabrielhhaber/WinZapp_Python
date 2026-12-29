@@ -18,6 +18,7 @@ listed here no longer exists.
 | The name on a contact card | `client/core/vcard_payload.py`: `card_name` |
 | A JID without its `:device` part | `client/core/jid_device.py`: `strip_device_suffix` |
 | The digits of a group participant, and whether it is the user | `client/main_window/identity_rules.py`: `participant_digits`, `group_participant_is_me` |
+| Any date or clock time the user reads (follows the Windows Regional format, not the app language; re-read within seconds when it changes) | `client/core/locale_format.py`: `moment_text` (parts "date", "time" or "datetime"). A media or call length is a duration, not a clock time |
 | Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
 | Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
 | Stopping every sound and call at a confirmed exit, and asking whether one was confirmed | `client/main_window/exit_silence.py`: `silence_for_exit`, `exit_requested`, `calls_closed` |

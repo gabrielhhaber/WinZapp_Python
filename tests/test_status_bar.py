@@ -8,6 +8,14 @@ from types import SimpleNamespace
 import pytest
 
 from core import status_bar as sb
+
+
+class _I18nStub:
+    def t(self, key):
+        return {"time_fmt": "%H:%M", "date_fmt": "%d.%m.%Y", "datetime_fmt": "%d.%m.%Y %H:%M"}[key]
+
+
+_I18N = _I18nStub()
 from core.message_queue import MessageQueue, PendingMessage
 from core.utils import DEFAULT_SETTINGS
 
@@ -16,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1] / "client"
 
 class I18n:
     TEXT = {
+        "time_fmt": "%H:%M", "date_fmt": "%d.%m.%Y", "datetime_fmt": "%d.%m.%Y %H:%M",
         "status_bar_connected": "Connected", "status_bar_disconnected": "Disconnected",
         "status_bar_offline_mode": "Offline mode", "status_bar_syncing": "Syncing",
         "status_bar_last_sync": "Last synchronization: {time}",
@@ -91,8 +100,8 @@ def test_duration_formats():
 
 
 def test_clock_of_a_bad_time_is_empty():
-    assert sb.format_clock(None) == ""
-    assert len(sb.format_clock(1_700_000_000)) == 5
+    assert sb.format_clock(None, _I18N) == ""
+    assert sb.format_clock(1_700_000_000, _I18N) != ""
 
 
 # ── fields ──────────────────────────────────────────────────────────────────

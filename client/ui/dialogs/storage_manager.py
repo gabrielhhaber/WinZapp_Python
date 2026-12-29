@@ -148,7 +148,7 @@ class StorageManagerDialog(StorageActionsMixin, StorageAuxiliaryMixin, wx.Dialog
                 self.files.SetItem(index, 1, size_text(entry.size, self.i18n))
                 self.files.SetItem(index, 2, reason_text(eligibility(entry, preferences,
                                                       busy=self.service.is_busy(entry)), self.i18n))
-                self.files.SetItem(index, 3, modified_text(entry))
+                self.files.SetItem(index, 3, modified_text(entry, self.i18n))
                 self.files.CheckItem(index, entry.key in self.selected)
             self._rows = rows
             if rows:

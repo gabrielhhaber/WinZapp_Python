@@ -1,5 +1,5 @@
 """Translated storage rows; raw message identifiers never become list names."""
-from datetime import datetime
+from core.locale_format import moment_text
 
 
 CATEGORY_KEYS = {
@@ -57,11 +57,8 @@ def entry_name(entry, ordinal, i18n):
     return i18n.t("storage_item_label").format(name=label, number=ordinal, category=category_text(entry.category, i18n))
 
 
-def modified_text(entry):
-    try:
-        return datetime.fromtimestamp(entry.modified).strftime("%Y-%m-%d %H:%M")
-    except (OSError, ValueError, OverflowError):
-        return ""
+def modified_text(entry, i18n):
+    return moment_text(entry.modified, i18n)
 
 
 def summary(snapshot, preferences, i18n):
@@ -73,7 +70,7 @@ def summary(snapshot, preferences, i18n):
         status = "storage_scan_cancelled"
     lines = [scope, i18n.t(status), i18n.t("storage_logical_total").format(
         size=size_text(snapshot.total_bytes, i18n), count=len(snapshot.entries)),
-        i18n.t("storage_measured_at").format(time=datetime.fromtimestamp(snapshot.created).strftime("%Y-%m-%d %H:%M"))]
+        i18n.t("storage_measured_at").format(time=moment_text(snapshot.created, i18n))]
     for volume in snapshot.volumes:
         lines.append(i18n.t(VOLUME_KEYS[volume.place]).format(
             free=size_text(volume.free, i18n), total=size_text(volume.total, i18n)))

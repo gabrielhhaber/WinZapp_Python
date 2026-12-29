@@ -4,21 +4,14 @@
 line (reach, followers, net follows, follows and unfollows over 30 days, reach
 by followers and non-followers, by country), read off the main thread.
 """
-import datetime
 
 import wx
 
 from core import channels as ch
 from core.channel_insights import failure_key, fetch_insights, insight_lines
+from core.locale_format import moment_text
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
-
-
-def _date(seconds):
-    try:
-        return datetime.datetime.fromtimestamp(int(seconds)).strftime("%x %H:%M")
-    except (OverflowError, OSError, ValueError):
-        return ""
 
 
 class ChannelInsightsDialog(BackgroundWork, wx.Dialog):
@@ -56,7 +49,7 @@ class ChannelInsightsDialog(BackgroundWork, wx.Dialog):
         panel = getattr(self._mw, "conversations_panel", None)
         if panel is not None and hasattr(panel, "_format_date"):
             return panel._format_date(seconds)
-        return _date(seconds)
+        return moment_text(seconds, self._i18n)
 
     def _finish(self, insights):
         if not self._current():

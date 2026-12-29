@@ -25,13 +25,11 @@ def _clear_cache():
     settings don't change mid-session) — clear between tests so
     monkeypatching their underlying raw getters actually takes effect each
     time."""
-    lf._windows_date_strftime.cache_clear()
-    lf._windows_time_strftime.cache_clear()
+    lf._regional.clear()
     lf.get_country_or_region_iso2.cache_clear()
     lf.get_system_ui_language.cache_clear()
     yield
-    lf._windows_date_strftime.cache_clear()
-    lf._windows_time_strftime.cache_clear()
+    lf._regional.clear()
     lf.get_country_or_region_iso2.cache_clear()
     lf.get_system_ui_language.cache_clear()
 
@@ -184,3 +182,51 @@ def test_a_speed_is_read_with_the_locales_decimal_separator(speed, separator, ex
         def t(self, key):
             return {"decimal_separator": separator}[key]
     assert lf.speed_text(speed, I18n()) == expected
+
+
+class _Fmt:
+    def t(self, key):
+        return {"time_fmt": "%I:%M %p", "date_fmt": "%m/%d/%Y", "datetime_fmt": "%m/%d/%Y %I:%M %p"}[key]
+
+
+def test_a_regional_format_change_is_picked_up_without_a_restart(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(lf, "_clock", lambda: now[0])
+    pattern = {"v": "HH:mm"}
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: pattern["v"])
+    assert lf.get_time_format("x") == "%H:%M"
+    pattern["v"] = "h:mm tt"
+    assert lf.get_time_format("x") == "%H:%M"            # inside the window: no new read
+    now[0] += lf.REGIONAL_FORMAT_TTL_SECONDS + 0.1
+    assert lf.get_time_format("x") == "%I:%M %p"         # read again
+
+
+def test_the_cache_holds_one_entry_per_pattern(monkeypatch):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: "HH:mm")
+    for _ in range(50):
+        lf.get_time_format("x")
+        lf.get_date_format("x")
+    assert len(lf._regional) <= 2
+
+
+def test_moment_text_follows_the_regional_pattern_not_the_language(monkeypatch):
+    # The app is in English (12-hour fallback) but Windows says 24-hour.
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern",
+                        lambda lctype: "dd.MM.yyyy" if lctype == lf.LOCALE_SSHORTDATE else "HH:mm")
+    import datetime as dt
+    ts = dt.datetime(2026, 3, 4, 17, 5).timestamp()
+    assert lf.moment_text(ts, _Fmt(), "time") == "17:05"
+    assert lf.moment_text(ts, _Fmt(), "date") == "04.03.2026"
+    assert lf.moment_text(ts, _Fmt()) == "04.03.2026 17:05"
+
+
+def test_moment_text_falls_back_to_the_language_format(monkeypatch):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: None)
+    import datetime as dt
+    ts = dt.datetime(2026, 3, 4, 17, 5).timestamp()
+    assert lf.moment_text(ts, _Fmt(), "time") == "05:05 PM"
+
+
+@pytest.mark.parametrize("bad", [None, "", "x", float("nan"), 10**30, -1e30])
+def test_moment_text_gives_nothing_for_an_unusable_time(bad):
+    assert lf.moment_text(bad, _Fmt()) == ""

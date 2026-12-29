@@ -13,6 +13,7 @@ pattern this translator doesn't recognize).
 
 import ctypes
 import functools
+import time
 
 # LOCALE_NAME_USER_DEFAULT: GetLocaleInfoEx's first argument is a locale
 # name; passing NULL (None in ctypes) means "the current user's default
@@ -86,8 +87,34 @@ def _translate_pattern(pattern: str, tokens: list) -> str:
     return "".join(result)
 
 
-@functools.lru_cache(maxsize=1)
+# The user can change the Regional format while WinZapp runs (Settings > Time &
+# Language > Region). The patterns are read again at most every few seconds, and
+# only when a text asks for one: no timer, no window message hook. One entry per
+# pattern, so the cache can never grow.
+REGIONAL_FORMAT_TTL_SECONDS = 5.0
+_clock = time.monotonic
+_regional = {}
+
+
+def _cached_pattern(name, read):
+    now = _clock()
+    hit = _regional.get(name)
+    if hit is not None and now - hit[0] < REGIONAL_FORMAT_TTL_SECONDS:
+        return hit[1]
+    value = read()
+    _regional[name] = (now, value)
+    return value
+
+
 def _windows_date_strftime() -> str | None:
+    return _cached_pattern("date", _read_date_strftime)
+
+
+def _windows_time_strftime() -> str | None:
+    return _cached_pattern("time", _read_time_strftime)
+
+
+def _read_date_strftime() -> str | None:
     try:
         pattern = _get_windows_locale_pattern(LOCALE_SSHORTDATE)
         if not pattern:
@@ -97,8 +124,7 @@ def _windows_date_strftime() -> str | None:
         return None
 
 
-@functools.lru_cache(maxsize=1)
-def _windows_time_strftime() -> str | None:
+def _read_time_strftime() -> str | None:
     try:
         pattern = (
             _get_windows_locale_pattern(LOCALE_SSHORTTIME)
@@ -222,6 +248,26 @@ def get_datetime_format(fallback: str) -> str:
     if not date_fmt or not time_fmt:
         return fallback
     return f"{date_fmt} {time_fmt}"
+
+
+def moment_text(seconds, i18n, parts: str = "datetime") -> str:
+    """A Unix time as the user's Regional format writes it.
+
+    *parts* is "datetime", "date" or "time". "" for a missing or unusable
+    time. The one way to show a clock time or a date to the user: do not call
+    strftime with a pattern of your own for text people read (a log line or a
+    file name may; see docs/development/shared-code.md).
+    """
+    from datetime import datetime
+    try:
+        moment = datetime.fromtimestamp(float(seconds))
+    except (ValueError, OSError, OverflowError, TypeError):
+        return ""
+    if parts == "date":
+        return moment.strftime(get_date_format(i18n.t("date_fmt")))
+    if parts == "time":
+        return moment.strftime(get_time_format(i18n.t("time_fmt")))
+    return moment.strftime(get_datetime_format(i18n.t("datetime_fmt")))
 
 
 def preview_time_text(seconds, i18n, today=None) -> str:
