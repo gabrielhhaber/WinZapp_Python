@@ -54,6 +54,10 @@ on:
       - "!neonize_bridge/**/*.md"
       - "winzapp_tools/bridge_build.py"
       - "client/core/neonize_bridge_process.py"
+      # what macos/tests borrows from the suite (tests/test_workflow_inputs.py)
+      - "tests/__init__.py"
+      - "tests/locales.py"
+      - "tests/test_macos_provenance_network.py"
   workflow_dispatch:
 
 permissions:

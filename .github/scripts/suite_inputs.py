@@ -27,9 +27,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import suites_needed  # noqa: E402
 
-#: What the Mac app is not made of and its tests do not read. Everything else
-#: counts: the app carries the whole client.
+#: What the Mac app is not made of. Everything else counts: the app carries the
+#: whole client. What its tests import from these folders counts too (rule()).
 NOT_IN_THE_MAC_APP = ("tests/", "docs/", ".claude/", ".serena/", ".github/")
+
+#: The tests build-macos.yml runs; some borrow a module of tests/.
+MAC_TESTS = suites_needed.Suite(watched=(), entries=("macos/tests/*.py",))
 
 #: Read by a workflow of its own, besides what the suite itself depends on.
 WORKFLOW = {
@@ -49,7 +52,10 @@ def _suite(name, root):
 def rule(name: str, root: Path):
     """Which paths *name* depends on, as a function."""
     if name == "mac_app":
-        covered = lambda path: not path.startswith(NOT_IN_THE_MAC_APP)      # noqa: E731
+        imported = suites_needed.reached(MAC_TESTS, root)
+
+        def covered(path):
+            return path in imported or not path.startswith(NOT_IN_THE_MAC_APP)
     else:
         # neonize-dll.yml builds and tests the same folders as ci.yml's job.
         covered = _suite("neonize" if name == "neonize_dll" else name, root)

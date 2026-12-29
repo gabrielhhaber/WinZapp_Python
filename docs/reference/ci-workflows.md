@@ -49,7 +49,8 @@ that only touches a text. So the jobs below note what they passed with:
 - `.github/scripts/suite_inputs.py` makes one value of the content of every file the
   job depends on, in the merged commit. The files are the ones of the rule above; for
   the Mac app, which carries the whole client, everything but `tests/`, `docs/`,
-  `.claude/`, `.serena/` and the other workflows.
+  `.claude/`, `.serena/` and the other workflows, plus the modules of `tests/` that
+  `macos/tests` imports.
 - A job whose every step is green saves a small cache entry with that value as its
   name. The job `changes` looks for it, and only an exact match skips the job. A
   notice in the run names the run that passed; its artifact is there too.
@@ -63,6 +64,9 @@ that only touches a text. So the jobs below note what they passed with:
   note itself. An entry GitHub dropped, or a lookup that fails, runs the job.
 - The Mac app's runtime carries the commit it was built from (`STAMP`), so the
   artifact of the earlier run names that commit. Everything else in it is the same.
+- A note is not taken back. If the same inputs pass and then fail in a run repeated by
+  hand (a flaky test, an npm package broken since), the next commit that day still
+  finds the note. Repeat that commit's run by hand to try them again.
 - The two Mac builds of a workflow go together: if one has no note, both run.
 - The root `tests/` run whole on every commit.
 

@@ -150,6 +150,22 @@ def test_who_may_reuse_a_result(workflow):
     assert "if" not in changes
 
 
+def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():
+    """macos/tests imports modules of tests/, which the app itself is not made
+    of: left out, a change to one skipped the only tests it could break there."""
+    spec = importlib.util.spec_from_file_location(
+        "_suite_inputs", ROOT / ".github" / "scripts" / "suite_inputs.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    run = script.suites_needed.modules(script.MAC_TESTS)
+    borrowed = {path for path in run if path.startswith(script.NOT_IN_THE_MAC_APP)}
+    assert "tests/locales.py" in borrowed
+    depends = script.rule("mac_app", ROOT)
+    assert sorted(path for path in run if not depends(path)) == []
+    filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
+    assert sorted(borrowed - set(filters)) == []
+
+
 @pytest.mark.parametrize("workflow", ["alpha-release.yml", "release.yml"])
 def test_nothing_is_published_unless_the_suite_passed(workflow):
     """The build runs beside the suite; only this keeps a red one from users."""

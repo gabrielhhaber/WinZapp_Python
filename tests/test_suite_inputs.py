@@ -29,6 +29,8 @@ FILES = {
     "client/changelog_en-US.txt": "- one\n",
     "setup_api.py": "1\n",
     "macos/build_app.py": "1\n",
+    "macos/tests/test_strings.py": "from tests.helper import x\n",
+    "tests/helper.py": "1\n",
     "tests/test_a.py": "1\n",
     "docs/a.md": "1\n",
     ".python-version": "3.13\n",
@@ -96,6 +98,8 @@ NEONIZE = {"neonize", "neonize_dll", "mac_app"}
     ("client/ui/window.py", {"mac_app"}),
     ("client/changelog_en-US.txt", {"mac_app"}),
     ("macos/build_app.py", {"mac_app"}),
+    ("macos/tests/test_strings.py", {"mac_app"}),
+    ("tests/helper.py", {"mac_app"}),                   # the Mac tests import it
     (".python-version", ALL),
     (".github/workflows/neonize-dll.yml", {"neonize_dll"}),
     (".github/workflows/build-macos.yml", {"mac_app"}),
