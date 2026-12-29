@@ -18,17 +18,15 @@ from pathlib import Path
 
 import pytest
 
+from winzapp_tools.client_sources import client_sources
 CLIENT = Path(__file__).resolve().parent.parent / "client"
-SKIPPED = ("venv", "api", "node", "__pycache__", "node_modules", "build", "dist")
 # Names Python provides in every module without a binding of their own.
 IMPLICIT = set(dir(builtins)) | {"__file__", "__name__", "__doc__", "__package__", "__spec__", "__loader__",
                                  "__builtins__", "__debug__", "__path__", "__class__", "__annotations__"}
 
 
 def _modules():
-    for path in sorted(CLIENT.rglob("*.py")):
-        if not any(part in SKIPPED for part in path.relative_to(CLIENT).parts):
-            yield path
+    yield from sorted(client_sources())
 
 
 def undefined_names(source, filename="<module>"):

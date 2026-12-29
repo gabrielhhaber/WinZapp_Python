@@ -17,6 +17,7 @@ import pytest
 
 from core import api_client
 from core.api_client import SYNC_FETCH_CONCURRENCY, api_get, api_post, sync_throttled
+from winzapp_tools.client_sources import client_sources
 
 CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
 URL = "http://127.0.0.1:6300/api/s:t/get-messages/5511900000000@s.whatsapp.net?count=200"
@@ -247,10 +248,8 @@ class TestWhoIsThrottled:
         import re
 
         offenders = []
-        for path in CLIENT.rglob("*.py"):
+        for path in client_sources():
             rel = path.relative_to(CLIENT).as_posix()
-            if rel.startswith(("api/", "node/", "lib/")):
-                continue
             if re.search(r"submit\(\s*self\.sync_chat_messages", path.read_text(encoding="utf-8")):
                 offenders.append(rel)
         assert offenders == []

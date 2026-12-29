@@ -34,6 +34,7 @@ import ast
 import pathlib
 from collections import defaultdict
 
+from winzapp_tools.client_sources import client_sources
 CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
 DIALOGS = CLIENT / "ui" / "dialogs"
 
@@ -85,9 +86,7 @@ def _module_constants():
     """NAME -> "text" for the string constants of every client module, for a
     key given as ``module.NAME`` (transcription_preferences.LANGUAGE_DETECT_I18N_KEY)."""
     found = {}
-    for path in CLIENT.rglob("*.py"):
-        if "venv" in path.parts:
-            continue
+    for path in client_sources():
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"))
         except (SyntaxError, UnicodeDecodeError):
