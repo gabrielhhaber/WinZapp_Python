@@ -21438,6 +21438,12 @@ msgid "Auto&matic transcription of received voice messages and videos:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_open_first_check"
+msgid "Transcribe the open conversation's audio &first"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -21450,6 +21456,12 @@ msgid ""
 "Turning this on turns off the automatic transcription with the online "
 "providers (Transcriptions && Descriptions tab), so a voice message is not "
 "transcribed twice. Continue?"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_resume_check"
+msgid "Keep the &queue when closing and resume it on the next start"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

@@ -1490,6 +1490,9 @@ DEFAULT_SETTINGS = {
         # Settings > Local transcription: the local automatic
         # transcription takes messages however old (auto_queue).
         "auto_any_age": False,
+        # Its queue: kept across a restart, and the open conversation first.
+        "auto_resume_pending": False,
+        "auto_open_chat_first": False,
         # Keep results with the message so they are not redone (on), and the
         # per-model overrides {model id: bool}. See stored.cache_enabled_for().
         "cache_enabled": True,

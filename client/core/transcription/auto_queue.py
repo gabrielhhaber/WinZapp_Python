@@ -50,7 +50,6 @@ Rules, each one a way this could otherwise annoy or harm:
 
 import logging
 import math
-import queue
 import threading
 import time
 
@@ -78,6 +77,19 @@ FULL = "full"
 DUPLICATE = "duplicate"
 PAUSED = "paused"
 STOPPED = "stopped"
+
+#: What run_one answers for an item that is still owed: its key is not
+#: remembered, so it may be submitted again.
+RETRY = "retry"
+
+#: Settings > Local transcription (both off unless ticked).
+SETTING_RESUME_PENDING = "auto_resume_pending"
+SETTING_OPEN_CHAT_FIRST = "auto_open_chat_first"
+
+
+def option_on(settings, name) -> bool:
+    section = settings.get("transcription") if isinstance(settings, dict) else None
+    return isinstance(section, dict) and section.get(name) is True
 
 #: Failures that say "this machine is not set up to transcribe": the next
 #: message would fail the same way, so the queue pauses instead.
@@ -315,12 +327,16 @@ class AutoTranscriptionQueue:
     """Runs `run_one(item)` for submitted items, one at a time, in order."""
 
     def __init__(self, run_one, max_pending=MAX_PENDING, clock=time.monotonic,
-                 start_worker=True):
+                 start_worker=True, priority=None):
         self._run_one = run_one
+        #: priority(item) -> True to run it before the others; asked when the
+        #: next one is picked, so it follows the conversation open by then.
+        self._priority = priority
         self._max_pending = int(max_pending)
         self._clock = clock
         self._lock = threading.Lock()
-        self._queue = queue.Queue()
+        self._waiting = []
+        self._ready = threading.Condition(self._lock)
         self._pending_keys = set()
         #: keys already run, oldest first (a dict keeps the order)
         self._done_keys = {}
@@ -345,7 +361,8 @@ class AutoTranscriptionQueue:
             if len(self._pending_keys) >= self._max_pending:
                 return FULL
             self._pending_keys.add(key)
-        self._queue.put((key, item))
+            self._waiting.append((key, item))
+            self._ready.notify()
         return ACCEPTED
 
     @property
@@ -377,7 +394,7 @@ class AutoTranscriptionQueue:
     def stop(self) -> None:
         with self._lock:
             self._stopped = True
-        self._queue.put(None)
+            self._ready.notify_all()
 
     @property
     def stopped(self) -> bool:
@@ -386,12 +403,33 @@ class AutoTranscriptionQueue:
 
     # ── Worker ───────────────────────────────────────────────────────────────
 
+    def _take(self):
+        """The next entry (the first with priority, else the oldest), or None."""
+        with self._lock:
+            waiting = list(self._waiting)
+        if not waiting:
+            return None
+        chosen = waiting[0]
+        if self._priority is not None:
+            try:
+                chosen = next((e for e in waiting if self._priority(e[1])), chosen)
+            except Exception as exc:
+                logging.warning("[transcription] choosing the next run failed: %s",
+                                type(exc).__name__)
+        with self._lock:
+            self._waiting.remove(chosen)
+        return chosen
+
     def _work(self):
         while True:
-            entry = self._queue.get()
-            if entry is None:
-                return
-            self.process(entry)
+            with self._lock:
+                while not self._waiting and not self._stopped:
+                    self._ready.wait()
+                if self._stopped:
+                    return
+            entry = self._take()
+            if entry is not None:
+                self.process(entry)
 
     def process(self, entry) -> None:
         """Run one queued entry. Public so that tests can drive the queue by
@@ -399,9 +437,10 @@ class AutoTranscriptionQueue:
         key, item = entry
         try:
             if not self.paused and not self._stopped:
-                self._run_one(item)
+                answer = self._run_one(item)
                 with self._lock:
-                    self._done_keys[key] = None
+                    if answer != RETRY:
+                        self._done_keys[key] = None
                     while len(self._done_keys) > REMEMBERED_KEYS:
                         self._done_keys.pop(next(iter(self._done_keys)))
         except Exception as exc:
@@ -415,9 +454,7 @@ class AutoTranscriptionQueue:
     def drain(self) -> None:
         """Process everything queued now (tests, with `start_worker=False`)."""
         while True:
-            try:
-                entry = self._queue.get_nowait()
-            except queue.Empty:
+            entry = self._take()
+            if entry is None:
                 return
-            if entry is not None:
-                self.process(entry)
+            self.process(entry)

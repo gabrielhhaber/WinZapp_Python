@@ -21,6 +21,7 @@ MainWindow: the arrival hook, building the run, and storing the result.
 """
 
 import logging
+import math
 import threading
 import time
 
@@ -33,6 +34,7 @@ from core.transcription import (
     errors as transcription_errors,
     external_models,
     message_run,
+    pending_store,
     preferences as transcription_preferences,
     statuses,
     stored as stored_transcription,
@@ -80,14 +82,72 @@ class AutoTranscriptionMixin:
             if model != "auto" and not stored_transcription.cache_enabled_for(
                     self.settings, model):
                 return
-            msg_id = (msg.get("key") or {}).get("id", "")
-            self._auto_transcription_queue_get().submit(
-                (remote_jid, msg_id), (remote_jid, msg_id, msg))
+            self._submit_auto_transcription(remote_jid, msg)
         except Exception as exc:
             # Whatever this does must never cost the arrival of a message; and
             # when it cannot tell whether the chat is locked, it leaves it alone.
             logging.warning("[transcription] could not queue an automatic transcription: %s",
                             type(exc).__name__)
+
+    def _submit_auto_transcription(self, remote_jid: str, msg: dict) -> None:
+        msg_id = (msg.get("key") or {}).get("id", "")
+        answer = self._auto_transcription_queue_get().submit(
+            (remote_jid, msg_id), (remote_jid, msg_id, msg))
+        # Not DUPLICATE: one already done must not come back on the next start.
+        if (answer in (auto_queue.ACCEPTED, auto_queue.PAUSED, auto_queue.FULL)
+                and auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING)):
+            store = self._pending_transcriptions_get()
+            if store is not None:
+                store.add(remote_jid, msg_id)
+
+    def _pending_transcriptions_get(self):
+        store = getattr(self, "_pending_transcriptions", None)
+        db = getattr(self, "db", None)
+        if store is None and db is not None:
+            store = self._pending_transcriptions = pending_store.PendingStore(db)
+        return store
+
+    def _forget_pending_transcription(self, remote_jid: str, msg_id: str) -> None:
+        store = self._pending_transcriptions_get()
+        if store is not None:
+            store.remove(remote_jid, msg_id)
+
+    def _resume_pending_transcriptions(self) -> None:
+        """Queue again what was still owed when WinZapp closed (on connecting,
+        and when Settings is applied)."""
+        if not auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING):
+            return
+        store = self._pending_transcriptions_get()
+        if store is None:
+            return
+
+        def _loaded(keys):
+            # On the store's thread: the reads stay off the UI thread.
+            for remote_jid, msg_id in keys:
+                try:
+                    msg = self.db.get_message_by_id(remote_jid, msg_id)
+                except Exception as exc:
+                    logging.warning("[transcription] reading a pending message failed: %s",
+                                    type(exc).__name__)
+                    continue
+                if not auto_queue.eligible(msg, max_age=math.inf):
+                    store.remove(remote_jid, msg_id)
+                    continue
+                wx.CallAfter(self._submit_auto_transcription, remote_jid, msg)
+
+        store.load(_loaded)
+
+    def _auto_transcription_first(self, item) -> bool:
+        """Whether a queued run belongs to the conversation open now."""
+        if not auto_queue.option_on(self.settings, auto_queue.SETTING_OPEN_CHAT_FIRST):
+            return False
+        panel = getattr(self, "conversations_panel", None)
+        conversation = getattr(panel, "conversation", None)
+        if not isinstance(conversation, dict):
+            return False
+        return self._chat_jids_equivalent(
+            self._normalize_jid(conversation.get("remoteJid", "")),
+            self._normalize_jid(item[0]))
 
     def _auto_process_caught_up(self, remote_jid: str, messages) -> None:
         """Messages a sync brought that the live event should have (after a
@@ -109,13 +169,14 @@ class AutoTranscriptionMixin:
     def _auto_transcription_queue_get(self):
         queue = getattr(self, "_auto_transcription_queue", None)
         if queue is None:
-            queue = auto_queue.AutoTranscriptionQueue(self._run_auto_transcription)
+            queue = auto_queue.AutoTranscriptionQueue(
+                self._run_auto_transcription, priority=self._auto_transcription_first)
             self._auto_transcription_queue = queue
         return queue
 
     # ── On the queue's worker thread ─────────────────────────────────────────
 
-    def _run_auto_transcription(self, item) -> None:
+    def _run_auto_transcription(self, item):
         remote_jid, msg_id, msg = item
         if remote_jid == statuses.STATUS_JID:
             # A status update shares this queue (one transcription at a time)
@@ -126,6 +187,7 @@ class AutoTranscriptionMixin:
             # Checked again here: the queue holds several runs of minutes each,
             # and the chat may have been locked, or its box cleared, since.
             if self.is_chat_locked(remote_jid) or not self._local_auto_transcription_for(remote_jid):
+                self._forget_pending_transcription(remote_jid, msg_id)
                 return
         except Exception:
             return
@@ -164,11 +226,19 @@ class AutoTranscriptionMixin:
                 self._auto_transcription_current = None
         error = outcome.get("error")
         result = outcome.get("result")
+        if queue is not None and queue.stopped:
+            return auto_queue.RETRY  # Quitting: still owed.
         if error is not None:
-            self._auto_transcription_failed(error, getattr(run, "resolution", None))
+            resolution = getattr(run, "resolution", None)
+            self._auto_transcription_failed(error, resolution)
+            if (auto_queue.pauses_the_queue(error, resolution)
+                    or not getattr(self, "_wa_connected", False)):
+                return auto_queue.RETRY
+            self._forget_pending_transcription(remote_jid, msg_id)
             return
         self._auto_pause_notices_get().forget()
         if result is None or result.is_empty:
+            self._forget_pending_transcription(remote_jid, msg_id)
             return
         wx.CallAfter(self._store_auto_transcription, remote_jid, msg_id, result)
 
@@ -200,6 +270,10 @@ class AutoTranscriptionMixin:
             if current is not None:
                 current.cancel()
                 running.append(current)
+        store = getattr(self, "_pending_transcriptions", None)
+        if store is not None:
+            # Before the database closes.
+            store.flush(float(timeout))
         panel = getattr(self, "conversations_panel", None)
         cancel_bulk = getattr(panel, "_cancel_bulk_transcription_now", None)
         if callable(cancel_bulk):
@@ -297,6 +371,12 @@ class AutoTranscriptionMixin:
         if queue is not None:
             queue.resume()
         self._auto_pause_notices_get().forget()
+        if auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING):
+            self._resume_pending_transcriptions()
+        else:
+            store = self._pending_transcriptions_get()
+            if store is not None:
+                store.clear()
 
     # ── Back on the wx thread ────────────────────────────────────────────────
 
@@ -316,9 +396,12 @@ class AutoTranscriptionMixin:
         """Keep *result* as the inline transcription of the message and redraw its row."""
         if not self._local_auto_transcription_for(remote_jid):
             return
+        self._forget_pending_transcription(remote_jid, msg_id)
         current = stored_transcription.find_record(
             self._transcription_copies(remote_jid, msg_id), msg_id)
         if current is None:
+            # A resumed message may be older than the page held in memory.
+            self._store_unloaded_auto_transcription(remote_jid, msg_id, result)
             return
         if stored_transcription.has_decision(current, False):
             # The user got there first (a manual run, or a deletion): their
@@ -357,3 +440,22 @@ class AutoTranscriptionMixin:
             except Exception as exc:
                 logging.warning("[transcription] queueing automatic voice translation failed: %s",
                                 type(exc).__name__)
+
+    def _store_unloaded_auto_transcription(self, remote_jid, msg_id, result) -> None:
+        """Keep the text of a message that only the database holds."""
+        db = getattr(self, "db", None)
+        if db is None:
+            return
+        try:
+            record = db.get_message_by_id(remote_jid, msg_id)
+            if not record or stored_transcription.has_decision(record, False):
+                return
+            value = stored_transcription.with_result(
+                record.get(stored_transcription.TRANSCRIPTION_KEY),
+                stored_transcription.record_from_result(result, time.time(), inline=True))
+            if stored_transcription.may_cache(self.settings, value):
+                db.set_message_transcription(
+                    self._transcription_storage_jids(remote_jid), msg_id, value)
+        except Exception as exc:
+            logging.warning("[transcription] storing an automatic transcription failed: %s",
+                            type(exc).__name__)

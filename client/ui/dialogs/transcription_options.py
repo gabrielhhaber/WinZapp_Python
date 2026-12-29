@@ -125,6 +125,13 @@ class TranscriptionOptionsMixin:
             page, label=i18n.t("transcription_auto_any_age_check")
         )
         sizer.Add(self._transcription_any_age_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        # About the queue of the local automatic transcription; shown with it.
+        self._transcription_resume_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_resume_check"))
+        sizer.Add(self._transcription_resume_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._transcription_open_first_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_open_first_check"))
+        sizer.Add(self._transcription_open_first_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         self._transcription_options_page = page
         # Only an AI page already built: one built later connects itself.
         ai_page = vars(self).get("_ai_page")
@@ -218,12 +225,17 @@ class TranscriptionOptionsMixin:
     def _sync_any_age_box(self) -> None:
         """"However old" means something only while the automatic
         transcription is on: shown with it, hidden without it."""
-        box = vars(self).get("_transcription_any_age_check")
-        if box is None:
+        boxes = [box for box in (
+            vars(self).get("_transcription_any_age_check"),
+            vars(self).get("_transcription_resume_check"),
+            vars(self).get("_transcription_open_first_check")) if box is not None]
+        if not boxes:
             return
         shown = any_age_box_shown(self._transcription_auto_check.GetValue())
-        if box.IsShown() != shown:
-            box.Show(shown)
+        changed = [box for box in boxes if box.IsShown() != shown]
+        if changed:
+            for box in changed:
+                box.Show(shown)
             page = vars(self).get("_transcription_options_page")
             if page is not None:
                 page.Layout()
@@ -324,6 +336,12 @@ class TranscriptionOptionsMixin:
         self._transcription_any_age_check.SetValue(
             bool(section.get("auto_any_age", False))
         )
+        self._transcription_resume_check.SetValue(
+            bool(section.get("auto_resume_pending", False))
+        )
+        self._transcription_open_first_check.SetValue(
+            bool(section.get("auto_open_chat_first", False))
+        )
         self._refresh_auto_choice()
         self._transcription_no_dialog_check.SetValue(
             bool(section.get("run_without_dialog", False))
@@ -339,6 +357,8 @@ class TranscriptionOptionsMixin:
         section["keep_model_loaded"] = self._transcription_keep_loaded_check.GetValue()
         section["auto_transcribe_received"] = self._transcription_auto_check.GetValue()
         section["auto_any_age"] = self._transcription_any_age_check.GetValue()
+        section["auto_resume_pending"] = self._transcription_resume_check.GetValue()
+        section["auto_open_chat_first"] = self._transcription_open_first_check.GetValue()
         section["run_without_dialog"] = self._transcription_no_dialog_check.GetValue()
         # Written only when there is something, or something to clear: a user
         # who never used it keeps a settings file without the key.
@@ -374,6 +394,10 @@ class TranscriptionOptionsMixin:
         self._transcription_any_age_check.SetLabel(
             i18n.t("transcription_auto_any_age_check")
         )
+        self._transcription_resume_check.SetLabel(
+            i18n.t("transcription_auto_resume_check"))
+        self._transcription_open_first_check.SetLabel(
+            i18n.t("transcription_auto_open_first_check"))
         self._transcription_vocabulary_label.SetLabel(
             i18n.t("transcription_vocabulary_label")
         )

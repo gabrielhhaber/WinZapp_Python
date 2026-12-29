@@ -318,6 +318,8 @@ NAMES = {
     '_transcription_holder': (
         'transcription_auto_mode_label',
         'transcription_auto_any_age_check',
+        'transcription_auto_resume_check',
+        'transcription_auto_open_first_check',
         'transcription_status_caption',
         'transcription_status_clear_btn',
         'transcription_substituted_label',

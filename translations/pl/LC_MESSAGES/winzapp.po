@@ -23067,6 +23067,12 @@ msgid "Auto&matic transcription of received voice messages and videos:"
 msgstr "Automaty&czna transkrypcja odebranych wiadomości głosowych i filmów:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_open_first_check"
+msgid "Transcribe the open conversation's audio &first"
+msgstr "Na&jpierw transkrybuj nagrania z otwartego czatu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -23083,6 +23089,13 @@ msgstr ""
 "Włączenie tej opcji wyłączy automatyczną transkrypcję za pomocą usług AI "
 "online (sekcja „AI online: transkrypcje i opisy”), aby wiadomość głosowa nie"
 " była transkrybowana dwa razy. Kontynuować?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_resume_check"
+msgid "Keep the &queue when closing and resume it on the next start"
+msgstr ""
+"Zachowaj kolejkę przy zamykaniu &i wznów ją przy następnym uruchomieniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"

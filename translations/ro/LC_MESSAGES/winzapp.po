@@ -22997,6 +22997,12 @@ msgstr ""
 "Transcriere automată a mesa&jelor vocale și a videoclipurilor primite:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_open_first_check"
+msgid "Transcribe the open conversation's audio &first"
+msgstr "Transcrie mai întâi mesajele audio din conversația desc&hisă"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
 #, python-brace-format
 msgctxt "transcription_auto_paused"
@@ -23013,6 +23019,12 @@ msgstr ""
 "Activarea acesteia dezactivează transcrierea automată cu furnizorii online "
 "(fila Transcrieri și descrieri), ca un mesaj vocal să nu fie transcris de "
 "două ori. Continui?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_resume_check"
+msgid "Keep the &queue when closing and resume it on the next start"
+msgstr "&Păstrează coada la închidere și reia-o la următoarea pornire"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
