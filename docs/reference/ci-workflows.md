@@ -14,10 +14,16 @@ suites a pull request can change the result of:
 | WPPConnect Server (Jest) | `wppconnect-jest` | `client/api_patches/`, the pinned versions, `setup_api.py` and what it imports |
 
 - Imported modules are read from the source on each run, so a new import needs no
-  edit. What a test opens without importing it is listed in the script.
+  edit. Every path an import could be found at counts, file or not: a pull request
+  that deletes or renames a module leaves no file to follow, and that is when the
+  suite fails. What a test opens without importing it is listed in the script.
 - `neonize_bridge/conftest.py` (through `repo_reads.py`) fails a bridge test that
   opens a file of this repository the rule does not cover. The rule therefore
   cannot fall behind the tests.
+- The guard sees what Python opens. It does not see what a child process reads or
+  the listing of a folder; the folders the build reads are listed whole.
+- On Windows the bridge's tests run one at a time: with one worker per CPU a test
+  that waits two seconds for another thread failed on a loaded runner.
 - A suite is skipped only on a plain `false`. A failed decision job, or a diff
   with no path, runs both. A skipped job counts as passed for the branch ruleset.
 - The root `tests/` always run whole, the ones that compare the client with the
@@ -67,3 +73,7 @@ depend on us, in one slow Intel run of 1663 s:
 | Copying `node_modules`, then deleting its 879 development packages | 138 s | `macos/runtime_prune.py` copies only the others |
 | Python packages into `.pydeps` | 131 s | no longer compiled to bytecode there (PyInstaller does it) |
 | Compiling neonize beside all of the above | the whole build slower | the shared Go cache |
+
+The next run of the same build, with these in place, took 825 s on Intel (676 s in
+the build itself) and 271 s on Apple Silicon. What is left is downloads, PyInstaller,
+the server's own `npm install` and compressing the app.

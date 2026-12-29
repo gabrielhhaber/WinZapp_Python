@@ -132,7 +132,9 @@ async def grown_account(tmp_path_factory):
         async def list_chats():
             await db.get_chats()                                # warm the page cache
             # Quickest of several, not one sample — see conftest.fastest_of().
-            return max(await fastest_of_async(lambda _i: db.get_chats()), 1e-6)
+            # Three, not its usual seven: a run over the whole account takes
+            # seconds, so a stray pause weighs little on it.
+            return max(await fastest_of_async(lambda _i: db.get_chats(), repeats=3), 1e-6)
 
         started = time.perf_counter()
         await _populate(db, handful, PER_CHAT)

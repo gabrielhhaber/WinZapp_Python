@@ -151,7 +151,7 @@ jobs:
           python neonize_bridge/build_neonize.py install --venv venv
 
       - name: Run the bridge's tests against the built package
-        run: venv\Scripts\python.exe -m pytest neonize_bridge -q --numprocesses=auto
+        run: venv\Scripts\python.exe -m pytest neonize_bridge -q
 
       - name: Keep the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

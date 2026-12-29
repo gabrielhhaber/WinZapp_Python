@@ -72,11 +72,16 @@ def _imported_names(source: str, package: list):
             yield from (f"{module}.{alias.name}".lstrip(".") for alias in node.names)
 
 
-def modules(suite: Suite, root: Path = ROOT) -> set:
+def reached(suite: Suite, root: Path = ROOT) -> set:
     """The suite's entries and every module of this repository they reach,
     imports inside functions included. They import from the root, from client/
-    and from their own folder."""
+    and from their own folder.
+
+    Every place an import could be found in is part of the answer, whether or not
+    a file is there: a pull request that deletes or renames a module leaves its
+    old path in the list of changes and no file to read."""
     found = set()
+    named = set(suite.entries)
     pending = [path.relative_to(root).as_posix()
                for entry in suite.entries for path in root.glob(entry)]
     while pending:
@@ -91,17 +96,24 @@ def modules(suite: Suite, root: Path = ROOT) -> set:
             parts = name.split(".")
             for size in range(1, len(parts) + 1):
                 stem = "/".join(parts[:size])
-                pending += [candidate for base in bases
-                            for candidate in (f"{base}{stem}.py", f"{base}{stem}/__init__.py")
-                            if (root / candidate).is_file()]
-    return found
+                candidates = {f"{base}{stem}{end}" for base in bases
+                              for end in (".py", "/__init__.py")}
+                pending += [path for path in candidates - named if (root / path).is_file()]
+                named |= candidates
+    return found | named
 
 
-def needed(changed, suite: Suite, reached: set) -> bool:
+def modules(suite: Suite, root: Path = ROOT) -> set:
+    """Those of reached() that exist."""
+    return {path for path in reached(suite, root) if (root / path).is_file()}
+
+
+def needed(changed, suite: Suite, imported: set) -> bool:
+    """*imported*: what reached() answered for the suite."""
     paths = [path.strip() for path in changed if path.strip()]
     watched = ALWAYS + suite.watched
     return not paths or any(
-        path in reached or path in watched
+        path in imported or path in watched
         or any(path.startswith(folder) for folder in watched if folder.endswith("/"))
         for path in paths)
 
@@ -109,4 +121,4 @@ def needed(changed, suite: Suite, reached: set) -> bool:
 if __name__ == "__main__":
     lines = list(sys.stdin)
     for name, suite in SUITES.items():
-        print(f"{name}={str(needed(lines, suite, modules(suite))).lower()}")
+        print(f"{name}={str(needed(lines, suite, reached(suite))).lower()}")

@@ -254,7 +254,7 @@ jobs:
           python neonize_bridge/build_neonize.py install --venv venv
 
       - name: Run the bridge's tests
-        run: venv\Scripts\python.exe -m pytest neonize_bridge -q --numprocesses=auto
+        run: venv\Scripts\python.exe -m pytest neonize_bridge -q
 
   # The local WPPConnect Server's own Jest suite, over the server WinZapp ships:
   # the pinned upstream tag with client/api_patches/ on top, put together by

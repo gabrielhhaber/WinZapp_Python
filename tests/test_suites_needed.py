@@ -22,7 +22,7 @@ def script():
 
 @pytest.fixture(scope="module")
 def reached(script):
-    return {name: script.modules(suite) for name, suite in script.SUITES.items()}
+    return {name: script.reached(suite) for name, suite in script.SUITES.items()}
 
 
 def _needed(script, reached, name, changed):
@@ -108,6 +108,22 @@ def test_an_import_inside_a_function_is_followed(script, tmp_path):
     (tmp_path / "client" / "core" / "two.py").write_text("import os\n", encoding="utf-8")
     assert script.modules(script.Suite((), ("bridge/b.py",)), tmp_path) == {
         "bridge/a.py", "bridge/b.py", "client/core/one.py", "client/core/two.py"}
+
+
+def test_a_module_that_was_deleted_or_renamed_still_counts(script, tmp_path):
+    """The checkout is the merged tree: the old path has no file there, and the
+    suite is about to fail to import it."""
+    core = tmp_path / "client" / "core"
+    core.mkdir(parents=True)
+    (tmp_path / "bridge").mkdir()
+    (tmp_path / "bridge" / "a.py").write_text("from core import one\nimport core.gone\n", encoding="utf-8")
+    (core / "one.py").write_text("from core.renamed import x\n", encoding="utf-8")
+    suite = script.Suite((), ("bridge/a.py", "client/core/by_path.py"))
+    paths = script.reached(suite, tmp_path)
+    for path in ("client/core/gone.py", "client/core/renamed.py", "client/core/by_path.py"):
+        assert script.needed([path], suite, paths), path
+    assert not script.needed(["client/core/other.py"], suite, paths)
+    assert script.modules(suite, tmp_path) == {"bridge/a.py", "client/core/one.py"}
 
 
 def test_a_relative_import_is_followed(script, tmp_path):

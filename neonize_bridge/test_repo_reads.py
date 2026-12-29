@@ -20,10 +20,11 @@ def test_only_the_repository_outside_the_bridge_counts(path, expected):
 
 
 def test_opening_a_file_is_noticed():
-    repo_reads.take()
+    # Not take(): what the modules read on import is still to be judged by the
+    # fixture, and this may be the first test to run.
     with open(ROOT / "client" / "core" / "commerce.py", encoding="utf-8"):
         pass
-    assert "client/core/commerce.py" in repo_reads.take()
+    assert "client/core/commerce.py" in repo_reads._opened
 
 
 def test_a_file_whose_change_would_not_run_the_suite_is_reported():

@@ -82,6 +82,11 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --locked
 
+      # comtypes creates its own cache on the first import; with -n auto several
+      # workers raced to create the same folder (FileExistsError on collection).
+      - name: Warm the comtypes cache
+        run: uv run python -c "import comtypes.client"
+
       # -m "not docs": the docs-marked tests assert that CLAUDE.md still
       # describes the code accurately. ci.yml runs them on every PR; a stale
       # sentence in a Markdown file must not be what blocks a release build.

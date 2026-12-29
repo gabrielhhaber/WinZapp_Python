@@ -54,14 +54,16 @@ def take():
     return taken
 
 
-def _tracked(path):
-    """Installed packages, reports and caches are not the repository's."""
+def tracked_files():
+    """The repository's own files: installed packages (CI's venv is in the root),
+    reports and caches are not. Asked once: a git process per opened file made
+    the suite half as long again. Empty without git, which turns the check off;
+    CI always has it."""
     try:
-        run = subprocess.run(["git", "ls-files", "--", path], cwd=ROOT, capture_output=True,
-                             text=True, check=True)
+        run = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
     except (OSError, subprocess.CalledProcessError):
-        return True                 # no git to ask: better to complain
-    return bool(run.stdout.strip())
+        return frozenset()
+    return frozenset(run.stdout.decode("utf-8").split("\0")) - {""}
 
 
 class Rule:
@@ -73,14 +75,15 @@ class Rule:
         self._script = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self._script)
         self._suite = self._script.SUITES["neonize"]
-        self._reached = self._script.modules(self._suite)
+        self._imported = self._script.reached(self._suite)
+        self._tracked = tracked_files()
         self._known = set()
 
     def uncovered(self, paths):
         """The repository's files among *paths* whose change would not run the
         suite."""
         found = sorted(path for path in set(paths) - self._known
-                       if not self._script.needed([path], self._suite, self._reached)
-                       and _tracked(path))
+                       if path in self._tracked
+                       and not self._script.needed([path], self._suite, self._imported))
         self._known |= set(paths) - set(found)
         return found
