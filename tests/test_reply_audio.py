@@ -83,7 +83,7 @@ class _Panel(MessageListMixin):
     def _message_own_links(self, msg):
         return []
 
-    def _show_message_text_popup(self, msg):
+    def _show_message_text_popup(self, msg, say_why=True):
         self.shown.append(msg)
 
 
