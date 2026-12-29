@@ -582,7 +582,7 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
         # minutes later (_update_slot_claimed, _ready_checked): its window can
         # be used meanwhile, and a recording started then counts.
         if not ask_about_other_accounts(mw, lambda: answered(True), wanted=wanted,
-                                          stay=lambda: answered(False)):
+                                        stay=lambda: answered(False)):
             answered(True)
     except Exception:
         logging.exception("[sparkle_mac] install chosen: refusing")

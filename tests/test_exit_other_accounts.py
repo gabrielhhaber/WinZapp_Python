@@ -147,11 +147,12 @@ def test_a_second_exit_starts_nothing(desk, went_on):
     assert desk.pending == [] and went_on.calls == [] and len(desk.questions) == 1
 
 
-def test_an_exit_decided_meanwhile_is_not_repeated(desk, went_on):
+@pytest.mark.parametrize("flag", ["_exit_requested", "_shutting_down"])
+def test_an_end_decided_meanwhile_is_not_asked_about(desk, went_on, flag):
     window = _Window()
     desk.recording = {"c"}
     ask_about_other_accounts(window, went_on.go)
-    window._exit_requested = True
+    setattr(window, flag, True)
     desk.run()
     assert went_on.calls == [] and desk.questions == []
 

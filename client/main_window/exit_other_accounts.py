@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 import wx
 
 from main_window.close_action import ask_exit_question, repeat_open_question
+from main_window.exit_silence import closing
 from ui.dialogs.confirmation_prefs import CONFIRM_EXIT_OTHER_RECORDING, confirmation_enabled
 
 #: A running account answers in milliseconds; this is what one that hangs costs.
@@ -110,8 +111,8 @@ def _answered(window, caller, asked, found, names) -> None:
 
 def _after(window, found, names, wanted):
     """GO_ON, STAY, or None to ask the accounts again."""
-    if vars(window).get("_exit_requested") or not wanted():
-        return STAY             # the exit was decided meanwhile, by another way
+    if closing(window) or not wanted():
+        return STAY             # the end was decided meanwhile, by another way
     if not found:
         return GO_ON
     if repeat_open_question(window):
