@@ -43,7 +43,7 @@ class _Menu:
         self.items.append(_Item(label, submenu))
 
     def labels(self):
-        return [i.label.split("\t")[0] for i in self.items if i.label != "-"]
+        return [i.label.split("\t")[0] for i in self.items if i.label not in (None, "-")]
 
 
 class _I18n:
@@ -97,3 +97,22 @@ def test_with_a_selection_the_mass_actions_lead_and_the_message_moves_to_a_subme
     inner = last.submenu.labels()
     assert "forward_message" in inner and "delete_message" in inner
     assert "unselect_message" in inner
+
+
+@pytest.mark.parametrize("message_type, text_read, offered, not_offered", [
+    # A sticker's Ctrl+C copies the text its row reads...
+    ("stickerMessage", "description: a cat",
+     {"copy_message_text", "show_msg_text"}, {"copy_file"}),
+    # ...while a voice message's copies the file: only Alt+C reaches the text.
+    ("audioMessage", "transcription: I arrive at eight",
+     {"copy_file", "show_msg_text"}, {"copy_message_text"}),
+    ("audioMessage", "", {"copy_file"}, {"copy_message_text", "show_msg_text"}),
+])
+def test_the_menu_offers_what_the_keys_do_with_a_text_read_in_the_line(
+        message_type, text_read, offered, not_offered):
+    stub = _Stub(selected=())
+    stub._sorted_messages[0]["messageType"] = message_type
+    stub._message_inline_text = lambda msg: text_read
+    labels = set(stub._message_context_menu(0).labels())
+    assert offered <= labels
+    assert not labels & not_offered
