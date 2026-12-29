@@ -211,7 +211,8 @@ def main():
     print("Done. WinZapp starts the bridge by itself when the Neonize engine is chosen "
           "(Settings, Connection).")
     print("Video thumbnails and stickers use the ffmpeg in client/lib (lib/ in a compiled "
-          "build); other folders go in neonize_bridge/path_extra.txt (one folder per line).")
+          "build; on Linux, the system's); other folders go in neonize_bridge/path_extra.txt "
+          "(one folder per line).")
 
 
 if __name__ == "__main__":

@@ -302,9 +302,22 @@ def _sync_locked(bundle, runtime):
     return True
 
 
+def restore_library_path(environ):
+    """Give child processes the user's LD_LIBRARY_PATH back. PyInstaller puts
+    the bundle's folder first in it, and a system ffmpeg or xdg-open would load
+    the bundled libraries. This process is unaffected: the loader read the
+    variable when it started."""
+    original = environ.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original:
+        environ["LD_LIBRARY_PATH"] = original
+    else:
+        environ.pop("LD_LIBRARY_PATH", None)
+
+
 def install():
     if not getattr(sys, "frozen", False):
         return
+    restore_library_path(os.environ)
     import app_paths
 
     support = data_base_dir()

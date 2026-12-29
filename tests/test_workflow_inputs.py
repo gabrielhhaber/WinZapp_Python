@@ -60,10 +60,10 @@ def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
                                                       workflow.get("env", {}).get("GO_VERSION", ""))
                     for name, value in leg.items():
                         key = key.replace("${{ matrix.%s }}" % name, value)
-                    path = step["with"]["path"]
+                    folders = step["with"]["path"]
                     arch = leg.get("go-arch") or leg.get("arch") or (
-                        "linux" if "~/.cache/go-build" in path else "windows")
-                    keys.add((arch, step["with"]["path"], key))
+                        "linux" if "~/.cache/go-build" in folders else "windows")
+                    keys.add((arch, folders, key))
     assert sorted(arch for arch, _, _ in keys) == ["amd64", "arm64", "linux", "windows"], keys
     assert not any("matrix." in key for _, _, key in keys)
 

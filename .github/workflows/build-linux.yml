@@ -18,6 +18,7 @@ on:
       - "client/ui/listbox_list_ctrl.py"
       - "neonize_bridge/**"
       - "winzapp_tools/bridge_build.py"
+      - "winzapp_tools/bridge_freeze.py"
       - "client/core/neonize_bridge_process.py"
   pull_request:
     paths:
@@ -30,6 +31,7 @@ on:
       - "client/ui/listbox_list_ctrl.py"
       - "neonize_bridge/**"
       - "winzapp_tools/bridge_build.py"
+      - "winzapp_tools/bridge_freeze.py"
       - "client/core/neonize_bridge_process.py"
   workflow_dispatch:
 

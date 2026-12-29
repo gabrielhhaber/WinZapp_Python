@@ -41,6 +41,7 @@ on:
       - "client/core/wppconnect_*.py"
       - "winzapp_tools/__init__.py"
       - "winzapp_tools/build_env.py"
+      - "winzapp_tools/bridge_freeze.py"
       - "winzapp_tools/catalog_merge.py"
       - "winzapp_tools/client_sources.py"
       - "winzapp_tools/gettext_catalogs.py"

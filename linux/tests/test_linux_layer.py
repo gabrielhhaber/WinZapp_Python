@@ -242,3 +242,20 @@ def test_bridge_bundle_linux_library_names():
     import bridge_bundle
     assert bridge_bundle.library_name("x86_64") == "neonize-linux-amd64.so"
     assert bridge_bundle.library_name("aarch64") == "neonize-linux-arm64.so"
+
+
+def test_child_processes_get_the_users_library_path():
+    from winzapp_linux.paths_linux import restore_library_path
+    environ = {"LD_LIBRARY_PATH": "/app/_internal"}
+    restore_library_path(environ)
+    assert environ == {}
+    environ = {"LD_LIBRARY_PATH": "/app/_internal:/opt", "LD_LIBRARY_PATH_ORIG": "/opt"}
+    restore_library_path(environ)
+    assert environ == {"LD_LIBRARY_PATH": "/opt"}
+
+
+def test_the_linux_bundle_puts_the_bridge_beside_the_program():
+    import bridge_bundle
+    from winzapp_linux import paths_linux
+    assert bridge_bundle.bundled_dir("/app") == os.path.join("/app", "neonize_bridge")
+    assert paths_linux.BRIDGE_FOLDER == bridge_bundle.FOLDER
