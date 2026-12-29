@@ -16484,6 +16484,11 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "Zprávu nešlo naplánovat."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_hour_label"
+msgid "Hour:"
+msgstr "Hodina:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
 msgid "Photo"
@@ -16529,6 +16534,16 @@ msgstr ""
 "WhatsApp plánuje jen fotky a videa (JPG, PNG, WebP, MP4, MOV a podobné)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_meridiem_label"
+msgid "AM/PM:"
+msgstr "AM/PM:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_minute_label"
+msgid "Minute:"
+msgstr "Minuta:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_partly_done"
 msgid ""
@@ -16556,11 +16571,6 @@ msgstr "Zp&ráva:"
 msgctxt "schedule_text_required"
 msgid "Type the message to schedule."
 msgstr "Zadejte zprávu, kterou chcete naplánovat."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "schedule_time_label"
-msgid "&Time:"
-msgstr "Č&as:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/schedule_dialog.py
@@ -26344,6 +26354,12 @@ msgstr "Automaticky odebírat &trvalé záložky po prvním použití"
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
 msgstr "Automaticky odebírat &dočasné záložky po prvním použití"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_schedule_12_hour_time"
+msgid "Use 12-&hour time when scheduling messages"
+msgstr "&Při plánování zpráv používat 12hodinový čas"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

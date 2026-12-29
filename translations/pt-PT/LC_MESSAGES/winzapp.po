@@ -16704,6 +16704,11 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "Não foi possível agendar a mensagem."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_hour_label"
+msgid "Hour:"
+msgstr "Hora:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
 msgid "Photo"
@@ -16750,6 +16755,16 @@ msgstr ""
 "semelhantes)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_meridiem_label"
+msgid "AM/PM:"
+msgstr "AM/PM:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_minute_label"
+msgid "Minute:"
+msgstr "Minuto:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_partly_done"
 msgid ""
@@ -16777,11 +16792,6 @@ msgstr "&Mensagem:"
 msgctxt "schedule_text_required"
 msgid "Type the message to schedule."
 msgstr "Escreva a mensagem a agendar."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "schedule_time_label"
-msgid "&Time:"
-msgstr "&Hora:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/schedule_dialog.py
@@ -26740,6 +26750,12 @@ msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
 msgstr ""
 "Remover marcadores tempor&ários automaticamente após a primeira utilização"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_schedule_12_hour_time"
+msgid "Use 12-&hour time when scheduling messages"
+msgstr "Usar o formato de 12 &horas ao agendar mensagens"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

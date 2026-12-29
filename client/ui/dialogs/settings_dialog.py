@@ -2100,6 +2100,13 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self._space_selects_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
 
+        self._schedule_12_hour_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_schedule_12_hour_time")
+        )
+        selection_sizer.Add(
+            self._schedule_12_hour_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
         self._escape_clears_selection_cb = wx.CheckBox(
             self._selection_page, label=i18n.t("ui_escape_clears_selection")
         )
@@ -2923,6 +2930,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         if wanted(unit, "chats"):
             self._space_selects_cb.SetValue(bool(space_selects))
+            self._schedule_12_hour_cb.SetValue(bool(
+                self.main_window.settings.get("user_interface", {}).get(
+                    "schedule_12_hour_time", False)))
 
         escape_clears_selection = self.main_window.settings.get("user_interface", {}).get(
             "escape_clears_selection", True
@@ -4567,6 +4577,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
                 "space_selects_in_selection_mode"
             ] = self._space_selects_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
+                "schedule_12_hour_time"
+            ] = self._schedule_12_hour_cb.GetValue()
+            self.main_window.settings.setdefault("user_interface", {})[
                 "escape_clears_selection"
             ] = self._escape_clears_selection_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
@@ -5458,6 +5471,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             confirmations_checklist.relabel(self._confirmations_list, i18n)
         if ready(self, "chats"):
             self._space_selects_cb.SetLabel(i18n.t("ui_space_selects_in_selection_mode"))
+            self._schedule_12_hour_cb.SetLabel(i18n.t("ui_schedule_12_hour_time"))
             self._escape_clears_selection_cb.SetLabel(i18n.t("ui_escape_clears_selection"))
             self._escape_clears_filters_cb.SetLabel(i18n.t("ui_escape_clears_filters"))
             self._escape_clears_message_search_cb.SetLabel(

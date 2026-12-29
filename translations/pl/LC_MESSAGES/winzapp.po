@@ -16730,6 +16730,11 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "Nie udało się zaplanować wiadomości."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_hour_label"
+msgid "Hour:"
+msgstr "Godzina:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
 msgid "Photo"
@@ -16776,6 +16781,16 @@ msgstr ""
 "PNG, WebP, MP4 lub MOV)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_meridiem_label"
+msgid "AM/PM:"
+msgstr "AM/PM:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_minute_label"
+msgid "Minute:"
+msgstr "Minuta:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_partly_done"
 msgid ""
@@ -16804,11 +16819,6 @@ msgstr "&Wiadomość:"
 msgctxt "schedule_text_required"
 msgid "Type the message to schedule."
 msgstr "Wpisz wiadomość do zaplanowania."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "schedule_time_label"
-msgid "&Time:"
-msgstr "G&odzina:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/schedule_dialog.py
@@ -26931,6 +26941,12 @@ msgstr "Automat&ycznie usuwaj stałe zakładki po pierwszym użyciu"
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
 msgstr "Automatycznie usuwaj tymczasowe zak&ładki po pierwszym użyciu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_schedule_12_hour_time"
+msgid "Use 12-&hour time when scheduling messages"
+msgstr "Używaj formatu 12-&godzinnego przy planowaniu wiadomości"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

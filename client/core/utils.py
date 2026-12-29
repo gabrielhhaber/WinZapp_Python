@@ -1333,6 +1333,8 @@ DEFAULT_SETTINGS = {
         # Both on by default, both opt-out: they change muscle memory for
         # users who already learned the previous behaviour.
         "space_selects_in_selection_mode": True,
+        # The scheduling window picks the time from 24-hour lists unless this is on.
+        "schedule_12_hour_time": False,
         "escape_clears_selection": True,
         "escape_clears_filters": True,
         "escape_clears_message_search": True,

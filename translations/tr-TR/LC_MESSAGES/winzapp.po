@@ -16542,6 +16542,11 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "İleti zamanlanamadı."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_hour_label"
+msgid "Hour:"
+msgstr "Saat:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
 msgid "Photo"
@@ -16588,6 +16593,16 @@ msgstr ""
 "benzerleri)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_meridiem_label"
+msgid "AM/PM:"
+msgstr "AM/PM:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_minute_label"
+msgid "Minute:"
+msgstr "Dakika:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_partly_done"
 msgid ""
@@ -16616,11 +16631,6 @@ msgstr "&İleti:"
 msgctxt "schedule_text_required"
 msgid "Type the message to schedule."
 msgstr "Zamanlanacak iletiyi yazın."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "schedule_time_label"
-msgid "&Time:"
-msgstr "&Saat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/schedule_dialog.py
@@ -26434,6 +26444,12 @@ msgstr "Kal&ıcı yer işaretlerini ilk kullanımdan sonra otomatik olarak kald�
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
 msgstr "Ge&çici yer işaretlerini ilk kullanımdan sonra otomatik olarak kaldır"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_schedule_12_hour_time"
+msgid "Use 12-&hour time when scheduling messages"
+msgstr "Mesaj zamanlar&ken 12 saatlik zaman kullan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

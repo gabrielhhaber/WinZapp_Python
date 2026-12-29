@@ -8,6 +8,7 @@ with its label, so a screen reader reads them. The rules are
 core/scheduled_messages.py.
 """
 
+import datetime as _datetime
 import os
 import time
 
@@ -16,6 +17,8 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core import scheduled_messages as sm
+from core import time_choices as tc
+from core.type_ahead_controls import TypeAheadChoice
 from ui.accessible import split_mnemonic
 
 
@@ -45,7 +48,8 @@ class ScheduleMessageDialog(wx.Dialog):
         now = time.time()
         if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
             when = sm.default_when(now)
-        date_text, time_text = sm.format_when(when, date_fmt, time_fmt)
+        date_text, _ = sm.format_when(when, date_fmt, time_fmt)
+        self._twelve = tc.uses_12_hour(main_window.settings)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_error_window")), 0, wx.ALL, 8)
@@ -55,7 +59,7 @@ class ScheduleMessageDialog(wx.Dialog):
         if target and pick_chats:       # a new message: it may carry a photo or video
             self._build_attachment(panel, sizer)
         self._date = self._field(panel, sizer, t("schedule_date_label"), date_text)
-        self._time = self._field(panel, sizer, t("schedule_time_label"), time_text)
+        self._hour, self._minute, self._meridiem = self._build_time(panel, sizer, when)
         if target and pick_chats:
             self._summary = wx.TextCtrl(panel, value=self._summary_text(),
                                         style=wx.TE_READONLY | wx.TE_MULTILINE,
@@ -84,6 +88,29 @@ class ScheduleMessageDialog(wx.Dialog):
         self.Fit()
         self.CentreOnParent()
         self._text.SetFocus()
+
+    def _build_time(self, panel, sizer, when):
+        """The hour, the minute and (in the 12-hour picker only) AM/PM: plain
+        read-only choices, each with its own label, in Tab order. The AM/PM
+        choice does not exist in the 24-hour picker, so Tab cannot reach it."""
+        t = self._mw.i18n.t
+        moment = _datetime.datetime.fromtimestamp(when)
+        hour_i, minute_i, meridiem_i = tc.selection_for(moment.hour, moment.minute, self._twelve)
+        made = []
+        for label, items, index in (
+                (t("schedule_hour_label"), tc.hour_choices(self._twelve), hour_i),
+                (t("schedule_minute_label"), tc.minute_choices(), minute_i),
+                (t("schedule_meridiem_label"), tc.meridiem_choices(), meridiem_i)):
+            if index is None:
+                made.append(None)
+                continue
+            sizer.Add(wx.StaticText(panel, label=label), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+            choice = TypeAheadChoice(panel, choices=items)
+            choice.SetName(split_mnemonic(label)[0])
+            choice.SetSelection(index)
+            sizer.Add(choice, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+            made.append(choice)
+        return made[0], made[1], made[2]
 
     def _summary_text(self) -> str:
         return ", ".join(name for _jid, name in self.targets)
@@ -167,7 +194,11 @@ class ScheduleMessageDialog(wx.Dialog):
     def _on_ok(self, event=None):
         i18n = self._mw.i18n
         date_fmt, time_fmt = _formats(i18n)
-        when = sm.parse_when(self._date.GetValue(), self._time.GetValue(), date_fmt, time_fmt)
+        clock = tc.moment_from(
+            self._hour.GetSelection(), self._minute.GetSelection(),
+            self._meridiem.GetSelection() if self._meridiem is not None else None, self._twelve)
+        when = None if clock is None else sm.parse_when(
+            self._date.GetValue(), _datetime.time(*clock).strftime(time_fmt), date_fmt, time_fmt)
         text = self._text.GetValue().strip()
         problem = sm.validate(text, when, time.time(), self.attachment)
         if problem in ("schedule_media_unsupported", "schedule_media_too_large"):

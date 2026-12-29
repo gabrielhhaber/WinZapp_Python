@@ -241,6 +241,7 @@ NAMES = {
         'ui_persist_message_drafts',
         'ui_bulk_action_shortcuts',
         'ui_space_selects_in_selection_mode',
+        'ui_schedule_12_hour_time',
         'ui_escape_clears_selection',
         'ui_escape_clears_filters',
         'ui_escape_clears_message_search',

@@ -170,6 +170,7 @@
         "warn_system_audio_recording": true,
         "system_audio_consent_revision": 0,
         "space_selects_in_selection_mode": true,
+        "schedule_12_hour_time": false,
         "escape_clears_selection": true,
         "escape_clears_filters": true,
         "escape_clears_message_search": true,

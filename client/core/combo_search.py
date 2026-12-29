@@ -41,17 +41,38 @@ def next_search_buffer(
     return (buffer + char) if elapsed <= timeout else char
 
 
+def _two_digit_match(choices, buffer: str):
+    """Index for a list of two-digit numbers ("00".."23", "00".."59"), or None
+    when *choices* is not such a list or *buffer* is not digits.
+
+    One digit selects the number written with a leading zero (7 reaches 07), two
+    digits select exactly that number (10, 17, 07). So 1 reaches 01, and 1 then 0
+    reaches 10; nothing waits after a key."""
+    if not buffer.isdigit() or len(buffer) > 2 or not choices:
+        return None
+    if not all(len(c) == 2 and c.isdigit() for c in choices):
+        return None
+    target = buffer.zfill(2)
+    return choices.index(target) if target in choices else None
+
+
 def search_step(choices, current: int, buffer: str):
     """(index to select or None, buffer to keep) after a keystroke.
 
     A longer prefix may stay on the current row. A single letter, or a sequence
     that stopped matching, moves to the next row starting with the last letter,
     so repeating a letter cycles through its rows."""
+    padded = _two_digit_match(choices, buffer)
+    if padded is not None:
+        return padded, buffer
     if len(buffer) > 1:
         idx = find_incremental_match(choices, buffer, max(current, 0))
         if idx is not None:
             return idx, buffer
         buffer = buffer[-1]
+        padded = _two_digit_match(choices, buffer)
+        if padded is not None:
+            return padded, buffer
     return find_incremental_match(choices, buffer, current + 1), buffer
 
 
