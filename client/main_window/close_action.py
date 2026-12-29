@@ -4,9 +4,13 @@
 "ask" asks each time. The setting replaced the older on/off "background_on_close"
 (issue 1070): until a person picks one here, the old value decides.
 """
+import logging
+
 import wx
 
-from core.dialog_foreground import choice_box, parent_is_hidden
+from core.dialog_foreground import bring_open_question_to_front, choice_box, parent_is_hidden
+from core.ordered_dispatch import voice_dispatcher
+from core.recording_state import recording_panels
 
 CLOSE_ACTIONS = ("background", "exit", "ask")
 
@@ -42,35 +46,109 @@ def unsent_message_count(message_queue) -> int:
         return 0
 
 
-def confirm_exit_with_unsent(window) -> bool:
-    """True when WinZapp may exit; asks first if messages would be lost.
+def messages_that_would_be_lost(window) -> int:
+    """The send queue, plus the voice messages already sent but still being
+    prepared (noise reduction, encoding): they reach the queue only after that."""
+    return (unsent_message_count(getattr(window, "message_queue", None))
+            + unsent_message_count(voice_dispatcher))
 
-    Only for an exit the person asked for (the window's close with "exit", the
-    Exit menu and tray item, closing the current account), never for the
-    Windows session ending or a quit WinZapp decides itself. The default
-    button, and Escape, keep WinZapp open.
-    """
-    count = unsent_message_count(getattr(window, "message_queue", None))
-    if count <= 0:
-        return True
-    t = window.i18n.t
-    message = t("exit_unsent_message").format(count=count)
+
+def discard_recordings(panels) -> None:
+    """Stop the recordings and remove what they left (never sends anything).
+    Each panel is dealt with alone: a failure in one leaves the others done."""
+    for panel in panels:
+        for name in ("_cancel_active_recording", "_stop_recorded_audio_preview",
+                     "_cleanup_recorded_audio_temp_file"):
+            step = getattr(panel, name, None)
+            if callable(step):
+                try:
+                    step()
+                except Exception:
+                    logging.warning("[exit] discarding the recording: %s failed", name, exc_info=True)
+
+
+def _ask(window, message, title, yes_label, no_label) -> bool:
+    """A warning with the default (and Escape) on the second button; True when
+    the first was chosen."""
     # Exit from the tray: the window still reports IsShown() (hidden with
     # SW_HIDE), and a plain dialog it owns opens unseen and unannounced.
     if parent_is_hidden(window):
         return choice_box(
-            window, message, t("exit_unsent_title"),
-            t("exit_unsent_exit"), t("exit_unsent_keep"),
+            window, message, title, yes_label, no_label,
             announce=lambda: window.output(message, interrupt=True))
     dialog = wx.MessageDialog(
-        window, message, t("exit_unsent_title"),
-        wx.OK | wx.CANCEL | wx.CANCEL_DEFAULT | wx.ICON_WARNING)
-    dialog.SetOKCancelLabels(t("exit_unsent_exit"), t("exit_unsent_keep"))
+        window, message, title, wx.OK | wx.CANCEL | wx.CANCEL_DEFAULT | wx.ICON_WARNING)
+    dialog.SetOKCancelLabels(yes_label, no_label)
     try:
         answer = dialog.ShowModal()
     finally:
         dialog.Destroy()
     return answer == wx.ID_OK
+
+
+def confirm_exit_with_unsent(window) -> bool:
+    """True when WinZapp may exit; asks first if something would be lost: a
+    voice message being recorded, then messages waiting to be sent.
+
+    Only for an exit the person asked for (the window's close with "exit", the
+    Exit menu and tray item, closing the current account), never for the
+    Windows session ending (no dialog may hold a logoff: the recording is lost
+    there, as it always was) or a quit WinZapp decides itself. The default
+    button, and Escape, keep WinZapp open. A recording is discarded only once
+    every question has been answered "exit": cancelling the second dialog
+    leaves it untouched and recording. What is being recorded is looked at again
+    after each question, since a shortcut can start or end one while it is open:
+    a recording nobody was asked about is asked about, and what is discarded is
+    what is recording at the end. While a question is open, asking to exit again
+    (the tray menu) brings it to the front, repeats it aloud and changes nothing. This is the last thing
+    a caller asks: after True the exit cannot be called off.
+    """
+    open_question = getattr(window, "_exit_question_open", None)
+    if open_question:
+        # Speech alone can be muted ("silence while recording"), and the question
+        # may be behind another program: raised, the screen reader reads it.
+        try:
+            bring_open_question_to_front(window)
+        except Exception:
+            logging.warning("[exit] the open question could not be brought forward", exc_info=True)
+        window.output(open_question, interrupt=True)
+        return False
+    try:
+        if not _nothing_left_to_lose(window):
+            return False
+    finally:
+        window._exit_question_open = None
+    discard_recordings(recording_panels(window))
+    return True
+
+
+def _nothing_left_to_lose(window) -> bool:
+    """Ask about each thing the exit would lose, until every one is answered."""
+    def ask(message, title, yes_label, no_label):
+        window._exit_question_open = message
+        return _ask(window, message, title, yes_label, no_label)
+
+    asked_recordings, asked_unsent = set(), False
+    while True:
+        # The token changes with each recording of a panel.
+        recording = {(id(panel), getattr(panel, "_recording_open_token", 0))
+                     for panel in recording_panels(window)}
+        if recording - asked_recordings:
+            asked_recordings |= recording
+            t = window.i18n.t
+            if not ask(t("exit_recording_message"), t("exit_recording_title"),
+                       t("exit_recording_discard"), t("cancel")):
+                return False
+            continue
+        count = 0 if asked_unsent else messages_that_would_be_lost(window)
+        if count > 0:
+            asked_unsent = True
+            t = window.i18n.t
+            if not ask(t("exit_unsent_message").format(count=count), t("exit_unsent_title"),
+                       t("exit_unsent_exit"), t("exit_unsent_keep")):
+                return False
+            continue
+        return True
 
 
 def ask_close_action(window) -> str:

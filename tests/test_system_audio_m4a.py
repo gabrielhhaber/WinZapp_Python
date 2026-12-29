@@ -281,7 +281,7 @@ class TestMixedComposer(unittest.TestCase):
             _quoted_message={'key': {'id': 'quoted'}},
             conversation={'remoteJid': 'first-chat'}, _sorted_messages=[],
             _outgoing_virtual_messages={}, _cancelled_pending_messages={},
-            _stop_system_audio_recording=Mock(), _stop_recording_stream=Mock(),
+            _stop_system_audio_recording=Mock(), _stop_recording_in_background=Mock(),
             _hide_voice_panel=Mock(), _clear_empty_placeholder=Mock(),
             _render_message_line=lambda msg: 'unchanged UI',
             messages_list=SimpleNamespace(Append=Mock(), GetItemCount=lambda: 1, EnsureVisible=Mock()),
