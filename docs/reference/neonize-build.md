@@ -329,6 +329,10 @@ What the patches carry today:
   of order goes through the audio order of 0006 and the video buffer of 0052.
   From upstream's PR 60. `relay/relay_loss_test.go` drops a packet on the
   loopback. Not seen live yet.
+- **meowcaller 0058**: a relay of another region names its token `xtoken_id`,
+  not `token_id`. It was read as token 0, another relay's, and the relay refused
+  the allocate (452). One-to-one and group allocations. From upstream's PR 63.
+  Covered by Go tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

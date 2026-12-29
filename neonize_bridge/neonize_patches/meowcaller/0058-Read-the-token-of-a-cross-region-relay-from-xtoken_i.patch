@@ -1,0 +1,174 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 20:23:53 -0300
+Subject: [PATCH] Read the token of a cross-region relay from xtoken_id
+
+A <te2> endpoint of another region names its token xtoken_id instead of
+token_id. It was read as token 0, which belongs to another relay, so that relay
+refused the allocate with 452. Done for the one-to-one allocation and the group
+update; a valid token_id still wins.
+
+Ported from purpshell/meowcaller PR 63.
+---
+ engine.go               | 33 +++++++++++++++++++--------------
+ relay_token_test.go     | 39 +++++++++++++++++++++++++++++++++++++++
+ signaling/group.go      | 10 +++++++++-
+ signaling/group_test.go | 15 +++++++++++++++
+ 4 files changed, 82 insertions(+), 15 deletions(-)
+ create mode 100644 relay_token_test.go
+
+diff --git a/engine.go b/engine.go
+index 09071bc..21c2788 100644
+--- a/engine.go
++++ b/engine.go
+@@ -1815,6 +1815,22 @@ func attrUint(n *waBinary.Node, key string) uint32 {
+ 	return uint32(v)
+ }
+ 
++// relayTokenID is the index of the relay <token> a <te2> endpoint signs its
++// allocate with, and whether the relay is a cross-region one: that one names it
++// xtoken_id instead of token_id. Read as 0 it signed with another relay's token,
++// and the relay refuses the allocate with 452. A valid token_id wins.
++func relayTokenID(n *waBinary.Node) (id uint32, crossRegion bool) {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/694e8185d12493f7f3d5f09082e647da8b0f91ec/wacore/src/voip_control/relay_parse.rs#L293-L298
++	ag := n.AttrGetter()
++	if v, err := strconv.ParseUint(ag.OptionalString("token_id"), 10, 32); err == nil {
++		return uint32(v), false
++	}
++	if v, err := strconv.ParseUint(ag.OptionalString("xtoken_id"), 10, 32); err == nil {
++		return uint32(v), true
++	}
++	return 0, false
++}
++
+ const maxRelayTokens = 64
+ 
+ func parseIndexedTokens(node *waBinary.Node, tag string) [][]byte {
+@@ -1846,18 +1862,6 @@ func parseIndexedTokens(node *waBinary.Node, tag string) [][]byte {
+ 	return tokens
+ }
+ 
+-// isCrossRegionEndpoint reports whether a te2 signs with xtoken_id: it has no
+-// valid token_id but a valid xtoken_id (the same rule relayTokenID applies).
+-func isCrossRegionEndpoint(n *waBinary.Node) bool {
+-	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/694e8185d12493f7f3d5f09082e647da8b0f91ec/wacore/src/voip_control/relay_parse.rs#L293-L298
+-	ag := n.AttrGetter()
+-	if _, err := strconv.ParseUint(ag.OptionalString("token_id"), 10, 32); err == nil {
+-		return false
+-	}
+-	_, err := strconv.ParseUint(ag.OptionalString("xtoken_id"), 10, 32)
+-	return err == nil
+-}
+-
+ // defaultOwnRelayLatencyMs is reported when the offer gives no c2r_rtt for the
+ // relay, as whatsapp-rust does for its caller-side relaylatency.
+ const defaultOwnRelayLatencyMs = 40
+@@ -1972,14 +1976,15 @@ func parseRelayData(node *waBinary.Node) *relayData {
+ 		if len(ab) != 6 { // IPv4:port only (IPv6 endpoints skipped)
+ 			continue
+ 		}
++		tokenID, crossRegion := relayTokenID(child)
+ 		ep := relayEndpoint{
+ 			relayID:     attrUint(child, "relay_id"),
+ 			relayName:   child.AttrGetter().String("relay_name"),
+-			tokenID:     attrUint(child, "token_id"),
++			tokenID:     tokenID,
+ 			authTokenID: attrUint(child, "auth_token_id"),
+ 			isFNA:       child.AttrGetter().String("is_fna") == "1",
+ 			c2rRTTMs:    attrUint(child, "c2r_rtt"),
+-			crossRegion: isCrossRegionEndpoint(child),
++			crossRegion: crossRegion,
+ 			addresses: []relayAddress{{
+ 				ipv4: fmt.Sprintf("%d.%d.%d.%d", ab[0], ab[1], ab[2], ab[3]),
+ 				port: binary.BigEndian.Uint16(ab[4:6]),
+diff --git a/relay_token_test.go b/relay_token_test.go
+new file mode 100644
+index 0000000..0eeda0a
+--- /dev/null
++++ b/relay_token_test.go
+@@ -0,0 +1,39 @@
++package meowcaller
++
++import (
++	"testing"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++)
++
++func te2Node(attrs waBinary.Attrs, ip byte) waBinary.Node {
++	return waBinary.Node{Tag: "te2", Attrs: attrs, Content: []byte{57, 144, ip, 57, 0x0d, 0x96}}
++}
++
++// TestCrossRegionRelayTakesItsXTokenID is the offer-ack shape of a cross-region
++// call: the outbound relay names its token with xtoken_id, not token_id.
++func TestCrossRegionRelayTakesItsXTokenID(t *testing.T) {
++	relay := &waBinary.Node{Tag: "relay", Content: []waBinary.Node{
++		{Tag: "token", Attrs: waBinary.Attrs{"id": "0"}, Content: []byte{0, 0, 0, 0}},
++		{Tag: "token", Attrs: waBinary.Attrs{"id": "1"}, Content: []byte{1, 1, 1, 1}},
++		{Tag: "token", Attrs: waBinary.Attrs{"id": "2"}, Content: []byte{2, 2, 2, 2}},
++		te2Node(waBinary.Attrs{"relay_id": "0", "relay_name": "maa3c02", "token_id": "1", "auth_token_id": "0"}, 209),
++		te2Node(waBinary.Attrs{"relay_id": "1", "relay_name": "bom2c03", "token_id": "0", "auth_token_id": "0"}, 125),
++		te2Node(waBinary.Attrs{"relay_id": "2", "relay_name": "bom5c01", "xtoken_id": "2", "xrtt_ms": "52", "auth_token_id": "1"}, 43),
++	}}
++	rd := parseRelayData(relay)
++	picked := getMediaRelayEndpoint(rd, false)
++	if picked == nil || picked.relayName != "bom5c01" {
++		t.Fatalf("picked %+v, want bom5c01", picked)
++	}
++	if picked.tokenID != 2 {
++		t.Fatalf("token id = %d, want 2 from xtoken_id", picked.tokenID)
++	}
++}
++
++func TestTokenIDTakesPrecedenceOverXTokenID(t *testing.T) {
++	n := te2Node(waBinary.Attrs{"token_id": "1", "xtoken_id": "2"}, 1)
++	if got, cross := relayTokenID(&n); got != 1 || cross {
++		t.Fatalf("token id = %d (cross-region %v), want token_id 1", got, cross)
++	}
++}
+diff --git a/signaling/group.go b/signaling/group.go
+index a38e793..79e8d24 100644
+--- a/signaling/group.go
++++ b/signaling/group.go
+@@ -580,9 +580,17 @@ func parseGroupRelayEndpoint(node *waBinary.Node) (GroupCallRelayEndpoint, error
+ 	if endpoint.RelayID, _, err = optionalUint32Attr(attrs, "relay_id"); err != nil {
+ 		return endpoint, err
+ 	}
+-	if endpoint.TokenID, _, err = optionalUint32Attr(attrs, "token_id"); err != nil {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/694e8185d12493f7f3d5f09082e647da8b0f91ec/wacore/src/stanza/group_call.rs#L745-L751
++	// A cross-region relay names its token xtoken_id instead of token_id.
++	var hasToken bool
++	if endpoint.TokenID, hasToken, err = optionalUint32Attr(attrs, "token_id"); err != nil {
+ 		return endpoint, err
+ 	}
++	if !hasToken {
++		if endpoint.TokenID, _, err = optionalUint32Attr(attrs, "xtoken_id"); err != nil {
++			return endpoint, err
++		}
++	}
+ 	if endpoint.AuthTokenID, _, err = optionalUint32Attr(attrs, "auth_token_id"); err != nil {
+ 		return endpoint, err
+ 	}
+diff --git a/signaling/group_test.go b/signaling/group_test.go
+index df980dc..73aa568 100644
+--- a/signaling/group_test.go
++++ b/signaling/group_test.go
+@@ -290,3 +290,18 @@ func TestGroupVoipSettingsAreReadFromEveryRosterCarrier(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// TestGroupRelayEndpointTakesItsXTokenID is a group_update endpoint that names its
++// token with xtoken_id and no token_id.
++func TestGroupRelayEndpointTakesItsXTokenID(t *testing.T) {
++	node := waBinary.Node{Tag: "te2", Attrs: waBinary.Attrs{
++		"relay_id": "0", "relay_name": "bsb1c01", "auth_token_id": "0", "c2r_rtt": "7", "xtoken_id": "2",
++	}, Content: []byte{57, 144, 1, 57, 0x0d, 0x96}}
++	endpoint, err := parseGroupRelayEndpoint(&node)
++	if err != nil {
++		t.Fatalf("parse: %v", err)
++	}
++	if endpoint.TokenID != 2 {
++		t.Fatalf("token id = %d, want 2 from xtoken_id", endpoint.TokenID)
++	}
++}
