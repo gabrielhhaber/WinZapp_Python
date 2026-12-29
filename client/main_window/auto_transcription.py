@@ -91,11 +91,15 @@ class AutoTranscriptionMixin:
 
     def _submit_auto_transcription(self, remote_jid: str, msg: dict) -> None:
         msg_id = (msg.get("key") or {}).get("id", "")
-        answer = self._auto_transcription_queue_get().submit(
+        keep = auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING)
+        queue = self._auto_transcription_queue_get()
+        # Keeping the queue means keeping all of it, in this session too.
+        queue.max_pending = pending_store.MAX_ENTRIES if keep else auto_queue.MAX_PENDING
+        answer = queue.submit(
             (remote_jid, msg_id), (remote_jid, msg_id, msg))
         # Not DUPLICATE: one already done must not come back on the next start.
         if (answer in (auto_queue.ACCEPTED, auto_queue.PAUSED, auto_queue.FULL)
-                and auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING)):
+                and keep):
             store = self._pending_transcriptions_get()
             if store is not None:
                 store.add(remote_jid, msg_id)
@@ -231,7 +235,12 @@ class AutoTranscriptionMixin:
         if error is not None:
             resolution = getattr(run, "resolution", None)
             self._auto_transcription_failed(error, resolution)
+            code = getattr(error, "code", None)
+            # A card or memory in use (a game) is about the moment: still owed.
             if (auto_queue.pauses_the_queue(error, resolution)
+                    or auto_queue.nothing_fits_right_now(code, resolution)
+                    or code in (transcription_errors.INSUFFICIENT_VRAM,
+                                transcription_errors.INSUFFICIENT_RAM)
                     or not getattr(self, "_wa_connected", False)):
                 return auto_queue.RETRY
             self._forget_pending_transcription(remote_jid, msg_id)

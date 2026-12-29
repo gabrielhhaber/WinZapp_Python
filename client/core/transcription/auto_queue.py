@@ -332,7 +332,8 @@ class AutoTranscriptionQueue:
         #: priority(item) -> True to run it before the others; asked when the
         #: next one is picked, so it follows the conversation open by then.
         self._priority = priority
-        self._max_pending = int(max_pending)
+        #: May be changed by the owner (the resume option lifts the bound).
+        self.max_pending = int(max_pending)
         self._clock = clock
         self._lock = threading.Lock()
         self._waiting = []
@@ -358,7 +359,7 @@ class AutoTranscriptionQueue:
                 return PAUSED
             if key in self._pending_keys or key in self._done_keys:
                 return DUPLICATE
-            if len(self._pending_keys) >= self._max_pending:
+            if len(self._pending_keys) >= self.max_pending:
                 return FULL
             self._pending_keys.add(key)
             self._waiting.append((key, item))

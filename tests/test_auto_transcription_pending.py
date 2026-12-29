@@ -68,20 +68,28 @@ def test_the_list_survives_a_new_store():
     assert _loaded(pending_store.PendingStore(db)) == [("a", "2")]
 
 
-def test_old_and_broken_entries_are_dropped():
-    now = 1_000_000_000.0
-    db = _Db([["a", "old", now - pending_store.MAX_AGE_SECONDS - 1],
-              ["a", "new", now], ["broken"], None])
-    assert _loaded(pending_store.PendingStore(db, clock=lambda: now)) == [("a", "new")]
+def test_old_entries_are_kept_and_broken_ones_dropped():
+    db = _Db([["a", "old", 1.0], ["broken"], None])
+    assert _loaded(pending_store.PendingStore(db)) == [("a", "old")]
 
 
-def test_the_list_is_bounded_and_can_be_cleared():
+def test_a_long_backlog_is_kept_whole_and_the_guard_holds(monkeypatch):
     db = _Db()
     store = pending_store.PendingStore(db)
-    for number in range(pending_store.MAX_ENTRIES + 3):
+    for number in range(1000):
         store.add("a", str(number))
     assert store.flush(5)
-    assert len(db.stored) == pending_store.MAX_ENTRIES
+    assert len(db.stored) == 1000
+    monkeypatch.setattr(pending_store, "MAX_ENTRIES", 5)
+    store.add("a", "last")
+    assert store.flush(5)
+    assert len(db.stored) == 5
+
+
+def test_the_list_can_be_cleared():
+    db = _Db()
+    store = pending_store.PendingStore(db)
+    store.add("a", "1")
     store.clear()
     assert store.flush(5)
     assert db.stored == []

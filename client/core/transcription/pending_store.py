@@ -16,9 +16,9 @@ import time
 
 #: The system_metadata key holding [[jid, message id, queued at], ...].
 KEY = "pending_auto_transcriptions"
-MAX_ENTRIES = 200
-#: An entry older than this is dropped instead of resumed.
-MAX_AGE_SECONDS = 7 * 24 * 3600.0
+#: Only a guard against a runaway list, far past any real backlog (about 7 MB
+#: of ids): everything owed is kept until it is done.
+MAX_ENTRIES = 100_000
 
 
 class PendingStore:
@@ -27,6 +27,7 @@ class PendingStore:
         self._clock = clock
         self._entries = None  # read from the database by the first operation
         self._operations = queue.Queue()
+        self._dirty = False
         threading.Thread(target=self._work, daemon=True,
                          name="winzapp-pending-transcriptions").start()
 
@@ -46,7 +47,11 @@ class PendingStore:
     def flush(self, timeout: float) -> bool:
         """Wait up to `timeout` seconds for the operations asked so far."""
         done = threading.Event()
-        self._operations.put(done.set)
+        def _flushed():
+            self._save()
+            done.set()
+
+        self._operations.put(_flushed)
         return done.wait(timeout)
 
     # -- On the worker thread -------------------------------------------------
@@ -58,26 +63,32 @@ class PendingStore:
                 if self._entries is None:
                     self._entries = self._read()
                 operation()
+                # One write for a burst of operations, not one for each: the
+                # list can hold thousands after a long absence.
+                if self._operations.empty():
+                    self._save()
             except Exception as exc:
                 logging.warning("[transcription] the pending list failed: %s",
                                 type(exc).__name__)
 
     def _read(self) -> dict:
         stored = self._db.get_metadata_json(KEY, [])
-        oldest = self._clock() - MAX_AGE_SECONDS
         entries = {}
         for row in stored if isinstance(stored, list) else []:
             try:
                 jid, msg_id, at = row
-                if jid and msg_id and float(at) >= oldest:
+                if jid and msg_id:
                     entries[(str(jid), str(msg_id))] = float(at)
             except (TypeError, ValueError):
                 continue
         return entries
 
-    def _write(self):
+    def _save(self):
+        if not self._dirty:
+            return
         self._db.set_metadata_json(
             KEY, [[jid, msg_id, at] for (jid, msg_id), at in self._entries.items()])
+        self._dirty = False
 
     def _add(self, jid, msg_id):
         if (jid, msg_id) in self._entries:
@@ -85,13 +96,13 @@ class PendingStore:
         self._entries[(jid, msg_id)] = self._clock()
         while len(self._entries) > MAX_ENTRIES:
             self._entries.pop(next(iter(self._entries)))
-        self._write()
+        self._dirty = True
 
     def _remove(self, jid, msg_id):
         if self._entries.pop((jid, msg_id), None) is not None:
-            self._write()
+            self._dirty = True
 
     def _clear(self):
         if self._entries:
             self._entries = {}
-            self._write()
+            self._dirty = True
