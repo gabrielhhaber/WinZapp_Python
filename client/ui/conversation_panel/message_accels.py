@@ -8,8 +8,10 @@ ConversationsPanel.__init__/init_UI is available here.
 import time
 
 import pyperclip
+
 import wx
 from core.utils import format_number
+from core.message_content_feedback import NOT_A_MESSAGE
 from main_window.message_rules import quote_is_of_my_message
 from core.message_review import is_repeated_review, recent_message_index
 from core.transcription import message_audio
@@ -275,11 +277,8 @@ class MessageAccelsMixin:
         if self._bulk_shortcuts_enabled() and self.selected_messages:
             self._on_mass_copy_messages(event)
             return
-        index = self.messages_list.GetFirstSelected()
-        if index < 0 or index >= len(self._sorted_messages):
-            return
-        msg = self._sorted_messages[index]
-        if self._is_separator(msg):
+        msg = self._focused_message_or_say_why()
+        if msg is None:
             return
         # Ctrl+C on a contact card copies the phone number, not the row's
         # rendered text (issue #84); media copies the file.
@@ -289,13 +288,9 @@ class MessageAccelsMixin:
         """Ctrl+Shift+C: copy the caption of the focused photo/video/document
         message. Kept on a separate shortcut from Ctrl+C, which already
         copies the file itself for these message types."""
-        index = self.messages_list.GetFirstSelected()
-        if index < 0 or index >= len(self._sorted_messages):
-            return
-        msg = self._sorted_messages[index]
-        if self._is_separator(msg):
-            return
-        self._on_menu_copy_caption(msg)
+        msg = self._focused_message_or_say_why()
+        if msg is not None:
+            self._on_menu_copy_caption(msg)
 
     # ── Alt+Shift+T: transcribe a voice message ─────────────────────────────
     # Only the wiring lives here; the flow is ui/transcription_flow.py and the
@@ -410,15 +405,29 @@ class MessageAccelsMixin:
 
         delete_transcription(self, msg)
 
+    def _focused_message_or_say_why(self):
+        """The focused real message, or None after saying it is not one.
+
+        Alt+C, Ctrl+C and Ctrl+Shift+C all start here, so a separator, an
+        empty list or a row that vanished is announced once, in one place.
+        """
+        index = self.messages_list.GetFirstSelected()
+        msg = (self._sorted_messages[index]
+               if 0 <= index < len(self._sorted_messages) else None)
+        has_focus = getattr(self.messages_list, "HasFocus", None)
+        if msg is None and has_focus is not None and not has_focus():
+            return None     # the key was pressed in another control
+        if msg is None or self._is_separator(msg):
+            self.main_window.output(
+                self.main_window.i18n.t(NOT_A_MESSAGE), interrupt=True)
+            return None
+        return msg
+
     def _on_accel_show_text_popup(self, event):
         """Alt+C: show focused message text in a popup dialog."""
-        index = self.messages_list.GetFirstSelected()
-        if index < 0 or index >= len(self._sorted_messages):
-            return
-        msg = self._sorted_messages[index]
-        if self._is_separator(msg):
-            return
-        self._show_message_text_popup(msg)
+        msg = self._focused_message_or_say_why()
+        if msg is not None:
+            self._show_message_text_popup(msg)
 
     # ── Alt+Shift+L / Alt+Shift+K: announce message status / date-time ────
 

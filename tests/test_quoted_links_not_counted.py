@@ -138,7 +138,7 @@ class _ActivationStub(_Stub):
         super().__init__(*args, **kwargs)
         self.popups = []
 
-    def _show_message_text_popup(self, msg):
+    def _show_message_text_popup(self, msg, say_why=True):
         self.popups.append(msg)
 
 

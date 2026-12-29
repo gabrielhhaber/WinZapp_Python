@@ -234,6 +234,7 @@ class _Panel(PinnedMessagesMixin):
     _selection_all_pinned = ConversationsPanel._selection_all_pinned
     _mass_message_targets = ConversationsPanel._mass_message_targets
     _on_accel_copy_message = ConversationsPanel._on_accel_copy_message
+    _focused_message_or_say_why = ConversationsPanel._focused_message_or_say_why
     # Ctrl+C now asks whether a link has focus before anything else.
     _focused_link_url      = ConversationsPanel._focused_link_url
     _link_url_for          = ConversationsPanel._link_url_for

@@ -13506,6 +13506,21 @@ msgid "No date available."
 msgstr "Sin fecha disponible."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_text_to_copy"
+msgid "This message has no text to copy."
+msgstr "Este mensaje no tiene texto que copiar."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_text_to_show"
+msgid "This message has no text to show."
+msgstr "Este mensaje no tiene texto que mostrar."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_not_a_message"
+msgid "This is not a message."
+msgstr "Esto no es un mensaje."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_accels.py
 msgctxt "msg_status_none"
 msgid "No status available."

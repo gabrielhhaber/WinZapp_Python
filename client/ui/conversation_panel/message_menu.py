@@ -10,6 +10,8 @@ from ui.shortcut_bindings import popup_item_label, refresh_popup_shortcuts
 import logging
 import os
 import pyperclip
+
+from core.message_content_feedback import feedback_key_for_copy, feedback_key_for_show
 import threading
 import wx
 from core.clipboard_files import make_copy_folder
@@ -655,13 +657,14 @@ class MessageMenuMixin:
 
     def _on_menu_copy_message(self, msg: dict):
         text = self._message_text_with_names(msg)
-        if text:
-            try:
-                pyperclip.copy(text)
-                self.main_window.output(self.main_window.i18n.t("msg_copied"))
-            except Exception:
-                self.main_window.output(self.main_window.i18n.t("msg_copy_error"))
-        else:
+        reason = feedback_key_for_copy(text)
+        if reason:
+            self.main_window.output(self.main_window.i18n.t(reason), interrupt=True)
+            return
+        try:
+            pyperclip.copy(text)
+            self.main_window.output(self.main_window.i18n.t("msg_copied"))
+        except Exception:
             self.main_window.output(self.main_window.i18n.t("msg_copy_error"))
 
     def _on_menu_copy_caption(self, msg: dict):
@@ -669,13 +672,14 @@ class MessageMenuMixin:
         separate from _on_menu_copy_message()/Ctrl+C, which for these
         types already copies the actual file to the clipboard."""
         text = self._get_message_caption(msg)
-        if text:
-            try:
-                pyperclip.copy(text)
-                self.main_window.output(self.main_window.i18n.t("msg_caption_copied"))
-            except Exception:
-                self.main_window.output(self.main_window.i18n.t("msg_copy_error"))
-        else:
+        reason = feedback_key_for_copy(text)
+        if reason:
+            self.main_window.output(self.main_window.i18n.t(reason), interrupt=True)
+            return
+        try:
+            pyperclip.copy(text)
+            self.main_window.output(self.main_window.i18n.t("msg_caption_copied"))
+        except Exception:
             self.main_window.output(self.main_window.i18n.t("msg_copy_error"))
 
     def _on_menu_copy_file(self, msg: dict):
@@ -1004,7 +1008,7 @@ class MessageMenuMixin:
             self,
         )
 
-    def _show_message_text_popup(self, msg: dict):
+    def _show_message_text_popup(self, msg: dict, say_why: bool = True):
         """Open a read-only dialog showing the full message text (or, for a
         photo/video/document message, its caption)."""
         msg_type = msg.get("messageType", "")
@@ -1012,7 +1016,12 @@ class MessageMenuMixin:
             text = self._message_text_with_names(msg)
         else:
             text = self._get_message_caption(msg)
-        if not text:
+        reason = feedback_key_for_show(text)
+        if reason:
+            if not say_why:
+                return
+            self.main_window.output(
+                self.main_window.i18n.t(reason), interrupt=True)
             return
         if msg.get(RECOVERED_FROM_QUOTE):
             # Same mark as the row (see _get_message_content): this is where a
