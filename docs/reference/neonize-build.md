@@ -311,6 +311,13 @@ What the patches carry today:
   the same notice (`calls.ended_offer_reason`), which it rang as a new call. The
   `<accept>` goes out at most once and a failed one is sent again. From
   upstream's PR 74. Covered by Go and Python tests, not seen live yet.
+- **meowcaller 0055**: which `<reject>` ends a call. Only one that declines our
+  outgoing one-to-one call, or that leaves no rung device able to answer. A
+  `busy` or `enc` speaks for one device; on an incoming call it is another
+  device of this account; in a group call, that participant's; after an answer,
+  a device that lost the race. All of them used to end the call. After
+  upstream's PR 61 (0009 already dismissed the other devices). Covered by Go
+  tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

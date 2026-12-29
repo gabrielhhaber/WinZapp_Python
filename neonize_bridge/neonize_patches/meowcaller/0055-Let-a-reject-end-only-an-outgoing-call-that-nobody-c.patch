@@ -1,0 +1,218 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 20:20:58 -0300
+Subject: [PATCH] Let a reject end only an outgoing call that nobody can answer
+
+Every <reject> ended the call. Now one from a single busy device, or one that
+could not decrypt the offer, leaves the callee's other devices ringing until
+none is left; one on an inbound call is another device of this account speaking
+for itself; one in a group call is that participant's; and one that comes after
+a device answered lost the race.
+
+After purpshell/meowcaller PR 61. The dismissal of the other devices that PR
+adds is already in this series.
+---
+ engine.go             |  34 ++++++++++++--
+ engine_dismiss.go     |  15 +++++++
+ engine_reject_test.go | 102 ++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 147 insertions(+), 4 deletions(-)
+ create mode 100644 engine_reject_test.go
+
+diff --git a/engine.go b/engine.go
+index d8858fb..e71059c 100644
+--- a/engine.go
++++ b/engine.go
+@@ -106,6 +106,9 @@ type engineCall struct {
+ 	// ringDevices are the peer devices an outgoing offer rang; consumed by the first
+ 	// answer (see dismissRungDevices).
+ 	ringDevices []types.JID
++	// unavailableDevices are those of ringDevices whose <reject> said only that they
++	// cannot take the call (busy, enc), by device number.
++	unavailableDevices map[uint16]bool
+ }
+ 
+ // newEngine creates the engine for a Client.
+@@ -1109,22 +1112,45 @@ func preferQualifiedPeer(current string, signaled types.JID) string {
+ 	return signaled.String()
+ }
+ 
+-// onReject tears down an outgoing call when the peer declines it.
++// onReject handles a <reject>. Only a decline of our outgoing 1:1 call ends it. A
++// reject speaks for the device that sent it: busy or enc means that device cannot
++// take the call while the callee's others still ring, a group participant's reject
++// is that participant's, and on an inbound call it comes from another device of this
++// account (the caller's <terminate> is what ends the call there). Once no rung device
++// is left that could answer, the call ends; once one answered, no reject ends it.
+ func (e *engine) onReject(ev *events.CallReject) {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/694e8185d12493f7f3d5f09082e647da8b0f91ec/src/voip/direct_ingress.rs#L506-L520
+ 	m := e.lookup(ev.CallID)
+ 	if m == nil {
+ 		return
+ 	}
++	reason := ""
++	if ev.Data != nil {
++		reason = ev.Data.AttrGetter().OptionalString("reason")
++	}
++	answered := m.call != nil && m.call.hasPeerAccepted()
++	e.mu.Lock()
++	group, inbound := m.group, m.direction == CallDirectionIncoming
++	ends := !group && !inbound && !answered
++	if ends && rejectIsDeviceBusy(ev.Data) {
++		ends = m.lastDeviceUnavailable(ev.From)
++	}
++	e.mu.Unlock()
+ 	e.c.log.Info().
+ 		Str("call_id", ev.CallID).
+ 		Str("from", ev.From.String()).
++		Str("reason", reason).
++		Bool("group", group).
++		Bool("inbound", inbound).
++		Bool("ends_call", ends).
+ 		Msg("peer rejected call")
+ 	e.c.diag.Emit("meta", map[string]any{
+-		"event": "peer_reject", "call_id": ev.CallID, "from": ev.From.String(),
++		"event": "peer_reject", "call_id": ev.CallID, "from": ev.From.String(), "reason": reason,
+ 	})
+-	if !rejectIsDeviceBusy(ev.Data) {
+-		e.dismissRungDevices(ev.CallID, ev.From.String(), signaling.TerminateReasonRejectedElsewhere)
++	if !ends {
++		return
+ 	}
++	e.dismissRungDevices(ev.CallID, ev.From.String(), signaling.TerminateReasonRejectedElsewhere)
+ 	e.finishCall(ev.CallID, "rejected")
+ }
+ 
+diff --git a/engine_dismiss.go b/engine_dismiss.go
+index ae5d525..b885c0a 100644
+--- a/engine_dismiss.go
++++ b/engine_dismiss.go
+@@ -49,6 +49,21 @@ func (e *engine) dismissRungDevices(callID, answering, reason string) {
+ 	}
+ }
+ 
++// lastDeviceUnavailable notes that a rung device cannot take the call, and reports
++// whether that leaves none that can. The caller holds e.mu.
++func (m *engineCall) lastDeviceUnavailable(device types.JID) bool {
++	if m.unavailableDevices == nil {
++		m.unavailableDevices = map[uint16]bool{}
++	}
++	m.unavailableDevices[device.Device] = true
++	for _, rung := range m.ringDevices {
++		if !m.unavailableDevices[rung.Device] {
++			return false
++		}
++	}
++	return len(m.ringDevices) > 0
++}
++
+ // rejectIsDeviceBusy tells a <reject> that speaks for one device (busy, or it could not
+ // decrypt the offer) from the callee declining: only the latter stops the other devices.
+ func rejectIsDeviceBusy(reject *waBinary.Node) bool {
+diff --git a/engine_reject_test.go b/engine_reject_test.go
+new file mode 100644
+index 0000000..4beee0b
+--- /dev/null
++++ b/engine_reject_test.go
+@@ -0,0 +1,102 @@
++package meowcaller
++
++import (
++	"testing"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++	"go.mau.fi/whatsmeow/types"
++	"go.mau.fi/whatsmeow/types/events"
++)
++
++func rejectEvent(from types.JID, reason string) *events.CallReject {
++	attrs := waBinary.Attrs{}
++	if reason != "" {
++		attrs["reason"] = reason
++	}
++	return &events.CallReject{
++		BasicCallMeta: types.BasicCallMeta{From: from, CallID: "CID", CallCreator: creatorJID()},
++		Data:          &waBinary.Node{Tag: "reject", Attrs: attrs},
++	}
++}
++
++func TestARejectEndsOnlyAnOutgoingCallThePeerDeclined(t *testing.T) {
++	for _, tc := range []struct {
++		name    string
++		reason  string
++		inbound bool
++		group   bool
++		ends    bool
++	}{
++		{name: "decline", ends: true},
++		{name: "other reason", reason: "uncallable", ends: true},
++		{name: "one device busy", reason: "busy"},
++		{name: "one device could not decrypt", reason: "enc"},
++		{name: "another device of this account", inbound: true},
++		{name: "a group participant", group: true},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			eng, sent := rungEngine(t)
++			m := eng.calls["CID"]
++			call := m.call
++			m.group = tc.group
++			if tc.inbound {
++				m.direction = CallDirectionIncoming
++			}
++			eng.onReject(rejectEvent(onDevice(2), tc.reason))
++			if ended := call.State() == CallPhaseEnded; ended != tc.ends {
++				t.Fatalf("ended = %v, want %v", ended, tc.ends)
++			}
++			if dismissed := len(*sent) > 0; dismissed != tc.ends {
++				t.Fatalf("other devices dismissed = %v, want %v", dismissed, tc.ends)
++			}
++		})
++	}
++}
++
++// The device that could not take the call does not decide for the one that can.
++func TestTheCallIsAnsweredAfterOneDeviceWasBusy(t *testing.T) {
++	eng, _ := rungEngine(t)
++	call := eng.calls["CID"].call
++	eng.onReject(rejectEvent(onDevice(2), "busy"))
++	acceptFrom(eng, onDevice(7))
++	if call.State() != CallPhaseConnecting {
++		t.Fatalf("phase = %v, want Connecting", call.State())
++	}
++}
++
++func TestTheCallersTerminateStillEndsAnInboundCallAfterAReject(t *testing.T) {
++	eng, _ := rungEngine(t)
++	call := eng.calls["CID"].call
++	eng.calls["CID"].direction = CallDirectionIncoming
++	eng.onReject(rejectEvent(onDevice(2), ""))
++	eng.onTerminate("CID", "rejected_elsewhere")
++	if call.State() != CallPhaseEnded {
++		t.Fatalf("phase = %v, want Ended", call.State())
++	}
++}
++
++func TestTheCallEndsOnceEveryDeviceIsBusy(t *testing.T) {
++	eng, _ := rungEngine(t)
++	call := eng.calls["CID"].call
++	for i, device := range []uint16{0, 2, 2, 7} {
++		if call.State() == CallPhaseEnded {
++			t.Fatalf("ended after %d of the devices", i)
++		}
++		eng.onReject(rejectEvent(onDevice(device), "busy"))
++	}
++	if call.State() != CallPhaseEnded {
++		t.Fatalf("phase = %v, want Ended: no device is left to answer", call.State())
++	}
++}
++
++func TestARejectAfterTheAnswerDoesNotEndTheCall(t *testing.T) {
++	for _, reason := range []string{"", "busy"} {
++		eng, _ := rungEngine(t)
++		call := eng.calls["CID"].call
++		acceptFrom(eng, onDevice(7))
++		eng.onReject(rejectEvent(onDevice(2), reason))
++		if call.State() == CallPhaseEnded {
++			t.Fatalf("reason %q: a device that lost the race ended the answered call", reason)
++		}
++	}
++}
