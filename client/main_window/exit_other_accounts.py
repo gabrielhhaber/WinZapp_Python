@@ -5,8 +5,9 @@ others (ipc.request_recording) and puts one question for all of them, before
 its own (close_action.py). The rule of what counts as recording is theirs:
 core/recording_state.py. docs/reference/exit-with-recording.md.
 
-Asking takes a pipe per account and up to QUERY_SECONDS each when one does not
-answer, so it runs on a worker thread and the exit goes on from wx.CallAfter.
+Asking takes the lock of the accounts' leases (LEASE_SECONDS at most, a frozen
+process may hold it) and a pipe per account, up to QUERY_SECONDS when one does
+not answer, so it runs on a worker thread and the exit goes on from wx.CallAfter.
 An account that does not answer (still starting, already closing, a version
 without the command) counts as not recording: a question without an answer never
 holds an exit.
@@ -22,6 +23,9 @@ from ui.dialogs.confirmation_prefs import CONFIRM_EXIT_OTHER_RECORDING, confirma
 
 #: A running account answers in milliseconds; this is what one that hangs costs.
 QUERY_SECONDS = 1.5
+#: The most the list of running accounts may cost: the person is waiting, and
+#: nothing is spoken meanwhile.
+LEASE_SECONDS = 1.0
 #: Accounts asked at the same time.
 MAX_QUERIES = 8
 
@@ -30,7 +34,7 @@ def accounts_recording(window) -> list:
     """The ids of the other running accounts that are recording. Blocks: never
     on the GUI thread."""
     import ipc
-    others = list(window._other_running_account_ids())
+    others = list(window._other_running_account_ids(lock_timeout=LEASE_SECONDS))
     if not others:
         return []
     with ThreadPoolExecutor(max_workers=min(MAX_QUERIES, len(others)),

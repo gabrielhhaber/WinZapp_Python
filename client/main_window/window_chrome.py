@@ -519,9 +519,10 @@ class WindowChromeMixin:
         except Exception:
             logging.exception("[accounts] menu action failed")
 
-    def _other_running_account_ids(self) -> list:
+    def _other_running_account_ids(self, lock_timeout=30.0) -> list:
         """Accounts other than this one whose process is running now, read from
-        the per-account Node leases — the same source quit_all_accounts() uses."""
+        the per-account Node leases — the same source quit_all_accounts() uses.
+        *lock_timeout*: LockTimeout after waiting that long for the leases."""
         gd = getattr(self, "global_dir", None)
         acc_id = getattr(self, "account_id", None)
         if not (gd and acc_id):
@@ -529,10 +530,15 @@ class WindowChromeMixin:
         import node_coord
         import update_coord
         running = [l.get("account_id") for l in node_coord.live_node_leases(
-            gd, is_alive=update_coord.lease_alive) if not l.get("_corrupt")]
+            gd, is_alive=update_coord.lease_alive, timeout=lock_timeout) if not l.get("_corrupt")]
         return [a for a in running if a and a != acc_id]
 
-    def _close_current_account(self):
+    def _closing_ends_every_account(self) -> bool:
+        """Whether ending this account alone ends the others too: only on the
+        Mac, with an update waiting to install (macos/winzapp_mac/sparkle_mac.py)."""
+        return False
+
+    def _close_current_account(self, *, others_asked=False):
         """Accounts > Close current account (Ctrl+F4): end only this account's
         process — its WhatsApp session, Node and memory — and leave the others
         running, so an account not in use stops costing the machine anything.
@@ -571,6 +577,12 @@ class WindowChromeMixin:
                 self,
             ) != wx.YES:
                 return
+        # The others end with this one: their recordings are asked about as for
+        # Exit, before this account's own question.
+        if (not others_asked and self._closing_ends_every_account()
+                and ask_about_other_accounts(
+                    self, lambda: self._close_current_account(others_asked=True))):
+            return
         # Last of the questions: it discards a recording, so nothing after it may
         # call the close off.
         if not confirm_exit_with_unsent(self):

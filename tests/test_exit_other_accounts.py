@@ -23,7 +23,8 @@ class _Window(window_chrome.WindowChromeMixin):
             {"id": "me", "name": "Me"}, {"id": "b", "name": "default"}, {"id": "c", "name": "Work"}])
         self.settings, self.saved, self.spoken = {"user_interface": {}}, 0, []
 
-    def _other_running_account_ids(self):
+    def _other_running_account_ids(self, lock_timeout=None):
+        self.lock_timeout = lock_timeout
         return list(self.others)
 
     def output(self, text, interrupt=False):
@@ -157,7 +158,7 @@ def test_an_exit_decided_meanwhile_is_not_repeated(desk, went_on):
 
 def test_accounts_that_cannot_be_asked_never_hold_the_exit(desk, went_on, monkeypatch):
     window = _Window()
-    window._other_running_account_ids = lambda: 1 / 0
+    window._other_running_account_ids = lambda **k: 1 / 0
     ask_about_other_accounts(window, went_on.go)
     desk.run()
     assert went_on.calls == [1] and desk.questions == []
@@ -185,6 +186,43 @@ def test_the_exit_menu_asks_the_other_accounts_before_its_own_question(desk, mon
     assert own == []
     desk.run()
     assert own == [1] and len(desk.questions) == 2      # and only once more
+
+
+def test_the_list_of_accounts_is_not_waited_for_long(desk, went_on):
+    """A frozen process can hold the leases' lock for its usual 30 seconds."""
+    window = _Window()
+    ask_about_other_accounts(window, went_on.go)
+    desk.run()
+    assert window.lock_timeout == exit_other_accounts.LEASE_SECONDS <= 2
+
+
+def _closing(monkeypatch, window):
+    own = []
+    monkeypatch.setattr(window_chrome, "confirm_exit_with_unsent", lambda w: own.append(1) and False)
+    return own
+
+
+def test_closing_only_this_account_asks_the_others_nothing(desk, monkeypatch):
+    window = _Window()
+    own = _closing(monkeypatch, window)
+    desk.recording = {"c"}
+    window._close_current_account()
+    assert own == [1] and desk.queries == [] and desk.questions == []
+
+
+def test_closing_an_account_that_ends_the_others_asks_about_them_first(desk, monkeypatch):
+    """The Mac with an update waiting to install (sparkle_mac.py)."""
+    window = _Window()
+    window._closing_ends_every_account = lambda: True
+    own = _closing(monkeypatch, window)
+    desk.recording, desk.answers = {"c"}, [(False, False), (True, False)]
+    window._close_current_account()
+    desk.run()
+    assert own == [] and len(desk.questions) == 1       # kept open
+    window._close_current_account()
+    desk.run()
+    desk.run()
+    assert own == [1] and len(desk.questions) == 2
 
 
 def test_an_exit_already_decided_asks_nobody(desk, monkeypatch):

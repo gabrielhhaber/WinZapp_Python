@@ -1095,7 +1095,8 @@ def install():
     on_quit(), and real_exit() through _end_all_for_install()."""
     if not enabled():
         return
-    from main_window import session_lifecycle, settings, updates, window_chrome, window_lifecycle
+    from main_window import (exit_silence, session_lifecycle, settings, updates, window_chrome,
+                             window_lifecycle)
     orig_start = updates.UpdatesMixin._start_update_checker
     orig_force = updates.UpdatesMixin._on_force_update
 
@@ -1145,14 +1146,22 @@ def install():
 
     # quit_all_accounts() (Exit, Cmd-Q) already asks every other account to
     # quit before its real_exit(): one that did not answer in time is not
-    # asked (and waited for) a second time.
+    # asked (and waited for) a second time. Cancelled at one of its questions,
+    # or still asking the other accounts (it is called again then), nothing is
+    # ending: the mark must not stay for a later close of this account alone.
     orig_quit_all = window_chrome.WindowChromeMixin.quit_all_accounts
 
     def quit_all_accounts(self, *args, **kwargs):
         self._sparkle_ending_all = True
-        return orig_quit_all(self, *args, **kwargs)
+        try:
+            return orig_quit_all(self, *args, **kwargs)
+        finally:
+            self._sparkle_ending_all = exit_silence.exit_requested(self)
 
     window_chrome.WindowChromeMixin.quit_all_accounts = quit_all_accounts
+    # Closing one account asks about the others' recordings when it ends them.
+    window_chrome.WindowChromeMixin._closing_ends_every_account = (
+        lambda self: bool(armed_install(self) and _other_accounts(self)))
 
     # The setting changed here (Settings dialog) or in another account.
     orig_choose = settings.SettingsMixin.choose_global_settings

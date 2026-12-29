@@ -1,10 +1,10 @@
 """The "Confirmations" checklist of Settings > Interface.
 
 One row per question WinZapp asks before a chat or message action, or before an
-exit that would discard a recording, checked
-while it still asks. It was a window behind a button of its own; the rows are
-the same switches (`user_interface` settings that start True, the ones the
-"don't show again" box of each question clears), now on the page itself.
+exit that would discard a recording, checked while it still asks. It was a window
+behind a button of its own; the rows are the same switches (`user_interface`
+settings that start True, the ones the "don't show again" box of each question
+clears), now on the page itself.
 """
 
 import wx

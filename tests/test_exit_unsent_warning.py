@@ -278,7 +278,8 @@ def _closing_account(others=(), **fields):
     window = types.SimpleNamespace(
         global_dir="G", account_id="me", account_name="Me", registry=None,
         i18n=types.SimpleNamespace(t=lambda key: key), did=[],
-        _other_running_account_ids=lambda: list(others), **fields)
+        _other_running_account_ids=lambda: list(others),
+        _closing_ends_every_account=lambda: False, **fields)
     window.registry = types.SimpleNamespace(list=lambda: [{"id": "me"}, {"id": "other"}])
     window.real_exit = lambda: window.did.append("exit")
     window.Hide = lambda: window.did.append("hide")
@@ -623,6 +624,7 @@ def test_closing_the_last_account_then_saying_no_keeps_the_recording(monkeypatch
     window.global_dir, window.account_id = "g", "a"
     window.registry = None
     window._other_running_account_ids = lambda: []
+    window._closing_ends_every_account = lambda: False
     window.real_exit = lambda: exits.append(1)
     exits = []
     monkeypatch.setattr(chrome.wx, "MessageBox", lambda *a, **k: chrome.wx.NO)

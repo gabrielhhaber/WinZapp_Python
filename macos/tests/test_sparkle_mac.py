@@ -599,13 +599,15 @@ class TestQuitting:
                             (window_lifecycle.WindowLifecycleMixin, "_perform_shutdown"),
                             (window_lifecycle.WindowLifecycleMixin, "real_exit"),
                             (window_chrome.WindowChromeMixin, "quit_all_accounts"),
+                            (window_chrome.WindowChromeMixin, "_closing_ends_every_account"),
                             (session_lifecycle.SessionLifecycleMixin, "_on_query_end_session"),
                             (settings.SettingsMixin, "choose_global_settings"),
                             (settings.SettingsMixin, "_apply_pulled_global_settings")):
             monkeypatch.setattr(owner, name, getattr(owner, name))      # restored after the test
         monkeypatch.setattr(window_chrome.WindowChromeMixin, "quit_all_accounts",
-                            lambda self: order.append("quit all"))
-        order = []
+                            lambda self: (order.append("quit all"),
+                                          marked.append(self._sparkle_ending_all)))
+        order, marked = [], []
         monkeypatch.setattr(window_lifecycle.WindowLifecycleMixin, "_perform_shutdown",
                             lambda self: order.append("teardown") or True)
         monkeypatch.setattr(window_lifecycle.WindowLifecycleMixin, "real_exit",
@@ -629,7 +631,23 @@ class TestQuitting:
         # ask (and wait for) one that did not answer a second time.
         account = type("Account", (), {})()
         window_chrome.WindowChromeMixin.quit_all_accounts(account)
-        assert order[-1] == "quit all" and account._sparkle_ending_all is True
+        assert order[-1] == "quit all" and marked == [True]
+        # Cancelled at a question: closing this account alone later still ends
+        # them all for the update.
+        assert account._sparkle_ending_all is False
+        account._exit_requested = True
+        window_chrome.WindowChromeMixin.quit_all_accounts(account)
+        assert account._sparkle_ending_all is True
+        # Closing one account knows when it ends the others.
+        armed, others = [""], ["acc2"]
+        monkeypatch.setattr(sm, "armed_install", lambda mw: armed[0])
+        monkeypatch.setattr(sm, "_other_accounts", lambda mw: others)
+        ends = window_chrome.WindowChromeMixin._closing_ends_every_account
+        assert ends(account) is False
+        armed[0] = TAG
+        assert ends(account) is True
+        others.clear()
+        assert ends(account) is False
 
 
 class _Ending:

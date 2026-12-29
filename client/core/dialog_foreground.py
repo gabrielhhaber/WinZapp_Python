@@ -137,9 +137,9 @@ def bring_modal_to_front(window, *, topmost: bool = False) -> bool:
 def bring_open_question_to_front(main_window) -> bool:
     """Raise the question already open over *main_window*, whichever kind it is.
 
-    With the window hidden it is a real wx dialog; otherwise the native message
-    box, which wx does not know (see above) but Windows does: it is the last
-    active popup of its owner. Windows is asked first: with Settings open under
+    With the window hidden, or with a "don't show again" box, it is a real wx
+    dialog; otherwise the native message box, which wx does not know (see above)
+    but Windows does: it is the last active popup of its owner. Windows is asked first: with Settings open under
     the question, wx would only know of Settings."""
     owner = main_window.GetHandle()
     popup = _last_active_popup(owner)

@@ -25,7 +25,8 @@ do: "silence while recording" can mute it.
 
 The questions about a recording carry a "Don't show again" box, which counts only
 together with "Discard and exit" and turns off `confirm_exit_recording` (this
-account) or `confirm_exit_other_recording` (the others). Both are on by default
+account) or `confirm_exit_other_recording` (the others). Both belong to the
+account where Exit is chosen, like the other confirmations, are on by default
 and are rows of Settings > Interface > Confirmations, the way to turn them on
 again. With one off, that recording is discarded without a question. The
 question about unsent messages has no such box: it cannot be turned off.
@@ -52,7 +53,9 @@ answer is final because it discards the recording.
 Exit closes every account, and each is its own process.
 `client/main_window/exit_other_accounts.py` asks the running ones whether they
 are recording (IPC command `recording`, answered with `recording_panels()`), off
-the GUI thread and at the same time, 1.5 s at most for one that hangs. One
+the GUI thread, up to eight at the same time: 1.5 s at most for one that hangs,
+after 1 s at most for the list of running accounts (a frozen process may hold
+its lock; the exit then goes on without asking). One
 question names every account that is recording; after "Discard and exit" they are
 asked again, in case another one started meanwhile. Then the exit goes on with
 the questions above, which are last because their answer is final.
@@ -63,12 +66,18 @@ recording started in another account while this one's own questions are open is
 not seen.
 
 Closing only this account (Ctrl+F4, or its window) ends no other process, so
-nobody else is asked.
+nobody else is asked. The exception is the Mac with an update waiting to install
+when WinZapp ends: closing any account ends them all
+(`macos/winzapp_mac/install_on_quit.py`), so `_closing_ends_every_account()` has
+the others asked about first there too.
 
 ## What is not asked
 
 - A Windows session end (no modal dialog may hold a logoff); the recording is
   lost there, as before.
 - Quits WinZapp decides itself.
+- Installing an update from its prompt or from the Help menu: it ends the other
+  accounts (`client/updater.py`) without looking at what they record.
+- Quitting from the Mac's Dock, which arrives as a session end.
 - The unsent messages of the other accounts: they are lost without a question.
 - A status (voice, photo, video or text) already posted and still uploading.
