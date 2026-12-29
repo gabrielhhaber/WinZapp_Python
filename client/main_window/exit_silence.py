@@ -31,6 +31,12 @@ def exit_requested(window) -> bool:
     return bool(getattr(window, "_exit_requested", False))
 
 
+def closing(window) -> bool:
+    """An exit was confirmed, or Windows is ending the session: nobody is there to
+    answer a question any more."""
+    return exit_requested(window) or bool(getattr(window, "_shutting_down", False))
+
+
 def calls_closed(window) -> bool:
     """True once an exit was confirmed (every teardown path confirms it first):
     no call may be answered, rung, opened in a dialog, or given an audio device

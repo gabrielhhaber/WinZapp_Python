@@ -249,6 +249,20 @@ class TestTheSessionReallyEnds:
         assert s.restart_calls == 0 and s._shutting_down is True
         assert s._teardown_complete_event.is_set()
 
+    def test_a_cancelled_shutdown_tries_the_owed_saves_again(self, timers, monkeypatch):
+        """The flush armed no retry, since it was leaving. It comes before the
+        engine restart, and a failure there does not prevent that restart."""
+        s = self._window()
+        s._run_windows_session_teardown("WM_QUERYENDSESSION")
+        resumed = []
+
+        def resume(window):
+            resumed.append((window, window._shutting_down, window.restart_calls))
+            raise RuntimeError("boom")
+        monkeypatch.setattr(session_lifecycle, "resume_owed_saves", resume)
+        timers[0].run()
+        assert resumed == [(s, False, 0)] and s.restart_calls == 1
+
     def test_the_question_alone_does_not_make_it_quit(self, timers):
         """The shutdown can still be cancelled then."""
         s = self._window()

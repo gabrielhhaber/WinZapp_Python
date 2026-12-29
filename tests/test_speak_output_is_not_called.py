@@ -7,15 +7,14 @@ Calling it directly raised "'AccessibleSpeechOutput' object is not callable"
 import re
 from pathlib import Path
 
+from winzapp_tools.client_sources import client_sources
 CLIENT = Path(__file__).resolve().parent.parent / "client"
 DIRECT_CALL = re.compile(r"\bspeak_output\(")
 
 
 def test_no_client_code_calls_speak_output_directly():
     offenders = []
-    for path in CLIENT.rglob("*.py"):
-        if "api" in path.relative_to(CLIENT).parts[:1]:
-            continue
+    for path in client_sources():
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             code = line.split("#", 1)[0]
             if DIRECT_CALL.search(code) and "def speak_output(" not in code:

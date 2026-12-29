@@ -23,7 +23,9 @@ from core.utils import (
 )
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
+from core.recording_state import recording_panels
 from main_window.close_action import confirm_exit_with_unsent
+from main_window.exit_other_accounts import ask_about_other_accounts
 from main_window.exit_silence import arm_exit_before_real_exit, exit_step, silence_for_exit
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
@@ -517,9 +519,10 @@ class WindowChromeMixin:
         except Exception:
             logging.exception("[accounts] menu action failed")
 
-    def _other_running_account_ids(self) -> list:
+    def _other_running_account_ids(self, lock_timeout=30.0) -> list:
         """Accounts other than this one whose process is running now, read from
-        the per-account Node leases — the same source quit_all_accounts() uses."""
+        the per-account Node leases — the same source quit_all_accounts() uses.
+        *lock_timeout*: LockTimeout after waiting that long for the leases."""
         gd = getattr(self, "global_dir", None)
         acc_id = getattr(self, "account_id", None)
         if not (gd and acc_id):
@@ -527,10 +530,15 @@ class WindowChromeMixin:
         import node_coord
         import update_coord
         running = [l.get("account_id") for l in node_coord.live_node_leases(
-            gd, is_alive=update_coord.lease_alive) if not l.get("_corrupt")]
+            gd, is_alive=update_coord.lease_alive, timeout=lock_timeout) if not l.get("_corrupt")]
         return [a for a in running if a and a != acc_id]
 
-    def _close_current_account(self):
+    def _closing_ends_every_account(self) -> bool:
+        """Whether ending this account alone ends the others too: only on the
+        Mac, with an update waiting to install (macos/winzapp_mac/sparkle_mac.py)."""
+        return False
+
+    def _close_current_account(self, *, others_asked=False):
         """Accounts > Close current account (Ctrl+F4): end only this account's
         process — its WhatsApp session, Node and memory — and leave the others
         running, so an account not in use stops costing the machine anything.
@@ -569,6 +577,12 @@ class WindowChromeMixin:
                 self,
             ) != wx.YES:
                 return
+        # The others end with this one: their recordings are asked about as for
+        # Exit, before this account's own question.
+        if (not others_asked and self._closing_ends_every_account()
+                and ask_about_other_accounts(
+                    self, lambda: self._close_current_account(others_asked=True))):
+            return
         # Last of the questions: it discards a recording, so nothing after it may
         # call the close off.
         if not confirm_exit_with_unsent(self):
@@ -844,6 +858,9 @@ class WindowChromeMixin:
                 released_predicate=lambda: getattr(self, "_ipc_released", False),
                 window_ready_predicate=lambda: getattr(self, "_window_ready", False),
                 closing_predicate=lambda: getattr(self, "_exit_requested", False),
+                # Another account is exiting and would end this one; plain
+                # attribute reads, answered on the listener's thread.
+                recording_predicate=lambda: bool(recording_panels(self)),
                 # Another account's quick device switch (Ctrl+Alt+Shift+H/G).
                 on_audio_device=lambda kind, name: wx.CallAfter(
                     self._ipc_audio_device, kind, name),
@@ -931,7 +948,7 @@ class WindowChromeMixin:
             logging.warning("[ipc] the teardown did not finish in time; not reporting released")
         self._terminate_process()
 
-    def quit_all_accounts(self, *, confirmed=False):
+    def quit_all_accounts(self, *, confirmed=False, others_asked=False):
         """Quit the WHOLE app: gracefully stop every OTHER account's background
         process, then exit this one. Bound to the 'Exit' menu item and the tray
         'Exit' — the user expects 'quit' to close WinZapp entirely, not leave
@@ -959,10 +976,17 @@ class WindowChromeMixin:
         ``confirmed``: this account is already ending (real_exit() on the Mac
         with an update armed, macos/winzapp_mac/install_on_quit.py), so nothing
         is asked and an exit already marked as confirmed does not stop it.
+        ``others_asked``: the other accounts were already asked whether they are
+        recording (exit_other_accounts.py), which comes back here.
         """
         if not confirmed:
             if vars(self).get("_exit_requested"):
                 return          # already quitting: a second Exit starts nothing
+            # First, because the answer comes later and this account's own
+            # question below is final (it discards the recording).
+            if not others_asked and ask_about_other_accounts(
+                    self, lambda: self.quit_all_accounts(others_asked=True)):
+                return
             if not confirm_exit_with_unsent(self):
                 return
             # An update downloaded for "install when I exit" goes in now, and the

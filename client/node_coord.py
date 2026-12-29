@@ -173,8 +173,10 @@ def _live_leases_locked(global_dir: str, is_alive: Callable[[int, float], bool])
     return live
 
 
-def live_node_leases(global_dir: str, is_alive: Callable[[int, float], bool]) -> list[dict]:
-    with node_lock(global_dir):
+def live_node_leases(global_dir: str, is_alive: Callable[[int, float], bool],
+                     timeout: float = 30.0) -> list[dict]:
+    """*timeout*: how long to wait for the lock before LockTimeout."""
+    with node_lock(global_dir, timeout=timeout):
         return _live_leases_locked(global_dir, is_alive)
 
 

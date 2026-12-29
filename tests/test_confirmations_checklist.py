@@ -33,4 +33,4 @@ def test_row_label_has_no_alt_letter():
 
 def test_keys_are_unique():
     keys = [key for key, _ in CONFIRMATIONS]
-    assert len(keys) == len(set(keys)) == 8
+    assert len(keys) == len(set(keys)) == 10

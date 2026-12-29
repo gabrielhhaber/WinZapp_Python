@@ -299,6 +299,7 @@ class TestWorkerReleasesFailedInstallClaim:
 
         token = {"owner_token": "token"}
         released = []
+        monkeypatch.setattr(updater, "may_end_accounts", lambda dialog: True)
         dialog = types.SimpleNamespace(
             _zip_url="https://example.invalid/update.zip",
             _sha256sums_url="",

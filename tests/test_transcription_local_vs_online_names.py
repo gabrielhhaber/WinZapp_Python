@@ -43,7 +43,9 @@ ONLINE_KEYS = (
 #: Sentences that name a tab, and the tab each one names.
 TAB_REFERENCES = (
     ("tab_transcription", "transcription_open_settings_question"),
-    ("tab_transcription", "transcription_error_external_model_changed"),
+    # Models in other folders are verified from the Whisper page.
+    ("tab_whisper", "transcription_error_external_model_changed"),
+    ("tab_whisper", "transcription_error_external_model_changed_file"),
     ("tab_ai_accessibility", "ai_disabled"),
     ("tab_ai_accessibility", "ai_error_providers"),
 )

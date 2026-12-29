@@ -95,13 +95,21 @@ def test_a_kept_package_is_never_inside_a_removed_one():
     assert runtime_prune.removable(lock, set()) == ["node_modules/x"]
 
 
+def _staged(built, tmp_path):
+    """What build_app.py has in the app when node_modules is still to come."""
+    api = str(tmp_path / "staged")
+    shutil.copytree(built, api, ignore=lambda folder, names: ["node_modules"] if folder == built else [])
+    return api
+
+
 @pytest.mark.skipif(not NODE, reason="needs node")
-def test_dev_packages_go_and_what_dist_requires_stays(tmp_path):
-    api = _api(tmp_path)
-    removed, missing = runtime_prune.prune_dev_modules(api, NODE)
+def test_dev_packages_stay_out_and_what_dist_requires_comes(tmp_path):
+    built = _api(tmp_path)
+    api = _staged(built, tmp_path)
+    left_out, missing = runtime_prune.bundle_node_modules(built, api, NODE)
     nm = os.path.join(api, "node_modules")
     assert missing == []
-    assert removed == 2
+    assert left_out == 2
     for kept in ("express", "body-parser", os.path.join("@babel", "runtime")):
         assert os.path.isfile(os.path.join(nm, kept, "index.js")), kept
     assert not os.path.exists(os.path.join(nm, "eslint"))
@@ -112,22 +120,26 @@ def test_dev_packages_go_and_what_dist_requires_stays(tmp_path):
     manifest = json.load(open(os.path.join(api, "package.json")))
     assert "@babel/runtime" in manifest["dependencies"]
     assert "prepare" not in manifest["scripts"]
+    # client/api keeps everything for the next build.
+    assert os.path.isdir(os.path.join(built, "node_modules", "eslint"))
+    assert "prepare" in json.load(open(os.path.join(built, "package.json")))["scripts"]
 
 
 @pytest.mark.skipif(not NODE, reason="needs node")
 def test_a_package_dist_needs_but_nobody_installed_is_reported(tmp_path):
-    api = _api(tmp_path)
-    shutil.rmtree(os.path.join(api, "node_modules", "express"))
-    _, missing = runtime_prune.prune_dev_modules(api, NODE)
+    built = _api(tmp_path)
+    shutil.rmtree(os.path.join(built, "node_modules", "express"))
+    _, missing = runtime_prune.bundle_node_modules(built, _staged(built, tmp_path), NODE)
     assert missing == ["express"]
 
 
 def test_unknown_install_scripts_keep_everything(tmp_path):
-    api = _api(tmp_path)
-    manifest = json.load(open(os.path.join(api, "package.json")))
+    built = _api(tmp_path)
+    manifest = json.load(open(os.path.join(built, "package.json")))
     manifest["scripts"]["postinstall"] = "node fetch-things.js"
-    _write(os.path.join(api, "package.json"), json.dumps(manifest))
-    assert runtime_prune.prune_dev_modules(api, NODE or "node") == (0, [])
+    _write(os.path.join(built, "package.json"), json.dumps(manifest))
+    api = _staged(built, tmp_path)
+    assert runtime_prune.bundle_node_modules(built, api, NODE or "node") == (0, [])
     assert os.path.isdir(os.path.join(api, "node_modules", "eslint"))
 
 
@@ -139,7 +151,8 @@ def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypat
     _write(str(client / "api" / "start.js"))
     monkeypatch.setattr(build_app, "APP", str(tmp_path / "WinZapp.app"))
     monkeypatch.setattr(build_app, "CLIENT", str(client))
-    monkeypatch.setattr(build_app.runtime_prune, "prune_dev_modules", lambda api, node, arch: (3, ["mongoose"]))
+    monkeypatch.setattr(build_app.runtime_prune, "bundle_node_modules",
+                        lambda built, api, node, arch: (3, ["mongoose"]))
     with pytest.raises(SystemExit, match="mongoose"):
         build_app.bundle_runtime(str(node_dir))
 
@@ -185,9 +198,9 @@ def test_a_package_only_other_platforms_want_is_not_kept():
 @pytest.mark.skipif(not NODE, reason="needs Node")
 @pytest.mark.parametrize("imported", [False, True])
 def test_the_servers_ffmpeg_is_left_out_unless_the_server_imports_it(tmp_path, imported):
-    api = _api(tmp_path)
+    built = _api(tmp_path)
     for name in ("package.json", "package-lock.json"):
-        path = os.path.join(api, name)
+        path = os.path.join(built, name)
         with open(path) as fh:
             data = json.load(fh)
         if name == "package.json":
@@ -195,10 +208,11 @@ def test_the_servers_ffmpeg_is_left_out_unless_the_server_imports_it(tmp_path, i
         else:
             data["packages"]["node_modules/@ffmpeg-installer/ffmpeg"] = {}
         _write(path, json.dumps(data))
-    _package(api, "node_modules/@ffmpeg-installer/ffmpeg")
+    _package(built, "node_modules/@ffmpeg-installer/ffmpeg")
     if imported:
-        _write(os.path.join(api, "dist", "media.js"), "require('@ffmpeg-installer/ffmpeg');")
-    _, missing = runtime_prune.prune_dev_modules(api, NODE, "arm64")
+        _write(os.path.join(built, "dist", "media.js"), "require('@ffmpeg-installer/ffmpeg');")
+    api = _staged(built, tmp_path)
+    _, missing = runtime_prune.bundle_node_modules(built, api, NODE, "arm64")
     assert missing == []
     assert os.path.isdir(os.path.join(api, "node_modules", "@ffmpeg-installer", "ffmpeg")) is imported
 

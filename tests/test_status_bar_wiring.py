@@ -326,6 +326,8 @@ def test_pausing_and_resuming_a_voice_message_repaints_the_bar_at_once(playing):
     AudioPlaybackMixin._toggle_playback(panel, "m", 3, {}, "path", ".ogg")
     assert panel._is_audio_playing is not playing
     panel.main_window.request_status_bar_repaint.assert_called_once_with()
+    if not playing:  # without the tick nothing would notice the message ending
+        panel._audio_timer.Start.assert_called_once_with(30)
 
 
 def test_a_voice_message_that_starts_repaints_the_bar_at_once():

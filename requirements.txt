@@ -14,6 +14,10 @@ aiosignal==1.4.0
 aiofiles==25.1.0
 aiosqlite==0.22.1
 altgraph==0.17.5
+# What another package needs on a Mac only is listed too, or pip takes the newest
+# there: appscript and lxml for accessible-output2, macholib for pyinstaller, and on
+# Intel coloredlogs, humanfriendly, sympy and mpmath for onnxruntime 1.23.2.
+appscript==1.4.0; sys_platform == "darwin"
 attrs==26.1.0
 anyio==4.14.2
 av==18.1.1
@@ -26,6 +30,7 @@ charset-normalizer==3.4.4
 click==8.5.0
 comtypes==1.4.16
 colorama==0.4.6
+coloredlogs==15.0.1; sys_platform == "darwin" and platform_machine == "x86_64"
 coverage==7.14.3
 cryptography==46.0.7
 ctranslate2==4.8.2
@@ -43,6 +48,7 @@ hf-xet==1.6.0
 httpcore==1.0.9
 httpx==0.28.1
 huggingface_hub==1.30.0
+humanfriendly==10.0; sys_platform == "darwin" and platform_machine == "x86_64"
 idna==3.15
 iniconfig==2.3.0
 libloader==1.4.2
@@ -51,6 +57,9 @@ libloader==1.4.2
 # livekit.rtc.AudioProcessingModule is used; aiofiles and types-protobuf
 # below are its own requirements.
 livekit==1.1.20
+lxml==6.1.3; sys_platform == "darwin"
+macholib==1.16.4; sys_platform == "darwin"
+mpmath==1.3.0; sys_platform == "darwin" and platform_machine == "x86_64"
 numpy==2.3.5
 # onnxruntime 1.29 has no macOS x86_64 wheel (1.23.2 is the last), so an Intel
 # Mac gets that one, pinned like every other dependency.
@@ -93,6 +102,7 @@ setuptools==80.9.0
 simple-websocket==1.1.0
 sound-lib==0.83
 sounddevice==0.5.5
+sympy==1.14.0; sys_platform == "darwin" and platform_machine == "x86_64"
 tokenizers==0.23.2
 tqdm==4.70.0
 # Verifies HTTPS against the Windows certificate store instead of the

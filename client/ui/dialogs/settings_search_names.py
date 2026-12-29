@@ -365,6 +365,8 @@ NAMES = {
         'ui_confirm_delete_message',
         'ui_confirm_resync_all',
         'ui_confirm_resync_conversation',
+        'ui_confirm_exit_recording',
+        'ui_confirm_exit_other_recording',
         'ui_warn_system_audio_recording',
     ),
     '_whatsapp_page': (

@@ -17,6 +17,11 @@ are not seen). They answer about the folder the session started in: for a pull
 request that is not checked out, another branch or a worktree, use
 `git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
+Search text with `git grep -n` (`--untracked` for new files) and file names with
+`git ls-files`, never `grep -r`, `find` or another recursive walk over the root,
+`client/` or `neonize_bridge/`: they hold `node_modules` and virtualenvs, and the
+walk takes minutes (`CLAUDE.md`, "Finding code").
+
 If the task does not name a single slice, your entire output is a
 clarification request, not a partial attempt.
 
@@ -38,7 +43,7 @@ comment — not into your report.
    `git checkout -b refactor/extract-<slice>`.
 5. **Read the precedent**: `client/main_window/message_rules.py`.
 6. **Grep every caller** of what you move, in `client/` and `tests/`; after
-   the move, grep again and confirm nothing points at the old location.
+   the move, `git grep` again and confirm nothing points at the old location.
 
 ## Executing
 
@@ -85,7 +90,7 @@ Raw, reproducible output, not prose summaries:
   and `verify_imports.py`.
 - Baseline and final test output; the final count is the baseline plus your
   new tests, or say why not.
-- The `grep` showing no caller points at the old location.
+- The `git grep` showing no caller points at the old location.
 - One sentence on what is now directly testable.
 - "Awaiting `winzapp-reviewer` review before this can be considered done."
 

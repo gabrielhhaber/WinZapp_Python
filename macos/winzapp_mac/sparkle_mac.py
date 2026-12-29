@@ -564,6 +564,33 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
             if choice == policy.CHOICE_SKIP and stage == policy.STAGE_INSTALLING:
                 _forget_armed()
             return
+        from main_window.exit_other_accounts import ask_about_other_accounts
+        mw = _state["mw"]
+
+        def answered(go_on):
+            if go_on:
+                _close_accounts_for_update(reply, stage)
+            else:
+                logging.info("[sparkle_mac] update not installed: something is being recorded or sent")
+                _call(reply, policy.CHOICE_DISMISS)
+
+        def wanted():
+            return not _state["quitting"]
+
+        # What Exit asks (client/update_questions.py): about the others before
+        # they are closed, and about this one when it is about to end, which is
+        # minutes later (_update_slot_claimed, _ready_checked): its window can
+        # be used meanwhile, and a recording started then counts.
+        if not ask_about_other_accounts(mw, lambda: answered(True), wanted=wanted,
+                                        stay=lambda: answered(False)):
+            answered(True)
+    except Exception:
+        logging.exception("[sparkle_mac] install chosen: refusing")
+        _call(reply, policy.CHOICE_DISMISS)
+
+
+def _close_accounts_for_update(reply, stage):
+    try:
         mw = _state["mw"]
         others = _other_accounts(mw)
         logging.info("[sparkle_mac] Install chosen for %s; closing %d other account(s) first",
@@ -580,7 +607,7 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
 
         threading.Thread(target=work, daemon=True, name="winzapp-sparkle-slot").start()
     except Exception:
-        logging.exception("[sparkle_mac] install chosen: refusing")
+        logging.exception("[sparkle_mac] closing the other accounts: refusing")
         _call(reply, policy.CHOICE_DISMISS)
 
 
@@ -595,10 +622,16 @@ def _update_slot_claimed(reply, slot, stage=policy.STAGE_NOT_DOWNLOADED):
         # A downloaded update installs and relaunches on this Install; any
         # other is downloaded first, and Ready to Install asks again.
         installing = stage == policy.STAGE_INSTALLING
-        _state["slot"], _state["installing"] = slot, installing
+        _state["slot"] = slot
+        if installing and not _may_end_this_account():
+            logging.info("[sparkle_mac] update not installed: something is being recorded or sent")
+            _call(reply, policy.CHOICE_DISMISS)
+            return _update_abandoned()      # opens the closed accounts again
+        _state["installing"] = installing
         logging.info("[sparkle_mac] update slot claimed (no account can start); Sparkle %s %s",
                      "installs" if installing else "downloads", _state["offered"] or "the update")
         if installing:
+            _discard_recordings()
             _say(lambda t: t("update_installing"))
         _call(reply, policy.CHOICE_INSTALL)
     except Exception:
@@ -657,19 +690,51 @@ def _ready_checked(reply, tag, fields, verdict):
     except Exception:
         logging.exception("[sparkle_mac] install check failed")
         choice, detail = policy.CHOICE_SKIP, "could not check this update"
+    declined = choice == policy.CHOICE_INSTALL and not _may_end_this_account()
+    if declined:
+        choice = policy.CHOICE_SKIP
     if not _take(reply):
         return      # already cancelled by a quit
     if choice == policy.CHOICE_INSTALL:
         logging.info("[sparkle_mac] last check OK: %s still holds (official tag, item checks)", tag)
         _state["installing"] = True
+        _discard_recordings()
         _say(lambda t: t("update_installing"))
         _call(reply, policy.CHOICE_INSTALL)
         logging.info("[sparkle_mac] Install handed to Sparkle for %s", tag)
         return
-    logging.error("[sparkle_mac] not installing %s: %s", tag, detail)
+    if declined:
+        logging.info("[sparkle_mac] %s not installed: something is being recorded or sent", tag)
+    else:
+        logging.error("[sparkle_mac] not installing %s: %s", tag, detail)
     _call(reply, policy.CHOICE_SKIP)
     _update_abandoned()
-    _show_refusal(detail)
+    if not declined:
+        _show_refusal(detail)
+
+
+def _may_end_this_account():
+    """What Exit asks about this account. A question that fails keeps it open.
+    Already quitting, nothing is asked: the update installs as it would have."""
+    try:
+        from main_window.exit_silence import closing
+        if _state["quitting"] or closing(_state["mw"]):
+            return True
+        from main_window.close_action import confirm_what_exit_loses
+        return confirm_what_exit_loses(_state["mw"])
+    except Exception:
+        logging.exception("[sparkle_mac] could not ask before installing")
+        return False
+
+
+def _discard_recordings():
+    """Only when Sparkle is told to install: until then the update may fail."""
+    try:
+        from core.recording_state import recording_panels
+        from main_window.close_action import discard_recordings
+        discard_recordings(recording_panels(_state["mw"]))
+    except Exception:
+        logging.exception("[sparkle_mac] could not discard the recording")
 
 
 # -- quitting ------------------------------------------------------------------------
@@ -1095,7 +1160,8 @@ def install():
     on_quit(), and real_exit() through _end_all_for_install()."""
     if not enabled():
         return
-    from main_window import session_lifecycle, settings, updates, window_chrome, window_lifecycle
+    from main_window import (exit_silence, session_lifecycle, settings, updates, window_chrome,
+                             window_lifecycle)
     orig_start = updates.UpdatesMixin._start_update_checker
     orig_force = updates.UpdatesMixin._on_force_update
 
@@ -1145,14 +1211,22 @@ def install():
 
     # quit_all_accounts() (Exit, Cmd-Q) already asks every other account to
     # quit before its real_exit(): one that did not answer in time is not
-    # asked (and waited for) a second time.
+    # asked (and waited for) a second time. Cancelled at one of its questions,
+    # or still asking the other accounts (it is called again then), nothing is
+    # ending: the mark must not stay for a later close of this account alone.
     orig_quit_all = window_chrome.WindowChromeMixin.quit_all_accounts
 
     def quit_all_accounts(self, *args, **kwargs):
         self._sparkle_ending_all = True
-        return orig_quit_all(self, *args, **kwargs)
+        try:
+            return orig_quit_all(self, *args, **kwargs)
+        finally:
+            self._sparkle_ending_all = exit_silence.exit_requested(self)
 
     window_chrome.WindowChromeMixin.quit_all_accounts = quit_all_accounts
+    # Closing one account asks about the others' recordings when it ends them.
+    window_chrome.WindowChromeMixin._closing_ends_every_account = (
+        lambda self: bool(armed_install(self) and _other_accounts(self)))
 
     # The setting changed here (Settings dialog) or in another account.
     orig_choose = settings.SettingsMixin.choose_global_settings

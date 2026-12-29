@@ -273,6 +273,19 @@ def find_control(window, label):
     return walk(window)
 
 
+def select_found_row(control, label):
+    """Put a checklist on its row called `label`, before it takes the focus:
+    the result names one row, and the list would open on the first one, or on
+    the row used last. A result that is the list's own caption, or any other
+    control, is left as it is."""
+    if not isinstance(control, ChecklistCtrl):
+        return
+    for row, text in enumerate(control.labels):
+        if same_label(text, label, _fold):
+            control.select_row(row)
+            return
+
+
 class SettingsPages(wx.Simplebook):
     """Notebook-shaped book whose pages are chosen from a list."""
 
@@ -665,6 +678,7 @@ class SettingsPages(wx.Simplebook):
         # Builds the page, when the result was found by name.
         self.SetSelection(entry.page_index)
         control = entry.control if entry.control is not None else self._locate(entry)
+        select_found_row(control, entry.label)
         if entry.opener is not None:
             wx.CallAfter(entry.opener, control)
         else:

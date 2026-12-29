@@ -17,16 +17,54 @@ on:
       - "requirements.txt"
       - "client/api_patches/**"
       - "client/node_download_config.py"
-      # the Neonize bridge the app carries (macos/bridge_bundle.py)
+      - "client/wpp_minimum_version.txt"
+      # what the build runs: setup_api.py, the catalogues, the runtime's
+      # packages, and what they import (tests/test_workflow_inputs.py)
+      - "client/app_paths.py"
+      - "client/config.py"
+      - "client/coord_locks.py"
+      - "client/node_coord.py"
+      - "client/update_coord.py"
+      - "client/version.py"
+      - "client/core/__init__.py"
+      - "client/core/api_dependencies.py"
+      - "client/core/atomic_json.py"
+      - "client/core/npm_environment.py"
+      - "client/core/source_patches.py"
+      - "client/core/tls_trust.py"
+      - "client/core/update_file_lease.py"
+      - "client/core/update_install_guard.py"
+      - "client/core/wa_version_*.py"
+      - "client/core/wpp_approved.py"
+      - "client/core/wpp_runtime.py"
+      - "client/core/wppconnect_*.py"
+      - "winzapp_tools/__init__.py"
+      - "winzapp_tools/build_env.py"
+      - "winzapp_tools/catalog_merge.py"
+      - "winzapp_tools/client_sources.py"
+      - "winzapp_tools/gettext_catalogs.py"
+      - "winzapp_tools/translation*.py"
+      # the Neonize bridge the app carries (macos/bridge_bundle.py), but not its
+      # tests and documents, which the app does not carry and this workflow does
+      # not run (ci.yml and neonize-dll.yml do)
       - "neonize_bridge/**"
+      - "!neonize_bridge/test_*.py"
+      - "!neonize_bridge/conftest.py"
+      - "!neonize_bridge/repo_reads.py"
+      - "!neonize_bridge/**/*.md"
       - "winzapp_tools/bridge_build.py"
       - "client/core/neonize_bridge_process.py"
+      # what macos/tests borrows from the suite (tests/test_workflow_inputs.py)
+      - "tests/__init__.py"
+      - "tests/locales.py"
+      - "tests/test_macos_provenance_network.py"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
+  PYTHON_VERSION: "3.13"
   GO_VERSION: "1.27.x"   # the same as ci.yml and neonize-dll.yml
 
 concurrency:
@@ -34,15 +72,106 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The image a runner of each system carries now: compilers, SDKs, tools. Only a
+  # runner can tell, and what `windows-latest` means changes too. A pass counts for
+  # the image it was earned on. Without an `if`: GitHub skips what needs a job that
+  # was skipped, however far away.
+  images:
+    name: Which runner image is in use (${{ matrix.system }})
+    continue-on-error: true      # without an answer the builds run
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            system: arm64
+          - runner: macos-15-intel
+            system: x86_64
+    runs-on: ${{ matrix.runner }}
+    outputs:
+      arm64: ${{ steps.image.outputs.arm64 }}
+      x86_64: ${{ steps.image.outputs.x86_64 }}
+    steps:
+      - id: image
+        shell: bash
+        run: echo "${{ matrix.system }}=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+
+  # Whether the app already built with exactly the same inputs in this pull request.
+  # The path filter above looks at the whole pull request, so without this every
+  # later commit repeats the build, whatever it touches. A push to main and a run
+  # started by hand always build (they save the caches and the artifacts), and so
+  # does anything in doubt.
+  changes:
+    name: Whether the app would be a new one
+    needs: images
+    if: ${{ !cancelled() }}      # without the image nothing is reused
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read       # how earlier runs ended (.github/scripts/suite_passed.py)
+    env:
+      # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
+      # code of a fork's earlier commit could have written the record itself.
+      MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      app: ${{ steps.arm64.outputs.passed != 'true' || steps.x86_64.outputs.passed != 'true' }}
+      inputs: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: What the build depends on
+        id: inputs
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        run: python3 .github/scripts/suite_inputs.py mac_app | tee -a "$GITHUB_OUTPUT"
+
+      # Not for a fork, whose passes are never reused. No answer: every build runs.
+      - name: Which versions they would use now
+        id: outside
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        shell: bash
+        run: python3 .github/scripts/suite_outside.py mac_app | tee -a "$GITHUB_OUTPUT"
+
+      - name: Did the Apple Silicon app already build with these inputs?
+        id: arm64
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: mac-app-arm64
+          value: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
+          image: ${{ needs.images.outputs.arm64 }}
+          job: "Build WinZapp.app (arm64)"
+          workflow: build-macos.yml
+
+      - name: Did the Intel app already build with these inputs?
+        id: x86_64
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: mac-app-x86_64
+          value: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
+          image: ${{ needs.images.outputs.x86_64 }}
+          job: "Build WinZapp.app (x86_64)"
+          workflow: build-macos.yml
+
   build:
+    name: Build WinZapp.app (${{ matrix.arch }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: macos-15          # Apple Silicon
             arch: arm64
+            go-arch: arm64
           - runner: macos-15-intel    # Intel (GitHub's last x86_64 image, until Aug 2027)
             arch: x86_64
+            go-arch: amd64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -50,7 +179,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: PortAudio (for PyAudio)
         run: brew install portaudio
@@ -63,15 +192,19 @@ jobs:
 
       # Go's build and module caches: whatsmeow and neonize compile again only
       # when the approved release or a patch changes (the build cache is
-      # content-addressed, so an older entry restored by prefix is still safe)
+      # content-addressed, so an older entry restored by prefix is still safe).
+      # The key is neonize-dll.yml's, the workflow that saves them on main: this
+      # one never runs there, and with a key of its own every pull request
+      # compiled everything beside the rest of the build (minutes, on Intel)
+      # and left two more copies in the repository's cache.
       - name: Go caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Library/Caches/go-build
             ~/go/pkg/mod
-          key: go-macos-app-${{ matrix.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-          restore-keys: go-macos-app-${{ matrix.arch }}-${{ env.GO_VERSION }}-
+          key: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-
 
       - name: Build WinZapp.app
         run: python macos/build_app.py --zip
@@ -92,3 +225,12 @@ jobs:
           path: macos/dist/WinZapp-macOS-${{ matrix.arch }}.zip
           if-no-files-found: error
           retention-days: 14
+
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: passed
+          name: mac-app-${{ matrix.arch }}
+          value: ${{ needs.changes.outputs.inputs }}

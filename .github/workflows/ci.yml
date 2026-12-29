@@ -117,6 +117,93 @@ jobs:
       - name: Run the dependency and build-environment checks under the venv
         run: venv\Scripts\python.exe -m pytest tests/test_requirements_in_sync.py tests/test_uv_build_architecture.py --run-wx-gui -q
 
+  # The image a runner of each system carries now: compilers, SDKs, tools. Only a
+  # runner can tell, and what `windows-latest` means changes too. A pass counts for
+  # the image it was earned on. Without an `if`: GitHub skips what needs a job that
+  # was skipped, however far away.
+  images:
+    name: Which runner image is in use
+    continue-on-error: true      # without an answer the builds run
+    runs-on: windows-latest
+    outputs:
+      windows: ${{ steps.image.outputs.windows }}
+    steps:
+      - id: image
+        shell: bash
+        run: echo "windows=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+
+  # Which of the two suites with a build of their own (the Neonize bridge's and
+  # the WPPConnect Server's) the PR can change the result of. The rule, and why
+  # a suite runs when in doubt: .github/scripts/suites_needed.py
+  # A suite that passed in this pull request with exactly the same inputs, and did
+  # not end otherwise since, is not run again for a commit that touches something else
+  # (.github/scripts/suite_inputs.py, .github/actions/suite-result/action.yml).
+  changes:
+    name: Which engine suites the PR needs
+    needs: images
+    if: ${{ !cancelled() }}      # without the image nothing is reused
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read       # how earlier runs ended (.github/scripts/suite_passed.py)
+    env:
+      # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
+      # code of a fork's earlier commit could have written the record itself.
+      MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      wppconnect: ${{ steps.decide.outputs.wppconnect != 'false' && steps.wppconnect_passed.outputs.passed != 'true' }}
+      neonize: ${{ steps.decide.outputs.neonize != 'false' && steps.neonize_passed.outputs.passed != 'true' }}
+      wppconnect_inputs: ${{ steps.decide.outputs.wppconnect_inputs && steps.outside.outputs.wppconnect_outside && format('{0}-{1}', steps.decide.outputs.wppconnect_inputs, steps.outside.outputs.wppconnect_outside) || '' }}
+      neonize_inputs: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
+    steps:
+      # Two commits: the PR merged into main, and main itself.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Compare the changed files with what each suite depends on
+        id: decide
+        shell: bash
+        run: |
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          python3 .github/scripts/suites_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          python3 .github/scripts/suite_inputs.py wppconnect neonize | tee -a "$GITHUB_OUTPUT"
+
+      # Not for a fork, whose passes are never reused. No answer: every build runs.
+      - name: Which versions they would use now
+        id: outside
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (steps.decide.outputs.wppconnect != 'false' || steps.decide.outputs.neonize != 'false') }}
+        continue-on-error: true
+        shell: bash
+        env:            # only of a suite the pull request needs: npm takes a while
+          SUITES: ${{ steps.decide.outputs.wppconnect != 'false' && 'wppconnect' || '' }} ${{ steps.decide.outputs.neonize != 'false' && 'neonize' || '' }}
+        run: python3 .github/scripts/suite_outside.py $SUITES | tee -a "$GITHUB_OUTPUT"
+
+      - name: Did the WPPConnect suite already pass with these inputs?
+        id: wppconnect_passed
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: wppconnect
+          value: ${{ steps.decide.outputs.wppconnect_inputs && steps.outside.outputs.wppconnect_outside && format('{0}-{1}', steps.decide.outputs.wppconnect_inputs, steps.outside.outputs.wppconnect_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
+          job: "WPPConnect Server tests (Jest)"
+          workflow: ci.yml
+
+      - name: Did the Neonize suite already pass with these inputs?
+        id: neonize_passed
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: neonize
+          value: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
+          job: "Neonize bridge tests"
+          workflow: ci.yml
+
   # The Neonize bridge (neonize_bridge/) has its own suite, its own
   # pytest.ini and its own dependencies; the root `pytest` only collects
   # `tests/`, so none of the other jobs runs it. That suite holds the tests of
@@ -129,8 +216,12 @@ jobs:
   # Only on PR CI, like pip-compat. To block the merge, an admin has to mark
   # "Neonize bridge tests" in the ruleset (the `Run test suite` aggregate does not
   # include this job on purpose: whoever does not use the bridge should not depend on it).
+  # Skipped when nothing it depends on changed; a skipped job counts as passed
+  # for the ruleset.
   neonize-bridge:
     name: Neonize bridge tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.neonize != 'false' }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -146,6 +237,20 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
+
+      # Go's build and module caches: neonize, whatsmeow and the SQLite they
+      # carry compile again only when the approved release or a patch changes
+      # (the build cache is content-addressed, so an older entry restored by
+      # prefix is still safe). One key for every Windows job that builds the
+      # DLL: a pull request reads what main saved and saves no copy of its own.
+      - name: Go caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
 
       - name: Set up MSYS2 (64-bit GCC for cgo)
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
@@ -215,26 +320,14 @@ jobs:
       - name: Run the bridge's tests
         run: venv\Scripts\python.exe -m pytest neonize_bridge -q
 
-  # Whether the PR touches anything the Jest suite below depends on. The rule,
-  # and why the suite runs when in doubt: .github/scripts/wpp_tests_needed.py
-  wppconnect-changes:
-    name: Does the PR touch the WPPConnect Server
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.decide.outputs.run }}
-    steps:
-      # Two commits: the PR merged into main, and main itself.
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
         with:
-          fetch-depth: 2
-
-      - name: Compare the changed files with what the server is made of
-        id: decide
-        shell: bash
-        run: |
-          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-          python3 .github/scripts/wpp_tests_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          record: passed
+          name: neonize
+          value: ${{ needs.changes.outputs.neonize_inputs }}
 
   # The local WPPConnect Server's own Jest suite, over the server WinZapp ships:
   # the pinned upstream tag with client/api_patches/ on top, put together by
@@ -243,8 +336,8 @@ jobs:
   # Only on PR CI, like neonize-bridge, and outside `Run test suite` too.
   wppconnect-jest:
     name: WPPConnect Server tests (Jest)
-    needs: wppconnect-changes
-    if: ${{ !cancelled() && needs.wppconnect-changes.outputs.run != 'false' }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.wppconnect != 'false' }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -285,3 +378,12 @@ jobs:
       - name: Run the server's tests
         working-directory: client/api
         run: npm test -- --ci
+
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: passed
+          name: wppconnect
+          value: ${{ needs.changes.outputs.wppconnect_inputs }}

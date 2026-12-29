@@ -379,6 +379,12 @@ class TestTheStringsExplainIt:
         for key in ("transcribe_inline_menu", "shortcut_alt_shift_n_label"):
             assert any(w in table[key].lower() for w in words), (locale, key)
 
+    def test_the_f1_line_names_the_page_that_has_the_option(self, locale):
+        # The checkbox is on the Audio page; the line sent people to another one.
+        table = load_strings(locale)
+        page = table["tab_audio"].replace("&", "")
+        assert table["shortcut_alt_shift_n_label"].count(page) == 1
+
     def test_the_spoken_sentence_carries_the_text(self, locale):
         assert "{text}" in load_strings(locale)["transcription_inline_spoken"]
 

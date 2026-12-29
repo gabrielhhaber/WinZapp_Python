@@ -43,10 +43,10 @@ env:
   PYTHON_VERSION: "3.13"
 
 jobs:
-  # Gate for everything below: a release is only worth building if the test
-  # suite is green. Cheap to run and fails fast, before the ~10+ minute build.
-  # Nothing exists on the Releases page until `publish` runs, so a failure
-  # here leaves only the tag behind — delete it and push a corrected one.
+  # Gate for `publish`: nothing exists on the Releases page until that job runs,
+  # so a failure here leaves only the tag behind — delete it and push a
+  # corrected one. The build runs beside the suite instead of after it; a red
+  # suite costs a build nobody downloads.
   # The suite in 4 jobs at once, each with one pytest worker per vCPU
   # (-n auto). Every test module lands in exactly one shard, and the modules
   # that put real wx windows up run one after another on a single worker
@@ -82,6 +82,11 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --locked
 
+      # comtypes creates its own cache on the first import; with -n auto several
+      # workers raced to create the same folder (FileExistsError on collection).
+      - name: Warm the comtypes cache
+        run: uv run python -c "import comtypes.client"
+
       # -m "not docs": the docs-marked tests assert that CLAUDE.md still
       # describes the code accurately. ci.yml runs them on every PR; a stale
       # sentence in a Markdown file must not be what blocks a release build.
@@ -115,7 +120,6 @@ jobs:
   # The build itself lives in build-windows.yml, which release.yml,
   # alpha-release.yml and test-build.yml all call.
   build:
-    needs: test
     uses: ./.github/workflows/build-windows.yml
     with:
       # Baked into version.py so the compiled app reports the right version,
@@ -128,7 +132,8 @@ jobs:
   publish:
     name: Upload assets into a draft release
     runs-on: ubuntu-latest
-    needs: build
+    # `test` is the gate: without it here a red suite would leave a draft.
+    needs: [test, build]
     permissions:
       contents: write
     steps:

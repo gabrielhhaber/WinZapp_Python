@@ -10,9 +10,10 @@ from string import Formatter
 
 import polib
 
+from .client_sources import client_sources
+
 
 SOURCE_LOCALE = "en-US"
-_SKIP_DIRS = {"api", "api2", "api_patches", "node", "venv", ".venv", "__pycache__"}
 
 
 def _unique_object(pairs):
@@ -61,7 +62,20 @@ def po_path(folder: Path, locale: str) -> Path:
 
 
 def load_po(path: Path) -> polib.POFile:
-    return polib.pofile(str(path), encoding="utf-8", check_for_duplicates=True)
+    """Read a catalog, refusing an entry that repeats an active one.
+
+    The rule is polib's own check_for_duplicates (same msgid and msgctxt), which
+    searches every earlier entry for each one it reads: with thousands of
+    entries that was three quarters of a compile, minutes on a slow runner."""
+    catalog = polib.pofile(str(path), encoding="utf-8")
+    seen = {("", None)}      # the header, which polib has already taken out
+    for entry in catalog:
+        key = (entry.msgid, entry.msgctxt)
+        if key in seen:
+            raise ValueError(f'Entry "{entry.msgid}" already exists')
+        if not entry.obsolete:
+            seen.add(key)
+    return catalog
 
 
 def active_entries(catalog: polib.POFile) -> dict[str, polib.POEntry]:
@@ -106,9 +120,7 @@ def source_references(root: Path, *, optional_buttons=None) -> dict[str, list[tu
     fail every build) for an edit unrelated to translations."""
     refs: dict[str, set[tuple[str, str]]] = {}
     client = root / "client"
-    for path in sorted(client.rglob("*.py")):
-        if _SKIP_DIRS.intersection(path.relative_to(client).parts):
-            continue
+    for path in sorted(client_sources(client)):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if optional_buttons is not None and (pair := optional_button_id(node)):

@@ -1,0 +1,222 @@
+"""What the workflows depend on, and that they say so.
+
+A cache key made of a file that is not there gives every build the same key,
+and two keys for one cache fill it twice and share nothing: both went unnoticed
+for months, because a build with a useless cache is only slow."""
+import importlib.util
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+
+
+def _tracked(pattern=None):
+    command = ["git", "ls-files"] + (["--", f":(glob){pattern}"] if pattern else [])
+    return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+
+
+def _load(path):
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+
+
+def _path_filters():
+    for path in WORKFLOWS:
+        for event, settings in (_load(path).get("on") or {}).items():
+            if isinstance(settings, dict) and settings.get("paths"):
+                yield pytest.param(settings["paths"], id=f"{path.stem}-{event}")
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.stem)
+def test_a_cache_key_is_made_of_files_that_exist(path):
+    """The Windows build hashed client/api/package.json, which is cloned later."""
+    for call in re.findall(r"hashFiles\(([^)]*)\)", path.read_text(encoding="utf-8")):
+        for pattern in re.findall(r"'([^']+)'", call):
+            assert _tracked(pattern), f"{path.name}: nothing matches {pattern}"
+
+
+@pytest.mark.parametrize("paths", list(_path_filters()))
+def test_a_path_filter_names_paths_that_exist(paths):
+    assert [p for p in paths if not _tracked(p.lstrip("!"))] == []
+
+
+def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
+    """The Mac build had a key of its own that main never saved."""
+    keys = set()
+    for path in WORKFLOWS:
+        workflow = _load(path)
+        for job in workflow["jobs"].values():
+            legs = ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]
+            for step in job.get("steps") or []:
+                if not str(step.get("uses", "")).startswith("actions/cache@") \
+                        or "go/pkg/mod" not in step["with"]["path"]:
+                    continue
+                for leg in legs:
+                    key = step["with"]["key"].replace("${{ env.GO_VERSION }}",
+                                                      workflow.get("env", {}).get("GO_VERSION", ""))
+                    for name, value in leg.items():
+                        key = key.replace("${{ matrix.%s }}" % name, value)
+                    arch = leg.get("go-arch") or leg.get("arch") or "windows"
+                    keys.add((arch, step["with"]["path"], key))
+    assert sorted(arch for arch, _, _ in keys) == ["amd64", "arm64", "windows"], keys
+    assert not any("matrix." in key for _, _, key in keys)
+
+
+def test_a_change_to_what_the_mac_build_runs_starts_it():
+    """macos/ is whole in the filter. What build_app.py runs outside it is
+    followed from each script, not from build_app.py, which reaches the client
+    itself through winzapp_mac: a client change starts no Mac on purpose."""
+    spec = importlib.util.spec_from_file_location(
+        "_suites_needed", ROOT / ".github" / "scripts" / "suites_needed.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    run = script.modules(script.Suite((), (
+        "setup_api.py", "winzapp_tools/translations.py", "winzapp_tools/bridge_build.py",
+        "client/core/api_dependencies.py")))        # runtime_prune.py loads it by path
+    filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
+    covered = {path for pattern in filters if not pattern.startswith("!") for path in _tracked(pattern)}
+    assert sorted(run - covered) == []
+
+
+def _steps(job, action):
+    return [step for step in job.get("steps") or [] if str(step.get("uses", "")).startswith(action)]
+
+
+def _legs(job):
+    """The strings of *job* with each leg of its matrix filled in."""
+    for leg in ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]:
+        def fill(text, leg=leg):
+            for name, value in leg.items():
+                text = text.replace("${{ matrix.%s }}" % name, value)
+            return text
+        yield fill
+
+
+RESULT = "./.github/actions/suite-result"
+
+#: (workflow, the output that skips the job, the job, the output with its inputs)
+REUSED = [("ci.yml", "neonize", "neonize-bridge", "neonize_inputs"),
+          ("ci.yml", "wppconnect", "wppconnect-jest", "wppconnect_inputs"),
+          ("neonize-dll.yml", "windows", "build", "inputs"),
+          ("neonize-dll.yml", "macos", "build-macos", "inputs"),
+          ("build-macos.yml", "app", "build", "inputs")]
+
+
+@pytest.mark.parametrize("workflow, output, name, inputs", REUSED,
+                         ids=[f"{w}-{n}" for w, _, n, _ in REUSED])
+def test_a_job_is_repeated_unless_it_passed_with_these_inputs(workflow, output, name, inputs):
+    jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
+    job, changes = jobs[name], jobs["changes"]
+    assert job["needs"] == "changes"
+    # suite_passed.py takes a run that succeeded for one without a failed job in it.
+    assert "continue-on-error" not in job
+    # In doubt it runs: only a plain "false" skips it, also after a failed `changes`.
+    assert job["if"].startswith("${{ !cancelled() && needs.changes.outputs.%s != 'false'" % output)
+
+    # The pass is the very last step, under the name and value `changes` looks up,
+    # one lookup per leg.
+    record, = _steps(job, RESULT)
+    assert job["steps"][-1] is record and "if" not in record
+    assert record["with"] == {"record": "passed", "name": record["with"]["name"],
+                              "value": "${{ needs.changes.outputs.%s }}" % inputs}
+    lookups = {step["with"]["name"]: step for step in _steps(changes, RESULT)}
+    answer = changes["outputs"][output]
+    legs = [(fill(record["with"]["name"]), fill(job["name"])) for fill in _legs(job)]
+    # The system `images` asked about is the one the leg runs on.
+    images = jobs["images"]
+    asked = {fill(images["runs-on"]): fill("${{ matrix.system }}") for fill in _legs(images)}
+    systems = {fill(record["with"]["name"]): asked[fill(job["runs-on"])].replace(
+        "${{ matrix.system }}", "windows") for fill in _legs(job)}
+    # Both halves or nothing: files alone would reuse a pass earned with other versions.
+    halves = re.fullmatch(r"\$\{\{ (\S+_inputs) && (\S+_outside) && "
+                          r"format\('\{0\}-\{1\}', (\S+), (\S+)\) \|\| '' \}\}", changes["outputs"][inputs])
+    assert halves.group(1, 2) == halves.group(3, 4)
+    assert halves[1].rpartition(".")[2][:-7] == halves[2].rpartition(".")[2][:-8]
+    for leg, shown in legs:
+        look = lookups[leg]
+        # The name GitHub's history knows the job by: another one confirms nothing.
+        image = "${{ needs.images.outputs.%s }}" % systems[leg]
+        assert look["with"] == {"name": leg, "value": changes["outputs"][inputs],
+                                "image": image, "job": shown, "workflow": workflow}
+        assert look["if"] == "${{ env.MAY_REUSE == 'true' }}"
+        assert f"steps.{look['id']}.outputs.passed != 'true'" in answer
+    if output in ("neonize", "wppconnect"):
+        assert f"steps.decide.outputs.{output} != 'false' &&" in answer
+    else:                       # every leg has to have passed
+        assert answer.count("||") == len(legs) - 1
+
+
+def test_a_record_alone_never_skips_a_job():
+    """The cache says that these inputs passed; only GitHub's history says that
+    nothing went wrong since (suite_passed.py)."""
+    action = _load(ROOT / ".github" / "actions" / "suite-result" / "action.yml")
+    look, = _steps(action["runs"], "actions/cache/restore@")
+    keep, = _steps(action["runs"], "actions/cache/save@")
+    confirm, = [step for step in action["runs"]["steps"] if step.get("id") == "confirm"]
+    assert action["outputs"]["passed"]["value"] == "${{ steps.confirm.outputs.passed }}"
+    assert 'suite_passed.py "$RECORD" "$JOB" "$WORKFLOW"' in confirm["run"]
+    assert confirm["env"]["RECORD"] == "${{ steps.%s.outputs.cache-matched-key }}" % look["id"]
+    prefix = "suite-${{ inputs.name }}-${{ inputs.value }}-${{ %s }}-"
+    # The prefix ends after the whole value. The exact key must not exist, or it
+    # would win over a newer record.
+    assert look["with"]["restore-keys"] == prefix % "inputs.image"
+    assert look["with"]["key"] == prefix % "inputs.image" + "look"
+    assert keep["with"]["key"] == (
+        prefix % "steps.write.outputs.image" + "${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.record }}")
+    # Same path and flag, or one system never finds what another one saved.
+    for option in ("path", "enableCrossOsArchive"):
+        assert look["with"][option] == keep["with"][option]
+    # Without a value or an image nothing is looked up or recorded: every such job
+    # would share it.
+    write, = [step for step in action["runs"]["steps"] if step.get("id") == "write"]
+    assert all("inputs.value != ''" in step["if"] for step in (look, write))
+    assert "inputs.image != ''" in look["if"]
+    assert keep["if"] == "${{ steps.write.outputs.image != '' }}"
+
+
+@pytest.mark.parametrize("workflow", ["ci.yml", "neonize-dll.yml", "build-macos.yml"])
+def test_who_may_reuse_a_result(workflow):
+    changes = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]["changes"]
+    may = changes["env"]["MAY_REUSE"]
+    for condition in ("github.event_name == 'pull_request'", "github.run_attempt == 1",
+                      "github.event.pull_request.head.repo.full_name == github.repository"):
+        assert condition in may
+    assert "||" not in may
+    assert changes["permissions"] == {"contents": "read", "actions": "read"}
+    # A skipped job would skip what needs the jobs after it (the draft release); one
+    # that failed must not skip this one.
+    assert changes["if"] == "${{ !cancelled() }}" and changes["needs"] == "images"
+    images = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]["images"]
+    assert "if" not in images and "needs" not in images
+    # Nor may a Mac runner that failed to answer hold the Windows release.
+    assert images["continue-on-error"] == "true"
+
+
+def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():
+    """macos/tests imports modules of tests/, which the app itself is not made
+    of: left out, a change to one skipped the only tests it could break there."""
+    spec = importlib.util.spec_from_file_location(
+        "_suite_inputs", ROOT / ".github" / "scripts" / "suite_inputs.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    run = script.suites_needed.modules(script.MAC_TESTS)
+    borrowed = {path for path in run if path.startswith(script.NOT_IN_THE_MAC_APP)}
+    assert "tests/locales.py" in borrowed
+    depends = script.rule("mac_app", ROOT)
+    assert sorted(path for path in run if not depends(path)) == []
+    filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
+    assert sorted(borrowed - set(filters)) == []
+
+
+@pytest.mark.parametrize("workflow", ["alpha-release.yml", "release.yml"])
+def test_nothing_is_published_unless_the_suite_passed(workflow):
+    """The build runs beside the suite; only this keeps a red one from users."""
+    jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
+    assert {"test", "build"} <= set(jobs["publish"]["needs"])
+    assert "if" not in jobs["publish"], "an `if` could run it after a failed `test`"
+    writers = [name for name, job in jobs.items() if "write" in str(job.get("permissions", ""))]
+    assert writers == ["publish"]
