@@ -784,15 +784,12 @@ class WindowLifecycleMixin:
         # needs no UI step, and the steps below can wait on the UI loop for
         # seconds. The call keys are let go before, so a key pressed meanwhile
         # cannot answer a call into a closing app.
-        try:
-            release_call_keys = getattr(self, "_release_call_hotkeys", None)
-            if release_call_keys is not None:
-                release_call_keys()
-            if hasattr(self, "call_incoming_sound"):
-                self.call_incoming_sound.stop()
-            self._stop_voice_call_audio()
-        except Exception:
-            logging.exception("[shutdown] stopping the call audio failed")
+        release_call_keys = getattr(self, "_release_call_hotkeys", None)
+        if release_call_keys is not None:
+            exit_step("call hotkeys", release_call_keys)
+        if hasattr(self, "call_incoming_sound"):
+            exit_step("ringing sound", lambda: self.call_incoming_sound.stop())
+        exit_step("call audio", lambda: self._stop_voice_call_audio())
         exit_phase(self, "call audio stopped")
         try:
             from main_window.storage_runtime import stop as stop_storage_runtime
@@ -903,6 +900,7 @@ class WindowLifecycleMixin:
             # The mandatory local writes before the long Node stop, so a slow
             # stop cannot starve them; again after it, for what arrived meanwhile.
             # The short wait here: the second pass waits its full time.
+            exit_step("drafts early", save_drafts_before_exit, self)
             exit_step("pending saves early", self._flush_pending_debounced_saves,
                       SESSION_END_ROUND_WAIT_SECONDS)
             exit_phase(self, "wpp server stopping")

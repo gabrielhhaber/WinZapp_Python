@@ -56,20 +56,6 @@ def other_accounts(account_id, leases):
     return sorted({a for a in others if a and a != account_id})
 
 
-def quit_accounts(others, request_quit):
-    """The peer walk of MainWindow.quit_all_accounts(), without exiting: each
-    account closes its WhatsApp session and confirms before the next. One that
-    fails does not stop the others."""
-    for other in others:
-        try:
-            logging.info("%s asking account %s to quit before the update", LOG, other)
-            request_quit(other)
-        except Exception:
-            logging.exception("%s request_quit failed for %s", LOG, other)
-    if others:
-        logging.info("%s other accounts asked to quit: %d", LOG, len(others))
-
-
 def claim_slot(try_begin, attempts, wait, sleep=time.sleep):
     """The update slot token, or None while another account still runs.
     *try_begin*() is update_coord.try_begin_update with its liveness rule: a

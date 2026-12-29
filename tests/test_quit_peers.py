@@ -8,7 +8,7 @@ import uuid
 import pytest
 
 from core.quit_peers import (
-    DELIVERY_SECONDS, NOT_ASKED, PEERS_BUDGET_SECONDS, RELEASED, UNCONFIRMED, ask_peers_to_quit)
+    DELIVERY_SECONDS, PEERS_BUDGET_SECONDS, RELEASED, UNCONFIRMED, ask_peers_to_quit)
 
 
 class Clock:
@@ -52,8 +52,7 @@ def test_silent_accounts_cost_the_budget_plus_a_second_each_for_the_rest(count):
     result, took, asked = run({f"a{i}": "silent" for i in range(count)})
     assert took <= PEERS_BUDGET_SECONDS + count * DELIVERY_SECONDS + 0.01
     assert RELEASED not in result.values()
-    assert NOT_ASKED not in result.values()           # every account got its request
-    assert len(asked) == count
+    assert len(asked) == count                        # every account was asked
 
 
 def test_one_silent_account_does_not_starve_the_healthy_ones_after_it():
@@ -166,10 +165,34 @@ def test_a_peer_that_answers_once_and_goes_silent_is_given_up_on_at_the_deadline
 
 
 @windows_only
-def test_an_account_with_no_pipe_costs_the_connect_budget_not_the_whole_timeout(tmp_path):
+def test_an_account_still_starting_is_asked_once_its_pipe_appears(tmp_path, monkeypatch):
+    """Its lease exists long before its pipe. Giving up after a few seconds left
+    it running in the background after Exit. Simulated clock, real pipe."""
+    import ipc
+    from types import SimpleNamespace
+    account, clock, server = uuid.uuid4().hex, Clock(), []
+
+    def sleep(seconds):
+        clock.now += seconds
+        time.sleep(0.001)
+        if clock.now >= 1020.0 and not server:            # 20 s after the first try
+            server.append(_pipe_server(
+                str(tmp_path), account,
+                lambda pipe, f: f.WriteFile(pipe, b'{"ok": true, "released": true}\n')))
+
+    monkeypatch.setattr(ipc, "time", SimpleNamespace(monotonic=clock, sleep=sleep, time=time.time))
+    try:
+        assert ipc.request_quit(str(tmp_path), account, timeout=85.0) is True
+    finally:
+        for done in server:
+            done.set()
+
+
+@windows_only
+def test_an_account_that_never_gets_a_pipe_is_given_up_on_at_the_deadline(tmp_path):
     import ipc
     started = time.monotonic()
-    assert ipc.request_quit(str(tmp_path), uuid.uuid4().hex, timeout=30.0, connect_timeout=0.4) is False
+    assert ipc.request_quit(str(tmp_path), uuid.uuid4().hex, timeout=0.4) is False
     assert time.monotonic() - started < 2.0
 
 

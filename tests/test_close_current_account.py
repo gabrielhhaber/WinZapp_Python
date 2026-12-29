@@ -71,6 +71,10 @@ def inline(monkeypatch):
     import main_window.window_chrome as chrome
     monkeypatch.setattr(chrome.threading, "Thread", _Thread)
     monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **kw: fn(*a, **kw))
+    import main_window.window_lifecycle as lifecycle
+    armed = []                      # never the real timer: it ends the process
+    monkeypatch.setattr(lifecycle, "_arm_hard_exit", lambda seconds, *a, **kw: armed.append(seconds))
+    return armed
 
 
 @pytest.fixture
@@ -106,6 +110,11 @@ class TestWithAnotherAccountRunning:
         assert s.events[-1] == ("exit",)
         assert ("hide",) in s.events
         assert answer["asked"] == 0, "nothing to confirm: WinZapp stays open"
+
+    def test_a_hidden_window_is_never_left_without_a_forced_end(self, inline, switched, answer):
+        """Silent and hidden before real_exit(), which arms its own deadline."""
+        _Stub(others=["other"])._close_current_account()
+        assert inline == [240.0]
 
     def test_says_which_account_was_closed(self, inline, switched, answer):
         s = _Stub(others=["other"])

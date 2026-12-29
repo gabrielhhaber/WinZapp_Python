@@ -105,7 +105,8 @@ exit is confirmed, every output device is stopped and nothing new starts.
 Ringing and call tones are BASS sounds and stop with the rest. The other
 person's voice goes through PortAudio, not BASS, and is closed by
 `_stop_voice_call_audio()`. In `_perform_shutdown()` it is the first thing after
-the call keys are released, before the storage runtime, the presence timers and
+the call keys are released (each its own step, so a failure there does not keep
+the voice playing), before the storage runtime, the presence timers and
 the dialogs: the later steps hop to the UI thread and can wait up to
 `TEARDOWN_UI_STEP_SECONDS` (5 s) each, which would have kept the voice playing.
 Only the order changed; the call is ended by the same function as before.
@@ -125,7 +126,8 @@ call dialogs are closed on the UI thread with the playback bookkeeping.
 the type of a failure and goes on, so one failing step never skips the settings
 write, the drafts, the writer drain or `db.close()`. `real_exit()` arms its hard
 deadline before anything else; `_ipc_quit()` arms one too, always reaches
-`_terminate_process()` and reports "released" only after the teardown is over.
+`_terminate_process()` and reports "released" only if the teardown is over (when
+another path runs it and is not done within 80 s, nothing is reported).
 Wx timers and the idle filter (`_stop_away`) are stopped in the UI step, not on
 the shutdown thread. Decrypted voice messages and media are created with the
 `winzapp-audio-` and `winzapp-media-` prefixes, which `temp_sweep` removes at the
@@ -141,18 +143,19 @@ quit can spend its 4 s waiting while the teardown waits for the UI thread.
 
 `quit_all_accounts()` asks the other running accounts to quit one after another
 (`core/quit_peers.py`), within one shared budget of 90 s on the monotonic clock,
-each request given what is left (never more than the 85 s of `request_quit`).
+each request given its share of what is left (never more than the 85 s of
+`request_quit`).
 They are sequential on purpose: each account decides from the others' leases
 whether it is the last client of the shared Neonize bridge, and the virtual
 buffer keys are handed from one closing account to the next, so two closing at
 once can leave the bridge running or kill it while the other closes. An account
 that does not confirm is not asked again and not killed; it is logged as
-unconfirmed and keeps running, and this account still exits. `ipc.request_quit`
-gives a process that holds a lease but has no pipe 5 s to appear, and its read of
-the answer polls `PeekNamedPipe` up to the deadline (a blocking `ReadFile` used
+unconfirmed and keeps running, and this account still exits. An account that is
+still starting holds its lease before its pipe exists, so `ipc.request_quit`
+retries the connection for its whole share instead of leaving that account
+running in the background. Its read of the answer polls `PeekNamedPipe` up to the deadline (a blocking `ReadFile` used
 to ignore it for good). Measured on real pipes: a peer that answers once and goes
-silent, timeout 1 s: before, still blocked after 15 s; after, 1.0 s. No pipe,
-timeout 4 s: before 4.0 s, after 1.0 s with a 1 s connect budget.
+silent, timeout 1 s: before, still blocked after 15 s; after, 1.0 s.
 Simulated clocks, 10 accounts: all silent 850 s before, 90 s after; mixed 277 s
 before, 90 s after; 10 healthy accounts 30 s, unchanged.
 
@@ -160,7 +163,7 @@ before, 90 s after; 10 healthy accounts 30 s, unchanged.
 
 - 85 s is `request_quit`'s own wait for one account: its teardown (status probe
   10 s, token wait, profile release, snapshot, the Node or bridge stop) is
-  bounded by about 56 s plus the UI hops. A lone peer still gets exactly that,
+  bounded by about 68 s plus the UI hops. A lone peer still gets exactly that,
   never 90 s.
 - 90 s is the shared budget for all peers together (`PEERS_BUDGET_SECONDS`).
 - Each peer is given its fair share: what is left divided by the accounts still to
@@ -169,7 +172,8 @@ before, 90 s after; 10 healthy accounts 30 s, unchanged.
   ones after it need (measured with simulated clocks: silent, quick, quick
   gives 30 s to the silent one and both quick ones confirm).
 - When the budget is used up, the accounts not yet asked are still handed their
-  request for 1 s each: they start their own teardown when it arrives. A silent
+  request for 1 s each: they start their own teardown when it arrives. One with no
+  pipe yet at that point is not reached and keeps running. A silent
   account is never killed. Total: 90 s plus at most 1 s per leftover account.
 - 4 s is the Windows session-end budget; 150 s is the forced end of a quit that
   did not finish, (`_ipc_quit` now arms it too; before, an IPC quit had no forced end).
@@ -183,9 +187,8 @@ before, 90 s after; 10 healthy accounts 30 s, unchanged.
 The 4 s budget (`_WINDOWS_SHUTDOWN_BUDGET`) is now shared by what is inside
 `_stop_wpp_server(budget=)`: the status probe and the token-file wait take what is
 left (`_phase_timeout`), and the orphaned-session sweep of a custom server (optional
-cleanup, tens of seconds) is skipped. The mandatory local writes are flushed
-before the Node stop as well as after it, so a slow Node cannot use up the time
-they need (the same in a normal exit). Still not clipped: the neonize bridge stop
+cleanup, tens of seconds) is skipped. Only the settings file is written before
+the Node stop here; the other saves follow it (why: below). Still not clipped: the neonize bridge stop
 (a shutdown request, its grace and a kill, in `core/neonize_bridge_process.py`),
 the profile-release wait's PowerShell polls and `taskkill`/`netstat`; shortening the
 bridge grace would end in a kill that can damage its encryption state, so it was
@@ -228,9 +231,13 @@ share. Only the settings file, a local write, goes before it. The normal exit
 (off the UI thread) flushes early as well as late. `ipc` no longer calls
 `FlushFileBuffers` on the client: it blocks until the peer reads, so a frozen
 peer ignored the deadline (measured: still blocked after 6 s with a server that
-never reads; now within the deadline). `quit_all_accounts` also arms a safety
-exit of peer budget plus the 150 s deadline, and the updater asks peers through
-the same shared budget. Known and left: a failed chat save is not put back in the
+never reads; now within the deadline). `quit_all_accounts` and closing one
+account with another running also arm a safety exit of the peer budget plus the
+150 s deadline (`arm_exit_before_real_exit`): the window is hidden and silent
+before `real_exit()` arms its own. The updater, on the Mac too, asks peers through
+the same shared budget. On the Mac, closing one account while an update waits for
+the app to end ends them all: that calls `quit_all_accounts(confirmed=True)`, which
+asks nothing and is not stopped by the exit being confirmed already. Known and left: a failed chat save is not put back in the
 dirty set; a seek still waits up to 2 s for the previous ffmpeg under a lock.
 
 Windows session end and the budget: the process-list query inside the profile

@@ -24,7 +24,7 @@ from core.utils import (
 from window_title import format_window_title
 from main_window.backlog_flood import held_status
 from main_window.close_action import confirm_exit_with_unsent
-from main_window.exit_silence import silence_for_exit
+from main_window.exit_silence import arm_exit_before_real_exit, silence_for_exit
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
 from core.unread_badge import (
@@ -584,6 +584,7 @@ class WindowChromeMixin:
         self.output(self.i18n.t("acc_close_current_done").format(
             name=getattr(self, "account_name", "") or acc_id), interrupt=True)
         silence_for_exit(self)
+        arm_exit_before_real_exit(self)
         try:
             self.Hide()
         except Exception:
@@ -917,22 +918,20 @@ class WindowChromeMixin:
             # Another path already owns teardown — wait for it to actually
             # finish rather than killing the process out from under its
             # still-in-progress _stop_wpp_server().
-            import ipc
-            # Under the listener's own 75 s poll: waiting longer would let the
-            # asking account give up on a "released" that is about to come.
-            self._teardown_complete_event.wait(
-                timeout=min(self._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS,
-                            ipc._QUIT_RELEASE_POLL_SECONDS - 5.0)
-            )
-        # Only now: "released" means the teardown is over, whoever ran it.
-        # The listener sees it and replies released:True to the initiator.
-        self._ipc_released = True
-        # Give the listener thread a moment to send the released reply before we
-        # vanish (its poll loop checks the predicate every 50ms).
-        time.sleep(0.3)
+            did_work = self._teardown_complete_event.wait(
+                timeout=self._TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS)
+        if did_work:
+            # Only now: "released" means the teardown is over, whoever ran it.
+            # The listener sees it and replies released:True to the initiator.
+            self._ipc_released = True
+            # Give the listener thread a moment to send the released reply before
+            # we vanish (its poll loop checks the predicate every 50ms).
+            time.sleep(0.3)
+        else:
+            logging.warning("[ipc] the teardown did not finish in time; not reporting released")
         self._terminate_process()
 
-    def quit_all_accounts(self):
+    def quit_all_accounts(self, *, confirmed=False):
         """Quit the WHOLE app: gracefully stop every OTHER account's background
         process, then exit this one. Bound to the 'Exit' menu item and the tray
         'Exit' — the user expects 'quit' to close WinZapp entirely, not leave
@@ -956,17 +955,22 @@ class WindowChromeMixin:
         bound straight to the Exit menu item and the tray Exit, i.e. it is
         always entered on the wx main thread. The window is hidden first so
         quitting still looks instant.
+
+        ``confirmed``: this account is already ending (real_exit() on the Mac
+        with an update armed, macos/winzapp_mac/install_on_quit.py), so nothing
+        is asked and an exit already marked as confirmed does not stop it.
         """
-        if vars(self).get("_exit_requested"):
-            return              # already quitting: a second Exit starts nothing
-        if not confirm_exit_with_unsent(self):
-            return
-        # An update downloaded for "install when I exit" goes in now, and the
-        # app is not started again (update_on_exit.py).
-        checker = getattr(self, "_update_checker", None)
-        install_on_exit = getattr(checker, "install_staged_on_exit", None)
-        if callable(install_on_exit) and install_on_exit():
-            return      # that exit goes through real_exit(), which silences
+        if not confirmed:
+            if vars(self).get("_exit_requested"):
+                return          # already quitting: a second Exit starts nothing
+            if not confirm_exit_with_unsent(self):
+                return
+            # An update downloaded for "install when I exit" goes in now, and the
+            # app is not started again (update_on_exit.py).
+            checker = getattr(self, "_update_checker", None)
+            install_on_exit = getattr(checker, "install_staged_on_exit", None)
+            if callable(install_on_exit) and install_on_exit():
+                return      # that exit goes through real_exit(), which silences
         # Only now is it certain: stop the sound and tell every launch meanwhile
         # that this process is closing. An install that ends without launching
         # asks to exit again, and that question can still keep this window open.
@@ -978,6 +982,7 @@ class WindowChromeMixin:
             self.real_exit()
             return
 
+        arm_exit_before_real_exit(self)
         try:
             self.Hide()
         except Exception:

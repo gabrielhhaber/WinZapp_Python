@@ -18,8 +18,10 @@ request only). The share is what is left divided by the accounts still to ask
 (never below MIN_SLICE_SECONDS, never above one request's own 85 s), and what a
 quick account does not use goes to the later ones. When the budget is used up,
 the accounts not yet asked still get their request delivered (a short
-DELIVERY_SECONDS each): the peer starts its own teardown when the request
-arrives, so it quits even though this account does not wait for its answer. An
+DELIVERY_SECONDS each), if they are listening: the peer starts its own teardown
+when the request arrives, so it quits even though this account does not wait for
+its answer. One that is still starting has no pipe yet; it is reached if the pipe
+appears within its share, and missed only if it does not. An
 account that does not confirm is not asked again and not killed; it is reported
 as unconfirmed and keeps running by itself (the caller still goes on to its own
 exit). Total: the budget, plus at most DELIVERY_SECONDS per account left over.
@@ -50,12 +52,11 @@ DELIVERY_SECONDS = 1.0
 
 RELEASED = "released"
 UNCONFIRMED = "unconfirmed"
-NOT_ASKED = "not_asked"
 
 
 def ask_peers_to_quit(peers, ask, *, budget=PEERS_BUDGET_SECONDS, clock=time.monotonic):
     """ask(account_id, timeout) -> bool (True only once the peer confirmed it
-    released). Returns {account_id: RELEASED | UNCONFIRMED | NOT_ASKED}. Never raises."""
+    released). Returns {account_id: RELEASED | UNCONFIRMED}. Never raises."""
     deadline = clock() + budget
     outcome = {}
     peers = list(peers)

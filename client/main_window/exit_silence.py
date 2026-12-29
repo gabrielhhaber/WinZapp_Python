@@ -105,6 +105,19 @@ def silence_for_exit(window) -> bool:
     return True
 
 
+def arm_exit_before_real_exit(window) -> None:
+    """For an exit that does something else before real_exit() (asking the other
+    accounts, handing over to one): the window is already hidden and silent and
+    cannot come back, so if real_exit() is never reached the process still ends.
+    Its own deadline, armed there, is the earlier one in every normal exit."""
+    from core.quit_peers import PEERS_BUDGET_SECONDS
+    from main_window import window_lifecycle
+    window_lifecycle._arm_hard_exit(
+        PEERS_BUDGET_SECONDS + window_lifecycle.WindowLifecycleMixin._QUIT_HARD_DEADLINE_SECONDS,
+        "the exit was confirmed but did not finish",
+        audit=getattr(window, "_shutdown_audit", None))
+
+
 def exit_step(name: str, step, *args):
     """Run one teardown step so that its failure cannot stop the next one.
     Logs the type of the failure (never its text: it may name a person) and

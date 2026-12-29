@@ -42,8 +42,7 @@ def test_a_vetoed_windows_shutdown_does_not_close_calls():
     assert calls_closed(_window(_shutting_down=True)) is False
 
 
-@pytest.mark.parametrize("how", ["exit"])
-def test_nothing_that_starts_a_call_runs_after_the_exit(how, monkeypatch):
+def test_nothing_that_starts_a_call_runs_after_the_exit(monkeypatch):
     window = _window()
     _confirm_exit(window, monkeypatch)
     window.log.clear()
@@ -52,7 +51,7 @@ def test_nothing_that_starts_a_call_runs_after_the_exit(how, monkeypatch):
     window.restore_window = lambda: started.append("restored")
     # a late ringing event from the bridge
     CallsMixin.on_incoming_call_event(window, {"id": "c2", "peerJid": "y@s.whatsapp.net", "state": "INCOMING_RING"})
-    assert window._active_incoming_calls == {"c1": "x@s.whatsapp.net"} or how == "exit"
+    assert window._active_incoming_calls == {"c1": "x@s.whatsapp.net"}
     # the answer button of a dialog that was still open, and the answer key
     CallsMixin.accept_incoming_call(window, "c1")
     CallHotkeysMixin._answer_call_from_hotkey(window)
@@ -116,7 +115,8 @@ def _teardown_window(failing=None, order=None):
     return window, order
 
 
-@pytest.mark.parametrize("failing", ["away", "follow", "queue", "updater", "wpp", "saves", "presence", "transcription", "call audio"])
+@pytest.mark.parametrize("failing", ["away", "follow", "queue", "updater", "wpp", "saves", "presence", "transcription", "call audio",
+                                     "keys", "ring"])
 def test_a_failing_step_does_not_skip_the_database_close(failing, monkeypatch):
     import main_window.window_lifecycle as lifecycle
     monkeypatch.setattr(lifecycle, "save_drafts_before_exit", lambda w: None)
@@ -124,6 +124,7 @@ def test_a_failing_step_does_not_skip_the_database_close(failing, monkeypatch):
     monkeypatch.setattr(lifecycle.wx, "CallAfter", lambda fn, *a: fn(*a))
     window, order = _teardown_window(failing)
     assert lifecycle.WindowLifecycleMixin._perform_shutdown(window) is True
+    assert "call audio" in order        # also when letting go of the call keys failed
     assert order[-1] == "db" and "wpp" in order and "saves" in order, order
     assert window._teardown_complete_event.is_set()
 
@@ -146,7 +147,24 @@ def test_the_ipc_quit_still_ends_the_process_when_the_teardown_raises(monkeypatc
         _terminate_process=lambda: ended.append(1), _shutdown_audit=None,
     )
     chrome.WindowChromeMixin._ipc_quit(window)
-    assert ended == [1] and window._ipc_released is True and len(armed) == 1
+    # "released" would be a lie: nobody finished the teardown
+    assert ended == [1] and window._ipc_released is False and len(armed) == 1
+
+
+def test_the_ipc_quit_reports_released_once_the_other_teardown_is_over(monkeypatch):
+    import threading
+    import main_window.window_chrome as chrome
+    import main_window.window_lifecycle as lifecycle
+    monkeypatch.setattr(lifecycle, "_arm_hard_exit", lambda *a, **k: None)
+    monkeypatch.setattr(chrome.time, "sleep", lambda s: None)
+    over = threading.Event()
+    over.set()
+    window = SimpleNamespace(
+        _perform_shutdown=lambda: False, _QUIT_HARD_DEADLINE_SECONDS=150.0, _ipc_released=False,
+        _teardown_complete_event=over, _TEARDOWN_OWNED_ELSEWHERE_WAIT_SECONDS=0.01,
+        _terminate_process=lambda: None, _shutdown_audit=None)
+    chrome.WindowChromeMixin._ipc_quit(window)
+    assert window._ipc_released is True
 
 
 def test_a_confirmed_exit_does_not_bring_the_window_back():
@@ -155,6 +173,16 @@ def test_a_confirmed_exit_does_not_bring_the_window_back():
     window = SimpleNamespace(_exit_requested=True, Show=lambda *a: shown.append(1))
     assert lifecycle.WindowLifecycleMixin.restore_window(window) is None
     assert shown == []
+
+
+def test_the_drafts_are_saved_before_the_slow_node_stop(monkeypatch):
+    import main_window.window_lifecycle as lifecycle
+    window, order = _teardown_window()
+    monkeypatch.setattr(lifecycle, "save_drafts_before_exit", lambda w: order.append("drafts"))
+    monkeypatch.setattr(lifecycle, "run_teardown_step_on_ui_thread", lambda fn, timeout=None: fn())
+    monkeypatch.setattr(lifecycle.wx, "CallAfter", lambda fn, *a: fn(*a))
+    lifecycle.WindowLifecycleMixin._perform_shutdown(window)
+    assert order.index("drafts") < order.index("wpp") and order.count("drafts") == 2
 
 
 def run_teardown_order():
