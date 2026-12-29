@@ -17,6 +17,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from packaging.markers import Marker
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import Version
@@ -227,3 +228,35 @@ def test_uv_lock_resolves_the_same_pins():
         if wanted not in locked.get(name, set()):
             stale.append(f"{req.name}=={wanted} (uv.lock has {sorted(locked.get(name, []))})")
     assert not stale, f"uv.lock is stale — run `uv lock`: {stale}"
+
+
+SYSTEMS = {
+    "windows": {"sys_platform": "win32", "platform_system": "Windows", "os_name": "nt",
+                "platform_machine": "AMD64"},
+    "mac-arm64": {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix",
+                  "platform_machine": "arm64"},
+    "mac-intel": {"sys_platform": "darwin", "platform_system": "Darwin", "os_name": "posix",
+                  "platform_machine": "x86_64"},
+}
+
+
+@pytest.mark.parametrize("system", SYSTEMS)
+def test_requirements_txt_lists_what_its_packages_need_on_each_system(system):
+    """A package left to pip is the newest of the day: the same commit then builds
+    another app, and one that breaks it is met by whoever builds next. Some are needed
+    on a Mac only, so an install on Windows does not show that they are missing."""
+    env = {**SYSTEMS[system], "python_version": "3.13", "python_full_version": "3.13.0",
+           "implementation_name": "cpython", "platform_python_implementation": "CPython", "extra": ""}
+    listed = {canonicalize_name(req.name): _pin(req) for req in _read_requirements("requirements.txt").values()
+              if req.marker is None or req.marker.evaluate(env)}
+    locked = {}
+    for package in tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]:
+        locked.setdefault(package["name"], {})[package.get("version")] = package
+    missing = {}
+    for name, version in listed.items():
+        for needed in locked[name][version].get("dependencies", []):
+            if "marker" in needed and not Marker(needed["marker"]).evaluate(env):
+                continue
+            if needed["name"] not in listed:
+                missing.setdefault(needed["name"], set()).add(name)
+    assert missing == {}

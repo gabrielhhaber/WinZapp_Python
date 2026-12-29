@@ -157,6 +157,19 @@ def test_no_other_build_step_installs_a_package_without_a_hash():
     assert found == {"macos/build_app.py": 2, "neonize_bridge/build_neonize.py": 1}
 
 
+def test_the_workflows_install_nothing_else_unhashed():
+    """A range or a bare name in one of them is a version nobody counts."""
+    counted = {"pip", "-r requirements.txt", "-r requirements-dev.txt"}
+    seen = set()
+    for workflow in ("ci.yml", "neonize-dll.yml", "build-macos.yml"):
+        text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+        for line in re.findall(r"-m pip install (.+)", text):
+            if "--require-hashes" not in line:
+                seen |= set(re.findall(r"-r \S+|(?<!\S)[^-\s]\S*", re.sub(r"--\S+", "", line)))
+    assert "-r requirements-dev.txt" in seen
+    assert {re.sub(r"^requirements\S*$", "", item) for item in seen} - {""} <= counted
+
+
 def test_requirements_txt_fixes_every_line():
     lines = (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
     assert [line for line in lines if line.strip() and not line.startswith("#") and "==" not in line] == []

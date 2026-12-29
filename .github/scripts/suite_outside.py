@@ -101,9 +101,10 @@ def mac_extra() -> list:
 
 
 def mac_packages():
-    """What the app adds to requirements.txt, whose own lines are all fixed, and what
-    pip builds a package without a wheel with (PyAudio)."""
-    return pip("macosx_15_0_arm64", *mac_extra(), "setuptools", "wheel")
+    """What the app adds to requirements.txt, which fixes everything else a Mac gets
+    (tests/test_requirements_in_sync.py), and what pip builds a package without a wheel
+    with (PyAudio). The same on both Macs: PyObjC's wheels serve the two."""
+    return pip("macosx_15_0_arm64", *mac_extra(), "setuptools", "wheel", "pip")
 
 
 def locked(lock) -> list:
