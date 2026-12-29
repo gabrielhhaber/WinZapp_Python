@@ -20139,6 +20139,11 @@ msgstr ""
 "acesta."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "startup_still_closing"
+msgid "WinZapp is still closing. It will start automatically when ready."
+msgstr "WinZapp se mai închide. Va porni automat când va fi gata."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "startup_update_in_progress"
 msgid ""
 "WinZapp is still finishing an update and cannot open yet. It opens by itself"

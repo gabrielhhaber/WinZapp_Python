@@ -337,6 +337,9 @@
 
 <p>Historie wiadomości w obu kopiach są osobne. Aby dodać brakujące wiadomości i pobrane pliki z drugiej kopii, zamknij ją, wybierz Plik &gt; „Scal wiadomości z innej kopii...” i wskaż jej folder. Scalanie nastąpi po ponownym uruchomieniu bieżącego konta. Wersja przenośna może także sama zaproponować scalenie przy starcie, gdy zainstalowana kopia zawiera brakujące wiadomości. Dane drugiej kopii pozostają bez zmian.</p>
 
+<h3>Uruchamianie WinZappa, gdy jeszcze się zamyka</h3>
+<p>Jeśli uruchomisz WinZappa, gdy poprzednie okno jeszcze się zamyka, na przykład zaraz po Zakończ, program czeka do 45 sekund, a potem otwiera się sam. Po sekundzie oczekiwania raz informuje, że WinZapp jeszcze się zamyka i uruchomi się automatycznie.</p>
+
   </section>
 
   <section id="nawigacja" class="wiki-section" aria-labelledby="h-nawigacja">
@@ -1708,6 +1711,7 @@
   <tr><td class="field-name">Jeszcze niewydane</td><td>Powiadomienia: po aktywowaniu powiadomienia WinZapp otwiera czat i ustawia fokus dokładnie na wiadomości, której dotyczy powiadomienie, a nie na separatorze nieprzeczytanych ani na innej wiadomości; wiadomość starsza niż wczytana strona jest czytana z bazy danych w tle.</td></tr>
   <tr><td class="field-name">Jeszcze niewydane</td><td>Czaty: jeśli zapis danych czatu (liczby nieprzeczytanych, nazwy, stanu archiwizacji, ostatniej wiadomości) się nie powiedzie, na przykład z powodu chwilowej blokady bazy danych, WinZapp zachowuje czat jako oczekujący i próbuje ponownie kilka razy oraz jeszcze raz przy zamykaniu, zamiast o nim zapomnieć.</td></tr>
   <tr><td class="field-name">Jeszcze niewydane</td><td>Zamykanie: jeśli nagrywana jest wiadomość głosowa (także wstrzymana), WinZapp pyta przed zamknięciem: "Trwa nagrywanie wiadomości głosowej. Odrzucić nagranie i zakończyć?". Domyślnie wybrane jest Anuluj i nagrywanie trwa dalej; "Odrzuć i zakończ" zatrzymuje je i usuwa, nigdy go nie wysyłając. Pytanie nie pojawia się, gdy Windows kończy sesję.</td></tr>
+  <tr><td class="field-name">Jeszcze niewydane</td><td>Uruchomienie WinZapp, gdy poprzednie okno jeszcze się zamyka (na przykład zaraz po Zakończ), czeka teraz na koniec zamykania, do 45 sekund, a potem otwiera się normalnie, zamiast kończyć bez otwarcia czegokolwiek i wymagać drugiego uruchomienia.</td></tr>
   <tr><td class="field-name">Jeszcze niewydane</td><td>Wiadomości głosowe bez dźwięku: w czacie i podczas nagrywania statusu WinZapp informuje, że w nagraniu nie słychać dźwięku, i prosi o sprawdzenie mikrofonu. Jeśli redukcja szumów usunie cały dźwięk z nagrania, WinZapp traktuje to jak nieudaną redukcję. Zależnie od ustawienia wiadomość zostaje wysłana bez redukcji lub oczekuje na wysłanie. Dziennik zapisuje też użyty mikrofon i poziom nagrania.</td></tr>
   <tr><td class="field-name">Jeszcze niewydane</td><td>Łączenie za pomocą numeru telefonu (Neonize): gdy telefon poprosi o nowy kod w trakcie łączenia, WinZapp wyświetla go w oknie, odtwarza dźwięk i odczytuje komunikat. Wcześniej w oknie pozostawał stary kod, który już nie działał.</td></tr>
   <tr><td class="field-name">Jeszcze niewydane</td><td>Listy ogłoszeniowe (Neonize): wiadomość wysłana przez kontakt za pomocą listy ogłoszeniowej trafia teraz do istniejącego czatu z tym kontaktem. Wcześniej pojawiała się w osobnym czacie z nazwą z profilu nadawcy, w którym nie można było odpowiedzieć. Jeśli taki osobny czat już powstał, nadal jest widoczny na liście i można go usunąć.</td></tr>

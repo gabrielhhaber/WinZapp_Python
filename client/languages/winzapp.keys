@@ -3117,6 +3117,7 @@
   "startup_critical_title": "WinZapp — Startup error",
   "startup_invalid_account": "WinZapp could not open the requested account ({account}): it does not exist, has been archived or is being deleted.",
   "startup_origin_copy_running": "This account was copied from another WinZapp that is open now. Both are the same device for WhatsApp, and running them together can lose messages. Close the other WinZapp, then open this one again.",
+  "startup_still_closing": "WinZapp is still closing. It will start automatically when ready.",
   "startup_update_in_progress": "WinZapp is still finishing an update and cannot open yet. It opens by itself when the installation is done. If it has not opened within a few minutes, end WinZapp.exe in Task Manager and open WinZapp again.",
   "status": "Status",
   "status_add": "Add status",
