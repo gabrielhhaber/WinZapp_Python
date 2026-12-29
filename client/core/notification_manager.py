@@ -1599,11 +1599,11 @@ class NotificationManager:
             toast.group    = self._toast_group()
             toast.duration = ToastDuration.Short   # ~5 seconds on screen
             # Each toast.text_fields entry becomes its own <text> element in
-            # the notification's XML — an embedded "\n" inside a single entry
-            # does NOT force a line break (Windows' toast renderer collapses
-            # it), which is why the "✉️ N não lidas" line used to run
-            # straight into the message body instead of appearing below it.
-            # A separate list entry is a real second line.
+            # the notification's XML. A "\n" between the body and the count
+            # inside one element did not separate them (the "✉️ N não lidas"
+            # line ran into the message), so the count keeps its own element
+            # and also opens with a break for the screen reader (see
+            # toast_unread_field(), do not drop it).
             # A reply to the user is one sentence in the title (the text comes
             # after its colon), so its body is empty and gets no element: an
             # empty one is read as a stray pause.
