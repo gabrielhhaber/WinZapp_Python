@@ -3905,7 +3905,7 @@ msgid "Stop sharing &desktop audio"
 msgstr "Parar de compartilhar áudio da área de &trabalho"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/call_desktop_audio.py client/main_window/calls.py
+#: client/main_window/call_desktop_audio.py
 msgctxt "call_desktop_stopped"
 msgid "Desktop audio sharing stopped."
 msgstr "O compartilhamento de áudio da área de trabalho parou."
