@@ -38,7 +38,7 @@ does not carry them and that workflow does not run them.
 
 The rule above looks at the whole pull request, as it must: the last commit is what
 gets merged. On its own it repeats the engine's builds for every commit, also one
-that only touches a text. So the jobs below record how they ended, and with what:
+that only touches a text. So the jobs below record what they passed with:
 
 | Workflow | Jobs |
 | --- | --- |
@@ -51,15 +51,18 @@ that only touches a text. So the jobs below record how they ended, and with what
   the Mac app, which carries the whole client, everything but `tests/`, `docs/`,
   `.claude/`, `.serena/` and the other workflows, plus the modules of `tests/` that
   `macos/tests` imports.
-- `.github/actions/suite-result` keeps the records, small cache entries named after
-  that value. A job records "started" when it begins and "passed" as its last step.
-  The job `changes` skips it only when the newest record of exactly this value is
-  "passed". A notice names the run that passed; its artifact is there, for as long as
-  GitHub keeps it (14 days for the Mac app).
-- So a pass is taken back by any later run that does not pass: one repeated by hand
-  that fails, is cancelled or loses its runner leaves "started" as the newest record.
-  The exception is a "started" that could not be saved (a warning in that step's log).
-  A run started with `workflow_dispatch` or from `main` records nothing.
+- As its last step a job records its pass, a small cache entry named after that value,
+  the run and the attempt (`.github/actions/suite-result`). `changes` looks for one with
+  exactly this value.
+- The record is not enough to skip the job. `.github/scripts/suite_passed.py` asks
+  GitHub's own history of runs whether that attempt did succeed and whether any
+  execution of the same job in the branch's pull request runs ended otherwise since: a
+  failure, a cancellation, a lost runner, one still going. GitHub records those by
+  itself, so a pass is taken back also when the cache was down at that moment.
+- A later failure with other inputs counts against the pass too: the job runs once more
+  than it had to. So does a pass that takes more than 60 questions to confirm.
+- A notice names the run that passed; its artifact is there, for as long as GitHub
+  keeps it (14 days for the Mac app).
 - It compares contents, not commits. A force push, a merge of `main` that brings an
   engine change, a run cancelled by the next push and a failed run need no rule of
   their own: their value never passed, so the job runs.
@@ -69,7 +72,8 @@ that only touches a text. So the jobs below record how they ended, and with what
   changes. To try them again, repeat the run by hand; the next pull request does too.
 - Never reused: a run repeated by hand, a push to `main`, a run started by hand, and a
   pull request from a fork, where the code of an earlier commit could have written the
-  record itself. An entry GitHub dropped, or a lookup that fails, runs the job.
+  record itself. An entry GitHub dropped, a lookup that fails or a history that cannot
+  be read runs the job.
 - The Mac app's runtime carries the commit it was built from (`STAMP`), so the
   artifact of the earlier run names that commit. Everything else in it is the same.
 - The two Mac builds of a workflow go together: if one did not pass, both run.

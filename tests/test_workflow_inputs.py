@@ -108,30 +108,27 @@ REUSED = [("ci.yml", "neonize", "neonize-bridge", "neonize_inputs"),
 
 @pytest.mark.parametrize("workflow, output, name, inputs", REUSED,
                          ids=[f"{w}-{n}" for w, _, n, _ in REUSED])
-def test_a_job_is_repeated_unless_it_last_passed_with_these_inputs(workflow, output, name, inputs):
+def test_a_job_is_repeated_unless_it_passed_with_these_inputs(workflow, output, name, inputs):
     jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
     job, changes = jobs[name], jobs["changes"]
     assert job["needs"] == "changes"
     # In doubt it runs: only a plain "false" skips it, also after a failed `changes`.
     assert job["if"].startswith("${{ !cancelled() && needs.changes.outputs.%s != 'false'" % output)
 
-    # "started" before any work, "passed" as the very last step, both under the
-    # name and value `changes` looks up, one lookup per leg.
-    records = _steps(job, RESULT)
-    assert [step["with"]["record"] for step in records] == ["started", "passed"]
-    started, passed = (job["steps"].index(step) for step in records)
-    assert passed == len(job["steps"]) - 1
-    assert [step["uses"].split("@")[0] for step in job["steps"][:started]] == ["actions/checkout"]
-    for step in records:
-        assert "if" not in step, "`passed` after a failed step would be a lie"
-        assert step["with"]["value"] == "${{ needs.changes.outputs.%s }}" % inputs
-    assert records[0]["with"]["name"] == records[1]["with"]["name"]
+    # The pass is the very last step, under the name and value `changes` looks up,
+    # one lookup per leg.
+    record, = _steps(job, RESULT)
+    assert job["steps"][-1] is record and "if" not in record
+    assert record["with"] == {"record": "passed", "name": record["with"]["name"],
+                              "value": "${{ needs.changes.outputs.%s }}" % inputs}
     lookups = {step["with"]["name"]: step for step in _steps(changes, RESULT)}
     answer = changes["outputs"][output]
-    legs = [fill(records[0]["with"]["name"]) for fill in _legs(job)]
-    for leg in legs:
+    legs = [(fill(record["with"]["name"]), fill(job["name"])) for fill in _legs(job)]
+    for leg, shown in legs:
         look = lookups[leg]
-        assert look["with"] == {"name": leg, "value": changes["outputs"][inputs]}
+        # The name GitHub's history knows the job by: another one confirms nothing.
+        assert look["with"] == {"name": leg, "value": changes["outputs"][inputs],
+                                "job": shown, "workflow": workflow}
         assert look["if"] == "${{ env.MAY_REUSE == 'true' }}"
         assert f"steps.{look['id']}.outputs.passed != 'true'" in answer
     if output in ("neonize", "wppconnect"):
@@ -140,13 +137,16 @@ def test_a_job_is_repeated_unless_it_last_passed_with_these_inputs(workflow, out
         assert answer.count("||") == len(legs) - 1
 
 
-def test_the_newest_record_of_exactly_these_inputs_decides():
-    """A run that fails, is cancelled or loses its runner leaves "started" on top
-    of an earlier "passed", and the inputs count as not passed again."""
+def test_a_record_alone_never_skips_a_job():
+    """The cache says that these inputs passed; only GitHub's history says that
+    nothing went wrong since (suite_passed.py)."""
     action = _load(ROOT / ".github" / "actions" / "suite-result" / "action.yml")
-    steps = action["runs"]["steps"]
     look, = _steps(action["runs"], "actions/cache/restore@")
     keep, = _steps(action["runs"], "actions/cache/save@")
+    confirm, = [step for step in action["runs"]["steps"] if step.get("id") == "confirm"]
+    assert action["outputs"]["passed"]["value"] == "${{ steps.confirm.outputs.passed }}"
+    assert 'suite_passed.py "$RECORD" "$JOB" "$WORKFLOW"' in confirm["run"]
+    assert confirm["env"]["RECORD"] == "${{ steps.%s.outputs.cache-matched-key }}" % look["id"]
     prefix = "suite-${{ inputs.name }}-${{ inputs.value }}-"
     # The prefix ends after the whole value. The exact key must not exist, or it
     # would win over a newer record.
@@ -157,10 +157,8 @@ def test_the_newest_record_of_exactly_these_inputs_decides():
     # Same path and flag, or one system never finds what another one saved.
     for option in ("path", "enableCrossOsArchive"):
         assert look["with"][option] == keep["with"][option]
-    assert action["outputs"]["passed"]["value"] == (
-        "${{ endsWith(steps.%s.outputs.cache-matched-key, '-passed') }}" % look["id"])
     # Without a value nothing is looked up or recorded: every such job would share it.
-    assert all("inputs.value != ''" in step["if"] for step in steps if step["name"] != "Say where it passed")
+    assert all("inputs.value != ''" in step["if"] for step in (look, keep))
 
 
 @pytest.mark.parametrize("workflow", ["ci.yml", "neonize-dll.yml", "build-macos.yml"])
@@ -171,6 +169,7 @@ def test_who_may_reuse_a_result(workflow):
                       "github.event.pull_request.head.repo.full_name == github.repository"):
         assert condition in may
     assert "||" not in may
+    assert changes["permissions"] == {"contents": "read", "actions": "read"}
     # A skipped job would skip what needs the jobs after it (the draft release).
     assert "if" not in changes
 

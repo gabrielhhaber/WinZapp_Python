@@ -79,6 +79,9 @@ jobs:
   changes:
     name: Whether the app would be a new one
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read       # how earlier runs ended (.github/scripts/suite_passed.py)
     env:
       # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
       # code of a fork's earlier commit could have written the record itself.
@@ -104,6 +107,8 @@ jobs:
         with:
           name: mac-app-arm64
           value: ${{ steps.inputs.outputs.mac_app_inputs }}
+          job: "Build WinZapp.app (arm64)"
+          workflow: build-macos.yml
 
       - name: Did the Intel app already build with these inputs?
         id: x86_64
@@ -113,8 +118,11 @@ jobs:
         with:
           name: mac-app-x86_64
           value: ${{ steps.inputs.outputs.mac_app_inputs }}
+          job: "Build WinZapp.app (x86_64)"
+          workflow: build-macos.yml
 
   build:
+    name: Build WinZapp.app (${{ matrix.arch }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     strategy:
@@ -131,16 +139,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Until "passed" is recorded at the end, these inputs count as not passed,
-      # also after an earlier success (.github/actions/suite-result/action.yml).
-      - name: Record that these inputs are being tried
-        continue-on-error: true
-        uses: ./.github/actions/suite-result
-        with:
-          record: started
-          name: mac-app-${{ matrix.arch }}
-          value: ${{ needs.changes.outputs.inputs }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

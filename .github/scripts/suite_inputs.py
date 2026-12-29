@@ -5,7 +5,7 @@ result.
 
 prints, for $GITHUB_OUTPUT, `neonize_inputs=<hash>` and the like. The
 hash covers the name, the mode and the content of every file the suite depends on,
-in the merged commit that is checked out. A job records how it ended under that
+in the merged commit that is checked out. A job records its pass under that
 value; a later commit of the same pull request with the same value does not run a
 job that passed again (.github/actions/suite-result/action.yml,
 docs/reference/ci-workflows.md).
@@ -41,7 +41,7 @@ WORKFLOW = {
 }
 
 ALWAYS = (".github/scripts/suite_inputs.py", ".github/scripts/suites_needed.py",
-          ".github/actions/suite-result/action.yml")
+          ".github/scripts/suite_passed.py", ".github/actions/suite-result/action.yml")
 
 
 def _suite(name, root):

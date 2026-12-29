@@ -40,6 +40,7 @@ FILES = {
     ".github/workflows/release.yml": "1\n",
     ".github/scripts/suite_inputs.py": "1\n",
     ".github/scripts/suites_needed.py": "1\n",
+    ".github/scripts/suite_passed.py": "1\n",
     ".github/actions/suite-result/action.yml": "1\n",
 }
 ALL = {"neonize", "wppconnect", "neonize_dll", "mac_app"}
@@ -105,6 +106,7 @@ NEONIZE = {"neonize", "neonize_dll", "mac_app"}
     (".github/workflows/neonize-dll.yml", {"neonize_dll"}),
     (".github/workflows/build-macos.yml", {"mac_app"}),
     (".github/scripts/suite_inputs.py", ALL),
+    (".github/scripts/suite_passed.py", ALL),
     (".github/actions/suite-result/action.yml", ALL),
     ("tests/test_a.py", set()),
     ("docs/a.md", set()),

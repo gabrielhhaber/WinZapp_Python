@@ -120,12 +120,15 @@ jobs:
   # Which of the two suites with a build of their own (the Neonize bridge's and
   # the WPPConnect Server's) the PR can change the result of. The rule, and why
   # a suite runs when in doubt: .github/scripts/suites_needed.py
-  # A suite whose last run in this pull request passed with exactly the same inputs
-  # is not run again for a commit that touches something else
+  # A suite that passed in this pull request with exactly the same inputs, and did
+  # not end otherwise since, is not run again for a commit that touches something else
   # (.github/scripts/suite_inputs.py, .github/actions/suite-result/action.yml).
   changes:
     name: Which engine suites the PR needs
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read       # how earlier runs ended (.github/scripts/suite_passed.py)
     env:
       # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
       # code of a fork's earlier commit could have written the record itself.
@@ -158,6 +161,8 @@ jobs:
         with:
           name: wppconnect
           value: ${{ steps.decide.outputs.wppconnect_inputs }}
+          job: "WPPConnect Server tests (Jest)"
+          workflow: ci.yml
 
       - name: Did the Neonize suite already pass with these inputs?
         id: neonize_passed
@@ -167,6 +172,8 @@ jobs:
         with:
           name: neonize
           value: ${{ steps.decide.outputs.neonize_inputs }}
+          job: "Neonize bridge tests"
+          workflow: ci.yml
 
   # The Neonize bridge (neonize_bridge/) has its own suite, its own
   # pytest.ini and its own dependencies; the root `pytest` only collects
@@ -190,16 +197,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Until "passed" is recorded at the end, these inputs count as not passed,
-      # also after an earlier success (.github/actions/suite-result/action.yml).
-      - name: Record that these inputs are being tried
-        continue-on-error: true
-        uses: ./.github/actions/suite-result
-        with:
-          record: started
-          name: neonize
-          value: ${{ needs.changes.outputs.neonize_inputs }}
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -316,16 +313,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Until "passed" is recorded at the end, these inputs count as not passed,
-      # also after an earlier success (.github/actions/suite-result/action.yml).
-      - name: Record that these inputs are being tried
-        continue-on-error: true
-        uses: ./.github/actions/suite-result
-        with:
-          record: started
-          name: wppconnect
-          value: ${{ needs.changes.outputs.wppconnect_inputs }}
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
