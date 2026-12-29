@@ -105,7 +105,6 @@ def test_the_spoken_notice_follows_the_gigabytes_setting_even_if_the_manager_nev
     prefs = Preferences(interval_minutes=1, target_bytes=1, target_action="notify", warning_repeat_minutes=0)
     service = StorageService(SimpleNamespace(preferences=lambda **kw: prefs), None,
         lambda prefs: [], lambda cancel: None, lambda fn: fn())
-    snapshot = service.snapshot = Snapshot()
     snapshot = SimpleNamespace(total_bytes=2_000_000_000, complete=True, entries=[])
     service.snapshot = snapshot
     service.measured_usage = {("all", "all"): 20}

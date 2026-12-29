@@ -6403,16 +6403,16 @@ msgstr "Chat:"
 #, python-brace-format
 msgctxt "cleanup_confirm_msg"
 msgid ""
-"This will delete {files} media file(s) ({mb:.1f} MB), freeing disk space. "
-"The messages stay, but the deleted media will not be downloaded again, by "
-"itself or by hand, unless this account is paired again. This cannot be "
-"undone. Continue?"
+"This will delete {files} media file(s) ({size}), freeing disk space. The "
+"messages stay, but the deleted media will not be downloaded again, by itself"
+" or by hand, unless this account is paired again. This cannot be undone. "
+"Continue?"
 msgstr ""
-"Questa operazione eliminerà {files} file multimediali ({mb:.1f} MB), "
-"liberando spazio su disco. I messaggi rimangono, ma i file multimediali "
-"eliminati non verranno scaricati di nuovo, automaticamente o manualmente, a "
-"meno che questo account non venga nuovamente associato. Questa operazione "
-"non può essere annullata. Vuoi continuare?"
+"Questa operazione eliminerà {files} file multimediali ({size}), liberando "
+"spazio su disco. I messaggi rimangono, ma i file multimediali eliminati non "
+"verranno scaricati di nuovo, automaticamente o manualmente, a meno che "
+"questo account non venga nuovamente associato. Questa operazione non può "
+"essere annullata. Vuoi continuare?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6441,12 +6441,12 @@ msgid ""
 "Cleanup complete.\n"
 "\n"
 "Files deleted: {files}\n"
-"Space freed: {mb:.1f} MB"
+"Space freed: {size}"
 msgstr ""
 "Pulizia completata.\n"
 "\n"
 "File eliminati: {files}\n"
-"Spazio liberato: {mb:.1f} MB"
+"Spazio liberato: {size}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6457,9 +6457,17 @@ msgstr "File che non è stato possibile eliminare: {files}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
+msgctxt "cleanup_min_size_invalid"
+msgid "The minimum size is not a valid number. Nothing was searched."
+msgstr ""
+"La dimensione minima non è un numero valido. Non è stato cercato nulla."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/media_cleanup_dialog.py
+#, python-brace-format
 msgctxt "cleanup_min_size_label"
-msgid "Minimum size (MB):"
-msgstr "Dimensione minima (MB):"
+msgid "Minimum size ({unit}):"
+msgstr "Dimensione minima ({unit}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6507,8 +6515,8 @@ msgstr "Raccolta dati…"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_header"
-msgid "{chats} chat(s) affected, {files} file(s), {mb:.1f} MB total:"
-msgstr "{chats} chat interessate, {files} file, {mb:.1f} MB in totale:"
+msgid "{chats} chat(s) affected, {files} file(s), {size} total:"
+msgstr "{chats} chat interessate, {files} file, {size} in totale:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6520,8 +6528,8 @@ msgstr "Panoramica:"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_line"
-msgid "{category}: {files} ({mb:.1f} MB)"
-msgstr "{category}: {files} ({mb:.1f} MB)"
+msgid "{category}: {files} ({size})"
+msgstr "{category}: {files} ({size})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -8555,6 +8563,7 @@ msgstr "&Disattiva tutto"
 #: client/core/noise_model_text.py client/core/notification_manager.py
 #: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
+#: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_manager.py
 #: client/ui/dialogs/storage_options.py
@@ -8562,7 +8571,7 @@ msgstr "&Disattiva tutto"
 #: client/ui/dialogs/storage_rules.py client/ui/dialogs/transcription_tab.py
 msgctxt "decimal_separator"
 msgid "."
-msgstr "."
+msgstr ","
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/media_files.py

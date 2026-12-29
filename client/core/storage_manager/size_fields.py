@@ -7,6 +7,7 @@ is rounded (to the kilobyte) and the bytes are written only when the text
 changed. 2 GiB stays 2147483648 bytes however often Save is pressed.
 """
 
+import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from core.size_format import GB, MB
@@ -33,17 +34,32 @@ def field_text(num_bytes: int, gigabytes: bool, separator: str = ".") -> str:
     return text.replace(".", separator)
 
 
-def parse_bytes(text, gigabytes: bool, separator: str = ".", maximum: int = MAXIMUM_BYTES) -> int:
-    """Whole bytes of what was typed; ValueError for empty, negative or too large."""
+def typed_number(text) -> Decimal:
+    """What was typed, "," or "." for the decimals; ValueError for empty,
+    negative or not a finite number."""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("missing number")
-    cleaned = text.strip().replace(separator, ".").replace(",", ".")
     try:
-        value = Decimal(cleaned)
+        value = Decimal(text.strip().replace(",", "."))
     except InvalidOperation:
         raise ValueError("not a number") from None
     if not value.is_finite() or value < 0:
         raise ValueError("number outside range")
+    return value
+
+
+# "2.000" where the decimals take a comma, "2,000" where they take a point.
+_THOUSANDS = re.compile(r"[1-9]\d{0,2}([.,])\d{3}")
+
+
+def parse_bytes(text, gigabytes: bool, separator: str = ".", maximum: int = MAXIMUM_BYTES) -> int:
+    """Whole bytes of what was typed; ValueError for empty, negative or too large,
+    for thousands ("2.000" would be taken for 2) and for a number so small that
+    it would become 0, which means "no limit" in every one of these fields."""
+    value = typed_number(text)
+    thousands = _THOUSANDS.fullmatch(text.strip())
+    if thousands and thousands.group(1) != separator:
+        raise ValueError("thousands separator")
     # Compared before any multiplication or int(): "1e999999999" overflows the
     # decimal context and "1e100000000" would build a huge int and freeze the UI.
     try:
@@ -52,7 +68,7 @@ def parse_bytes(text, gigabytes: bool, separator: str = ".", maximum: int = MAXI
         size = int(value * _scale(gigabytes))
     except ArithmeticError:
         raise ValueError("number outside range") from None
-    if size > maximum:
+    if size > maximum or (value and not size):
         raise ValueError("number outside range")
     return size
 

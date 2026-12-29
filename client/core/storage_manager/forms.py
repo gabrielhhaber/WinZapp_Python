@@ -1,15 +1,14 @@
 """Strict form parsing and portable preferences without identities or paths."""
-import math
 
 from .policy import Preferences
+from .size_fields import typed_number
 
 
 def number(text, *, integer=False, maximum=10**15):
-    if not isinstance(text, str) or not text.strip():
-        raise ValueError("missing number")
-    value = float(text.strip().replace(",", "."))
-    if not math.isfinite(value) or value < 0 or value > maximum:
+    typed = typed_number(text)
+    if typed > maximum:
         raise ValueError("number outside range")
+    value = float(typed)
     if integer and not value.is_integer():
         raise ValueError("whole number required")
     return int(value) if integer else value

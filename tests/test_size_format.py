@@ -11,7 +11,11 @@ from core.size_format import format_size
     (1_000_000, False, "1.00 MB"), (1_500_000, False, "1.50 MB"),
     (12_340_000, False, "12.3 MB"), (123_400_000, False, "123 MB"),
     (999_999_999, False, "1000 MB"),
-    (5_000_000, True, "<0.01 GB"), (10_000_000, True, "0.01 GB"),
+    # A small file keeps its size with the GB option on, a disk is short without it.
+    (1, True, "<0.01 MB"), (5_000_000, True, "5.00 MB"), (9_999_999, True, "10.0 MB"),
+    (10_000_000, True, "0.01 GB"),
+    (99_999_999_999, False, "100000 MB"), (100_000_000_000, False, "100 GB"),
+    (512_110_190_592, False, "512 GB"),
     (1_000_000_000, True, "1.00 GB"), (1_073_741_824, True, "1.07 GB"),
     (250_000_000_000, True, "250 GB"),
 ])

@@ -6359,14 +6359,14 @@ msgstr "Conversas:"
 #, python-brace-format
 msgctxt "cleanup_confirm_msg"
 msgid ""
-"This will delete {files} media file(s) ({mb:.1f} MB), freeing disk space. "
-"The messages stay, but the deleted media will not be downloaded again, by "
-"itself or by hand, unless this account is paired again. This cannot be "
-"undone. Continue?"
+"This will delete {files} media file(s) ({size}), freeing disk space. The "
+"messages stay, but the deleted media will not be downloaded again, by itself"
+" or by hand, unless this account is paired again. This cannot be undone. "
+"Continue?"
 msgstr ""
-"Isso vai apagar {files} arquivo(s) de mídia ({mb:.1f} MB), liberando espaço "
-"em disco. As mensagens continuam, mas a mídia apagada não será baixada de "
-"novo, nem sozinha nem manualmente, a não ser que esta conta seja pareada "
+"Isso vai apagar {files} arquivo(s) de mídia ({size}), liberando espaço em "
+"disco. As mensagens continuam, mas a mídia apagada não será baixada de novo,"
+" nem sozinha nem manualmente, a não ser que esta conta seja pareada "
 "novamente. Essa ação não pode ser desfeita. Continuar?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -6396,12 +6396,12 @@ msgid ""
 "Cleanup complete.\n"
 "\n"
 "Files deleted: {files}\n"
-"Space freed: {mb:.1f} MB"
+"Space freed: {size}"
 msgstr ""
 "Limpeza concluída.\n"
 "\n"
 "Arquivos apagados: {files}\n"
-"Espaço liberado: {mb:.1f} MB"
+"Espaço liberado: {size}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6412,9 +6412,16 @@ msgstr "Arquivos que não puderam ser apagados: {files}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
+msgctxt "cleanup_min_size_invalid"
+msgid "The minimum size is not a valid number. Nothing was searched."
+msgstr "O tamanho mínimo não é um número válido. Nada foi procurado."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/media_cleanup_dialog.py
+#, python-brace-format
 msgctxt "cleanup_min_size_label"
-msgid "Minimum size (MB):"
-msgstr "Tamanho mínimo (MB):"
+msgid "Minimum size ({unit}):"
+msgstr "Tamanho mínimo ({unit}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6462,9 +6469,8 @@ msgstr "Reunindo dados…"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_header"
-msgid "{chats} chat(s) affected, {files} file(s), {mb:.1f} MB total:"
-msgstr ""
-"{chats} conversa(s) afetada(s), {files} arquivo(s), {mb:.1f} MB no total:"
+msgid "{chats} chat(s) affected, {files} file(s), {size} total:"
+msgstr "{chats} conversa(s) afetada(s), {files} arquivo(s), {size} no total:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6476,8 +6482,8 @@ msgstr "Panorama:"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_line"
-msgid "{category}: {files} ({mb:.1f} MB)"
-msgstr "{category}: {files} ({mb:.1f} MB)"
+msgid "{category}: {files} ({size})"
+msgstr "{category}: {files} ({size})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -8508,6 +8514,7 @@ msgstr "D&esativar todos"
 #: client/core/noise_model_text.py client/core/notification_manager.py
 #: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
+#: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_manager.py
 #: client/ui/dialogs/storage_options.py

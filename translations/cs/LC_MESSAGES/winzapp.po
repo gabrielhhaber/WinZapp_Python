@@ -6294,15 +6294,14 @@ msgstr "Chaty:"
 #, python-brace-format
 msgctxt "cleanup_confirm_msg"
 msgid ""
-"This will delete {files} media file(s) ({mb:.1f} MB), freeing disk space. "
-"The messages stay, but the deleted media will not be downloaded again, by "
-"itself or by hand, unless this account is paired again. This cannot be "
-"undone. Continue?"
+"This will delete {files} media file(s) ({size}), freeing disk space. The "
+"messages stay, but the deleted media will not be downloaded again, by itself"
+" or by hand, unless this account is paired again. This cannot be undone. "
+"Continue?"
 msgstr ""
-"Smaže se tento počet mediálních souborů: {files} ({mb:.1f} MB) a uvolní se "
-"místo na disku. Zprávy zůstanou, ale smazaná média se už znovu nestáhnou, "
-"samy ani ručně, dokud tento účet znovu nespárujete. Nejde to vrátit. "
-"Pokračovat?"
+"Smaže se tento počet mediálních souborů: {files} ({size}) a uvolní se místo "
+"na disku. Zprávy zůstanou, ale smazaná média se už znovu nestáhnou, samy ani"
+" ručně, dokud tento účet znovu nespárujete. Nejde to vrátit. Pokračovat?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6331,12 +6330,12 @@ msgid ""
 "Cleanup complete.\n"
 "\n"
 "Files deleted: {files}\n"
-"Space freed: {mb:.1f} MB"
+"Space freed: {size}"
 msgstr ""
 "Úklid dokončen.\n"
 "\n"
 "Smazané soubory: {files}\n"
-"Uvolněné místo: {mb:.1f} MB"
+"Uvolněné místo: {size}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6347,9 +6346,16 @@ msgstr "Soubory, které nešlo smazat: {files}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
+msgctxt "cleanup_min_size_invalid"
+msgid "The minimum size is not a valid number. Nothing was searched."
+msgstr "Minimální velikost není platné číslo. Nic se nevyhledávalo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/media_cleanup_dialog.py
+#, python-brace-format
 msgctxt "cleanup_min_size_label"
-msgid "Minimum size (MB):"
-msgstr "Minimální velikost (MB):"
+msgid "Minimum size ({unit}):"
+msgstr "Minimální velikost ({unit}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6397,8 +6403,8 @@ msgstr "Shromažďuji údaje…"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_header"
-msgid "{chats} chat(s) affected, {files} file(s), {mb:.1f} MB total:"
-msgstr "Dotčené chaty: {chats}, soubory: {files}, celkem {mb:.1f} MB:"
+msgid "{chats} chat(s) affected, {files} file(s), {size} total:"
+msgstr "Dotčené chaty: {chats}, soubory: {files}, celkem {size}:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6410,8 +6416,8 @@ msgstr "Přehled:"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_line"
-msgid "{category}: {files} ({mb:.1f} MB)"
-msgstr "{category}: {files} ({mb:.1f} MB)"
+msgid "{category}: {files} ({size})"
+msgstr "{category}: {files} ({size})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -8425,6 +8431,7 @@ msgstr "V&ypnout vše"
 #: client/core/noise_model_text.py client/core/notification_manager.py
 #: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
+#: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
 #: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_manager.py
 #: client/ui/dialogs/storage_options.py

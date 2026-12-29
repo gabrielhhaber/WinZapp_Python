@@ -35,7 +35,10 @@ become 1 GB (7 percent less).
   Something under half a kilobyte shows its exact digits, never "0".
 - `parse_bytes(text, gigabytes)`: exact Decimal arithmetic; empty, negative,
   not a number, not finite or above 10**15 bytes raise ValueError, as before.
-  Both "," and the language's separator are accepted. 1.5 GB is 1500000000.
+  "," and "." both write the decimals, in every language. 1.5 GB is 1500000000.
+  Thousands are refused: "2.000" where the decimals take a comma ("2,000" where
+  they take a point) would be read as 2, and a target of 2 MB pauses the
+  downloads. So is a number that would become 0 bytes, which means "no limit".
 - `read_field(text, shown, stored, gigabytes)`: when the text is the one first
   shown, the stored bytes come back untouched; otherwise the text is parsed.
 
@@ -58,7 +61,29 @@ typed number is never misread. The labels refresh at the next load.
 The unit of the sizes in the manager's rows changes only when the manager is
 reopened, not while it is open.
 
+## The unit is the one asked for, with two exceptions
+
+`format_size` writes a size under 0.01 GB in MB even with the option on: nearly
+every message file is below that, and "<0.01 GB" for all of them says nothing
+in a window that deletes files. With the option off a size from 100 GB on is
+written in GB: a disk read "512110 MB". The typed fields have no exception:
+their label names the one unit they are read in.
+
+## Media cleanup
+
+The window opened from the same page (`ui/dialogs/media_cleanup_dialog.py`) uses
+`size_text` and `parse_bytes`, so a file has one size in both windows. A minimum
+that is not a number searches nothing: it used to count as 0, every file.
+
 ## Other formatters (not unified)
+
+`media_max_mb` ("Download media up to", same page) stays a number of 1024**2
+bytes: the setting stores the number, not bytes, so a new base would change the
+limit everybody has by 5 percent without a word.
+
+The size of a document in a message (`ui/conversation_panel/formatting.py`,
+`main_window/chat_list.py`, `notification_manager._notif_filesize`) divides by
+1024 and goes from B to GB; it describes one file and is never compared here.
 
 `call_neteq_component_text.size_text`, `cuda_components/text.size_text`,
 `noise_model_text.size_text`, `profile_backup.size_text` and
