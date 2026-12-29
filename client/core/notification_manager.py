@@ -61,6 +61,7 @@ from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
 from core.notification_target import message_id_to_focus
 from core.notification_ledger import NotificationLedger
+from core.sentence_end import close_sentence
 from core.utils import (
     CONTEXT_SUB_KEYS, contact_dedup_key, has_binary_signature, link_preview_text, is_voice_message, video_label)
 from core.vcard_payload import card_name
@@ -511,31 +512,20 @@ def format_toast_unread_suffix(unread_count: int, i18n) -> str:
     return f"✉️ {text}"
 
 
-# Marks that already end a sentence, and what may follow one of them.
-_SENTENCE_ENDS = (".", "!", "?", "…", "。", "！", "？", "؟", "۔", "।")
-_AFTER_SENTENCE_END = "\"')]}»”’"
-
-
-def end_sentence(text: str) -> str:
-    """*text* closed with a full stop, when it does not end a sentence yet.
+def text_with_unread_line(title: str, body: str, suffix: str) -> tuple[str, str]:
+    """Title and body as a notification shows them above the unread line: the
+    last of the two that has text is closed with a full stop. Unchanged when
+    there is no unread line.
 
     A screen reader reads a notification's parts one after the other with only
     a space between them, and a line break does not change that: the full stop
     is what keeps "✉️ N mensagens não lidas" apart from the message text.
     """
-    text = str(text).rstrip()
-    if not text or text.rstrip(_AFTER_SENTENCE_END).endswith(_SENTENCE_ENDS):
-        return text
-    return f"{text}."
-
-
-def text_with_unread_line(title: str, body: str, suffix: str) -> tuple[str, str]:
-    """Title and body as a notification shows them above the unread line: the
-    last of the two that has text is closed with a full stop. Unchanged when
-    there is no unread line."""
     if not suffix:
         return title, body
-    return (title, end_sentence(body)) if body else (end_sentence(title), body)
+    if body:
+        return title, close_sentence(body)
+    return close_sentence(title), body
 
 
 def format_locked_notification(unread_count: int, i18n, app_name="WinZapp") -> tuple[str, str]:
@@ -1616,7 +1606,7 @@ class NotificationManager:
             # Each toast.text_fields entry becomes its own <text> element in
             # the notification's XML. A "\n", inside an element or at the start
             # of one, does not separate the count from the message for a screen
-            # reader: see end_sentence().
+            # reader: see text_with_unread_line().
             # A reply to the user is one sentence in the title (the text comes
             # after its colon), so its body is empty and gets no element: an
             # empty one is read as a stray pause.

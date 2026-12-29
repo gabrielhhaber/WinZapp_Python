@@ -7,10 +7,8 @@ unread count — reported live as a reaction to your own already-read
 message still announcing an unread envelope with nothing behind it.
 """
 
-import pytest
-
 from core.notification_manager import (
-    end_sentence, format_toast_unread_suffix, text_with_unread_line,
+    format_toast_unread_suffix, text_with_unread_line,
 )
 
 
@@ -41,26 +39,11 @@ class TestFormatToastUnreadSuffix:
         assert format_toast_unread_suffix(3, _FakeI18n()) == "✉️ 3 mensagens não lidas"
 
 
-@pytest.mark.parametrize(("text", "expected"), [
-    ("bom dia povo", "bom dia povo."),
-    ("bom dia 😂", "bom dia 😂."),
-    ("📷 Foto  ", "📷 Foto."),
-    ("já terminou.", "já terminou."),
-    ("tudo bem?", "tudo bem?"),
-    ("oba!", "oba!"),
-    ("esperando…", "esperando…"),
-    ("كيف حالك؟", "كيف حالك؟"),
-    ('ele disse "vem."', 'ele disse "vem."'),
-    ("(amanhã)", "(amanhã)."),
-    ("", ""),
-])
-def test_end_sentence(text, expected):
-    assert end_sentence(text) == expected
-
-
 def test_only_the_text_right_above_the_unread_line_is_closed():
     assert text_with_unread_line("Ana", "oi", "✉️ 2") == ("Ana", "oi.")
     # A reply to the user is all title, with no body.
     assert text_with_unread_line("Ana replied to you: oi", "", "✉️ 2") == (
         "Ana replied to you: oi.", "")
     assert text_with_unread_line("Ana", "oi", "") == ("Ana", "oi")
+    # The shared rule of core/sentence_end.py: no second stop before an emoji.
+    assert text_with_unread_line("Ana", "Pronto. 😊", "✉️ 2") == ("Ana", "Pronto. 😊")
