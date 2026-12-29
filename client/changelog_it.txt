@@ -394,6 +394,7 @@ CORREZIONI
 - Meta AI (WPPConnect): l'accettazione dei termini di servizio nella finestra di WinZapp ora viene registrata davvero in WhatsApp, come con Neonize. Prima poteva sembrare accettata e il messaggio veniva comunque rifiutato, con l'avviso di accettare i termini sul telefono (issue 1428).
 - Notifiche: il testo del messaggio ora termina con un punto prima della riga "✉️ N messaggi non letti", così lo screen reader non legge le due cose insieme.
 - Chiamate (Neonize): dopo aver risposto a una chiamata sul telefono, WinZapp poteva restare fino a 2 ore senza squillare per le successive; ora squillano. Una chiamata che squilla senza risposta smette solo di squillare in WinZapp, senza inviare un rifiuto che poteva terminare la chiamata in corso sul telefono. Una breve interruzione della connessione a WhatsApp non termina più la chiamata. E riagganciare termina solo la tua chiamata, mai un'altra che inizia a squillare nello stesso momento.
+- Chiamate (Neonize): le chiamate ricevute che si connettevano senza audio dovrebbero ora avere il suono da entrambe le parti. Una chiamata a cui si è risposto o che è stata rifiutata su un altro dispositivo smette di squillare in WinZapp. Se uno dei dispositivi della persona è occupato, gli altri continuano a squillare. Un errore secondario del server non termina più una chiamata già connessa. L'audio non si blocca più in attesa di un pacchetto perso, e WinZapp può usare server di chiamata di un'altra regione.
 
 V3.0.1.0
 
