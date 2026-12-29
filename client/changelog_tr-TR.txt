@@ -392,7 +392,7 @@ DÜZELTMELER
 - Görüntülü aramalar (Neonize): paketler kaybolduğunda veya sırasız geldiğinde karşı tarafın görüntüsü neredeyse tüm arama boyunca donuk kalabiliyordu. WinZapp artık paketleri yeniden sıraya koyuyor ve tam bir görüntü gelene kadar istemeyi sürdürüyor. Görüntü ayrıca esnetilmeden oranını koruyor, telefon çevrildiğinde dik gösteriliyor ve artık titremiyor.
 - Durum: "Durumum" penceresinde videolarınız artık kendiliğinden oynatılıyor ve görüntü, ekranı kaplayacak şekilde açılan pencereyi dolduruyor. Önceden video yalnızca "Durumu Oynat/Duraklat" düğmesine basınca görünüyor ve küçük bir kutuda gösteriliyordu.
 - Meta AI (WPPConnect): WinZapp penceresinde hizmet koşullarını kabul etmeniz artık Neonize'da olduğu gibi WhatsApp'a gerçekten kaydediliyor. Daha önce kabul edilmiş gibi görünüp mesaj yine de reddedilebiliyor ve koşulları telefonunuzda kabul etmenizi isteyen uyarı çıkabiliyordu (issue 1428).
-- Bildirimler: "✉️ N okunmamış mesaj" satırı artık bir satır sonundan sonra geliyor; böylece ekran okuyucu onu gelen mesajın metniyle birlikte okumuyor.
+- Bildirimler: mesaj metni artık "✉️ N okunmamış mesaj" satırından önce noktayla bitiyor; böylece ekran okuyucu ikisini birlikte okumuyor.
 
 V3.0.1.0
 
