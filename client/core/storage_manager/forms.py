@@ -4,14 +4,20 @@ from .policy import Preferences
 from .size_fields import typed_number
 
 
-def number(text, *, integer=False, maximum=10**15):
-    typed = typed_number(text)
+def number(text, *, integer=False, maximum=10**15, separator="."):
+    """The number typed in a field; *separator* is the decimal one of the language."""
+    typed = typed_number(text, separator)
     if typed > maximum:
         raise ValueError("number outside range")
     value = float(typed)
     if integer and not value.is_integer():
         raise ValueError("whole number required")
     return int(value) if integer else value
+
+
+def number_text(value, separator="."):
+    """The number as its field and its row show it, so that number() reads it back."""
+    return str(value).replace(".", separator)
 
 
 def portable(preferences):

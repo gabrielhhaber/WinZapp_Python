@@ -108,7 +108,8 @@ class StorageManagerDialog(StorageActionsMixin, StorageAuxiliaryMixin, wx.Dialog
                 self._filtered = filtered(snapshot.entries, category=category,
                     minimum=parse_bytes(self.minimum.GetValue(), self._size_gb,
                                          self.i18n.t("decimal_separator")),
-                    days=number(self.days.GetValue(), maximum=36500), now=time.time(),
+                    days=number(self.days.GetValue(), maximum=36500,
+                                separator=self.i18n.t("decimal_separator")), now=time.time(),
                     combine="all" if self.combine.GetSelection() == 0 else "any", descending=self._descending)
                 media_type = MEDIA_TYPES[max(0, self.media_type.GetSelection())]
                 if media_type:

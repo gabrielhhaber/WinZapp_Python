@@ -1,7 +1,7 @@
 """Native, explicit rule editor: drafts never consent to automatic deletion."""
 import wx
 
-from core.storage_manager.forms import number
+from core.storage_manager.forms import number, number_text
 from core.storage_manager.policy import Rule
 from core.storage_manager.size_fields import field_text, read_field, unit_name
 from .storage_presentation import category_text, gigabytes_on, size_text
@@ -67,7 +67,7 @@ class RuleEditor(wx.Dialog):
             self.media_type.SetSelection(self._types.index(rule.media_type) if rule.media_type in self._types else 0)
             self.mode.SetSelection(MODES.index(rule.mode))
             self.combine.SetSelection(0 if rule.combine == "all" else 1)
-            self.days.ChangeValue(str(rule.days))
+            self.days.ChangeValue(number_text(rule.days, i18n.t("decimal_separator")))
             self.minimum.ChangeValue(self._shown)
             self.enabled.SetValue(rule.enabled)
         else:
@@ -91,9 +91,10 @@ class RuleEditor(wx.Dialog):
     def accept(self, event):
         try:
             category = CATEGORIES[self.category.GetSelection()]
-            value = Rule(category, number(self.days.GetValue(), maximum=36500),
+            separator = self.i18n.t("decimal_separator")
+            value = Rule(category, number(self.days.GetValue(), maximum=36500, separator=separator),
                          read_field(self.minimum.GetValue(), self._shown, self._stored, self._gb,
-                                    self.i18n.t("decimal_separator")),
+                                    separator),
                          "all" if self.combine.GetSelection() == 0 else "any",
                          MODES[self.mode.GetSelection()], self.enabled.GetValue(),
                          self._types[self.media_type.GetSelection()])
@@ -136,7 +137,7 @@ class StorageRulesPanel(wx.Panel):
                     category=category_text(rule.category, self.owner.i18n),
                     mode=self.owner.i18n.t(MODE_KEYS[MODES.index(rule.mode)]),
                     state=self.owner.i18n.t("storage_rule_on" if rule.enabled else "storage_rule_off"),
-                    days=str(rule.days).replace(".", self.owner.i18n.t("decimal_separator")),
+                    days=number_text(rule.days, self.owner.i18n.t("decimal_separator")),
                     size=size_text(rule.minimum, self.owner.i18n)))
                 lines[-1] += " — " + self.owner.i18n.t(TYPE_KEYS[MEDIA_TYPES.index(rule.media_type)])
                 lines[-1] += " — " + self.owner.i18n.t("storage_match_all" if rule.combine == "all" else "storage_match_any")

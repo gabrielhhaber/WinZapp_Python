@@ -63,7 +63,7 @@ reopened, not while it is open.
 
 ## The unit is the one asked for, with two exceptions
 
-`format_size` writes a size under 0.01 GB in MB even with the option on: nearly
+`format_size` writes a size under 0.1 GB in MB even with the option on: nearly
 every message file is below that, and "<0.01 GB" for all of them says nothing
 in a window that deletes files. With the option off a size from 100 GB on is
 written in GB: a disk read "512110 MB". The typed fields have no exception:

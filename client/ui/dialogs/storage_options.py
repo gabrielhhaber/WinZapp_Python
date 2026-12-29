@@ -5,7 +5,7 @@ import json
 import time
 import wx
 
-from core.storage_manager.forms import imported, number, portable
+from core.storage_manager.forms import imported, number, number_text, portable
 from core.storage_manager.policy import Preferences
 from core.storage_manager.size_fields import field_text, read_field, unit_name
 from core.storage_manager.types import CATEGORIES
@@ -108,7 +108,7 @@ class StorageOptionsPanel(wx.ScrolledWindow):
                 self._labels[attr].SetLabel(label)
                 control.SetName(label.replace("&", ""))
             else:
-                text = str(value).replace(".", separator)
+                text = number_text(value, separator)
             control.ChangeValue(text)
         self.action.SetSelection(1 if preferences.target_action == "pause_downloads" else 0)
         self.target_scope.SetSelection(("all", "account", "shared").index(preferences.target_scope))
@@ -120,14 +120,14 @@ class StorageOptionsPanel(wx.ScrolledWindow):
         preferences.rules = list(self.owner.rules.rules)
         for attr, control in self._checks.items():
             setattr(preferences, attr, control.GetValue())
+        separator = self.i18n.t("decimal_separator")
         for attr, control in self._numbers.items():
             try:
                 if attr.endswith("_bytes"):
                     stored, shown = self._sizes[attr]
-                    value = read_field(control.GetValue(), shown, stored, self._gb,
-                                       self.i18n.t("decimal_separator"))
+                    value = read_field(control.GetValue(), shown, stored, self._gb, separator)
                 else:
-                    value = number(control.GetValue(), integer=True,
+                    value = number(control.GetValue(), integer=True, separator=separator,
                                    maximum=3650 if attr == "history_days" else 525600)
                 setattr(preferences, attr, value)
             except (ValueError, OverflowError):

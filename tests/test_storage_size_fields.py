@@ -180,7 +180,7 @@ def rule_stub(minimum_text, shown, stored, gigabytes):
         mode=value(0), enabled=value(False), media_type=value(0), _types=("",),
         _shown=shown, _stored=stored, _gb=gigabytes, result=None,
         i18n=SimpleNamespace(t=lambda key: "." if key == "decimal_separator" else key),
-        EndModal=ended.append, ended=ended)
+        GetTitle=lambda: "rule", EndModal=ended.append, ended=ended)
 
 
 def test_saving_a_rule_without_touching_its_minimum_keeps_the_stored_bytes():
@@ -198,6 +198,31 @@ def test_an_edited_rule_minimum_is_read_in_the_unit_of_the_label():
     stub = rule_stub("2.5", "5.243", 5 * 1024**2, False)
     RuleEditor.accept(stub, None)
     assert stub.result.minimum == 2_500_000
+
+
+def test_a_rule_refuses_a_thousand_days_written_with_a_point_where_a_comma_is_the_decimal(monkeypatch):
+    from ui.dialogs import storage_rules
+    warned = []
+    monkeypatch.setattr(storage_rules.wx, "MessageBox", lambda text, *args: warned.append(text))
+    stub = rule_stub("0", "0", 0, False)
+    stub.i18n = SimpleNamespace(t=lambda key: "," if key == "decimal_separator" else key)
+    stub.days = SimpleNamespace(GetValue=lambda: "1.000", SetFocus=lambda: None)
+    storage_rules.RuleEditor.accept(stub, None)
+    assert stub.result is None and not stub.ended and len(warned) == 1
+    stub.days = SimpleNamespace(GetValue=lambda: "2,125")
+    storage_rules.RuleEditor.accept(stub, None)
+    assert stub.result.days == 2.125
+
+
+def test_the_options_refuse_a_thousand_minutes_written_with_a_point_there_too():
+    stub = options_stub(Preferences(), False)
+    texts = {"decimal_separator": ","}
+    stub.i18n = SimpleNamespace(t=lambda key: texts.get(key, key))
+    stub._numbers["interval_minutes"].value = "1.000"
+    with pytest.raises(ValueError):
+        StorageOptionsPanel.collect(stub)
+    stub._numbers["interval_minutes"].value = "1000"
+    assert StorageOptionsPanel.collect(stub).interval_minutes == 1000
 
 
 # -- the option itself (Settings > Storage) and the Media cleanup window ----------------
@@ -289,3 +314,25 @@ def test_the_same_files_have_the_same_size_in_the_cleanup_and_in_the_manager(gig
     MediaCleanupDialog._on_scanned(stub, preview)
     assert stub._summary.value.splitlines() == [f"1 2 {want}", "", f"cleanup_cat_photos 2 {want}"]
     assert storage_presentation.size_text(size, stub._i18n) == want
+
+
+def _english(key):
+    import polib
+    path = Path(__file__).parents[1] / "translations" / "en-US" / "LC_MESSAGES" / "winzapp.po"
+    return next(e for e in polib.pofile(str(path)) if e.msgctxt == key).msgid
+
+
+def test_the_cleanup_confirms_and_reports_with_the_real_sentences_and_the_same_size(monkeypatch):
+    from ui.dialogs import media_cleanup_dialog as module
+    shown, spoken = [], []
+    monkeypatch.setattr(module.wx, "MessageBox", lambda text, *args: shown.append(text))
+    stub = cleanup_stub("0", False, [])
+    stub._i18n = SimpleNamespace(t=_english)
+    stub.main_window.output = spoken.append
+    stub._preview = SimpleNamespace(total_files=2, total_bytes=3_500_000)
+    module.MediaCleanupDialog._on_proceed(stub, None)
+    module.MediaCleanupDialog._on_done(stub, SimpleNamespace(
+        files_deleted=2, bytes_freed=3_500_000, files_failed=0))
+    assert len(shown) == 2 and all("3.50 MB" in text and "2" in text for text in shown)
+    assert len(spoken) == 1 and "3.50 MB" in spoken[0]
+    assert not any("{" in text for text in shown + spoken)
