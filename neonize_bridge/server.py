@@ -66,6 +66,7 @@ import pending_events
 import app_state_mirror
 import app_state_recovery
 import labels
+import library_path
 import communities
 import contacts
 import chat_listing
@@ -3834,6 +3835,7 @@ def turn_off_bot_tag():
 
 
 def main():
+    library_path.restore()
     startup_trace.mark("imports done; loading neonize")
     turn_off_bot_tag()
     media_probe.install_safe_from_magic()

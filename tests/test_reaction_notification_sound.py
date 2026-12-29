@@ -309,6 +309,25 @@ def test_mac_focus_keeps_background_banner_but_silences_reaction(monkeypatch, ma
     center.addNotificationRequest_withCompletionHandler_.assert_called_once()
 
 
+@pytest.mark.parametrize(("body", "title_shown", "body_shown"), [
+    ("oi", "Name", "oi.\n✉️"),
+    ("", "Name.", "✉️"),
+])
+def test_mac_closes_the_text_above_the_unread_line(
+        monkeypatch, mac_dispatch, body, title_shown, body_shown):
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **k: None)
+    monkeypatch.setattr("core.notification_manager.format_toast_unread_suffix",
+                        lambda count, i18n: "✉️")
+    dispatch, center = mac_dispatch
+    stub = manager()
+    stub.main_window.get_chat = lambda jid: {"unreadCount": 2}
+    dispatch(stub, "Name", body, JID)
+    framework = dispatch.__globals__["_un"]()
+    content = framework.UNMutableNotificationContent.alloc().init()
+    content.setTitle_.assert_called_once_with(title_shown)
+    content.setBody_.assert_called_once_with(body_shown)
+
+
 def test_mac_late_locked_reaction_shows_and_plays_nothing(mac_dispatch):
     dispatch, center = mac_dispatch
     stub = manager()
