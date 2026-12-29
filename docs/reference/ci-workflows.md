@@ -58,6 +58,8 @@ that only touches a text. So the jobs below record how they ended, and with what
   GitHub keeps it (14 days for the Mac app).
 - So a pass is taken back by any later run that does not pass: one repeated by hand
   that fails, is cancelled or loses its runner leaves "started" as the newest record.
+  The exception is a "started" that could not be saved (a warning in that step's log).
+  A run started with `workflow_dispatch` or from `main` records nothing.
 - It compares contents, not commits. A force push, a merge of `main` that brings an
   engine change, a run cancelled by the next push and a failed run need no rule of
   their own: their value never passed, so the job runs.

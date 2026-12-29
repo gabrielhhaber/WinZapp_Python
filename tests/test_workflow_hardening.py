@@ -41,6 +41,12 @@ def test_every_third_party_action_is_pinned_to_a_commit_sha():
     assert not offenders, "Pin these to a full commit SHA:\n" + "\n".join(offenders)
 
 
+def test_the_pins_of_local_actions_are_kept_current_too():
+    """Dependabot's "/" covers the workflows and not .github/actions."""
+    settings = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    assert re.search(r'^    directories: \["/", "/\.github/actions/\*"\]$', settings, re.MULTILINE)
+
+
 def test_stable_pipeline_starts_from_a_tag_and_only_ever_leaves_a_draft():
     text = _read("release.yml")
     triggers = text.split("\njobs:\n", 1)[0]

@@ -125,7 +125,7 @@ skimmed because the PR is large:
 
 | Area | Why it matters |
 |---|---|
-| `.github/workflows/**`, `.github/scripts/**` | Runs with repository secrets and `contents: write`; `alpha-release.yml` publishes what users download. |
+| `.github/workflows/**`, `.github/actions/**`, `.github/scripts/**` | Runs with repository secrets and `contents: write`; `alpha-release.yml` publishes what users download. |
 | `.claude/**`, `CLAUDE.md`, `.mcp.json`, `.vscode/**` | Hooks and MCP servers execute commands on the maintainer's machine; agents/skills steer every future review, including this one. |
 | `tests/conftest.py`, `pytest.ini`, any `conftest.py`, module-level code in tests | Executes on every developer machine and in CI. |
 | `setup_api.py`, `build.py`, `installer/**` | Build-time code whose output is shipped. |

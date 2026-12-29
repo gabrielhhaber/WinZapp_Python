@@ -1,4 +1,4 @@
-# Keeps the commit-SHA pins in .github/workflows current.
+# Keeps the commit-SHA pins in .github/workflows and .github/actions current.
 #
 # Every third-party action is pinned to a full commit SHA rather than a tag,
 # because a tag can be moved to different code after the fact (the 2025
@@ -9,7 +9,8 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # "/" is the workflows only; the local actions carry pins too.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: monthly
     groups:
