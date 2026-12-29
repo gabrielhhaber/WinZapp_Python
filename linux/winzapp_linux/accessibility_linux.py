@@ -12,7 +12,7 @@ This module, after macos/winzapp_mac/accessibility_mac.py:
   * labels a still-unlabelled control from the wx.StaticText before it;
   * refreshes those on focus, so names that depend on state are current.
 
-It does not make wxGTK's custom-drawn wx.ListCtrl readable (see README.md).
+wx.ListCtrl is made readable by listctrl_linux.py.
 """
 
 import ctypes
@@ -22,6 +22,7 @@ import wx
 
 _accessibles = {}  # id(window) -> accessible, dropped when the window is destroyed
 _atk_functions = None
+_scrolled_child = None
 
 
 class LinuxAccessible:
@@ -78,18 +79,37 @@ def _load_atk():
     return _atk_functions
 
 
+def _inner_widget(handle):
+    """The child of a GtkScrolledWindow, else None. wx's handle for a list box
+    or a multi-line field is the scroller, while focus is on the widget inside."""
+    global _scrolled_child
+    if _scrolled_child is None:
+        gtk = ctypes.CDLL("libgtk-3.so.0")
+        gobject = ctypes.CDLL("libgobject-2.0.so.0")
+        scrolled_type = gtk.gtk_scrolled_window_get_type
+        scrolled_type.argtypes, scrolled_type.restype = [], ctypes.c_size_t
+        is_a = gobject.g_type_check_instance_is_a
+        is_a.argtypes, is_a.restype = [ctypes.c_void_p, ctypes.c_size_t], ctypes.c_int
+        get_child = gtk.gtk_bin_get_child
+        get_child.argtypes, get_child.restype = [ctypes.c_void_p], ctypes.c_void_p
+        _scrolled_child = lambda widget: (
+            get_child(widget) if is_a(widget, scrolled_type()) else None)
+    return _scrolled_child(handle)
+
+
 def set_atk_text(handle, name, description):
     """Give the GtkWidget at *handle* an accessible name and description."""
     if not handle:
         return
     get, set_name, set_description = _load_atk()
-    obj = get(handle)
-    if not obj:
-        return
-    if name:
-        set_name(obj, name.encode("utf-8"))
-    if description:
-        set_description(obj, description.encode("utf-8"))
+    for widget in (handle, _inner_widget(handle)):
+        obj = get(widget) if widget else None
+        if not obj:
+            continue
+        if name:
+            set_name(obj, name.encode("utf-8"))
+        if description:
+            set_description(obj, description.encode("utf-8"))
 
 
 def result_text(result):

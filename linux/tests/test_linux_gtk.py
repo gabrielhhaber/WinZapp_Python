@@ -47,3 +47,18 @@ def test_a_name_reaches_atk(frame):
     get_name = ctypes.CDLL("libatk-1.0.so.0").atk_object_get_name
     get_name.argtypes, get_name.restype = [ctypes.c_void_p], ctypes.c_char_p
     assert get_name(get_widget(field.GetHandle())) == b"Search conversations"
+
+
+def test_a_list_name_reaches_the_widget_that_takes_focus(frame):
+    from winzapp_linux import accessibility_linux as a11y
+    from winzapp_linux.listctrl_linux import LinuxListCtrl
+    ctrl = LinuxListCtrl(frame, style=wx.LC_REPORT)
+    ctrl.Append(["Ana"])
+    ctrl.InsertItem(0, "Bia")  # a multiple-selection list must not assert
+    ctrl.DeleteItem(0)
+    a11y.set_atk_text(ctrl.GetHandle(), "Conversations", "")
+    inner = a11y._inner_widget(ctrl.GetHandle())
+    assert inner
+    get_name = ctypes.CDLL("libatk-1.0.so.0").atk_object_get_name
+    get_name.argtypes, get_name.restype = [ctypes.c_void_p], ctypes.c_char_p
+    assert get_name(a11y._load_atk()[0](inner)) == b"Conversations"

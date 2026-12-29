@@ -49,6 +49,7 @@ Known gaps to close before a Linux build is published:
   visible to other local users in the process list.
 - Notifications left by an earlier run are not removed.
 - Global, call and virtual-buffer keys do nothing, and Settings does not say so.
+- The Neonize engine is not supported: its bridge is built for Windows and macOS only.
 - ffmpeg is not bundled, and the usage guide (F1) does not open.
 
 ## Development run
@@ -59,15 +60,14 @@ python3 linux/launcher.py
 
 ## Building a standalone bundle
 
-Needs Python 3.13, GTK3/wxPython system libraries, PortAudio (for PyAudio),
-and Go (for the Neonize bridge; omit with `--no-bridge`).
+Needs Python 3.13, GTK3/wxPython system libraries, and
+PortAudio (for PyAudio).
 
 ```bash
 python3 linux/build_app.py --tarball
 ```
 
 This builds `linux/dist/WinZapp/` and `linux/dist/WinZapp-linux-<arch>.tar.gz`.
-Pass `--no-bridge` to skip compiling the Neonize `.so` bridge.
 
 ## Flatpak packaging
 

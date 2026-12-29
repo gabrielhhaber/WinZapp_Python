@@ -42,7 +42,7 @@ def edge_row(key, row, count):
     return target if count and target != row else None
 
 
-class ListBoxListCtrl(wx.ListBox):
+class ListBoxListCtrl(wx.ListBox):  # no type-ahead: keeps the native list's own keys
     def __init__(self, parent, id=wx.ID_ANY, pos=wx.DefaultPosition,
                  size=wx.DefaultSize, style=wx.LC_ICON,
                  validator=wx.DefaultValidator, name="listCtrl"):
@@ -213,7 +213,7 @@ class ListBoxListCtrl(wx.ListBox):
             label = "" if label is None else str(label)
         index = max(0, min(index, len(self._rows)))
         self._rows.insert(index, [[label], data, False])
-        sel, had_focus = self.GetSelection(), self.HasFocus()
+        sel, had_focus = self._native_selection(), self.HasFocus()
         with self._native_write("insert", index):
             self.Insert(self._label(index), index)
         self._note_native_write()
@@ -276,7 +276,7 @@ class ListBoxListCtrl(wx.ListBox):
     def DeleteItem(self, item):
         if not (0 <= item < len(self._rows)):
             return False
-        sel, had_focus = self.GetSelection(), self.HasFocus()
+        sel, had_focus = self._native_selection(), self.HasFocus()
         del self._rows[item]
         with self._native_write("delete", item):
             self.Delete(item)
@@ -284,7 +284,7 @@ class ListBoxListCtrl(wx.ListBox):
         if sel != wx.NOT_FOUND and self._rows:
             new = sel - 1 if sel > item else (max(0, item - 1) if sel == item else sel)
             self.SetSelection(min(new, len(self._rows) - 1))
-            self._last_sel = self.GetSelection()
+            self._last_sel = self._native_selection()
         if had_focus:
             self.SetFocus()
         return True
@@ -327,6 +327,12 @@ class ListBoxListCtrl(wx.ListBox):
         return wx.NOT_FOUND
 
     # ---- selection / focus -----------------------------------------------
+    def _native_selection(self):
+        """The (first) selected row. wxGTK asserts on GetSelection() of a
+        multiple-selection list."""
+        rows = self._selected_rows()
+        return rows[0] if rows else wx.NOT_FOUND
+
     def _selected_rows(self):
         if self._lc_style & wx.LC_SINGLE_SEL:
             s = self.GetSelection()
@@ -409,6 +415,16 @@ class ListBoxListCtrl(wx.ListBox):
     def GetCountPerPage(self):
         return max(1, self.GetClientSize().height // max(1, row_height(self)))
 
+    def GetItemRect(self, item, code=None):
+        """Where a row is, from the row height: the ListBox does not say."""
+        top = getattr(self, "GetTopItem", lambda: 0)()
+        height = row_height(self)
+        return wx.Rect(0, (item - max(0, top)) * height, self.GetClientSize().width, height)
+
+    def HitTest(self, point):
+        """(row, flags), as wx.ListCtrl answers; a ListBox gives the row alone."""
+        return super().HitTest(point), 0
+
     # ---- checkboxes (rendered as a leading check mark) -------------------
     def EnableCheckBoxes(self, enable=True):
         self._checkboxes = bool(enable)
@@ -429,6 +445,12 @@ class ListBoxListCtrl(wx.ListBox):
             if notify:
                 self._emit(wx.wxEVT_LIST_ITEM_CHECKED if check
                            else wx.wxEVT_LIST_ITEM_UNCHECKED, item)
+
+    # ---- colours (ui/theme.py treats this as a wx.ListCtrl) --------------
+    def SetTextColour(self, colour):
+        return self.SetForegroundColour(colour)
+
+    def SetHeaderAttr(self, attr): return True
 
     # ---- cosmetic no-ops (a native table has no per-row styling here) ---
     def SetItemTextColour(self, *a): pass

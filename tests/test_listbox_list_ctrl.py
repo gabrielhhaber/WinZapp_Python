@@ -17,8 +17,10 @@ class _Stub:
     def __init__(self):
         self.strings, self._rows, self.writes = [], [], []
         self._checkboxes = False
+        self._lc_style = wx.LC_SINGLE_SEL
         self._last_sel = self.selection = wx.NOT_FOUND
-        for name in ("InsertItem", "SetItem", "DeleteItem", "_label", "_render", "Append"):
+        for name in ("InsertItem", "SetItem", "DeleteItem", "_label", "_render", "Append",
+                     "_native_selection"):
             setattr(self, name, types.MethodType(getattr(ListBoxListCtrl, name), self))
 
     def _filter_label(self, text):
@@ -43,8 +45,15 @@ class _Stub:
     def Delete(self, row):
         del self.strings[row]
 
+    def _selected_rows(self):
+        return ListBoxListCtrl._selected_rows(self)
+
     def GetSelection(self):
+        assert self._lc_style & wx.LC_SINGLE_SEL, "wxGTK asserts here"
         return self.selection
+
+    def GetSelections(self):
+        return [] if self.selection == wx.NOT_FOUND else [self.selection]
 
     def SetSelection(self, row):
         self.selection = row
@@ -76,3 +85,13 @@ def test_inserting_and_deleting_above_keeps_the_selected_row():
     assert ctrl.strings[ctrl.selection] == "Bia"
     ctrl.DeleteItem(0)
     assert ctrl.strings[ctrl.selection] == "Bia"
+
+
+def test_a_multiple_selection_list_fills_and_empties():
+    ctrl = _Stub()
+    ctrl._lc_style = wx.LC_REPORT
+    ctrl.Append(["Bia"])
+    ctrl.selection = 0
+    ctrl.InsertItem(0, "Ana")
+    ctrl.DeleteItem(0)
+    assert ctrl.strings == ["Bia"] and ctrl.selection == 0

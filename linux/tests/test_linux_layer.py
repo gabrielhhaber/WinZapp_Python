@@ -169,12 +169,6 @@ def test_coord_linux_matches_current_process():
     assert coord_linux.matches_us(os.getpid()) is True
 
 
-def test_bridge_bundle_linux_library_names():
-    import bridge_bundle
-    assert bridge_bundle.library_name("x86_64") == "neonize-linux-amd64.so"
-    assert bridge_bundle.library_name("aarch64") == "neonize-linux-arm64.so"
-
-
 def test_runtime_prune_linux_filters_platform_entries():
     import runtime_prune
     assert runtime_prune._for_this_linux({"os": ["linux"], "cpu": ["x64"]}, "x64") is True
