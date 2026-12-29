@@ -143,14 +143,21 @@ class TestWithAnotherAccountRunning:
 
         assert s.events[-1] == ("exit",)
 
-    def test_the_hand_over_runs_off_the_wx_thread(self):
+    def test_the_hand_over_runs_off_the_wx_thread(self, inline, switched, monkeypatch):
         """An IPC round trip to another process — see
         tests/test_shutdown_paths_off_main_thread.py for what that cost when it
         ran on the main thread."""
-        import inspect
-        src = inspect.getsource(MainWindow._close_current_account)
-        assert src.index("def _hand_over_then_exit") < src.index("switch_to_account(gd, target)")
-        assert "threading.Thread(target=_hand_over_then_exit" in src
+        import main_window.window_chrome as chrome
+        handed = []
+        monkeypatch.setattr(chrome, "start_exit_thread", lambda work, name: handed.append(work))
+        s = _Stub(others=["other"])
+
+        s._close_current_account()
+
+        assert ("hide",) in s.events and ("exit",) not in s.events
+        assert switched == [] and len(handed) == 1
+        handed[0]()
+        assert switched == [("G", "other")] and s.events[-1] == ("exit",)
 
 
 class TestAsTheOnlyAccountRunning:
