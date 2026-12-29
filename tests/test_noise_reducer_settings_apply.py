@@ -342,11 +342,14 @@ def test_closing_winzapp_ends_the_process_without_the_hosts_lock(monkeypatch):
     noise_worker_host.stop_for_exit()                         # nothing running: nothing to do
 
 
-def test_the_shutdown_stops_the_noise_reducers_process():
-    from tests.god_modules import main_window_method_source
-    source = main_window_method_source("_perform_shutdown")
-    assert "noise_worker_host.stop_for_exit()" in source
-    assert source.index("stop_for_exit()") < source.index("self._stop_wpp_server")
+def test_the_shutdown_stops_the_noise_reducers_process(monkeypatch):
+    """That the shutdown runs this step before the Node: tests/test_exit_audit_fixes.py."""
+    from main_window import exit_helpers
+    stopped = []
+    monkeypatch.setattr(noise_worker_host, "stop_for_exit", lambda: stopped.append(True))
+    exit_helpers.stop_helper_processes()
+    assert stopped == [True]
+
 
 # ------------------------------------------------- removing the components
 def test_removing_the_components_ends_the_process_first_and_returns_what_is_left():

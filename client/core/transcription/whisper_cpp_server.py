@@ -487,6 +487,7 @@ def stop_for_exit() -> bool:
     if server is None:
         return False
     server.stop()
+    logging.info("[transcription] whisper.cpp server stopped for the exit")
     return True
 
 

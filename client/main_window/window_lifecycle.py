@@ -24,6 +24,7 @@ from core.away_mode import away_enabled, away_from_computer, away_minutes, stay_
 from core.system_idle import system_idle_seconds
 from core.online_presence_diagnostics import PresenceDiagnostics, diagnostic_headers, record_write
 from main_window.presence_visibility import refresh_missing_presence
+from main_window.exit_helpers import stop_helper_processes
 from main_window.exit_silence import exit_step, exit_phase, silence_for_exit
 
 
@@ -87,8 +88,23 @@ def _arm_hard_exit(seconds: float, reason: str, audit=None) -> threading.Timer:
 
     timer = threading.Timer(seconds, _fire)
     timer.daemon = True
-    timer.start()
+    try:
+        timer.start()
+    except RuntimeError:
+        # "can't start new thread": without the deadline the exit still goes on.
+        logging.exception("[shutdown] no thread for the deadline of an exit")
     return timer
+
+
+def _start_exit_thread(work, name: str) -> None:
+    """Run *work* on a thread of its own, or here when the system gives none: an
+    exit that raised at this point would leave a hidden process that holds the
+    account, and no second request would be heard (first_time)."""
+    try:
+        threading.Thread(target=work, daemon=True, name=name).start()
+    except RuntimeError:
+        logging.exception("[shutdown] no thread for %s; running it here", name)
+        work()
 
 
 def save_drafts_before_exit(window) -> None:
@@ -756,7 +772,7 @@ class WindowLifecycleMixin:
                 self._purge_account_if_requested()
                 self._terminate_process()
 
-        threading.Thread(target=_teardown, daemon=True, name="winzapp-shutdown").start()
+        _start_exit_thread(_teardown, "winzapp-shutdown")
 
     def _purge_account_if_requested(self):
         """Accounts > Manage > Delete on the only account, which is the one in
@@ -893,38 +909,6 @@ class WindowLifecycleMixin:
                 except Exception as exc:
                     logging.warning("[shutdown] stopping transcriptions failed: %s",
                                     type(exc).__name__)
-            # After the runs above were cancelled: a whisper.cpp server that
-            # keeps a model loaded, ended now and not with the process.
-            # Only if it was loaded this run: nothing to stop otherwise, and an
-            # import is work the exit should not do.
-            try:
-                whisper_server = sys.modules.get("core.transcription.whisper_cpp_server")
-                if whisper_server is not None:
-                    whisper_server.stop_for_exit()
-            except Exception:
-                logging.warning("[shutdown] stopping the whisper.cpp server failed", exc_info=True)
-            # The noise reducer's own process: os._exit() below skips atexit.
-            try:
-                from core.cuda_components import noise_worker_host
-                noise_worker_host.stop_for_exit()
-            except Exception:
-                logging.warning("[shutdown] stopping the noise reducer failed", exc_info=True)
-            try:
-                from core.transcription import probe_worker
-                probe_worker.stop_for_exit()
-            except Exception:
-                logging.warning("[shutdown] stopping the hardware probe failed", exc_info=True)
-            try:
-                from core import model_process
-                model_process.stop_for_exit()
-            except Exception:
-                logging.warning("[shutdown] stopping the model process failed", exc_info=True)
-            # Decrypted phone backups the import dialog cached in %TEMP%:
-            # their atexit hooks never run either. Only when the importer was
-            # loaded this run, otherwise there is nothing to release.
-            importer = sys.modules.get("core.local_history_import.importer")
-            if importer is not None:
-                importer.release_decrypted_caches()
             # The settings first: settings.json is written now and the shared
             # file meanwhile, not after the seconds the Node stop takes.
             try:
@@ -938,6 +922,8 @@ class WindowLifecycleMixin:
             # counted in ipc._QUIT_RELEASE_POLL_SECONDS.
             exit_step("pending saves early", self._flush_pending_debounced_saves,
                       SESSION_END_ROUND_WAIT_SECONDS, EARLY_FLUSH_QUEUE_WAIT_SECONDS)
+            # After those writes and the cancelled runs above: a kill can wait.
+            stop_helper_processes()
             exit_phase(self, "wpp server stopping")
             exit_step("wpp server", self._stop_wpp_server)
             exit_phase(self, "wpp server stopped")
@@ -1076,4 +1062,4 @@ class WindowLifecycleMixin:
             import os
             os._exit(0)
 
-        threading.Thread(target=_finish_exit, daemon=True, name="window_lifecycle-finish_exit").start()
+        _start_exit_thread(_finish_exit, "window_lifecycle-finish_exit")

@@ -4,7 +4,6 @@ What each test proves is said in its own docstring; none starts a process, a
 window or a timer, and none touches the network.
 """
 
-import inspect
 import threading
 import time
 from types import SimpleNamespace
@@ -16,6 +15,7 @@ from main_window import exit_silence, window_lifecycle
 from main_window.session_lifecycle import SessionLifecycleMixin
 from main_window.window_lifecycle import WindowLifecycleMixin, first_time
 from tests.god_modules import patch_main_global
+from tests.test_exit_closes_calls import _teardown_window
 
 
 # -- a Neonize account that stays unlinked or banned does not hold the exit for 15 s ----
@@ -186,16 +186,92 @@ def test_the_exit_does_not_wait_for_a_request_in_flight(monkeypatch):
         server._lock.release()
 
 
-def test_the_teardown_ends_the_whisper_server_after_the_runs_and_before_the_node():
-    source = inspect.getsource(WindowLifecycleMixin._perform_shutdown)
-    call = source.index("whisper_server.stop_for_exit()")
-    assert source.index("stop_runs()") < call < source.index("self._stop_wpp_server")
-    assert 'sys.modules.get("core.transcription.whisper_cpp_server")' in source
+def _run_teardown(monkeypatch):
+    """The real _perform_shutdown on a stub; the steps in the order they ran."""
+    window, order = _teardown_window()
+    window.stop_transcription_runs = lambda: order.append("runs")
+    monkeypatch.setattr(window_lifecycle, "save_drafts_before_exit", lambda w: order.append("drafts"))
+    monkeypatch.setattr(window_lifecycle, "run_teardown_step_on_ui_thread",
+                        lambda step, timeout=None: step())
+    monkeypatch.setattr(window_lifecycle.wx, "CallAfter", lambda step, *args: step(*args))
+    from core import model_process
+    from core.cuda_components import noise_worker_host
+    from core.transcription import probe_worker
+    for module, name in ((noise_worker_host, "noise"), (probe_worker, "probe"), (model_process, "model")):
+        monkeypatch.setattr(module, "stop_for_exit", lambda name=name: order.append(name))
+    assert WindowLifecycleMixin._perform_shutdown(window) is True
+    return order
+
+
+def test_what_the_user_wrote_is_saved_before_any_helper_process_is_waited_for(monkeypatch):
+    """A graphics driver may hold a killed process for seconds, and Windows may
+    end the session meanwhile."""
+    from core.transcription import whisper_cpp_server
+    ended = []
+    monkeypatch.setattr(whisper_cpp_server, "stop_for_exit", lambda: ended.append(True))
+    order = _run_teardown(monkeypatch)
+    assert ended == [True]
+    steps = [step for step in order if step in
+             ("runs", "settings", "drafts", "saves", "noise", "probe", "model", "wpp", "db")]
+    assert steps == ["runs", "settings", "drafts", "saves", "noise", "probe", "model",
+                     "wpp", "saves", "drafts", "db"]
+
+
+def test_the_whisper_server_ends_between_the_first_writes_and_the_node(monkeypatch):
+    from core.transcription import whisper_cpp_server
+    from main_window import exit_helpers
+    order = []
+    monkeypatch.setattr(whisper_cpp_server, "stop_for_exit", lambda: order.append("whisper"))
+    real = exit_helpers.stop_helper_processes
+    monkeypatch.setattr(window_lifecycle, "stop_helper_processes",
+                        lambda: (real(), order.append("helpers")))
+    _run_teardown(monkeypatch)
+    assert order == ["whisper", "helpers"]
+
+
+def test_an_exit_does_not_load_the_whisper_server_to_stop_it(monkeypatch):
+    import sys
+    name = "core.transcription.whisper_cpp_server"
+    monkeypatch.delitem(sys.modules, name, raising=False)
+    _run_teardown(monkeypatch)
+    assert name not in sys.modules
+
+
+def test_a_helper_that_fails_to_end_does_not_keep_the_next_one(monkeypatch):
+    from core import model_process
+    from core.cuda_components import noise_worker_host
+    from core.transcription import probe_worker
+    from main_window import exit_helpers
+    ended = []
+
+    def broken():
+        raise OSError("driver")
+    monkeypatch.setattr(noise_worker_host, "stop_for_exit", broken)
+    monkeypatch.setattr(probe_worker, "stop_for_exit", lambda: ended.append("probe"))
+    monkeypatch.setattr(model_process, "stop_for_exit", lambda: ended.append("model"))
+    exit_helpers.stop_helper_processes()
+    assert ended == ["probe", "model"]
+
+
+def test_an_exit_with_no_thread_to_be_had_still_ends(monkeypatch):
+    """The mark of real_exit is set by then: an exception would leave a hidden
+    process that holds the account and hears no second request."""
+    class _NoThread:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self):
+            raise RuntimeError("can't start new thread")
+
+    did = []
+    monkeypatch.setattr(window_lifecycle, "threading",
+                        SimpleNamespace(Thread=_NoThread, Timer=_NoThread, Lock=threading.Lock))
+    monkeypatch.setattr(exit_silence.wx, "CallAfter", lambda fn, *a: None)
+    WindowLifecycleMixin.real_exit(_exit_stub(did))
+    assert did == ["hide", "teardown", "purge", "terminate"]
 
 
 def test_a_request_the_exit_stopped_midway_is_cancelled_not_sent_to_whisper_cli(monkeypatch):
-    import pytest
-
     from core.transcription import errors, whisper_cpp_server as ws
 
     monkeypatch.setattr(ws.sys, "platform", "win32")

@@ -261,8 +261,9 @@ as any wait added to, or removed from, the teardown.
   file names, when it is written, the step that ends it at exit. `atexit` and
   `__del__` do not run after `os._exit`, so an `atexit.register` is only a second
   chance, never the release. The step goes in `_perform_shutdown` through
-  `exit_step`, and only if the module was loaded this run (`sys.modules.get`): an
-  exit does not import code to find nothing to stop.
+  `exit_step` (a process: `client/main_window/exit_helpers.py`), and only if the
+  module was loaded this run (`sys.modules.get`): an exit does not import code to
+  find nothing to stop. The exception is a stop that also refuses the next start.
 - Init: a component that starts work checks, at its entry, that the exit has not
   begun (`exit_requested`, `_shutting_down`, or its own `_closing`), and refuses
   with a result its caller does not turn into a fallback (a cancellation, not
