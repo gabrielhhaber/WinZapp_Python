@@ -264,10 +264,21 @@ def end_state(reason) -> tuple:
     return "ended", "ENDED"
 
 
-def end_event(e, now) -> dict:
-    """neonize CallTerminate -> the `data` of `incomingcall` and `callstate`."""
+def ended_offer_reason(e) -> str:
+    """Why the call of an offer is already over, or "" for an offer that rings.
+    WhatsApp tells a device that the call was answered or declined on another
+    one with a notice shaped like an offer (`is_call_ended="1"`,
+    `terminate_reason="accepted_elsewhere"`). It is the end of that call, never
+    one to ring."""
+    return (attribute(e.data, "terminate_reason")
+            or ("ended" if attribute(e.data, "is_call_ended") == "1" else ""))
+
+
+def end_event(e, now, reason=None) -> dict:
+    """neonize CallTerminate (or an ended offer, with its `reason`) -> the `data`
+    of `incomingcall` and `callstate`."""
     meta = e.basicCallMeta
-    event, state = end_state(e.reason)
+    event, state = end_state(e.reason if reason is None else reason)
     group = msgmap.jid_wpp(attribute(e.data, "group-jid"))
     return {
         "event": event, "state": state,
@@ -567,6 +578,15 @@ def register_events(cli, s):
             if not call_id:
                 return
             media = getattr(s, "call_media", None)
+            over = ended_offer_reason(e)
+            if over:
+                ringing = s.ringing_calls.creator_of(call_id) is not None
+                answered = media is not None and (
+                    media.live_call() == call_id or media.answered_here(call_id))
+                log.info("notice of a call that is over (ringing here=%s)", ringing and not answered)
+                if ringing and not answered:
+                    finish(e, over)
+                return
             local_call = media.live_call() if media is not None else ""
             recent = (not data["offerReceivedWhileOffline"]
                       and 0 < data["timestamp"] <= now
@@ -631,8 +651,12 @@ def register_events(cli, s):
     @cli.event(nev.CallTerminateEv)
     def _end(c, e):
         call_trace.trace("CallTerminate", e)
+        finish(e)
+
+    def finish(e, reason=None):
+        """The end of a call: a CallTerminate, or an ended offer with its `reason`."""
         try:
-            data = end_event(e, time.time())
+            data = end_event(e, time.time(), reason)
             offer = s.ringing_calls.offer_of(data["id"])
             data = with_offer(data, offer)
             placed_media = getattr(s, "call_media", None)

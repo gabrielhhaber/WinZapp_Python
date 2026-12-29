@@ -689,6 +689,50 @@ def test_a_call_answered_and_over_on_the_phone_lets_the_next_one_ring(monkeypatc
     assert ("incomingcall", "second") in emitted
 
 
+@pytest.mark.parametrize("answered_here, rings_first, ends", [
+    (False, True, True),        # answered on the phone while it rang here
+    (True, True, False),        # the call this client is in
+    (False, False, False),      # a call that never rang here must not start ringing
+])
+def test_an_offer_of_a_call_that_is_over_ends_the_ring(monkeypatch, answered_here, rings_first, ends):
+    """The notice that another device answered can come shaped as an offer: it
+    rang the call again instead of ending it."""
+    from neonize import events
+
+    now = 1700000001
+    handlers, emitted, recorded = {}, [], []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    media = N(live_call=lambda: "", elsewhere=lambda _: None, placed_peer=lambda _: "",
+              answered_here=lambda _: {"at": now, "video": False} if answered_here else None,
+              placed_group=lambda _: None, remember_offer=lambda data, creator="": None)
+    session = N(name="test", me="5511888@s.whatsapp.net", lid="", call_media=media,
+                emit=lambda key, value: emitted.append((key, value["data"]["state"])))
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: N(daemon=False, start=lambda: None))
+    monkeypatch.setattr(calls.ongoing_calls, "remember_offer", lambda *args: None)
+    monkeypatch.setattr(calls, "record_end", lambda s, e, data, was_ringing, *a: recorded.append(
+        (data["state"], was_ringing)))
+    calls.register_events(client, session)
+    if rings_first:
+        handlers[events.CallOfferEv](client, offer(ts=now))
+        emitted.clear()
+    notice = node("offer", {"is_call_ended": "1", "terminate_reason": "accepted_elsewhere"})
+    handlers[events.CallOfferEv](client, offer(notice, ts=now))
+    assert emitted == ([("incomingcall", "HANDLED_REMOTELY"), ("callstate", "HANDLED_REMOTELY")]
+                       if ends else [])
+    assert recorded == ([("HANDLED_REMOTELY", True)] if ends else [])
+    if ends:
+        assert session.ringing_calls.creator_of("C1") is None
+
+
+def test_only_an_ended_offer_has_an_end_reason():
+    assert calls.ended_offer_reason(offer()) == ""
+    assert calls.ended_offer_reason(offer(node("offer", {"is_call_ended": "0"}))) == ""
+    assert calls.ended_offer_reason(offer(node("offer", {"is_call_ended": "1"}))) == "ended"
+    assert calls.ended_offer_reason(
+        offer(node("offer", {"terminate_reason": "timeout"}))) == "timeout"
+
+
 def test_calls_that_are_over_are_remembered_within_a_bound_and_until_offered_again():
     pending = calls.Pending()
     for number in range(calls.ENDED_KEPT + 5):

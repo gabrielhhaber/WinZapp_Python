@@ -305,6 +305,12 @@ What the patches carry today:
   caller's entries, so when the two sides had different relays the call
   connected with no audio. A group call keeps the echo. From upstream's PR 74.
   Covered by Go tests, not seen live yet.
+- **meowcaller 0054**: an offer-shaped "call ended" notice (`is_call_ended`,
+  `terminate_reason`) ends an incoming one-to-one call that was not accepted
+  here: answered or declined on the phone, it stops ringing. The bridge reads
+  the same notice (`calls.ended_offer_reason`), which it rang as a new call. The
+  `<accept>` goes out at most once and a failed one is sent again. From
+  upstream's PR 74. Covered by Go and Python tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
