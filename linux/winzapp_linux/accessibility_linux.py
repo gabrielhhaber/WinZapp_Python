@@ -97,6 +97,14 @@ def _inner_widget(handle):
     return _scrolled_child(handle)
 
 
+def gtk_widget(win):
+    """The GtkWidget* behind *win*, or 0. GetHandle() is not it: on wxGTK
+    wxPython answers that with the X11 window id (0 until realized), and GTK
+    crashes when handed one as a pointer."""
+    widget = win.GetGtkWidget()
+    return int(widget) if widget else 0
+
+
 def set_atk_text(handle, name, description):
     """Give the GtkWidget at *handle* an accessible name and description."""
     if not handle:
@@ -155,7 +163,7 @@ def _apply(win):
         name, description = accessible_texts(accessible) if accessible is not None else ("", "")
         name = name or _static_label_for(win)
         if name or description:
-            set_atk_text(win.GetHandle(), name, description)
+            set_atk_text(gtk_widget(win), name, description)
     except Exception:
         logging.debug("[linux-a11y] could not label a control", exc_info=True)
 

@@ -42,11 +42,12 @@ def test_the_list_stand_in_holds_rows_and_reports_selection(frame):
 def test_a_name_reaches_atk(frame):
     from winzapp_linux import accessibility_linux as a11y
     field = wx.TextCtrl(frame)
-    a11y.set_atk_text(field.GetHandle(), "Search conversations", "Ctrl+F")
+    handle = a11y.gtk_widget(field)
+    a11y.set_atk_text(handle, "Search conversations", "Ctrl+F")
     get_widget = a11y._load_atk()[0]
     get_name = ctypes.CDLL("libatk-1.0.so.0").atk_object_get_name
     get_name.argtypes, get_name.restype = [ctypes.c_void_p], ctypes.c_char_p
-    assert get_name(get_widget(field.GetHandle())) == b"Search conversations"
+    assert get_name(get_widget(handle)) == b"Search conversations"
 
 
 def test_a_list_name_reaches_the_widget_that_takes_focus(frame):
@@ -56,8 +57,8 @@ def test_a_list_name_reaches_the_widget_that_takes_focus(frame):
     ctrl.Append(["Ana"])
     ctrl.InsertItem(0, "Bia")  # a multiple-selection list must not assert
     ctrl.DeleteItem(0)
-    a11y.set_atk_text(ctrl.GetHandle(), "Conversations", "")
-    inner = a11y._inner_widget(ctrl.GetHandle())
+    a11y.set_atk_text(a11y.gtk_widget(ctrl), "Conversations", "")
+    inner = a11y._inner_widget(a11y.gtk_widget(ctrl))
     assert inner
     get_name = ctypes.CDLL("libatk-1.0.so.0").atk_object_get_name
     get_name.argtypes, get_name.restype = [ctypes.c_void_p], ctypes.c_char_p

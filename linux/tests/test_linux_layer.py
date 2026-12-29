@@ -229,3 +229,10 @@ def test_flatpak_sandbox_cannot_run_host_commands():
     manifest = os.path.join(ROOT, "linux", "flatpak", "io.github.gabrielhhaber.WinZapp.yml")
     with open(manifest, encoding="utf-8") as fh:
         assert "org.freedesktop.Flatpak" not in fh.read()
+
+
+def test_the_widget_pointer_is_not_the_window_id():
+    from winzapp_linux import accessibility_linux as a11y
+    win = types.SimpleNamespace(GetGtkWidget=lambda: 4096, GetHandle=lambda: 7)
+    assert a11y.gtk_widget(win) == 4096
+    assert a11y.gtk_widget(types.SimpleNamespace(GetGtkWidget=lambda: None)) == 0
