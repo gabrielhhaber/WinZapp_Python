@@ -318,6 +318,11 @@ What the patches carry today:
   a device that lost the race. All of them used to end the call. After
   upstream's PR 61 (0009 already dismissed the other devices). Covered by Go
   tests, not seen live yet.
+- **meowcaller 0056**: a server error ack ends the call only for the `<offer>`,
+  an ack without a type, or the `<accept>` of a group call. For any other stanza
+  it is logged (`server error ack on a call stanza; keeping the call`): an
+  `<accept>` acked with error 500 dropped a one-to-one call already connected.
+  After upstream's PR 69. Covered by Go tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
