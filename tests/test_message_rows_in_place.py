@@ -300,6 +300,12 @@ class TestRowTextUnchanged:
         assert row_text_unchanged("oi", "oi")
         assert not row_text_unchanged("oi", "oi!")
 
+    def test_a_long_row_of_a_control_that_reports_it_whole_differs_at_its_end_too(self):
+        # The list box does not cut: the "selected" marker of a long message.
+        from ui.conversation_panel.message_rows import row_text_unchanged
+        assert not row_text_unchanged("x" * 700, "x" * 700 + " selected")
+        assert not row_text_unchanged("x" * 700 + " selected", "x" * 700)
+
     def test_a_long_row_reported_truncated_is_unchanged(self):
         from ui.conversation_panel.message_rows import row_text_unchanged
         wanted = "x" * 900

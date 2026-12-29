@@ -166,10 +166,18 @@ def test_a_mass_flag_repaint_during_an_unfinished_refresh(panel, wx_app):
     assert panel.wrong_rows() == []
 
 
-def test_another_conversation_ends_the_chain_and_leaves_nothing_pending(panel, wx_app):
+def test_a_list_replaced_in_the_middle_ends_exact(panel, wx_app):
     panel.key(panel.all_ids())
-    panel._sorted_messages = list(panel._sorted_messages)     # the list was rebuilt
+    panel._sorted_messages = list(panel._sorted_messages)     # a page, or the oldest rows let go
     _idle(wx_app)
+    assert panel.wrong_rows() == [] and panel._selection_paint is None
+
+
+def test_leaving_the_conversation_ends_the_chain_and_leaves_nothing_pending(panel, wx_app):
+    panel.key(panel.all_ids())
+    panel._selection_paint = None                             # conversation_navigation.py
+    _idle(wx_app)
+    assert panel.wrong_rows()                                 # the rest was not written
     assert panel._selection_paint is None and not ss._idle["queue"]
 
 

@@ -11,8 +11,9 @@ in a hidden frame; "read" means the code was read and no measurement was made.
 - Message list, classic and list box: the selection markers
   (`_refresh_message_rows_by_ids`) and the rows of a mass star, unstar, pin or
   transcription change (`_repaint_message_rows`, through `repaint_rows`). The
-  old loop held the window thread 276 ms at 5000 rows (classic) and 4016 ms
-  (list box); the steps hold it 28 and 58 ms.
+  old loop held the window thread 368 ms at 5000 rows (classic) and 2874 ms
+  (list box); the steps hold it 33 and 40 ms. The whole selection takes longer
+  in the classic list from 20000 rows on (1239 ms against 1135).
 
 ## Not changed, with the reason
 

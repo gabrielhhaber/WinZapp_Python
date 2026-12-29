@@ -148,15 +148,36 @@ def test_ids_added_meanwhile_join_the_running_chain():
     assert len(p.messages_list.texts) == 501
 
 
-def test_a_rebuilt_list_ends_the_chain():
+def test_a_list_replaced_under_the_chain_is_followed_to_its_last_row():
+    # The pass that replaced it does not promise to have written the rows owed.
+    p, loop = _Panel(1000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    p._sorted_messages = list(p._sorted_messages)
+    loop.run()
+    assert len(p.messages_list.texts) == 1000
+    assert all(t.endswith("selected") for t in p.messages_list.texts.values())
+    assert p._selection_paint is None
+
+
+def test_leaving_the_conversation_ends_the_chain():
     p, loop = _Panel(1000), _Loop()
     p.selected_messages = _ids(p)
     ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
     written = len(p.messages_list.writes)
-    p._sorted_messages = list(p._sorted_messages)            # another conversation or a rebuild
+    p._selection_paint = None           # conversation_navigation.py, on open and on close
     loop.run()
     assert len(p.messages_list.writes) == written
-    assert p._selection_paint is None
+
+
+def test_the_rows_of_another_conversation_are_never_written_by_the_old_chain():
+    p, loop = _Panel(1000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    written = len(p.messages_list.writes)
+    p._sorted_messages = [{"key": {"id": f"other{i}"}} for i in range(1000)]
+    loop.run()
+    assert len(p.messages_list.writes) == written and p._selection_paint is None
 
 
 def test_rows_that_moved_in_place_are_found_again():
@@ -185,6 +206,43 @@ def test_the_row_the_user_is_on_is_written_first():
     ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
     assert p.messages_list.writes[0] == 4000
     assert 4000 in p.messages_list.writes[:ss.FIRST_STEP_ROWS]
+
+
+def test_the_row_the_user_moves_to_goes_first_in_the_next_step():
+    p, loop = _Panel(5000), _Loop()
+    p.messages_list.focused = 10
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    written = len(p.messages_list.writes)
+    p.messages_list.focused = 4000
+    loop.queue.pop(0)()
+    assert p.messages_list.writes[written] == 4000
+
+
+def test_the_row_that_receives_the_focus_is_written_before_it_is_read_and_only_once():
+    p, loop = _Panel(5000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    ss.write_owed_row(p, 4000)
+    assert p.messages_list.GetItemText(4000).endswith("selected")
+    loop.run()
+    assert p.messages_list.writes.count(4000) == 1 and len(p.messages_list.texts) == 5000
+
+
+def test_a_focus_raised_from_inside_a_pass_or_with_no_chain_writes_nothing():
+    p, loop = _Panel(5000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_owed_row(p, 4000)                  # no chain
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    p._row_id_index = {}
+    ss.write_owed_row(p, 4000)                  # a pass over the rows is running
+    p._row_id_index = None
+    for index in (-1, 3, 999_999, None):        # no row, the separator, the typing row
+        ss.write_owed_row(p, index)
+    assert 4000 not in p.messages_list.writes
+    p._render_message_line = lambda *a, **k: 1 / 0
+    ss.write_owed_row(p, 4000)                  # it fails: the chain still owes it
+    assert "m3999" in p._selection_paint["owed"]
 
 
 def test_a_deletion_during_the_steps_leaves_no_row_unmarked():
@@ -418,3 +476,111 @@ def test_the_separator_rule_is_one():
     assert is_separator_row({"_type": "empty_placeholder"})
     assert not is_separator_row({"key": {"id": "m1"}})
     assert not is_separator_row(None) and not is_separator_row("unread_separator")
+
+
+# -- the chain and the real passes over the rows ---------------------------------
+
+from tests.test_message_row_blocks import _BlockList, _RenderStub, _rows  # noqa: E402
+
+
+class _TimedBlockList(_BlockList):
+    focused = -1
+
+    def GetFocusedItem(self):
+        return self.focused
+
+    def HasFocus(self):
+        return False
+
+    def SetItemText(self, index, text):
+        super().SetItemText(index, text)
+        CLOCK.now += ROW_SECONDS
+
+
+class _SyncPanel(_RenderStub):
+    """Rows written by the real _sync_message_rows()."""
+
+    def __init__(self, rows):
+        super().__init__([])
+        self.messages_list = _TimedBlockList([])
+        self.selected_messages = set()
+        self._selection_paint = None
+        self._sorted_messages = rows
+        self._sync_message_rows([], rows)
+
+    def _render_message_line(self, msg, index=None, total=None):
+        from core.message_id_index import note_list_read
+        text = super()._render_message_line(msg, index, total)
+        if msg["key"]["id"] not in self.selected_messages:
+            return text
+        note_list_read(self)        # as the real renderer does for a selected row
+        return text + " selected"
+
+    def select(self, ids, loop):
+        changed = self.selected_messages ^ set(ids)
+        self.selected_messages = set(ids)
+        ss.write_row_markers(self, changed, schedule=loop.schedule)
+
+    def add_older_page(self, page):
+        old, self._sorted_messages = self._sorted_messages, page + self._sorted_messages
+        self._sync_message_rows(old, self._sorted_messages, older_page=True)
+
+    def wrong_rows(self):
+        return [m["key"]["id"] for m, shown in zip(self._sorted_messages, self.messages_list.rows)
+                if shown != self._render_message_line(m)]
+
+
+@pytest.mark.parametrize("clear", [False, True])
+def test_a_page_of_older_messages_in_the_middle_leaves_no_row_with_the_marker_of_before(clear):
+    # Shift+Home: the focus lands on the first row, which loads a page, in steps.
+    loop, rows = _Loop(), _rows(1000, 2000)
+    p = _SyncPanel(rows)
+    p.select({m["key"]["id"] for m in rows}, loop)
+    if clear:
+        loop.run()
+        p.select(set(), loop)
+    for first in (900, 800, 700):
+        assert p._selection_paint is not None
+        p.add_older_page(_rows(first, first + 100))
+        loop.queue.pop(0)()
+    loop.run()
+    assert p.wrong_rows() == [] and p._selection_paint is None
+
+
+def test_the_oldest_rows_let_go_in_the_middle_leave_no_stale_marker(monkeypatch):
+    from ui.conversation_panel.head_release import drop_released_head
+    loop, rows = _Loop(), _rows(1000, 2000)
+    p = _SyncPanel(rows)
+    p.select({m["key"]["id"] for m in rows}, loop)
+    loop.run()
+    p.select(set(), loop)                       # Escape
+    p.conversation, p._all_sorted_messages, p._messages_offset = {}, list(rows), 0
+    p._row_position_suffix_active = lambda: False
+    p._is_separator = is_separator_row
+    p._recompute_unread_sep_idx = p._remember_expanded_window = lambda: None
+    signature = lambda kept: ("chat", 0, 0, tuple((m["key"]["id"],) for m in kept))
+    drop_released_head(p, signature(rows), signature(rows[300:]))
+    assert len(p._sorted_messages) == 700       # the head went
+    loop.run()
+    assert p.wrong_rows() == [] and p._selection_paint is None
+
+
+def test_a_reply_does_not_scan_the_list_for_every_row_written(monkeypatch):
+    from core import message_id_index
+    built = []
+    real = message_id_index.build_id_index
+    monkeypatch.setattr(message_id_index, "build_id_index", lambda rows: built.append(1) or real(rows))
+    loop, rows = _Loop(), _rows(0, 1000, quotes="m0005")
+    p = _SyncPanel(rows)
+    built.clear()
+    p.select({m["key"]["id"] for m in rows}, loop)
+    calls = 1 + loop.run()
+    # A map per write (the last call may make two), never a scan per row.
+    assert len(built) <= calls + 1 < 100
+    assert p._row_id_index is None and p._row_push_index is None and not p._render_lookups
+    # and rows that quote nothing build none
+    p = _SyncPanel(_rows(0, 1000))
+    built.clear()
+    p.select({m["key"]["id"] for m in p._sorted_messages}, loop)
+    loop.run()
+    assert built == []

@@ -10,8 +10,13 @@ the pause are those of the steps that add older messages, prepend_steps.py).
 
 A row is rendered from the selection as it is when its step runs, so a step is
 never stale: a toggle made meanwhile only adds its ids to the rows still owed.
-A rebuilt list, or another conversation, ends the chain: a rebuild writes every
-row from the selection itself.
+A list replaced under the chain (a page of older messages, the oldest rows let
+go, a refresh) is followed: a pass over the rows does not render the ones it
+knows to be a function of their own message (message_rows._rows_to_reuse) nor
+the ones that only moved up (head_release.py), so the rows still owed keep the
+marker of the selection before until this module writes them. Opening or closing
+a conversation ends the chain: conversation_navigation.py clears
+``panel._selection_paint`` next to ``panel._prepend_chain``.
 
 The time of a call is bounded by the clock, not by the estimate of what a row
 costs: the estimate (the steps before) only chooses how many rows a step takes,
@@ -33,6 +38,8 @@ before.
 import logging
 import time
 
+from core.message_id_index import RowsById
+from ui.conversation_panel.message_rows import row_text_unchanged
 from ui.conversation_panel.prepend_steps import FIRST_STEP_ROWS, MIN_STEP_ROWS, next_step_size
 from ui.conversation_panel.unread_separator import is_separator_row
 
@@ -184,20 +191,61 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
 def _join_running_chain(panel, ids) -> bool:
     """Hand *ids* to the chain that is running for this list, if there is one."""
     chain = getattr(panel, "_selection_paint", None)
-    if chain is None or chain["rows"] is not panel._sorted_messages:
+    if chain is None:
         return False
     chain["owed"] |= ids            # the running chain takes these too
     # A row owed twice may be right already (selected, then cleared before
     # its turn came): those are compared with the text before they are set.
     chain["recheck"] |= ids
-    chain["queue"] = prioritised(panel, rows_of(panel._sorted_messages, chain["owed"]))
+    _queue_owed(panel, chain)
     return True
+
+
+def _queue_owed(panel, chain) -> None:
+    """Queue every row still owed, as the list is now."""
+    rows = panel._sorted_messages
+    if chain["rows"] is not rows:
+        chain["rows"] = rows
+        chain["recheck"] |= chain["owed"]       # the pass that replaced it may have written them
+    chain["focused"] = _focused(panel)
+    chain["queue"] = prioritised(panel, rows_of(rows, chain["owed"]))
+
+
+def _focused(panel):
+    try:
+        return panel.messages_list.GetFocusedItem()
+    except Exception:       # a control without it, or gone: _write finds out
+        return None
+
+
+def write_owed_row(panel, index) -> None:
+    """Write the row at *index* now if a running chain still owes it: the user
+    has just moved to it, and the screen reader is about to read it."""
+    chain = getattr(panel, "_selection_paint", None)
+    rows = panel._sorted_messages
+    if chain is None or not isinstance(index, int) or not 0 <= index < len(rows):
+        return
+    if getattr(panel, "_row_id_index", None) is not None:
+        return      # raised from inside a pass over the rows: a list box moves its own focus
+    mid = _id(rows[index])
+    if mid is None or mid not in chain["owed"]:
+        return
+    try:
+        failed = _write(panel, [index], recheck={mid})[0]
+    except RuntimeError as error:       # the list was destroyed meanwhile
+        logging.debug("[selection_steps] the list is gone (%s)", error)
+        return
+    if not failed:
+        chain["owed"].discard(mid)
+        chain["recheck"].discard(mid)
+        chain["queue"] = [i for i in chain["queue"] if i != index]
 
 
 def _run_chain(panel, queue, ids, tries, warned, schedule, deferred) -> None:
     """Write the rows at *queue* in steps (the first now, unless *deferred*)."""
     chain = panel._selection_paint = {
         "rows": panel._sorted_messages, "owed": ids, "queue": queue, "recheck": set(),
+        "focused": _focused(panel),
         "size": FIRST_STEP_ROWS, "tries": tries, "warned": warned, "faults": 0,
         "thaw": 0.0}
 
@@ -205,16 +253,19 @@ def _run_chain(panel, queue, ids, tries, warned, schedule, deferred) -> None:
         block = _clock()
         try:
             while True:
-                if getattr(panel, "_selection_paint", None) is not chain \
-                        or chain["rows"] is not panel._sorted_messages:
-                    _end(panel, chain)
+                if getattr(panel, "_selection_paint", None) is not chain:
                     return
+                if chain["rows"] is not panel._sorted_messages \
+                        or chain["focused"] != _focused(panel):
+                    # another list, or the user moved: the row they are on goes first
+                    _queue_owed(panel, chain)
                 queue = chain["queue"]
                 rows = panel._sorted_messages
                 take, chain["queue"] = queue[:chain["size"]], queue[chain["size"]:]
                 if any(i >= len(rows) or _id(rows[i]) not in chain["owed"] for i in take):
                     # rows moved in place since the queue was made: look again
-                    chain["queue"] = queue = rows_of(rows, chain["owed"])
+                    _queue_owed(panel, chain)
+                    queue = chain["queue"]
                     take, chain["queue"] = queue[:chain["size"]], queue[chain["size"]:]
                 started = _clock()
                 # The budget of this call, less what thawing the list cost the step
@@ -330,6 +381,9 @@ def _write(panel, indexes, recheck=(), deadline=None):
     total = len(rows)
     lst = panel.messages_list
     failed, error, written, unwritten, thaw = [], "", 0, [], 0.0
+    # A reply looks its quoted message up, and a sender without a name the newest
+    # row that carries one: a map per call instead of a scan of the list per row.
+    panel._row_id_index, panel._row_push_index = RowsById(rows), None
     # Frozen even for a few rows: a list box repaints at every SetString unless
     # it is (60 rows: 51 ms, 4 ms frozen); the list control does not mind.
     lst.Freeze()
@@ -347,7 +401,7 @@ def _write(panel, indexes, recheck=(), deadline=None):
                     error = error or type(exc).__name__
                 else:
                     try:
-                        if _id(rows[i]) not in recheck or lst.GetItemText(i) != text:
+                        if _id(rows[i]) not in recheck or not row_text_unchanged(lst.GetItemText(i), text):
                             lst.SetItemText(i, text)
                             written += 1
                     except Exception as exc:
@@ -361,6 +415,8 @@ def _write(panel, indexes, recheck=(), deadline=None):
                 unwritten = list(indexes[position + 1:])
                 break
     finally:
+        panel._row_id_index = panel._row_push_index = None
+        panel._render_lookups = set()       # what these rows looked up is not recorded
         thawing = _clock()
         lst.Thaw()
         thaw = _clock() - thawing

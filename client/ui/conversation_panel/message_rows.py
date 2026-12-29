@@ -48,6 +48,10 @@ def row_text_unchanged(shown: str, wanted: str, limit: int = _LIST_CTRL_TEXT_UNI
     if len(wanted_units) // 2 <= limit:
         return False                    # fully reportable, and it differs
     shown_units = shown.encode("utf-16-le", "surrogatepass")
+    if len(shown_units) // 2 > limit:
+        # Not cut: the list box reports the whole row, so what differs is real,
+        # also at the very end (the "selected" marker, a reaction).
+        return False
     keep = min(len(shown_units), len(wanted_units)) - 2
     return keep > 0 and wanted_units[:keep] == shown_units[:keep]
 
