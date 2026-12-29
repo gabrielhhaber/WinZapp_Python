@@ -48,11 +48,11 @@ def _two_digit_match(choices, buffer: str):
     One digit selects the number written with a leading zero (7 reaches 07), two
     digits select exactly that number (10, 17, 07). So 1 reaches 01, and 1 then 0
     reaches 10; nothing waits after a key."""
-    if not buffer.isdigit() or len(buffer) > 2 or not choices:
+    if not buffer.isdecimal() or len(buffer) > 2 or not choices:
         return None
     if not all(len(c) == 2 and c.isdigit() for c in choices):
         return None
-    target = buffer.zfill(2)
+    target = f"{int(buffer):02d}"      # int(): an Arabic keyboard types its own digits
     return choices.index(target) if target in choices else None
 
 

@@ -151,9 +151,14 @@ def format_when(seconds, date_fmt, time_fmt):
     return format_moment(seconds, date_fmt, time_fmt)
 
 
-def parse_when(date_text, time_text, date_fmt, time_fmt):
-    """Seconds since the epoch of a date and a time typed in the app's formats, or None."""
-    return parse_moment(date_text, time_text, date_fmt, time_fmt)
+def when_of(date_text, date_fmt, clock):
+    """Seconds since the epoch of a date typed in the app's format and *clock*,
+    the (hour 0..23, minute) picked, or None. The time goes through as numbers:
+    written and read back in a format without AM/PM, 13:05 would be sent twelve
+    hours early."""
+    if clock is None:
+        return None
+    return parse_moment(date_text, "%02d:%02d" % clock, date_fmt, "%H:%M")
 
 
 # ------------------------------------------------------------------ HTTP

@@ -8478,8 +8478,7 @@ msgstr "A apărut o eroare la salvarea fișierului de mesaje:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
-#: client/ui/wa_views/row_data.py
+#: client/ui/dialogs/event_dialog.py client/ui/wa_views/row_data.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%d.%m.%Y"
@@ -16622,8 +16621,8 @@ msgstr "Alege conversații"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
-msgid "Type the date like {date} and the time like {time}."
-msgstr "Introduceți data ca {date} și ora ca {time}."
+msgid "Type the date like {date}."
+msgstr "Introduceți data ca {date}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_date_label"
@@ -16693,8 +16692,8 @@ msgstr "Mesajul nu a putut fi programat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_hour_label"
-msgid "Hour:"
-msgstr "Ora:"
+msgid "Ho&ur:"
+msgstr "&Ora:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
@@ -16744,13 +16743,13 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_meridiem_label"
-msgid "AM/PM:"
-msgstr "AM/PM:"
+msgid "&AM/PM:"
+msgstr "&AM/PM:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_minute_label"
-msgid "Minute:"
-msgstr "Minutul:"
+msgid "Mi&nute:"
+msgstr "Mi&nutul:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -22951,7 +22950,7 @@ msgstr "WinZapp | Notă importantă"
 #: client/core/events.py client/core/locale_format.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/settings_dialog.py
 #: client/ui/wa_views/row_data.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"

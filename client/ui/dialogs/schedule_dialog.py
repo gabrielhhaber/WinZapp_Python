@@ -1,14 +1,14 @@
 """WinZapp – scheduled message windows.
 
 ScheduleMessageDialog asks for the text (or a photo or video, with the text as
-its caption) and the date and time (typed in the app's own formats) of a
-message to send later. ScheduledMessagesDialog lists a
+its caption), the date (typed in the app's own format) and the time (picked
+from lists, core/time_choices.py) of a message to send later. ScheduledMessagesDialog lists a
 chat's pending ones and unschedules the selected one. Plain wx controls, each
 with its label, so a screen reader reads them. The rules are
 core/scheduled_messages.py.
 """
 
-import datetime as _datetime
+import datetime
 import os
 import time
 
@@ -22,8 +22,11 @@ from core.type_ahead_controls import TypeAheadChoice
 from ui.accessible import split_mnemonic
 
 
-def _formats(i18n):
-    return i18n.t("date_fmt"), i18n.t("time_fmt")
+def _formats(main_window):
+    """The date and time formats of these windows, in the clock the hour is
+    picked in."""
+    t = main_window.i18n.t
+    return t("date_fmt"), tc.time_format(main_window.settings, t("time_fmt"))
 
 
 class ScheduleMessageDialog(wx.Dialog):
@@ -44,12 +47,13 @@ class ScheduleMessageDialog(wx.Dialog):
         self.text = ""
         self.when = 0
         self.attachment = ""
-        date_fmt, time_fmt = _formats(i18n)
+        self._choosing = False      # Enter is closing a dropped-down list
+        date_fmt, time_fmt = _formats(main_window)
         now = time.time()
         if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
             when = sm.default_when(now)
         date_text, _ = sm.format_when(when, date_fmt, time_fmt)
-        self._twelve = tc.uses_12_hour(main_window.settings)
+        self._twelve = tc.uses_12_hour(main_window.settings, time_fmt)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_error_window")), 0, wx.ALL, 8)
@@ -94,23 +98,37 @@ class ScheduleMessageDialog(wx.Dialog):
         read-only choices, each with its own label, in Tab order. The AM/PM
         choice does not exist in the 24-hour picker, so Tab cannot reach it."""
         t = self._mw.i18n.t
-        moment = _datetime.datetime.fromtimestamp(when)
+        moment = datetime.datetime.fromtimestamp(when)
         hour_i, minute_i, meridiem_i = tc.selection_for(moment.hour, moment.minute, self._twelve)
-        made = []
-        for label, items, index in (
-                (t("schedule_hour_label"), tc.hour_choices(self._twelve), hour_i),
-                (t("schedule_minute_label"), tc.minute_choices(), minute_i),
-                (t("schedule_meridiem_label"), tc.meridiem_choices(), meridiem_i)):
-            if index is None:
-                made.append(None)
-                continue
-            sizer.Add(wx.StaticText(panel, label=label), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-            choice = TypeAheadChoice(panel, choices=items)
-            choice.SetName(split_mnemonic(label)[0])
-            choice.SetSelection(index)
-            sizer.Add(choice, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-            made.append(choice)
-        return made[0], made[1], made[2]
+        hour = self._pick_list(panel, sizer, t("schedule_hour_label"),
+                               tc.hour_choices(self._twelve), hour_i)
+        minute = self._pick_list(panel, sizer, t("schedule_minute_label"),
+                                 tc.minute_choices(), minute_i)
+        meridiem = None if meridiem_i is None else self._pick_list(
+            panel, sizer, t("schedule_meridiem_label"), tc.meridiem_choices(), meridiem_i)
+        return hour, minute, meridiem
+
+    def _pick_list(self, panel, sizer, label, items, index):
+        sizer.Add(wx.StaticText(panel, label=label), 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        choice = TypeAheadChoice(panel, choices=items)
+        choice.SetName(split_mnemonic(label)[0])
+        choice.SetSelection(index)
+        choice.Bind(wx.EVT_CHAR_HOOK, self._on_list_key)
+        sizer.Add(choice, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        return choice
+
+    def _on_list_key(self, event):
+        """With a list dropped down Enter only chooses, even if the key reaches
+        the default button too: it would schedule with the minute still unpicked."""
+        if (event.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER)
+                and event.GetEventObject().is_dropped_down()):
+            self._choosing = True
+            wx.CallAfter(self._chosen)
+        event.Skip()
+
+    def _chosen(self):
+        if self:
+            self._choosing = False
 
     def _summary_text(self) -> str:
         return ", ".join(name for _jid, name in self.targets)
@@ -192,23 +210,24 @@ class ScheduleMessageDialog(wx.Dialog):
         return ctrl
 
     def _on_ok(self, event=None):
+        if self._choosing:
+            return
         i18n = self._mw.i18n
-        date_fmt, time_fmt = _formats(i18n)
+        date_fmt, time_fmt = _formats(self._mw)
         clock = tc.moment_from(
             self._hour.GetSelection(), self._minute.GetSelection(),
             self._meridiem.GetSelection() if self._meridiem is not None else None, self._twelve)
-        when = None if clock is None else sm.parse_when(
-            self._date.GetValue(), _datetime.time(*clock).strftime(time_fmt), date_fmt, time_fmt)
+        when = sm.when_of(self._date.GetValue(), date_fmt, clock)
         text = self._text.GetValue().strip()
         problem = sm.validate(text, when, time.time(), self.attachment)
         if problem in ("schedule_media_unsupported", "schedule_media_too_large"):
             wx.MessageBox(i18n.t(problem), i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
             return
         if problem:
-            example_date, example_time = sm.format_when(time.time(), date_fmt, time_fmt)
+            example_date, _ = sm.format_when(time.time(), date_fmt, time_fmt)
             if when is None:
                 problem = "schedule_date_invalid"
-            wx.MessageBox(i18n.t(problem).format(date=example_date, time=example_time),
+            wx.MessageBox(i18n.t(problem).format(date=example_date),
                           i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
             return
         self.text, self.when = text, when
@@ -231,7 +250,7 @@ class ScheduledMessagesDialog(wx.Dialog):
         self.chosen = ""
         self.action = ""
         self.item = None
-        date_fmt, time_fmt = _formats(i18n)
+        date_fmt, time_fmt = _formats(main_window)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_list_label")), 0, wx.LEFT | wx.TOP, 8)

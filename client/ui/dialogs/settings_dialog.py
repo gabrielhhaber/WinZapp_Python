@@ -214,7 +214,7 @@ class _HotkeyCapture(wx.TextCtrl):
 
 
 from core.utils import DEFAULT_SETTINGS, SEARCH_NORMALIZATION_MODES, search_normalization_mode, GROUP_MEDIA_TYPES, AUTO_DOWNLOAD_MEDIA_TYPES
-from core import local_api_port, save_location
+from core import local_api_port, save_location, time_choices
 from core import message_drafts
 from core.locale_format import speed_text
 from core.profile_backup import (
@@ -2930,9 +2930,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         if wanted(unit, "chats"):
             self._space_selects_cb.SetValue(bool(space_selects))
-            self._schedule_12_hour_cb.SetValue(bool(
-                self.main_window.settings.get("user_interface", {}).get(
-                    "schedule_12_hour_time", False)))
+            self._schedule_12_hour_shown = time_choices.uses_12_hour(
+                self.main_window.settings, self.main_window.i18n.t("time_fmt"))
+            self._schedule_12_hour_cb.SetValue(self._schedule_12_hour_shown)
 
         escape_clears_selection = self.main_window.settings.get("user_interface", {}).get(
             "escape_clears_selection", True
@@ -4576,9 +4576,10 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.settings.setdefault("user_interface", {})[
                 "space_selects_in_selection_mode"
             ] = self._space_selects_cb.GetValue()
-            self.main_window.settings.setdefault("user_interface", {})[
-                "schedule_12_hour_time"
-            ] = self._schedule_12_hour_cb.GetValue()
+            time_choices.store_choice(
+                self.main_window.settings, self._schedule_12_hour_shown,
+                self._schedule_12_hour_cb.GetValue())
+            self._schedule_12_hour_shown = self._schedule_12_hour_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
                 "escape_clears_selection"
             ] = self._escape_clears_selection_cb.GetValue()

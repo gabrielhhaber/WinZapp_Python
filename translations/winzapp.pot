@@ -7906,8 +7906,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
-#: client/ui/wa_views/row_data.py
+#: client/ui/dialogs/event_dialog.py client/ui/wa_views/row_data.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr ""
@@ -15480,7 +15479,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
-msgid "Type the date like {date} and the time like {time}."
+msgid "Type the date like {date}."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15547,7 +15546,7 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_hour_label"
-msgid "Hour:"
+msgid "Ho&ur:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
@@ -15595,12 +15594,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_meridiem_label"
-msgid "AM/PM:"
+msgid "&AM/PM:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_minute_label"
-msgid "Minute:"
+msgid "Mi&nute:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -21393,7 +21392,7 @@ msgstr ""
 #: client/core/events.py client/core/locale_format.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/settings_dialog.py
 #: client/ui/wa_views/row_data.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"

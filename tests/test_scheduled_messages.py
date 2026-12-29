@@ -72,11 +72,11 @@ def test_a_row_says_when_what_and_whether_it_failed():
         == "01/05/2030 14:30: oi. Falhou"
 
 
-def test_a_date_and_time_typed_in_the_app_formats_round_trip():
-    when = sm.parse_when("01/05/2030", "14:30", "%d/%m/%Y", "%H:%M")
+def test_a_typed_date_and_a_picked_time_are_the_moment_shown():
+    when = sm.when_of("01/05/2030", "%d/%m/%Y", (14, 30))
     assert sm.format_when(when, "%d/%m/%Y", "%H:%M") == ("01/05/2030", "14:30")
-    assert sm.parse_when("32/05/2030", "14:30", "%d/%m/%Y", "%H:%M") is None
-    assert sm.parse_when("01/05/2030", "", "%d/%m/%Y", "%H:%M") is None
+    assert sm.when_of("32/05/2030", "%d/%m/%Y", (14, 30)) is None
+    assert sm.when_of("01/05/2030", "%d/%m/%Y", None) is None
 
 
 def _answer(status, body):

@@ -8431,8 +8431,7 @@ msgstr "Mesaj dosyası kaydedilirken bir hata oluştu:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
-#: client/ui/wa_views/row_data.py
+#: client/ui/dialogs/event_dialog.py client/ui/wa_views/row_data.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%d.%m.%Y"
@@ -16478,8 +16477,8 @@ msgstr "Sohbetleri seçin"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
-msgid "Type the date like {date} and the time like {time}."
-msgstr "Tarihi {date}, saati {time} biçiminde yazın."
+msgid "Type the date like {date}."
+msgstr "Tarihi {date} biçiminde yazın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_date_label"
@@ -16549,8 +16548,8 @@ msgstr "İleti zamanlanamadı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_hour_label"
-msgid "Hour:"
-msgstr "Saat:"
+msgid "Ho&ur:"
+msgstr "&Saat:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
@@ -16599,13 +16598,13 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_meridiem_label"
-msgid "AM/PM:"
-msgstr "AM/PM:"
+msgid "&AM/PM:"
+msgstr "&AM/PM:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_minute_label"
-msgid "Minute:"
-msgstr "Dakika:"
+msgid "Mi&nute:"
+msgstr "&Dakika:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -22726,7 +22725,7 @@ msgstr "WinZapp | Önemli bildirim"
 #: client/core/events.py client/core/locale_format.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
+#: client/ui/dialogs/event_dialog.py client/ui/dialogs/settings_dialog.py
 #: client/ui/wa_views/row_data.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
@@ -26454,7 +26453,7 @@ msgstr "Ge&çici yer işaretlerini ilk kullanımdan sonra otomatik olarak kaldı
 #: client/ui/dialogs/settings_dialog.py
 msgctxt "ui_schedule_12_hour_time"
 msgid "Use 12-&hour time when scheduling messages"
-msgstr "Mesaj zamanlar&ken 12 saatlik zaman kullan"
+msgstr "İleti zamanlar&ken 12 saatlik zaman kullan"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py
