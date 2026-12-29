@@ -1,4 +1,4 @@
-"""Accessible controls for sharing desktop audio in an active voice call."""
+"""Accessible controls for sharing desktop audio in an active call."""
 import logging
 import threading
 
@@ -55,7 +55,6 @@ class DesktopCallAudioMixin:
             and getattr(self, "_active_voice_call", None) is call
             and getattr(self, "_call_audio_session", None) is audio
             and getattr(audio, "running", False)
-            and not call.get("is_video")
             and self._voice_call_last_announced_state == "ACTIVE"
             and not getattr(self, "_shutting_down", False)
         )
