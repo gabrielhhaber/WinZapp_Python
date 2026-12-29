@@ -1,7 +1,7 @@
 """Which system the neonize library is built for, and the names that follow from it.
 
 build_neonize.py compiles neonize's Go code (with whatsmeow and meowcaller) into a
-shared library: a DLL on Windows, a dylib on macOS, a .so on Linux (CI only).
+shared library: a DLL on Windows, a dylib on macOS, a .so on Linux.
 neonize loads it by a name made of the system and the architecture
 (``neonize/utils/platform.py``, ``generated_name``): ``neonize-windows-amd64.dll``,
 ``neonize-darwin-arm64.dylib``, ``neonize-darwin-amd64.dylib``. Everything here is

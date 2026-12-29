@@ -236,3 +236,26 @@ def test_the_widget_pointer_is_not_the_window_id():
     win = types.SimpleNamespace(GetGtkWidget=lambda: 4096, GetHandle=lambda: 7)
     assert a11y.gtk_widget(win) == 4096
     assert a11y.gtk_widget(types.SimpleNamespace(GetGtkWidget=lambda: None)) == 0
+
+
+def test_bridge_bundle_linux_library_names():
+    import bridge_bundle
+    assert bridge_bundle.library_name("x86_64") == "neonize-linux-amd64.so"
+    assert bridge_bundle.library_name("aarch64") == "neonize-linux-arm64.so"
+
+
+def test_child_processes_get_the_users_library_path():
+    from winzapp_linux.paths_linux import restore_library_path
+    environ = {"LD_LIBRARY_PATH": "/app/_internal"}
+    restore_library_path(environ)
+    assert environ == {"PYINSTALLER_RESET_ENVIRONMENT": "1"}
+    environ = {"LD_LIBRARY_PATH": "/app/_internal:/opt", "LD_LIBRARY_PATH_ORIG": "/opt"}
+    restore_library_path(environ)
+    assert environ == {"LD_LIBRARY_PATH": "/opt", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+
+def test_the_linux_bundle_puts_the_bridge_beside_the_program():
+    import bridge_bundle
+    from winzapp_linux import paths_linux
+    assert bridge_bundle.bundled_dir("/app") == os.path.join("/app", "neonize_bridge")
+    assert paths_linux.BRIDGE_FOLDER == bridge_bundle.FOLDER

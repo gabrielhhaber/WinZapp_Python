@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a self-contained WinZapp bundle for Linux (x86_64).
 
-    python3 linux/build_app.py [--no-deps] [--no-api] [--tarball]
+    python3 linux/build_app.py [--no-deps] [--no-api] [--no-bridge] [--tarball]
 
 Mirrors macos/build_app.py:
   1. Python deps into .pydeps/ (requirements.txt minus Windows-only pins + psutil).
@@ -9,6 +9,8 @@ Mirrors macos/build_app.py:
      against nodejs.org SHASUMS256.txt.
   3. setup_api.py with that Node -> client/api (WPPConnect server + headless Chrome).
   4. PyInstaller -> linux/dist/WinZapp/ (runtime hook installs winzapp_linux).
+  4b. Optional Neonize bridge -> linux/dist/WinZapp/neonize_bridge/ (needs Go;
+      --no-bridge skips it).
   5. Pruned server runtime -> linux/dist/WinZapp/runtime/{api,node,STAMP}
      (runtime_prune.py); copied into $XDG_DATA_HOME/WinZapp/runtime at launch.
   6. --tarball -> linux/dist/WinZapp-linux-<arch>.tar.gz
@@ -31,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
+import bridge_bundle  # noqa: E402
 import runtime_prune  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
@@ -272,6 +275,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build WinZapp for Linux")
     parser.add_argument("--no-deps", action="store_true")
     parser.add_argument("--no-api", action="store_true")
+    parser.add_argument("--no-bridge", action="store_true")
     parser.add_argument("--tarball", action="store_true")
     args = parser.parse_args()
 
@@ -280,6 +284,11 @@ def main():
     if NODE_ARCH != "x64":
         sys.exit(f"Only x86_64 is supported (sound_lib has no BASS for {ARCH})")
 
+    bridge_job = None
+    if not args.no_bridge:
+        bridge_bundle.require_go()
+        bridge_job = bridge_bundle.start(BUILD)
+
     if not args.no_deps:
         install_deps()
     node_dir = fetch_node()
@@ -287,6 +296,8 @@ def main():
         setup_api(node_dir)
     pyinstaller()
     bundle_runtime(node_dir)
+    if bridge_job is not None:
+        bridge_bundle.finish(bridge_job, APP_DIR, ARCH)
     if args.tarball:
         make_tarball()
     step(f"Done: {APP_DIR}")
