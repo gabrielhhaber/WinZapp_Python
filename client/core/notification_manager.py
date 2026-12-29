@@ -511,6 +511,17 @@ def format_toast_unread_suffix(unread_count: int, i18n) -> str:
     return f"✉️ {text}"
 
 
+def toast_unread_field(suffix: str) -> str:
+    """The unread line as a Windows toast's own <text> element carries it.
+
+    A screen reader reads the elements one after the other with only a space
+    between them, so the element opens with a line break of its own to keep
+    "✉️ N mensagens não lidas" apart from the message text. The Mac notifier
+    already joins the two with one.
+    """
+    return f"\n{suffix}" if suffix else ""
+
+
 def format_locked_notification(unread_count: int, i18n, app_name="WinZapp") -> tuple[str, str]:
     """Privacy-preserving title/body for a locked conversation.
 
@@ -1389,7 +1400,8 @@ class NotificationManager:
             if texts[0] == "locked":
                 data.values["text1"], data.values["text2"] = texts[1], texts[2]
             else:
-                data.values[f"text{self._ledger.suffix_field(self._chat_key(jid))}"] = texts[1]
+                field = f"text{self._ledger.suffix_field(self._chat_key(jid))}"
+                data.values[field] = toast_unread_field(texts[1])
             self._toaster.toastNotifier.update_with_tag_and_group(
                 data, self._toast_tag(jid), self._toast_group())
         except Exception:
@@ -1595,7 +1607,8 @@ class NotificationManager:
             # A reply to the user is one sentence in the title (the text comes
             # after its colon), so its body is empty and gets no element: an
             # empty one is read as a stray pause.
-            toast.text_fields = [title] + ([body] if body else []) + ([unread_suffix] if unread_suffix else [])
+            toast.text_fields = [title] + ([body] if body else []) + (
+                [toast_unread_field(unread_suffix)] if unread_suffix else [])
             suffix_field = len(toast.text_fields) if unread_suffix else 0
             toast.audio    = ToastAudio(silent=True)  # suppress Windows sound
 
