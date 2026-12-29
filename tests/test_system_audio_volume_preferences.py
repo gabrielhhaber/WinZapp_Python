@@ -177,6 +177,7 @@ def settings_window(folder, clock, settings=None):
         'uuid': uuid, 'logging': logging, 'data_path': lambda name: str(Path(folder) / name),
         'time': SimpleNamespace(monotonic=lambda: clock.now),
         'core_settings_file': settings_file, 'FLUSH_ROUND_WAIT_SECONDS': 6.0,
+        'FLUSH_QUEUE_WAIT_SECONDS': 5.0,
     }
     # MainWindow is split into mixins: _schedule_save_settings/save_settings/
     # _save_settings_locked live in main_window/settings.py,

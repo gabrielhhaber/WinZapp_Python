@@ -12,7 +12,9 @@ import sys
 import threading
 import time
 import wx
-from main_window.chats_store import FLUSH_ROUND_WAIT_SECONDS, SESSION_END_ROUND_WAIT_SECONDS
+from main_window.chats_store import (
+    EARLY_FLUSH_QUEUE_WAIT_SECONDS, FLUSH_QUEUE_WAIT_SECONDS, FLUSH_ROUND_WAIT_SECONDS,
+    SESSION_END_ROUND_WAIT_SECONDS)
 from main_window.typing_feedback import stop_typing_sound
 from main_window.close_action import (
     ask_close_action, close_decision, confirm_exit_with_unsent, resolve_close_action)
@@ -899,10 +901,11 @@ class WindowLifecycleMixin:
                 logging.exception("[shutdown] writing the pending settings failed")
             # The mandatory local writes before the long Node stop, so a slow
             # stop cannot starve them; again after it, for what arrived meanwhile.
-            # The short wait here: the second pass waits its full time.
             exit_step("drafts early", save_drafts_before_exit, self)
+            # The short waits here: the second pass waits its full time. Both are
+            # counted in ipc._QUIT_RELEASE_POLL_SECONDS.
             exit_step("pending saves early", self._flush_pending_debounced_saves,
-                      SESSION_END_ROUND_WAIT_SECONDS)
+                      SESSION_END_ROUND_WAIT_SECONDS, EARLY_FLUSH_QUEUE_WAIT_SECONDS)
             exit_phase(self, "wpp server stopping")
             exit_step("wpp server", self._stop_wpp_server)
             exit_phase(self, "wpp server stopped")
@@ -927,7 +930,8 @@ class WindowLifecycleMixin:
             # leaving it unset would strand that caller for its full timeout.
             self._teardown_complete_event.set()
 
-    def _flush_pending_debounced_saves(self, round_wait: float = FLUSH_ROUND_WAIT_SECONDS):
+    def _flush_pending_debounced_saves(self, round_wait: float = FLUSH_ROUND_WAIT_SECONDS,
+                                       queue_wait: float = FLUSH_QUEUE_WAIT_SECONDS):
         """Synchronously run any pending debounced save BEFORE it can be lost.
 
         _schedule_save() (0.15s debounce, chats/contacts -> self.db) and
@@ -943,7 +947,9 @@ class WindowLifecycleMixin:
         (WM_ENDSESSION) — the latter never calls _perform_shutdown(), so
         without this call here too a Windows shutdown/logoff would lose the
         same pending writes with no protection at all. *round_wait* is how long
-        to wait for a save that is already running (shorter for Windows).
+        to wait for a save that is already running (shorter for Windows), and
+        *queue_wait* the most to wait for each queue of writes already handed off
+        (short for the pass before the Node stop: the last pass waits its full time).
 
         Not airtight: the WebSocket stays connected throughout
         _stop_wpp_server(), so a live event landing between this call
@@ -955,7 +961,7 @@ class WindowLifecycleMixin:
         # go before it closes. Bounded, like the rest of shutdown: a database
         # stuck for good must not hold it.
         writer = getattr(self, "_identity_writer", None)
-        if writer is not None and not writer.drain(5.0):
+        if writer is not None and not writer.drain(queue_wait):
             logging.warning("[shutdown] %d ordered write(s) (LID mappings, group permissions) "
                             "still queued", writer.pending)
         with self._save_timer_lock:
@@ -977,7 +983,7 @@ class WindowLifecycleMixin:
         # closes the database, so nothing else waits for it.
         wait = getattr(getattr(self, "db", None), "wait_for_event_writes", None)
         if wait is not None:
-            wait(timeout=3.0)
+            wait(timeout=min(3.0, queue_wait))
         self._flush_pending_settings_save()
 
     def _flush_pending_settings_save(self):

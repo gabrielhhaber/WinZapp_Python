@@ -57,6 +57,20 @@ def _close_call_surface(window) -> None:
                          daemon=True, name="exit-ring-monitor").start()
 
 
+def _stop_call(window) -> None:
+    """The other person's voice and the user's microphone (and camera) end with
+    the confirmation, not with this account's own teardown: with other accounts
+    open that one starts only after they have closed, up to PEERS_BUDGET_SECONDS
+    later. Off the calling thread, because closing the audio devices can wait on
+    their driver. The teardown makes the same call; whoever comes first takes the
+    session (CallsMixin._take_call_audio_session). Nothing starts without a call."""
+    stop = getattr(window, "_stop_voice_call_audio", None)
+    if callable(stop) and (getattr(window, "_active_voice_call", None)
+                           or getattr(window, "_call_audio_session", None) is not None):
+        threading.Thread(target=exit_step, args=("call audio", stop),
+                         daemon=True, name="exit-call-audio").start()
+
+
 def _stop_ui_playback(window) -> None:
     """The conversation panel's own state: the voice message and the video in
     it, their timers, the auto-chain to the next voice message and the
@@ -77,7 +91,8 @@ def silence_for_exit(window) -> bool:
 
     The audio engine is stopped first, from whatever thread this is, so the
     sound ends within the time of one BASS call; the panel's own bookkeeping
-    follows on the UI thread. Returns True when this call did the work, False
+    follows on the UI thread and a call's devices on a thread of their own.
+    Returns True when this call did the work, False
     when an earlier one already had."""
     with _lock:
         if exit_requested(window):
@@ -92,6 +107,7 @@ def silence_for_exit(window) -> bool:
     except Exception:
         logging.debug("[shutdown] stopping the audio engine failed", exc_info=True)
     elapsed_ms = (time.perf_counter() - started) * 1000.0
+    exit_step("call audio", _stop_call, window)
     try:
         # The sound is already off; the panel's own bookkeeping (and the video
         # player's ffmpeg, which can take up to 2 s to be reaped) goes after

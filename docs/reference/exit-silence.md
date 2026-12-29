@@ -27,6 +27,8 @@ What it does, in this order and waiting for nothing:
 3. On the UI thread (always queued with `wx.CallAfter`):
    the conversation panel's `_stop_audio()` (timers, the auto-chain to the next
    voice message, the decrypted copy) and `_hide_all_media_controls()` (video).
+   With a call in progress its devices are closed on a thread of their own
+   (see "Call audio").
 4. One line in `shutdown_audit.log` with the time of step 2 (no ids, no content).
 
 `_play_audio()` returns at once once `_exit_requested` is set, so a download that
@@ -65,8 +67,8 @@ initialises the output device and, when the effects sound goes elsewhere, a
 second one, so `SoundSystem.silence_for_exit` stops every initialised device
 in turn and puts the thread's own device back. Voice messages, status audio,
 video soundtracks and notification sounds are all BASS. Not covered:
-the call audio (sounddevice, stopped by the existing `_stop_voice_call_audio`
-step of the teardown), and the screen reader's own speech. The paused streams
+the call audio (sounddevice, stopped by `_stop_voice_call_audio`, see "Call
+audio"), and the screen reader's own speech. The paused streams
 and the decrypted temporary copy are released by the panel's `_stop_audio`,
 queued on the UI thread right after the engine is stopped. On a Windows session
 end and on Ctrl+C the process usually ends before that queue is pumped, so the
@@ -103,18 +105,25 @@ exit is confirmed, every output device is stopped and nothing new starts.
 ## Call audio
 
 Ringing and call tones are BASS sounds and stop with the rest. The other
-person's voice goes through PortAudio, not BASS, and is closed by
-`_stop_voice_call_audio()`. In `_perform_shutdown()` it is the first thing after
+person's voice and the user's microphone go through PortAudio, not BASS, and are
+closed by `_stop_voice_call_audio()`, with the camera, the captions and the
+translation. `silence_for_exit()` calls it on a thread of its own when there is a
+call: with other accounts open this account's own teardown starts only after they
+have closed, up to 90 s later, and the microphone would stay open that long. The
+teardown makes the same call; `_take_call_audio_session()` hands the session to
+whichever comes first, so it is closed once.
+
+In `_perform_shutdown()` it is the first thing after
 the call keys are released (each its own step, so a failure there does not keep
 the voice playing), before the storage runtime, the presence timers and
 the dialogs: the later steps hop to the UI thread and can wait up to
 `TEARDOWN_UI_STEP_SECONDS` (5 s) each, which would have kept the voice playing.
-Only the order changed; the call is ended by the same function as before.
 
 ## A confirmed exit is final
 
-After `silence_for_exit()` nothing may start: `calls_closed(window)` (exit
-confirmed or teardown begun) refuses a ringing event, answering (button, key or
+After `silence_for_exit()` nothing may start: `calls_closed(window)` (an exit was
+confirmed; `_shutting_down` alone does not count, a Windows shutdown another
+program vetoed sets it) refuses a ringing event, answering (button, key or
 the dialog's own button), a new dialog, the ringing monitor, a call audio
 session, a new outgoing call and a new voice recording; `restore_window()`
 returns at once; a second Exit from the tray does nothing. The open incoming
@@ -133,9 +142,10 @@ the shutdown thread. Decrypted voice messages and media are created with the
 `winzapp-audio-` and `winzapp-media-` prefixes, which `temp_sweep` removes at the
 next start (it also knows `winzapp-inc-` and `winzapp-mixed-`).
 
-Known and left alone: a voice recording still in progress is not stopped at
-exit (the microphone is released by the end of the process and the recording
-is lost; whether to warn is a product decision), a Ctrl+C in a development run
+A voice recording in progress is asked about before the exit is confirmed
+(`confirm_exit_with_unsent`), so nothing here touches it.
+
+Known and left alone: a Ctrl+C in a development run
 ends the process without the graceful teardown, and WM_QUERYENDSESSION during a
 quit can spend its 4 s waiting while the teardown waits for the UI thread.
 
@@ -163,7 +173,10 @@ before, 90 s after; 10 healthy accounts 30 s, unchanged.
 
 - 85 s is `request_quit`'s own wait for one account: its teardown (status probe
   10 s, token wait, profile release, snapshot, the Node or bridge stop) is
-  bounded by about 68 s plus the UI hops. A lone peer still gets exactly that,
+  bounded by about 72 s plus the UI hops (the sum is in `ipc.py`, and
+  `tests/test_exit_wiring.py` adds it up from the constants). The flush before the
+  Node stop waits at most 1 s for each queue and 3 s for a running save; the one
+  after it waits its full time. A lone peer still gets exactly that,
   never 90 s.
 - 90 s is the shared budget for all peers together (`PEERS_BUDGET_SECONDS`).
 - Each peer is given its fair share: what is left divided by the accounts still to
@@ -221,8 +234,9 @@ Node can outlive the process (the next launch adopts it). An ordinary exit does
 not wait for it: the teardown ends and `_terminate_process()` (its own 8 s limit)
 follows within seconds. The deadline was not shortened. A launch while the old
 process is still ending hands its "activate" to it; the dying process no longer
-shows its window (`restore_window` returns once an exit is confirmed), so that launch
-ends without opening anything and the person starts WinZapp again a moment later.
+shows its window (`restore_window` returns once an exit is confirmed, on the Mac
+too), so that launch says WinZapp is still closing and waits
+([start-after-closing-instance.md](start-after-closing-instance.md)).
 
 The Windows session-end path flushes the pending saves only after the Node
 stop, as it always did: the flush has its own waits (a locked database costs
@@ -237,8 +251,7 @@ account with another running also arm a safety exit of the peer budget plus the
 before `real_exit()` arms its own. The updater, on the Mac too, asks peers through
 the same shared budget. On the Mac, closing one account while an update waits for
 the app to end ends them all: that calls `quit_all_accounts(confirmed=True)`, which
-asks nothing and is not stopped by the exit being confirmed already. Known and left: a failed chat save is not put back in the
-dirty set; a seek still waits up to 2 s for the previous ffmpeg under a lock.
+asks nothing and is not stopped by the exit being confirmed already. Known and left: a seek still waits up to 2 s for the previous ffmpeg under a lock.
 
 Windows session end and the budget: the process-list query inside the profile
 release wait, the port lookup (netstat, tasklist, never below 2 s so a loaded

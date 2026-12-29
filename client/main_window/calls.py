@@ -52,6 +52,7 @@ from core.type_ahead_controls import TypeAheadComboBox
 
 
 _MONITOR_LOCK = threading.Lock()
+_SESSION_TAKE_LOCK = threading.Lock()
 
 
 class CallsMixin:
@@ -624,7 +625,7 @@ class CallsMixin:
         if pending is not None:
             pending.cancel()
             self._call_audio_stop_timer = None
-        self._call_audio_session = None
+        session = CallsMixin._take_call_audio_session(self)
         if not keep_call:
             self._stop_call_camera(reset_availability=True)
             self._active_voice_call = None
@@ -641,6 +642,15 @@ class CallsMixin:
                 stop()
         if hasattr(self, "voice_call_window"):
             wx.CallAfter(self._sync_voice_call_bar)
+
+    def _take_call_audio_session(self):
+        """The running audio session, for the one caller that closes it. A
+        confirmed exit stops the call at once on its own thread and the
+        teardown does it again: the second finds None."""
+        with _SESSION_TAKE_LOCK:
+            session = getattr(self, "_call_audio_session", None)
+            self._call_audio_session = None
+            return session
 
     def _restart_active_voice_call_audio(self, *, refresh_device_list: bool = False):
         """Apply changed call devices without ending the WhatsApp call.

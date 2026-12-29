@@ -27,7 +27,7 @@ as unconfirmed and keeps running by itself (the caller still goes on to its own
 exit). Total: the budget, plus at most DELIVERY_SECONDS per account left over.
 
 Accepted trade-off: a healthy peer whose teardown takes longer than its share
-(the worst case is about 68 s) is reported unconfirmed while it is still closing,
+(the worst case is about 72 s, counted in ipc.py) is reported unconfirmed while it is still closing,
 and the next peer is asked; two accounts can then close at the same time, which is
 the overlap the sequential order avoids. It only happens when the shared budget
 is short (several accounts, or an unresponsive one among them), and the
@@ -37,7 +37,7 @@ alternative was waiting 85 s for each unresponsive account.
 import logging
 import time
 
-#: All the peers together. A peer's own worst-case teardown is about 68 s and
+#: All the peers together. A peer's own worst-case teardown is about 72 s and
 #: ipc.request_quit waits up to 85 s for it; with one account that is what it
 #: gets (the budget is a little above it, for the connect).
 PEERS_BUDGET_SECONDS = 90.0

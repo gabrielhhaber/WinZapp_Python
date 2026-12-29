@@ -481,10 +481,8 @@ class ConnectionMixin:
                     )
                 return True
             time.sleep(0.5)
-        logging.warning(
-            "[profile-lock] %s still held after %.0fs — killing the holder(s)",
-            session_name[:12], timeout,
-        )
+        logging.warning("[profile-lock] %s still held after %.0fs — %s", session_name[:12], timeout,
+                        "killing the holder(s)" if extra_kill else "left to the caller's own kill")
         if not extra_kill:
             return False
         self._kill_orphaned_chrome_for_session(session_name)

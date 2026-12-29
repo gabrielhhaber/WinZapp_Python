@@ -138,8 +138,8 @@ def wait_for_profile_release(self, session_name, timeout=20.0, extra_kill=True):
                              session_name[:12], polls)
             return True
         time.sleep(0.5)
-    logging.warning("[profile-lock] %s still held after %.0fs — stopping the holder(s)",
-                    session_name[:12], timeout)
+    logging.warning("[profile-lock] %s still held after %.0fs — %s", session_name[:12], timeout,
+                    "stopping the holder(s)" if extra_kill else "left to the caller's own kill")
     if not extra_kill:      # under a shutdown budget: the caller's own kill follows
         return False
     kill_orphaned_chrome_for_session(self, session_name)
