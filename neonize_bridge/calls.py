@@ -581,10 +581,12 @@ def register_events(cli, s):
             over = ended_offer_reason(e)
             if over:
                 ringing = s.ringing_calls.creator_of(call_id) is not None
-                answered = media is not None and (
-                    media.live_call() == call_id or media.answered_here(call_id))
+                # not live_call: the media of a call can start while it still rings
+                answered = media is not None and media.answered_here(call_id)
                 log.info("notice of a call that is over (ringing here=%s)", ringing and not answered)
                 if ringing and not answered:
+                    if media is not None:
+                        media.ring_over(call_id, over)
                     finish(e, over)
                 return
             local_call = media.live_call() if media is not None else ""

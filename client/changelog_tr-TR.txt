@@ -394,7 +394,7 @@ DÜZELTMELER
 - Meta AI (WPPConnect): WinZapp penceresinde hizmet koşullarını kabul etmeniz artık Neonize'da olduğu gibi WhatsApp'a gerçekten kaydediliyor. Daha önce kabul edilmiş gibi görünüp mesaj yine de reddedilebiliyor ve koşulları telefonunuzda kabul etmenizi isteyen uyarı çıkabiliyordu (issue 1428).
 - Bildirimler: mesaj metni artık "✉️ N okunmamış mesaj" satırından önce noktayla bitiyor; böylece ekran okuyucu ikisini birlikte okumuyor.
 - Aramalar (Neonize): telefonunuzda bir aramayı yanıtladıktan sonra WinZapp sonraki aramalarda 2 saate kadar çalmayabiliyordu; artık çalıyor. Yanıtlanmayan bir arama yalnızca WinZapp'ta çalmayı bırakır; telefonunuzda süren aramayı sonlandırabilen bir ret gönderilmez. WhatsApp bağlantısının kısa süre kesilmesi artık aramayı sonlandırmıyor. Aramayı kapatmak da yalnızca sizin aramanızı sonlandırır, aynı anda çalmaya başlayan başka bir aramayı asla.
-- Aramalar (Neonize): sessiz bağlanan gelen aramalarda artık her iki tarafta da ses olmalı. Başka bir cihazda yanıtlanan veya reddedilen bir arama WinZapp'ta çalmayı bırakır. Kişinin cihazlarından biri meşgulse diğerleri çalmaya devam eder. İkincil bir sunucu hatası artık bağlanmış bir aramayı sonlandırmaz. Ses artık kaybolan bir paketi beklerken takılmıyor ve WinZapp başka bir bölgedeki arama sunucularını kullanabiliyor.
+- Aramalar (Neonize): sessiz bağlanan gelen aramalarda artık her iki tarafta da ses olmalı. Başka bir cihazda yanıtlanan veya reddedilen bir arama WinZapp'ta çalmayı bırakır. Kişinin cihazlarından biri meşgulse diğerleri çalmaya devam eder. İkincil bir sunucu hatası artık bağlanmış bir aramayı sonlandırmaz. Ses artık kaybolan bir paketi beklerken takılmamalı ve WinZapp başka bir bölgedeki arama sunucularını kullanabiliyor.
 
 V3.0.1.0
 

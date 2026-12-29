@@ -702,7 +702,11 @@ def test_an_offer_of_a_call_that_is_over_ends_the_ring(monkeypatch, answered_her
     now = 1700000001
     handlers, emitted, recorded = {}, [], []
     client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
-    media = N(live_call=lambda: "", elsewhere=lambda _: None, placed_peer=lambda _: "",
+    over = []
+    # the media of a call can start while it still rings: live_call names it
+    media = N(live_call=lambda: "C1" if rings_first else "",
+              ring_over=lambda call_id, reason: over.append((call_id, reason)),
+              elsewhere=lambda _: None, placed_peer=lambda _: "",
               answered_here=lambda _: {"at": now, "video": False} if answered_here else None,
               placed_group=lambda _: None, remember_offer=lambda data, creator="": None)
     session = N(name="test", me="5511888@s.whatsapp.net", lid="", call_media=media,
@@ -721,6 +725,7 @@ def test_an_offer_of_a_call_that_is_over_ends_the_ring(monkeypatch, answered_her
     assert emitted == ([("incomingcall", "HANDLED_REMOTELY"), ("callstate", "HANDLED_REMOTELY")]
                        if ends else [])
     assert recorded == ([("HANDLED_REMOTELY", True)] if ends else [])
+    assert over == ([("C1", "accepted_elsewhere")] if ends else [])
     if ends:
         assert session.ringing_calls.creator_of("C1") is None
 

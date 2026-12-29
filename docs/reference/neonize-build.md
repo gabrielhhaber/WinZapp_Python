@@ -333,6 +333,13 @@ What the patches carry today:
   not `token_id`. It was read as token 0, another relay's, and the relay refused
   the allocate (452). One-to-one and group allocations. From upstream's PR 63.
   Covered by Go tests, not seen live yet.
+- **meowcaller 0059**: what the review of 0053 to 0058 found. A one-to-one
+  `<accept>` the server refused plus a "call ended" notice end the call here, in
+  any order, and the relay watchdog then sends no `<terminate>`, which could end
+  the call on the phone. The media keeps the relay the caller was told while the
+  allocation lists it, and the failover tries it again last. A failed `<accept>`
+  is sent up to five times. A group call placed here ends once everybody
+  declined. Covered by Go tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

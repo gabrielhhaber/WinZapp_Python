@@ -1173,14 +1173,14 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         return ringing[-1] if ringing else ""
 
     @_serialized
-    def ring_over(self, call_id):
-        """`call_id` rang long enough: it stops ringing here and nothing goes out
+    def ring_over(self, call_id, reason="timeout"):
+        """`call_id` rang long enough (or is over for `reason`): it stops ringing here and nothing goes out
         to WhatsApp (calls.drop_if_unanswered). It stays one that can be joined
         (`elsewhere`). False when it no longer rings."""
         call = self._known(call_id)
         if call is None or call["state"] != "INCOMING_RING":
             return False
-        self.handle({"ev": "end", "call": call_id, "reason": "timeout"})
+        self.handle({"ev": "end", "call": call_id, "reason": reason})
         self.elsewhere(call_id)
         return True
 
