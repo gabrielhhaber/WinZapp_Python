@@ -120,12 +120,21 @@ jobs:
   # Which of the two suites with a build of their own (the Neonize bridge's and
   # the WPPConnect Server's) the PR can change the result of. The rule, and why
   # a suite runs when in doubt: .github/scripts/suites_needed.py
+  # A suite that already passed in this pull request with exactly the same inputs
+  # is not run again for a commit that touches something else
+  # (.github/scripts/suite_inputs.py).
   changes:
     name: Which engine suites the PR needs
     runs-on: ubuntu-latest
+    env:
+      # Not for a re-run asked for by hand, which is meant to run, nor for a fork:
+      # code of a fork's earlier commit could have written the note itself.
+      MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
     outputs:
-      wppconnect: ${{ steps.decide.outputs.wppconnect }}
-      neonize: ${{ steps.decide.outputs.neonize }}
+      wppconnect: ${{ steps.decide.outputs.wppconnect != 'false' && steps.wppconnect_passed.outputs.cache-hit != 'true' }}
+      neonize: ${{ steps.decide.outputs.neonize != 'false' && steps.neonize_passed.outputs.cache-hit != 'true' }}
+      wppconnect_inputs: ${{ steps.decide.outputs.wppconnect_inputs }}
+      neonize_inputs: ${{ steps.decide.outputs.neonize_inputs }}
     steps:
       # Two commits: the PR merged into main, and main itself.
       - name: Checkout repository
@@ -139,6 +148,35 @@ jobs:
         run: |
           git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           python3 .github/scripts/suites_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          python3 .github/scripts/suite_inputs.py wppconnect neonize | tee -a "$GITHUB_OUTPUT"
+
+      - name: Did the WPPConnect suite already pass with these inputs?
+        id: wppconnect_passed
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .suite-passed/wppconnect
+          key: passed-wppconnect-${{ steps.decide.outputs.wppconnect_inputs }}
+          enableCrossOsArchive: true
+
+      - name: Did the Neonize suite already pass with these inputs?
+        id: neonize_passed
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .suite-passed/neonize
+          key: passed-neonize-${{ steps.decide.outputs.neonize_inputs }}
+          enableCrossOsArchive: true
+
+      - name: Say where a suite that is not repeated passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          for note in .suite-passed/*; do
+            if [ -f "$note" ]; then echo "::notice::$(basename "$note"): the same inputs passed in $(cat "$note")"; fi
+          done
 
   # The Neonize bridge (neonize_bridge/) has its own suite, its own
   # pytest.ini and its own dependencies; the root `pytest` only collects
@@ -256,6 +294,25 @@ jobs:
       - name: Run the bridge's tests
         run: venv\Scripts\python.exe -m pytest neonize_bridge -q
 
+      # Last, so only a job with every step green gets here. A later commit of
+      # this pull request with the same inputs does not run it again
+      # (.github/scripts/suite_inputs.py).
+      - name: Note that these inputs passed
+        if: ${{ needs.changes.outputs.neonize_inputs != '' }}
+        shell: bash
+        run: |
+          mkdir -p .suite-passed
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .suite-passed/neonize
+
+      - name: Keep that note
+        if: ${{ needs.changes.outputs.neonize_inputs != '' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .suite-passed/neonize
+          key: passed-neonize-${{ needs.changes.outputs.neonize_inputs }}
+          enableCrossOsArchive: true
+
   # The local WPPConnect Server's own Jest suite, over the server WinZapp ships:
   # the pinned upstream tag with client/api_patches/ on top, put together by
   # setup_api.py as every build does. The pytest jobs above have no client/api/,
@@ -305,3 +362,22 @@ jobs:
       - name: Run the server's tests
         working-directory: client/api
         run: npm test -- --ci
+
+      # Last, so only a job with every step green gets here. A later commit of
+      # this pull request with the same inputs does not run it again
+      # (.github/scripts/suite_inputs.py).
+      - name: Note that these inputs passed
+        if: ${{ needs.changes.outputs.wppconnect_inputs != '' }}
+        shell: bash
+        run: |
+          mkdir -p .suite-passed
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > .suite-passed/wppconnect
+
+      - name: Keep that note
+        if: ${{ needs.changes.outputs.wppconnect_inputs != '' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .suite-passed/wppconnect
+          key: passed-wppconnect-${{ needs.changes.outputs.wppconnect_inputs }}
+          enableCrossOsArchive: true

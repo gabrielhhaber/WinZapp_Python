@@ -34,6 +34,38 @@ the bridge in the app is made of. `tests/test_workflow_inputs.py` follows the
 imports and fails when one is missing. The bridge's own tests are left out: the app
 does not carry them and that workflow does not run them.
 
+## A later commit of the same pull request
+
+The rule above looks at the whole pull request, as it must: the last commit is what
+gets merged. On its own it repeats the engine's builds for every commit, also one
+that only touches a text. So the jobs below note what they passed with:
+
+| Workflow | Jobs |
+| --- | --- |
+| `ci.yml` | `neonize-bridge`, `wppconnect-jest` |
+| `neonize-dll.yml` | the Windows DLL, the two macOS dylibs |
+| `build-macos.yml` | the two apps |
+
+- `.github/scripts/suite_inputs.py` makes one value of the content of every file the
+  job depends on, in the merged commit. The files are the ones of the rule above; for
+  the Mac app, which carries the whole client, everything but `tests/`, `docs/`,
+  `.claude/`, `.serena/` and the other workflows.
+- A job whose every step is green saves a small cache entry with that value as its
+  name. The job `changes` looks for it, and only an exact match skips the job. A
+  notice in the run names the run that passed; its artifact is there too.
+- It compares contents, not commits. A force push, a merge of `main` that brings an
+  engine change, a run cancelled by the next push and a failed run need no rule of
+  their own: their value never passed, so the job runs.
+- The day (UTC) is part of the value. What no file says, such as the runner's image or
+  an npm package no lock pins, is tried again at least once a day.
+- Never reused: a run repeated by hand, a push to `main`, a run started by hand, and a
+  pull request from a fork, where the code of an earlier commit could have written the
+  note itself. An entry GitHub dropped, or a lookup that fails, runs the job.
+- The Mac app's runtime carries the commit it was built from (`STAMP`), so the
+  artifact of the earlier run names that commit. Everything else in it is the same.
+- The two Mac builds of a workflow go together: if one has no note, both run.
+- The root `tests/` run whole on every commit.
+
 ## Caches
 
 A cache saved by a pull request is seen by that pull request only; one saved on

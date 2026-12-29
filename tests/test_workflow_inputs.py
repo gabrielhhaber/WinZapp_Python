@@ -82,6 +82,74 @@ def test_a_change_to_what_the_mac_build_runs_starts_it():
     assert sorted(run - covered) == []
 
 
+def _steps(job, action):
+    return [step for step in job.get("steps") or [] if str(step.get("uses", "")).startswith(action)]
+
+
+def _legs(job):
+    """The strings of *job* with each leg of its matrix filled in."""
+    for leg in ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]:
+        def fill(text, leg=leg):
+            for name, value in leg.items():
+                text = text.replace("${{ matrix.%s }}" % name, value)
+            return text
+        yield fill
+
+
+#: (workflow, the output that skips the job, the job, the output with its inputs)
+REUSED = [("ci.yml", "neonize", "neonize-bridge", "neonize_inputs"),
+          ("ci.yml", "wppconnect", "wppconnect-jest", "wppconnect_inputs"),
+          ("neonize-dll.yml", "windows", "build", "inputs"),
+          ("neonize-dll.yml", "macos", "build-macos", "inputs"),
+          ("build-macos.yml", "app", "build", "inputs")]
+
+
+@pytest.mark.parametrize("workflow, output, name, inputs", REUSED,
+                         ids=[f"{w}-{n}" for w, _, n, _ in REUSED])
+def test_a_job_is_repeated_unless_these_same_inputs_passed_it(workflow, output, name, inputs):
+    jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
+    job, changes = jobs[name], jobs["changes"]
+    assert job["needs"] == "changes"
+    # In doubt it runs: only a plain "false" skips it, also after a failed `changes`.
+    assert job["if"].startswith("${{ !cancelled() && needs.changes.outputs.%s != 'false'" % output)
+
+    # What it saves, last, is what `changes` looks for, one lookup per leg.
+    note, keep = job["steps"][-2:]
+    assert keep in _steps(job, "actions/cache/save@")
+    assert note["if"] == keep["if"] == "${{ needs.changes.outputs.%s != '' }}" % inputs
+    value = re.fullmatch(r"\$\{\{ (steps\.\w+\.outputs\.\w+_inputs) \}\}", changes["outputs"][inputs]).group(1)
+    lookups = {step["id"]: step for step in _steps(changes, "actions/cache/restore@")}
+    wanted = set()
+    for fill in _legs(job):
+        key = fill(keep["with"]["key"]).replace("needs.changes.outputs." + inputs, value)
+        found = [i for i, step in lookups.items()
+                 if step["with"] == {**keep["with"], "key": key, "path": fill(keep["with"]["path"])}]
+        assert len(found) == 1, key
+        assert value in key, "without the inputs in its name an entry means nothing"
+        assert f"> {fill(keep['with']['path'])}" in fill(note["run"])
+        wanted.add(found[0])
+    for lookup in wanted:
+        assert f"steps.{lookup}.outputs.cache-hit != 'true'" in changes["outputs"][output]
+        assert "restore-keys" not in lookups[lookup]["with"], "a prefix is not the same inputs"
+        assert lookups[lookup]["if"] == "${{ env.MAY_REUSE == 'true' }}"
+    if output in ("neonize", "wppconnect"):
+        assert f"steps.decide.outputs.{output} != 'false' &&" in changes["outputs"][output]
+    else:                       # every leg has to have passed
+        assert changes["outputs"][output].count("||") == len(wanted) - 1
+
+
+@pytest.mark.parametrize("workflow", ["ci.yml", "neonize-dll.yml", "build-macos.yml"])
+def test_who_may_reuse_a_result(workflow):
+    changes = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]["changes"]
+    may = changes["env"]["MAY_REUSE"]
+    for condition in ("github.event_name == 'pull_request'", "github.run_attempt == 1",
+                      "github.event.pull_request.head.repo.full_name == github.repository"):
+        assert condition in may
+    assert "||" not in may
+    # A skipped job would skip what needs the jobs after it (the draft release).
+    assert "if" not in changes
+
+
 @pytest.mark.parametrize("workflow", ["alpha-release.yml", "release.yml"])
 def test_nothing_is_published_unless_the_suite_passed(workflow):
     """The build runs beside the suite; only this keeps a red one from users."""
