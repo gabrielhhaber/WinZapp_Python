@@ -323,6 +323,12 @@ What the patches carry today:
   it is logged (`server error ack on a call stanza; keeping the call`): an
   `<accept>` acked with error 500 dropped a one-to-one call already connected.
   After upstream's PR 69. Covered by Go tests, not seen live yet.
+- **meowcaller 0057**: the relay DataChannel is unordered with no
+  retransmissions, as WhatsApp Web's. It was ordered and reliable, so one lost
+  packet held back all the later ones until it was sent again. What arrives out
+  of order goes through the audio order of 0006 and the video buffer of 0052.
+  From upstream's PR 60. `relay/relay_loss_test.go` drops a packet on the
+  loopback. Not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
