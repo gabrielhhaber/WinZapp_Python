@@ -23,8 +23,6 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.FileManager1
   - --talk-name=org.freedesktop.portal.Desktop
-  # Needed only by restart_linux.py to relaunch after switching engines
-  - --talk-name=org.freedesktop.Flatpak
   # Keep AT-SPI accessibility bridge enabled inside GTK3
   - --env=NO_AT_BRIDGE=0
 

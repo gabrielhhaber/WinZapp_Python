@@ -51,7 +51,7 @@ class LinuxHotkeyManager:
             vk, mod,
         )
 
-    def stop(self):
+    def stop(self, wait=False):
         pass
 
 

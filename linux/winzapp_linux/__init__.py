@@ -14,6 +14,10 @@ def install():
         return
     from . import paths_linux
     paths_linux.install()  # first: other modules bind app_paths names on import
+    from . import accessibility_linux
+    accessibility_linux.install()  # before any ui module subclasses wx.Accessible
+    from . import listctrl_linux
+    listctrl_linux.install()  # before any ui module subclasses wx.ListCtrl
     from . import (
         audio_linux,
         autostart_linux,

@@ -107,7 +107,7 @@ def linux_ui_language():
 
 def _unavailable_label(panel):
     i18n = panel.main_window.i18n
-    return f"{i18n.t('record_voice_message_system_audio')} (not yet available on Linux)"
+    return f"{i18n.t('record_voice_message_system_audio')} ({i18n.t('linux_not_yet_available')})"
 
 
 def _dim_system_audio_button(panel):

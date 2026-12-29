@@ -61,11 +61,14 @@ jobs:
           key: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
           restore-keys: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-
 
-      - name: Linux layer tests
-        run: python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
-
       - name: Build WinZapp for Linux
         run: python linux/build_app.py --tarball
+
+      # After the build: .pydeps holds pytest and wxPython.
+      - name: Linux layer tests
+        env:
+          PYTHONPATH: .pydeps
+        run: xvfb-run -a python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
 
       - name: Verify bundled Neonize bridge starts
         run: linux/dist/WinZapp/neonize_bridge/neonize_bridge --help

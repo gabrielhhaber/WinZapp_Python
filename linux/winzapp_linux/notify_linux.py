@@ -10,9 +10,10 @@ Mirrors macos/winzapp_mac/notify_mac.py:
   ("react:<emoji>") when the desktop daemon supports actions.
 - Falls back cleanly to notify-send (no actions/callbacks) or spoken
   announcement if D-Bus notifications are unavailable.
-- Provides post_plain()/remove_plain() for non-chat notifications.
+- Escapes the text where the notification daemon reads markup.
 """
 
+import html
 import logging
 import shutil
 import subprocess
@@ -23,11 +24,11 @@ import wx
 
 _lock = threading.Lock()
 _bus = None
+_markup = None        # does the daemon read markup in the body? asked once
 _sub_ids = []
 _managers = []
 _tag_to_id = {}       # toast tag -> freedesktop uint32 notification id
-_id_to_meta = {}      # notification id -> dict(mgr, jid, key, focus, tag, plain_action)
-_plain_to_id = {}     # plain identifier -> notification id
+_id_to_meta = {}      # notification id -> dict(mgr, jid, key, focus, tag, group)
 _MAX_TRACKED = 500
 
 
@@ -38,9 +39,6 @@ def _prune_tracked():
         tag = meta.get("tag")
         if tag and _tag_to_id.get(tag) == old_id:
             _tag_to_id.pop(tag, None)
-        plain = meta.get("plain_id")
-        if plain and _plain_to_id.get(plain) == old_id:
-            _plain_to_id.pop(plain, None)
 
 
 def _on_signal(_conn, _sender, _path, _iface, signal_name, params, _user_data):
@@ -55,9 +53,6 @@ def _on_signal(_conn, _sender, _path, _iface, signal_name, params, _user_data):
                 tag = meta.get("tag")
                 if tag and _tag_to_id.get(tag) == nid:
                     _tag_to_id.pop(tag, None)
-                plain = meta.get("plain_id")
-                if plain and _plain_to_id.get(plain) == nid:
-                    _plain_to_id.pop(plain, None)
         return
     if signal_name != "ActionInvoked":
         return
@@ -68,10 +63,6 @@ def _on_signal(_conn, _sender, _path, _iface, signal_name, params, _user_data):
     with _lock:
         meta = _id_to_meta.get(nid)
     if not meta:
-        return
-    plain_action = meta.get("plain_action")
-    if plain_action is not None:
-        wx.CallAfter(plain_action)
         return
     mgr = meta.get("mgr")
     jid = meta.get("jid")
@@ -112,6 +103,33 @@ def _ensure_bus():
         return None
 
 
+def markup_text(text):
+    """*text* from a contact, as literal text in a markup-reading daemon."""
+    return html.escape(str(text), quote=False)
+
+
+def _body_has_markup():
+    """Whether the daemon reads markup in the body; assumed when it won't say."""
+    global _markup
+    if _markup is None:
+        bus = _ensure_bus()
+        if bus is None:
+            return True
+        try:
+            from gi.repository import Gio
+            res = bus.call_sync(
+                "org.freedesktop.Notifications",
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                "GetCapabilities", None, None, Gio.DBusCallFlags.NONE, 1000, None,
+            )
+            _markup = "body-markup" in res.unpack()[0]
+        except Exception:
+            logging.debug("[notify_linux] GetCapabilities failed", exc_info=True)
+            return True
+    return _markup
+
+
 def _dbus_notify(replaces_id, title, body, actions, hints, expire_ms=-1):
     bus = _ensure_bus()
     if bus is None:
@@ -127,7 +145,7 @@ def _dbus_notify(replaces_id, title, body, actions, hints, expire_ms=-1):
             int(replaces_id or 0),
             "",
             str(title),
-            str(body),
+            markup_text(body) if _body_has_markup() else str(body),
             list(actions or ()),
             hints or {},
             int(expire_ms),
@@ -167,7 +185,7 @@ def _send_via_notify_send(title, body):
         return False
     try:
         subprocess.Popen(
-            [exe, "-a", "WinZapp", "--", str(title), str(body)],
+            [exe, "-a", "WinZapp", "--", str(title), markup_text(body)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -189,7 +207,7 @@ def _close_tag(tag):
 def _build_actions(mgr, locked):
     if locked:
         return []
-    actions = ["default", "Open"]
+    actions = ["default", mgr.i18n.t("open")]
     for emoji in getattr(mgr, "_TOAST_REACTIONS", ()):
         actions.extend([f"react:{emoji}", mgr.i18n.t("notif_react_with").format(emoji=emoji)])
     return actions
@@ -308,36 +326,6 @@ def _update_text(self, jid, count):
     # Updating a freedesktop notification via replaces_id can re-popup a banner
     # on several desktops (GNOME/KDE), so leave it until read or replaced.
     return
-
-
-def post_plain(identifier, title, body, on_open=None):
-    try:
-        with _lock:
-            replaces = _plain_to_id.get(identifier, 0)
-        from gi.repository import GLib
-        hints = {
-            "desktop-entry": GLib.Variant("s", "io.github.gabrielhhaber.WinZapp"),
-            "suppress-sound": GLib.Variant("b", True),
-        }
-        nid = _dbus_notify(replaces, title, body, ["default", "Open"] if on_open else [], hints)
-        if nid is not None:
-            with _lock:
-                _plain_to_id[identifier] = nid
-                _id_to_meta[nid] = {"plain_id": identifier, "plain_action": on_open}
-                _prune_tracked()
-            return True
-    except Exception:
-        logging.debug("[notify_linux] plain D-Bus notify failed", exc_info=True)
-    return _send_via_notify_send(title, body)
-
-
-def remove_plain(identifier):
-    with _lock:
-        nid = _plain_to_id.pop(identifier, None)
-        if nid is not None:
-            _id_to_meta.pop(nid, None)
-    if nid is not None:
-        _dbus_close(nid)
 
 
 def install():

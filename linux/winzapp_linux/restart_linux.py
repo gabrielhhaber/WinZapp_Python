@@ -3,15 +3,13 @@
 Replaces upstream's Windows cmd.exe batch waiter with a detached /bin/sh
 script that waits for this process to exit (bounded by
 app_restart.WAIT_PASSES one-second checks) and launches the same binary,
-AppImage, Flatpak app, or dev launcher with the non-transient arguments.
+AppImage or dev launcher with the non-transient arguments.
 """
 
 import logging
 import os
 import subprocess
 import sys
-
-from . import paths_linux
 
 LOG = "[restart_linux]"
 
@@ -36,11 +34,13 @@ def kept_arguments(argv, transient):
 
 
 def restart_command(executable, argv, frozen, launcher, transient,
-                    *, flatpak_id="", appimage=""):
-    """Command executed once the previous WinZapp process exits."""
+                    *, appimage=""):
+    """Command executed once the previous WinZapp process exits.
+
+    Inside Flatpak the frozen binary is run again in the same sandbox: asking
+    the host to run it would need a permission that lets anything in the
+    sandbox run any host command."""
     kept = kept_arguments(argv, transient)
-    if flatpak_id:
-        return ["flatpak-spawn", "--host", "flatpak", "run", flatpak_id] + kept
     if appimage:
         return [appimage] + kept
     if frozen:
@@ -80,12 +80,11 @@ def restart_this_program(script_path="", log_path="", popen=None):
     from update_relaunch import relaunch_environment
 
     frozen = bool(getattr(sys, "frozen", False))
-    flatpak_id = os.environ.get("FLATPAK_ID", "") if paths_linux.is_flatpak() else ""
     appimage = os.environ.get("APPIMAGE", "")
     command = restart_command(
         sys.executable, sys.argv, frozen, _launcher_path(),
         app_restart.TRANSIENT_ARGUMENTS,
-        flatpak_id=flatpak_id, appimage=appimage,
+        appimage=appimage,
     )
     started = start_helper(
         os.getpid(), command, log_path, app_restart.WAIT_PASSES,

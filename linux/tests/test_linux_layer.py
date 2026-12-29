@@ -10,6 +10,7 @@ import sys
 import types
 
 import pytest
+import wx
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "linux"), os.path.join(ROOT, "client")]
@@ -67,8 +68,8 @@ def test_restart_linux_builds_expected_commands():
     ) == ["/usr/bin/python3", "/repo/linux/launcher.py", "--account", "a1"]
     assert restart_linux.restart_command(
         "/app/share/winzapp/WinZapp", ["WinZapp", "--account", "a1", "--background"],
-        True, "/unused", ("--background",), flatpak_id="io.github.gabrielhhaber.WinZapp",
-    ) == ["flatpak-spawn", "--host", "flatpak", "run", "io.github.gabrielhhaber.WinZapp", "--account", "a1"]
+        True, "/unused", ("--background",),
+    ) == ["/app/share/winzapp/WinZapp", "--account", "a1"]
     assert restart_linux.restart_command(
         "/tmp/.mount_xyz/WinZapp", ["WinZapp", "--account", "a2"],
         True, "/unused", ("--background",), appimage="/home/user/WinZapp.AppImage",
@@ -187,3 +188,50 @@ def test_spell_linux_word_regex_and_hunspell(monkeypatch):
     fake_res = types.SimpleNamespace(returncode=0, stdout="mispeled\n")
     monkeypatch.setattr(spell_linux.subprocess, "run", lambda *a, **k: fake_res)
     assert spell_linux._hunspell_errors("hunspell", "en_US", "this is mispeled ok") == [(8, 16)]
+
+
+class _Accessible:
+    def GetName(self, _child):
+        return (wx.ACC_OK, "Search conversations")
+
+    def GetDescription(self, _child):
+        return (wx.ACC_NOT_IMPLEMENTED, "")
+
+    def GetKeyboardShortcut(self, _child):
+        return (wx.ACC_OK, "Ctrl+F")
+
+
+def test_accessibility_linux_stand_in_can_be_built_and_read():
+    from winzapp_linux import accessibility_linux as a11y
+    base = a11y.LinuxAccessible()
+    assert a11y.accessible_texts(base) == ("", "")
+    assert a11y.accessible_texts(_Accessible()) == ("Search conversations", "Ctrl+F")
+    assert a11y.clean_label("&Name:") == "Name"
+
+
+def test_hotkey_stop_accepts_wait():
+    from winzapp_linux.hotkey_linux import LinuxHotkeyManager
+    LinuxHotkeyManager(1, 2, lambda: None).stop(wait=True)
+
+
+def test_notification_body_is_not_read_as_markup():
+    from winzapp_linux.notify_linux import markup_text
+    assert markup_text('a < b <img src="x">') == 'a &lt; b &lt;img src="x"&gt;'
+
+
+def test_bundle_takes_every_bass_library(tmp_path):
+    import build_app
+    with pytest.raises(RuntimeError):
+        build_app.bass_libraries(str(tmp_path))
+    lib = tmp_path / "sound_lib" / "lib" / "x64"
+    lib.mkdir(parents=True)
+    for name in ("libbass.so", "libbass_fx.so", "bass.dll"):
+        (lib / name).write_bytes(b"")
+    assert [os.path.basename(src) for src, _ in build_app.bass_libraries(str(tmp_path))] == [
+        "libbass.so", "libbass_fx.so"]
+
+
+def test_flatpak_sandbox_cannot_run_host_commands():
+    manifest = os.path.join(ROOT, "linux", "flatpak", "io.github.gabrielhhaber.WinZapp.yml")
+    with open(manifest, encoding="utf-8") as fh:
+        assert "org.freedesktop.Flatpak" not in fh.read()

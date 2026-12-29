@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a self-contained WinZapp bundle for Linux (x86_64 or aarch64).
+"""Build a self-contained WinZapp bundle for Linux (x86_64).
 
     python3 linux/build_app.py [--no-deps] [--no-api] [--no-bridge] [--tarball]
 
@@ -47,7 +47,9 @@ CACHE = os.path.join(HERE, "cache")
 ARCH = platform.machine()
 NODE_ARCH = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(ARCH)
 WINDOWS_ONLY = re.compile(r"^(pywin32|pywin32-ctypes|comtypes|Windows-Toasts|winrt-|pefile)", re.I)
-LINUX_EXTRA = ["psutil==7.2.2"]
+# PyGObject gives the D-Bus notifications and portals; 3.50 builds against
+# libgirepository1.0-dev.
+LINUX_EXTRA = ["psutil==7.2.2", "PyGObject==3.50.0"]
 API_SKIP = {
     "log", "uploads", "WhatsAppImages", "wppconnect_tokens", "tokens", "userDataDir",
     "src", "docs", ".git", ".github", ".husky", ".vscode",
@@ -156,6 +158,15 @@ def setup_api(node_dir):
     run([sys.executable, os.path.join(ROOT, "setup_api.py")], env=env, cwd=ROOT)
 
 
+def bass_libraries(pydeps):
+    """(source, folder in the bundle) for every BASS .so sound_lib ships."""
+    folder = os.path.join(pydeps, "sound_lib", "lib", "x64")
+    names = sorted(f for f in os.listdir(folder) if f.endswith(".so")) if os.path.isdir(folder) else []
+    if "libbass.so" not in names:
+        raise RuntimeError(f"libbass.so not found in {folder}")
+    return [(os.path.join(folder, f), "sound_lib/lib/x64") for f in names]
+
+
 def pyinstaller():
     language_resources = os.path.join(BUILD, "languages")
     run([sys.executable, "-m", "winzapp_tools.translations", "compile",
@@ -187,6 +198,7 @@ def pyinstaller():
         "accounts", "coord_locks", "node_coord", "ipc", "update_coord", "app_settings",
         "account_migration", "account_bootstrap", "account_launcher", "account_ui",
         "session_store", "window_title", "winzapp_linux", "psutil",
+        "gi", "gi.repository.Gio", "gi.repository.GLib",
     ):
         cmd += ["--hidden-import", mod]
     for f in sorted(os.listdir(os.path.join(HERE, "winzapp_linux"))):
@@ -202,6 +214,10 @@ def pyinstaller():
     for src, dst in datas:
         cmd += ["--add-data", f"{os.path.join(CLIENT, src)}:{dst}"]
     cmd += ["--add-data", f"{language_resources}:languages"]
+    # The sound_lib hook collects no binaries: BASS and its plugins go where
+    # sound_lib loads them from. It ships x86_64 builds only.
+    for src, dst in bass_libraries(PYDEPS):
+        cmd += ["--add-binary", f"{src}:{dst}"]
     linux_lib = os.path.join(HERE, "lib")
     if os.path.isdir(linux_lib):
         for f in sorted(os.listdir(linux_lib)):
@@ -265,6 +281,8 @@ def main():
 
     if not sys.platform.startswith("linux"):
         sys.exit("linux/build_app.py must be run on Linux")
+    if NODE_ARCH != "x64":
+        sys.exit(f"Only x86_64 is supported (sound_lib has no BASS for {ARCH})")
 
     bridge_job = None
     if not args.no_bridge:
