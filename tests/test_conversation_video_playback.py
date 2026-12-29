@@ -93,6 +93,8 @@ class _Stub:
         self.messages_list = _FakeMessagesList()
         self._video_player = _FakeVideoPlayer(is_playing=is_playing)
         self._current_video_msg_id = current_video_msg_id
+        self._audio_stream, self._is_audio_playing = None, False
+        self._audio_timer          = _FakeTimer()
         self._media_bitmap         = _FakeWidget()
         self._action_open_btn      = _FakeWidget()
         self._action_save_as_btn   = _FakeWidget()
