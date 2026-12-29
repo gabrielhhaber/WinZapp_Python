@@ -8494,7 +8494,7 @@ msgctxt "data_save_failed"
 msgid "An error occurred while saving the message file:"
 msgstr "Se produjo un error al guardar el archivo de mensajes:"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/locale_format.py
 #: client/ui/conversation_panel/text_helpers.py
 #: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
 #: client/ui/wa_views/row_data.py
@@ -11374,6 +11374,11 @@ msgstr "Lista de enlaces del mensaje"
 msgctxt "links_section_label"
 msgid "Links in this message"
 msgstr "Enlaces en este mensaje"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "linux_not_yet_available"
+msgid "not yet available on Linux"
+msgstr "aún no disponible en Linux"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/main_window/chat_list.py

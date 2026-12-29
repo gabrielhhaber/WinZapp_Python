@@ -107,3 +107,9 @@ def test_no_codec_without_ffmpeg(monkeypatch):
     assert vc.FfmpegCodec.available() is None
     monkeypatch.setattr(vc, "find_ffmpeg", lambda: os.devnull)
     assert vc.FfmpegCodec.available().ffmpeg == os.devnull
+
+
+def test_only_linux_encodes_without_nobuffer():
+    assert "nobuffer" in vc.encoder_command("ffmpeg", "win32")
+    assert "nobuffer" in vc.encoder_command("ffmpeg", "darwin")
+    assert "nobuffer" not in vc.encoder_command("ffmpeg", "linux")
