@@ -72,6 +72,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The image a runner of each system carries now: compilers, SDKs, tools. Only a
+  # runner can tell, and what `windows-latest` means changes too. A pass counts for
+  # the image it was earned on. Without an `if`: GitHub skips what needs a job that
+  # was skipped, however far away.
+  images:
+    name: Which runner image is in use (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            system: windows
+          - runner: macos-15
+            system: arm64
+          - runner: macos-15-intel
+            system: amd64
+    runs-on: ${{ matrix.runner }}
+    outputs:
+      windows: ${{ steps.image.outputs.windows }}
+      arm64: ${{ steps.image.outputs.arm64 }}
+      amd64: ${{ steps.image.outputs.amd64 }}
+    steps:
+      - id: image
+        shell: bash
+        run: echo "${{ matrix.system }}=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+
   # Which builds already passed with exactly the same inputs in this pull request.
   # The path filter above looks at the whole pull request, so without this every
   # later commit repeats the build, whatever it touches. A push to main and a run
@@ -79,6 +105,8 @@ jobs:
   # does anything in doubt.
   changes:
     name: Which neonize builds are new
+    needs: images
+    if: ${{ !cancelled() }}      # without the image nothing is reused
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -90,7 +118,7 @@ jobs:
     outputs:
       windows: ${{ steps.windows.outputs.passed != 'true' }}
       macos: ${{ steps.macos_arm64.outputs.passed != 'true' || steps.macos_amd64.outputs.passed != 'true' }}
-      inputs: ${{ steps.inputs.outputs.neonize_dll_inputs }}
+      inputs: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,6 +129,14 @@ jobs:
         shell: bash
         run: python3 .github/scripts/suite_inputs.py neonize_dll | tee -a "$GITHUB_OUTPUT"
 
+      # Not for a fork, whose passes are never reused. No answer: every build runs.
+      - name: Which versions they would use now
+        id: outside
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        shell: bash
+        run: python3 .github/scripts/suite_outside.py neonize_dll | tee -a "$GITHUB_OUTPUT"
+
       - name: Did the Windows build already pass with these inputs?
         id: windows
         if: ${{ env.MAY_REUSE == 'true' }}
@@ -108,7 +144,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: neonize-dll
-          value: ${{ steps.inputs.outputs.neonize_dll_inputs }}
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
           job: "Build and test the neonize DLL"
           workflow: neonize-dll.yml
 
@@ -119,7 +156,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: neonize-dylib-arm64
-          value: ${{ steps.inputs.outputs.neonize_dll_inputs }}
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+          image: ${{ needs.images.outputs.arm64 }}
           job: "Build and test the neonize dylib (macOS arm64)"
           workflow: neonize-dll.yml
 
@@ -130,7 +168,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: neonize-dylib-amd64
-          value: ${{ steps.inputs.outputs.neonize_dll_inputs }}
+          value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
+          image: ${{ needs.images.outputs.amd64 }}
           job: "Build and test the neonize dylib (macOS amd64)"
           workflow: neonize-dll.yml
 

@@ -64,6 +64,7 @@ permissions:
   contents: read
 
 env:
+  PYTHON_VERSION: "3.13"
   GO_VERSION: "1.27.x"   # the same as ci.yml and neonize-dll.yml
 
 concurrency:
@@ -71,6 +72,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The image a runner of each system carries now: compilers, SDKs, tools. Only a
+  # runner can tell, and what `windows-latest` means changes too. A pass counts for
+  # the image it was earned on. Without an `if`: GitHub skips what needs a job that
+  # was skipped, however far away.
+  images:
+    name: Which runner image is in use (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            system: arm64
+          - runner: macos-15-intel
+            system: x86_64
+    runs-on: ${{ matrix.runner }}
+    outputs:
+      arm64: ${{ steps.image.outputs.arm64 }}
+      x86_64: ${{ steps.image.outputs.x86_64 }}
+    steps:
+      - id: image
+        shell: bash
+        run: echo "${{ matrix.system }}=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+
   # Whether the app already built with exactly the same inputs in this pull request.
   # The path filter above looks at the whole pull request, so without this every
   # later commit repeats the build, whatever it touches. A push to main and a run
@@ -78,6 +102,8 @@ jobs:
   # does anything in doubt.
   changes:
     name: Whether the app would be a new one
+    needs: images
+    if: ${{ !cancelled() }}      # without the image nothing is reused
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,7 +114,7 @@ jobs:
       MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
     outputs:
       app: ${{ steps.arm64.outputs.passed != 'true' || steps.x86_64.outputs.passed != 'true' }}
-      inputs: ${{ steps.inputs.outputs.mac_app_inputs }}
+      inputs: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,6 +125,14 @@ jobs:
         shell: bash
         run: python3 .github/scripts/suite_inputs.py mac_app | tee -a "$GITHUB_OUTPUT"
 
+      # Not for a fork, whose passes are never reused. No answer: every build runs.
+      - name: Which versions they would use now
+        id: outside
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        shell: bash
+        run: python3 .github/scripts/suite_outside.py mac_app | tee -a "$GITHUB_OUTPUT"
+
       - name: Did the Apple Silicon app already build with these inputs?
         id: arm64
         if: ${{ env.MAY_REUSE == 'true' }}
@@ -106,7 +140,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: mac-app-arm64
-          value: ${{ steps.inputs.outputs.mac_app_inputs }}
+          value: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
+          image: ${{ needs.images.outputs.arm64 }}
           job: "Build WinZapp.app (arm64)"
           workflow: build-macos.yml
 
@@ -117,7 +152,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: mac-app-x86_64
-          value: ${{ steps.inputs.outputs.mac_app_inputs }}
+          value: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
+          image: ${{ needs.images.outputs.x86_64 }}
           job: "Build WinZapp.app (x86_64)"
           workflow: build-macos.yml
 
@@ -142,7 +178,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: PortAudio (for PyAudio)
         run: brew install portaudio

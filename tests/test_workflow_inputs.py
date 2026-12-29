@@ -126,11 +126,22 @@ def test_a_job_is_repeated_unless_it_passed_with_these_inputs(workflow, output, 
     lookups = {step["with"]["name"]: step for step in _steps(changes, RESULT)}
     answer = changes["outputs"][output]
     legs = [(fill(record["with"]["name"]), fill(job["name"])) for fill in _legs(job)]
+    # The system `images` asked about is the one the leg runs on.
+    images = jobs["images"]
+    asked = {fill(images["runs-on"]): fill("${{ matrix.system }}") for fill in _legs(images)}
+    systems = {fill(record["with"]["name"]): asked[fill(job["runs-on"])].replace(
+        "${{ matrix.system }}", "windows") for fill in _legs(job)}
+    # Both halves or nothing: files alone would reuse a pass earned with other versions.
+    halves = re.fullmatch(r"\$\{\{ (\S+_inputs) && (\S+_outside) && "
+                          r"format\('\{0\}-\{1\}', (\S+), (\S+)\) \|\| '' \}\}", changes["outputs"][inputs])
+    assert halves.group(1, 2) == halves.group(3, 4)
+    assert halves[1].rpartition(".")[2][:-7] == halves[2].rpartition(".")[2][:-8]
     for leg, shown in legs:
         look = lookups[leg]
         # The name GitHub's history knows the job by: another one confirms nothing.
+        image = "${{ needs.images.outputs.%s }}" % systems[leg]
         assert look["with"] == {"name": leg, "value": changes["outputs"][inputs],
-                                "job": shown, "workflow": workflow}
+                                "image": image, "job": shown, "workflow": workflow}
         assert look["if"] == "${{ env.MAY_REUSE == 'true' }}"
         assert f"steps.{look['id']}.outputs.passed != 'true'" in answer
     if output in ("neonize", "wppconnect"):
@@ -149,18 +160,22 @@ def test_a_record_alone_never_skips_a_job():
     assert action["outputs"]["passed"]["value"] == "${{ steps.confirm.outputs.passed }}"
     assert 'suite_passed.py "$RECORD" "$JOB" "$WORKFLOW"' in confirm["run"]
     assert confirm["env"]["RECORD"] == "${{ steps.%s.outputs.cache-matched-key }}" % look["id"]
-    prefix = "suite-${{ inputs.name }}-${{ inputs.value }}-"
+    prefix = "suite-${{ inputs.name }}-${{ inputs.value }}-${{ %s }}-"
     # The prefix ends after the whole value. The exact key must not exist, or it
     # would win over a newer record.
-    assert look["with"]["restore-keys"] == prefix
-    assert look["with"]["key"] == prefix + "look"
+    assert look["with"]["restore-keys"] == prefix % "inputs.image"
+    assert look["with"]["key"] == prefix % "inputs.image" + "look"
     assert keep["with"]["key"] == (
-        prefix + "${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.record }}")
+        prefix % "steps.write.outputs.image" + "${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.record }}")
     # Same path and flag, or one system never finds what another one saved.
     for option in ("path", "enableCrossOsArchive"):
         assert look["with"][option] == keep["with"][option]
-    # Without a value nothing is looked up or recorded: every such job would share it.
-    assert all("inputs.value != ''" in step["if"] for step in (look, keep))
+    # Without a value or an image nothing is looked up or recorded: every such job
+    # would share it.
+    write, = [step for step in action["runs"]["steps"] if step.get("id") == "write"]
+    assert all("inputs.value != ''" in step["if"] for step in (look, write))
+    assert "inputs.image != ''" in look["if"]
+    assert keep["if"] == "${{ steps.write.outputs.image != '' }}"
 
 
 @pytest.mark.parametrize("workflow", ["ci.yml", "neonize-dll.yml", "build-macos.yml"])
@@ -172,8 +187,11 @@ def test_who_may_reuse_a_result(workflow):
         assert condition in may
     assert "||" not in may
     assert changes["permissions"] == {"contents": "read", "actions": "read"}
-    # A skipped job would skip what needs the jobs after it (the draft release).
-    assert "if" not in changes
+    # A skipped job would skip what needs the jobs after it (the draft release); one
+    # that failed must not skip this one.
+    assert changes["if"] == "${{ !cancelled() }}" and changes["needs"] == "images"
+    images = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]["images"]
+    assert "if" not in images and "needs" not in images
 
 
 def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():

@@ -51,9 +51,17 @@ that only touches a text. So the jobs below record what they passed with:
   the Mac app, which carries the whole client, everything but `tests/`, `docs/`,
   `.claude/`, `.serena/` and the other workflows, plus the modules of `tests/` that
   `macos/tests` imports.
-- As its last step a job records its pass, a small cache entry named after that value,
-  the run and the attempt (`.github/actions/suite-result`). `changes` looks for one with
-  exactly this value.
+- `.github/scripts/suite_outside.py` makes a second value of the versions no file here
+  pins, as they would be installed now: the newest Go and Python of their series, the
+  Homebrew packages, the test tools, and each of the server's npm packages (npm resolves
+  them without installing). It writes them all to the log. MSYS2's gcc is not there: the
+  pinned action brings its own.
+- The job `images` asks a runner of each system which image it carries. Its name says
+  little (`windows-latest` was `windows-2025-vs2026` in December 2026).
+- As its last step a job records its pass, a small cache entry named after both values,
+  its runner's image, the run and the attempt (`.github/actions/suite-result`). `changes`
+  looks for one with exactly these values and the image in use now. So a new image or a
+  new version of a package runs the job again, and so does a question without an answer.
 - The record is not enough to skip the job. `.github/scripts/suite_passed.py` asks
   GitHub's own history of runs whether that attempt did succeed and whether any
   execution of the same job in the branch's pull request runs ended otherwise since: a
@@ -66,10 +74,12 @@ that only touches a text. So the jobs below record what they passed with:
 - It compares contents, not commits. A force push, a merge of `main` that brings an
   engine change, a run cancelled by the next push and a failed run need no rule of
   their own: their value never passed, so the job runs.
-- A pass has no expiry of its own; GitHub drops an entry nobody read for 7 days. What
-  no file says, such as the runner's image or an npm package no lock pins, is not in
-  the value: a pull request nobody pushes to keeps its green checks through the same
-  changes. To try them again, repeat the run by hand; the next pull request does too.
+- One package is left out on purpose: `@wppconnect/wa-version`, WhatsApp Web's documents.
+  It is published four or five times a day, no test loads it and the installed app renews
+  it by itself. Counting it, almost nothing would be reused. `@aws-sdk` changes on most
+  weekdays, so Jest and the Mac app run about once a day in a busy pull request.
+- A pass has no expiry of its own; GitHub drops an entry nobody read for 7 days. All of
+  this happens on a push: a pull request nobody pushes to keeps its green checks.
 - Never reused: a run repeated by hand, a push to `main`, a run started by hand, and a
   pull request from a fork, where the code of an earlier commit could have written the
   record itself. An entry GitHub dropped, a lookup that fails or a history that cannot

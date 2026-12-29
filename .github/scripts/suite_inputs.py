@@ -15,9 +15,8 @@ change" answers wrongly after a force push, a merge of main, a push that cancell
 the run before it, or a run that failed; here each of those is simply a value that
 never passed, and the job runs.
 
-What the files do not say (the runner's image, the newest patch of Go, npm packages
-no lock pins) is not in the value. No commit of the pull request changes it, and a
-pull request nobody pushes to keeps its green checks through the same changes.
+What the files do not say is the other half: the versions nothing here pins
+(suite_outside.py) and the image of the runner (the workflows' job `images`).
 """
 import hashlib
 import subprocess
@@ -41,7 +40,8 @@ WORKFLOW = {
 }
 
 ALWAYS = (".github/scripts/suite_inputs.py", ".github/scripts/suites_needed.py",
-          ".github/scripts/suite_passed.py", ".github/actions/suite-result/action.yml")
+          ".github/scripts/suite_passed.py", ".github/scripts/suite_outside.py",
+          ".github/actions/suite-result/action.yml")
 
 
 def _suite(name, root):

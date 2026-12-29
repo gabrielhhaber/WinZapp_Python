@@ -117,6 +117,20 @@ jobs:
       - name: Run the dependency and build-environment checks under the venv
         run: venv\Scripts\python.exe -m pytest tests/test_requirements_in_sync.py tests/test_uv_build_architecture.py --run-wx-gui -q
 
+  # The image a runner of each system carries now: compilers, SDKs, tools. Only a
+  # runner can tell, and what `windows-latest` means changes too. A pass counts for
+  # the image it was earned on. Without an `if`: GitHub skips what needs a job that
+  # was skipped, however far away.
+  images:
+    name: Which runner image is in use
+    runs-on: windows-latest
+    outputs:
+      windows: ${{ steps.image.outputs.windows }}
+    steps:
+      - id: image
+        shell: bash
+        run: echo "windows=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+
   # Which of the two suites with a build of their own (the Neonize bridge's and
   # the WPPConnect Server's) the PR can change the result of. The rule, and why
   # a suite runs when in doubt: .github/scripts/suites_needed.py
@@ -125,6 +139,8 @@ jobs:
   # (.github/scripts/suite_inputs.py, .github/actions/suite-result/action.yml).
   changes:
     name: Which engine suites the PR needs
+    needs: images
+    if: ${{ !cancelled() }}      # without the image nothing is reused
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -136,8 +152,8 @@ jobs:
     outputs:
       wppconnect: ${{ steps.decide.outputs.wppconnect != 'false' && steps.wppconnect_passed.outputs.passed != 'true' }}
       neonize: ${{ steps.decide.outputs.neonize != 'false' && steps.neonize_passed.outputs.passed != 'true' }}
-      wppconnect_inputs: ${{ steps.decide.outputs.wppconnect_inputs }}
-      neonize_inputs: ${{ steps.decide.outputs.neonize_inputs }}
+      wppconnect_inputs: ${{ steps.decide.outputs.wppconnect_inputs && steps.outside.outputs.wppconnect_outside && format('{0}-{1}', steps.decide.outputs.wppconnect_inputs, steps.outside.outputs.wppconnect_outside) || '' }}
+      neonize_inputs: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
     steps:
       # Two commits: the PR merged into main, and main itself.
       - name: Checkout repository
@@ -153,6 +169,16 @@ jobs:
           python3 .github/scripts/suites_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
           python3 .github/scripts/suite_inputs.py wppconnect neonize | tee -a "$GITHUB_OUTPUT"
 
+      # Not for a fork, whose passes are never reused. No answer: every build runs.
+      - name: Which versions they would use now
+        id: outside
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (steps.decide.outputs.wppconnect != 'false' || steps.decide.outputs.neonize != 'false') }}
+        continue-on-error: true
+        shell: bash
+        env:            # only of a suite the pull request needs: npm takes a while
+          SUITES: ${{ steps.decide.outputs.wppconnect != 'false' && 'wppconnect' || '' }} ${{ steps.decide.outputs.neonize != 'false' && 'neonize' || '' }}
+        run: python3 .github/scripts/suite_outside.py $SUITES | tee -a "$GITHUB_OUTPUT"
+
       - name: Did the WPPConnect suite already pass with these inputs?
         id: wppconnect_passed
         if: ${{ env.MAY_REUSE == 'true' }}
@@ -160,7 +186,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: wppconnect
-          value: ${{ steps.decide.outputs.wppconnect_inputs }}
+          value: ${{ steps.decide.outputs.wppconnect_inputs && steps.outside.outputs.wppconnect_outside && format('{0}-{1}', steps.decide.outputs.wppconnect_inputs, steps.outside.outputs.wppconnect_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
           job: "WPPConnect Server tests (Jest)"
           workflow: ci.yml
 
@@ -171,7 +198,8 @@ jobs:
         uses: ./.github/actions/suite-result
         with:
           name: neonize
-          value: ${{ steps.decide.outputs.neonize_inputs }}
+          value: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
           job: "Neonize bridge tests"
           workflow: ci.yml
 
