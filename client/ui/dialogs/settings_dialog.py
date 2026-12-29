@@ -3117,7 +3117,23 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         # Storage
         storage = self.main_window.settings.get("storage", {})
         if wanted(unit, "storage"):
-            self._show_storage_page_values(storage)
+            self._auto_download_media_check.SetValue(storage.get("auto_download_media", True))
+            self._storage_gb_check.SetValue(storage.get("sizes_in_gb", False))
+            self._media_max_days_field.SetValue(
+                settle_text(storage.get("media_max_days", 30), *MEDIA_DAYS_RANGE, 30))
+            self._media_max_mb_field.SetValue(
+                settle_text(storage.get("media_max_mb", 100), *MEDIA_MB_RANGE, 100))
+            self._probe_video_duration_check.SetValue(
+                storage.get("probe_video_duration_on_download", False)
+            )
+            self._retain_group_temp_check.SetValue(
+                storage.get("retain_group_temporary_messages", False)
+            )
+            self._use_saved_copy_check.SetValue(
+                storage.get("use_saved_copy_as_cache", False)
+            )
+            self._load_auto_download_types(storage.get("auto_download_media_types"))
+            self._update_auto_download_types_state()
 
         audio_playback = self.main_window.settings.get("audio_playback", {})
         if wanted(unit, "audio"):
@@ -3818,35 +3834,6 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         elif requested == "models":
             # The models folders button lives on the Whisper page.
             self._notebook.SetSelection(self._notebook.FindPage(self._whisper_holder))
-
-    def _show_storage_page_values(self, storage):
-        """The controls of the Storage page, from its section of the settings."""
-        self._auto_download_media_check.SetValue(storage.get("auto_download_media", True))
-        self._storage_gb_check.SetValue(bool(storage.get("sizes_in_gb", False)))
-        self._media_max_days_field.SetValue(
-            settle_text(storage.get("media_max_days", 30), *MEDIA_DAYS_RANGE, 30))
-        self._media_max_mb_field.SetValue(
-            settle_text(storage.get("media_max_mb", 100), *MEDIA_MB_RANGE, 100))
-        self._probe_video_duration_check.SetValue(
-            storage.get("probe_video_duration_on_download", False))
-        self._retain_group_temp_check.SetValue(
-            storage.get("retain_group_temporary_messages", False))
-        self._use_saved_copy_check.SetValue(storage.get("use_saved_copy_as_cache", False))
-        self._load_auto_download_types(storage.get("auto_download_media_types"))
-        self._update_auto_download_types_state()
-
-    def _storage_page_values(self) -> dict:
-        """What the Storage page saves: the reverse of _show_storage_page_values()."""
-        return {
-            "auto_download_media": self._auto_download_media_check.GetValue(),
-            "sizes_in_gb": self._storage_gb_check.GetValue(),
-            "media_max_days": read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE),
-            "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
-            "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
-            "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
-            "use_saved_copy_as_cache": self._use_saved_copy_check.GetValue(),
-            "auto_download_media_types": self._selected_auto_download_types(),
-        }
 
     def _on_media_cleanup(self, event):
         """Open the media cleanup window over Settings."""
@@ -4956,8 +4943,16 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         # Storage
         old_storage = dict(self.main_window.settings.get("storage") or {})
         if to_save(self, "storage"):
-            self.main_window.settings.setdefault("storage", {}).update(
-                self._storage_page_values())
+            self.main_window.settings.setdefault("storage", {}).update({
+                "auto_download_media": self._auto_download_media_check.GetValue(),
+                "sizes_in_gb": self._storage_gb_check.GetValue(),
+                "media_max_days": read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE),
+                "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
+                "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
+                "retain_group_temporary_messages": self._retain_group_temp_check.GetValue(),
+                "use_saved_copy_as_cache": self._use_saved_copy_check.GetValue(),
+                "auto_download_media_types": self._selected_auto_download_types(),
+            })
 
         if to_save(self, "audio"):
             audio_playback_checklists.store(

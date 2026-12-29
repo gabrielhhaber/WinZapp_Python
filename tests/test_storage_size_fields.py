@@ -235,25 +235,10 @@ def test_the_option_is_off_in_a_fresh_install_and_in_the_seed_file():
 
 
 @pytest.mark.parametrize("on", [True, False])
-def test_the_storage_page_saves_the_option_and_shows_it_again(on, monkeypatch):
-    from ui.dialogs import settings_dialog
-    monkeypatch.setattr(settings_dialog, "read_number", lambda field, *limits: int(field.GetValue()))
-    names = ("_auto_download_media_check", "_storage_gb_check", "_media_max_days_field",
-             "_media_max_mb_field", "_probe_video_duration_check", "_retain_group_temp_check",
-             "_use_saved_copy_check")
-    page = SimpleNamespace(**{name: Control() for name in names}, _types=None,
-                           _selected_auto_download_types=lambda: ["photos"],
-                           _update_auto_download_types_state=lambda: None)
-    page._load_auto_download_types = lambda types: setattr(page, "_types", types)
-    dialog = settings_dialog.SettingsDialog
-    saved = {"auto_download_media": True, "sizes_in_gb": on, "media_max_days": 7,
-             "media_max_mb": 50, "probe_video_duration_on_download": True,
-             "retain_group_temporary_messages": False, "use_saved_copy_as_cache": True,
-             "auto_download_media_types": ["photos"]}
-    dialog._show_storage_page_values(page, saved)
-    assert page._storage_gb_check.GetValue() is on
-    assert dialog._storage_page_values(page) == saved
-    storage_presentation.use_gigabytes({"storage": dialog._storage_page_values(page)})
+def test_the_saved_option_is_the_one_the_sizes_are_written_with(on):
+    """That the box of Settings reads and saves this key is checked for every box
+    by tests/test_settings_checkboxes_wiring.py."""
+    storage_presentation.use_gigabytes({"storage": {"sizes_in_gb": on}})
     assert storage_presentation.gigabytes_on() is on
 
 
