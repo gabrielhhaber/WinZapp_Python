@@ -54,40 +54,34 @@ def _mac_pattern(date_style, time_style):
     return str(f.dateFormat() or "")
 
 
-def _cached_success(fn):
-    """Cache a result, but not a failure: a formatter that raised (or found
-    no pattern) is tried again on the next call, and the error is logged
-    once, not on every formatted date."""
-    box = []
+def _logged_once(fn):
+    """A formatter that raised (or found no pattern) is tried again on the next
+    read, and the error is logged once, not on every read. The result is not
+    kept here: core/locale_format.py keeps it for a few seconds, so a new Date
+    format in System Settings is seen without a restart, as on Windows."""
     logged = []
 
     @functools.wraps(fn)
     def wrapper():
-        if box:
-            return box[0]
         try:
-            value = fn()
+            return fn()
         except Exception:
             if not logged:
                 logged.append(True)
                 logging.exception("[platform_mac] %s failed; WinZapp's default is used", fn.__name__)
             return None
-        if value:
-            box.append(value)
-        return value
 
-    wrapper.cache_clear = lambda: (box.clear(), logged.clear())
     return wrapper
 
 
-@_cached_success
+@_logged_once
 def mac_date_strftime():
     from core import locale_format as lf
     pattern = _mac_pattern(1, 0)   # NSDateFormatterShortStyle, NoStyle
     return lf._translate_pattern(_icu_to_windows(pattern), lf._DATE_TOKENS) if pattern else None
 
 
-@_cached_success
+@_logged_once
 def mac_time_strftime():
     from core import locale_format as lf
     pattern = _mac_pattern(0, 1)
@@ -140,8 +134,8 @@ def install():
     media_paths.reveal_file_in_folder = reveal_file_in_folder
 
     from core import locale_format as lf
-    lf._windows_date_strftime = mac_date_strftime
-    lf._windows_time_strftime = mac_time_strftime
+    lf._read_date_strftime = mac_date_strftime
+    lf._read_time_strftime = mac_time_strftime
     lf.get_country_or_region_iso2 = mac_country_iso2
     lf._get_windows_ui_language_raw = mac_ui_language
 

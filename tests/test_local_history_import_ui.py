@@ -34,6 +34,7 @@ from core.local_history_import.ui_helpers import (
 )
 from main import MainWindow
 from main_window import local_history_import_ui
+from tests.regional_format import pin_regional_format
 
 
 @pytest.fixture(autouse=True)
@@ -208,9 +209,7 @@ class TestLocalHistoryImportUiHelpers:
     def test_dates_follow_locale_format_not_iso(self, monkeypatch):
         import datetime as dt
 
-        from core.local_history_import import ui_helpers
-
-        monkeypatch.setattr(ui_helpers, "get_datetime_format", lambda _fb: "%d/%m/%Y %H:%M")
+        pin_regional_format(monkeypatch, date="%d/%m/%Y", time="%H:%M")
         ts = int(dt.datetime(2026, 12, 20, 14, 35).timestamp())
         t = lambda key: {
             "local_import_backup_item": "{date} ({size})",
@@ -960,6 +959,7 @@ class TestLocalImportDialogBehavior:
             _selected_chat_scope=lambda: CHAT_SCOPE_SELECTED,
             _selected_chat_jids={"5511999990001@s.whatsapp.net"},
             _selected_chat_aliases=alias_map,
+            _date_format="%d/%m/%Y",
         )
         req, err = LocalHistoryImportDialog._build_request(parent_stub)
         assert err is None and req is not None

@@ -6,6 +6,7 @@ import json
 from core import changelog_seen
 from main_window import whats_new_since
 from main_window.whats_new_since import WhatsNewSinceMixin
+from tests.regional_format import pin_regional_format
 
 OLD = "V1.0.0.0\n\nFirst.\n\nFIXES\n\n- One.\n"
 NEW = "V1.0.0.1\n\nSecond.\n\nFIXES\n\n- Two.\n\nV1.0.0.0\n\nFirst.\n\nFIXES\n\n- One.\n"
@@ -91,7 +92,7 @@ def test_the_menu_item_shows_then_remembers_for_every_account(monkeypatch, tmp_p
     monkeypatch.setattr(whats_new_since, "global_dir", lambda *parts: str(tmp_path.joinpath(*parts)))
     monkeypatch.setattr(WhatsNewSinceMixin, "_shipped_changelogs",
                         staticmethod(lambda: {"pt-BR": current["text"], "en-US": "english"}))
-    monkeypatch.setattr(whats_new_since, "get_datetime_format", lambda fallback: "%d/%m/%Y")
+    pin_regional_format(monkeypatch, date="%d/%m/%Y", time="%H:%M")
 
     _Window()._on_whats_new_since()
     current["text"] = NEW

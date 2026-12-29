@@ -9,7 +9,6 @@ import wx
 
 from core import channels as ch
 from core.channel_insights import failure_key, fetch_insights, insight_lines
-from core.locale_format import moment_text
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
 
@@ -44,12 +43,9 @@ class ChannelInsightsDialog(BackgroundWork, wx.Dialog):
         self._run_async(lambda: fetch_insights(ch._post, connection, jid), self._finish)
 
     def _date(self, seconds):
-        """In the app's language, as the conversation writes dates (the
-        process locale's %x is the system's, not the app's)."""
-        panel = getattr(self._mw, "conversations_panel", None)
-        if panel is not None and hasattr(panel, "_format_date"):
-            return panel._format_date(seconds)
-        return moment_text(seconds, self._i18n)
+        """As the conversation writes dates: the Windows Regional format, with
+        only the hour for today."""
+        return self._mw.conversations_panel._format_date(seconds)
 
     def _finish(self, insights):
         if not self._current():

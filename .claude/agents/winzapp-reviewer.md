@@ -223,7 +223,7 @@ themselves. You are one layer, not the last one.
 These are the bug families this project actually ships. Each has cost a
 release before.
 
-- **A date or clock time shown to the user.** It comes from `core/locale_format.py` (`moment_text`), so it follows the Windows Regional format and not the app language. A `strftime` with a literal pattern or `%x`/`%X` in text people read is a finding; a log line, a file name or an export format is not.
+- **A date or clock time shown to the user.** It comes from `core/locale_format.py` (`moment_text`, `written`, or `typed_pattern` for a field the user types in), so it follows the Windows Regional format and not the app language. A `strftime` with a literal pattern or `%x`/`%X` in text people read is a finding; a log line, a file name or an export format is not.
 
 - **JID normalization.** Everything normalizes to `@s.whatsapp.net`. `@c.us`
   is legacy. An `@lid` is not a phone number and must bridge through

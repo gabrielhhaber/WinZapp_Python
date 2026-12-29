@@ -10,6 +10,7 @@ import logging
 import wx
 
 from core import chat_export
+from core.locale_format import typed_pattern
 from ui.accessible import split_mnemonic
 from ui.dialogs.background_work import BackgroundWork
 
@@ -23,8 +24,9 @@ class ChatExportDialog(BackgroundWork, wx.Dialog):
         window's thread; *days* is None for the whole chat."""
         self._init_background(main_window)
         self._title, self._export = title, export
-        self._date_format = self._i18n.t("date_fmt")
         t = self._i18n.t
+        # Read once: the days are read back with the format they were shown in.
+        self._date_format = typed_pattern(t, "date")
         super().__init__(parent, title=t("chat_export_title"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         panel = wx.Panel(self)

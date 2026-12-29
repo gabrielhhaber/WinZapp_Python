@@ -236,7 +236,7 @@ def test_the_scan_sees_the_layers_patches():
     every check below would pass on nothing."""
     found = {(m, ".".join(p)) for f in _layer_files() for m, p, _ in _scan(f).refs}
     assert ("main_window.wpp_server", "WppServerMixin._stop_wpp_server") in found
-    assert ("core.locale_format", "_windows_date_strftime") in found
+    assert ("core.locale_format", "_read_date_strftime") in found
     assert ("ui.conversations", "ConversationsPanel.init_UI") in found
     assert len(found) > 40
 
@@ -244,7 +244,7 @@ def test_the_scan_sees_the_layers_patches():
 def test_a_renamed_target_is_reported():
     assert _missing("main_window.wpp_server", ["WppServerMixin", "_stop_wpp_server"]) == ""
     assert _missing("main_window.wpp_server", ["WppServerMixin", "_stop_wpp_server_renamed"])
-    assert _missing("core.locale_format", ["_windows_date_strftime_renamed"])
+    assert _missing("core.locale_format", ["_read_date_strftime_renamed"])
     # A wx base class does not hide a missing WinZapp method.
     assert _missing("ui.conversations", ["ConversationsPanel", "init_UI"]) == ""
     assert _missing("ui.conversations", ["ConversationsPanel", "init_UI_renamed"])

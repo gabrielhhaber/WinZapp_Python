@@ -27,7 +27,6 @@ from ui.dialogs.background_work import BackgroundWork
 from ui.shortcut_bindings import make_shortcut_table
 from ui.accessible import split_mnemonic
 from ui.dialogs.labelled_control import add_labelled
-from core.locale_format import moment_text
 from core.type_ahead_controls import TypeAheadListBox
 
 
@@ -266,11 +265,8 @@ class ChannelAdminsDialog(BackgroundWork, wx.Dialog):
         def said(expiration):
             if not expiration:
                 return i18n.t("channel_admin_invited").format(name=name)
-            # in the app's language, as the conversation writes dates
-            panel = getattr(self._mw, "conversations_panel", None)
-            date = (panel._format_date(expiration) if panel is not None
-                    and hasattr(panel, "_format_date")
-                    else moment_text(expiration, i18n))
+            # As the conversation writes dates ("yesterday at", the hour for today).
+            date = self._mw.conversations_panel._format_date(expiration)
             return i18n.t("channel_admin_invited_until").format(name=name, date=date)
 
         self._send(lambda connection, jid: ch.invite_admin(connection, jid, user,

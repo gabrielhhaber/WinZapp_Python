@@ -6,12 +6,11 @@ messages: there is no Refresh button to press."""
 
 import copy
 import logging
-from datetime import datetime
 
 import wx
 
 from core.community_comments import CommunityCommentsError, comment_author_label
-from core.locale_format import get_datetime_format
+from core.locale_format import moment_text
 
 
 class CommunityCommentsDialog(wx.Dialog):
@@ -156,11 +155,7 @@ class CommunityCommentsDialog(wx.Dialog):
     def _row_label(self, row):
         i18n = self._mw.i18n
         author = comment_author_label(row, self._mw, self._jid)
-        try:
-            stamp = datetime.fromtimestamp(row["timestamp"]).strftime(
-                get_datetime_format(i18n.t("datetime_fmt")))
-        except (ValueError, OSError, OverflowError):
-            stamp = ""
+        stamp = moment_text(row["timestamp"], i18n)
         body = (i18n.t("community_comments_deleted") if row["type"] == "revoked" else
                 i18n.t("community_comments_encrypted") if row["type"] == "ciphertext" else row["body"])
         return f"{author}, {stamp}: {body}".replace("\r", " ").replace("\n", " ")

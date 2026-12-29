@@ -18,9 +18,9 @@ from core import message_ack
 from main_window.message_ack import MessageAckMixin
 from ui.conversation_panel.message_data import MessageDataMixin
 import main_window.message_ack as ack_module
-from tests.god_modules import patch_conversations_global
 from tests.locales import load_strings, registered_locale_codes
 from ui.conversations import ConversationsPanel
+from tests.regional_format import pin_regional_format
 
 ROOT = Path(__file__).resolve().parent.parent / "client"
 
@@ -282,8 +282,7 @@ class _MainWindow:
 
 @pytest.fixture(autouse=True)
 def _pinned_format(monkeypatch):
-    patch_conversations_global(monkeypatch, "get_time_format", lambda fallback: fallback)
-    patch_conversations_global(monkeypatch, "get_datetime_format", lambda fallback: fallback)
+    pin_regional_format(monkeypatch)
 
 
 def _fmt(ts):
