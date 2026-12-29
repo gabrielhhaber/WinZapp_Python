@@ -19,6 +19,7 @@ listed here no longer exists.
 | A JID without its `:device` part | `client/core/jid_device.py`: `strip_device_suffix` |
 | The digits of a group participant, and whether it is the user | `client/main_window/identity_rules.py`: `participant_digits`, `group_participant_is_me` |
 | Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
+| Writing the texts of many rows of the message list in steps, and running a step when the window is idle | `client/ui/conversation_panel/selection_steps.py`: `write_row_markers`, `repaint_rows`, `run_when_idle` |
 | Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
 | Stopping every sound and call at a confirmed exit, and asking whether one was confirmed | `client/main_window/exit_silence.py`: `silence_for_exit`, `exit_requested`, `calls_closed` |
 | Asking the other accounts to quit, within one budget | `client/core/quit_peers.py`: `ask_peers_to_quit` |

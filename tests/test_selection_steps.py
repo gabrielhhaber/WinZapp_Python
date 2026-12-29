@@ -1,5 +1,7 @@
 """The row markers of a big selection are written in steps, and end up exact."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from ui.conversation_panel import selection_steps as ss
@@ -39,6 +41,9 @@ class _List:
 
     def GetFocusedItem(self):
         return self.focused
+
+    def GetItemCount(self):
+        return len(self.base) + 1           # and the separator
 
     def Freeze(self):
         self.frozen += 1
@@ -565,22 +570,114 @@ def test_the_oldest_rows_let_go_in_the_middle_leave_no_stale_marker(monkeypatch)
     assert p.wrong_rows() == [] and p._selection_paint is None
 
 
-def test_a_reply_does_not_scan_the_list_for_every_row_written(monkeypatch):
-    from core import message_id_index
-    built = []
-    real = message_id_index.build_id_index
-    monkeypatch.setattr(message_id_index, "build_id_index", lambda rows: built.append(1) or real(rows))
-    loop, rows = _Loop(), _rows(0, 1000, quotes="m0005")
-    p = _SyncPanel(rows)
-    built.clear()
+class _Rows(list):
+    """Counts the passes made over the whole list."""
+    passes = 0
+
+    def __iter__(self):
+        self.passes += 1
+        return super().__iter__()
+
+    def __reversed__(self):
+        self.passes += 1
+        return super().__reversed__()
+
+
+class _NamedPanel(_SyncPanel):
+    """Every row asks for the name of a sender nobody named."""
+    main_window = SimpleNamespace(_normalize_jid=lambda jid: jid, _is_bad_contact_name=lambda name: False)
+
+    def _render_message_line(self, msg, index=None, total=None):
+        from ui.conversation_panel.message_rendering import newest_push_name
+        return super()._render_message_line(msg, index, total) + newest_push_name(self, {"nobody"})
+
+
+@pytest.mark.parametrize("panel_type, quotes", [(_SyncPanel, "m0005"), (_NamedPanel, None), (_SyncPanel, None)])
+def test_the_list_is_not_read_again_for_every_row_nor_for_every_step(panel_type, quotes):
+    loop, rows = _Loop(), _Rows(_rows(0, 1000, quotes=quotes) if quotes else _rows(0, 1000))
+    p = panel_type(rows)
+    rows.passes = 0
     p.select({m["key"]["id"] for m in rows}, loop)
-    calls = 1 + loop.run()
-    # A map per write (the last call may make two), never a scan per row.
-    assert len(built) <= calls + 1 < 100
-    assert p._row_id_index is None and p._row_push_index is None and not p._render_lookups
-    # and rows that quote nothing build none
-    p = _SyncPanel(_rows(0, 1000))
-    built.clear()
-    p.select({m["key"]["id"] for m in p._sorted_messages}, loop)
+    assert loop.run() > 5
+    # One to find the rows of the selection, one for each map.
+    assert rows.passes <= 3
+    assert getattr(p, "_row_id_index", None) is None and getattr(p, "_row_push_index", None) is None
+    assert not getattr(p, "_render_lookups", None)
+
+
+def test_the_maps_of_the_steps_follow_rows_added_and_removed_in_place():
+    rows = _rows(0, 10)
+    chain = {}
+    first = ss._maps(chain, rows)
+    assert ss._maps(chain, rows) is first
+    rows.pop(3)
+    rows.append(_rows(20, 21)[0])           # the same length, another list of rows
+    second = ss._maps(chain, rows)
+    assert second is not first
+    assert second["by_id"].get("m0003") == () and second["by_id"].get("m0020")
+    assert ss._maps(chain, list(rows)) is not second
+
+
+def test_a_long_row_selected_cleared_and_selected_again_ends_with_its_marker():
+    """505 units with no marker, 514 with it: the list box reports both whole,
+    and only the second passes the limit of the other control."""
+    p, loop = _Panel(1000), _Loop()
+    p._render_message_line = lambda msg, index, total: (
+        "x" * 505 + (" selected" if msg["key"]["id"] in p.selected_messages else ""))
+    p.messages_list.base = {i: "x" * 505 for i in range(1001)}
+    everything = _ids(p)
+    for selected in (everything, set(), everything):
+        p.selected_messages = set(selected)
+        ss.write_row_markers(p, set(everything), schedule=loop.schedule)
     loop.run()
-    assert built == []
+    assert all(p.messages_list.GetItemText(i).endswith(" selected")
+               for i, m in enumerate(p._sorted_messages) if "key" in m)
+
+
+def test_the_focused_row_selected_while_a_chain_runs_does_not_wait_for_a_step():
+    """Shift+Down moves the focus and then adds the row to the selection."""
+    p, loop = _Panel(5000), _Loop()
+    ss.write_row_markers(p, {f"m{i}" for i in range(3000)}, schedule=loop.schedule)
+    p.messages_list.focused = 4000
+    p.selected_messages = {"m3999"}
+    ss.write_row_markers(p, {"m3999"}, schedule=loop.schedule)
+    assert p.messages_list.GetItemText(4000) == "m3999 selected"
+
+
+def test_a_focus_raised_while_a_row_is_being_removed_writes_nothing():
+    p, loop = _Panel(5000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    p.messages_list.GetItemCount = lambda: 5000         # one fewer than the rows
+    ss.write_owed_row(p, 4000)
+    assert 4000 not in p.messages_list.writes
+
+
+def test_a_list_gone_before_it_is_frozen_leaves_no_map_behind():
+    p, loop = _Panel(5000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    p.messages_list.Freeze = lambda: (_ for _ in ()).throw(RuntimeError("deleted"))
+    ss.write_owed_row(p, 4000)
+    loop.run()
+    assert getattr(p, "_row_id_index", None) is None and p._selection_paint is None
+
+
+def test_the_focus_handler_writes_the_row_before_anything_else_reads_it(monkeypatch):
+    """The real handler of the list, on a row a running chain still owes."""
+    from ui.conversations import ConversationsPanel
+    p, loop = _Panel(5000), _Loop()
+    p.selected_messages = _ids(p)
+    ss.write_row_markers(p, set(p.selected_messages), schedule=loop.schedule)
+    shown = []
+    p.__class__ = type("_Handled", (_Panel,), {
+        "__getattr__": lambda self, name: None,
+        "selection_sound": SimpleNamespace(play=lambda: None),
+        "_unread_sep_idx": -1,
+        "_is_separator": staticmethod(is_separator_row),
+        "_should_dismiss_unread_separator": lambda self, *a, **k: False,
+        "_update_focused_row_controls": lambda self, idx, **k: shown.append(
+            self.messages_list.GetItemText(idx))})
+    ConversationsPanel._on_message_focused(
+        p, SimpleNamespace(GetIndex=lambda: 4000, Skip=lambda: None))
+    assert shown == ["m3999 selected"]

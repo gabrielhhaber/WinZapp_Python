@@ -26,9 +26,8 @@ def build_id_index(rows) -> dict:
 class RowsById:
     """build_id_index() made at the first lookup.
 
-    For a pass that writes a few rows out of thousands and runs many times (the
-    steps of selection_steps.py): most rows quote nothing, and a map kept from
-    one step to the next would answer with rows that changed in between."""
+    For a pass that writes a few rows out of thousands (the steps of
+    selection_steps.py): most rows quote nothing, and then there is no map."""
 
     def __init__(self, rows):
         self._rows, self._index = rows, None

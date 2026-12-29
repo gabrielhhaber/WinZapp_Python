@@ -41,6 +41,7 @@ import time
 from core.message_id_index import RowsById
 from ui.conversation_panel.message_rows import row_text_unchanged
 from ui.conversation_panel.prepend_steps import FIRST_STEP_ROWS, MIN_STEP_ROWS, next_step_size
+from ui.conversation_panel.typing_row import message_row_count
 from ui.conversation_panel.unread_separator import is_separator_row
 
 #: At or below this many rows the rows are written at once, as before.
@@ -198,6 +199,10 @@ def _join_running_chain(panel, ids) -> bool:
     # its turn came): those are compared with the text before they are set.
     chain["recheck"] |= ids
     _queue_owed(panel, chain)
+    # The user is on this one (Ctrl+Space, Shift+Down): not left for the next step.
+    focused, rows = chain["focused"], panel._sorted_messages
+    if isinstance(focused, int) and 0 <= focused < len(rows) and _id(rows[focused]) in ids:
+        write_owed_row(panel, focused)
     return True
 
 
@@ -218,6 +223,21 @@ def _focused(panel):
         return None
 
 
+def _maps(chain, rows) -> dict:
+    """What a row finds in the other rows, for all the steps of *chain*: a map
+    of the sender names costs a pass over the whole list, so one per step was
+    most of the time of the chain in a big group. Made again when the list is
+    another one, or rows were added or removed in place (its length or its last
+    row tells)."""
+    last = rows[-1] if rows else None
+    maps = chain.get("maps")
+    if maps is None or maps["rows"] is not rows or maps["total"] != len(rows) \
+            or maps["last"] is not last:
+        maps = chain["maps"] = {"rows": rows, "total": len(rows), "last": last,
+                                "by_id": RowsById(rows), "names": None}
+    return maps
+
+
 def write_owed_row(panel, index) -> None:
     """Write the row at *index* now if a running chain still owes it: the user
     has just moved to it, and the screen reader is about to read it."""
@@ -231,7 +251,9 @@ def write_owed_row(panel, index) -> None:
     if mid is None or mid not in chain["owed"]:
         return
     try:
-        failed = _write(panel, [index], recheck={mid})[0]
+        if message_row_count(panel) != len(rows):
+            return      # raised while a row is being added or removed
+        failed = _write(panel, [index], recheck={mid}, maps=_maps(chain, rows))[0]
     except RuntimeError as error:       # the list was destroyed meanwhile
         logging.debug("[selection_steps] the list is gone (%s)", error)
         return
@@ -272,7 +294,8 @@ def _run_chain(panel, queue, ids, tries, warned, schedule, deferred) -> None:
                 # before (a list box repaints when it is thawed, outside the rows).
                 limit = block + BLOCK_SECONDS - min(chain["thaw"], BLOCK_SECONDS / 2)
                 failed, error, written, unwritten, chain["thaw"] = _write(
-                    panel, take, recheck=chain["recheck"], deadline=limit)
+                    panel, take, recheck=chain["recheck"], deadline=limit,
+                    maps=_maps(chain, rows))
                 now = _clock()
                 rows = panel._sorted_messages
                 failed_rows, unwritten_rows = set(failed), set(unwritten)
@@ -368,7 +391,7 @@ def _destroyed(lst, exc) -> bool:
     return not lst or "deleted" in str(exc).lower()
 
 
-def _write(panel, indexes, recheck=(), deadline=None):
+def _write(panel, indexes, recheck=(), deadline=None, maps=None):
     """Write the rows at *indexes*. Returns the indexes of the rows that could
     not be rendered, the name of the first error, how many rows were set, the
     indexes not reached because the clock passed *deadline*, and how long the
@@ -376,18 +399,20 @@ def _write(panel, indexes, recheck=(), deadline=None):
     A row whose id is in *recheck* is set only if its text differs.
     The clock is read after every row, and at least one row is always done:
     a row dearer than the whole budget still makes progress. A row that is
-    being rendered or set is not interrupted."""
+    being rendered or set is not interrupted. *maps* are those of the chain
+    (_maps); a few rows written without one look their list up by a scan."""
     rows = panel._sorted_messages
     total = len(rows)
     lst = panel.messages_list
     failed, error, written, unwritten, thaw = [], "", 0, [], 0.0
-    # A reply looks its quoted message up, and a sender without a name the newest
-    # row that carries one: a map per call instead of a scan of the list per row.
-    panel._row_id_index, panel._row_push_index = RowsById(rows), None
     # Frozen even for a few rows: a list box repaints at every SetString unless
     # it is (60 rows: 51 ms, 4 ms frozen); the list control does not mind.
     lst.Freeze()
     try:
+        if maps is not None:
+            # A reply looks its quoted message up, and a sender without a name the
+            # newest row that carries one.
+            panel._row_id_index, panel._row_push_index = maps["by_id"], maps["names"]
         for position, i in enumerate(indexes):
             if i < total:
                 try:
@@ -415,8 +440,10 @@ def _write(panel, indexes, recheck=(), deadline=None):
                 unwritten = list(indexes[position + 1:])
                 break
     finally:
-        panel._row_id_index = panel._row_push_index = None
-        panel._render_lookups = set()       # what these rows looked up is not recorded
+        if maps is not None:
+            maps["names"] = panel._row_push_index
+            panel._row_id_index = panel._row_push_index = None
+            panel._render_lookups = set()       # what these rows looked up is not recorded
         thawing = _clock()
         lst.Thaw()
         thaw = _clock() - thawing
