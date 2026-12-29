@@ -8426,7 +8426,8 @@ msgstr "V&ypnout vše"
 #: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
-#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_options.py
+#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_manager.py
+#: client/ui/dialogs/storage_options.py
 #: client/ui/dialogs/storage_presentation.py
 #: client/ui/dialogs/storage_rules.py client/ui/dialogs/transcription_tab.py
 msgctxt "decimal_separator"
@@ -21034,9 +21035,10 @@ msgid "Minimum age in days; 0: any"
 msgstr "Minimální stáří ve dnech; 0: jakékoli"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_filter_minimum"
-msgid "Minimum size in MiB; 0: any"
-msgstr "Minimální velikost v MiB; 0: jakákoli"
+#, python-brace-format
+msgctxt "storage_filter_minimum_size"
+msgid "Minimum size in {unit}; 0: any"
+msgstr "Minimální velikost v {unit}; 0: jakákoli"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_filter_scope"
@@ -21936,9 +21938,10 @@ msgid "Up to 100 rules can be saved."
 msgstr "Uložit jde až 100 pravidel."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_rule_minimum_mib"
-msgid "Minimum size in MiB; 0: no size condition"
-msgstr "Minimální velikost v MiB; 0: bez podmínky velikosti"
+#, python-brace-format
+msgctxt "storage_rule_minimum_size"
+msgid "Minimum size in {unit}; 0: no size condition"
+msgstr "Minimální velikost v {unit}; 0: bez podmínky velikosti"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_rule_mode"
@@ -22213,11 +22216,6 @@ msgstr ""
 "žádné soubory neodstraní."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_target_gib"
-msgid "Advisory usage target in GiB; 0: off"
-msgstr "Doporučený cíl využití v GiB; 0: vypnuto"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_target_paused"
 msgid ""
 "Your usage target is reached. New automatic media downloads are paused using"
@@ -22238,6 +22236,12 @@ msgstr "Rozsah cíle využití"
 msgctxt "storage_target_scope_all"
 msgid "All measured scopes"
 msgstr "Všechny měřené rozsahy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_target_size"
+msgid "Advisory usage target in {unit}; 0: off"
+msgstr "Doporučený cíl využití v {unit}; 0: vypnuto"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_unprotect"
@@ -22267,14 +22271,15 @@ msgstr ""
 "Změřený součet dosáhl vaší prahové hodnoty pro upozornění na velikost."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_warning_gib"
-msgid "Total-size warning in GiB; 0: off"
-msgstr "Upozornění na celkovou velikost v GiB; 0: vypnuto"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_warning_repeat_minutes"
 msgid "Repeat scheduled notices after minutes; 0: once until resolved"
 msgstr "Opakovat plánovaná oznámení po minutách; 0: jednou do vyřešení"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_warning_size"
+msgid "Total-size warning in {unit}; 0: off"
+msgstr "Upozornění na celkovou velikost v {unit}; 0: vypnuto"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_selection.py
@@ -26465,6 +26470,12 @@ msgstr "Zobrazovat status&y v samostatném přehrávači (otevře nové okno)"
 msgctxt "ui_stay_online_in_background"
 msgid "Sta&y online when WinZapp is closed"
 msgstr "Z&ůstat online i při zavřeném WinZapp"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_storage_sizes_in_gb"
+msgid "Display storage sizes in &GB"
+msgstr "Zobrazovat velikosti úložiště v &GB"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/tray_restore_focus_options.py

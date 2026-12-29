@@ -283,6 +283,7 @@ NAMES = {
     ),
     '_storage_page': (
         'auto_download_media_label',
+        'ui_storage_sizes_in_gb',
         'storage_auto_download_media_types_label',
         'media_max_days_label',
         'media_max_mb_label',

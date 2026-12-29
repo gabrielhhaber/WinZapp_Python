@@ -3,7 +3,8 @@ import wx
 
 from core.storage_manager.forms import number
 from core.storage_manager.policy import Rule
-from .storage_presentation import category_text, size_text
+from core.storage_manager.size_fields import field_text, read_field, unit_name
+from .storage_presentation import category_text, gigabytes_on, size_text
 from .storage_layout import note
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
@@ -21,6 +22,10 @@ class RuleEditor(wx.Dialog):
         super().__init__(parent, title=i18n.t("storage_rule_editor"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.i18n, self.result = i18n, None
+        # The minimum shows decimal MB or GB; an untouched field gives the
+        # rule's own bytes back, whatever they round to on screen.
+        self._gb, self._stored = gigabytes_on(), rule.minimum if rule is not None else 0
+        self._shown = field_text(self._stored, self._gb, i18n.t("decimal_separator"))
         page = wx.ScrolledWindow(self)
         page.SetScrollRate(0, 16)
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -35,8 +40,10 @@ class RuleEditor(wx.Dialog):
             control.SetSelection(0)
             setattr(self, attr, control)
             sizer.Add(control, 0, wx.EXPAND | wx.ALL, 5)
-        for attr, key in (("days", "storage_rule_days"), ("minimum", "storage_rule_minimum_mib")):
+        for attr, key in (("days", "storage_rule_days"), ("minimum", "storage_rule_minimum_size")):
             label = i18n.t(key)
+            if attr == "minimum":
+                label = label.format(unit=unit_name(self._gb))
             sizer.Add(wx.StaticText(page, label=label), 0, wx.ALL, 5)
             control = wx.TextCtrl(page, value="0", name=label.replace("&", ""))
             setattr(self, attr, control)
@@ -61,7 +68,7 @@ class RuleEditor(wx.Dialog):
             self.mode.SetSelection(MODES.index(rule.mode))
             self.combine.SetSelection(0 if rule.combine == "all" else 1)
             self.days.ChangeValue(str(rule.days))
-            self.minimum.ChangeValue(str(rule.minimum / 1024**2))
+            self.minimum.ChangeValue(self._shown)
             self.enabled.SetValue(rule.enabled)
         else:
             self.changed()
@@ -85,7 +92,8 @@ class RuleEditor(wx.Dialog):
         try:
             category = CATEGORIES[self.category.GetSelection()]
             value = Rule(category, number(self.days.GetValue(), maximum=36500),
-                         int(number(self.minimum.GetValue(), maximum=10**15 / 1024**2) * 1024**2),
+                         read_field(self.minimum.GetValue(), self._shown, self._stored, self._gb,
+                                    self.i18n.t("decimal_separator")),
                          "all" if self.combine.GetSelection() == 0 else "any",
                          MODES[self.mode.GetSelection()], self.enabled.GetValue(),
                          self._types[self.media_type.GetSelection()])

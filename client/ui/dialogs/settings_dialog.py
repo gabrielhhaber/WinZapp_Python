@@ -1382,6 +1382,10 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         self._auto_download_media_check.Bind(
             wx.EVT_CHECKBOX, self._on_auto_download_toggle
         )
+        self._storage_gb_check = wx.CheckBox(
+            self._storage_page, label=i18n.t("ui_storage_sizes_in_gb")
+        )
+        storage_sizer.Add(self._storage_gb_check, 0, wx.ALL, 8)
 
         self._auto_download_types_label = wx.StaticText(
             self._storage_page,
@@ -3112,6 +3116,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         storage = self.main_window.settings.get("storage", {})
         if wanted(unit, "storage"):
             self._auto_download_media_check.SetValue(storage.get("auto_download_media", True))
+            self._storage_gb_check.SetValue(bool(storage.get("sizes_in_gb", False)))
             self._media_max_days_field.SetValue(
                 settle_text(storage.get("media_max_days", 30), *MEDIA_DAYS_RANGE, 30))
             self._media_max_mb_field.SetValue(
@@ -4938,6 +4943,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         if to_save(self, "storage"):
             self.main_window.settings.setdefault("storage", {}).update({
                 "auto_download_media": self._auto_download_media_check.GetValue(),
+                "sizes_in_gb": self._storage_gb_check.GetValue(),
                 "media_max_days": read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE),
                 "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
@@ -4945,6 +4951,8 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
                 "use_saved_copy_as_cache": self._use_saved_copy_check.GetValue(),
                 "auto_download_media_types": self._selected_auto_download_types(),
             })
+            from ui.dialogs.storage_presentation import use_gigabytes
+            use_gigabytes(self.main_window.settings)
 
         if to_save(self, "audio"):
             audio_playback_checklists.store(
@@ -5540,6 +5548,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         if ready(self, "storage"):
             # Storage tab
             self._auto_download_media_check.SetLabel(i18n.t("auto_download_media_label"))
+            self._storage_gb_check.SetLabel(i18n.t("ui_storage_sizes_in_gb"))
             self._media_max_days_label.SetLabel(i18n.t("media_max_days_label"))
             self._media_max_mb_label.SetLabel(i18n.t("media_max_mb_label"))
         if ready(self, "sounds"):

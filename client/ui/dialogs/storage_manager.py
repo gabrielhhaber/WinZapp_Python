@@ -6,11 +6,12 @@ import wx
 
 from core.storage_manager.policy import eligibility, filtered
 from core.storage_manager.forms import number
+from core.storage_manager.size_fields import parse_bytes
 from core.storage_manager.types import CATEGORIES
 from .storage_manager_actions import StorageActionsMixin
 from .storage_manager_auxiliary import StorageAuxiliaryMixin
 from .storage_manager_views import build
-from .storage_presentation import entry_name, modified_text, reason_text, size_text, summary
+from .storage_presentation import entry_name, modified_text, reason_text, size_text, summary, gigabytes_on, use_gigabytes
 from .storage_rules import MEDIA_TYPES
 
 
@@ -19,6 +20,8 @@ class StorageManagerDialog(StorageActionsMixin, StorageAuxiliaryMixin, wx.Dialog
 
     def __init__(self, parent, main_window, service):
         self.main_window, self.service, self.i18n = main_window, service, main_window.i18n
+        use_gigabytes(main_window.settings)
+        self._size_gb = gigabytes_on()   # the minimum-size filter is typed in this unit
         self.privacy_epoch = service.visibility_epoch
         super().__init__(parent, title=self.i18n.t("storage_manager_title"),
                          size=(850, 780), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
@@ -103,7 +106,8 @@ class StorageManagerDialog(StorageActionsMixin, StorageAuxiliaryMixin, wx.Dialog
             try:
                 category = "all" if self.category.GetSelection() == 0 else CATEGORIES[self.category.GetSelection() - 1]
                 self._filtered = filtered(snapshot.entries, category=category,
-                    minimum=int(number(self.minimum.GetValue()) * 1024**2),
+                    minimum=parse_bytes(self.minimum.GetValue(), self._size_gb,
+                                         self.i18n.t("decimal_separator")),
                     days=number(self.days.GetValue(), maximum=36500), now=time.time(),
                     combine="all" if self.combine.GetSelection() == 0 else "any", descending=self._descending)
                 media_type = MEDIA_TYPES[max(0, self.media_type.GetSelection())]

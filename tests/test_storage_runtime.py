@@ -97,3 +97,23 @@ def test_notify_only_target_notifies_without_pausing_or_starting_file_actions():
     service.measured_usage = {("all", "all"): 20}
     value.scanned(snapshot, None)
     assert len(speech) == 2 and not actions
+
+
+def test_the_spoken_notice_follows_the_gigabytes_setting_even_if_the_manager_never_opened():
+    from core.storage_manager.service import StorageService
+    from ui.dialogs import storage_presentation
+    prefs = Preferences(interval_minutes=1, target_bytes=1, target_action="notify", warning_repeat_minutes=0)
+    service = StorageService(SimpleNamespace(preferences=lambda **kw: prefs), None,
+        lambda prefs: [], lambda cancel: None, lambda fn: fn())
+    snapshot = service.snapshot = Snapshot()
+    snapshot = SimpleNamespace(total_bytes=2_000_000_000, complete=True, entries=[])
+    service.snapshot = snapshot
+    service.measured_usage = {("all", "all"): 20}
+    speech = []
+    window = SimpleNamespace(i18n=SimpleNamespace(t=lambda key: "." if key == "decimal_separator" else "{total}"),
+        speak_output=SimpleNamespace(output=speech.append), settings={"storage": {"sizes_in_gb": True}})
+    try:
+        StorageRuntime(window, service, None).scanned(snapshot, None)
+    finally:
+        storage_presentation.use_gigabytes({})
+    assert speech == ["2.00 GB"]

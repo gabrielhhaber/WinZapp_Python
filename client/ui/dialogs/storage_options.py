@@ -7,8 +7,9 @@ import wx
 
 from core.storage_manager.forms import imported, number, portable
 from core.storage_manager.policy import Preferences
+from core.storage_manager.size_fields import field_text, read_field, unit_name
 from core.storage_manager.types import CATEGORIES
-from .storage_presentation import category_text
+from .storage_presentation import category_text, gigabytes_on
 from .storage_layout import note
 from core.type_ahead_controls import TypeAheadChoice
 
@@ -18,6 +19,9 @@ class StorageOptionsPanel(wx.ScrolledWindow):
         super().__init__(parent)
         self.owner, self.i18n = owner, owner.i18n
         self._checks, self._numbers = {}, {}
+        # Size fields show decimal MB or GB; the bytes behind them and the
+        # text first shown let collect() leave an untouched field alone.
+        self._gb, self._sizes, self._labels = gigabytes_on(), {}, {}
         self.SetScrollRate(0, 16)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(note(self, self.i18n.t("storage_options_note")), 0, wx.EXPAND | wx.ALL, 8)
@@ -33,16 +37,17 @@ class StorageOptionsPanel(wx.ScrolledWindow):
             control = wx.CheckBox(self, label=self.i18n.t(key))
             self._checks[attr] = control
             sizer.Add(control, 0, wx.EXPAND | wx.ALL, 5)
-        fields = {
+        fields = self._KEYS = {
             "interval_minutes": "storage_interval_minutes",
-            "warning_bytes": "storage_warning_gib",
-            "target_bytes": "storage_target_gib",
+            "warning_bytes": "storage_warning_size",
+            "target_bytes": "storage_target_size",
             "history_days": "storage_history_days",
             "warning_repeat_minutes": "storage_warning_repeat_minutes",
         }
         for attr, key in fields.items():
-            label = self.i18n.t(key)
-            sizer.Add(wx.StaticText(self, label=label), 0, wx.LEFT | wx.TOP, 6)
+            label = self._field_label(attr, key)
+            self._labels[attr] = wx.StaticText(self, label=label)
+            sizer.Add(self._labels[attr], 0, wx.LEFT | wx.TOP, 6)
             control = wx.TextCtrl(self, name=label.replace("&", ""))
             self._numbers[attr] = control
             sizer.Add(control, 0, wx.EXPAND | wx.ALL, 6)
@@ -83,14 +88,28 @@ class StorageOptionsPanel(wx.ScrolledWindow):
         self.SetSizer(sizer)
         self.load(owner.service.preferences)
 
+    def _field_label(self, attr, key):
+        label = self.i18n.t(key)
+        return label.format(unit=unit_name(self._gb)) if attr.endswith("_bytes") else label
+
     def load(self, preferences):
+        # The unit is read here, not while typing: a field is read back in the
+        # unit it was shown in.
+        self._gb = gigabytes_on()
+        separator = self.i18n.t("decimal_separator")
         for attr, control in self._checks.items():
             control.SetValue(getattr(preferences, attr))
         for attr, control in self._numbers.items():
             value = getattr(preferences, attr)
             if attr.endswith("_bytes"):
-                value /= 1024**3
-            control.ChangeValue(str(value).replace(".", self.i18n.t("decimal_separator")))
+                text = field_text(value, self._gb, separator)
+                self._sizes[attr] = (value, text)
+                label = self._field_label(attr, self._KEYS[attr])
+                self._labels[attr].SetLabel(label)
+                control.SetName(label.replace("&", ""))
+            else:
+                text = str(value).replace(".", separator)
+            control.ChangeValue(text)
         self.action.SetSelection(1 if preferences.target_action == "pause_downloads" else 0)
         self.target_scope.SetSelection(("all", "account", "shared").index(preferences.target_scope))
         self.target_category.SetSelection(0 if preferences.target_category == "all" else CATEGORIES.index(preferences.target_category) + 1)
@@ -103,10 +122,14 @@ class StorageOptionsPanel(wx.ScrolledWindow):
             setattr(preferences, attr, control.GetValue())
         for attr, control in self._numbers.items():
             try:
-                size = attr.endswith("_bytes")
-                maximum = 10**15 / 1024**3 if size else (3650 if attr == "history_days" else 525600)
-                value = number(control.GetValue(), integer=not size, maximum=maximum)
-                setattr(preferences, attr, int(value * 1024**3) if size else value)
+                if attr.endswith("_bytes"):
+                    stored, shown = self._sizes[attr]
+                    value = read_field(control.GetValue(), shown, stored, self._gb,
+                                       self.i18n.t("decimal_separator"))
+                else:
+                    value = number(control.GetValue(), integer=True,
+                                   maximum=3650 if attr == "history_days" else 525600)
+                setattr(preferences, attr, value)
             except (ValueError, OverflowError):
                 control.SetFocus()
                 raise
