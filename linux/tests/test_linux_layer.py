@@ -259,3 +259,31 @@ def test_the_linux_bundle_puts_the_bridge_beside_the_program():
     from winzapp_linux import paths_linux
     assert bridge_bundle.bundled_dir("/app") == os.path.join("/app", "neonize_bridge")
     assert paths_linux.BRIDGE_FOLDER == bridge_bundle.FOLDER
+
+
+def test_notification_text_ends_with_a_full_stop_before_the_unread_line(monkeypatch):
+    from unittest.mock import Mock
+
+    from winzapp_linux import notify_linux
+
+    sent = []
+    monkeypatch.setitem(sys.modules, "gi", types.SimpleNamespace(
+        repository=types.SimpleNamespace(GLib=Mock())))
+    monkeypatch.setitem(sys.modules, "gi.repository", types.SimpleNamespace(GLib=Mock()))
+    monkeypatch.setattr(notify_linux, "_dbus_notify",
+                        lambda replaces, title, body, *a: sent.append((title, body)))
+    monkeypatch.setattr(notify_linux, "_send_via_notify_send",
+                        lambda title, body: True)
+    monkeypatch.setattr(wx, "CallAfter", lambda fn, *a, **kw: None)
+    monkeypatch.setattr("core.notification_manager.format_toast_unread_suffix",
+                        lambda count, i18n: "✉️")
+    manager = Mock()
+    manager.main_window.get_chat.return_value = {"unreadCount": 2}
+    manager.main_window.is_chat_locked.return_value = False
+    manager._toast_tag.return_value = "tag"
+    manager._TOAST_REACTIONS = []
+
+    notify_linux._dispatch(manager, "Name", "hi", "x@s.whatsapp.net")
+    notify_linux._dispatch(manager, "Name replied: hi", "", "x@s.whatsapp.net")
+
+    assert sent == [("Name", "hi.\n✉️"), ("Name replied: hi.", "✉️")]

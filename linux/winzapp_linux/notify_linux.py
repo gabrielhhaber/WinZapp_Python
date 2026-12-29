@@ -221,7 +221,7 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, 
     )
     from core.notification_manager import (
         EDIT_SOUND_EVENT, REACTION_SOUND_EVENT, SILENT_SOUND_EVENT, format_locked_notification,
-        format_toast_unread_suffix, reaction_silenced_now,
+        format_toast_unread_suffix, reaction_silenced_now, text_with_unread_line,
     )
     from core.utils import effective_unread_count
 
@@ -253,7 +253,8 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, 
     suffix = ""
     if not locked and chat is not None and not chat.get("_unread_count_unsynced"):
         suffix = format_toast_unread_suffix(effective_unread_count(chat), self.i18n)
-    full_body = f"{body}\n{suffix}".strip() if suffix else str(body)
+    shown_title, shown_body = text_with_unread_line(title, body, suffix)
+    full_body = f"{shown_body}\n{suffix}".strip() if suffix else str(shown_body)
     chat_key = self._chat_key(remote_jid)
     tag = self._toast_tag(remote_jid)
     group = self._toast_group()
@@ -266,7 +267,7 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, 
             "desktop-entry": GLib.Variant("s", "io.github.gabrielhhaber.WinZapp"),
             "suppress-sound": GLib.Variant("b", True),
         }
-        nid = _dbus_notify(replaces, title, full_body, _build_actions(self, locked), hints)
+        nid = _dbus_notify(replaces, shown_title, full_body, _build_actions(self, locked), hints)
         if nid is not None:
             with _lock:
                 _tag_to_id[tag] = nid
@@ -286,7 +287,7 @@ def _dispatch(self, title, body, remote_jid, msg_key=None, *, sound_event=None, 
     except Exception:
         logging.debug("[notify_linux] D-Bus Notify failed; trying notify-send", exc_info=True)
 
-    if _send_via_notify_send(title, full_body):
+    if _send_via_notify_send(shown_title, full_body):
         self._last_shown_at = time.monotonic()
         if suffix and chat is not None:
             self._ledger.note_shown_unread(chat_key, effective_unread_count(chat))
