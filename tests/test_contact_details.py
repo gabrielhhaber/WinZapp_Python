@@ -11,6 +11,7 @@ from main_window import contact_details as request_module
 from ui.dialogs.conversation_data_dialog import ConversationDataDialog
 from tests.test_contact_presence_freshness import Owner, PN
 from tests.test_contact_presence_views import views
+from tests.regional_format import pin_regional_format
 
 
 class _I18n:
@@ -25,7 +26,7 @@ I18N = _I18n()
 
 @pytest.fixture(autouse=True)
 def _clock_format(monkeypatch):
-    monkeypatch.setattr(cd, "get_time_format", lambda _fallback: "%H:%M")
+    pin_regional_format(monkeypatch, date="%d/%m/%Y", time="%H:%M")
 
 
 def test_a_person_with_a_username():

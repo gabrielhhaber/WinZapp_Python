@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from core import scheduled_messages as sm
+from tests.regional_format import pin_regional_format
 
 CONNECTION = ("http://h", 1, "tok")
 NOW = 1_800_000_000
@@ -19,6 +20,11 @@ class _I18n:
 
     def t(self, key):
         return self.texts.get(key, key)
+
+
+@pytest.fixture(autouse=True)
+def _regional_format(monkeypatch):
+    pin_regional_format(monkeypatch, date="%d/%m/%Y", time="%H:%M")
 
 
 def test_the_default_time_is_the_next_full_hour_at_least_ten_minutes_away():
@@ -67,8 +73,8 @@ def test_the_list_is_normalized_and_soonest_first():
 def test_a_row_says_when_what_and_whether_it_failed():
     when = int(datetime.datetime(2030, 5, 1, 14, 30).timestamp())
     item = {"id": "a", "text": "oi", "scheduledTime": when, "status": "pending"}
-    assert sm.row_text(item, _I18n(), "%d/%m/%Y", "%H:%M") == "01/05/2030 14:30: oi"
-    assert sm.row_text({**item, "status": "failed"}, _I18n(), "%d/%m/%Y", "%H:%M") \
+    assert sm.row_text(item, _I18n()) == "01/05/2030 14:30: oi"
+    assert sm.row_text({**item, "status": "failed"}, _I18n()) \
         == "01/05/2030 14:30: oi. Falhou"
 
 
@@ -150,7 +156,7 @@ def test_a_media_row_says_what_it_is_then_its_caption():
     base = {"id": "a", "scheduledTime": when, "status": "pending"}
     got = sm.normalize([{**base, "kind": "image", "text": "praia"}, {**base, "id": "b", "kind": "weird"}])
     assert [i["kind"] for i in got] == ["image", "text"]
-    assert sm.row_text(got[0], I18n(), "%d/%m/%Y", "%H:%M") == "01/05/2030 14:30: Foto. praia"
+    assert sm.row_text(got[0], I18n()) == "01/05/2030 14:30: Foto. praia"
     assert sm.item_text({"kind": "video", "text": ""}, I18n()) == "Vídeo"
     assert sm.item_text({"kind": "text", "text": "oi"}, I18n()) == "oi"
 

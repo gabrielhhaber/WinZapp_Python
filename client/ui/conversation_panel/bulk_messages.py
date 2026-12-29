@@ -12,7 +12,7 @@ import threading
 import wx
 from ui.conversation_panel.bulk_copy_plan import split_copy_selection
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
-from core.locale_format import get_datetime_format
+from core.locale_format import regional_pattern
 from core.message_copy_format import (
     copy_asks_first, copy_fields_from_settings,
     format_copy_line)
@@ -32,8 +32,8 @@ class BulkMessagesMixin:
         line holds and in what order is the user's copy format (Settings >
         Messages; asked first when "ask before copying" is on), by default
         "<date> <time> - <sender>: <text>". The date and time follow the
-        Windows regional format, the active language's datetime_fmt being
-        only the fallback when Windows cannot say.
+        Windows regional format, the active language's own format
+        being only the fallback when Windows cannot say.
 
         Documents, photos, videos and audio are copied as files (CF_HDROP), so
         one paste in Windows Explorer drops them all. A selection of both puts
@@ -57,7 +57,7 @@ class BulkMessagesMixin:
             fields = edit_copy_format(self, self.main_window)
             if fields is None:
                 return
-        datetime_format = get_datetime_format(i18n.t("datetime_fmt"))
+        datetime_format = regional_pattern(i18n.t)
         lines = []
         for m in text_msgs:
             text = self._message_text_with_names(m)

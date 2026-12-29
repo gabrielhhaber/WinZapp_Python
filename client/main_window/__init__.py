@@ -16,6 +16,7 @@ Where to look (and where new code goes):
     exit_helpers        (functions) the processes WinZapp started for itself, ended at exit
     exit_silence        (functions) a confirmed exit: sound and call off, nothing new starts
     exit_other_accounts (functions) Exit asks first when another account is recording
+    regional_format     (functions) Windows' date or time format changed: rows on screen written again
     status_bar          the status bar: customisable items, live values, no speech (#1162)
     shortcuts           accelerator table, Alt+N navigation, output() speech funnel
     settings            first run, settings load/save/migrate/export, sounds

@@ -53,6 +53,8 @@ function and let every menu, shortcut, list mode and window call it. When you fi
 a bug, check every other entry point of the same behaviour; when you
 centralise, delete the old copies in the same change.
 
+Dates and clock times the user reads go through `core/locale_format.py` (`moment_text`, or `written` for a `datetime`; `typed_pattern` for a field the user types in): never `strftime` with a pattern of your own, never `%x`/`%X`. A log line, a file name or an export format may keep a fixed pattern.
+
 ## Where code goes
 
 - A `MainWindow` method goes in the `client/main_window/` mixin that owns the

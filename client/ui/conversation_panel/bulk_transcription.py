@@ -43,6 +43,7 @@ import wx
 
 from app_paths import data_path
 from coord_locks import LockTimeout
+from core.locale_format import regional_pattern
 from core.transcription import auto_queue, bulk, errors, external_models, message_run
 from core.transcription import preferences as transcription_preferences
 from core.transcription import stored as stored_transcription
@@ -229,7 +230,7 @@ class BulkTranscriptionMixin:
             mw.output(f"{spoken} {nothing}" if spoken else nothing, interrupt=not spoken)
             return
         text = bulk.combined_text(
-            shown, self._sender_label, self._extract_timestamp, i18n.t("datetime_fmt"))
+            shown, self._sender_label, self._extract_timestamp, regional_pattern(i18n.t))
         from ui.dialogs.transcription_result import TranscriptionResultDialog, default_file_name
         from ui.transcription_flow import insertion_text
 

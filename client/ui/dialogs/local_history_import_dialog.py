@@ -40,7 +40,7 @@ from core.local_history_import import (
     request_pending_import,
 )
 from core.local_history_import.android_reader import clear_android_decrypted_db_cache
-from core.local_history_import.filters import date_format_example
+from core.local_history_import.filters import date_format_example, resolve_date_format
 from core.local_history_import.ios_backup_crypto import clear_ios_extracted_db_cache
 from core.local_history_import.ui_helpers import (
     build_import_request,
@@ -269,7 +269,10 @@ class LocalHistoryImportDialog(wx.Dialog):
         self._period_choice.Bind(wx.EVT_CHOICE, self._on_filter_changed)
         sizer.Add(self._period_choice, 0, wx.EXPAND | wx.ALL, 8)
 
-        date_example = date_format_example(i18n.t)
+        # Read once: what is typed after this example is read back in its order,
+        # even if the Regional format changes while the window is open.
+        self._date_format = resolve_date_format(i18n.t)
+        date_example = date_format_example(date_fmt=self._date_format)
         dates_row = wx.BoxSizer(wx.HORIZONTAL)
         from_col = wx.BoxSizer(wx.VERTICAL)
         self._date_from_label = wx.StaticText(
@@ -604,7 +607,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             from core.local_history_import.filters import parse_local_date
 
             start_txt = self._date_from_ctrl.GetValue().strip()
-            if start_txt and parse_local_date(start_txt, t=self._mw.i18n.t) is None:
+            if start_txt and parse_local_date(start_txt, date_fmt=self._date_format) is None:
                 target = self._date_from_ctrl
             else:
                 target = self._date_to_ctrl
@@ -631,7 +634,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         err_key = validate_source_for_chat_list(kind, path, secret)
         if err_key:
             wx.MessageBox(
-                format_validation_error(err_key, i18n.t),
+                format_validation_error(err_key, i18n.t, date_fmt=self._date_format),
                 self._mw.app_name,
                 wx.OK | wx.ICON_WARNING,
                 self,
@@ -787,6 +790,7 @@ class LocalHistoryImportDialog(wx.Dialog):
             media_direction=(
                 self._selected_media_direction() if include_media else MEDIA_DIRECTION_ALL
             ),
+            date_fmt=self._date_format,
             t=self._mw.i18n.t,
         )
 
@@ -797,7 +801,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         req, err_key = self._build_request()
         if err_key:
             wx.MessageBox(
-                format_validation_error(err_key, i18n.t),
+                format_validation_error(err_key, i18n.t, date_fmt=self._date_format),
                 self._mw.app_name,
                 wx.OK | wx.ICON_WARNING,
                 self,
@@ -941,7 +945,7 @@ class LocalHistoryImportDialog(wx.Dialog):
         req, err_key = self._build_request()
         if err_key:
             wx.MessageBox(
-                format_validation_error(err_key, i18n.t),
+                format_validation_error(err_key, i18n.t, date_fmt=self._date_format),
                 self._mw.app_name,
                 wx.OK | wx.ICON_WARNING,
                 self,

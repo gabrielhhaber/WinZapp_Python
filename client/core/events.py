@@ -25,7 +25,7 @@ Pure functions first (tests/test_events.py); the HTTP calls at the bottom.
 import datetime
 
 from core.api_client import account_endpoint, api_post
-from core.locale_format import get_datetime_format, get_time_format
+from core.locale_format import moment_text
 
 EVENT_MESSAGE_TYPE = "eventMessage"
 WPP_TYPE = "event_creation"
@@ -89,27 +89,18 @@ def event_content(message) -> dict:
     return content if isinstance(content, dict) else {}
 
 
-def _when(seconds, i18n, today=None) -> str:
-    try:
-        moment = datetime.datetime.fromtimestamp(seconds)
-    except (ValueError, OSError, OverflowError, TypeError):
-        return ""
-    return moment.strftime(get_datetime_format(i18n.t("datetime_fmt")))
-
-
 def time_text(event, i18n) -> str:
     """"start" or "start until end"; the end shows only the hour on the same day."""
     start, end = _int(event.get("startTime")), _int(event.get("endTime"))
     if not start:
         return ""
-    first = _when(start, i18n)
+    first = moment_text(start, i18n)
     if not end or end <= start:
         return first
     try:
         same_day = (datetime.datetime.fromtimestamp(start).date()
                     == datetime.datetime.fromtimestamp(end).date())
-        last = (datetime.datetime.fromtimestamp(end).strftime(get_time_format(i18n.t("time_fmt")))
-                if same_day else _when(end, i18n))
+        last = moment_text(end, i18n, "time" if same_day else "datetime")
     except (ValueError, OSError, OverflowError):
         return first
     return i18n.t("event_time_range").format(start=first, end=last)
@@ -203,8 +194,9 @@ def apply_edit(event, fresh) -> bool:
 
 
 def parse_moment(date_text, time_text, date_fmt, time_fmt):
-    """Seconds since the epoch of a local date and time typed in the app's
-    formats (i18n "date_fmt", "time_fmt"), or None when either does not read.
+    """Seconds since the epoch of a local date and time typed in the
+    formats its fields were filled in (core/locale_format.py, typed_pattern), or
+    None when either does not read.
     An empty time is midnight only when *time_text* is None (no field)."""
     date_text, time_text = str(date_text or "").strip(), str(time_text or "").strip()
     if not date_text:
@@ -224,7 +216,7 @@ def parse_moment(date_text, time_text, date_fmt, time_fmt):
 
 
 def format_moment(seconds, date_fmt, time_fmt):
-    """(date text, time text) of *seconds* in the app's formats; ("", "") for 0."""
+    """(date text, time text) of *seconds* in the formats of the fields; ("", "") for 0."""
     if not seconds:
         return "", ""
     try:

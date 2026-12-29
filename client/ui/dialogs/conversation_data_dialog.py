@@ -24,7 +24,6 @@ import logging
 import os
 import threading
 import time
-from datetime import datetime
 import wx
 
 from ui.optional_button import OptionalButton
@@ -59,7 +58,7 @@ from core.utils import (
     filter_group_media, filter_group_media_by_download, media_cache_id,
     group_media_category,
 )
-from core.locale_format import get_datetime_format
+from core.locale_format import moment_text
 # Imported for the "baixada / nao baixada" scan below: the two places a
 # message's media can be cached are defined once, next to the code that writes
 # and renames those files. conversations.py only imports this module inside a
@@ -69,7 +68,6 @@ from ui.conversation_panel.message_list import enter_transcribes
 from ui.conversation_panel.copy_target import copy_method_for_message
 from app_paths import data_path
 from core.alert_tones import CUSTOM_PATH_CHECK_DELAY_MS, alert_tone_previewable
-from core.message_time import in_seconds
 from ui.dialogs.conversation_edit_alerts import show_edit_alerts
 from ui.dialogs.contact_safety import ContactSafetyMixin
 from ui.dialogs.member_tags_tab import MemberTagsMixin
@@ -140,12 +138,7 @@ def _fmt_ts(ts, i18n):
     """Format a Unix timestamp to a localised date string."""
     if not ts:
         return ""
-    try:
-        ts_val = in_seconds(int(ts))
-        dt = datetime.fromtimestamp(ts_val)
-        return dt.strftime(get_datetime_format(i18n.t("datetime_fmt")))
-    except Exception:
-        return str(ts)
+    return moment_text(ts, i18n) or str(ts)
 
 
 class ConversationDataDialog(ConversationStarredTabMixin, CommonGroupsTabMixin,

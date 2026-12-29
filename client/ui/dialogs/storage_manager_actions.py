@@ -66,7 +66,7 @@ class StorageActionsMixin:
         epoch = self.service.visibility_epoch
         text = self.i18n.t("storage_item_details").format(
             name=entry_name(self.service.present(entry), index + self._page * self.PAGE_SIZE + 1, self.i18n),
-            size=size_text(entry.size, self.i18n), time=modified_text(entry),
+            size=size_text(entry.size, self.i18n), time=modified_text(entry, self.i18n),
             reason=reason_text(eligibility(entry, self.service.effective_preferences(),
                                           busy=self.service.is_busy(entry)), self.i18n))
         from .storage_sensitive import StorageDetailsDialog, show_sensitive
