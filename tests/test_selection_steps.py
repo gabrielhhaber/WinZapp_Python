@@ -323,15 +323,17 @@ def test_a_step_that_fails_as_a_whole_is_tried_again(monkeypatch):
     assert p._selection_paint is None
 
 
-def test_a_small_flag_repaint_is_written_by_the_panel_at_once_and_frozen():
+def test_a_small_flag_repaint_is_written_at_once_and_frozen():
     p = _Panel(100)
-    asked = []
-    frozen = []
-    p._set_message_row_texts = lambda ids: (frozen.append(p.messages_list.frozen), asked.append(set(ids)),
-                                            set(ids))[-1]
+    p.selected_messages = {"m1", "m2"}          # what the rows show is what the panel renders
     assert ss.repaint_rows(p, {"m1", "m2"}) == {"m1", "m2"}
-    assert asked == [{"m1", "m2"}] and frozen == [1]
-    assert p._selection_paint is None and p.messages_list.frozen == 0
+    assert sorted(p.messages_list.texts.values()) == ["m1 selected", "m2 selected"]
+    assert p._selection_paint is None and p.messages_list.frozen == 0      # SetItemText asserts Freeze
+
+
+def test_a_small_flag_repaint_reports_only_the_rows_that_exist():
+    p = _Panel(100)
+    assert ss.repaint_rows(p, {"m1", "gone"}) == {"m1"}
 
 
 def test_a_mass_flag_repaint_reports_the_rows_at_once_and_writes_in_steps():

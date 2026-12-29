@@ -15,6 +15,27 @@ from ui.conversation_panel import selection_steps as ss
 ROWS = 700          # above SMALL_SELECTION_ROWS and FIRST_STEP_ROWS, still quick
 
 
+ROW_SECONDS = 0.001     # what writing one row costs, whatever machine the test runs on
+
+
+def _fixed_row_cost(monkeypatch, lst):
+    """Make the cost of a row a fixed number, not the speed of this machine: the
+    clock of the steps advances by ROW_SECONDS for every row written. A fast
+    CI machine would otherwise write 700 rows inside the block budget in one
+    call, and the test could not tell stepping from not stepping."""
+    now = [0.0]
+    cost = [ROW_SECONDS]
+    monkeypatch.setattr(ss, "_clock", lambda: now[0])
+    write = lst.SetItemText
+
+    def counted(index, text, *args):
+        now[0] += cost[0]
+        return write(index, text, *args)
+
+    monkeypatch.setattr(lst, "SetItemText", counted, raising=False)
+    return now, cost
+
+
 class _Panel:
     def __init__(self, lst, n):
         self.messages_list = lst
@@ -68,7 +89,7 @@ def _idle(app, rounds=None):
 
 
 @pytest.fixture(params=["classic", "listbox"])
-def panel(request, wx_app):
+def panel(request, wx_app, monkeypatch):
     frame = hidden_frame(size=(600, 400))
     if request.param == "classic":
         lst = wx.ListCtrl(frame, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
@@ -76,6 +97,7 @@ def panel(request, wx_app):
     else:
         lst = CompatListBoxMessagesCtrl(frame)
     p = _Panel(lst, ROWS)
+    p.clock, p.row_cost = _fixed_row_cost(monkeypatch, lst)
     yield p
     _idle(wx_app)
     frame.Destroy()
@@ -160,3 +182,48 @@ def test_a_destroyed_panel_ends_the_chain_and_leaves_nothing_pending(wx_app):
     wx.Yield()
     _idle(wx_app)
     assert p._selection_paint is None and not ss._idle["queue"]
+
+
+def _lengths_of_a_select_all(panel, wx_app):
+    """How long, on the fixed clock, the key and then each idle round held the
+    window thread, until every row was written."""
+    start = panel.clock[0]
+    panel.key(panel.all_ids())
+    lengths = [panel.clock[0] - start]
+    while ss._idle["queue"]:
+        before = panel.clock[0]
+        _round(wx_app)
+        lengths.append(panel.clock[0] - before)
+        assert len(lengths) < 10000, "the steps never end"
+    return lengths
+
+
+def test_no_step_holds_the_window_thread_longer_than_the_budget(panel, wx_app):
+    """700 rows at 1 ms are 0.7 s of work: written at once that is a 0.7 s freeze.
+    The key may write the rows that calibrate the cost, every later step stays
+    inside the budget, and the work is spread over many steps."""
+    lengths = _lengths_of_a_select_all(panel, wx_app)
+    eps = 1e-9
+    assert lengths[0] <= ss.FIRST_STEP_ROWS * ROW_SECONDS + eps
+    assert max(lengths[1:]) <= ss.BLOCK_SECONDS + eps
+    assert len(lengths) > 10                        # not one call, not a handful
+    assert sum(lengths) >= 0.69                     # all the work was done, none skipped
+    assert panel.wrong_rows() == []
+
+
+def test_a_dearer_control_gets_smaller_steps_not_longer_ones(panel, wx_app):
+    """The size of a step follows the measured cost of the rows: at three times
+    the cost the steps hold the thread no longer, they just hold fewer rows."""
+    panel.row_cost[0] = ROW_SECONDS * 3
+    lengths = _lengths_of_a_select_all(panel, wx_app)
+    eps = 1e-9
+    assert max(lengths[1:]) <= ss.BLOCK_SECONDS + eps     # from the very next step on
+    assert len(lengths) > 40
+    assert panel.wrong_rows() == []
+
+
+def test_a_selection_that_costs_nothing_is_written_in_one_call(panel, wx_app):
+    panel.row_cost[0] = 0.0
+    lengths = _lengths_of_a_select_all(panel, wx_app)
+    assert len(lengths) == 1 and not ss._idle["queue"]
+    assert panel.wrong_rows() == []

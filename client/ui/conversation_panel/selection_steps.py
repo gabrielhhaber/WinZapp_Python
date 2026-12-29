@@ -13,6 +13,16 @@ never stale: a toggle made meanwhile only adds its ids to the rows still owed.
 A rebuilt list, or another conversation, ends the chain: a rebuild writes every
 row from the selection itself.
 
+The time of a call is bounded by the clock, not by the estimate of what a row
+costs: the estimate (the steps before) only chooses how many rows a step takes,
+and _write stops a step as soon as BLOCK_SECONDS (less what thawing the list
+took last time) have passed, whatever the estimate said. The rows not written
+go back to the front of the queue. Every call writes at least one row, so a row
+dearer than the whole budget still makes progress. What this does not do is
+interrupt one row: a call can be longer than the budget by the cost of the row
+it was in, and by the Thaw that ends the call (the budget is only reduced by the
+Thaw of the step before), and that is not something this module can shorten.
+
 One row that cannot be rendered (a transient error on an odd message) does not
 stop the others: it is left out of its step, tried again at the end of the
 queue, and given up after MAX_ROW_TRIES attempts, with one warning for the
@@ -23,7 +33,7 @@ before.
 import logging
 import time
 
-from ui.conversation_panel.prepend_steps import FIRST_STEP_ROWS, next_step_size
+from ui.conversation_panel.prepend_steps import FIRST_STEP_ROWS, MIN_STEP_ROWS, next_step_size
 from ui.conversation_panel.unread_separator import is_separator_row
 
 #: At or below this many rows the rows are written at once, as before.
@@ -39,7 +49,9 @@ MAX_SLICE_ROWS = 1500
 MIN_COST_ROWS = 8
 #: What is left after a step is written in the same call when the call as a
 #: whole stays within this long: a selection that costs little is not cut into
-#: pieces, and a step is never made longer than the longest block accepted.
+#: pieces. It is also the budget of every call: _write stops writing when it has
+#: passed (checked after each row: reading the clock costs about 0.08 microseconds,
+#: a row 50 to 150, so the check is under 0.2 percent of the work).
 BLOCK_SECONDS = 0.04
 
 _clock = time.perf_counter
@@ -123,14 +135,19 @@ def repaint_rows(panel, ids, *, schedule=None) -> set:
     that the caller rebuilds the list."""
     rows = panel._sorted_messages
     queue = rows_of(rows, ids)
-    if len(queue) <= SMALL_SELECTION_ROWS:
-        lst = panel.messages_list
-        lst.Freeze()        # a list box repaints at every row otherwise
-        try:
-            return panel._set_message_row_texts(set(ids))
-        finally:
-            lst.Thaw()
     found = {_id(rows[i]) for i in queue}
+    if len(queue) <= SMALL_SELECTION_ROWS:
+        # under the same budget as every other write: rows that are slow are
+        # finished by a chain (which rows exist is known, so `found` is final)
+        failed, error, _, unwritten, _ = _write(panel, queue, deadline=_clock() + BLOCK_SECONDS)
+        if failed:
+            raise RuntimeError(f"{len(failed)} row(s) could not be rendered ({error})")
+        if unwritten:
+            left = {_id(rows[i]) for i in unwritten}
+            if not _join_running_chain(panel, left):
+                _run_chain(panel, prioritised(panel, unwritten), left, {}, False,
+                           schedule or run_when_idle, deferred=True)
+        return found
     write_row_markers(panel, ids, schedule=schedule)
     return found
 
@@ -140,31 +157,49 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
     ids = set(ids)
     if not ids:
         return
-    chain = getattr(panel, "_selection_paint", None)
-    if chain is not None and chain["rows"] is panel._sorted_messages:
-        chain["owed"] |= ids            # the running chain takes these too
-        # A row owed twice may be right already (selected, then cleared before
-        # its turn came): those are compared with the text before they are set.
-        chain["recheck"] |= ids
-        chain["queue"] = prioritised(panel, rows_of(panel._sorted_messages, chain["owed"]))
+    if _join_running_chain(panel, ids):
         return
     queue = rows_of(panel._sorted_messages, ids)
     tries, warned = {}, False
+    deferred = False
     if len(queue) <= SMALL_SELECTION_ROWS:
-        failed, error, _ = _write(panel, queue)
-        if not failed:
+        # also a small selection is under the budget: rows that are slow (or slow
+        # for a moment) are finished by a chain, not held for here
+        failed, error, _, unwritten, _ = _write(panel, queue, deadline=_clock() + BLOCK_SECONDS)
+        if not failed and not unwritten:
             return
         # a row that failed is tried again by a chain, so no marker stays stale
-        warned = _warn(error, len(failed))
-        tries = {_id(panel._sorted_messages[i]): 1 for i in failed}
-        queue, ids = failed, set(tries)
+        if failed:
+            warned = _warn(error, len(failed))
+        rows = panel._sorted_messages
+        tries = {_id(rows[i]): 1 for i in failed}
+        queue = prioritised(panel, failed + unwritten)     # the row the user is on first
+        ids = {_id(rows[i]) for i in queue}
+        deferred = True
     else:
         queue = prioritised(panel, queue)
-    if schedule is None:
-        schedule = run_when_idle
+    _run_chain(panel, queue, ids, tries, warned, schedule or run_when_idle, deferred)
+
+
+def _join_running_chain(panel, ids) -> bool:
+    """Hand *ids* to the chain that is running for this list, if there is one."""
+    chain = getattr(panel, "_selection_paint", None)
+    if chain is None or chain["rows"] is not panel._sorted_messages:
+        return False
+    chain["owed"] |= ids            # the running chain takes these too
+    # A row owed twice may be right already (selected, then cleared before
+    # its turn came): those are compared with the text before they are set.
+    chain["recheck"] |= ids
+    chain["queue"] = prioritised(panel, rows_of(panel._sorted_messages, chain["owed"]))
+    return True
+
+
+def _run_chain(panel, queue, ids, tries, warned, schedule, deferred) -> None:
+    """Write the rows at *queue* in steps (the first now, unless *deferred*)."""
     chain = panel._selection_paint = {
         "rows": panel._sorted_messages, "owed": ids, "queue": queue, "recheck": set(),
-        "size": FIRST_STEP_ROWS, "tries": tries, "warned": warned, "faults": 0}
+        "size": FIRST_STEP_ROWS, "tries": tries, "warned": warned, "faults": 0,
+        "thaw": 0.0}
 
     def step():
         block = _clock()
@@ -182,12 +217,19 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
                     chain["queue"] = queue = rows_of(rows, chain["owed"])
                     take, chain["queue"] = queue[:chain["size"]], queue[chain["size"]:]
                 started = _clock()
-                failed, error, written = _write(panel, take, recheck=chain["recheck"])
+                # The budget of this call, less what thawing the list cost the step
+                # before (a list box repaints when it is thawed, outside the rows).
+                limit = block + BLOCK_SECONDS - min(chain["thaw"], BLOCK_SECONDS / 2)
+                failed, error, written, unwritten, chain["thaw"] = _write(
+                    panel, take, recheck=chain["recheck"], deadline=limit)
                 now = _clock()
                 rows = panel._sorted_messages
-                failed_rows = set(failed)
-                chain["owed"] -= {_id(rows[i]) for i in take if i not in failed_rows}
+                failed_rows, unwritten_rows = set(failed), set(unwritten)
+                chain["owed"] -= {_id(rows[i]) for i in take
+                                  if i not in failed_rows and i not in unwritten_rows}
                 chain["recheck"] &= chain["owed"]
+                if unwritten:
+                    chain["queue"] = unwritten + chain["queue"]     # first: same order as before
                 if failed:
                     chain["warned"] = chain["warned"] or _warn(error, len(failed))
                     chain["queue"] = chain["queue"] + _retries(chain, rows, failed)
@@ -195,11 +237,22 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
                 # as SLICE_SECONDS, whatever the control or the rows. A step of
                 # rows that were right already (compared, not set) says nothing
                 # of the rows that are set, so it keeps the cost known before.
-                if written >= MIN_COST_ROWS or "row_cost" not in chain:
-                    chain["row_cost"] = (now - started) / max(1, len(take))
+                # A step the budget stopped says what the rows cost, however few it
+                # wrote: it ended because they were dear.
+                done = max(1, len(take) - len(unwritten))
+                if written >= MIN_COST_ROWS or "row_cost" not in chain or unwritten:
+                    chain["row_cost"] = (now - started) / done
                 per_row = chain["row_cost"]
-                chain["size"] = next_step_size(max(1, len(take)), per_row * max(1, len(take)),
-                                               SLICE_SECONDS, MAX_SLICE_ROWS)
+                chain["size"] = next_step_size(done, per_row * done, SLICE_SECONDS, MAX_SLICE_ROWS)
+                if per_row > 0:
+                    # The cost is measured, so a step that is too long is cut to the
+                    # slice at once instead of halved over several steps (next_step_size
+                    # only halves, which is right for growing, wrong for a dear control).
+                    # The size is only what is tried: the budget in _write is what holds.
+                    # It stays at MIN_STEP_ROWS or more so that a step still sets enough
+                    # rows (MIN_COST_ROWS) to measure the cost again when it falls: a
+                    # smaller step would keep the old, dear estimate for ever.
+                    chain["size"] = min(chain["size"], max(MIN_STEP_ROWS, int(SLICE_SECONDS / per_row)))
                 if not chain["queue"] and chain["owed"]:
                     # Rows moved in place (a deletion) after their ids were queued:
                     # look once more for what is still owed.
@@ -208,7 +261,8 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
                         chain["owed"].clear()       # those messages are gone
                 if not chain["queue"]:
                     break
-                if not failed and (now - block) + len(chain["queue"]) * per_row <= BLOCK_SECONDS:
+                if not failed and not unwritten and now < limit \
+                        and (now - block) + len(chain["queue"]) * per_row <= BLOCK_SECONDS:
                     chain["size"] = len(chain["queue"])     # what is left is cheap: no pause
                     continue
                 schedule(step)
@@ -226,8 +280,8 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
                     pass
         _end(panel, chain)
 
-    if tries:
-        schedule(step)      # rows that failed once are tried again after the loop ran
+    if deferred:
+        schedule(step)      # rows that failed once, or were left by the budget, come after the loop ran
     else:
         step()
 
@@ -263,20 +317,24 @@ def _destroyed(lst, exc) -> bool:
     return not lst or "deleted" in str(exc).lower()
 
 
-def _write(panel, indexes, recheck=()):
+def _write(panel, indexes, recheck=(), deadline=None):
     """Write the rows at *indexes*. Returns the indexes of the rows that could
-    not be rendered, the name of the first error and how many rows were set; a
-    destroyed list raises.
-    A row whose id is in *recheck* is set only if its text differs."""
+    not be rendered, the name of the first error, how many rows were set, the
+    indexes not reached because the clock passed *deadline*, and how long the
+    list took to thaw; a destroyed list raises.
+    A row whose id is in *recheck* is set only if its text differs.
+    The clock is read after every row, and at least one row is always done:
+    a row dearer than the whole budget still makes progress. A row that is
+    being rendered or set is not interrupted."""
     rows = panel._sorted_messages
     total = len(rows)
     lst = panel.messages_list
-    failed, error, written = [], "", 0
+    failed, error, written, unwritten, thaw = [], "", 0, [], 0.0
     # Frozen even for a few rows: a list box repaints at every SetString unless
     # it is (60 rows: 51 ms, 4 ms frozen); the list control does not mind.
     lst.Freeze()
     try:
-        for i in indexes:
+        for position, i in enumerate(indexes):
             if i < total:
                 try:
                     text = panel._render_message_line(rows[i], index=i, total=total)
@@ -288,10 +346,22 @@ def _write(panel, indexes, recheck=()):
                     failed.append(i)
                     error = error or type(exc).__name__
                 else:
-                    # a RuntimeError here is a dead list
-                    if _id(rows[i]) not in recheck or lst.GetItemText(i) != text:
-                        lst.SetItemText(i, text)
-                        written += 1
+                    try:
+                        if _id(rows[i]) not in recheck or lst.GetItemText(i) != text:
+                            lst.SetItemText(i, text)
+                            written += 1
+                    except Exception as exc:
+                        # Setting is isolated like rendering: a fault here does not make
+                        # the rows already set in this step owed again (and set twice).
+                        if isinstance(exc, RuntimeError) and _destroyed(lst, exc):
+                            raise
+                        failed.append(i)
+                        error = error or type(exc).__name__
+            if deadline is not None and position + 1 < len(indexes) and _clock() >= deadline:
+                unwritten = list(indexes[position + 1:])
+                break
     finally:
+        thawing = _clock()
         lst.Thaw()
-    return failed, error, written
+        thaw = _clock() - thawing
+    return failed, error, written, unwritten, thaw
