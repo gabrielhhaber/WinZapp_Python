@@ -513,8 +513,13 @@ def end_resume_recovery(obj, lock) -> None:
 # the server explicitly returns CLOSED for a session it no longer knows.
 _CLOSED_AFTER_FLUSH_STATES = ("CLOSED", "DESTROYED")
 
+# The Neonize bridge keeps these two after a close-session instead of CLOSED
+# (an unlinked account, a ban: neonize_bridge/session_lifecycle.PERMANENT, so
+# the notice survives). It has no browser, so they are as ended as CLOSED is.
+_ENDED_WITHOUT_BROWSER_STATES = _CLOSED_AFTER_FLUSH_STATES + ("notLogged", "terminalFailure")
 
-def session_closed_after_flush(status: str | None) -> bool:
+
+def session_closed_after_flush(status: str | None, browserless: bool = False) -> bool:
     """True once WPPConnect has finished its own teardown of the session.
 
     This is HALF the shutdown gate, not the whole one. It says the server let
@@ -537,9 +542,15 @@ def session_closed_after_flush(status: str | None) -> bool:
     'CLOSING' is deliberately absent from the tuple below so the poll waits for
     the real transition.
 
+    `browserless` is the Neonize engine: nothing is flushed to a profile and its
+    close-session answers after the session is stopped, so the two states it
+    leaves in place count as closed. For WPPConnect "notLogged" is a live
+    browser waiting for a login and must not.
+
     Pure/wx-free so the decision is unit-testable without the requests/wx stack.
     """
-    return status in _CLOSED_AFTER_FLUSH_STATES
+    return status in (_ENDED_WITHOUT_BROWSER_STATES if browserless
+                      else _CLOSED_AFTER_FLUSH_STATES)
 
 
 # A wake-recovery restart is only a SUCCESS when the session reaches a truly
