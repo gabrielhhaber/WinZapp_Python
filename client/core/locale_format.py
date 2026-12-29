@@ -312,7 +312,7 @@ def get_datetime_format(fallback: str) -> str:
 # with a bare translator in some paths). The only place that names these keys:
 # tests/test_user_time_is_central.py checks it in the catalog.
 def _app_format(t, parts: str) -> str:
-    # Written as i18n.t("key") because that is the call the catalog tools record.
+    # Asked through a name "i18n" because the catalog tools record only that call.
     i18n = SimpleNamespace(t=t)
     ask, default = {
         "date": (lambda: i18n.t("date_fmt"), "%d/%m/%Y"),
