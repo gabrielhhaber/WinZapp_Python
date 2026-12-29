@@ -71,13 +71,36 @@ when WinZapp ends: closing any account ends them all
 (`macos/winzapp_mac/install_on_quit.py`), so `_closing_ends_every_account()` has
 the others asked about first there too.
 
+## Installing an update
+
+It ends every account too, so it asks the same questions, with the same settings
+(`client/update_questions.py`), whichever way it started: its prompt, a forced
+reinstall, "Install now" or Help > "Install downloaded update". The moment is
+after the download and its checks and before the first account is asked to quit,
+because what counts is what is being recorded then. An install started by Exit is
+not asked about again.
+
+- "Cancel" ends the install, not the update: the package waits like one left with
+  "Install later" (or for the next Exit, with "install when I exit" on).
+- An install can fail after the answer, so this account's recording is discarded
+  only once the installer is running (`_complete_install()`). The accounts that
+  were already asked to quit are gone by then, as before.
+- The question opens over the progress window, from its worker thread
+  (`may_end_accounts()`), which waits for the answer. Whatever fails while asking
+  answers "cancel", so the worker never waits for nothing.
+- A background download that finishes, and Help > "Install downloaded update",
+  still wait for this account's own recording first (`may_interrupt_now()`).
+- On the Mac, Sparkle's update window asks about the other accounts when Install
+  is chosen, before they are closed, and Ready to Install about this one; an update
+  already downloaded asks both at once. Cancelling answers Sparkle "later" in the
+  update window, and cancels the prepared install at Ready to Install. WinZapp's
+  own Mac updater ends through the Exit command, so it asks there.
+
 ## What is not asked
 
 - A Windows session end (no modal dialog may hold a logoff); the recording is
   lost there, as before.
 - Quits WinZapp decides itself.
-- Installing an update from its prompt or from the Help menu: it ends the other
-  accounts (`client/updater.py`) without looking at what they record.
 - Quitting from the Mac's Dock, which arrives as a session end.
 - The unsent messages of the other accounts: they are lost without a question.
 - A status (voice, photo, video or text) already posted and still uploading.

@@ -148,10 +148,17 @@ def confirm_exit_with_unsent(window) -> bool:
     With the question about a recording turned off (confirm_exit_recording), a
     recording is discarded without one.
     """
-    if repeat_open_question(window) or not _nothing_left_to_lose(window):
+    if not confirm_what_exit_loses(window):
         return False
     discard_recordings(recording_panels(window))
     return True
+
+
+def confirm_what_exit_loses(window) -> bool:
+    """The questions of confirm_exit_with_unsent() alone: nothing is discarded.
+    For an exit that may still not happen (installing an update,
+    update_questions.py)."""
+    return not repeat_open_question(window) and _nothing_left_to_lose(window)
 
 
 def _nothing_left_to_lose(window) -> bool:

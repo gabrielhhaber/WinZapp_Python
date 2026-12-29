@@ -564,6 +564,35 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
             if choice == policy.CHOICE_SKIP and stage == policy.STAGE_INSTALLING:
                 _forget_armed()
             return
+        from main_window.exit_other_accounts import ask_about_other_accounts
+        from update_questions import ask_before_update
+        mw = _state["mw"]
+
+        def answered(go_on):
+            if go_on:
+                _close_accounts_for_update(reply, stage)
+            else:
+                logging.info("[sparkle_mac] update not installed: something is being recorded or sent")
+                _call(reply, policy.CHOICE_DISMISS)
+
+        def wanted():
+            return not _state["quitting"]
+
+        # What Exit asks, before any account ends (update_questions.py). A
+        # downloaded update ends this account too; any other is downloaded
+        # first, and Ready to Install asks about this account (_ready_checked).
+        if stage == policy.STAGE_INSTALLING:
+            ask_before_update(mw, answered, wanted=wanted)
+        elif not ask_about_other_accounts(mw, lambda: answered(True), wanted=wanted,
+                                          stay=lambda: answered(False)):
+            answered(True)
+    except Exception:
+        logging.exception("[sparkle_mac] install chosen: refusing")
+        _call(reply, policy.CHOICE_DISMISS)
+
+
+def _close_accounts_for_update(reply, stage):
+    try:
         mw = _state["mw"]
         others = _other_accounts(mw)
         logging.info("[sparkle_mac] Install chosen for %s; closing %d other account(s) first",
@@ -580,7 +609,7 @@ def on_update_choice(choice, reply, stage=policy.STAGE_NOT_DOWNLOADED):
 
         threading.Thread(target=work, daemon=True, name="winzapp-sparkle-slot").start()
     except Exception:
-        logging.exception("[sparkle_mac] install chosen: refusing")
+        logging.exception("[sparkle_mac] closing the other accounts: refusing")
         _call(reply, policy.CHOICE_DISMISS)
 
 
@@ -599,6 +628,7 @@ def _update_slot_claimed(reply, slot, stage=policy.STAGE_NOT_DOWNLOADED):
         logging.info("[sparkle_mac] update slot claimed (no account can start); Sparkle %s %s",
                      "installs" if installing else "downloads", _state["offered"] or "the update")
         if installing:
+            _discard_recordings()
             _say(lambda t: t("update_installing"))
         _call(reply, policy.CHOICE_INSTALL)
     except Exception:
@@ -657,19 +687,47 @@ def _ready_checked(reply, tag, fields, verdict):
     except Exception:
         logging.exception("[sparkle_mac] install check failed")
         choice, detail = policy.CHOICE_SKIP, "could not check this update"
+    declined = choice == policy.CHOICE_INSTALL and not _may_end_this_account()
+    if declined:
+        choice = policy.CHOICE_SKIP
     if not _take(reply):
         return      # already cancelled by a quit
     if choice == policy.CHOICE_INSTALL:
         logging.info("[sparkle_mac] last check OK: %s still holds (official tag, item checks)", tag)
         _state["installing"] = True
+        _discard_recordings()
         _say(lambda t: t("update_installing"))
         _call(reply, policy.CHOICE_INSTALL)
         logging.info("[sparkle_mac] Install handed to Sparkle for %s", tag)
         return
-    logging.error("[sparkle_mac] not installing %s: %s", tag, detail)
+    if declined:
+        logging.info("[sparkle_mac] %s not installed: something is being recorded or sent", tag)
+    else:
+        logging.error("[sparkle_mac] not installing %s: %s", tag, detail)
     _call(reply, policy.CHOICE_SKIP)
     _update_abandoned()
-    _show_refusal(detail)
+    if not declined:
+        _show_refusal(detail)
+
+
+def _may_end_this_account():
+    """What Exit asks about this account. A question that fails keeps it open."""
+    try:
+        from main_window.close_action import confirm_what_exit_loses
+        return confirm_what_exit_loses(_state["mw"])
+    except Exception:
+        logging.exception("[sparkle_mac] could not ask before installing")
+        return False
+
+
+def _discard_recordings():
+    """Only when Sparkle is told to install: until then the update may fail."""
+    try:
+        from core.recording_state import recording_panels
+        from main_window.close_action import discard_recordings
+        discard_recordings(recording_panels(_state["mw"]))
+    except Exception:
+        logging.exception("[sparkle_mac] could not discard the recording")
 
 
 # -- quitting ------------------------------------------------------------------------
