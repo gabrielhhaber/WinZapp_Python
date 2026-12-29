@@ -2,6 +2,7 @@
 recipient's conversation, never in a conversation of the list."""
 from types import SimpleNamespace as N
 
+import pytest
 from neonize.proto.waCommon.WACommon_pb2 import MessageKey
 from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message, ProtocolMessage
 
@@ -123,8 +124,11 @@ def test_a_copys_tick_says_it_is_one(session):
     assert [d.get("broadcastCopy") for n, d in session.emitted if n == "onack"] == [True]
 
 
-def test_a_copy_is_neither_edited_nor_deleted_for_everyone(session):
-    deliver(session)
+@pytest.mark.parametrize("recipients", [BOTH, ()])     # named, or by receipt
+def test_a_copy_is_neither_edited_nor_deleted_for_everyone(session, recipients):
+    deliver(session, recipients=recipients)
+    if not recipients:
+        receipt(session, "DELIVERED", ANA)
     assert session.edit(f"true_{ANA}_OWN1", "other") is False
     assert session.delete_for_everyone(f"true_{ANA}_OWN1") is False
 

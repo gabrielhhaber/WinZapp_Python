@@ -509,7 +509,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         # a broadcast list copy: an edit sent to the contact's chat is untested
         # (the route refuses it first, so the client undoes its text)
         if not from_me or original is None or self.client is None \
-                or self.status != "CONNECTED" or original.get("broadcastRecipient"):
+                or self.status != "CONNECTED" or self.db.is_list_copy(mid):
             return False
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (
             ContextInfo, ExtendedTextMessage, Message)
@@ -2313,8 +2313,7 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
         from_me, conversation, mid, author = self.id_parts(serial)
         if self.client is None or self.status != "CONNECTED":
             return False
-        stored = self.db.wpp_message(mid, msgmap.jid_whatsmeow(conversation)) or {}
-        if stored.get("broadcastRecipient"):
+        if self.db.is_list_copy(mid):
             return False    # a broadcast list copy: deleting it for everyone is untested
         who = message_rules.revocation_author(
             from_me, conversation.endswith("@g.us"), self.me, author,
@@ -3620,7 +3619,7 @@ def create_app(folder, fixed=""):
             return ok(status="success", response={"edited": True})
         stored = s.db.wpp_message(mid, msgmap.jid_whatsmeow(conversation))
         reason = message_rules.refusal_reason(from_me, stored, time.time())
-        if not reason and (stored or {}).get("broadcastRecipient"):
+        if not reason and s.db.is_list_copy(mid):
             reason = "broadcast_copy"   # the client undoes its optimistic text
         if reason:
             return responses.edit_refused(reason)

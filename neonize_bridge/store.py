@@ -668,6 +668,11 @@ class Store:
             return [(r["chat"], json.loads(r["data"])) for r in self._conn.execute(
                 "SELECT chat, data FROM msgs WHERE id=?", (msg_id,))]
 
+    def is_list_copy(self, msg_id):
+        """Whether the id is a message of my own broadcast list already filed in
+        some recipient's chat (whichever address it is asked by)."""
+        return any(w.get("broadcastRecipient") for _, w in self.copies(msg_id))
+
     def copy_chat(self, msg_id, chat):
         """Where a change made in `chat` applies: None (every row) unless
         `msg_id` is a broadcast list copy; then only the copy of that contact,
