@@ -97,7 +97,7 @@ class _Panel:
     _activate_link = ConversationsPanel._activate_link
     _open_link = staticmethod(ConversationsPanel._open_link)
 
-    def _show_message_text_popup(self, msg):
+    def _show_message_text_popup(self, msg, say_why=True):
         self.popups.append(msg)
 
     def _render_message_line(self, msg, index=None, total=None, include_quoted_preview=True, **_kw):

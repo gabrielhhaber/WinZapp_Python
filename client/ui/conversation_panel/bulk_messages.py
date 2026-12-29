@@ -12,6 +12,7 @@ import threading
 import wx
 from ui.conversation_panel.bulk_copy_plan import split_copy_selection
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
+from core.message_content_feedback import has_text
 from core.locale_format import regional_pattern
 from core.message_copy_format import (
     copy_asks_first, copy_fields_from_settings,
@@ -39,8 +40,8 @@ class BulkMessagesMixin:
         one paste in Windows Explorer drops them all. A selection of both puts
         the text block and the files on the clipboard together: Explorer
         pastes the files, a text field pastes the text. Other message types
-        (location, contact cards, ...) are silently skipped, same as how
-        _on_menu_copy_message only ever handles text. Order follows
+        (location, contact cards, polls, ...) are silently skipped, also those
+        whose row a single Ctrl+C copies (bulk_copy_plan.py). Order follows
         _sorted_messages, not set iteration order, same as the other mass
         message actions."""
         if not self.selected_messages: return
@@ -61,7 +62,7 @@ class BulkMessagesMixin:
         lines = []
         for m in text_msgs:
             text = self._message_text_with_names(m)
-            if not text:
+            if not has_text(text):
                 continue
             sender = self._sender_label(m)
             ts = self._extract_timestamp(m)
