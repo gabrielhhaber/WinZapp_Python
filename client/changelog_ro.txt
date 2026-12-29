@@ -194,6 +194,7 @@ NOUTĂȚI
 - Informații despre conversație (issue 258): două butoane noi în conversația cu o persoană. "Cod de securitate..." arată cele 60 de cifre de comparat cu telefonul acelei persoane și le poate copia. "Raportați contactul..." trimite la WhatsApp, după ce vă întreabă, ultimele 5 mesaje primite în conversație și poate bloca și contactul.
 - Etichete de membru în grupuri: fereastra "Informații despre grup" spune acum, după nume, eticheta fiecărui participant, adică textul scurt pe care persoana îl scrie despre sine în grup. Butonul "Eticheta mea în acest grup…", din fila Participanți, o setează, o schimbă sau o elimină pe a ta; este și în meniul contextual al propriului rând. Funcționează cu ambele motoare. Cu Neonize, un cont conectat înainte de această versiune cunoaște doar etichetele schimbate de acum înainte.
 - Exportarea unei conversații: noul element "Exportă conversația…" din meniul contextual al unei conversații sau al unui grup salvează mesajele într-un fișier text, toată conversația sau doar o perioadă. Fișierul poate fi importat înapoi în WinZapp. Ca în WhatsApp, fotografiile, videoclipurile și mesajele vocale sunt doar menționate, mesajele cu vizualizare unică și cele care dispar nu sunt incluse, iar o conversație cu confidențialitatea avansată activată nu poate fi exportată.
+- Apeluri: "Partajați sunetul desktopului" este disponibil acum și în apelurile video și în Windows 10 (versiunea 2004 sau mai nouă), nu doar în apelurile vocale din Windows 11. Trecerea unui apel vocal la video nu mai oprește partajarea.
 
 CORECTĂRI
 
