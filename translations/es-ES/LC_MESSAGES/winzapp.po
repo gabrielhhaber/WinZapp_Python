@@ -11376,6 +11376,11 @@ msgid "Links in this message"
 msgstr "Enlaces en este mensaje"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "linux_not_yet_available"
+msgid "not yet available on Linux"
+msgstr "aún no disponible en Linux"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/core/notification_manager.py client/main_window/chat_list.py
 #: client/ui/conversation_panel/message_rendering.py
 msgctxt "list_reply"

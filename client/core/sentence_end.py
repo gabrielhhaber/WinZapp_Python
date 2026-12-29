@@ -2,7 +2,8 @@
 
 Shared by everything WinZapp puts together for a screen reader to read as one
 text: the message rows (``ui/conversation_panel/row_punctuation.py``) and the
-status bar (``core/status_bar.py``). Pure, no wx, and cheap: only the last few
+status bar (``core/status_bar.py``), and a notification's text above its
+unread count (``core/notification_manager.py``). Pure, no wx, and cheap: only the last few
 characters are looked at, no regular expression and no cache.
 
 A screen reader pauses at a full stop and runs on over a bare space, so a piece

@@ -21,6 +21,7 @@ on:
       # what the build runs: setup_api.py, the catalogues, the runtime's
       # packages, and what they import (tests/test_workflow_inputs.py)
       - "client/app_paths.py"
+      - "client/ui/listbox_list_ctrl.py"
       - "client/config.py"
       - "client/coord_locks.py"
       - "client/node_coord.py"
@@ -40,6 +41,7 @@ on:
       - "client/core/wppconnect_*.py"
       - "winzapp_tools/__init__.py"
       - "winzapp_tools/build_env.py"
+      - "winzapp_tools/bridge_freeze.py"
       - "winzapp_tools/catalog_merge.py"
       - "winzapp_tools/client_sources.py"
       - "winzapp_tools/gettext_catalogs.py"
