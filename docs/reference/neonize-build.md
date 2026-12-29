@@ -300,6 +300,11 @@ What the patches carry today:
   `{"ev": "orientation"}` from the phone's RTP rotation; the bridge adds it to
   each `call:video:remote` and `ui/call_video_view.py` turns the frame upright.
   Covered by synthetic tests, not seen live yet.
+- **meowcaller 0053**: an incoming one-to-one call answers the caller's
+  `relaylatency` with the one relay its own media joins, once. It echoed the
+  caller's entries, so when the two sides had different relays the call
+  connected with no audio. A group call keeps the echo. From upstream's PR 74.
+  Covered by Go tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
