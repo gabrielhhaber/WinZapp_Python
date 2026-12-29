@@ -9484,6 +9484,21 @@ msgid "{name} (+{count})"
 msgstr "{name} (+{count})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_discard"
+msgid "&Discard and exit"
+msgstr "Za&hodit a ukončit"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_message"
+msgid "A voice message is being recorded. Discard the recording and exit?"
+msgstr "Nahrává se hlasová zpráva. Zahodit nahrávku a ukončit aplikaci?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "exit_recording_title"
+msgid "Recording in progress"
+msgstr "Probíhá nahrávání"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "exit_unsent_exit"
 msgid "&Exit and lose them"
 msgstr "&Ukončit a zprávy ztratit"

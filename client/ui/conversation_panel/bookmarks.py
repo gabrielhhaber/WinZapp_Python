@@ -5,12 +5,9 @@ the ConversationsPanel instance, so every attribute set in
 ConversationsPanel.__init__/init_UI is available here.
 """
 
-import threading
-
 import wx
 
 from core.bookmark_settings import remove_after_use
-from core.pending_delete_reads import stored_message
 
 
 class BookmarksMixin:
@@ -18,50 +15,31 @@ class BookmarksMixin:
     """
 
     def _select_bookmarked_message(self, digit: int, jid: str, msg_id: str, i18n,
-                                    other_conversation: bool, *, loaded=False):
+                                    other_conversation: bool):
         """Focus/select *msg_id* in the (already-open) conversation's message
         list and announce the jump. Shared by the same-conversation and
         just-navigated-to-a-different-conversation cases below — the only
-        difference is which text explains where the message ended up."""
+        difference is which text explains where the message ended up. A
+        bookmark outlives the visible history page: locate_message_row()
+        reads the message from the account database when the list lacks it."""
         mw = self.main_window
-        if ((self.conversation or {}).get("remoteJid") != jid
-                or self._msg_bookmarks.get(digit) != (jid, msg_id)
-                or getattr(mw, "is_chat_hidden_by_vault", lambda j: False)(jid)):
-            return
-        idx = self._find_index_by_msg_id(msg_id)
-        if idx < 0 and loaded is False and getattr(mw, "db", None) is not None:
-            # A bookmark outlives the visible history page. Read one row from
-            # the account database, then recheck the chat and mark on the UI thread.
-            forms = tuple(getattr(mw, "_jid_address_forms", lambda j: (j,))(jid))
-            ticket = self._bookmark_read_ticket = object()
 
-            def finish(message, failed):
-                if (self._bookmark_read_ticket is not ticket or getattr(mw, "_shutting_down", False)
-                        or (self.conversation or {}).get("remoteJid") != jid
-                        or self._msg_bookmarks.get(digit) != (jid, msg_id)):
-                    return
-                if failed:
-                    mw.output(i18n.t("bookmark_not_found").format(digit=digit), interrupt=True)
-                    return  # Keep the mark so the user can retry.
-                self._select_bookmarked_message(digit, jid, msg_id, i18n, other_conversation, loaded=message)
+        def wanted():
+            return ((self.conversation or {}).get("remoteJid") == jid
+                    and self._msg_bookmarks.get(digit) == (jid, msg_id)
+                    and not getattr(mw, "is_chat_hidden_by_vault", lambda j: False)(jid))
 
-            def read():
-                try:
-                    for address in forms:
-                        message = stored_message(mw, address, msg_id)
-                        if message:
-                            break
-                    else:
-                        message = None
-                except Exception:
-                    wx.CallAfter(finish, None, True)
-                else:
-                    wx.CallAfter(finish, message, False)
+        def found(idx, failed):
+            if failed:
+                mw.output(i18n.t("bookmark_not_found").format(digit=digit), interrupt=True)
+                return  # Keep the mark so the user can retry.
+            self._jump_to_bookmarked_row(digit, jid, msg_id, i18n, other_conversation, idx)
 
-            threading.Thread(target=read, daemon=True, name="bookmarks-read").start()
-            return
-        if idx < 0 and loaded and not loaded.get("isDeleted"):
-            idx = self._resident_message_index(loaded)
+        if wanted():
+            self.locate_message_row(jid, msg_id, wanted, found)
+
+    def _jump_to_bookmarked_row(self, digit: int, jid: str, msg_id: str, i18n,
+                                other_conversation: bool, idx: int):
         if idx < 0:
             self._msg_bookmarks.pop(digit, None)
             self.main_window.output(

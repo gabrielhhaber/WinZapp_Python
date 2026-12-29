@@ -64,6 +64,9 @@ _IN_CHUNK = 900
 
 # ── Schema ────────────────────────────────────────────────────────────────────
 
+#: How long SQLite waits for another program's lock before "database is locked".
+BUSY_TIMEOUT_MS = 5000
+
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS chats (
     jid             TEXT PRIMARY KEY,
@@ -307,7 +310,7 @@ class DatabaseManager:
         # Without this, any external lock on the file (antivirus scanning
         # messages.db/-wal, OneDrive sync, etc.) makes SQLite raise "database
         # is locked" immediately instead of waiting briefly and retrying.
-        await self._conn.execute("PRAGMA busy_timeout=5000")
+        await self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         await self._conn.executescript(_SCHEMA_SQL)
         try:
             await self._conn.execute("ALTER TABLE chats ADD COLUMN t INTEGER DEFAULT 0")

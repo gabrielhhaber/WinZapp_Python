@@ -59,9 +59,10 @@ from core.commerce import message_label as commerce_message_label
 from core.mention_text import replace_mention
 from core.message_queue import PendingMessage
 from core.notification_ids import account_group, chat_tag, load_secret, stale_tags
+from core.notification_target import message_id_to_focus
 from core.notification_ledger import NotificationLedger
 from core.utils import (
-    CONTEXT_SUB_KEYS, has_binary_signature, link_preview_text, is_voice_message, video_label)
+    CONTEXT_SUB_KEYS, contact_dedup_key, has_binary_signature, link_preview_text, is_voice_message, video_label)
 from core.vcard_payload import card_name
 
 
@@ -1031,8 +1032,10 @@ class NotificationManager:
         title, body, remote_jid, msg_key, queued_at, *sound_events = item
         waited = time.monotonic() - queued_at
         started = time.monotonic()
+        # A reaction or an edit carries the message a click opens (see send()).
+        focus = {"focus_key": sound_events[1]} if len(sound_events) > 1 else {}
         outcome = self._dispatch(title, body, remote_jid, msg_key,
-                                 sound_event=sound_events[0] if sound_events else None)
+                                 sound_event=sound_events[0] if sound_events else None, **focus)
         logging.info(
             "[notif-timing] id=%s: %.0fms queued + %.0fms dispatch = %.0fms "
             "from send() to the end of the dispatch (%s).",
@@ -1459,7 +1462,7 @@ class NotificationManager:
         announce_background_message(self.main_window, self.i18n, title, body)
 
     def _dispatch(self, title: str, body: str, remote_jid: str, msg_key: dict = None,
-                  *, sound_event: str = None):
+                  *, sound_event: str = None, focus_key: dict = None):
         # Do Not Disturb: WinZapp's own channels, the sound and the spoken
         # line, stay silent. The banner is handed to Windows all the same, which
         # decides what to show and keeps the notification in the notification
@@ -1598,6 +1601,8 @@ class NotificationManager:
 
             jid_snapshot = remote_jid
             msg_key_snapshot = msg_key
+            # What a click focuses: nothing of a locked chat is pointed at.
+            open_key = None if locked else (focus_key or msg_key)
 
             if self._interactable and not locked:
                 # `caption` (-> the toast XML's `title` attribute) renders as
@@ -1657,12 +1662,12 @@ class NotificationManager:
                     if reply_text:
                         wx.CallAfter(self._do_reply, jid_snapshot, reply_text, msg_key_snapshot)
                     else:
-                        wx.CallAfter(self._do_open, jid_snapshot)
+                        wx.CallAfter(self._do_open, jid_snapshot, open_key)
 
                 toast.on_activated = _after_shutdown_safe(on_activated)
             else:
                 def on_activated(event):
-                    wx.CallAfter(self._do_open, jid_snapshot)
+                    wx.CallAfter(self._do_open, jid_snapshot, open_key)
 
                 toast.on_activated = _after_shutdown_safe(on_activated)
 
@@ -1694,7 +1699,7 @@ class NotificationManager:
     # ── Public API ────────────────────────────────────────────────────────────
 
     def send(self, title: str, body: str, remote_jid: str, msg_key: dict = None,
-             *, sound_event: str = None):
+             *, sound_event: str = None, focus_key: dict = None):
         """Enqueue a toast notification (non-blocking).
 
         msg_key: the triggering message's `key` dict, if available — lets the
@@ -1702,6 +1707,9 @@ class NotificationManager:
         needing to look one up later.
         sound_event: a reaction carries its own Sound Events choice through
         coalescing; None keeps the usual per-conversation message tone.
+        focus_key: only with a sound_event, the key of the message a click goes
+        to when it is not msg_key: the one reacted to, or edited. Kept apart
+        because msg_key also puts the reply and reaction actions on the toast.
         """
         # Stamped here so _dispatch() can say how long the toast waited behind
         # the worker versus how long Windows itself took to put it on screen.
@@ -1721,7 +1729,7 @@ class NotificationManager:
                 tracked = False
             self._ledger.register(key, (msg_key or {}).get("id", ""), tracked)
         if sound_event is not None:
-            item += (sound_event,)
+            item += (sound_event, focus_key) if focus_key else (sound_event,)
         self._queue.put(item)
 
     def clear_for_chat(self, remote_jid: str, seq: int = 0, force: bool = False,
@@ -1886,7 +1894,19 @@ class NotificationManager:
             daemon=True, name="notification_manager-send_reaction",
         ).start()
 
-    def _do_open(self, jid: str):
+    def _same_chat(self, left: str, right: str) -> bool:
+        """The window's own identity rules (@c.us, the @lid bridge, the
+        Brazilian 8/9-digit forms, and both at once); nothing is inferred from
+        a similar number."""
+        mw = self.main_window
+        equivalent = getattr(mw, "_chat_jids_equivalent", None)
+        if callable(equivalent) and equivalent(left, right):
+            return True
+        return bool(left and right) and contact_dedup_key(mw, left) == contact_dedup_key(mw, right)
+
+    def _do_open(self, jid: str, msg_key: dict = None):
+        """Open the chat of a notification and end on its message (msg_key), when
+        the toast was made for one; otherwise as the chat opens."""
         # A click wins over a chat the virtual buffer's chat keys chose.
         getattr(self.main_window, "_virtual_buffer_forget_pending", lambda: None)()
         self.main_window.restore_window()
@@ -1894,4 +1914,5 @@ class NotificationManager:
         # mark-as-read thread, so we must not start a competing thread here —
         # that race condition would zero unreadCount before the snapshot is taken
         # and suppress the unread separator.
-        wx.CallAfter(self.main_window.navigate_to_conversation_jid, jid)
+        wx.CallAfter(self.main_window.navigate_to_conversation_jid, jid, "",
+                     message_id_to_focus(msg_key, jid, self._same_chat))

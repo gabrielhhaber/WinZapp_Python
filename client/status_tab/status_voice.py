@@ -90,12 +90,14 @@ class StatusVoiceMixin:
             self.main_window.output(self.main_window.i18n.t("voice_recording_unavailable"))
             return
 
-        self._recording_frames = []
+        # This recording's own list: a stream still closing after a discard must
+        # not add its last audio to the next recording.
+        frames = self._recording_frames = []
         self._recording_paused = False
 
         def _callback(in_data, frame_count, time_info, status):
             if not self._recording_paused:
-                self._recording_frames.append(in_data)
+                frames.append(in_data)
             return (None, pyaudio.paContinue)
 
         if self._recording_pa is None:
@@ -357,31 +359,50 @@ class StatusVoiceMixin:
                 pass
             self._recorded_audio_temp_path = None
 
-    def _stop_recording_stream(self):
-        if self._recording_stream is not None:
+    def _stop_recording_stream(self, wait: bool = True):
+        """Close the capture stream. ``wait=False`` closes it on a thread, for a
+        recording that is thrown away: a driver may block, and nobody needs its
+        last frames."""
+        stream, self._recording_stream = self._recording_stream, None
+        if stream is None:
+            return
+
+        def _close():
             try:
-                self._recording_stream.stop_stream()
-                self._recording_stream.close()
+                stream.stop_stream()
             except Exception:
                 pass
-            self._recording_stream = None
+            try:
+                stream.close()
+            except Exception:
+                pass
 
-    def _on_close_voice_panel(self, event):
+        if wait:
+            _close()
+        else:
+            threading.Thread(target=_close, daemon=True,
+                             name="status_voice-stop_recording_stream").start()
+
+    def _cancel_active_recording(self):
+        """Throw the recording away, if any; the composer stays as it is."""
         # Bump the token so a stream still opening on a background thread (see
         # _start_voice_recording) is closed and discarded when it arrives,
         # instead of starting to capture into a panel the user just dismissed.
         self._recording_open_token += 1
         self._recording_starting = False
+        self._stop_recorded_audio_preview()
+        self._stop_recording_stream(wait=False)
+        self._recording_frames = []
+        self._is_recording = False
+        self._recording_paused = False
+
+    def _on_close_voice_panel(self, event):
         if self._is_recording and hasattr(self.main_window, "voicemsg_discard_sound"):
             try:
                 self.main_window.voicemsg_discard_sound.play()
             except Exception:
                 pass
-        self._stop_recorded_audio_preview()
-        self._stop_recording_stream()
-        self._recording_frames = []
-        self._is_recording = False
-        self._recording_paused = False
+        self._cancel_active_recording()
         self._leave_status_composer()
 
     def _on_send_voice_status(self, event):
