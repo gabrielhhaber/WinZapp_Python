@@ -375,6 +375,35 @@ def test_a_process_still_loading_when_winzapp_closes_ends_and_says_nothing(monke
     assert said == ["noise_reducer_restarting"]
 
 
+def test_a_process_that_finished_loading_as_winzapp_closed_is_never_out_of_sight(monkeypatch):
+    """Whenever the exit comes, it finds the process in `_starting` or `worker`."""
+    seen, stopped = [], []
+
+    class _Loaded:
+        device, provider = "cuda12", ""
+
+        def start(self, path):
+            pass
+
+        def stop(self, quit_seconds=None):
+            stopped.append(self)
+
+    class _Host(NoiseWorkerHost):
+        def __setattr__(self, name, value):
+            super().__setattr__(name, value)
+            if name in ("worker", "_starting") and seen != [] and seen[-1] != "over":
+                seen.append(self._starting is not None or self.worker is not None)
+    host = _Host(make_process=lambda d: _Loaded(), model_path=lambda: "m.onnx")
+    seen.append(True)
+    worker = host._start_locked("cuda12")
+    assert all(seen) and host.worker is worker and host._starting is None
+    seen.append("over")
+    host.worker, stopped[:] = None, []
+    monkeypatch.setattr(_Loaded, "start", lambda self, path: setattr(host, "closing", True))
+    assert host._start_locked("cuda12") is None
+    assert len(stopped) == 1 and host.worker is None
+
+
 def test_a_process_born_while_winzapp_closes_is_ended_at_once(monkeypatch):
     """stop_for_exit() ran between the check and the start of the process."""
     host = NoiseWorkerHost()

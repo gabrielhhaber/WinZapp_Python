@@ -230,11 +230,17 @@ class NoiseWorkerHost:
                             "start: %s", device, exc)
             self.failed.add(device)
             return None
+        else:
+            # Known as `worker` before it stops being `_starting`: an exit in
+            # between must see it in one of the two.
+            self.worker = worker
         finally:
             self._starting = None
+        if self.closing:
+            self._stop_locked()
+            return None
         logging.info("[noise_reduction] noise reducer's process for %s on %s",
                      device, worker.provider or "?")
-        self.worker = worker
         return worker
 
     def _stop_locked(self):
