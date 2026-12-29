@@ -27,6 +27,7 @@ def test_opening_a_file_is_noticed():
     assert "client/core/commerce.py" in repo_reads._opened
 
 
+@pytest.mark.skipif(not repo_reads.tracked_files(), reason="needs git")
 def test_a_file_whose_change_would_not_run_the_suite_is_reported():
     rule = repo_reads.Rule()
     assert rule.uncovered({"client/main.py", "client/core/commerce.py",
