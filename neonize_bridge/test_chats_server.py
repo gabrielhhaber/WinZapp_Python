@@ -594,7 +594,11 @@ async def test_edit_message_refused_before_sending_says_cannot_edit(tmp_path, se
         now = int(time.time())
         bridge.s.db.message(PN, _msg("OLD", now - 3600, PN, from_me=True))
         bridge.s.db.message(PN, _msg("THEIRS", now, PN))
-        cases = [f"true_{PN}_OLD", f"false_{PN}_THEIRS", f"true_{PN}_UNKNOWN"]
+        # a broadcast list copy: refused the same way, so the text is undone
+        bridge.s.db.message(PN, {**_msg("LISTCOPY", now, PN, from_me=True),
+                                 "broadcastRecipient": [PN.replace("s.whatsapp.net", "c.us")]})
+        cases = [f"true_{PN}_OLD", f"false_{PN}_THEIRS", f"true_{PN}_UNKNOWN",
+                 f"true_{PN}_LISTCOPY"]
         for serial in cases:
             response = await bridge.http.post(
                 bridge.url("edit-message"), json={"id": serial, "newText": "new"})
