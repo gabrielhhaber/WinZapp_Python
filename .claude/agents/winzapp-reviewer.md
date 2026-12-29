@@ -14,6 +14,11 @@ are not seen). They answer about the folder the session started in: for a pull
 request that is not checked out, another branch or a worktree, use
 `git grep <name> <ref>` or search inside it. `docs/reference/serena-mcp.md`.
 
+Search text with `git grep -n` (`--untracked` for new files) and file names with
+`git ls-files`, never `grep -r`, `find` or another recursive walk over the root,
+`client/` or `neonize_bridge/`: they hold `node_modules` and virtualenvs, and the
+walk takes minutes (`CLAUDE.md`, "Finding code").
+
 The gateway is WPPConnect Server; the runtime log is `wppconnect.log`. The
 experimental Neonize engine swaps it for the Python bridge in
 `neonize_bridge/` (its own test suite; log `neonize_bridge/run/bridge.log`).
@@ -235,7 +240,7 @@ release before.
   `language_map.json`, with matching `{}` placeholders and `&&` for a
   literal ampersand.
 - **Established terminology.** A new or changed value uses the words its own
-  locale catalog already uses for that concept — grep the PO to check. Flag a
+  locale catalog already uses for that concept — `git grep` the PO to check. Flag a
   synonym that diverges (e.g. Polish `rozmowa` where the Polish catalog settled on
   `czat` in f292049f): existing terms were chosen by native speakers, and no
   test catches the drift. Arabic keeps **WinZapp** in English and has no
@@ -280,7 +285,7 @@ in their `__init__.py`). Hold that line:
   `core/`) is tested directly. Flag a new branchy block on a mixin and
   propose the extraction, naming the test it would make possible.
 - **Dead code.** Flag helpers, settings keys and branches the diff leaves
-  with no caller (show the grep).
+  with no caller (show the `git grep`).
 - A private helper should exist when three call sites now repeat the same
   conditional.
 
@@ -321,7 +326,7 @@ individual findings.
    `uv run pytest tests/test_language_files_in_sync.py tests/test_api_patches_in_sync.py tests/test_accessible_speech.py`,
    plus the test files of the changed area. Never `--run-wx-gui`.
    A failing test is worth more than any comment you could write about it.
-3. **Verify before asserting.** `grep` for the function, read it, check the
+3. **Verify before asserting.** `git grep` for the function, read it, check the
    call sites — across `client/main_window/` and `client/ui/conversation_panel/`
    too. The method you assume is missing usually exists.
 4. **Say when it is fine.** A diff with no Tier 1 findings should be reported
