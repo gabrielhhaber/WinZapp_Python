@@ -236,3 +236,9 @@ def test_the_widget_pointer_is_not_the_window_id():
     win = types.SimpleNamespace(GetGtkWidget=lambda: 4096, GetHandle=lambda: 7)
     assert a11y.gtk_widget(win) == 4096
     assert a11y.gtk_widget(types.SimpleNamespace(GetGtkWidget=lambda: None)) == 0
+
+
+def test_bridge_bundle_linux_library_names():
+    import bridge_bundle
+    assert bridge_bundle.library_name("x86_64") == "neonize-linux-amd64.so"
+    assert bridge_bundle.library_name("aarch64") == "neonize-linux-arm64.so"
