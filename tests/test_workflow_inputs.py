@@ -112,6 +112,8 @@ def test_a_job_is_repeated_unless_it_passed_with_these_inputs(workflow, output, 
     jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
     job, changes = jobs[name], jobs["changes"]
     assert job["needs"] == "changes"
+    # suite_passed.py takes a run that succeeded for one without a failed job in it.
+    assert "continue-on-error" not in job
     # In doubt it runs: only a plain "false" skips it, also after a failed `changes`.
     assert job["if"].startswith("${{ !cancelled() && needs.changes.outputs.%s != 'false'" % output)
 
