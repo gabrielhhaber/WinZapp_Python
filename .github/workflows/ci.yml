@@ -117,6 +117,29 @@ jobs:
       - name: Run the dependency and build-environment checks under the venv
         run: venv\Scripts\python.exe -m pytest tests/test_requirements_in_sync.py tests/test_uv_build_architecture.py --run-wx-gui -q
 
+  # Which of the two suites with a build of their own (the Neonize bridge's and
+  # the WPPConnect Server's) the PR can change the result of. The rule, and why
+  # a suite runs when in doubt: .github/scripts/suites_needed.py
+  changes:
+    name: Which engine suites the PR needs
+    runs-on: ubuntu-latest
+    outputs:
+      wppconnect: ${{ steps.decide.outputs.wppconnect }}
+      neonize: ${{ steps.decide.outputs.neonize }}
+    steps:
+      # Two commits: the PR merged into main, and main itself.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Compare the changed files with what each suite depends on
+        id: decide
+        shell: bash
+        run: |
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          python3 .github/scripts/suites_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+
   # The Neonize bridge (neonize_bridge/) has its own suite, its own
   # pytest.ini and its own dependencies; the root `pytest` only collects
   # `tests/`, so none of the other jobs runs it. That suite holds the tests of
@@ -129,8 +152,12 @@ jobs:
   # Only on PR CI, like pip-compat. To block the merge, an admin has to mark
   # "Neonize bridge tests" in the ruleset (the `Run test suite` aggregate does not
   # include this job on purpose: whoever does not use the bridge should not depend on it).
+  # Skipped when nothing it depends on changed; a skipped job counts as passed
+  # for the ruleset.
   neonize-bridge:
     name: Neonize bridge tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.neonize != 'false' }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -146,6 +173,20 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
+
+      # Go's build and module caches: neonize, whatsmeow and the SQLite they
+      # carry compile again only when the approved release or a patch changes
+      # (the build cache is content-addressed, so an older entry restored by
+      # prefix is still safe). One key for every Windows job that builds the
+      # DLL: a pull request reads what main saved and saves no copy of its own.
+      - name: Go caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
 
       - name: Set up MSYS2 (64-bit GCC for cgo)
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
@@ -213,28 +254,7 @@ jobs:
           python neonize_bridge/build_neonize.py install --venv venv
 
       - name: Run the bridge's tests
-        run: venv\Scripts\python.exe -m pytest neonize_bridge -q
-
-  # Whether the PR touches anything the Jest suite below depends on. The rule,
-  # and why the suite runs when in doubt: .github/scripts/wpp_tests_needed.py
-  wppconnect-changes:
-    name: Does the PR touch the WPPConnect Server
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.decide.outputs.run }}
-    steps:
-      # Two commits: the PR merged into main, and main itself.
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-
-      - name: Compare the changed files with what the server is made of
-        id: decide
-        shell: bash
-        run: |
-          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-          python3 .github/scripts/wpp_tests_needed.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+        run: venv\Scripts\python.exe -m pytest neonize_bridge -q --numprocesses=auto
 
   # The local WPPConnect Server's own Jest suite, over the server WinZapp ships:
   # the pinned upstream tag with client/api_patches/ on top, put together by
@@ -243,8 +263,8 @@ jobs:
   # Only on PR CI, like neonize-bridge, and outside `Run test suite` too.
   wppconnect-jest:
     name: WPPConnect Server tests (Jest)
-    needs: wppconnect-changes
-    if: ${{ !cancelled() && needs.wppconnect-changes.outputs.run != 'false' }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.wppconnect != 'false' }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository

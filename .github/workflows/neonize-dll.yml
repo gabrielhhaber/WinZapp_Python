@@ -91,6 +91,20 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: false
 
+      # Go's build and module caches: neonize, whatsmeow and the SQLite they
+      # carry compile again only when the approved release or a patch changes
+      # (the build cache is content-addressed, so an older entry restored by
+      # prefix is still safe). One key for every Windows job that builds the
+      # DLL: a pull request reads what main saved and saves no copy of its own.
+      - name: Go caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
+
       - name: Set up MSYS2 (64-bit GCC for cgo)
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
@@ -137,7 +151,7 @@ jobs:
           python neonize_bridge/build_neonize.py install --venv venv
 
       - name: Run the bridge's tests against the built package
-        run: venv\Scripts\python.exe -m pytest neonize_bridge -q
+        run: venv\Scripts\python.exe -m pytest neonize_bridge -q --numprocesses=auto
 
       - name: Keep the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -182,7 +196,8 @@ jobs:
 
       # Go's build and module caches: whatsmeow and neonize compile again only
       # when the approved release or a patch changes (the build cache is
-      # content-addressed, so an older entry restored by prefix is still safe)
+      # content-addressed, so an older entry restored by prefix is still safe).
+      # build-macos.yml reads the entries this job saves on main.
       - name: Go caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

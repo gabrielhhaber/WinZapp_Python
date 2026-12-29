@@ -17,8 +17,41 @@ on:
       - "requirements.txt"
       - "client/api_patches/**"
       - "client/node_download_config.py"
-      # the Neonize bridge the app carries (macos/bridge_bundle.py)
+      - "client/wpp_minimum_version.txt"
+      # what the build runs: setup_api.py, the catalogues, the runtime's
+      # packages, and what they import (tests/test_workflow_inputs.py)
+      - "client/app_paths.py"
+      - "client/config.py"
+      - "client/coord_locks.py"
+      - "client/node_coord.py"
+      - "client/update_coord.py"
+      - "client/version.py"
+      - "client/core/__init__.py"
+      - "client/core/api_dependencies.py"
+      - "client/core/atomic_json.py"
+      - "client/core/npm_environment.py"
+      - "client/core/source_patches.py"
+      - "client/core/tls_trust.py"
+      - "client/core/update_file_lease.py"
+      - "client/core/update_install_guard.py"
+      - "client/core/wa_version_*.py"
+      - "client/core/wpp_approved.py"
+      - "client/core/wpp_runtime.py"
+      - "client/core/wppconnect_*.py"
+      - "winzapp_tools/__init__.py"
+      - "winzapp_tools/build_env.py"
+      - "winzapp_tools/catalog_merge.py"
+      - "winzapp_tools/client_sources.py"
+      - "winzapp_tools/gettext_catalogs.py"
+      - "winzapp_tools/translation*.py"
+      # the Neonize bridge the app carries (macos/bridge_bundle.py), but not its
+      # tests and documents, which the app does not carry and this workflow does
+      # not run (ci.yml and neonize-dll.yml do)
       - "neonize_bridge/**"
+      - "!neonize_bridge/test_*.py"
+      - "!neonize_bridge/conftest.py"
+      - "!neonize_bridge/repo_reads.py"
+      - "!neonize_bridge/**/*.md"
       - "winzapp_tools/bridge_build.py"
       - "client/core/neonize_bridge_process.py"
   workflow_dispatch:
@@ -41,8 +74,10 @@ jobs:
         include:
           - runner: macos-15          # Apple Silicon
             arch: arm64
+            go-arch: arm64
           - runner: macos-15-intel    # Intel (GitHub's last x86_64 image, until Aug 2027)
             arch: x86_64
+            go-arch: amd64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -63,15 +98,19 @@ jobs:
 
       # Go's build and module caches: whatsmeow and neonize compile again only
       # when the approved release or a patch changes (the build cache is
-      # content-addressed, so an older entry restored by prefix is still safe)
+      # content-addressed, so an older entry restored by prefix is still safe).
+      # The key is neonize-dll.yml's, the workflow that saves them on main: this
+      # one never runs there, and with a key of its own every pull request
+      # compiled everything beside the rest of the build (minutes, on Intel)
+      # and left two more copies in the repository's cache.
       - name: Go caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Library/Caches/go-build
             ~/go/pkg/mod
-          key: go-macos-app-${{ matrix.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-          restore-keys: go-macos-app-${{ matrix.arch }}-${{ env.GO_VERSION }}-
+          key: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-
 
       - name: Build WinZapp.app
         run: python macos/build_app.py --zip

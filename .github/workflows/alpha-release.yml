@@ -15,8 +15,8 @@
 #     manually created GitHub release.
 #   - The release does not exist yet when this runs, so this workflow CREATES
 #     it (tag + release) at the end instead of only uploading assets to one.
-#     There is therefore no `reject-on-test-failure` job: `needs: test`
-#     already prevents a broken commit from ever producing a release.
+#     There is therefore no `reject-on-test-failure` job: `publish` needs
+#     `test`, so a broken commit never produces a release.
 #   - Version/tag carry the literal word "alpha" (e.g. v2026.08.22.1530alpha).
 #     That suffix is what client/updater.py filters on: an alpha release is
 #     only ever offered to users who ticked "check for alpha updates" in
@@ -62,9 +62,10 @@ env:
   PYTHON_VERSION: "3.13"
 
 jobs:
-  # Same gate as release.yml: cheap, fails fast, and stops the ~10+ minute
-  # build job before it ever starts. Here it also means a red commit simply
-  # never produces an alpha release at all.
+  # Same gate as release.yml, and it stands in front of `publish`: a red commit
+  # never produces an alpha release at all. The build runs beside the suite
+  # instead of after it, so an alpha is out when the slower of the two ends; a
+  # red suite costs a build nobody downloads.
   # The suite in 4 jobs at once, each with one pytest worker per vCPU
   # (-n auto). Every test module lands in exactly one shard, and the modules
   # that put real wx windows up run one after another on a single worker
@@ -96,6 +97,11 @@ jobs:
 
       - name: Install Python dependencies
         run: uv sync --locked
+
+      # comtypes creates its own cache on the first import; with -n auto several
+      # workers raced to create the same folder (FileExistsError on collection).
+      - name: Warm the comtypes cache
+        run: uv run python -c "import comtypes.client"
 
       - name: Run pytest
         run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/4 --durations=20
@@ -151,15 +157,16 @@ jobs:
   # "Reject a stable tag that alphas have already passed" step.
   version:
     name: Resolve alpha version
-    runs-on: windows-latest
-    needs: test
+    runs-on: ubuntu-latest
     outputs:
       alpha_version: ${{ steps.resolve.outputs.alpha_version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Every commit is counted below; their files are not needed.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Resolve alpha version
         id: resolve
@@ -208,7 +215,8 @@ jobs:
   publish:
     name: Create and publish the alpha release
     runs-on: ubuntu-latest
-    needs: [version, build]
+    # `test` is the gate: without it here a red commit would be published.
+    needs: [test, version, build]
     # Holds ALPHA_SIGNING_KEY. An environment secret rather than a repository
     # one so it can be restricted to `main` in Settings > Environments: a
     # repository secret is readable by a workflow pushed to ANY branch by

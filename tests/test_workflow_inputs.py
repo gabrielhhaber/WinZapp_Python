@@ -1,0 +1,92 @@
+"""What the workflows depend on, and that they say so.
+
+A cache key made of a file that is not there gives every build the same key,
+and two keys for one cache fill it twice and share nothing: both went unnoticed
+for months, because a build with a useless cache is only slow."""
+import importlib.util
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+
+
+def _tracked(pattern=None):
+    command = ["git", "ls-files"] + (["--", f":(glob){pattern}"] if pattern else [])
+    return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+
+
+def _load(path):
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+
+
+def _path_filters():
+    for path in WORKFLOWS:
+        for event, settings in (_load(path).get("on") or {}).items():
+            if isinstance(settings, dict) and settings.get("paths"):
+                yield pytest.param(settings["paths"], id=f"{path.stem}-{event}")
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.stem)
+def test_a_cache_key_is_made_of_files_that_exist(path):
+    """The Windows build hashed client/api/package.json, which is cloned later."""
+    for call in re.findall(r"hashFiles\(([^)]*)\)", path.read_text(encoding="utf-8")):
+        for pattern in re.findall(r"'([^']+)'", call):
+            assert _tracked(pattern), f"{path.name}: nothing matches {pattern}"
+
+
+@pytest.mark.parametrize("paths", list(_path_filters()))
+def test_a_path_filter_names_paths_that_exist(paths):
+    assert [p for p in paths if not _tracked(p.lstrip("!"))] == []
+
+
+def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
+    """The Mac build had a key of its own that main never saved."""
+    keys = set()
+    for path in WORKFLOWS:
+        workflow = _load(path)
+        for job in workflow["jobs"].values():
+            legs = ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]
+            for step in job.get("steps") or []:
+                if not str(step.get("uses", "")).startswith("actions/cache@") \
+                        or "go/pkg/mod" not in step["with"]["path"]:
+                    continue
+                for leg in legs:
+                    key = step["with"]["key"].replace("${{ env.GO_VERSION }}",
+                                                      workflow.get("env", {}).get("GO_VERSION", ""))
+                    for name, value in leg.items():
+                        key = key.replace("${{ matrix.%s }}" % name, value)
+                    arch = leg.get("go-arch") or leg.get("arch") or "windows"
+                    keys.add((arch, step["with"]["path"], key))
+    assert sorted(arch for arch, _, _ in keys) == ["amd64", "arm64", "windows"], keys
+    assert not any("matrix." in key for _, _, key in keys)
+
+
+def test_a_change_to_what_the_mac_build_runs_starts_it():
+    """macos/ is whole in the filter. What build_app.py runs outside it is
+    followed from each script, not from build_app.py, which reaches the client
+    itself through winzapp_mac: a client change starts no Mac on purpose."""
+    spec = importlib.util.spec_from_file_location(
+        "_suites_needed", ROOT / ".github" / "scripts" / "suites_needed.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    run = script.modules(script.Suite((), (
+        "setup_api.py", "winzapp_tools/translations.py", "winzapp_tools/bridge_build.py",
+        "client/core/api_dependencies.py")))        # runtime_prune.py loads it by path
+    filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
+    covered = {path for pattern in filters if not pattern.startswith("!") for path in _tracked(pattern)}
+    assert sorted(run - covered) == []
+
+
+@pytest.mark.parametrize("workflow", ["alpha-release.yml", "release.yml"])
+def test_nothing_is_published_unless_the_suite_passed(workflow):
+    """The build runs beside the suite; only this keeps a red one from users."""
+    jobs = _load(ROOT / ".github" / "workflows" / workflow)["jobs"]
+    assert {"test", "build"} <= set(jobs["publish"]["needs"])
+    assert "if" not in jobs["publish"], "an `if` could run it after a failed `test`"
+    writers = [name for name, job in jobs.items() if "write" in str(job.get("permissions", ""))]
+    assert writers == ["publish"]

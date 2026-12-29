@@ -66,7 +66,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The history (build_neonize.py may ask when a patch last changed)
+          # without every old version of every file.
           fetch-depth: 0
+          filter: blob:none
 
       # Skipped when no version was passed: a test build off a branch keeps
       # whatever client/version.py already says, so it can never be mistaken
@@ -124,6 +127,20 @@ jobs:
           go-version: "1.27.x"
           cache: false
 
+      # Go's build and module caches: neonize, whatsmeow and the SQLite they
+      # carry compile again only when the approved release or a patch changes
+      # (the build cache is content-addressed, so an older entry restored by
+      # prefix is still safe). One key for every Windows job that builds the
+      # DLL: a pull request reads what main saved and saves no copy of its own.
+      - name: Go caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: go-neonize-dll-1.27.x-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-neonize-dll-1.27.x-
+
       - name: Prepare pinned Rust for NetEq
         run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
 
@@ -180,11 +197,15 @@ jobs:
       # contains WPPConnect unknown" with no release published. setup_api.py's
       # _CACHE_ONLY_API_ENTRIES is what keeps that straight; anything else added
       # to `path:` here has to be added there too.
+      #
+      # The key is made of what decides the packages: client/api/package.json
+      # does not exist yet at this point, and hashing it gave every build the
+      # same key, so the first copy ever saved was the only one.
       - name: Cache API node_modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: client/api/node_modules
-          key: ${{ runner.os }}-npm-${{ hashFiles('client/api/package.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('client/api_patches/package.json', 'client/wpp_minimum_version.txt') }}
           restore-keys: |
             ${{ runner.os }}-npm-
 
@@ -197,7 +218,15 @@ jobs:
       # unreadable too.) The homologated tag and the exact
       # @wppconnect-team/wppconnect + @wppconnect/wa-js pins in
       # client/api_patches/package.json move together, by hand, on purpose.
+      #
+      # It also installs the JS dependencies and compiles TypeScript into
+      # dist/server.js, and fails the build when either fails.
+      # PUPPETEER_SKIP_DOWNLOAD skips the ~680 MB Chrome download — the app
+      # downloads Chrome on the user's machine during first-run setup instead.
       - name: Set up WPPConnect Server
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "1"
         run: uv run python setup_api.py
 
       # ensure_wpp_version() (client/main_window/wpp_server.py) compares an *installed*
@@ -234,29 +263,6 @@ jobs:
             exit 1
           }
           Write-Output "[INFO] client/wpp_minimum_version.txt: $declared"
-
-      # Install JS dependencies and compile TypeScript → dist/server.js.
-      # PUPPETEER_SKIP_DOWNLOAD skips the ~680 MB Chrome download — the app
-      # downloads Chrome on the user's machine during first-run setup instead.
-      - name: Install API dependencies and build
-        env:
-          PUPPETEER_SKIP_DOWNLOAD: "1"
-          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "1"
-        run: |
-          $node = "$env:GITHUB_WORKSPACE\client\node\node.exe"
-          $npm  = "$env:GITHUB_WORKSPACE\client\node\node_modules\npm\bin\npm-cli.js"
-
-          Set-Location "$env:GITHUB_WORKSPACE\client\api"
-
-          & $node $npm install --no-audit --no-fund --legacy-peer-deps
-
-          # Run Prisma generate only if the package defines the script
-          $scripts = (Get-Content "package.json" | ConvertFrom-Json).scripts
-          if ($null -ne $scripts.'db:generate') {
-            & $node $npm run db:generate
-          }
-
-          & $node $npm run build
 
       # Runs all 8 build steps: PyInstaller → staging → C installer/uninstaller → ZIP.
       - name: Build WinZapp
