@@ -244,7 +244,10 @@ SYSTEMS = {
 def test_requirements_txt_lists_what_its_packages_need_on_each_system(system):
     """A package left to pip is the newest of the day: the same commit then builds
     another app, and one that breaks it is met by whoever builds next. Some are needed
-    on a Mac only, so an install on Windows does not show that they are missing."""
+    on a Mac only, so an install on Windows does not show that they are missing.
+
+    An extra a package asks for is not followed: today the only one is coverage's
+    `toml`, which brings nothing on this Python."""
     env = {**SYSTEMS[system], "python_version": "3.13", "python_full_version": "3.13.0",
            "implementation_name": "cpython", "platform_python_implementation": "CPython", "extra": ""}
     listed = {canonicalize_name(req.name): _pin(req) for req in _read_requirements("requirements.txt").values()
