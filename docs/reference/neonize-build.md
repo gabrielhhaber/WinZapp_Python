@@ -340,6 +340,14 @@ What the patches carry today:
   allocation lists it, and the failover tries it again last. A failed `<accept>`
   is sent up to five times. A group call placed here ends once everybody
   declined. Covered by Go tests, not seen live yet.
+- **meowcaller 0060**: a one-to-one call whose first relay cannot be reached
+  dials the others of the allocation (5 s each) and then the first again. It
+  stayed open and silent, because the failover of 0043 only starts once a relay
+  is connected. When none answers, or the media ends with an error later, an
+  answered call ends with `media_failed`; before the answer the media is only
+  forgotten and the answer starts it again, as 0046 does for group calls. The
+  log says `could not connect the call to a relay`. Go tests on a loopback
+  relay, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
