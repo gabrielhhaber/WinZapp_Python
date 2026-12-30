@@ -224,11 +224,12 @@ async def test_a_record_that_changes_while_it_is_copied_is_still_written(tmp_pat
 
     class Changing(str):
         def __deepcopy__(self, memo):
-            arrived["added_meanwhile"] = True
+            arrived["message"]["added_meanwhile"] = True
             return str(self)
-    arrived["pushName"] = Changing("Ana")
+    # Inside the message: the write works on a shallow copy of the record itself.
+    arrived["message"]["conversation"] = Changing(arrived["message"]["conversation"])
     kept = await _written(tmp_path, _text(preview=PREVIEW), arrived, one_by_one)
-    assert kept["pushName"] == "Ana" and _ext(kept)["title"] == "Page"
+    assert _ext(kept)["title"] == "Page"
 
 
 @pytest.mark.parametrize("change", [
