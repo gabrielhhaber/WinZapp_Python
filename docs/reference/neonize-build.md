@@ -409,6 +409,16 @@ What the patches carry today:
   repeated for 30 s. A dead channel is closed at once (it leaked a socket when the
   call ended within 5 s), and a `<relaylatency>` that could not be sent is
   repeated. Go tests on loopback relays, not seen live yet.
+- **meowcaller 0071**: corrects the limit of 0064, which counted bytes sent and
+  not acknowledged: on a path of 100 ms the camera fell to 1 frame per second with
+  nothing congested. It counts what waits to be sent (pion's `BufferedAmount`
+  less the congestion window) and, because a slow link queues in the router, a
+  round trip 100 ms above the shortest of the last 10 s. Measured on a shaped
+  loopback path, 10 frames per second for 14 s, frames that could be shown and
+  median delay of the voice: 5 Mbit/s and 100 ms, 14 of 140 before and 140 now;
+  500 kbit/s, 14 and 90 ms before, 40 and 490 ms with the first limit alone, 65
+  and 200 ms with both. Below 300 kbit/s the video does not fit in any case: its
+  bit rate is fixed.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
