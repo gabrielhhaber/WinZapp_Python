@@ -4,9 +4,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.call_teardown import drop_calls, end_call_without_connection
+from core import call_teardown
+from core.call_matching import end_call_payload
+from core.call_teardown import connection_lost, drop_calls, end_call_without_connection
 from core.websocket_client import WebSocketClient
 from main import MainWindow
+
+
+@pytest.fixture(autouse=True)
+def _no_speech(monkeypatch):
+    """What the end says is in tests/test_call_end_words.py, and what the others are
+    told about the microphone in tests/test_call_mute_state.py."""
+    monkeypatch.setattr(call_teardown, "_say_the_call_ended", lambda *_a: None)
+    monkeypatch.setattr(call_teardown.wx, "CallAfter", lambda *_a: None)
 
 
 class _Window:
@@ -99,3 +109,102 @@ def test_going_offline_ends_the_call():
     window._self_inflicted_teardown_expected = lambda: False
     MainWindow._set_wa_connected(window, False, "test", False)
     assert window.order == ["call"]
+
+
+# ------------------------------------------- a drop during a Neonize call
+class _Held(_Window):
+    """In a Neonize call; `answers` is what the bridge says of it at each ask
+    (True, False, or None for no answer), the last one repeated."""
+
+    def __init__(self, answers=(True,), call_id="C1"):
+        super().__init__()
+        self._active_voice_call = {"call_id": call_id}
+        self.answers = list(answers)
+        self.asked, self.ended, self.now = [], [], 0.0
+
+    def _uses_neonize(self):
+        return True
+
+    def _post_call_control(self, endpoint, payload, *, timeout=15):
+        self.asked.append((endpoint, payload))
+        live = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if live is None:
+            raise ConnectionError()
+        return SimpleNamespace(status_code=200, json=lambda: {
+            "response": {"live": live, "state": "ACTIVE" if live else "ENDED"}})
+
+    def _ensure_page_call_ended(self, call_id, *, delay=1.5):
+        self.ended.append(call_id)
+
+    def hold(self, on_pause=lambda now: None):
+        def pause(seconds):
+            self.now += seconds
+            on_pause(self.now)
+        call_teardown._hold_call(self, self._active_voice_call, pause, lambda: self.now)
+
+
+def test_a_short_drop_does_not_end_a_neonize_call():
+    window = _Held()
+    window.hold(lambda now: setattr(window, "_wa_connected", now >= 10))
+    assert window.order == [] and window.ended == [] and window.now == 10
+    assert window.asked[0] == ("status", {"callId": "C1"})
+
+
+def test_a_long_drop_ends_the_call_here_and_in_the_bridge():
+    window = _Held()
+    window.hold()
+    assert window.order == ["call"] and window.ended == ["C1"]
+    assert window.now == call_teardown.HOLD_LIMIT
+
+
+@pytest.mark.parametrize("answers,asks", [
+    ((True, False), 2),                         # it ended during the drop
+    ((None,), call_teardown.HOLD_MISSES),       # the bridge is gone
+    ((None, True, None, None, None), 5),        # one lost answer is not three
+])
+def test_a_call_the_bridge_no_longer_has_ends_before_the_limit(answers, asks):
+    window = _Held(answers)
+    window.hold()
+    assert window.order == ["call"] and len(window.asked) == asks
+
+
+def test_a_call_that_ended_during_the_drop_ends_even_when_whatsapp_is_back():
+    window = _Held((False,))
+    window._wa_connected = True
+    window.hold()
+    assert window.order == ["call"]
+
+
+def test_the_hold_never_touches_the_call_that_replaced_the_held_one():
+    window = _Held((False,))
+    other = {"call_id": "C2"}
+    window.hold(lambda now: setattr(window, "_active_voice_call", other))
+    assert window.order == [] and window.ended == [] and window._active_voice_call is other
+
+
+def test_a_call_still_being_placed_is_cancelled_for_its_own_worker_to_end():
+    window = _Held(call_id="outgoing:5511@c.us")
+    window._outgoing_call_attempt = {"cancelled": False}
+    window.hold()
+    assert window.asked == [] and window.ended == [] and window.order == ["call"]
+    assert window._outgoing_call_attempt["cancelled"] is True
+
+
+def test_repeated_drop_reports_watch_a_call_once_and_a_confirmed_one_ends_it(monkeypatch):
+    started = []
+    monkeypatch.setattr(call_teardown.threading, "Thread", lambda **kw: SimpleNamespace(
+        start=lambda: started.append(kw["args"])))
+    window = _Held()
+    connection_lost(window, "a drop")
+    connection_lost(window, "a drop")
+    assert len(started) == 1 and window.order == []
+    connection_lost(window, "unlinked", confirmed=True)
+    assert window.order == ["call"]
+    connection_lost(window, "no call")
+    assert len(started) == 1
+
+
+def test_a_hang_up_names_the_call_only_when_whatsapp_gave_it_an_id():
+    assert end_call_payload("ABC123") == {"callId": "ABC123"}
+    for unknown in ("", None, "outgoing:5511@c.us", "5511@c.us"):
+        assert end_call_payload(unknown) == {}

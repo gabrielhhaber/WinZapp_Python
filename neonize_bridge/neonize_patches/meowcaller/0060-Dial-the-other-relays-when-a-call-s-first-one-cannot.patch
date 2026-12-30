@@ -1,0 +1,420 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 21:20:18 -0300
+Subject: [PATCH] Dial the other relays when a call's first one cannot be
+ reached
+
+A one-to-one call whose first relay connection failed stayed open and silent
+until somebody hung up: the media loop returned before the failover started and
+only group calls ended on a media error. The other relays of the allocation are
+now dialed, then the first again. If none answers, or the media ends with an
+error later, an answered call ends with media_failed; one still ringing forgets
+the media, and the answer starts it again.
+---
+ engine_call_link.go            |  30 -------
+ engine_call_link_test.go       |   2 +-
+ engine_group_heartbeat_test.go |  16 +---
+ engine_media.go                |   4 +-
+ engine_media_failed.go         | 118 ++++++++++++++++++++++++++
+ engine_media_failed_test.go    | 151 +++++++++++++++++++++++++++++++++
+ 6 files changed, 274 insertions(+), 47 deletions(-)
+ create mode 100644 engine_media_failed.go
+ create mode 100644 engine_media_failed_test.go
+
+diff --git a/engine_call_link.go b/engine_call_link.go
+index 44a0020..dab6810 100644
+--- a/engine_call_link.go
++++ b/engine_call_link.go
+@@ -60,36 +60,6 @@ func (e *engine) startGroupHeartbeat(callID string) {
+ 	}
+ }
+ 
+-// groupMediaFailed handles a group call whose media ended with an error. The heartbeat
+-// keeps this device in the call on the server, so nothing else would end it: the user
+-// would sit in a silent call. While it still rings, the media is only forgotten, so that
+-// answering starts it again.
+-func (e *engine) groupMediaFailed(callID string, call *Call) {
+-	e.mu.Lock()
+-	m := e.calls[callID]
+-	if m == nil || !m.group {
+-		e.mu.Unlock()
+-		return
+-	}
+-	if m.direction == CallDirectionIncoming && !m.localAnswered {
+-		// Decided under the lock answer() takes to set localAnswered: it either
+-		// finds the media forgotten and starts it, or this call ends below.
+-		m.started = false
+-		if m.cancel != nil {
+-			m.cancel()
+-			m.cancel = nil
+-		}
+-		e.mu.Unlock()
+-		return
+-	}
+-	e.mu.Unlock()
+-	if call != nil {
+-		_ = e.hangupWithReason(call, "media_failed")
+-		return
+-	}
+-	e.finishCall(callID, "media_failed")
+-}
+-
+ func (e *engine) sendCallLinkHeartbeat(ctx context.Context, callID string) {
+ 	// Source of truth: datasheets/voip-call-link-join.md (heartbeat every 10 s, the whole call)
+ 	e.mu.Lock()
+diff --git a/engine_call_link_test.go b/engine_call_link_test.go
+index 1be9a7e..144d888 100644
+--- a/engine_call_link_test.go
++++ b/engine_call_link_test.go
+@@ -138,7 +138,7 @@ func TestACallLinkCallWhoseMediaFailsEnds(t *testing.T) {
+ 	eng.mu.Lock()
+ 	eng.calls["LCID"].started = true
+ 	eng.mu.Unlock()
+-	eng.groupMediaFailed("LCID", call)
++	eng.mediaFailed("LCID", call)
+ 	if reason != "media_failed" || eng.lookup("LCID") != nil {
+ 		t.Fatalf("reason %q, call still held: %v", reason, eng.lookup("LCID") != nil)
+ 	}
+diff --git a/engine_group_heartbeat_test.go b/engine_group_heartbeat_test.go
+index f8880bf..ec9f62b 100644
+--- a/engine_group_heartbeat_test.go
++++ b/engine_group_heartbeat_test.go
+@@ -87,7 +87,7 @@ func TestAGroupCallWhoseMediaFailsEnds(t *testing.T) {
+ 	eng.calls["GROUP"].localAnswered = true
+ 	eng.mu.Unlock()
+ 	eng.startGroupHeartbeat("GROUP")
+-	eng.groupMediaFailed("GROUP", call)
++	eng.mediaFailed("GROUP", call)
+ 	if reason != "media_failed" || eng.lookup("GROUP") != nil {
+ 		t.Fatalf("reason %q, call still held: %v", reason, eng.lookup("GROUP") != nil)
+ 	}
+@@ -106,25 +106,13 @@ func TestMediaThatFailsWhileAGroupCallRingsIsTriedAgainOnAnswer(t *testing.T) {
+ 	eng.mu.Lock()
+ 	eng.calls["GROUP"].started = true
+ 	eng.mu.Unlock()
+-	eng.groupMediaFailed("GROUP", call)
++	eng.mediaFailed("GROUP", call)
+ 	m := eng.lookup("GROUP")
+ 	if m == nil || m.started {
+ 		t.Fatal("the media of a ringing call cannot start again")
+ 	}
+ }
+ 
+-// A one-to-one call's media error keeps doing what it did: nothing here ends it.
+-func TestAOneToOneCallIsNotEndedByTheGroupRule(t *testing.T) {
+-	eng, call := testEngineWithOutgoingCall()
+-	eng.mu.Lock()
+-	eng.calls[call.ID()].started = true
+-	eng.mu.Unlock()
+-	eng.groupMediaFailed(call.ID(), call)
+-	if m := eng.lookup(call.ID()); m == nil || !m.started {
+-		t.Fatal("a one-to-one call was ended or restarted")
+-	}
+-}
+-
+ // Our switch to video waits for the peer in a one-to-one call. Once it is a group call
+ // nobody answers it: it is sent again the group way and our video goes out.
+ func TestAVideoSwitchPendingWhenTheCallTurnsGroupIsSentAgain(t *testing.T) {
+diff --git a/engine_media.go b/engine_media.go
+index b3d2136..f2b0c25 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -109,7 +109,7 @@ func (e *engine) maybeStartMedia(callID string) {
+ 		if err := e.runMedia(mctx, callID, call, callKey, selfLID, peerLID, rd, inbound); err != nil {
+ 			e.c.log.Warn().Err(err).Str("call_id", callID).Msg("media ended")
+ 			if mctx.Err() == nil {
+-				e.groupMediaFailed(callID, call)
++				e.mediaFailed(callID, call)
+ 			}
+ 		}
+ 	}()
+@@ -225,7 +225,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	if err != nil {
+ 		return err
+ 	}
+-	firstRelay, allocate, err := e.connectAndAllocate(ctx, rd, streamSsrcs, inbound)
++	firstRelay, allocate, rd, err := e.connectFirstRelay(ctx, callID, rd, streamSsrcs, inbound)
+ 	if err != nil {
+ 		return err
+ 	}
+diff --git a/engine_media_failed.go b/engine_media_failed.go
+new file mode 100644
+index 0000000..6212a1a
+--- /dev/null
++++ b/engine_media_failed.go
+@@ -0,0 +1,118 @@
++package meowcaller
++
++import (
++	"context"
++	"fmt"
++	"time"
++
++	"github.com/purpshell/meowcaller/relay"
++)
++
++var (
++	// firstRelayDialLimit is how long the first connection of a one-to-one call may
++	// take on one relay before the next is dialed. The last attempt has the whole
++	// limit of connectAndAllocateEndpoint.
++	firstRelayDialLimit = 5 * time.Second
++	// firstRelayDialPause separates the attempts, so that a network gone for a moment
++	// does not use them all up at once.
++	firstRelayDialPause = time.Second
++)
++
++// connectFirstRelay opens the relay a call's media starts on. In a one-to-one call a
++// relay that cannot be reached is not the end: the others of the allocation are dialed
++// in the failover's order, and then the chosen one again. It returns the relay data whose
++// choice is the relay reached, for everything that asks for the relay in use.
++func (e *engine) connectFirstRelay(ctx context.Context, callID string, rd *relayData, streamSsrcs [9]uint32, inbound bool) (*relay.RelayMediaChannel, []byte, *relayData, error) {
++	chosen := getMediaRelayEndpoint(rd, inbound)
++	if chosen == nil || e.callIsGroup(callID) {
++		ch, allocate, err := e.connectAndAllocate(ctx, rd, streamSsrcs, inbound)
++		return ch, allocate, rd, err
++	}
++	attempts := append([]*relayEndpoint{chosen}, relayFailoverCandidates(rd, inbound)...)
++	attempts = append(attempts, chosen)
++	var err error
++	for i, ep := range attempts {
++		if i > 0 && !waitFor(ctx, firstRelayDialPause) {
++			return nil, nil, nil, ctx.Err()
++		}
++		dialCtx, cancel := ctx, context.CancelFunc(func() {})
++		if i < len(attempts)-1 {
++			dialCtx, cancel = context.WithTimeout(ctx, firstRelayDialLimit)
++		}
++		ch, allocate, dialErr := e.connectAndAllocateEndpoint(dialCtx, rd, ep, streamSsrcs, inbound)
++		cancel()
++		if dialErr == nil {
++			return ch, allocate, e.relayReached(callID, rd, ep, inbound), nil
++		}
++		if ctx.Err() != nil {
++			return nil, nil, nil, ctx.Err()
++		}
++		err = dialErr
++		e.c.log.Warn().Err(err).Str("call_id", callID).Str("relay_name", ep.relayName).
++			Int("attempt", i+1).Int("attempts", len(attempts)).Msg("could not connect the call to a relay")
++	}
++	return nil, nil, nil, fmt.Errorf("no relay of the call could be reached: %w", err)
++}
++
++// relayReached is rd with the relay the media reached as its choice. The call's own relay
++// data follows, and the caller of an incoming call who was told another is told this one.
++func (e *engine) relayReached(callID string, rd *relayData, ep *relayEndpoint, inbound bool) *relayData {
++	if ep.relayName == relayNameOf(rd, inbound) {
++		return rd
++	}
++	reached := *rd
++	reached.preferred = ep.relayName
++	e.mu.Lock()
++	defer e.mu.Unlock()
++	if m := e.calls[callID]; m != nil && !m.group && m.relay != nil {
++		current := *m.relay
++		current.preferred = ep.relayName
++		m.relay = &current
++		m.ownRelayLatencySent = false
++	}
++	return &reached
++}
++
++func (e *engine) callIsGroup(callID string) bool {
++	e.mu.Lock()
++	defer e.mu.Unlock()
++	return e.calls[callID] != nil && e.calls[callID].group
++}
++
++// mediaFailed handles a call whose media ended with an error. Nothing else would end it:
++// the user would sit in a silent call. While nobody answered, the media is only forgotten,
++// so that the answer starts it again; a group call placed here has no answer to wait for.
++func (e *engine) mediaFailed(callID string, call *Call) {
++	e.mu.Lock()
++	m := e.calls[callID]
++	if m == nil {
++		e.mu.Unlock()
++		return
++	}
++	inbound := m.direction == CallDirectionIncoming
++	waiting := inbound && !m.localAnswered
++	if !m.group && !inbound {
++		waiting = call != nil && !call.hasPeerAccepted()
++	}
++	if waiting {
++		// Decided under the lock answer() takes to set localAnswered, and onAccept
++		// marks the answer before it asks for the media: either finds the media
++		// forgotten and starts it, or this call ends below.
++		m.started = false
++		if m.cancel != nil {
++			m.cancel()
++			m.cancel = nil
++		}
++		e.mu.Unlock()
++		return
++	}
++	refused := m.acceptRefused
++	e.mu.Unlock()
++	// With our <accept> refused, the call may be running on another device of this
++	// account: a <terminate> would end it there.
++	if call != nil && !refused {
++		_ = e.hangupWithReason(call, "media_failed")
++		return
++	}
++	e.finishCall(callID, "media_failed")
++}
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+new file mode 100644
+index 0000000..9238301
+--- /dev/null
++++ b/engine_media_failed_test.go
+@@ -0,0 +1,151 @@
++package meowcaller
++
++import (
++	"bytes"
++	"context"
++	"net"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/rs/zerolog"
++	waBinary "go.mau.fi/whatsmeow/binary"
++)
++
++// deadRelay is a port that takes the handshake and never answers.
++func deadRelay(t *testing.T) uint16 {
++	t.Helper()
++	conn, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { _ = conn.Close() })
++	return uint16(conn.LocalAddr().(*net.UDPAddr).Port)
++}
++
++// quickDials makes a dead relay cost a moment instead of seconds.
++func quickDials(t *testing.T) {
++	limit, pause := firstRelayDialLimit, firstRelayDialPause
++	firstRelayDialLimit, firstRelayDialPause = 300*time.Millisecond, 10*time.Millisecond
++	t.Cleanup(func() { firstRelayDialLimit, firstRelayDialPause = limit, pause })
++}
++
++// directCall is a one-to-one call ready for media on the relays of the ports, in the
++// order they are preferred. terminates counts the <terminate> that went out.
++func directCall(t *testing.T, direction CallDirection, tokens [][]byte, ports ...uint16) (eng *engine, m *engineCall, terminates *atomic.Int32, ended chan string) {
++	t.Helper()
++	c := &Client{log: zerolog.Nop()}
++	c.eng = newEngine(c)
++	eng, terminates, ended = c.eng, &atomic.Int32{}, make(chan string, 1)
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		if node.GetChildren()[0].Tag == "terminate" {
++			terminates.Add(1)
++		}
++		return nil
++	}
++	rd := &relayData{relayKeyASCII: []byte("0123456789abcdef"), relayTokens: tokens}
++	for i, port := range ports {
++		rd.endpoints = append(rd.endpoints, relayEndpoint{relayName: string(rune('a' + i)), authTokenID: 1,
++			addresses: []relayAddress{{ipv4: "127.0.0.1", port: port}}})
++	}
++	call := &Call{eng: eng, id: "CID", peer: peerJID(), phase: CallPhaseRinging}
++	call.OnEnd(func(reason string) { ended <- reason })
++	m = &engineCall{call: call, direction: direction, from: peerJID(), creator: creatorJID(), relay: rd,
++		callKey: bytes.Repeat([]byte{7}, 32), selfLID: mediaTestJID("100", 1).String(), peerLID: mediaTestJID("200", 2).String()}
++	eng.calls["CID"] = m
++	t.Cleanup(func() { eng.finishCall("CID", "test") })
++	return eng, m, terminates, ended
++}
++
++func started(eng *engine, m *engineCall) bool {
++	eng.mu.Lock()
++	defer eng.mu.Unlock()
++	return m.started
++}
++
++func TestAOneToOneCallStartsOnTheNextRelayWhenTheFirstCannotBeReached(t *testing.T) {
++	quickDials(t)
++	r := newLoopbackRelay(t)
++	eng, m, terminates, _ := directCall(t, CallDirectionIncoming, [][]byte{{1, 2, 3}}, deadRelay(t), r.port)
++	m.localAnswered, m.ownRelayLatencySent = true, true
++	// The loopback relay is not raced against the shortened limit.
++	firstRelayDialLimit = 2 * time.Second
++	eng.maybeStartMedia("CID")
++	eventually(t, "microphone on the second relay", 10*time.Second, func() bool { return r.rtp[0].Load() >= 1 })
++	eng.mu.Lock()
++	inUse, told := relayNameOf(m.relay, true), m.ownRelayLatencySent
++	eng.mu.Unlock()
++	if inUse != "b" || told {
++		t.Fatalf("relay in use %q, caller believed told %v; want b and told again", inUse, told)
++	}
++	if terminates.Load() != 0 {
++		t.Fatal("the call was ended")
++	}
++}
++
++// The last attempt has the long limit, so here every relay fails at once: no token.
++func TestAnAnsweredCallThatReachesNoRelayEnds(t *testing.T) {
++	quickDials(t)
++	for name, tc := range map[string]struct {
++		direction CallDirection
++		refused   bool
++		sent      int32
++	}{
++		"incoming": {CallDirectionIncoming, false, 1},
++		"outgoing": {CallDirectionOutgoing, false, 1},
++		// it may be running on the phone, which a <terminate> would end
++		"accept refused": {CallDirectionIncoming, true, 0},
++	} {
++		t.Run(name, func(t *testing.T) {
++			r := newLoopbackRelay(t)
++			eng, m, terminates, ended := directCall(t, tc.direction, nil, r.port)
++			firstRelayDialLimit = 2 * time.Second
++			m.localAnswered, m.acceptRefused = true, tc.refused
++			m.call.markPeerAccepted()
++			eng.maybeStartMedia("CID")
++			select {
++			case reason := <-ended:
++				if reason != "media_failed" {
++					t.Fatalf("reason %q, want media_failed", reason)
++				}
++			case <-time.After(10 * time.Second):
++				t.Fatal("the call stays open and silent")
++			}
++			eventually(t, "the stanzas", time.Second, func() bool { return terminates.Load() == tc.sent })
++		})
++	}
++}
++
++func TestMediaThatFailsBeforeTheAnswerIsTriedAgainOnIt(t *testing.T) {
++	quickDials(t)
++	for _, direction := range []CallDirection{CallDirectionIncoming, CallDirectionOutgoing} {
++		r := newLoopbackRelay(t)
++		eng, m, terminates, ended := directCall(t, direction, nil, r.port)
++		firstRelayDialLimit = 2 * time.Second
++		eng.maybeStartMedia("CID")
++		eventually(t, "the media forgotten", 10*time.Second, func() bool { return !started(eng, m) })
++		if len(ended) != 0 || terminates.Load() != 0 {
++			t.Fatal("a call that was still ringing was ended")
++		}
++		eng.mu.Lock()
++		withToken := *m.relay
++		withToken.relayTokens = [][]byte{{1, 2, 3}}
++		m.relay = &withToken
++		m.callerMuteSeen = true
++		eng.mu.Unlock()
++		if direction == CallDirectionIncoming {
++			if err := m.call.Answer(); err != nil {
++				t.Fatal(err)
++			}
++		} else {
++			acceptFrom(eng, mediaTestJID("200", 2))
++		}
++		eventually(t, "microphone after the answer", 10*time.Second, func() bool {
++			var packets uint64
++			for i := range r.rtp {
++				packets += r.rtp[i].Load()
++			}
++			return packets >= 1
++		})
++	}
++}

@@ -1,0 +1,416 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 20:19:04 -0300
+Subject: [PATCH] End a ringing call on its "call ended" notification
+
+An offer-shaped notification (is_call_ended / terminate_reason, such as
+accepted_elsewhere) for an inbound one-to-one call was ignored, so a call
+answered or declined on another device kept ringing. It now ends the call with
+that reason while its <accept> has not gone out. The <accept> goes out at most
+once and one that failed stays pending. Ended is final for the call's phase.
+
+Ported from purpshell/meowcaller PR 74 (7a195e85a), by adalenv, to the deferred
+<accept> of this series.
+---
+ engine.go                   |  52 +++++++-
+ engine_dismiss_test.go      |   5 +
+ engine_ended_notice_test.go | 245 ++++++++++++++++++++++++++++++++++++
+ livecall.go                 |   3 +-
+ 4 files changed, 301 insertions(+), 4 deletions(-)
+ create mode 100644 engine_ended_notice_test.go
+
+diff --git a/engine.go b/engine.go
+index 1e22982..d8858fb 100644
+--- a/engine.go
++++ b/engine.go
+@@ -93,6 +93,10 @@ type engineCall struct {
+ 
+ 	// The callee <accept> is deferred until the caller's <mute_v2> arrives.
+ 	acceptPending bool
++	// acceptInFlight / acceptSent: the callee <accept> of this inbound 1:1 call
++	// is being sent / went out.
++	acceptInFlight bool
++	acceptSent     bool
+ 	// localAnswered: the user answered this inbound call (answer() ran). Media can
+ 	// start while it still rings, so relay_failover.go waits for it.
+ 	localAnswered bool
+@@ -539,6 +543,9 @@ func (e *engine) placeCall(ctx context.Context, target string, opts CallOptions)
+ // OnIncomingCall listener. Only the <accept> is deferred to Answer.
+ func (e *engine) onOffer(ev *events.CallOffer) {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/33854919e64bdd4b053054ac9764d8fc63027b57/datasheets/voip-group-invite-accept.md#L28-L40
++	if e.finishRingingCallOnEndedNotice(ev) {
++		return
++	}
+ 	groupSnapshot, isGroup, groupErr := signaling.ParseGroupInviteSnapshot(ev.Data)
+ 	if groupErr != nil {
+ 		e.c.log.Warn().Err(groupErr).Str("call_id", ev.CallID).Msg("parse inbound group offer failed")
+@@ -624,6 +631,32 @@ func (e *engine) onOffer(ev *events.CallOffer) {
+ 	}
+ }
+ 
++// finishRingingCallOnEndedNotice ends an inbound 1:1 call whose <accept> has not
++// gone out when an offer-shaped "call ended" notification arrives for it (it was
++// answered or declined on another device), and reports whether it did.
++func (e *engine) finishRingingCallOnEndedNotice(ev *events.CallOffer) bool {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/handlers/call.rs#L175-L206
++	oag := ev.Data.AttrGetter()
++	reason := oag.OptionalString("terminate_reason")
++	if oag.OptionalString("is_call_ended") != "1" && reason == "" {
++		return false
++	}
++	e.mu.Lock()
++	m := e.calls[ev.CallID]
++	unanswered := m != nil && m.direction == CallDirectionIncoming && !m.group && !m.acceptSent
++	e.mu.Unlock()
++	if !unanswered {
++		return false
++	}
++	if reason == "" {
++		reason = "ended"
++	}
++	e.c.log.Info().Str("call_id", ev.CallID).Str("reason", reason).
++		Msg("ended notification for a ringing call; finishing it")
++	e.finishCall(ev.CallID, reason)
++	return true
++}
++
+ func (e *engine) onGroupOffer(ev *events.CallOffer, update groupCallUpdate) {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/33854919e64bdd4b053054ac9764d8fc63027b57/datasheets/voip-group-invite-accept.md#L28-L40
+ 	if e.heldHere(ev.CallID) {
+@@ -737,6 +770,10 @@ func (e *engine) answer(c *Call) error {
+ 		return nil
+ 	}
+ 	e.mu.Lock()
++	if m.acceptSent {
++		e.mu.Unlock()
++		return nil
++	}
+ 	m.acceptPending = true
+ 	m.localAnswered = true
+ 	from, creator := m.from, m.creator
+@@ -773,15 +810,18 @@ func (e *engine) answer(c *Call) error {
+ 
+ // sendAccept sends the deferred callee <accept> (once), in the WA-Web format (metadata +
+ // single rate — the peer keeps the call alive with this; capability+both-rates fails).
++// One that failed to go out stays pending, for the next <mute_v2>, Answer or the timer
++// of Answer to send it.
+ func (e *engine) sendAccept(callID string, to, creator types.JID) {
+ 	e.mu.Lock()
+ 	m := e.calls[callID]
+-	if m == nil || !m.acceptPending {
++	if m == nil || !m.acceptPending || m.acceptInFlight || m.acceptSent {
+ 		e.mu.Unlock()
+ 		return
+ 	}
+ 	isVideo := m.localVideo || m.remoteVideo
+ 	m.acceptPending = false
++	m.acceptInFlight = true
+ 	e.mu.Unlock()
+ 
+ 	accept := signaling.BuildAccept(&signaling.AcceptParams{
+@@ -790,8 +830,14 @@ func (e *engine) sendAccept(callID string, to, creator types.JID) {
+ 		Metadata:   waBinary.Attrs{"peer_abtest_bucket_id_list": "125208,94276"},
+ 		Video:      isVideo,
+ 	})
+-	accept.Attrs["id"] = e.c.wa.DangerousInternals().GenerateRequestID()
+-	if err := e.c.wa.DangerousInternals().SendNode(context.Background(), accept); err != nil {
++	accept.Attrs["id"] = e.nextCallNodeID()
++	err := e.transmitCallNode(context.Background(), accept)
++	e.mu.Lock()
++	m.acceptInFlight = false
++	m.acceptSent = err == nil
++	m.acceptPending = err != nil
++	e.mu.Unlock()
++	if err != nil {
+ 		e.c.log.Error().Err(err).Str("call_id", callID).Msg("send accept failed")
+ 		return
+ 	}
+diff --git a/engine_dismiss_test.go b/engine_dismiss_test.go
+index fdbf3f3..212bb6b 100644
+--- a/engine_dismiss_test.go
++++ b/engine_dismiss_test.go
+@@ -153,6 +153,8 @@ func TestAnswerAcceptsAtOnceWhenTheCallersMuteAlreadyCame(t *testing.T) {
+ 	for _, seen := range []bool{true, false} {
+ 		c := &Client{wa: whatsmeow.NewClient(&store.Device{}, waLog.Noop), log: zerolog.Nop()}
+ 		c.eng = newEngine(c)
++		accepts := 0
++		c.eng.sendCallNode = func(context.Context, waBinary.Node) error { accepts++; return nil }
+ 		call := &Call{eng: c.eng, id: "CID", peer: peerJID(), phase: CallPhaseRinging}
+ 		c.eng.calls["CID"] = &engineCall{
+ 			call: call, direction: CallDirectionIncoming,
+@@ -166,5 +168,8 @@ func TestAnswerAcceptsAtOnceWhenTheCallersMuteAlreadyCame(t *testing.T) {
+ 		if pending := c.eng.calls["CID"].acceptPending; pending == seen {
+ 			t.Fatalf("mute seen = %v: accept pending = %v", seen, pending)
+ 		}
++		if sent := accepts == 1; sent != seen {
++			t.Fatalf("mute seen = %v: %d accepts sent", seen, accepts)
++		}
+ 	}
+ }
+diff --git a/engine_ended_notice_test.go b/engine_ended_notice_test.go
+new file mode 100644
+index 0000000..3e12475
+--- /dev/null
++++ b/engine_ended_notice_test.go
+@@ -0,0 +1,245 @@
++package meowcaller
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"testing"
++
++	"github.com/rs/zerolog"
++	waBinary "go.mau.fi/whatsmeow/binary"
++	"go.mau.fi/whatsmeow/types"
++	"go.mau.fi/whatsmeow/types/events"
++)
++
++// inboundEngine builds a fake engine holding one ringing 1:1 incoming call and
++// capturing every sent node and every OnEnd reason.
++func inboundEngine(callID string) (*engine, *Call, *[]waBinary.Node, *[]string) {
++	creator := types.NewJID("100", types.HiddenUserServer)
++	client := &Client{log: zerolog.Nop()}
++	eng := &engine{c: client, calls: make(map[string]*engineCall)}
++	client.eng = eng
++	call := &Call{eng: eng, id: callID, peer: creator, phase: CallPhaseRinging}
++	eng.calls[callID] = &engineCall{
++		call: call, creator: creator, from: creator,
++		direction:      CallDirectionIncoming,
++		callerMuteSeen: true, // Answer sends the <accept> at once
++	}
++	var mu sync.Mutex
++	sent := &[]waBinary.Node{}
++	ended := &[]string{}
++	eng.sendCallNode = func(_ context.Context, n waBinary.Node) error {
++		mu.Lock()
++		*sent = append(*sent, n)
++		mu.Unlock()
++		return nil
++	}
++	call.OnEnd(func(r string) {
++		mu.Lock()
++		*ended = append(*ended, r)
++		mu.Unlock()
++	})
++	return eng, call, sent, ended
++}
++
++func acceptCount(sent []waBinary.Node) int {
++	n := 0
++	for _, s := range sent {
++		for _, k := range s.GetChildren() {
++			if k.Tag == "accept" {
++				n++
++			}
++		}
++	}
++	return n
++}
++
++// Answer sends the <accept> at most once: a second Answer is a no-op.
++func TestDoubleAnswerSendsOneAccept(t *testing.T) {
++	_, call, sent, _ := inboundEngine("D1")
++	if err := call.Answer(); err != nil {
++		t.Fatal(err)
++	}
++	if err := call.Answer(); err != nil {
++		t.Fatalf("second Answer: %v", err)
++	}
++	if n := acceptCount(*sent); n != 1 {
++		t.Fatalf("accepts = %d, want 1", n)
++	}
++}
++
++// An accept that failed to send is not marked sent: the call still counts as
++// ringing (an ended notification ends it) and a later Answer sends it.
++func TestAFailedAcceptCanBeSentAgain(t *testing.T) {
++	eng, call, sent, _ := inboundEngine("D2")
++	fail := true
++	eng.sendCallNode = func(_ context.Context, n waBinary.Node) error {
++		if fail {
++			fail = false
++			return errors.New("socket down")
++		}
++		*sent = append(*sent, n)
++		return nil
++	}
++	if err := call.Answer(); err != nil {
++		t.Fatal(err)
++	}
++	if m := eng.calls["D2"]; m.acceptSent || !m.acceptPending {
++		t.Fatalf("sent=%v pending=%v after a failed accept, want it pending", m.acceptSent, m.acceptPending)
++	}
++	if err := call.Answer(); err != nil {
++		t.Fatal(err)
++	}
++	if n := acceptCount(*sent); n != 1 {
++		t.Fatalf("accepts = %d, want 1", n)
++	}
++}
++
++// A call that ends while its accept is on the wire stays Ended: Answer must not
++// move it back to Connecting.
++func TestAnswerLeavesACallThatEndedDuringTheAcceptEnded(t *testing.T) {
++	eng, call, sent, ended := inboundEngine("D3")
++	eng.sendCallNode = func(_ context.Context, n waBinary.Node) error {
++		*sent = append(*sent, n)
++		eng.finishCall("D3", "accepted_elsewhere")
++		return nil
++	}
++	_ = call.Answer()
++	if call.State() != CallPhaseEnded {
++		t.Fatalf("phase = %v, want Ended", call.State())
++	}
++	if len(*ended) != 1 {
++		t.Fatalf("ended = %v", *ended)
++	}
++}
++
++// An ended notification that arrives while the accept is on the wire still ends
++// the call (the accept has not gone out yet).
++func TestEndedNoticeDuringTheAcceptSendStillEndsTheCall(t *testing.T) {
++	eng, call, sent, ended := inboundEngine("D4")
++	eng.sendCallNode = func(_ context.Context, n waBinary.Node) error {
++		*sent = append(*sent, n)
++		eng.onOffer(endedOffer("D4", "accepted_elsewhere"))
++		return nil
++	}
++	_ = call.Answer()
++	if len(*ended) != 1 || (*ended)[0] != "accepted_elsewhere" {
++		t.Fatalf("ended = %v, want [accepted_elsewhere]", *ended)
++	}
++	if call.State() != CallPhaseEnded {
++		t.Fatalf("phase = %v, want Ended", call.State())
++	}
++}
++
++// A second Answer while the first accept is still being sent sends no other.
++func TestAnswerWhileTheAcceptIsInFlightSendsNoOther(t *testing.T) {
++	eng, call, sent, _ := inboundEngine("D5")
++	eng.sendCallNode = func(_ context.Context, n waBinary.Node) error {
++		*sent = append(*sent, n)
++		return call.Answer()
++	}
++	if err := call.Answer(); err != nil {
++		t.Fatal(err)
++	}
++	if n := acceptCount(*sent); n != 1 {
++		t.Fatalf("accepts = %d, want 1", n)
++	}
++}
++
++// Ended is final: nothing moves a call out of it, so a late Answer step cannot
++// revive a call that ended under it.
++func TestAnEndedCallNeverChangesPhaseAgain(t *testing.T) {
++	_, call, _, _ := inboundEngine("D6")
++	var states []CallPhase
++	call.OnStateChange(func(p CallPhase) { states = append(states, p) })
++	call.setPhase(CallPhaseEnded)
++	call.setPhase(CallPhaseConnecting)
++	if call.State() != CallPhaseEnded {
++		t.Fatalf("phase = %v, want Ended", call.State())
++	}
++	if len(states) != 1 || states[0] != CallPhaseEnded {
++		t.Fatalf("state changes = %v, want [Ended]", states)
++	}
++}
++
++func endedOffer(callID, reason string) *events.CallOffer {
++	ev := &events.CallOffer{Data: &waBinary.Node{
++		Tag: "offer", Attrs: waBinary.Attrs{"call-id": callID, "terminate_reason": reason, "is_call_ended": "1"},
++	}}
++	ev.CallID = callID
++	return ev
++}
++
++func TestEndedNotificationFinishesRingingCall(t *testing.T) {
++	eng, _, sent, ended := inboundEngine("C4")
++	eng.onOffer(endedOffer("UNKNOWN", "accepted_elsewhere"))
++	if len(*ended) != 0 {
++		t.Fatalf("unknown id ended a call: %v", *ended)
++	}
++	eng.onOffer(endedOffer("C4", "accepted_elsewhere"))
++	if len(*ended) != 1 || (*ended)[0] != "accepted_elsewhere" {
++		t.Fatalf("ended = %v", *ended)
++	}
++	eng.onOffer(endedOffer("C4", "accepted_elsewhere"))
++	if len(*ended) != 1 {
++		t.Fatalf("OnEnd fired again: %v", *ended)
++	}
++	if len(*sent) != 0 {
++		t.Fatal("ended notification must send nothing")
++	}
++}
++
++// The caller's relaylatency can start media (phase Connecting) before Answer;
++// the call is still unanswered, so an ended notification must still end it.
++func TestEndedNotificationFinishesACallWhoseMediaStartedBeforeAnswer(t *testing.T) {
++	eng, call, _, ended := inboundEngine("C5")
++	call.setPhase(CallPhaseConnecting)
++	eng.onOffer(endedOffer("C5", "accepted_elsewhere"))
++	if len(*ended) != 1 || (*ended)[0] != "accepted_elsewhere" {
++		t.Fatalf("ended = %v, want [accepted_elsewhere]", *ended)
++	}
++}
++
++// A group call (answered or not) is left to the group flow.
++func TestEndedNotificationLeavesGroupCallsAlone(t *testing.T) {
++	eng, _, _, ended := inboundEngine("G3")
++	eng.calls["G3"].group = true
++	eng.onOffer(endedOffer("G3", "terminate"))
++	if len(*ended) != 0 {
++		t.Fatalf("group call ended: %v", *ended)
++	}
++}
++
++func TestEndedFlagOnlyFinishesWithEnded(t *testing.T) {
++	eng, _, _, ended := inboundEngine("E1")
++	ev := &events.CallOffer{Data: &waBinary.Node{
++		Tag: "offer", Attrs: waBinary.Attrs{"call-id": "E1", "is_call_ended": "1"},
++	}}
++	ev.CallID = "E1"
++	eng.onOffer(ev)
++	if len(*ended) != 1 || (*ended)[0] != "ended" {
++		t.Fatalf("ended = %v", *ended)
++	}
++}
++
++// Only an inbound 1:1 call whose <accept> has not gone out is ended.
++func TestEndedNotificationGuard(t *testing.T) {
++	t.Run("outbound call untouched", func(t *testing.T) {
++		eng, _, _, ended := inboundEngine("G1")
++		eng.calls["G1"].direction = CallDirectionOutgoing
++		eng.onOffer(endedOffer("G1", "accepted_elsewhere"))
++		if len(*ended) != 0 {
++			t.Fatalf("outbound ended: %v", *ended)
++		}
++	})
++	t.Run("answered inbound untouched", func(t *testing.T) {
++		eng, call, _, ended := inboundEngine("G2")
++		if err := call.Answer(); err != nil {
++			t.Fatal(err)
++		}
++		eng.onOffer(endedOffer("G2", "terminate"))
++		if len(*ended) != 0 {
++			t.Fatalf("accepted call ended: %v", *ended)
++		}
++	})
++}
+diff --git a/livecall.go b/livecall.go
+index 1098dcb..3d0d4e0 100644
+--- a/livecall.go
++++ b/livecall.go
+@@ -765,9 +765,10 @@ func (c *Call) onMuteStateFn() func(bool) {
+ }
+ 
+ // setPhase advances the call's phase and fires OnStateChange (used by the engine).
++// Ended is final.
+ func (c *Call) setPhase(next CallPhase) {
+ 	c.mu.Lock()
+-	if c.phase == next {
++	if c.phase == next || c.phase == CallPhaseEnded {
+ 		c.mu.Unlock()
+ 		return
+ 	}

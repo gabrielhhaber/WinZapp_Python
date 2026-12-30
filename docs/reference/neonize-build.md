@@ -300,6 +300,184 @@ What the patches carry today:
   `{"ev": "orientation"}` from the phone's RTP rotation; the bridge adds it to
   each `call:video:remote` and `ui/call_video_view.py` turns the frame upright.
   Covered by synthetic tests, not seen live yet.
+- **meowcaller 0053**: an incoming one-to-one call answers the caller's
+  `relaylatency` with the one relay its own media joins, once. It echoed the
+  caller's entries, so when the two sides had different relays the call
+  connected with no audio. A group call keeps the echo. From upstream's PR 74.
+  Covered by Go tests, not seen live yet.
+- **meowcaller 0054**: an offer-shaped "call ended" notice (`is_call_ended`,
+  `terminate_reason`) ends an incoming one-to-one call that was not accepted
+  here: answered or declined on the phone, it stops ringing. The bridge reads
+  the same notice (`calls.ended_offer_reason`), which it rang as a new call. The
+  `<accept>` goes out at most once and a failed one is sent again. From
+  upstream's PR 74. Covered by Go and Python tests, not seen live yet.
+- **meowcaller 0055**: which `<reject>` ends a call. Only one that declines our
+  outgoing one-to-one call, or that leaves no rung device able to answer. A
+  `busy` or `enc` speaks for one device; on an incoming call it is another
+  device of this account; in a group call, that participant's; after an answer,
+  a device that lost the race. All of them used to end the call. After
+  upstream's PR 61 (0009 already dismissed the other devices). Covered by Go
+  tests, not seen live yet.
+- **meowcaller 0056**: a server error ack ends the call only for the `<offer>`,
+  an ack without a type, or the `<accept>` of a group call. For any other stanza
+  it is logged (`server error ack on a call stanza; keeping the call`): an
+  `<accept>` acked with error 500 dropped a one-to-one call already connected.
+  After upstream's PR 69. Covered by Go tests, not seen live yet.
+- **meowcaller 0057**: the relay DataChannel is unordered with no
+  retransmissions, as WhatsApp Web's. It was ordered and reliable, so one lost
+  packet held back all the later ones until it was sent again. What arrives out
+  of order goes through the audio order of 0006 and the video buffer of 0052.
+  From upstream's PR 60. `relay/relay_loss_test.go` drops a packet on the
+  loopback. Not seen live yet.
+- **meowcaller 0058**: a relay of another region names its token `xtoken_id`,
+  not `token_id`. It was read as token 0, another relay's, and the relay refused
+  the allocate (452). One-to-one and group allocations. From upstream's PR 63.
+  Covered by Go tests, not seen live yet.
+- **meowcaller 0059**: what the review of 0053 to 0058 found. A one-to-one
+  `<accept>` the server refused plus a "call ended" notice end the call here, in
+  any order, and the relay watchdog then sends no `<terminate>`, which could end
+  the call on the phone. The media keeps the relay the caller was told while the
+  allocation lists it, and the failover tries it again last. A failed `<accept>`
+  is sent up to five times. A group call placed here ends once everybody
+  declined. Covered by Go tests, not seen live yet.
+- **meowcaller 0060**: a one-to-one call whose first relay cannot be reached
+  dials the others of the allocation (5 s each) and then the first again. It
+  stayed open and silent, because the failover of 0043 only starts once a relay
+  is connected. When none answers, or the media ends with an error later, an
+  answered call ends with `media_failed`; before the answer the media is only
+  forgotten and the answer starts it again, as 0046 does for group calls. The
+  log says `could not connect the call to a relay`. Go tests on a loopback
+  relay, not seen live yet.
+- **meowcaller 0061**: media started again after 0060 is keyed for the device
+  that answered (it kept the first one's and was silent). `media_failed`,
+  `relay_no_media` and `relay_silent` share one rule (`engine_media_failed.go`):
+  before the answer the media is only forgotten, and after a refused `<accept>`
+  no `<terminate>` goes out. A change of relay is told to the caller at once.
+  The bridge keeps a received call ringing while its media starts before the
+  answer. Covered by Go and Python tests, not seen live yet.
+- **meowcaller 0062**: an outgoing one-to-one call tells the callee its relay
+  (`<relaylatency>` to the devices listed in the offer's ack) and answers the
+  `<accept>` with a `<transport>`, both with an id on the `<call>` wrapper
+  (`engine_caller_relay.go`). Without them the relay did not route the callee's
+  audio to the caller on some hosts: whatsapp-rust issue 1098, fixed there by
+  PR 1794 and checked on live calls. meowcaller has no equivalent. The log says
+  `told the peer the relay our media joins` and `answered the callee's accept
+  with our transport`. Go tests only here, not seen live yet.
+- **meowcaller 0063**: an outgoing one-to-one call sends `<mute_v2>` (microphone
+  on) to each device that starts ringing, as phones do. 0002 holds our own
+  `<accept>` for it up to 2 s, so a call between two WinZapps was answered late.
+  Caller part of upstream PR 58. Go tests only, not seen live yet.
+- **meowcaller 0064**: a keyframe request (PLI/FIR) of the other side no longer
+  holds back our video until the next keyframe, up to 1 s each time; and while
+  the relay channel holds more than 15000 bytes not acknowledged (WhatsApp's own
+  limit) a video frame is dropped whole, so the microphone, which shares the
+  channel, does not wait behind it. The video goes on from the next keyframe,
+  also after a move to another relay. The log says `relay channel congested`.
+  Video parts of upstream PR 73. Go tests only, not seen live yet.
+- **meowcaller 0065**: the `<accept>` of a video group call carries `<video>`;
+  the server ends an audio-only join of one about 0.4 s later. From upstream
+  PR 73. Go tests only, not seen live yet.
+- **meowcaller 0066**: the heartbeat of a call link's waiting room goes out
+  every 10 s, as WhatsApp Web's (it was 15 s), and three in a row that cannot
+  be sent end the wait with `waiting_room_heartbeat_failed` instead of leaving
+  it open for ever. Upstream PR 67. It took effect only with 0079: the function it
+  changed was no longer called. Go tests only, not seen live yet.
+- **meowcaller 0067**: the MLow encoder builds its FFT and DCT tables once
+  instead of on every frame. Same output bit for bit (200 frames hashed before
+  and after); a 60 ms frame took 5.9 ms and takes 2.7 ms (`go test -bench
+  MlowEncode ./mlow`, 4 runs of 300 frames). Upstream PR 72. PRs 80 to 82, open
+  there, go further and were left out until they are reviewed.
+- **meowcaller 0068**: review of the whole series. After a refused `<accept>`
+  no path sends a `<terminate>` (the rule moved into `hangupWithReason`); a
+  relay closed on purpose while a group call rings is not reconnected; a
+  repeated `<offer>` of the call in progress is ignored; a `busy` reject ends an
+  outgoing call after 5 s when no other device preaccepted (0055 waited for
+  devices that are switched off); a received call nobody answered whose end
+  never arrived is dropped after 3 min, with nothing sent.
+- **meowcaller 0069**: an answered one-to-one call whose relay channel dies opens
+  another one, on the relay in use and then on the others (the dials of 0060),
+  instead of ending with `media_failed`; it ends when none answers. Group calls
+  already did (0034). The failover of 0043 records the relay it moved to. The
+  log says `relay channel of the call failed; opening another`. Go tests on a
+  loopback relay, not seen live yet.
+- **meowcaller 0070**: review of 0069. After a reconnection the media has to come
+  again within 30 s, or the call ends with `relay_no_media`: a relay answers the
+  keepalive for ever after the other side hung up. On another relay than the one
+  the media came from, it goes back there after 6 s (`directMediaWatch`). Only
+  RTP or SRTCP clears the count of reconnections (a relay that answered once and
+  closed was dialed without end). A send that fails closes the channel, since
+  SCTP stops at the first failed write and `Recv` never returns; the dials are
+  repeated for 30 s. A dead channel is closed at once (it leaked a socket when the
+  call ended within 5 s), and a `<relaylatency>` that could not be sent is
+  repeated. Go tests on loopback relays, not seen live yet.
+- **meowcaller 0071**: corrects the limit of 0064, which counted bytes sent and
+  not acknowledged: on a path of 100 ms the camera fell to 1 frame per second with
+  nothing congested. It counts what waits to be sent (pion's `BufferedAmount`
+  less the congestion window) and, because a slow link queues in the router, a
+  round trip 100 ms above the shortest of the last 10 s. Measured on a shaped
+  loopback path, 10 frames per second for 14 s, frames that could be shown and
+  median delay of the voice: 5 Mbit/s and 100 ms, 14 of 140 before and 140 now;
+  500 kbit/s, 14 and 90 ms before, 40 and 490 ms with the first limit alone, 65
+  and 200 ms with both. Below 300 kbit/s the video does not fit in any case: its
+  bit rate is fixed.
+- **meowcaller 0072**: review of 0068. A call whose `<accept>` was refused but
+  that got media runs here (0056), so hanging up sends its `<terminate>` again; it
+  is held back only when no media came. Only the phone's `busy` ends an outgoing
+  call after 5 s, not the one of a companion.
+- **meowcaller 0073**: a relay channel that delivers nothing for 10 s, not even
+  the answers to the keepalive sent every second, is closed, and the reconnection
+  of 0034 (group) or 0069 (one-to-one) opens another. A change of network leaves
+  such a channel, with no error to start them, and the call ended after 30 s
+  (`relay_silent`, still the limit when no relay answers). In a call that still
+  rings the answer starts the media again. The log says `relay delivers nothing any
+  more`. Go tests on a loopback relay, not seen live yet.
+- **meowcaller 0074**: a group call whose computer has no route for some seconds
+  is dialed again for 30 s, as a one-to-one call since 0070, not three times. The
+  dials failed at once and the call ended after 8 s without a network. Go tests.
+- **meowcaller 0075**: corrects the round trip of 0071, whose 10 s window took a
+  lasting queue for the path and let the voice get later all the time. The path is
+  the shortest round trip seen on the relay in use, renewed after 20 s without
+  video (sooner, 3 to 12 s, crept again on some link). Measured for 100 s on the
+  shaped loopback path, median delay of the voice in the last 10 s: 500 kbit/s, 1 s
+  with the 10 s window and 0.2 s now; 5 Mbit/s and 2 Mbit/s, no delay added and
+  every frame shown, as before. The price: at 500 kbit/s about one frame in four
+  can be shown, and a path that gets 200 ms longer for good stops the video for up
+  to 20 s. At 350 kbit/s the voice still reached 0.5 s, and 1.2 s once.
+- **meowcaller 0076**: an outgoing call that ends because the person is on another
+  call gives `OnEnd` the reason `busy`, not `rejected`. The bridge still records it
+  as declined, and adds `endReason: busy` to the `callstate` the client speaks from
+  (`client/core/call_end_words.py`).
+- **meowcaller 0077 / neonize 0044**: `Call.SetMuted` sends the `<mute_v2>` of a
+  phone, so the others see this microphone as muted (`CallSetMuted`,
+  `neonize.calls.Calls.set_muted`, route `call/mute`). It silences nothing: the
+  client does. A DLL without it answers 501 and the client stops asking
+  (`client/core/call_mute_state.py`).
+- **meowcaller 0078**: four corrections of 0053-0077. An outgoing call also tries the
+  first relay again last, since it is the one the callee was told. Media that arrives
+  while the next relay is dialed (seconds) keeps the call where it is. Of two devices
+  that answer at the same moment, the first has the call: the second's `<accept>` no
+  longer takes the media and the hang-up. And somebody rung again after declining a
+  group call counts as able to join, so another's decline does not end it.
+- **meowcaller 0079**: three corrections of 0066-0073. The waiting room's failed
+  heartbeats are counted by the heartbeat that runs (`startCallLinkHeartbeat`); once in
+  the call they end nothing. A group call whose relay channel died or went silent is
+  opened again on the relay in use first, then on the others of the allocation in turn
+  (`relayToReconnect`), and its media is looked for even though the silence was only
+  noticed 10 s later. A STUN binding request that cannot be answered no longer ends
+  the call.
+- **meowcaller 0080**: a relay that a one-to-one call leaves is closed at once. It was
+  kept for 5 s, and what the peer began to send there counted as media of the next
+  relay: the search ended and the call stayed mute. A group call's search that finds
+  nothing goes back to the relay it started from.
+- **meowcaller 0081 and 0082**: when the channel of a group call dies or goes silent, the
+  first two relays are dialed for 5 s each instead of 12 (`groupRedialLimit`), so that a
+  third is reached early too. From the third try on, or with a single relay, a slow network has the
+  whole 12 s. The 30 s of silence that end a call are not counted meanwhile
+  (`relayTraffic.reconnecting`): the reconnection has its own `relayReconnectLimit`,
+  and a group call none of whose relays answers ends after about 50 s.
+- **meowcaller 0083**: the same silence is not counted while a one-to-one call
+  reconnects (`reconnectDirectRelay`); one that went silent and whose relays are all
+  gone ends after about 40 to 60 s with up to six relays.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

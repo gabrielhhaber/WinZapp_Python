@@ -1,0 +1,271 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 20:23:03 -0300
+Subject: [PATCH] Send the relay media unordered and never repeat a lost packet
+
+The DataChannel was ordered and reliable: one lost packet held back every later
+one until it was sent again, which was heard as a stall and then a burst. It is
+now unordered with no retransmissions, as WhatsApp Web's. A pre-negotiated
+datachannel.Dial never applies its channel type, so the SCTP stream is set
+directly. Received audio and video already go through this series' own reorder
+queues, and the allocate and the ping are repeated every second.
+
+Relay part of purpshell/meowcaller PR 60.
+---
+ relay/relay.go           |  39 ++++++++++--
+ relay/relay_loss_test.go | 131 +++++++++++++++++++++++++++++++++++++++
+ relay/relay_test.go      |  46 +++++++++++++-
+ 3 files changed, 210 insertions(+), 6 deletions(-)
+ create mode 100644 relay/relay_loss_test.go
+
+diff --git a/relay/relay.go b/relay/relay.go
+index 20e3ede..11b7967 100644
+--- a/relay/relay.go
++++ b/relay/relay.go
+@@ -192,11 +192,14 @@ func ConnectRelayMediaContext(ctx context.Context, relayAddr *net.UDPAddr, opts
+ 
+ 	// 4. Pre-negotiated DataChannel id=0. LoggerFactory is required: datachannel
+ 	// does not default it and dereferences it on construction.
+-	dc, err := datachannel.Dial(assoc, 0, &datachannel.Config{
+-		Negotiated:    true,
+-		Label:         DataChannelLabel,
+-		LoggerFactory: logging.NewDefaultLoggerFactory(),
+-	})
++	// datachannel.Dial applies the channel type only after a DCEP ACK, which a
++	// pre-negotiated channel never gets, so the stream reliability is set here.
++	stream, err := assoc.OpenStream(0, sctp.PayloadTypeWebRTCBinary)
++	if err != nil {
++		return fail(fmt.Errorf("datachannel open stream: %w", err))
++	}
++	applyMediaReliability(stream)
++	dc, err := datachannel.Client(stream, mediaDataChannelConfig())
+ 	if err != nil {
+ 		return fail(fmt.Errorf("datachannel dial: %w", err))
+ 	}
+@@ -208,3 +211,29 @@ func ConnectRelayMediaContext(ctx context.Context, relayAddr *net.UDPAddr, opts
+ 
+ 	return &RelayMediaChannel{udp: udp, dtlsConn: dtlsConn, assoc: assoc, dc: dc, log: lg}, nil
+ }
++
++// mediaDataChannelConfig is the relay media DataChannel: pre-negotiated id 0,
++// unordered, with no retransmissions. Media is real-time, so a lost or late
++// packet is dropped rather than retransmitted or held for ordering.
++func mediaDataChannelConfig() *datachannel.Config {
++	// Source of truth: WAWebVoipRelayConnectionUtils (WA Web 1057172481) BASE_DATA_CHANNEL_OPTIONS = {negotiated: true, id: 0, ordered: false, maxRetransmits: 0}
++	return &datachannel.Config{
++		ChannelType:          datachannel.ChannelTypePartialReliableRexmitUnordered,
++		ReliabilityParameter: 0,
++		Negotiated:           true,
++		Label:                DataChannelLabel,
++		LoggerFactory:        logging.NewDefaultLoggerFactory(),
++	}
++}
++
++// reliabilitySetter is the part of *sctp.Stream that sets its delivery mode.
++type reliabilitySetter interface {
++	SetReliabilityParams(unordered bool, relType byte, relVal uint32)
++}
++
++// applyMediaReliability makes a media stream unordered with zero
++// retransmissions, matching mediaDataChannelConfig.
++func applyMediaReliability(s reliabilitySetter) {
++	// Source of truth: WAWebVoipRelayConnectionUtils (WA Web 1057172481) BASE_DATA_CHANNEL_OPTIONS = {negotiated: true, id: 0, ordered: false, maxRetransmits: 0}
++	s.SetReliabilityParams(true, sctp.ReliabilityTypeRexmit, 0)
++}
+diff --git a/relay/relay_loss_test.go b/relay/relay_loss_test.go
+new file mode 100644
+index 0000000..b6f2589
+--- /dev/null
++++ b/relay/relay_loss_test.go
+@@ -0,0 +1,131 @@
++package relay
++
++import (
++	"context"
++	"fmt"
++	"net"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"github.com/pion/datachannel"
++	"github.com/pion/dtls/v3"
++	"github.com/pion/dtls/v3/pkg/crypto/selfsign"
++	"github.com/pion/logging"
++	"github.com/pion/sctp"
++)
++
++// lossyPath forwards datagrams between one client and relayAddr, and drops the
++// client's next one when drop is set.
++func lossyPath(t *testing.T, relayAddr *net.UDPAddr, drop *atomic.Bool) *net.UDPAddr {
++	t.Helper()
++	front, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	back, err := net.DialUDP("udp", nil, relayAddr)
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { _ = front.Close(); _ = back.Close() })
++	var client atomic.Pointer[net.UDPAddr]
++	go func() {
++		buf := make([]byte, 2048)
++		for {
++			n, from, err := front.ReadFromUDP(buf)
++			if err != nil {
++				return
++			}
++			client.Store(from)
++			if drop.CompareAndSwap(true, false) {
++				continue
++			}
++			_, _ = back.Write(buf[:n])
++		}
++	}()
++	go func() {
++		buf := make([]byte, 2048)
++		for {
++			n, err := back.Read(buf)
++			if err != nil {
++				return
++			}
++			_, _ = front.WriteToUDP(buf[:n], client.Load())
++		}
++	}()
++	return front.LocalAddr().(*net.UDPAddr)
++}
++
++// A media packet lost on the way is gone: it is not sent again, and the ones after
++// it are not held back for it.
++func TestALostMediaPacketIsNotRepeatedAndHoldsNothingBack(t *testing.T) {
++	cert, err := selfsign.GenerateSelfSigned()
++	if err != nil {
++		t.Fatal(err)
++	}
++	listener, err := dtls.ListenWithOptions("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}, dtls.WithCertificates(cert))
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer listener.Close()
++	got := make(chan string, 64)
++	go func() {
++		defer close(got)
++		conn, err := listener.Accept()
++		if err != nil {
++			return
++		}
++		defer conn.Close()
++		assoc, err := sctp.ServerWithOptions(sctp.WithNetConn(conn), sctp.WithName("relay"))
++		if err != nil {
++			return
++		}
++		dc, err := datachannel.Dial(assoc, 0, &datachannel.Config{
++			Negotiated: true, Label: DataChannelLabel, LoggerFactory: logging.NewDefaultLoggerFactory()})
++		if err != nil {
++			return
++		}
++		buf := make([]byte, 1500)
++		for {
++			n, err := dc.Read(buf)
++			if err != nil {
++				return
++			}
++			got <- string(buf[:n])
++		}
++	}()
++	var drop atomic.Bool
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	ch, err := ConnectRelayMediaContext(ctx, lossyPath(t, listener.Addr().(*net.UDPAddr), &drop))
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer ch.Close()
++
++	const packets, lost = 20, 5
++	for i := 0; i < packets; i++ {
++		if i == lost {
++			drop.Store(true)
++		}
++		if _, err = ch.Send([]byte(fmt.Sprintf("packet %d", i))); err != nil {
++			t.Fatal(err)
++		}
++		time.Sleep(20 * time.Millisecond)
++		if i != lost {
++			select {
++			case p := <-got:
++				if want := fmt.Sprintf("packet %d", i); p != want {
++					t.Fatalf("received %q, want %q", p, want)
++				}
++			case <-ctx.Done():
++				t.Fatalf("packet %d never arrived", i)
++			}
++		}
++	}
++	select {
++	case p := <-got:
++		t.Fatalf("received %q after the last packet: the lost one was sent again", p)
++	case <-time.After(1500 * time.Millisecond): // past SCTP's retransmission timeout
++	}
++}
+diff --git a/relay/relay_test.go b/relay/relay_test.go
+index 618b16e..8fec6a4 100644
+--- a/relay/relay_test.go
++++ b/relay/relay_test.go
+@@ -1,6 +1,11 @@
+ package relay
+ 
+-import "testing"
++import (
++	"testing"
++
++	"github.com/pion/datachannel"
++	"github.com/pion/sctp"
++)
+ 
+ // TestClassifyFirstByte pins every branch of the first-byte relay packet demux
+ // against the reference's inline assertions.
+@@ -25,3 +30,42 @@ func TestClassifyFirstByte(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// TestMediaDataChannelIsUnorderedWithoutRetransmits pins the relay media channel
++// to WA Web's options: negotiated id 0, ordered false, maxRetransmits 0.
++func TestMediaDataChannelIsUnorderedWithoutRetransmits(t *testing.T) {
++	cfg := mediaDataChannelConfig()
++	if cfg.ChannelType != datachannel.ChannelTypePartialReliableRexmitUnordered {
++		t.Fatalf("channel type = %#x, want partial-reliable rexmit unordered (%#x)",
++			cfg.ChannelType, datachannel.ChannelTypePartialReliableRexmitUnordered)
++	}
++	if cfg.ReliabilityParameter != 0 {
++		t.Fatalf("max retransmits = %d, want 0", cfg.ReliabilityParameter)
++	}
++	if !cfg.Negotiated || cfg.Label != DataChannelLabel {
++		t.Fatalf("negotiated=%v label=%q, want pre-negotiated %q", cfg.Negotiated, cfg.Label, DataChannelLabel)
++	}
++}
++
++type recordedReliability struct {
++	calls     int
++	unordered bool
++	relType   byte
++	relVal    uint32
++}
++
++func (r *recordedReliability) SetReliabilityParams(unordered bool, relType byte, relVal uint32) {
++	r.calls++
++	r.unordered, r.relType, r.relVal = unordered, relType, relVal
++}
++
++// TestMediaStreamReliabilityIsAppliedDirectly pins the SCTP stream settings the
++// relay connection applies itself, since a pre-negotiated datachannel.Dial never
++// commits its channel type.
++func TestMediaStreamReliabilityIsAppliedDirectly(t *testing.T) {
++	var r recordedReliability
++	applyMediaReliability(&r)
++	if r.calls != 1 || !r.unordered || r.relType != sctp.ReliabilityTypeRexmit || r.relVal != 0 {
++		t.Fatalf("stream reliability = %+v, want one unordered rexmit/0 call", r)
++	}
++}

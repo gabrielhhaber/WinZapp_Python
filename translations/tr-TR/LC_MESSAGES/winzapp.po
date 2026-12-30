@@ -3903,11 +3903,47 @@ msgid "Sharing &volume (%)"
 msgstr "Paylaşım sesi &düzeyi (%)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_busy"
+msgid "{name} is on another call."
+msgstr "{name} başka bir aramada."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_connection_lost"
+msgid "The call with {name} dropped because the connection was lost."
+msgstr "{name} ile arama, bağlantı kesildiği için sona erdi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_declined"
+msgid "{name} declined the call."
+msgstr "{name} aramayı reddetti."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_failed"
+msgid "Could not connect the call with {name}."
+msgstr "{name} ile arama bağlanamadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_group_no_answer"
+msgid "Nobody joined the call in the group {name}."
+msgstr "{name} grubundaki aramaya kimse katılmadı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_end_hotkey_label"
 msgid "Global hotkey to reject an incoming call or end the call in progress"
 msgstr ""
 "Gelen aramayı reddetmek veya sürmekte olan aramayı sonlandırmak için genel "
 "kısayol tuşu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_no_answer"
+msgid "{name} did not answer."
+msgstr "{name} yanıtlamadı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/call_invite.py
 msgctxt "call_invite_add_button"
@@ -4483,6 +4519,28 @@ msgstr "Arama katılımcıları: {name}"
 msgctxt "call_participants_you"
 msgid "You"
 msgstr "Siz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_answered_elsewhere"
+msgid "Call answered on another device."
+msgstr "Arama başka bir cihazda cevaplandı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_declined_elsewhere"
+msgid "Call rejected on another device."
+msgstr "Arama başka bir cihazda reddedildi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed"
+msgid "Missed call from {name}."
+msgstr "Cevapsız arama: {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed_group"
+msgid "Missed call in the group {name}."
+msgstr "{name} grubunda cevapsız arama."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/live_translation.py
@@ -11028,6 +11086,21 @@ msgstr "Arama reddedildi."
 msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Sessize al"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_button"
+msgid "End current call and &answer"
+msgstr "Geçerli aramayı bitir ve &cevapla"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_with_video_button"
+msgid "End current call and &answer with video"
+msgstr "Geçerli aramayı bitir ve görüntülü &cevapla"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_without_video_button"
+msgid "End current call and answer without &video"
+msgstr "Geçerli aramayı bitir ve görüntüsü&z cevapla"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -27786,7 +27859,7 @@ msgctxt "voice_call_end_button"
 msgid "Hang up"
 msgstr "Aramayı Sonlandır"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_ended"
 msgid "Call ended."
 msgstr "Arama sona erdi."
@@ -27893,6 +27966,13 @@ msgstr "{name} aranıyor."
 msgctxt "voice_call_unmute_button"
 msgid "Unmute microphone"
 msgstr "Mikrofonu Aç"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/call_mute_state.py
+msgctxt "voice_call_unmute_failed"
+msgid ""
+"Your microphone is still muted for the others in the call. Mute it and "
+"unmute it again."
+msgstr "Mikrofonunuz aramadaki diğer kişiler için hâlâ kapalı. Kapatıp yeniden açın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

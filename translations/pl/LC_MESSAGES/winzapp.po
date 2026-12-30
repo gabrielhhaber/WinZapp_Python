@@ -3966,11 +3966,47 @@ msgid "Sharing &volume (%)"
 msgstr "&Głośność udostępniania (%)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_busy"
+msgid "{name} is on another call."
+msgstr "{name}: trwa inne połączenie."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_connection_lost"
+msgid "The call with {name} dropped because the connection was lost."
+msgstr "Połączenie z {name} zostało przerwane z powodu utraty łączności."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_declined"
+msgid "{name} declined the call."
+msgstr "{name}: połączenie odrzucone."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_failed"
+msgid "Could not connect the call with {name}."
+msgstr "Nie udało się nawiązać połączenia z {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_group_no_answer"
+msgid "Nobody joined the call in the group {name}."
+msgstr "Nikt nie dołączył do połączenia w grupie {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_end_hotkey_label"
 msgid "Global hotkey to reject an incoming call or end the call in progress"
 msgstr ""
 "Globalny skrót do odrzucania połączenia przychodzącego lub kończenia "
 "trwającego połączenia"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_no_answer"
+msgid "{name} did not answer."
+msgstr "{name}: nie odebrano połączenia."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/call_invite.py
 msgctxt "call_invite_add_button"
@@ -4550,6 +4586,28 @@ msgstr "Uczestnicy połączenia: {name}"
 msgctxt "call_participants_you"
 msgid "You"
 msgstr "Ty"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_answered_elsewhere"
+msgid "Call answered on another device."
+msgstr "Połączenie odebrane na innym urządzeniu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_declined_elsewhere"
+msgid "Call rejected on another device."
+msgstr "Połączenie odrzucone na innym urządzeniu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed"
+msgid "Missed call from {name}."
+msgstr "Nieodebrane połączenie: {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed_group"
+msgid "Missed call in the group {name}."
+msgstr "Nieodebrane połączenie w grupie {name}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/live_translation.py
@@ -11145,6 +11203,21 @@ msgstr "Połączenie odrzucone."
 msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Wycisz alert"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_button"
+msgid "End current call and &answer"
+msgstr "Zakończ bieżące i &odbierz"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_with_video_button"
+msgid "End current call and &answer with video"
+msgstr "Zakończ bieżące i &odbierz z wideo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_without_video_button"
+msgid "End current call and answer without &video"
+msgstr "Zakończ bieżące i odbierz &bez wideo"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -28292,7 +28365,7 @@ msgctxt "voice_call_end_button"
 msgid "Hang up"
 msgstr "Rozłącz"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_ended"
 msgid "Call ended."
 msgstr "Połączenie zakończone."
@@ -28400,6 +28473,13 @@ msgstr "Dzwonię do {name}."
 msgctxt "voice_call_unmute_button"
 msgid "Unmute microphone"
 msgstr "Włącz mikrofon"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/call_mute_state.py
+msgctxt "voice_call_unmute_failed"
+msgid ""
+"Your microphone is still muted for the others in the call. Mute it and "
+"unmute it again."
+msgstr "Twój mikrofon jest nadal wyciszony dla innych osób w połączeniu. Wycisz go i włącz ponownie."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

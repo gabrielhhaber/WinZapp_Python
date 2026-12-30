@@ -44,6 +44,7 @@ class _Control:
 class _Audio:
     def __init__(self):
         self.started = False
+        self.microphone_muted = False
 
     def start(self):
         self.started = True
@@ -52,7 +53,7 @@ class _Audio:
         self.started = False
 
     def set_microphone_muted(self, muted):
-        pass
+        self.microphone_muted = muted
 
 
 class _CallWindow:

@@ -22,6 +22,10 @@ CALL_KEYS = (
     "incoming_call_reject_button",
     "incoming_call_silence_button",
     "incoming_call_close_button",
+    # the same buttons while another call is in progress
+    "incoming_call_swap_button",
+    "incoming_call_swap_with_video_button",
+    "incoming_call_swap_without_video_button",
 )
 
 

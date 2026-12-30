@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 20:21:44 -0300
+Subject: [PATCH] Keep a one-to-one call when the server refuses a stanza other
+ than the offer
+
+Any error ack ended the call. An account whose <accept> was acked with error 500
+dropped a call the caller already saw as connected. Only the <offer> (or an ack
+without a type), and the <accept> that joins a group call, end it now; the
+others are logged.
+
+After purpshell/meowcaller PR 69.
+---
+ engine.go                | 31 +++++++++++++++++++++++++++++--
+ engine_ack_error_test.go | 36 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+), 2 deletions(-)
+ create mode 100644 engine_ack_error_test.go
+
+diff --git a/engine.go b/engine.go
+index e71059c..09071bc 100644
+--- a/engine.go
++++ b/engine.go
+@@ -1185,9 +1185,29 @@ func (e *engine) applyVoipSettingsCodec(m *engineCall, node *waBinary.Node, call
+ 		Msg("selected audio codec from voip_settings")
+ }
+ 
++// errorAckEndsCall is whether the server's refusal of a stanza of this type means
++// there is no call: the <offer> that places it (or no type at all), and the <accept>
++// of a group call, which joins it. A one-to-one call goes on between the two sides
++// whatever the server says of our <accept>, relay timings, mute or heartbeat.
++func (e *engine) errorAckEndsCall(callID, ackType string) bool {
++	switch ackType {
++	case "", "offer":
++		return true
++	case "accept":
++		m := e.lookup(callID)
++		if m == nil {
++			return false
++		}
++		e.mu.Lock()
++		defer e.mu.Unlock()
++		return m.group
++	}
++	return false
++}
++
+ // onCallAck handles an <ack class="call"> node. For an outbound offer the relay
+ // allocation arrives here (whatsmeow otherwise drops the ack), which is what lets the
+-// caller bring up media. An error ack tears the call down.
++// caller bring up media. An error ack ends the call only when errorAckEndsCall.
+ func (e *engine) onCallAck(ack *waBinary.Node) {
+ 	if errCode := ack.AttrGetter().String("error"); errCode != "" {
+ 		if callID, ok := e.takeVideoStateID(ack.AttrGetter().OptionalString("id")); ok {
+@@ -1198,7 +1218,14 @@ func (e *engine) onCallAck(ack *waBinary.Node) {
+ 		if en := findChild(ack, "error"); en != nil {
+ 			callID = en.AttrGetter().String("call-id")
+ 		}
+-		e.c.log.Warn().Str("call_id", callID).Str("error_code", errCode).Msg("call rejected by server")
++		ackType := ack.AttrGetter().OptionalString("type")
++		if !e.errorAckEndsCall(callID, ackType) {
++			e.c.log.Warn().Str("call_id", callID).Str("error_code", errCode).Str("ack_type", ackType).
++				Msg("server error ack on a call stanza; keeping the call")
++			return
++		}
++		e.c.log.Warn().Str("call_id", callID).Str("error_code", errCode).Str("ack_type", ackType).
++			Msg("call rejected by server")
+ 		e.finishCall(callID, "server:"+errCode)
+ 		return
+ 	}
+diff --git a/engine_ack_error_test.go b/engine_ack_error_test.go
+new file mode 100644
+index 0000000..ddb5458
+--- /dev/null
++++ b/engine_ack_error_test.go
+@@ -0,0 +1,36 @@
++package meowcaller
++
++import (
++	"testing"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++)
++
++func TestAServerErrorEndsTheCallOnlyForTheStanzaThatMakesIt(t *testing.T) {
++	for _, tc := range []struct {
++		ackType string
++		group   bool
++		ends    bool
++	}{
++		{ackType: "offer", ends: true},
++		{ackType: "", ends: true},
++		{ackType: "accept"},
++		{ackType: "relaylatency"},
++		{ackType: "mute_v2"},
++		{ackType: "heartbeat", group: true},
++		{ackType: "accept", group: true, ends: true},
++	} {
++		eng, call := testEngineWithOutgoingCall()
++		eng.calls["CID"].group = tc.group
++		attrs := waBinary.Attrs{"class": "call", "error": "500"}
++		if tc.ackType != "" {
++			attrs["type"] = tc.ackType
++		}
++		eng.onCallAck(&waBinary.Node{Tag: "ack", Attrs: attrs, Content: []waBinary.Node{{
++			Tag: "error", Attrs: waBinary.Attrs{"call-id": "CID"},
++		}}})
++		if ended := call.State() == CallPhaseEnded; ended != tc.ends {
++			t.Fatalf("type %q, group %v: ended = %v, want %v", tc.ackType, tc.group, ended, tc.ends)
++		}
++	}
++}

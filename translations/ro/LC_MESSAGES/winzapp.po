@@ -3927,11 +3927,47 @@ msgid "Sharing &volume (%)"
 msgstr "&Volumul partajării (%)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_busy"
+msgid "{name} is on another call."
+msgstr "{name} este într-un alt apel."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_connection_lost"
+msgid "The call with {name} dropped because the connection was lost."
+msgstr "Apelul cu {name} s-a întrerupt deoarece s-a pierdut conexiunea."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_declined"
+msgid "{name} declined the call."
+msgstr "{name} a respins apelul."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_failed"
+msgid "Could not connect the call with {name}."
+msgstr "Nu s-a putut conecta apelul cu {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_group_no_answer"
+msgid "Nobody joined the call in the group {name}."
+msgstr "Nimeni nu s-a alăturat apelului din grupul {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_end_hotkey_label"
 msgid "Global hotkey to reject an incoming call or end the call in progress"
 msgstr ""
 "Tasta rapidă globală pentru a respinge un apel primit sau a încheia apelul "
 "în curs"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_no_answer"
+msgid "{name} did not answer."
+msgstr "{name} nu a răspuns."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/call_invite.py
 msgctxt "call_invite_add_button"
@@ -4508,6 +4544,28 @@ msgstr "Participanții la apel: {name}"
 msgctxt "call_participants_you"
 msgid "You"
 msgstr "Dvs."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_answered_elsewhere"
+msgid "Call answered on another device."
+msgstr "Apel preluat pe alt dispozitiv."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_declined_elsewhere"
+msgid "Call rejected on another device."
+msgstr "Apel respins pe alt dispozitiv."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed"
+msgid "Missed call from {name}."
+msgstr "Apel pierdut de la {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed_group"
+msgid "Missed call in the group {name}."
+msgstr "Apel pierdut în grupul {name}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/live_translation.py
@@ -11109,6 +11167,21 @@ msgstr "Apel respins."
 msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Opriți alerta"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_button"
+msgid "End current call and &answer"
+msgstr "Închideți apelul curent și &răspundeți"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_with_video_button"
+msgid "End current call and &answer with video"
+msgstr "Închideți apelul curent și răspundeți &cu video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_without_video_button"
+msgid "End current call and answer without &video"
+msgstr "Închideți apelul curent și răspundeți fără &video"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -28102,7 +28175,7 @@ msgctxt "voice_call_end_button"
 msgid "Hang up"
 msgstr "Închideți apelul"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_ended"
 msgid "Call ended."
 msgstr "Apel încheiat."
@@ -28209,6 +28282,13 @@ msgstr "Se apelează {name}."
 msgctxt "voice_call_unmute_button"
 msgid "Unmute microphone"
 msgstr "Activați microfonul"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/call_mute_state.py
+msgctxt "voice_call_unmute_failed"
+msgid ""
+"Your microphone is still muted for the others in the call. Mute it and "
+"unmute it again."
+msgstr "Microfonul dvs. este în continuare dezactivat pentru ceilalți din apel. Dezactivați-l și activați-l din nou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

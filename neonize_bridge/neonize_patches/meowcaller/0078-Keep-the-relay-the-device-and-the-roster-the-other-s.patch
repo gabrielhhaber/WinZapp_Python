@@ -1,0 +1,320 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Wed, 30 Dec 2026 04:49:13 -0300
+Subject: [PATCH] Keep the relay, the device and the roster the other side
+ counts on
+
+- Outgoing calls too try the first relay again last: it is the one the callee
+  was told, and its media may start after the first wait on it.
+- Media that arrives while the next relay is dialed keeps the call where it is.
+- The first device to answer has the call; a second <accept> is ignored.
+- Somebody rung again after declining counts as able to join once more.
+---
+ engine.go                       | 16 +++++++++++++---
+ engine_caller_relay_test.go     | 19 +++++++++++++++++++
+ engine_dismiss.go               |  8 ++++++++
+ engine_group_invite.go          |  5 +++++
+ engine_media.go                 | 12 +++++++++++-
+ engine_media_failed_test.go     | 31 +++++++++++++++++++++++++++++++
+ engine_media_relay_test.go      |  5 +++++
+ engine_own_relaylatency_test.go | 14 +++++++++-----
+ engine_reject_test.go           | 27 +++++++++++++++++++++++++++
+ relay_failover.go               |  8 ++++----
+ 10 files changed, 132 insertions(+), 13 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index fa58ee1..ab85581 100644
+--- a/engine.go
++++ b/engine.go
+@@ -672,9 +672,10 @@ func endedOfferReason(offer *waBinary.Node) string {
+ 	return ""
+ }
+ 
+-// finishRingingCallOnEndedNotice ends an inbound 1:1 call whose <accept> has not
+-// gone out, or was refused by the server, when an offer-shaped "call ended" notification arrives for it (it was
+-// answered or declined on another device), and reports whether it did.
++// finishRingingCallOnEndedNotice ends an inbound 1:1 call whose <accept> has not gone
++// out, or was refused by the server, when an offer-shaped "call ended" notification
++// arrives for it (it was answered or declined on another device), and reports whether
++// it did.
+ func (e *engine) finishRingingCallOnEndedNotice(ev *events.CallOffer) bool {
+ 	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/handlers/call.rs#L175-L206
+ 	reason := endedOfferReason(ev.Data)
+@@ -1093,6 +1094,9 @@ func (e *engine) onPreAccept(ev *events.CallPreAccept) {
+ 
+ // onAccept records that the peer answered an outgoing call. Media may already be running
+ // from relay allocation, but inbound RTP is still what marks the call ready/active.
++// The first device to answer has the call: another that answers at the same moment is
++// told so by dismissRungDevices, and its <accept> must not take the media, the hang-up
++// and the later stanzas away from the first.
+ func (e *engine) onAccept(ev *events.CallAccept) {
+ 	m := e.lookup(ev.CallID)
+ 	if m == nil || m.direction != CallDirectionOutgoing {
+@@ -1117,6 +1121,12 @@ func (e *engine) onAccept(ev *events.CallAccept) {
+ 	var rekeyPeer func(string) error
+ 	answeringPeer := ev.From.String()
+ 	if current := e.calls[ev.CallID]; current != nil {
++		if current.call != nil && current.call.hasPeerAccepted() && current.from != ev.From {
++			e.mu.Unlock()
++			e.c.log.Info().Str("call_id", ev.CallID).Str("from", ev.From.String()).
++				Msg("another device answered after the call was taken; ignoring it")
++			return
++		}
+ 		if device, ok := inviteDeviceCapability(ev.From, ev.Data); ok {
+ 			current.notePeerInviteDevice(device)
+ 		}
+diff --git a/engine_caller_relay_test.go b/engine_caller_relay_test.go
+index 76d85e3..53090ca 100644
+--- a/engine_caller_relay_test.go
++++ b/engine_caller_relay_test.go
+@@ -91,6 +91,25 @@ func TestAnOutgoingCallAnswersTheAcceptWithItsTransportOnce(t *testing.T) {
+ 	}
+ }
+ 
++func TestASecondDeviceThatAnswersDoesNotTakeTheCall(t *testing.T) {
++	eng, m, sent := callerEngine()
++	first, second := mediaTestJID("200", 5), mediaTestJID("200", 7)
++	m.ringDevices = []types.JID{first, second}
++	acceptFrom(eng, first)
++	acceptFrom(eng, second)
++	if m.from != first || m.peerLID != first.String() {
++		t.Fatalf("the call went to %s (%s), want %s", m.from, m.peerLID, first)
++	}
++	for _, node := range sent["terminate"] {
++		if node.Attrs["to"] == first {
++			t.Fatal("the device that has the call was dismissed")
++		}
++	}
++	if len(sent["transport"]) != 1 {
++		t.Fatalf("sent %d transports, want 1", len(sent["transport"]))
++	}
++}
++
+ // The first relay could not be reached after the answer: the device that answered is told
+ // the one in use, without a list of devices.
+ func TestTheAnsweringDeviceIsToldTheRelayReached(t *testing.T) {
+diff --git a/engine_dismiss.go b/engine_dismiss.go
+index 8787be9..955fdf4 100644
+--- a/engine_dismiss.go
++++ b/engine_dismiss.go
+@@ -90,6 +90,14 @@ func (m *engineCall) lastGroupMemberDeclined(from types.JID) bool {
+ 	return others > 0
+ }
+ 
++// forgetDecline makes somebody who was rung again count as able to join once more. The
++// caller holds e.mu.
++func (m *engineCall) forgetDecline(ids ...types.JID) {
++	for _, id := range ids {
++		delete(m.declinedUsers, id.User)
++	}
++}
++
+ // rejectIsDeviceBusy tells a <reject> that speaks for one device (busy, or it could not
+ // decrypt the offer) from the callee declining: only the latter stops the other devices.
+ func rejectIsDeviceBusy(reject *waBinary.Node) bool {
+diff --git a/engine_group_invite.go b/engine_group_invite.go
+index e3948d9..c610687 100644
+--- a/engine_group_invite.go
++++ b/engine_group_invite.go
+@@ -118,6 +118,11 @@ func (e *engine) sendParticipantInvite(ctx context.Context, node waBinary.Node,
+ 	e.applyGroupUpdate(fromAck)
+ 	for _, participant := range update.Participants {
+ 		if participant.JID.ToNonAD() == target.ToNonAD() {
++			e.mu.Lock()
++			if m := e.calls[fromAck.CallID]; m != nil {
++				m.forgetDecline(target, participant.PN)
++			}
++			e.mu.Unlock()
+ 			return nil
+ 		}
+ 	}
+diff --git a/engine_media.go b/engine_media.go
+index 0a7cf06..864abb7 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -678,7 +678,8 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				localAnswered := e.calls[callID] != nil && e.calls[callID].localAnswered
+ 				e.mu.Unlock()
+ 				mediaExpected := relayMediaExpected(inbound, localAnswered, call != nil && call.hasPeerAccepted())
+-				action, ep, returning := mediaWatch.tick(traffic.counts(), activeRelay.Load(), mediaExpected, time.Second)
++				counts := traffic.counts()
++				action, ep, returning := mediaWatch.tick(counts, activeRelay.Load(), mediaExpected, time.Second)
+ 				switch action {
+ 				case relayFailoverMove:
+ 					log.Warn().Str("call_id", callID).Str("to", ep.relayName).
+@@ -693,6 +694,15 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 							Msg("could not move the call to the next relay")
+ 						continue
+ 					}
++					// The dial takes seconds, and the peer may have begun to send meanwhile:
++					// leaving the relay that now delivers would make the call mute.
++					if arrived := traffic.counts().since(counts); arrived.rtp+arrived.rtcp > 0 {
++						_ = next.Close()
++						movingRelay.Store(false)
++						log.Info().Str("call_id", callID).Str("relay_name", ep.relayName).
++							Msg("media arrived while the next relay was dialed; staying")
++						continue
++					}
+ 					// Not told to the peer: this looks for the relay the peer is on.
+ 					nextRelay := rd.choosing(ep.relayName)
+ 					if returning { // it was told the one the media leaves now
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index a6724ef..3369179 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -360,3 +360,34 @@ func TestReconnectingADirectCall(t *testing.T) {
+ 		t.Fatal("dialed for a call that ended")
+ 	}
+ }
++
++// pongPacket is a WhatsApp pong, which keeps a channel from being taken as dead.
++func pongPacket() []byte {
++	return append([]byte{0x08, 0x02, 0, 0, 0x21, 0x12, 0xa4, 0x42}, make([]byte, 12)...)
++}
++
++// The peer begins to send on the first relay while the second is still being dialed.
++func TestMediaThatArrivesDuringTheDialKeepsTheRelay(t *testing.T) {
++	after := relayFailoverAfter
++	relayFailoverAfter = time.Second
++	t.Cleanup(func() { relayFailoverAfter = after })
++	first, second := newLoopbackRelay(t), newLoopbackRelay(t)
++	first.pong, second.pong = pongPacket(), pongPacket()
++	speak := make(chan struct{})
++	first.greeting = func(int) []byte {
++		<-speak
++		return append([]byte{0x80, 0x78}, make([]byte, 40)...)
++	}
++	second.channels.Store(1) // slow then applies to its first channel
++	second.slow = time.Second
++	eng, m, _, _ := directCall(t, CallDirectionIncoming, [][]byte{{1, 2, 3}}, first.port, second.port)
++	m.localAnswered = true
++	eng.maybeStartMedia("CID")
++	eventually(t, "the second relay is dialed", 10*time.Second, func() bool { return second.channels.Load() == 2 })
++	close(speak)
++	before := first.rtp[0].Load()
++	eventually(t, "microphone goes on on the first relay", 10*time.Second, func() bool { return first.rtp[0].Load() >= before+100 })
++	if got := second.rtp[1].Load(); got != 0 {
++		t.Fatalf("the call moved away from the relay that delivers (%d packets)", got)
++	}
++}
+diff --git a/engine_media_relay_test.go b/engine_media_relay_test.go
+index 2a06ccf..4c0ae26 100644
+--- a/engine_media_relay_test.go
++++ b/engine_media_relay_test.go
+@@ -29,6 +29,8 @@ type loopbackRelay struct {
+ 	slow   time.Duration
+ 	// greeting is what channel n sends once it is open.
+ 	greeting func(n int) []byte
++	// pong, when set, answers every keepalive, so that the channel is not taken as dead.
++	pong []byte
+ }
+ 
+ func newLoopbackRelay(t *testing.T) *loopbackRelay {
+@@ -89,6 +91,9 @@ func (r *loopbackRelay) serve(n int, conn net.Conn) {
+ 			r.rtcp[n].Add(1)
+ 		case relay.RelayPacketStun:
+ 			r.stun[n].Add(1)
++			if r.pong != nil {
++				_, _ = dc.Write(r.pong)
++			}
+ 		}
+ 	}
+ }
+diff --git a/engine_own_relaylatency_test.go b/engine_own_relaylatency_test.go
+index 4ed0c5f..aebdab1 100644
+--- a/engine_own_relaylatency_test.go
++++ b/engine_own_relaylatency_test.go
+@@ -252,18 +252,22 @@ func TestTheReportedRelayStaysTheChoice(t *testing.T) {
+ 	}
+ }
+ 
+-func TestTheChosenRelayIsTriedAgainLastForAnIncomingCall(t *testing.T) {
++func TestTheChosenRelayIsTriedAgainLast(t *testing.T) {
+ 	rd := ownOffer()
+ 	rd.relayTokens = [][]byte{{1}, {2}, {3}}
+ 	last := func(inbound bool) string {
+ 		c := withChosenRelayLast(rd, inbound)
+ 		return c[len(c)-1].relayName
+ 	}
+-	if last(true) != "prg1c01" || last(false) == "prg1c01" {
+-		t.Fatalf("last candidates: in %s, out %s", last(true), last(false))
++	for _, inbound := range []bool{true, false} {
++		if chosen := getMediaRelayEndpoint(rd, inbound).relayName; last(inbound) != chosen {
++			t.Fatalf("inbound %v: last candidate %s, the other side was told %s", inbound, last(inbound), chosen)
++		}
+ 	}
+ 	rd.endpoints = rd.endpoints[1:2]
+-	if c := withChosenRelayLast(rd, true); len(c) != 0 {
+-		t.Fatalf("a single relay is retried: %d candidates", len(c))
++	for _, inbound := range []bool{true, false} {
++		if c := withChosenRelayLast(rd, inbound); len(c) != 0 {
++			t.Fatalf("inbound %v: a single relay is retried: %d candidates", inbound, len(c))
++		}
+ 	}
+ }
+diff --git a/engine_reject_test.go b/engine_reject_test.go
+index 66f53c4..23e5e5d 100644
+--- a/engine_reject_test.go
++++ b/engine_reject_test.go
+@@ -1,6 +1,7 @@
+ package meowcaller
+ 
+ import (
++	"context"
+ 	"testing"
+ 	"time"
+ 
+@@ -127,6 +128,32 @@ func TestAGroupCallPlacedHereEndsWhenEverybodyDeclined(t *testing.T) {
+ 	}
+ }
+ 
++func TestSomebodyRungAgainAfterDecliningKeepsTheCallUp(t *testing.T) {
++	var eng *engine
++	eng, _ = invitingEngine(t, func(waBinary.Node) (*waBinary.Node, error) {
++		return inviteAck(types.NewJID("100", types.HiddenUserServer),
++			rosterUser("100", "connected", 14), rosterUser("400", "outgoing", 0), rosterUser("500", "outgoing", 0)), nil
++	})
++	m := eng.calls["GROUP"]
++	m.selfLID = "100:14@lid"
++	again, other := types.NewJID("400", types.HiddenUserServer), types.NewJID("500", types.HiddenUserServer)
++	decline := func(from types.JID) bool {
++		eng.mu.Lock()
++		defer eng.mu.Unlock()
++		return m.lastGroupMemberDeclined(from)
++	}
++	decline(again)
++	if err := eng.sendParticipantInvite(context.Background(), inviteStanza(), again); err != nil {
++		t.Fatal(err)
++	}
++	if decline(other) {
++		t.Fatal("ended while the person rung again can still join")
++	}
++	if !decline(again) {
++		t.Fatal("everybody declined and the call goes on")
++	}
++}
++
+ // The phone is on another call and the computer (7) is switched off.
+ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 	settle := busySettle
+diff --git a/relay_failover.go b/relay_failover.go
+index 8685199..6b2e560 100644
+--- a/relay_failover.go
++++ b/relay_failover.go
+@@ -59,12 +59,12 @@ func relayFailoverCandidates(rd *relayData, inbound bool) []*relayEndpoint {
+ 	return out
+ }
+ 
+-// withChosenRelayLast is the failover candidates and, for an incoming call that has
+-// any, the chosen relay again at the end: it is the one the caller was told, and the
+-// caller's media may only start after the first wait on it.
++// withChosenRelayLast is the failover candidates and, when there are any, the chosen
++// relay again at the end: it is the one the other side was told, in both directions,
++// and the media of that side may only start after the first wait on it.
+ func withChosenRelayLast(rd *relayData, inbound bool) []*relayEndpoint {
+ 	candidates := relayFailoverCandidates(rd, inbound)
+-	if !inbound || len(candidates) == 0 {
++	if len(candidates) == 0 {
+ 		return candidates
+ 	}
+ 	return append(candidates, getMediaRelayEndpoint(rd, inbound))

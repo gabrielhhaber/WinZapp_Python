@@ -103,7 +103,9 @@ def test_conflicting_or_retired_state_cannot_rebind_current_call():
     scope = methods('on_voice_call_state_event')
     fn = scope['on_voice_call_state_event']
     # Valid matching identifiers would otherwise reach the existing mutation.
-    fn.__globals__.update(time=time, call_event_matches_active=lambda *a: True)
+    fn.__globals__.update(time=time, call_event_matches_active=lambda *a: True,
+                          is_terminal_call_event=lambda *a: False,
+                          is_placeholder_call_id=lambda call_id: False)
     audio = CallAudioSession(N(), CallAudioConfig('test'))
     audio.set_media_epoch(A)
     active = {'identity': 'same', 'call_id': 'same', 'peer_jid': '', 'media_epoch': A}

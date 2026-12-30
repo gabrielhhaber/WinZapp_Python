@@ -86,6 +86,7 @@ class _MainStub:
         self.i18n = _I18n()
         self.announcements = []
         self.posted = []
+        self.payloads = []
         self.stop_audio_calls = []
         self.sync_bar_calls = 0
         self.camera_starts = 0
@@ -138,6 +139,7 @@ class _MainStub:
 
     def _post_call_control(self, endpoint, payload, *, timeout=15):
         self.posted.append(endpoint)
+        self.payloads.append((endpoint, payload))
         if endpoint == "offer":
             # The whole point of the fix: end_active_call() must be able to
             # take this lock while the offer blocks here.
@@ -373,11 +375,20 @@ def test_a_cancel_during_a_successful_offer_ends_the_call_and_skips_the_camera()
     # Two ends: the user's own, which named a call WhatsApp did not have yet,
     # and the worker's, once the offer landed and really created one.
     assert stub.posted == ["offer", "end", "end"]
+    # the first has no id to name, the second names the call just created
+    assert [body for name, body in stub.payloads if name == "end"] == [{}, {"callId": "waid-1"}]
     # The camera must never come up for a call the user already cancelled.
     assert stub.camera_starts == 0
     assert stub._active_voice_call is None
     assert stub._background_work_paused() is False
     assert stub._outgoing_call_attempt is None
+
+
+def test_hanging_up_names_the_call_in_progress():
+    stub = _MainStub()
+    stub._active_voice_call = {"call_id": "WA-CALL"}
+    stub.end_active_call()
+    assert stub.payloads == [("end", {"callId": "WA-CALL"})]
 
 
 def test_a_cancelled_offer_never_ends_the_call_that_replaced_it():

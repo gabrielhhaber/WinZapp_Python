@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 23:52:04 -0300
+Subject: [PATCH] Tell a busy end from a decline
+
+A call that ends because the person is on another call ended as "rejected", and
+the user was told of a decline nobody made. OnEnd now receives "busy" for it.
+---
+ engine.go             |  7 ++++++-
+ engine_dismiss.go     |  7 +++++--
+ engine_reject_test.go | 25 ++++++++++++++++++++++++-
+ 3 files changed, 35 insertions(+), 4 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index 2844095..fa58ee1 100644
+--- a/engine.go
++++ b/engine.go
+@@ -1205,7 +1205,8 @@ func preferQualifiedPeer(current string, signaled types.JID) string {
+ // is that participant's, and on an inbound call it comes from another device of this
+ // account (the caller's <terminate> is what ends the call there). Once no rung device
+ // is left that could answer, the call ends; once one answered, no reject ends it. A
+-// group call placed here ends when everybody else in it declined.
++// group call placed here ends when everybody else in it declined. The end says "busy"
++// when it is not a decline, so that the user is not told of one.
+ func (e *engine) onReject(ev *events.CallReject) {
+ 	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/694e8185d12493f7f3d5f09082e647da8b0f91ec/src/voip/direct_ingress.rs#L506-L520
+ 	m := e.lookup(ev.CallID)
+@@ -1245,6 +1246,10 @@ func (e *engine) onReject(ev *events.CallReject) {
+ 		return
+ 	}
+ 	e.dismissRungDevices(ev.CallID, ev.From.String(), signaling.TerminateReasonRejectedElsewhere)
++	if !group && reason == "busy" {
++		e.finishCall(ev.CallID, endReasonBusy)
++		return
++	}
+ 	e.finishCall(ev.CallID, "rejected")
+ }
+ 
+diff --git a/engine_dismiss.go b/engine_dismiss.go
+index 2a8d27e..8787be9 100644
+--- a/engine_dismiss.go
++++ b/engine_dismiss.go
+@@ -101,10 +101,13 @@ func rejectIsDeviceBusy(reject *waBinary.Node) bool {
+ 	return reason == "busy" || reason == "enc"
+ }
+ 
++// endReasonBusy is what OnEnd receives when the person called is on another call.
++const endReasonBusy = "busy"
++
+ // busySettle is how long after a device said it is busy the others may still start to ring.
+ var busySettle = 5 * time.Second
+ 
+-// endIfOnlyBusyLater ends an outgoing call as declined when, busySettle after the phone
++// endIfOnlyBusyLater ends an outgoing call as busy when, busySettle after the phone
+ // said its user is on another call, no other device rings. A companion that is switched
+ // off never answers the offer, and the caller heard it ring for a minute. A busy
+ // companion decides nothing: a phone that sleeps can take longer to ring.
+@@ -124,7 +127,7 @@ func (e *engine) endIfOnlyBusyLater(callID string, m *engineCall, busy types.JID
+ 		}
+ 		e.c.log.Info().Str("call_id", callID).Msg("the only devices that rang are busy; ending the call")
+ 		e.dismissRungDevices(callID, busy.String(), signaling.TerminateReasonRejectedElsewhere)
+-		e.finishCall(callID, "rejected")
++		e.finishCall(callID, endReasonBusy)
+ 	})
+ }
+ 
+diff --git a/engine_reject_test.go b/engine_reject_test.go
+index 6a2beab..66f53c4 100644
+--- a/engine_reject_test.go
++++ b/engine_reject_test.go
+@@ -148,6 +148,8 @@ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 		t.Run(name, func(t *testing.T) {
+ 			eng, _ := rungEngine(t)
+ 			call := eng.calls["CID"].call
++			ended := make(chan string, 1)
++			call.OnEnd(func(reason string) { ended <- reason })
+ 			for _, device := range tc.rings {
+ 				preacceptFrom(eng, onDevice(device))
+ 			}
+@@ -156,7 +158,14 @@ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 				acceptFrom(eng, onDevice(7))
+ 			}
+ 			if tc.ends {
+-				eventually(t, "the call ended", 2*time.Second, func() bool { return call.State() == CallPhaseEnded })
++				select {
++				case reason := <-ended:
++					if reason != endReasonBusy {
++						t.Fatalf("ended as %q, not as busy", reason)
++					}
++				case <-time.After(2 * time.Second):
++					t.Fatal("the call did not end")
++				}
+ 				return
+ 			}
+ 			time.Sleep(4 * busySettle)
+@@ -166,3 +175,17 @@ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 		})
+ 	}
+ }
++
++func TestTheEndTellsABusyLastDeviceFromADecline(t *testing.T) {
++	for reason, want := range map[string]string{"busy": endReasonBusy, "enc": "rejected", "": "rejected"} {
++		eng, _ := rungEngine(t)
++		m := eng.calls["CID"]
++		var got string
++		m.call.OnEnd(func(r string) { got = r })
++		m.ringDevices = []types.JID{onDevice(0)}
++		eng.onReject(rejectEvent(onDevice(0), reason))
++		if got != want {
++			t.Errorf("reason %q ended the call as %q, want %q", reason, got, want)
++		}
++	}
++}

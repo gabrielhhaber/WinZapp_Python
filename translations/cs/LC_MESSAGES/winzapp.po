@@ -3881,11 +3881,47 @@ msgid "Sharing &volume (%)"
 msgstr "&Hlasitost sdílení (%)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_busy"
+msgid "{name} is on another call."
+msgstr "{name}: probíhá jiný hovor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_connection_lost"
+msgid "The call with {name} dropped because the connection was lost."
+msgstr "Hovor s {name} se přerušil, protože se ztratilo spojení."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_declined"
+msgid "{name} declined the call."
+msgstr "{name}: hovor odmítnut."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_failed"
+msgid "Could not connect the call with {name}."
+msgstr "Hovor s {name} se nepodařilo spojit."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_group_no_answer"
+msgid "Nobody joined the call in the group {name}."
+msgstr "Nikdo se nepřipojil k hovoru ve skupině {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_end_hotkey_label"
 msgid "Global hotkey to reject an incoming call or end the call in progress"
 msgstr ""
 "Globální klávesová zkratka pro odmítnutí příchozího hovoru nebo ukončení "
 "probíhajícího hovoru"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_no_answer"
+msgid "{name} did not answer."
+msgstr "{name}: hovor nebyl přijat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/call_invite.py
 msgctxt "call_invite_add_button"
@@ -4460,6 +4496,28 @@ msgstr "Účastníci hovoru: {name}"
 msgctxt "call_participants_you"
 msgid "You"
 msgstr "Vy"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_answered_elsewhere"
+msgid "Call answered on another device."
+msgstr "Hovor přijat na jiném zařízení."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_declined_elsewhere"
+msgid "Call rejected on another device."
+msgstr "Hovor odmítnut na jiném zařízení."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed"
+msgid "Missed call from {name}."
+msgstr "Zmeškaný hovor: {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed_group"
+msgid "Missed call in the group {name}."
+msgstr "Zmeškaný hovor ve skupině {name}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/live_translation.py
@@ -10989,6 +11047,21 @@ msgstr "Hovor odmítnut."
 msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Ztišit vyzvánění"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_button"
+msgid "End current call and &answer"
+msgstr "Ukončit současný a &přijmout"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_with_video_button"
+msgid "End current call and &answer with video"
+msgstr "Ukončit současný a &přijmout s videem"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_without_video_button"
+msgid "End current call and answer without &video"
+msgstr "Ukončit současný a přijmout &bez videa"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -27694,7 +27767,7 @@ msgctxt "voice_call_end_button"
 msgid "Hang up"
 msgstr "Zavěsit"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_ended"
 msgid "Call ended."
 msgstr "Hovor ukončen."
@@ -27798,6 +27871,13 @@ msgstr "Volám: {name}."
 msgctxt "voice_call_unmute_button"
 msgid "Unmute microphone"
 msgstr "Zapnout mikrofon"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/call_mute_state.py
+msgctxt "voice_call_unmute_failed"
+msgid ""
+"Your microphone is still muted for the others in the call. Mute it and "
+"unmute it again."
+msgstr "Ostatní v hovoru vás stále neslyší, mikrofon je pro ně ztlumený. Ztlumte ho a znovu zapněte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

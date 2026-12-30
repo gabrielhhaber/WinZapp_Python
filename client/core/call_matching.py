@@ -69,6 +69,18 @@ def call_event_matches_active(
     return bool(peer_jid and active_peer and same_peer(peer_jid, active_peer))
 
 
+def end_call_payload(call_id: str) -> dict:
+    """The body of ``call/end`` for the call the user hangs up. Naming it keeps
+    the hang-up off another call that starts ringing at the same moment (both
+    engines check it: callController.ts and neonize_bridge/call_media.py). A
+    placeholder or a JID (an offer that carried no id) names no call of
+    WhatsApp's: the body is then empty and the engine ends its live call."""
+    call_id = str(call_id or "")
+    if not call_id or "@" in call_id or is_placeholder_call_id(call_id):
+        return {}
+    return {"callId": call_id}
+
+
 # The call states after which a call that was ringing is over.
 TERMINAL_CALL_STATES = frozenset({
     "ENDED", "REJECTED", "FAILED", "NOT_ANSWERED",

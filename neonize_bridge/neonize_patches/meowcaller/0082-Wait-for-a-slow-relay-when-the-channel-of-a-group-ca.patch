@@ -1,0 +1,274 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Wed, 30 Dec 2026 06:32:17 -0300
+Subject: [PATCH] Wait for a slow relay when the channel of a group call went
+ silent
+
+- The silence that ends a call is not counted while another channel is opened: it
+  cut the third dial short, and a call whose relay took more than 6 s to answer
+  ended where it used to come back.
+- With a single relay in the allocation every dial has the whole time.
+---
+ engine_media.go            | 21 ++++++++++++++------
+ engine_media_relay_test.go | 39 ++++++++++++++++++++++++++++++++++++++
+ relay_reconnect.go         | 25 ++++++++++++++----------
+ relay_reconnect_test.go    | 17 +++++++----------
+ relay_traffic.go           |  8 +++++++-
+ relay_traffic_test.go      | 20 +++++++++++++++++++
+ 6 files changed, 103 insertions(+), 27 deletions(-)
+
+diff --git a/engine_media.go b/engine_media.go
+index b11ec1b..2c252c1 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -514,8 +514,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		silenced.Store(true)
+ 		return ch.Close()
+ 	})
+-	go traffic.endWhenSilent(ctx, relaySilenceLimit, time.Second, neverIsSilence, func() {
+-		log.Warn().Dur("silent_for", relaySilenceLimit).Msg("relay delivered nothing; ending the media")
++	silenceLimit := relaySilenceLimit
++	go traffic.endWhenSilent(ctx, silenceLimit, time.Second, neverIsSilence, func() {
++		log.Warn().Dur("silent_for", silenceLimit).Msg("relay delivered nothing; ending the media")
+ 		e.mediaSilent(callID, call, closeSilenced)
+ 	})
+ 
+@@ -613,14 +614,18 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			return moveGroupRelayTo(update, next, 0)
+ 		},
+ 	}
+-	moveGroupRelay := func(update groupCallUpdate, try int, limit time.Duration) bool {
++	moveGroupRelay := func(update groupCallUpdate, try int, reconnecting bool) bool {
+ 		defer movingRelay.Store(false)
+ 		nextRelay, moveErr := groupRelayData(update, inbound)
+ 		if moveErr != nil {
+ 			log.Warn().Err(moveErr).Str("call_id", callID).Msg("group allocation has no usable relay to move to")
+ 			return false
+ 		}
+-		nextRelay = relayToReconnect(nextRelay, relayNameOf(activeRelay.Load(), inbound), inbound, try)
++		inUse, limit := relayNameOf(activeRelay.Load(), inbound), time.Duration(0)
++		if reconnecting {
++			limit = groupRedialLimit(try, len(relaysToReconnect(nextRelay, inUse, inbound)))
++		}
++		nextRelay = relayToReconnect(nextRelay, inUse, inbound, try)
+ 		searching := mediaSearch.begin()
+ 		if !moveGroupRelayTo(update, nextRelay, limit) {
+ 			return false
+@@ -790,7 +795,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 							// leaving the current one until the new one is ready.
+ 							if time.Since(lastRelayMove) >= moveRetry && movingRelay.CompareAndSwap(false, true) {
+ 								lastRelayMove = time.Now()
+-								go moveGroupRelay(*update, 0, 0)
++								go moveGroupRelay(*update, 0, false)
+ 							}
+ 						} else if err != nil {
+ 							log.Warn().Err(err).Str("call_id", callID).Msg("failed to refresh group relay allocation")
+@@ -1134,10 +1139,14 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				// move to a new relay does, before the silence watchdog hangs up. The
+ 				// call may have become one while its old relays were dialed above.
+ 				if !recovered && e.callIsGroup(callID) {
++					// The silence that ends a call is not counted meanwhile: it cut short a
++					// dial that a slow network was about to finish.
++					traffic.reconnecting.Store(true)
+ 					recovered = e.reconnectGroupRelay(ctx, callID, &movingRelay, activeRelay.Load,
+ 						func(update groupCallUpdate, try int) bool {
+-							return moveGroupRelay(update, try, groupRedialLimit(try))
++							return moveGroupRelay(update, try, true)
+ 						})
++					traffic.reconnecting.Store(false)
+ 				}
+ 			}
+ 			if !recovered {
+diff --git a/engine_media_relay_test.go b/engine_media_relay_test.go
+index 13f3955..bb971f9 100644
+--- a/engine_media_relay_test.go
++++ b/engine_media_relay_test.go
+@@ -274,6 +274,45 @@ func TestAGroupCallReachesTheThirdRelayInTime(t *testing.T) {
+ 	}
+ }
+ 
++// The network is slow: the relay is reached, but later than the silence ends a call.
++func TestAGroupCallThatWentSilentWaitsForASlowRelay(t *testing.T) {
++	for _, others := range []int{0, 1} {
++		quickDials(t)
++		quickRedial(t)
++		silence, pause := relaySilenceLimit, groupReconnectPause
++		relaySilenceLimit, groupReconnectPause = 3*time.Second, 10*time.Millisecond
++		t.Cleanup(func() { relaySilenceLimit, groupReconnectPause = silence, pause })
++		r := newLoopbackRelay(t)
++		r.slow = 4 * time.Second
++		r.greeting = func(int) []byte { return peerVoice }
++		r.pong = func(n int) []byte {
++			if n == 0 {
++				return nil
++			}
++			return stunFromPeer
++		}
++		e, _, ended := startGroupMediaIn(t, r)
++		e.mu.Lock()
++		next := cloneGroupCallUpdate(*e.calls["CID"].groupUpdate)
++		next.TransactionID, next.Relay.TransactionID = 2, 2
++		for i := 0; i < others; i++ {
++			next.Relay.Endpoints = append(next.Relay.Endpoints,
++				groupCallRelayEndpoint{RelayName: "z-gone", IPv4: "127.0.0.1", Port: deadRelay(t), AuthTokenID: 1})
++		}
++		e.calls["CID"].groupUpdate = &next
++		e.mu.Unlock()
++		eventually(t, "microphone on the slow relay", 14*time.Second, func() bool {
++			return len(ended) > 0 || r.rtp[1].Load()+r.rtp[2].Load() >= 1
++		})
++		e.mu.Lock()
++		open := e.calls["CID"] != nil
++		e.mu.Unlock()
++		if len(ended) > 0 || !open {
++			t.Fatalf("%d other relays: the call ended before the relay was reached", others)
++		}
++	}
++}
++
+ // Requests of the relay still wait to be answered when its channel dies.
+ func TestABindingRequestThatCannotBeAnsweredDoesNotEndTheCall(t *testing.T) {
+ 	quickDials(t)
+diff --git a/relay_reconnect.go b/relay_reconnect.go
+index f91e80c..848ace5 100644
+--- a/relay_reconnect.go
++++ b/relay_reconnect.go
+@@ -84,12 +84,12 @@ func (e *engine) reconnectGroupRelay(
+ 	return false
+ }
+ 
+-// groupRedialLimit is how long try of a reconnection may dial; 0 is the whole limit of
+-// connectAndAllocateEndpoint. A channel that went silent is given up after relayRedialAfter,
+-// and relaySilenceLimit ends the call: with 12 s for a relay that is gone only one other was
+-// tried before that. From the third on a slow network has the time it may need.
+-func groupRedialLimit(try int) time.Duration {
+-	if try < 2 {
++// groupRedialLimit is how long try of a reconnection to one of relays may dial; 0 is the
++// whole limit of connectAndAllocateEndpoint. The first two are short, or two relays that
++// are gone use up most of relayReconnectLimit. From the third on a slow network has the
++// time it may need, and with a single relay from the first.
++func groupRedialLimit(try, relays int) time.Duration {
++	if try < 2 && relays > 1 {
+ 		return firstRelayDialLimit
+ 	}
+ 	return 0
+@@ -99,6 +99,14 @@ func groupRedialLimit(try int) time.Duration {
+ // listed, then the one the allocation gives first, then the others, and round again. The
+ // first of an allocation may answer and bridge nothing, while the one in use delivered.
+ func relayToReconnect(allocation *relayData, inUse string, inbound bool, try int) *relayData {
++	names := relaysToReconnect(allocation, inUse, inbound)
++	if len(names) == 0 {
++		return allocation
++	}
++	return allocation.choosing(names[try%len(names)])
++}
++
++func relaysToReconnect(allocation *relayData, inUse string, inbound bool) []string {
+ 	var names []string
+ 	for i := range allocation.endpoints {
+ 		if allocation.endpoints[i].relayName == inUse {
+@@ -109,10 +117,7 @@ func relayToReconnect(allocation *relayData, inUse string, inbound bool, try int
+ 	for _, ep := range relaysBesides(allocation, inUse, inbound) {
+ 		names = append(names, ep.relayName)
+ 	}
+-	if len(names) == 0 {
+-		return allocation
+-	}
+-	return allocation.choosing(names[try%len(names)])
++	return names
+ }
+ 
+ // reconnectDirectRelay opens the media of a one-to-one call again through dial, given the
+diff --git a/relay_reconnect_test.go b/relay_reconnect_test.go
+index 4e92c9f..95bcee1 100644
+--- a/relay_reconnect_test.go
++++ b/relay_reconnect_test.go
+@@ -129,20 +129,17 @@ func TestReconnectGroupRelayGoesOnUntilTheLimit(t *testing.T) {
+ 	}
+ }
+ 
+-func TestThreeRelaysAreDialedBeforeTheSilenceEndsAGroupCall(t *testing.T) {
+-	at := relayRedialAfter
++func TestTheFirstTwoRelaysOfAGroupCallAreDialedForLess(t *testing.T) {
++	var at time.Duration
+ 	for try := 0; try < 2; try++ {
+-		limit := groupRedialLimit(try)
+-		if limit <= 0 {
+-			t.Fatalf("try %d may take the whole limit", try)
++		limit := groupRedialLimit(try, 3)
++		if limit <= 0 || groupRedialLimit(try, 1) != 0 {
++			t.Fatalf("try %d: %v, of a single relay %v", try, limit, groupRedialLimit(try, 1))
+ 		}
+ 		at += limit + groupReconnectPause
+ 	}
+-	if left := relaySilenceLimit - at; left < firstRelayDialLimit {
+-		t.Fatalf("the third relay has %v", left)
+-	}
+-	if groupRedialLimit(2) != 0 {
+-		t.Fatal("a slow network never has the time it needs")
++	if at >= relayReconnectLimit || groupRedialLimit(2, 3) != 0 {
++		t.Fatalf("the third begins after %v and has %v", at, groupRedialLimit(2, 3))
+ 	}
+ }
+ 
+diff --git a/relay_traffic.go b/relay_traffic.go
+index 9839683..77cb038 100644
+--- a/relay_traffic.go
++++ b/relay_traffic.go
+@@ -22,6 +22,9 @@ const relayTrafficInterval = 5 * time.Second
+ type relayTraffic struct {
+ 	rtp, rtcp, stun, other atomic.Uint64
+ 	lastRTP                atomic.Int64 // when the last RTP packet came, Unix ns
++	// reconnecting stops the count of endWhenSilent: the channel is known to be dead, and
++	// what opens another has a limit of its own.
++	reconnecting atomic.Bool
+ 
+ 	// The STUN message types the relay answered with, so "stun=10" says
+ 	// whether that was allocate-success and pong, or an allocate error.
+@@ -114,7 +117,7 @@ func (t *relayTraffic) watch(ctx context.Context, log zerolog.Logger, interval t
+ // relaySilenceLimit is how long a call may receive nothing at all from its relay
+ // (no RTP, no SRTCP, no STUN answer to the keepalive sent every second) before the
+ // call is taken as gone.
+-const relaySilenceLimit = 30 * time.Second
++var relaySilenceLimit = 30 * time.Second
+ 
+ // relayRedialAfter is how long an answered call may receive nothing at all before its
+ // channel is taken as dead. A computer that changes network (Wi-Fi to cable) leaves a
+@@ -164,6 +167,9 @@ func (t *relayTraffic) endWhenSilent(ctx context.Context, limit, tick time.Durat
+ 			return
+ 		case <-ticker.C:
+ 		}
++		if t.reconnecting.Load() {
++			continue
++		}
+ 		now := t.counts()
+ 		if now == previous && (now != (relayTrafficCounts{}) || neverIsSilence()) {
+ 			quiet += tick
+diff --git a/relay_traffic_test.go b/relay_traffic_test.go
+index b76d237..ac81e87 100644
+--- a/relay_traffic_test.go
++++ b/relay_traffic_test.go
+@@ -75,3 +75,23 @@ func TestRelayTrafficKeepsTheCallAndNothingYetWaits(t *testing.T) {
+ 	default:
+ 	}
+ }
++
++func TestSilenceIsNotCountedWhileAnotherChannelIsOpened(t *testing.T) {
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	traffic, ended := &relayTraffic{}, make(chan struct{}, 1)
++	traffic.stun.Add(1)
++	traffic.reconnecting.Store(true)
++	go traffic.endWhenSilent(ctx, 30*time.Millisecond, 5*time.Millisecond, func() bool { return true }, func() { ended <- struct{}{} })
++	select {
++	case <-ended:
++		t.Fatal("ended while a relay was being dialed")
++	case <-time.After(200 * time.Millisecond):
++	}
++	traffic.reconnecting.Store(false)
++	select {
++	case <-ended:
++	case <-time.After(5 * time.Second):
++		t.Fatal("the silence after it is not counted")
++	}
++}

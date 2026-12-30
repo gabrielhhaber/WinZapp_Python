@@ -1,0 +1,312 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 23:18:45 -0300
+Subject: [PATCH] Keep the voice from getting later and later beside the video
+ on a slow link
+
+0071 took the shortest round trip of the last 10 s for the path itself. With a
+queue that lasts, the queue became the path every 10 s and another 100 ms were
+allowed: in 100 s at 500 kbit/s the voice was a second late. The path is now the
+shortest round trip seen on the relay in use, measured again only after 20 s
+without video, when no queue of ours can be left.
+---
+ engine_media.go                 | 32 ++++++++++++++++++---
+ engine_video_congestion_test.go | 49 +++++++++++++++++++++++++++++++--
+ relay/relay.go                  | 33 ++--------------------
+ relay/relay_loss_test.go        | 19 -------------
+ relay_switch.go                 |  7 ++---
+ relay_switch_test.go            |  4 +--
+ 6 files changed, 83 insertions(+), 61 deletions(-)
+
+diff --git a/engine_media.go b/engine_media.go
+index 09035fd..0a7cf06 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -1661,6 +1661,7 @@ type videoSender struct {
+ 	sendGated        bool
+ 	keyframeRequired bool
+ 	congested        bool // the last frame was dropped for the relay's backlog
++	path             pathDelay
+ 	askKeyframe      func()
+ 	log              zerolog.Logger
+ 	diag             *diag.Recorder
+@@ -1673,11 +1674,32 @@ const (
+ 	// voip_settings.vid_rc.sctp_buffer_high_threshold_bytes.
+ 	videoCongestionWaitingBytes = 15000
+ 	// videoCongestionLate is the queue on the way. On a slow link the frames wait in the
+-	// router, not here: at 500 kbit/s the voice was half a second late with the first limit
+-	// alone and 0.2 s with both, and more frames arrived whole.
++	// router, not here: at 500 kbit/s the voice was a second late with the first limit alone.
+ 	videoCongestionLate = 100 * time.Millisecond
++	// pathProbeAfter is how long without video empties any queue the video left.
++	pathProbeAfter = 20 * time.Second
+ )
+ 
++// pathDelay knows the round trip of the path itself, which the queue on the way adds to:
++// the shortest one seen, or the one measured after pathProbeAfter without video, for a path
++// that got longer. Renewing it sooner took the queue for the path, and the voice got later
++// all the time.
++type pathDelay struct {
++	rtt       time.Duration
++	lastVideo time.Time
++}
++
++// late is the part of rtt that is a queue.
++func (p *pathDelay) late(rtt time.Duration, now time.Time) time.Duration {
++	if rtt <= 0 {
++		return 0
++	}
++	if p.rtt == 0 || rtt < p.rtt || now.Sub(p.lastVideo) >= pathProbeAfter {
++		p.rtt = rtt
++	}
++	return rtt - p.rtt
++}
++
+ type mediaSrtcpSender struct {
+ 	mu      sync.Mutex
+ 	keys    srtp.E2eSrtpKeys
+@@ -1913,7 +1935,7 @@ func (vs *videoSender) disable() {
+ // the call left.
+ func (vs *videoSender) relayMoved() {
+ 	vs.mu.Lock()
+-	vs.keyframeRequired = true
++	vs.keyframeRequired, vs.path = true, pathDelay{lastVideo: vs.path.lastVideo}
+ 	ask := vs.active && !vs.sendGated
+ 	vs.mu.Unlock()
+ 	if ask && vs.askKeyframe != nil {
+@@ -1939,7 +1961,8 @@ func (e *engine) videoRelayMoved(callID string) {
+ // is asked of the camera at the first drop. The caller holds vs.mu.
+ func (vs *videoSender) dropForCongestion() (drop, ask bool) {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/pull/73
+-	if waiting, late := vs.ch.Backlog(); waiting <= videoCongestionWaitingBytes && late <= videoCongestionLate {
++	waiting, rtt := vs.ch.Backlog()
++	if late := vs.path.late(rtt, time.Now()); waiting <= videoCongestionWaitingBytes && late <= videoCongestionLate {
+ 		vs.congested = false
+ 		return false, false
+ 	}
+@@ -1986,6 +2009,7 @@ func (vs *videoSender) send(au []byte, duration time.Duration) {
+ 	}
+ 	frame := vs.frame
+ 	if sent > 0 {
++		vs.path.lastVideo = time.Now()
+ 		vs.frame++
+ 		if frame < 10 || frame%30 == 0 {
+ 			vs.diag.Emit("video_out", map[string]any{
+diff --git a/engine_video_congestion_test.go b/engine_video_congestion_test.go
+index 2315ae4..58b33c4 100644
+--- a/engine_video_congestion_test.go
++++ b/engine_video_congestion_test.go
+@@ -13,15 +13,19 @@ var (
+ 	testDelta = []byte{0, 0, 0, 1, 0x41, 1, 2, 3}
+ )
+ 
++// testPath is the round trip of a path with no queue.
++const testPath = 80 * time.Millisecond
++
+ // cameraOn is a video sender that already sent its first keyframe; asked receives each
+ // keyframe asked of the camera.
+ func cameraOn(t *testing.T) (sender *videoSender, ch *fakeRelay, asked chan struct{}) {
+ 	t.Helper()
++	ch, asked = newFakeRelay("relay"), make(chan struct{}, 8)
++	ch.rtt.Store(int64(testPath))
+ 	pipe, err := NewMediaPipeline(iota32(), "111111111111111:0@lid", "222222222222222:0@lid", 0x55667788, FrameSamples)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	ch, asked = newFakeRelay("relay"), make(chan struct{}, 8)
+ 	sender = &videoSender{pipe: pipe, stream: rtp.NewVideoRtpStream(0x55667788, 4500), ch: ch, active: true,
+ 		keyframeRequired: true, askKeyframe: func() { asked <- struct{}{} }, log: zerolog.Nop()}
+ 	sender.send(testIDR, 100*time.Millisecond)
+@@ -34,7 +38,7 @@ func cameraOn(t *testing.T) (sender *videoSender, ch *fakeRelay, asked chan stru
+ func TestVideoIsDroppedWholeWhileTheRelayIsCongestedAndResumesOnAKeyframe(t *testing.T) {
+ 	for name, set := range map[string]func(ch *fakeRelay, over int64){
+ 		"bytes that wait":  func(ch *fakeRelay, over int64) { ch.waiting.Store(uint64(videoCongestionWaitingBytes + over)) },
+-		"queue on the way": func(ch *fakeRelay, over int64) { ch.late.Store(int64(videoCongestionLate) + over) },
++		"queue on the way": func(ch *fakeRelay, over int64) { ch.rtt.Store(int64(testPath+videoCongestionLate) + over) },
+ 	} {
+ 		t.Run(name, func(t *testing.T) {
+ 			sender, ch, asked := cameraOn(t)
+@@ -79,3 +83,44 @@ func TestVideoWaitsForAKeyframeOnANewRelay(t *testing.T) {
+ 		t.Fatal("the keyframe was not sent")
+ 	}
+ }
++
++func TestTheQueueOnTheWayIsTheRoundTripAboveThePath(t *testing.T) {
++	var path pathDelay
++	start := time.Now()
++	for _, tc := range []struct {
++		second, rtt, late int
++		video             bool // a frame goes out after this
++	}{
++		{0, 0, 0, true},       // not measured yet
++		{0, 120, 0, true},     // the path
++		{1, 100, 0, true},     // shorter than ever seen
++		{2, 300, 200, false},  // a queue: the video stops
++		{15, 280, 180, true},  // renewing it here took the queue for the path
++		{60, 250, 150, false}, // and time alone does not renew it
++		{79, 250, 150, false}, // still held
++		{81, 250, 0, true},    // no video for 20 s: the path got longer
++		{82, 400, 150, false}, // compared with the new one
++		{83, 90, 0, true},
++	} {
++		now := start.Add(time.Duration(tc.second) * time.Second)
++		if tc.second == 60 {
++			path.lastVideo = now // it went on until now
++		}
++		if late := path.late(time.Duration(tc.rtt)*time.Millisecond, now); late != time.Duration(tc.late)*time.Millisecond {
++			t.Errorf("second %d, round trip %d ms: %v late, want %d ms", tc.second, tc.rtt, late, tc.late)
++		}
++		if tc.video {
++			path.lastVideo = now
++		}
++	}
++}
++
++func TestANewRelayHasItsOwnPath(t *testing.T) {
++	sender, ch, _ := cameraOn(t)
++	ch.rtt.Store(int64(testPath + 10*videoCongestionLate)) // farther away, with no queue
++	sender.relayMoved()
++	sender.send(testIDR, 100*time.Millisecond)
++	if ch.sentCount() != 2 {
++		t.Fatal("the video was held for the distance of the new relay")
++	}
++}
+diff --git a/relay/relay.go b/relay/relay.go
+index 2a470b6..6a814e2 100644
+--- a/relay/relay.go
++++ b/relay/relay.go
+@@ -4,7 +4,6 @@ import (
+ 	"context"
+ 	"fmt"
+ 	"net"
+-	"sync"
+ 	"time"
+ 
+ 	"github.com/pion/datachannel"
+@@ -82,7 +81,6 @@ type RelayMediaChannel struct {
+ 	dtlsConn net.Conn
+ 	assoc    *sctp.Association
+ 	dc       *datachannel.DataChannel
+-	floor    rttFloor
+ 	log      zerolog.Logger
+ }
+ 
+@@ -115,10 +113,9 @@ func (c *RelayMediaChannel) Send(data []byte) (int, error) {
+ }
+ 
+ // Backlog tells how far the channel is behind what it was given: the bytes that wait to be
+-// sent, and how much longer than usual the path takes, which is the queue on the way.
+-func (c *RelayMediaChannel) Backlog() (waiting uint64, late time.Duration) {
+-	rtt := time.Duration(c.assoc.SRTT() * float64(time.Millisecond))
+-	return waitingBytes(c.dc.BufferedAmount(), c.assoc.CWND()), c.floor.late(rtt, time.Now())
++// sent, and the round trip, which grows with the queue on the way. 0 is not measured yet.
++func (c *RelayMediaChannel) Backlog() (waiting uint64, rtt time.Duration) {
++	return waitingBytes(c.dc.BufferedAmount(), c.assoc.CWND()), time.Duration(c.assoc.SRTT() * float64(time.Millisecond))
+ }
+ 
+ // waitingBytes is the bufferedAmount of a browser, on which WhatsApp's limit is set: what
+@@ -132,30 +129,6 @@ func waitingBytes(buffered uint64, window uint32) uint64 {
+ 	return buffered - uint64(window)
+ }
+ 
+-// rttFloorWindow is how long the shortest round trip stands for the path. A path that got
+-// longer for good is taken as it is after that.
+-const rttFloorWindow = 10 * time.Second
+-
+-// rttFloor remembers the shortest round trip of the last rttFloorWindow.
+-type rttFloor struct {
+-	mu   sync.Mutex
+-	rtt  time.Duration
+-	seen time.Time
+-}
+-
+-// late is how much rtt, measured now, is above the shortest one.
+-func (f *rttFloor) late(rtt time.Duration, now time.Time) time.Duration {
+-	if rtt <= 0 {
+-		return 0 // nothing was measured yet
+-	}
+-	f.mu.Lock()
+-	defer f.mu.Unlock()
+-	if f.rtt == 0 || rtt <= f.rtt || now.Sub(f.seen) > rttFloorWindow {
+-		f.rtt, f.seen = rtt, now
+-	}
+-	return rtt - f.rtt
+-}
+-
+ // Recv reads one DataChannel message into buf, returning its length.
+ func (c *RelayMediaChannel) Recv(buf []byte) (int, error) {
+ 	// NOT VALIDATED: no vector exists for the live transport; exercised only against a real relay.
+diff --git a/relay/relay_loss_test.go b/relay/relay_loss_test.go
+index 2c0494e..5c6ea8d 100644
+--- a/relay/relay_loss_test.go
++++ b/relay/relay_loss_test.go
+@@ -229,22 +229,3 @@ func TestOnlyWhatWasNotSentWaits(t *testing.T) {
+ 		}
+ 	}
+ }
+-
+-func TestTheQueueOnTheWayIsTheRoundTripAboveTheShortestOne(t *testing.T) {
+-	var f rttFloor
+-	start := time.Now()
+-	for _, tc := range []struct{ second, rtt, late int }{
+-		{0, 0, 0},      // not measured yet
+-		{0, 120, 0},    // the path
+-		{1, 300, 180},  // a queue
+-		{2, 100, 0},    // shorter than ever seen
+-		{11, 250, 150}, // still compared with it
+-		{13, 250, 0},   // the path got longer: video must not be held for ever
+-		{14, 260, 10},
+-	} {
+-		late := f.late(time.Duration(tc.rtt)*time.Millisecond, start.Add(time.Duration(tc.second)*time.Second))
+-		if late != time.Duration(tc.late)*time.Millisecond {
+-			t.Errorf("second %d, round trip %d ms: %v late, want %d ms", tc.second, tc.rtt, late, tc.late)
+-		}
+-	}
+-}
+diff --git a/relay_switch.go b/relay_switch.go
+index 8c2a39f..abb25a2 100644
+--- a/relay_switch.go
++++ b/relay_switch.go
+@@ -12,9 +12,8 @@ type relayConn interface {
+ 	Send([]byte) (int, error)
+ 	Recv([]byte) (int, error)
+ 	Close() error
+-	// Backlog is what Send was given and waits to leave, in bytes, and how much longer
+-	// than usual the path takes.
+-	Backlog() (waiting uint64, late time.Duration)
++	// Backlog is what Send was given and waits to leave, in bytes, and the round trip.
++	Backlog() (waiting uint64, rtt time.Duration)
+ }
+ 
+ // relayRetireDelay is how long a replaced relay keeps delivering after the
+@@ -143,7 +142,7 @@ func (s *switchableRelay) Current() relayConn {
+ }
+ 
+ // Backlog is the one of the current relay.
+-func (s *switchableRelay) Backlog() (waiting uint64, late time.Duration) {
++func (s *switchableRelay) Backlog() (waiting uint64, rtt time.Duration) {
+ 	s.mu.Lock()
+ 	c := s.current
+ 	s.mu.Unlock()
+diff --git a/relay_switch_test.go b/relay_switch_test.go
+index f42e222..8767e75 100644
+--- a/relay_switch_test.go
++++ b/relay_switch_test.go
+@@ -18,7 +18,7 @@ type fakeRelay struct {
+ 	done   chan struct{}
+ 	// The backlog reported.
+ 	waiting atomic.Uint64
+-	late    atomic.Int64
++	rtt     atomic.Int64
+ 	// noRoute makes Send fail.
+ 	noRoute atomic.Bool
+ }
+@@ -38,7 +38,7 @@ func (f *fakeRelay) Send(p []byte) (int, error) {
+ }
+ 
+ func (f *fakeRelay) Backlog() (uint64, time.Duration) {
+-	return f.waiting.Load(), time.Duration(f.late.Load())
++	return f.waiting.Load(), time.Duration(f.rtt.Load())
+ }
+ 
+ func (f *fakeRelay) Recv(buf []byte) (int, error) {

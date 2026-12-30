@@ -13,6 +13,7 @@ from core.recording_state import RECORDING_PANELS, recording_panels
 from main_window.typing_feedback import stop_typing_for_capture
 from main_window.call_late_group import name_ringing_call_group
 from main_window.call_hotkeys import hang_up_source
+from main_window import call_waiting
 from main_window.exit_silence import calls_closed
 from ui.conversation_panel.call_capabilities import refresh_call_controls
 from main_window.call_desktop_audio import call_desktop_share_settings, stop_call_desktop_audio
@@ -32,10 +33,19 @@ from core.api_client import (
 from core.call_links import call_link_is_voice_only, joined_call_id
 from core.call_matching import (
     call_event_matches_active,
+    end_call_payload,
+    is_placeholder_call_id,
     is_terminal_call_event,
     ringing_calls_ended_by_event,
 )
-from core.call_tone_player import play_call_ended_sound, stop_call_tone, update_call_tone
+from core.call_end_words import (
+    call_end_message, forget_call_end, note_call_end, ring_end_message,
+)
+from core.call_mute_state import tell_mute_state
+from core import silenced_calls
+from core.call_tone_player import (
+    call_was_connected, play_call_ended_sound, stop_call_tone, update_call_tone,
+)
 from core.call_participants import active_participants_available
 from core.call_voip_errors import VoipUnavailableError, is_voip_init_failure
 from core.call_placement_errors import CallPlacementError, placement_reason
@@ -143,13 +153,14 @@ class CallsMixin:
             message,
             on_answer=lambda: self.accept_incoming_call(identity),
             on_reject=lambda: self.reject_incoming_call(identity),
-            on_stop=lambda: self.stop_incoming_call_alert(identity),
+            on_stop=lambda: self.silence_incoming_call(identity),
             on_closed=lambda: self._forget_incoming_call_dialog(identity),
             can_answer=can_answer,
             is_video=is_video,
             on_answer_without_video=(
                 lambda: self.accept_incoming_call(identity, with_video=False)
             ),
+            waiting=bool(details.get("waiting")),
         )
         self._incoming_call_dialogs[identity] = dialog
         dialog.show_accessibly()
@@ -223,6 +234,8 @@ class CallsMixin:
 
     def _on_stop_incoming_call_bar(self, _event=None):
         """Handle the native in-window silence-alert button."""
+        for identity in self._active_incoming_calls:
+            silenced_calls.silence(self, identity)
         self.stop_all_incoming_call_alerts()
 
     def _sync_incoming_call_bar(self, message: str = ""):
@@ -253,6 +266,8 @@ class CallsMixin:
             answer = getattr(self, "incoming_call_answer_button", None)
             if answer is not None:
                 answer.Enable(incoming_call_can_answer(details))
+                answer.SetLabel(self.i18n.t(call_waiting.button_label_key(
+                    "incoming_call_answer_button", bool(details.get("waiting")))))
             bar.Show()
         else:
             bar.Hide()
@@ -275,6 +290,11 @@ class CallsMixin:
         if not keep_audio_monitor:
             self._stop_incoming_call_audio_monitor()
         self._sync_incoming_call_bar()
+
+    def silence_incoming_call(self, identity: str):
+        """The user does not want to hear this call any more; the phone keeps ringing."""
+        silenced_calls.silence(self, identity)
+        self.stop_incoming_call_alert(identity)
 
     def stop_incoming_call_alert(
         self, identity: str, *, keep_audio_monitor: bool = False
@@ -1055,7 +1075,8 @@ class CallsMixin:
         if calls_closed(self):
             return
         if getattr(self, "_active_voice_call", None) is not None:
-            self.output(self.i18n.t("voice_call_already_active"), interrupt=True)
+            if not call_waiting.hang_up_and_answer(self, identity, with_video):
+                self.output(self.i18n.t("voice_call_already_active"), interrupt=True)
             return
         if engine_refuses_call(self._uses_neonize(), getattr(self, "_neonize_calls", False),
                                placing=False):
@@ -1199,7 +1220,7 @@ class CallsMixin:
 
         threading.Thread(target=_worker, daemon=True, name="calls-reject_incoming_call").start()
 
-    def end_active_call(self, _event=None, *, source: str = ""):
+    def end_active_call(self, _event=None, *, source: str = "", grace_seconds: float = 1.25):
         # A call that "dropped by itself" left only a POST /call/end in the log,
         # with nothing saying which control asked for it (issue 1378).
         logging.info("[call] hang-up requested by %s", source or hang_up_source(_event))
@@ -1220,13 +1241,15 @@ class CallsMixin:
 
         # Read now, on the UI thread: by the time the worker runs, the grace
         # teardown or a terminal event may already have cleared the record.
-        ended_call_id = str((getattr(self, "_active_voice_call", None) or {}).get("call_id") or "")
+        active = getattr(self, "_active_voice_call", None) or {}
+        active["hung_up"] = True        # its end says "call ended", not why (call_end_words)
+        ended_call_id = str(active.get("call_id") or "")
 
         def _worker():
             with self._call_action_lock:
                 try:
                     self._raise_for_call_response(
-                        self._post_call_control("end", {}), "end"
+                        self._post_call_control("end", end_call_payload(ended_call_id)), "end"
                     )
                 except Exception as exc:
                     logging.exception("[call] end failed")
@@ -1238,7 +1261,7 @@ class CallsMixin:
                         True,
                     )
                 finally:
-                    self._stop_voice_call_audio(grace_seconds=1.25)
+                    self._stop_voice_call_audio(grace_seconds=grace_seconds)
             # A failed or ignored `end` must not leave the page holding the call
             # the user was just told is over.
             self._ensure_page_call_ended(ended_call_id, delay=2.5)
@@ -1905,10 +1928,10 @@ class CallsMixin:
                         getattr(self, "_outgoing_call_attempt", None) is attempt
                         # Either this attempt's call is still the active one,
                         # or there is no call at all. NOT "some other call is
-                        # active": the "end" action is unscoped on the Node
-                        # side -- callController.ts's 'end' branch uses the
-                        # requested callId only to flag userEndedCall, while
-                        # the action itself is voipStack.endCall(2, true) /
+                        # active": the "end" action is only partly scoped on
+                        # the Node side -- callController.ts's 'end' branch
+                        # refuses for another call that rings, but for one in
+                        # progress it is voipStack.endCall(2, true) /
                         # WPP.call.end() on whatever call the page holds -- so
                         # posting it then would kill a second, live call a few
                         # seconds in with nothing spoken.
@@ -1924,7 +1947,7 @@ class CallsMixin:
                         )
                         try:
                             self._raise_for_call_response(
-                                self._post_call_control("end", {}), "end"
+                                self._post_call_control("end", end_call_payload(call_id)), "end"
                             )
                         except Exception:
                             logging.exception("[call] failed to end a cancelled outgoing call")
@@ -2010,6 +2033,7 @@ class CallsMixin:
         """Keep the modeless call window in step without repeatedly stealing focus."""
         if getattr(self, "_active_voice_call", None):
             stop_typing_for_capture(self)
+            call_waiting.call_in_progress(self)
         # Every change of the call in progress passes through here (the end of
         # a call too, queued by _stop_voice_call_audio): the end-call key goes
         # with the call.
@@ -2053,8 +2077,10 @@ class CallsMixin:
             # the Hide() may have handed the activation to another program,
             # so the main window's deactivation is not coming to do it.
             self._retry_pending_language_switch()
+            call_waiting.call_is_over(self)
             return
         CallsMixin._refresh_call_mute_button(self)
+        tell_mute_state(self)
         button = getattr(self, "voice_call_window_mute_button", None)
         name = active.get("name") or active.get("peer_jid") or self.i18n.t("unknown_contact")
         active_text = self.i18n.t(active_call_label_key(active)).format(name=name)
@@ -2132,6 +2158,7 @@ class CallsMixin:
             return
         session.set_microphone_muted(not session.microphone_muted)
         CallsMixin._refresh_call_mute_button(self)
+        tell_mute_state(self)
         t = self.i18n.t
         if not session.microphone_muted:
             text = t("voice_call_microphone_unmuted")
@@ -2150,14 +2177,26 @@ class CallsMixin:
         active_owner = getattr(self, '_active_voice_call', None)
         if is_retired_media_epoch(self, epoch):
             return
+        state = str(event.get("state") or "").upper()
+        call_id = str(event.get("id") or "")
+        peer_jid = self._normalize_jid(str(event.get("peerJid") or ""))
+        # A call that was only ringing here (declined or answered on the phone,
+        # or hung up by the caller) has no active call to match below, so its
+        # terminal state used to be dropped and the ring went on. Before the owner
+        # check: a call that waits during another one has an epoch of its own.
+        if is_terminal_call_event(state, event.get("event")):
+            if self._end_ringing_calls_from_state_event(state, call_id, peer_jid) and call_id:
+                return
+        elif (state == "INCOMING_RING"
+                and is_placeholder_call_id((active_owner or {}).get("call_id"))):
+            # The person being called is calling too. The call placed here has no id
+            # yet and is matched by its peer: it would take the id of the other.
+            return
         previous_epoch = (active_owner or {}).get('media_epoch')
         if (valid_media_epoch(previous_epoch) and valid_media_epoch(epoch)
                 and previous_epoch != epoch):
             logging.info('[call_audio] conflicting media owner ignored; active call unchanged')
             return
-        state = str(event.get("state") or "").upper()
-        call_id = str(event.get("id") or "")
-        peer_jid = self._normalize_jid(str(event.get("peerJid") or ""))
         # A real group JID, for the same reason as on_incoming_call_event():
         # the Node side infers isGroup from participant count, so the flag can
         # be asserted for a one-to-one call. A group event also names a
@@ -2175,11 +2214,6 @@ class CallsMixin:
             # call's peer it filed the call in the user's own chat, "as if
             # they had called themselves" (Neonize, reported 2026-11-09).
             call_peer_jid = ""
-        # A call that was only ringing here (declined or answered on the phone,
-        # or hung up by the caller) has no active call to match below, so its
-        # terminal state used to be dropped and the ring went on.
-        if is_terminal_call_event(state, event.get("event")):
-            self._end_ringing_calls_from_state_event(state, call_id, peer_jid)
         active = getattr(self, "_active_voice_call", None)
         if not active:
             # A call answered on the phone or from the page controls is adopted
@@ -2258,6 +2292,7 @@ class CallsMixin:
             update_call_tone(self, active, state)
 
         if call_is_over:
+            note_call_end(active, state, event.get("endReason"))
             self._confirm_call_ended(
                 active, call_id, call_peer_jid, upgraded_to_video=upgraded_to_video)
             return
@@ -2334,6 +2369,7 @@ class CallsMixin:
                 "live (state=%s engine=%s video=%s)",
                 status.get("state"), status.get("engine"), bool(status.get("isVideo")),
             )
+            forget_call_end(active)
             # The event handler already set is_video from the event itself, so
             # the upgrade is carried here explicitly rather than re-derived.
             upgraded = bool(check.get("upgraded"))
@@ -2355,8 +2391,10 @@ class CallsMixin:
         # Here and not on the raw terminal event: this is reached only once the end is
         # confirmed (a call upgraded to video sends a terminal event and goes on).
         play_call_ended_sound(self, active)
+        # before the stop, which can forget that the call was connected
+        message = call_end_message(self.i18n, active, call_was_connected(self))
         self._stop_voice_call_audio(grace_seconds=1.25)
-        self.output(self.i18n.t("voice_call_ended"), interrupt=True)
+        self.output(message, interrupt=True)
         self._watch_ended_call_log(
             call_id, active.get("peer_jid") or peer_jid, bool(active.get("outgoing")))
         # The user has just been told the call is over. If the page still
@@ -2544,17 +2582,19 @@ class CallsMixin:
         return name or self.i18n.t("unknown_group")
 
     def _end_ringing_calls_from_state_event(
-            self, state: str, call_id: str, peer_jid: str):
-        """Stop the ring of an incoming call that a ``callstate`` says is over."""
+            self, state: str, call_id: str, peer_jid: str) -> bool:
+        """Stop the ring of an incoming call that a ``callstate`` says is over; False
+        when the event is about none that rings."""
         ringing = getattr(self, "_active_incoming_calls", {})
         if not ringing:
-            return
+            return False
         ended = ringing_calls_ended_by_event(
             ringing, getattr(self, "_incoming_call_details", {}),
             call_id, peer_jid, self._chat_jids_equivalent)
         if not ended:
-            return
+            return False
         for identity in ended:
+            # on_incoming_call_event says why it stopped, whichever event came first
             details = getattr(self, "_incoming_call_details", {}).get(identity, {})
             logging.info("[incoming_call] ended by callstate state=%s id=%s", state, identity)
             self.on_incoming_call_event({
@@ -2565,7 +2605,8 @@ class CallsMixin:
             # it may have cleared this one too, so only clear what remains.
             if identity in getattr(self, "_active_incoming_calls", {}):
                 self.stop_incoming_call_alert(identity)
-        self.output(self.i18n.t("voice_call_ended"), interrupt=True)
+                self.output(ring_end_message(self.i18n, details, state), interrupt=True)
+        return True
 
     def on_incoming_call_event(self, event: dict):
         """Announce an incoming call and keep its tone playing until it ends.
@@ -2632,6 +2673,12 @@ class CallsMixin:
             # belongs to the group chat, never to the participant that rang;
             # _watch_ended_call_log() deliberately skips @g.us records.
             self._watch_ended_call_log(call_id, group_jid or peer_jid, False)
+            silenced_calls.forget(self, call_id or peer_jid)
+            rang = [
+                dict(getattr(self, "_incoming_call_details", {}).get(cid) or {})
+                for cid, jid in self._active_incoming_calls.items()
+                if (cid == call_id if call_id else jid == peer_jid)
+            ] if is_terminal_call_event(state, event_name) else []
             if call_id:
                 self._active_incoming_calls.pop(call_id, None)
                 getattr(self, "_incoming_call_details", {}).pop(call_id, None)
@@ -2671,17 +2718,22 @@ class CallsMixin:
             if not self._has_answerable_incoming_call():
                 self._stop_incoming_call_audio_monitor()
             self._sync_incoming_call_bar()
+            for details in rang:
+                self.output(ring_end_message(self.i18n, details, state), interrupt=True)
             return
 
-        # Keep the call already held by this window, including while it dials.
-        if getattr(self, "_active_voice_call", None):
+        # Keep the call already held by this window, including while it dials:
+        # the new one waits (call_waiting.py), or stays on the phone.
+        active = getattr(self, "_active_voice_call", None)
+        if active and not call_waiting.can_wait(self, active, event):
             return
         call_settings = getattr(self, "settings", {}).get("calls", {})
         if not call_settings.get("alerts_enabled", True):
             return
 
         identity = call_id or peer_jid
-        if not identity or identity in self._active_incoming_calls:
+        if (not identity or identity in self._active_incoming_calls
+                or silenced_calls.is_silenced(self, identity)):
             return
         # A real group JID is required, not merely the isGroup flag. The Node
         # side also infers isGroup from participant count
@@ -2720,13 +2772,18 @@ class CallsMixin:
             self._incoming_call_details[identity]["translation_group"] = True
         self._arm_incoming_call_watchdog(identity)
         self._incoming_call_details[identity]["message"] = message
+        if active:
+            self._incoming_call_details[identity]["waiting"] = True
         # Every answerable call gets the receive-only monitor, group calls
         # included: accepting promotes this same session to full duplex without
         # reopening the speaker. WhatsApp's own ringtone is muted by the page
         # bridge, so this is also how the caller is heard while it rings.
-        self._start_incoming_call_audio_monitor(identity)
+        if not active:
+            self._start_incoming_call_audio_monitor(identity)
         self.output(message, interrupt=True)
-        if hasattr(self, "call_incoming_sound"):
+        if active:
+            call_waiting.announce_beep(self)
+        elif hasattr(self, "call_incoming_sound"):
             self.call_incoming_sound.play()
         if call_settings.get("popup_enabled", True):
             show_popup = getattr(self, "_show_incoming_call_dialog", None)

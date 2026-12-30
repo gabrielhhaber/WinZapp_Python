@@ -40,10 +40,45 @@ def test_the_assembler_makes_60_ms_frames_at_16_khz_from_20_ms_at_48_khz():
     ("accepted_elsewhere", ("ended", "HANDLED_REMOTELY")), ("hangup", ("ended", "ENDED")),
     ("", ("ended", "ENDED")), ("server:503", ("ended", "FAILED")),
     ("offer_failed", ("ended", "FAILED")), ("relay_no_media", ("ended", "FAILED")),
-    ("media_failed", ("ended", "FAILED")),
+    ("relay_silent", ("ended", "FAILED")), ("waiting_room_heartbeat_failed", ("ended", "FAILED")),
+    ("media_failed", ("ended", "FAILED")), ("busy", ("ended", "REJECTED")),
 ])
 def test_end_reasons_become_the_clients_terminal_states(reason, expected):
     assert cm.end_state(reason) == expected
+
+
+@pytest.mark.parametrize("reason, said", [("busy", "busy"), ("rejected", None), ("timeout", None)])
+def test_the_end_of_a_call_says_when_the_person_was_busy(reason, said):
+    m, sent = media()
+    m.handle({"ev": "end", "call": m.dial("5511999990000@c.us"), "reason": reason})
+    assert sent[-1][1]["data"].get("endReason") == said
+
+
+@pytest.mark.parametrize("ringing, answered, state", [
+    (True, True, "HANDLED_REMOTELY"), (True, False, "ENDED"), (False, True, "ENDED")])
+def test_a_ring_that_ends_after_the_phone_answered_is_not_a_missed_call(ringing, answered, state):
+    m, sent = media()
+    m.answered_elsewhere = lambda call_id: answered
+    m.handle({"ev": "incoming", "call": "IN1", "peer": "5511999990000@s.whatsapp.net"})
+    if not ringing:
+        m.answer("IN1")
+    m.handle({"ev": "end", "call": "IN1", "reason": ""})
+    assert states(sent)[-1] == state
+
+
+def test_the_microphone_state_goes_out_only_in_a_connected_call():
+    m, _sent = media()
+    assert not m.mute_available()               # an older neonize build
+    told = []
+    m.calls.set_muted = lambda call_id, muted: told.append((call_id, muted)) or True
+    assert m.mute_available()
+    m.handle({"ev": "incoming", "call": "IN1", "peer": "5511999990000@s.whatsapp.net"})
+    for call_id in ("IN1", "gone", ""):
+        with pytest.raises(LookupError):
+            m.set_muted(call_id, True)
+    m.answer("IN1")
+    assert m.set_muted("IN1", True) and m.set_muted("IN1", False)
+    assert told == [("IN1", True), ("IN1", False)]
 
 
 def test_dial_target():
@@ -825,6 +860,59 @@ def test_a_call_another_device_of_this_account_holds_never_rings_nor_is_refused_
     assert not m.knows("OWN") and m._ringing() == ""
     assert m.hangup() is False and fake.hung == []
     assert states(sent) == []
+
+
+def test_a_ring_that_lasted_too_long_stops_here_without_refusing_the_call():
+    """The phone may have answered it, with the notice lost: a refusal from here
+    would take the phone out of its call."""
+    fake = OngoingCalls(remote=[None])
+    m, sent = media(fake)
+    m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
+    assert m.ring_over("IN1") and fake.hung == []
+    assert states(sent) == ["NOT_ANSWERED"]             # the client stops its alert
+    assert "IN1" in m._elsewhere                        # and it can still be joined
+    assert not m.knows("IN1") and not m.ring_over("IN1")
+    m.handle({"ev": "end", "call": "IN1", "reason": "hangup"})      # the real end, later
+    assert states(sent) == ["NOT_ANSWERED"]
+    m.remember_offer({"id": "IN2", "peerJid": "5511@c.us"})
+    assert m.answer("IN2") and not m.ring_over("IN2") and m.in_call("IN2")
+
+
+def test_a_ringing_call_whose_media_started_still_rings():
+    """The relay data of the caller starts the media before the answer."""
+    m, sent = media(OngoingCalls(remote=[None]))
+    m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
+    m.handle({"ev": "state", "call": "IN1", "phase": 3})
+    assert states(sent) == [] and m.live_call() == ""       # not busy, not silenced
+    assert m.ring_over("IN1", "accepted_elsewhere")
+    assert states(sent) == ["HANDLED_REMOTELY"]
+    m.remember_offer({"id": "IN2", "peerJid": "5511@c.us"})
+    m.handle({"ev": "state", "call": "IN2", "phase": 3})
+    assert m.answer("IN2") and m.live_call() == "IN2"
+
+
+def test_calls_held_elsewhere_are_remembered_within_a_bound():
+    m, _ = media(FakeCalls())
+    for number in range(cm.ELSEWHERE_KEPT + 3):
+        m.elsewhere(f"C{number}")
+    assert len(m._elsewhere) == cm.ELSEWHERE_KEPT
+    assert "C2" not in m._elsewhere and "C3" in m._elsewhere
+
+
+def test_hanging_up_a_call_that_just_ended_never_refuses_the_one_that_rings():
+    fake = FakeCalls()
+    m, _ = media(fake)
+    m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
+    assert not m.hangup("") and fake.hung == []
+    assert m.hangup("IN1") and fake.hung == ["IN1"]     # refused by its id, as before
+
+
+def test_the_call_state_can_be_asked_while_whatsapp_reconnects():
+    m, _ = media(FakeCalls())
+    m.dial("5511999990000@c.us")
+    s = N(client=object(), status="INITIALIZING", call_media=m, ringing_calls=calls.Pending())
+    (status, body), = run(s, [("/call/status", {"callId": "OUT1"})])
+    assert status == 200 and body["response"]["live"] is True
 
 
 def test_joining_a_call_this_account_holds_elsewhere_answers_the_invite_held_here():

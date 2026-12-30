@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 21:59:27 -0300
+Subject: [PATCH] Tell the device called that the caller's microphone is on
+
+A phone that places a call sends a <mute_v2> with its microphone state while
+the other side rings. This engine did not, and as the callee it holds its
+<accept> for it, so a call between two of these clients was answered 2 s late.
+Caller part of purpshell/meowcaller PR 58.
+---
+ engine.go                   |  1 +
+ engine_caller_relay.go      | 20 ++++++++++++++++++++
+ engine_caller_relay_test.go | 23 +++++++++++++++++++++++
+ 3 files changed, 44 insertions(+)
+
+diff --git a/engine.go b/engine.go
+index 0aa3a74..2a45e39 100644
+--- a/engine.go
++++ b/engine.go
+@@ -1051,6 +1051,7 @@ func (e *engine) onPreAccept(ev *events.CallPreAccept) {
+ 		Str("from", ev.From.String()).
+ 		Str("platform", ev.RemotePlatform).
+ 		Msg("peer preaccepted outgoing call")
++	e.announceCallerMicrophone(ev.CallID, ev.From)
+ 	e.c.diag.Emit("meta", map[string]any{
+ 		"event": "peer_preaccept", "call_id": ev.CallID,
+ 		"from": ev.From.String(), "platform": ev.RemotePlatform,
+diff --git a/engine_caller_relay.go b/engine_caller_relay.go
+index d0c31d8..533be62 100644
+--- a/engine_caller_relay.go
++++ b/engine_caller_relay.go
+@@ -85,3 +85,23 @@ func (e *engine) sendCallerTransport(callID string, to types.JID) {
+ 	}
+ 	e.c.log.Info().Str("call_id", callID).Msg("answered the callee's accept with our transport")
+ }
++
++// announceCallerMicrophone tells a device that started ringing that our microphone is on,
++// with the <mute_v2> a phone sends when it places a call. A callee running this engine
++// holds its <accept> for it, up to acceptRetryDelay.
++func (e *engine) announceCallerMicrophone(callID string, to types.JID) {
++	// Source of truth: https://github.com/purpshell/meowcaller/pull/58
++	e.mu.Lock()
++	m := e.calls[callID]
++	if m == nil || m.group || to.User == "" || (m.call != nil && m.call.hasPeerAccepted()) {
++		e.mu.Unlock()
++		return
++	}
++	creator := m.creator
++	e.mu.Unlock()
++	node := signaling.BuildMuteV2(callID, to, creator, "0")
++	node.Attrs["id"] = e.nextCallNodeID()
++	if err := e.transmitCallNode(context.Background(), node); err != nil {
++		e.c.log.Warn().Err(err).Str("call_id", callID).Msg("send caller mute state failed")
++	}
++}
+diff --git a/engine_caller_relay_test.go b/engine_caller_relay_test.go
+index 10acba2..76d85e3 100644
+--- a/engine_caller_relay_test.go
++++ b/engine_caller_relay_test.go
+@@ -118,3 +118,26 @@ func TestAGroupCallSendsNeitherStanza(t *testing.T) {
+ 		t.Fatalf("sent %v in a group call", sent)
+ 	}
+ }
++
++func TestADeviceThatStartsRingingIsToldTheCallersMicrophoneIsOn(t *testing.T) {
++	eng, m, sent := callerEngine()
++	ringing := mediaTestJID("200", 5)
++	preacceptFrom(eng, ringing)
++	if len(sent["mute_v2"]) != 1 {
++		t.Fatalf("sent %d mute_v2, want 1", len(sent["mute_v2"]))
++	}
++	node := sent["mute_v2"][0]
++	if id, _ := node.Attrs["id"].(string); id == "" || node.Attrs["to"] != ringing ||
++		node.GetChildren()[0].Attrs["mute-state"] != "0" {
++		t.Fatalf("sent %v", node)
++	}
++	acceptFrom(eng, ringing)
++	preacceptFrom(eng, mediaTestJID("200", 7))
++	if m.group = true; len(sent["mute_v2"]) != 1 {
++		t.Fatal("told a device that no longer rings")
++	}
++	preacceptFrom(eng, ringing)
++	if len(sent["mute_v2"]) != 1 {
++		t.Fatal("told somebody in a group call")
++	}
++}

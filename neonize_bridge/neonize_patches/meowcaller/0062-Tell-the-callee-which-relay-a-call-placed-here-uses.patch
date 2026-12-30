@@ -1,0 +1,442 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 21:56:53 -0300
+Subject: [PATCH] Tell the callee which relay a call placed here uses
+
+A phone that places a call sends a <relaylatency> for its relay once the offer
+is acknowledged, and a <transport> when the callee accepts. This engine sent
+neither, and on some hosts the relay then never routed the callee's media: the
+callee heard us and we heard nothing (oxidezap/whatsapp-rust issue 1098, fixed
+there by PR 1794 on live calls). Both now go out, with the id the server
+requires, and a relay that changes afterwards is told again.
+---
+ engine.go                       |  36 ++++++----
+ engine_caller_relay.go          |  87 +++++++++++++++++++++++
+ engine_caller_relay_test.go     | 120 ++++++++++++++++++++++++++++++++
+ engine_dismiss_test.go          |   3 +
+ engine_media_failed.go          |   2 +-
+ engine_own_relaylatency_test.go |  12 ++--
+ 6 files changed, 240 insertions(+), 20 deletions(-)
+ create mode 100644 engine_caller_relay.go
+ create mode 100644 engine_caller_relay_test.go
+
+diff --git a/engine.go b/engine.go
+index be167c5..0aa3a74 100644
+--- a/engine.go
++++ b/engine.go
+@@ -88,8 +88,13 @@ type engineCall struct {
+ 	// invitePeerElected: a device answered, so invitePeerDevice is that one.
+ 	invitePeerElected bool
+ 
+-	// ownRelayLatencySent: our relaylatency answer for this inbound 1:1 call went out.
++	// ownRelayLatencySent: the peer of this 1:1 call was told the relay our media joins.
+ 	ownRelayLatencySent bool
++	// offerAckDevices are the callee devices the server listed in its answer to our
++	// 1:1 offer; the relay is told to them until one answers.
++	offerAckDevices []types.JID
++	// callerTransportSent: our <transport> for the callee's <accept> went out.
++	callerTransportSent bool
+ 
+ 	// The callee <accept> is deferred until the caller's <mute_v2> arrives.
+ 	acceptPending bool
+@@ -931,15 +936,15 @@ func (e *engine) onRelay(callID string, data *waBinary.Node) {
+ 		return
+ 	}
+ 	previous, running, inbound := m.relay, m.started, m.direction == CallDirectionIncoming
+-	from, creator, tellCaller := m.from, m.creator, false
+-	if inbound && !m.group && previous != nil && (running || m.ownRelayLatencySent) {
+-		// The media runs on, or the caller was told, the relay chosen before this
++	from, creator, tellPeer := m.from, m.creator, false
++	if !m.group && previous != nil && (running || m.ownRelayLatencySent) {
++		// The media runs on, or the peer was told, the relay chosen before this
+ 		// update: it stays the choice while the update lists it.
+ 		if chosen := getMediaRelayEndpoint(previous, inbound); chosen != nil {
+ 			rd.preferred = chosen.relayName
+ 		}
+ 		if !running && relayChoiceChanged(previous, rd, inbound) {
+-			m.ownRelayLatencySent, tellCaller = false, true
++			m.ownRelayLatencySent, tellPeer = false, true
+ 		}
+ 	}
+ 	m.relay = rd
+@@ -951,7 +956,7 @@ func (e *engine) onRelay(callID string, data *waBinary.Node) {
+ 		}
+ 	}
+ 	e.mu.Unlock()
+-	if tellCaller {
++	if tellPeer {
+ 		e.reportOwnRelay(callID, from, creator)
+ 	}
+ 	if running {
+@@ -1085,6 +1090,7 @@ func (e *engine) onAccept(ev *events.CallAccept) {
+ 		if !ev.From.IsEmpty() {
+ 			current.from = ev.From
+ 			answeringPeer = preferQualifiedPeer(current.peerLID, ev.From)
++			current.offerAckDevices = nil // the relay is told to this device from here on
+ 		}
+ 		current.electPeerInviteDevice(answeringPeer)
+ 		if answeringPeer != "" && answeringPeer != current.peerLID {
+@@ -1107,6 +1113,7 @@ func (e *engine) onAccept(ev *events.CallAccept) {
+ 		m.call.markPeerAccepted()
+ 	}
+ 	e.dismissRungDevices(ev.CallID, answeringPeer, signaling.TerminateReasonAcceptedElsewhere)
++	e.sendCallerTransport(ev.CallID, ev.From)
+ 	e.c.log.Info().
+ 		Str("call_id", ev.CallID).
+ 		Str("from", ev.From.String()).
+@@ -1334,6 +1341,7 @@ func (e *engine) onCallAck(ack *waBinary.Node) {
+ 	}
+ 	e.mu.Unlock()
+ 	e.onRelay(callID, ack)
++	e.announceCallerRelay(callID, ack)
+ }
+ 
+ // onCallRaw sees every raw <call> node before whatsmeow processes it. It fires the
+@@ -1951,12 +1959,12 @@ type ownRelayLatencyEntry struct {
+ // ownRelayLatency picks the relay an inbound call's media joins (the same
+ // getMediaRelayEndpoint rule maybeStartMedia uses) and describes it; ok is false
+ // when there is no such relay or it has no IPv4 address.
+-func ownRelayLatency(rd *relayData) (entry ownRelayLatencyEntry, ok bool) {
++func ownRelayLatency(rd *relayData, inbound bool) (entry ownRelayLatencyEntry, ok bool) {
+ 	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/voip/facade.rs#L2569-L2603 (caller side, applied to the callee)
+ 	if rd == nil {
+ 		return ownRelayLatencyEntry{}, false
+ 	}
+-	ep := getMediaRelayEndpoint(rd, true)
++	ep := getMediaRelayEndpoint(rd, inbound)
+ 	if ep == nil || len(ep.addresses) == 0 {
+ 		return ownRelayLatencyEntry{}, false
+ 	}
+@@ -1988,17 +1996,18 @@ func (e *engine) answerWithOwnRelay(ev *events.CallRelayLatency) (handled bool)
+ 	return true
+ }
+ 
+-// reportOwnRelay tells the caller of an inbound 1:1 call the relay our media joins,
+-// unless it was told that one already.
++// reportOwnRelay tells the peer of a 1:1 call the relay our media joins, unless it was
++// told that one already.
+ func (e *engine) reportOwnRelay(callID string, to, creator types.JID) {
+ 	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/voip/facade.rs#L2569-L2603 (caller side, applied to the callee)
+ 	e.mu.Lock()
+ 	m := e.calls[callID]
+-	if m == nil || m.group || m.direction != CallDirectionIncoming || m.ownRelayLatencySent || m.relay == nil {
++	if m == nil || m.group || m.ownRelayLatencySent || m.relay == nil {
+ 		e.mu.Unlock()
+ 		return
+ 	}
+-	entry, ok := ownRelayLatency(m.relay)
++	entry, ok := ownRelayLatency(m.relay, m.direction == CallDirectionIncoming)
++	devices := append([]types.JID(nil), m.offerAckDevices...)
+ 	if ok {
+ 		m.ownRelayLatencySent = true
+ 	}
+@@ -2015,6 +2024,7 @@ func (e *engine) reportOwnRelay(callID string, to, creator types.JID) {
+ 		RelayName:    entry.relayName,
+ 		AddressBytes: entry.address,
+ 		CrossRegion:  entry.crossRegion,
++		Devices:      devices,
+ 	})
+ 	resp.Attrs["id"] = e.nextCallNodeID()
+ 	if err := e.transmitCallNode(context.Background(), resp); err != nil {
+@@ -2028,7 +2038,7 @@ func (e *engine) reportOwnRelay(callID string, to, creator types.JID) {
+ 	}
+ 	e.c.log.Info().Str("call_id", callID).Str("relay_name", entry.relayName).
+ 		Uint32("latency_ms", entry.latencyMs).Bool("cross_region", entry.crossRegion).
+-		Msg("told the caller the relay our media joins")
++		Msg("told the peer the relay our media joins")
+ }
+ 
+ // parseRelayData ports parse_relay_data: <key>, indexed <token>, and te2 endpoints.
+diff --git a/engine_caller_relay.go b/engine_caller_relay.go
+new file mode 100644
+index 0000000..d0c31d8
+--- /dev/null
++++ b/engine_caller_relay.go
+@@ -0,0 +1,87 @@
++package meowcaller
++
++import (
++	"context"
++
++	"github.com/purpshell/meowcaller/signaling"
++	waBinary "go.mau.fi/whatsmeow/binary"
++	"go.mau.fi/whatsmeow/types"
++)
++
++// What the caller of a one-to-one call owes the callee about the relay. A phone that
++// places a call sends a <relaylatency> for its relay when the offer is acknowledged and a
++// <transport> once the callee accepts. Without them the relay did not route the callee's
++// media to the caller on some hosts (oxidezap/whatsapp-rust issue 1098, fixed there by
++// PR 1794 and checked on live calls): the callee heard us and we heard nothing. Both need
++// an id on the <call> wrapper, or the server ignores them.
++
++// announceCallerRelay tells the devices our offer rang the relay our media joins.
++func (e *engine) announceCallerRelay(callID string, ack *waBinary.Node) {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/voip/facade.rs#L2567-L2603
++	devices := offerAckDevices(ack)
++	e.mu.Lock()
++	m := e.calls[callID]
++	if m == nil || m.group || m.direction != CallDirectionOutgoing {
++		e.mu.Unlock()
++		return
++	}
++	if m.call == nil || !m.call.hasPeerAccepted() {
++		if len(devices) == 0 {
++			devices = append(devices, m.ringDevices...)
++		}
++		m.offerAckDevices = devices
++	}
++	to, creator := m.from, m.creator
++	e.mu.Unlock()
++	e.reportOwnRelay(callID, to, creator)
++}
++
++// offerAckDevices are the callee devices the server lists in its <ack type=offer>
++// (<user><device jid>).
++func offerAckDevices(ack *waBinary.Node) []types.JID {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/voip/facade.rs#L2505-L2531
++	var out []types.JID
++	seen := map[types.JID]bool{}
++	var walk func(node *waBinary.Node)
++	walk = func(node *waBinary.Node) {
++		children := node.GetChildren()
++		for i := range children {
++			switch child := &children[i]; child.Tag {
++			case "relay": // keys and tokens, never devices
++			case "device":
++				if jid := child.AttrGetter().OptionalJIDOrEmpty("jid"); !jid.IsEmpty() && !seen[jid] {
++					seen[jid] = true
++					out = append(out, jid)
++				}
++			default:
++				walk(child)
++			}
++		}
++	}
++	walk(ack)
++	return out
++}
++
++// sendCallerTransport answers the callee's <accept> with our <transport>, once.
++func (e *engine) sendCallerTransport(callID string, to types.JID) {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/pull/1794
++	e.mu.Lock()
++	m := e.calls[callID]
++	if m == nil || m.group || to.User == "" || to.Server == "call" || m.callerTransportSent {
++		e.mu.Unlock()
++		return
++	}
++	m.callerTransportSent = true
++	creator := m.creator
++	e.mu.Unlock()
++	one := "1"
++	node := signaling.BuildTransport(&signaling.TransportParams{
++		CallID: callID, To: to, CallCreator: creator, P2PCandRound: &one, TransportMessageType: &one,
++	})
++	node.Attrs["id"] = e.nextCallNodeID()
++	if err := e.transmitCallNode(context.Background(), node); err != nil {
++		e.c.log.Error().Err(err).Str("call_id", callID).Msg("send caller transport failed")
++		return
++	}
++	e.c.log.Info().Str("call_id", callID).Msg("answered the callee's accept with our transport")
++}
+diff --git a/engine_caller_relay_test.go b/engine_caller_relay_test.go
+new file mode 100644
+index 0000000..10acba2
+--- /dev/null
++++ b/engine_caller_relay_test.go
+@@ -0,0 +1,120 @@
++package meowcaller
++
++import (
++	"context"
++	"testing"
++
++	"github.com/purpshell/meowcaller/signaling"
++	waBinary "go.mau.fi/whatsmeow/binary"
++	"go.mau.fi/whatsmeow/types"
++)
++
++// offerAck is the server's answer to an offer: two callee devices and three relays, of
++// which an outgoing call joins the one with the auth token.
++func offerAck() *waBinary.Node {
++	return &waBinary.Node{Tag: "ack", Attrs: waBinary.Attrs{"class": "call", "type": "offer"}, Content: []waBinary.Node{
++		{Tag: "user", Attrs: waBinary.Attrs{"jid": mediaTestJID("200", 0)}, Content: []waBinary.Node{
++			{Tag: "device", Attrs: waBinary.Attrs{"jid": mediaTestJID("200", 0)}},
++			{Tag: "device", Attrs: waBinary.Attrs{"jid": mediaTestJID("200", 5)}},
++			{Tag: "device", Attrs: waBinary.Attrs{"jid": mediaTestJID("200", 5)}},
++		}},
++		{Tag: "relay", Attrs: waBinary.Attrs{"call-id": "CID"}, Content: []waBinary.Node{
++			{Tag: "te2", Attrs: waBinary.Attrs{"relay_name": "fna1c01", "token_id": "0", "is_fna": "1"}, Content: []byte{192, 0, 2, 1, 0x0d, 0x96}},
++			{Tag: "te2", Attrs: waBinary.Attrs{"relay_name": "gru1c01", "token_id": "0", "auth_token_id": "1", "c2r_rtt": "21"}, Content: []byte{198, 51, 100, 1, 0x0d, 0x96}},
++		}},
++	}}
++}
++
++// callerEngine is an outgoing one-to-one call; sent collects the stanzas by tag.
++func callerEngine() (*engine, *engineCall, map[string][]waBinary.Node) {
++	eng, _ := testEngineWithOutgoingCall()
++	sent := map[string][]waBinary.Node{}
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		tag := node.GetChildren()[0].Tag
++		sent[tag] = append(sent[tag], node)
++		return nil
++	}
++	return eng, eng.calls["CID"], sent
++}
++
++func TestAnOutgoingCallTellsTheRungDevicesItsRelayOnce(t *testing.T) {
++	eng, _, sent := callerEngine()
++	eng.onCallAck(offerAck())
++	eng.onCallAck(offerAck())
++	if len(sent["relaylatency"]) != 1 {
++		t.Fatalf("sent %d relaylatency, want 1", len(sent["relaylatency"]))
++	}
++	node := sent["relaylatency"][0]
++	if id, _ := node.Attrs["id"].(string); id == "" || node.Attrs["to"] != peerJID() {
++		t.Fatalf("wrapper %v, want the peer and an id: the server ignores it without one", node.Attrs)
++	}
++	children := findChild(&node, "relaylatency").GetChildren()
++	if len(children) != 2 || children[0].Attrs["relay_name"] != "gru1c01" || children[0].Attrs["latency"] != signaling.EncodeLatency(21) {
++		t.Fatalf("got %v, want the relay an outgoing call joins at 21 ms, and a destination", children)
++	}
++	if to := children[1].GetChildren(); len(to) != 2 || to[0].Attrs["jid"] != mediaTestJID("200", 0) || to[1].Attrs["jid"] != mediaTestJID("200", 5) {
++		t.Fatalf("destination %v, want the two devices of the ack, once each", children[1])
++	}
++}
++
++func TestTheRelayGoesToTheDevicesRungWhenTheAckListsNone(t *testing.T) {
++	eng, m, sent := callerEngine()
++	m.ringDevices = []types.JID{mediaTestJID("200", 7)}
++	ack := offerAck()
++	ack.Content = ack.GetChildren()[1:]
++	eng.onCallAck(ack)
++	children := findChild(&sent["relaylatency"][0], "relaylatency").GetChildren()
++	if to := children[1].GetChildren(); len(to) != 1 || to[0].Attrs["jid"] != mediaTestJID("200", 7) {
++		t.Fatalf("destination %v, want the device rung", children[1])
++	}
++}
++
++func TestAnOutgoingCallAnswersTheAcceptWithItsTransportOnce(t *testing.T) {
++	eng, _, sent := callerEngine()
++	answering := mediaTestJID("200", 5)
++	acceptFrom(eng, answering)
++	acceptFrom(eng, answering)
++	if len(sent["transport"]) != 1 {
++		t.Fatalf("sent %d transports, want 1", len(sent["transport"]))
++	}
++	node := sent["transport"][0]
++	action := findChild(&node, "transport")
++	if id, _ := node.Attrs["id"].(string); id == "" || node.Attrs["to"] != answering {
++		t.Fatalf("wrapper %v, want the answering device and an id", node.Attrs)
++	}
++	if action.Attrs["p2p-cand-round"] != "1" || action.Attrs["transport-message-type"] != "1" || action.Attrs["call-creator"] != creatorJID() {
++		t.Fatalf("transport %v", action.Attrs)
++	}
++	net := findChild(action, "net")
++	if net == nil || net.Attrs["protocol"] != "0" || net.Attrs["medium"] != "2" || len(action.GetChildren()) != 1 {
++		t.Fatalf("transport children %v, want one <net protocol=0 medium=2>", action.GetChildren())
++	}
++}
++
++// The first relay could not be reached after the answer: the device that answered is told
++// the one in use, without a list of devices.
++func TestTheAnsweringDeviceIsToldTheRelayReached(t *testing.T) {
++	eng, m, sent := callerEngine()
++	eng.onCallAck(offerAck())
++	answering := mediaTestJID("200", 5)
++	acceptFrom(eng, answering)
++	eng.relayReached("CID", m.relay, &m.relay.endpoints[0], false)
++	if len(sent["relaylatency"]) != 2 {
++		t.Fatalf("sent %d relaylatency, want the change told", len(sent["relaylatency"]))
++	}
++	node := sent["relaylatency"][1]
++	children := findChild(&node, "relaylatency").GetChildren()
++	if node.Attrs["to"] != answering || len(children) != 1 || children[0].Attrs["relay_name"] != "fna1c01" {
++		t.Fatalf("told %v: %v, want fna1c01 to the answering device alone", node.Attrs["to"], children)
++	}
++}
++
++func TestAGroupCallSendsNeitherStanza(t *testing.T) {
++	eng, m, sent := callerEngine()
++	m.group = true
++	eng.announceCallerRelay("CID", offerAck())
++	acceptFrom(eng, mediaTestJID("200", 5))
++	if len(sent) != 0 {
++		t.Fatalf("sent %v in a group call", sent)
++	}
++}
+diff --git a/engine_dismiss_test.go b/engine_dismiss_test.go
+index 212bb6b..c2c80eb 100644
+--- a/engine_dismiss_test.go
++++ b/engine_dismiss_test.go
+@@ -45,6 +45,9 @@ func terminateTargets(t *testing.T, sent []waBinary.Node, reason string) map[typ
+ 	targets := map[types.JID]bool{}
+ 	for _, node := range sent {
+ 		kids := node.GetChildren()
++		if len(kids) == 1 && kids[0].Tag == "transport" {
++			continue // the caller's answer to the <accept>
++		}
+ 		if node.Tag != "call" || len(kids) != 1 || kids[0].Tag != "terminate" {
+ 			t.Fatalf("sent %v, want only <call><terminate>", node)
+ 		}
+diff --git a/engine_media_failed.go b/engine_media_failed.go
+index d5e9f9e..30330c5 100644
+--- a/engine_media_failed.go
++++ b/engine_media_failed.go
+@@ -56,7 +56,7 @@ func (e *engine) connectFirstRelay(ctx context.Context, callID string, rd *relay
+ }
+ 
+ // relayReached is rd with the relay the media reached as its choice. The call's own relay
+-// data follows, and the caller of an incoming call who was told another is told this one.
++// data follows, and a peer who was told another is told this one.
+ func (e *engine) relayReached(callID string, rd *relayData, ep *relayEndpoint, inbound bool) *relayData {
+ 	if ep.relayName == relayNameOf(rd, inbound) {
+ 		return rd
+diff --git a/engine_own_relaylatency_test.go b/engine_own_relaylatency_test.go
+index 3cb961b..4ed0c5f 100644
+--- a/engine_own_relaylatency_test.go
++++ b/engine_own_relaylatency_test.go
+@@ -43,7 +43,7 @@ func TestParseRelayDataKeepsRoundTripAndCrossRegion(t *testing.T) {
+ }
+ 
+ func TestOwnRelayLatencyReportsTheRelayMediaJoins(t *testing.T) {
+-	entry, ok := ownRelayLatency(ownOffer())
++	entry, ok := ownRelayLatency(ownOffer(), true)
+ 	if !ok {
+ 		t.Fatal("no entry for an offer with relays")
+ 	}
+@@ -61,20 +61,20 @@ func TestOwnRelayLatencyReportsTheRelayMediaJoins(t *testing.T) {
+ func TestOwnRelayLatencyDefaultsTo40ms(t *testing.T) {
+ 	rd := ownOffer()
+ 	rd.endpoints[1].c2rRTTMs = 0
+-	entry, ok := ownRelayLatency(rd)
++	entry, ok := ownRelayLatency(rd, true)
+ 	if !ok || entry.latencyMs != 40 {
+ 		t.Fatalf("got %+v (ok %v), want 40 ms", entry, ok)
+ 	}
+ }
+ 
+ func TestOwnRelayLatencyWithoutARelayReportsNothing(t *testing.T) {
+-	if _, ok := ownRelayLatency(nil); ok {
++	if _, ok := ownRelayLatency(nil, true); ok {
+ 		t.Fatal("reported a relay for no relay data")
+ 	}
+-	if _, ok := ownRelayLatency(&relayData{}); ok {
++	if _, ok := ownRelayLatency(&relayData{}, true); ok {
+ 		t.Fatal("reported a relay for an offer without relays")
+ 	}
+-	if _, ok := ownRelayLatency(&relayData{endpoints: []relayEndpoint{{relayName: "x", authTokenID: 1}}}); ok {
++	if _, ok := ownRelayLatency(&relayData{endpoints: []relayEndpoint{{relayName: "x", authTokenID: 1}}}, true); ok {
+ 		t.Fatal("reported a relay without an address")
+ 	}
+ }
+@@ -207,7 +207,7 @@ func TestOwnRelayAnswerLeavesGroupCallsToTheEcho(t *testing.T) {
+ func TestOwnRelayLatencyReportsTheFNARelayWhenTheMediaJoinsIt(t *testing.T) {
+ 	rd := ownOffer()
+ 	rd.endpoints[2].isFNA = true
+-	entry, ok := ownRelayLatency(rd)
++	entry, ok := ownRelayLatency(rd, true)
+ 	if !ok || entry.relayName != "fra5c01" || entry.latencyMs != 11 || entry.crossRegion {
+ 		t.Fatalf("got %+v (ok %v), want fra5c01 at 11 ms", entry, ok)
+ 	}

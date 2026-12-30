@@ -5,6 +5,7 @@ MainWindow instance, so every attribute set in MainWindow.__init__ is
 available here.
 """
 
+from main_window.call_waiting import any_waiting
 from main_window.status_bar import window_restored
 import ctypes
 import logging
@@ -222,7 +223,8 @@ class WindowLifecycleMixin:
             # half of that fix (it is no longer owned by this window either).
             answer_button = getattr(self, "incoming_call_answer_button", None)
             call_bar = getattr(self, "incoming_call_bar", None)
-            if answer_button is not None and call_bar is not None and call_bar.IsShown():
+            if (answer_button is not None and call_bar is not None and call_bar.IsShown()
+                    and not any_waiting(self)):     # the button would end the current call
                 wx.CallAfter(answer_button.SetFocus)
         if self.background_mode:
             event.Skip()

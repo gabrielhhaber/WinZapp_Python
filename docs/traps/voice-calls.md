@@ -615,10 +615,11 @@ record in place, and tearing that one down would hang up a call the user is
 in.
 
 **The cancel path's `end` POST is gated on three things, because `end` is
-unscoped on the Node side.** `callController.ts`'s `'end'` branch uses the
-requested `callId` only to set `userEndedCall` on the model; the action itself
-is `voipStack.endCall(2, true)` (or `WPP.call.end()`), which hangs up whatever
-call the page currently holds — passing an id does not scope it. A stalled
+only partly scoped on the Node side.** `callController.ts`'s `'end'` branch refuses
+(`handled: false`) when the call ringing in the engine, or being handed to it, is
+another one. Another call already **in progress** is not protected: the action is still
+`voipStack.endCall(2, true)` (or `WPP.call.end()`), which hangs up whatever call the
+page currently holds. A stalled
 offer therefore cannot post `end` on "the attempt was cancelled" alone: after
 the hang-up, `_stop_voice_call_audio(grace_seconds=1.25)` leaves the record up
 for another 1.25 s and the user is free to dial again or answer an incoming
@@ -852,6 +853,80 @@ different, and easy to get wrong:
   ourselves, the client wrote it over the call's peer and filed the call in
   the user's own chat (2026-11-09); `on_voice_call_state_event` also never
   takes this account as a call's peer.
-- No group calls, no video (`call/group/offer`, `call/upgrade-video` and an
-  offer with `isVideo` answer 501). An incoming video or group call is answered
-  with voice only.
+- **A ring that ends by itself sends nothing.** Past `calls.RING_LIMIT` the
+  bridge only stops ringing (`CallMedia.ring_over`). It used to refuse the call
+  over WhatsApp; when the notice that the phone had answered was lost or late,
+  that `<reject>` could take the phone out of its call.
+- **CallAccept can come after CallTerminate.** A call answered on the phone ends
+  here as `accepted_elsewhere`, and its CallAccept came 100 ms later
+  (2026-12-28): it marked the account busy with a call whose end had passed, and
+  nothing rang for 2 hours. `Pending` remembers the calls that are over and
+  ignores a late signal about them. An offer kept silent because of a call on
+  another device is logged (`call received during a call on another device`).
+- **Any one of the phone's signals has to be enough.** Its CallAccept alone ends
+  the ring here after `calls.ACCEPT_SETTLE` (both notices of the end can be
+  lost), and the notice of a call that never rang here, because the phone was in
+  another one, still marks it as over: its CallAccept kept the next calls from
+  ringing for `REMOTE_BUSY_TTL`. All of them go through `end_ring`.
+- **Why a call ended is chosen in one place**, `core/call_end_words.py`, for the
+  call in progress, one lost with the connection and one that only rang. The
+  bridge tells one end twice (`incomingcall` and `callstate`, `calls.py` and
+  `call_media.py`, from two threads): whichever reaches the client first ends the
+  ring and speaks, so both must carry the same state (`CallMedia.answered_elsewhere`
+  does for the second what `refine_end` does for the first), and `note_call_end`
+  never lets the plain `ENDED` hide the reason.
+- **WhatsApp Web's call state never says why a call ended** (WPPConnect). Every
+  end is `CallStateEnding` (13), `None` (0) or just a model that is gone, so the
+  words above would all be "Call ended", and a call declined on the phone would
+  be a missed one. The reason goes to WhatsApp Web's call log
+  (`CallLogResult`, `CALL_TERM_REASON`) and, for a busy person, to the model's
+  `peerBusy`, which is cleared at the end. `api_patches/src/util/callEndReason.ts`
+  reads them there, keeps them by call id and gives the end the state the Neonize
+  bridge would send; as they come before or after the state, a plain end waits up
+  to 750 ms for its reason. An end nobody explains is still sent as `ENDED`.
+- **A call that comes in during another one waits**
+  (`main_window/call_waiting.py`). It lives with the other ringing calls, marked
+  `waiting`, so its end, popup, bar and keys are theirs. Three things differ on
+  purpose: the popup opens focused on "Close window" and the bar does not take the
+  focus (the first button would hang up the current call); its `callstate` carries
+  a media epoch of its own, so a ring is ended before the owner check of
+  `on_voice_call_state_event`; and a ringing call never lends its id to one placed
+  here that has none yet. Answering it goes through `end_active_call` and then
+  through `accept_incoming_call`, once `_sync_voice_call_bar` sees no call.
+- **WhatsApp Web's engine holds one call, so with WPPConnect the second one is kept
+  out of it** (`api_patches/src/util/callWaiting.ts`). The page wraps
+  `WAWebHandleVoipCallOffer.handleVoipCallOffer`: while a call is in progress the
+  offer stays there, the client is told with `waiting: true`, and the offer and
+  every later message of that call go to the engine, in order, once the first is
+  over. The caller hears it ring meanwhile: WhatsApp Web sends the receipt of an
+  offer before that function. Limits: one call waits at most, and only during a
+  call in progress; two that ring together behave as they always did
+  (`call_in_progress` is Neonize's). `call/reject` of a waiting call never touches
+  the audio bridge, which belongs to the call in progress, even when the wait ended a
+  moment before, and `call/accept` waits for the engine to have the call. The state poll
+  tells the end of the first call when the second takes `activeCall` before the engine
+  said it was over. The second offer the client then gets must not ring a call that the
+  user silenced (`core/silenced_calls.py`).
+- **`rejectCall()` is gone from WhatsApp Web's voice stack** (seen live on
+  2026-12-30); `rejectCallWithEndReason(2)` replaced it. A native name that
+  disappears fails at the first use only: look at the method list of
+  `getCachedVoipStackInterface()` over CDP when a call action starts to fail.
+- **The others are told when the microphone is muted** (`core/call_mute_state.py`,
+  route `call/mute`). With Neonize it is only shown; WinZapp does the silencing. The
+  page's engine (WPPConnect, `setCallMute`) also stops sending, so an unmute that
+  fails is tried again and then spoken, once. A request that failed may still have been
+  applied (the client gives up before the page does): what the engine holds is then
+  unknown and the next state is always sent. A 404 with `status: "Disconnected"` is
+  such a failure, not an older server without the route. For both, the shared desktop audio goes on
+  while the microphone is muted, and then the others are not told it is. `tell_mute_state`
+  is called at every change and sends only what they do not know yet.
+- **A WhatsApp drop does not end the call.** Its audio has its own relay.
+  `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking
+  `call/status` (answered while disconnected), and when it does end it, ends it
+  in the bridge too (while still offline the other person is not told; their
+  side ends it for lack of media). WPPConnect still ends it at once.
+- **`call/end` names the call** (`call_matching.end_call_payload`), and without
+  an id the bridge ends only a live call, never one that is just ringing. WhatsApp
+  Web's `endCall()` takes no call: the route checks that the one ringing in the engine
+  is not another, because a call that waited is there about 250 ms after the first one
+  ended, and the client may still be hanging up the first (`handled: false`).

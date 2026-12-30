@@ -6,9 +6,10 @@ as a WAV in the cache and plays it in a loop through the app's sound system.
 """
 import logging
 import os
+from dataclasses import replace
 
 from core.call_tones import (
-    CONNECTING, RECONNECTING, Tone, ringback_for, synthesize_wav,
+    CONNECTING, INCOMING_PENDING_CALL, RECONNECTING, Tone, ringback_for, synthesize_wav,
 )
 
 
@@ -117,14 +118,31 @@ def stop_call_tone(mw) -> None:
         player.stop()
 
 
-def _player_of(mw) -> CallTonePlayer:
-    player = getattr(mw, "_call_tone_player", None)
+def play_waiting_tone(mw) -> None:
+    """One double beep: somebody calls during a call. On a player of its own, or the
+    ringback of a call that is still being placed would stop."""
+    try:
+        player = _player_of(mw, "_call_waiting_tone_player")
+        player.stop()
+        player.play(replace(INCOMING_PENDING_CALL, repeats=1))
+    except Exception:
+        logging.exception("[call_tone] could not play the waiting tone")
+
+
+def _player_of(mw, attribute: str = "_call_tone_player") -> CallTonePlayer:
+    player = getattr(mw, attribute, None)
     if player is None:
         from app_paths import data_path
         from core.sound_system import load_sound
-        player = mw._call_tone_player = CallTonePlayer(
+        player = CallTonePlayer(
             mw.sound_system, data_path("cache", "call_tones"), load_sound)
+        setattr(mw, attribute, player)
     return player
+
+
+def call_was_connected(mw) -> bool:
+    """Whether the call in progress was already connected: somebody answered."""
+    return getattr(mw, "_voice_call_last_announced_state", "") in ("ACTIVE", "REJOINING")
 
 
 def play_call_ended_sound(mw, active: dict) -> None:

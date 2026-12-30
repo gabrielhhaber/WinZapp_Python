@@ -3887,9 +3887,45 @@ msgid "Sharing &volume (%)"
 msgstr "Sharing &volume (%)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_busy"
+msgid "{name} is on another call."
+msgstr "{name} is on another call."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_connection_lost"
+msgid "The call with {name} dropped because the connection was lost."
+msgstr "The call with {name} dropped because the connection was lost."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_declined"
+msgid "{name} declined the call."
+msgstr "{name} declined the call."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_failed"
+msgid "Could not connect the call with {name}."
+msgstr "Could not connect the call with {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_group_no_answer"
+msgid "Nobody joined the call in the group {name}."
+msgstr "Nobody joined the call in the group {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_end_hotkey_label"
 msgid "Global hotkey to reject an incoming call or end the call in progress"
 msgstr "Global hotkey to reject an incoming call or end the call in progress"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_no_answer"
+msgid "{name} did not answer."
+msgstr "{name} did not answer."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/call_invite.py
 msgctxt "call_invite_add_button"
@@ -4464,6 +4500,28 @@ msgstr "Call participants: {name}"
 msgctxt "call_participants_you"
 msgid "You"
 msgstr "You"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_answered_elsewhere"
+msgid "Call answered on another device."
+msgstr "Call answered on another device."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "call_ring_declined_elsewhere"
+msgid "Call rejected on another device."
+msgstr "Call rejected on another device."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed"
+msgid "Missed call from {name}."
+msgstr "Missed call from {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_ring_missed_group"
+msgid "Missed call in the group {name}."
+msgstr "Missed call in the group {name}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/live_translation.py
@@ -11006,6 +11064,21 @@ msgstr "Call rejected."
 msgctxt "incoming_call_silence_button"
 msgid "&Silence alert"
 msgstr "&Silence alert"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_button"
+msgid "End current call and &answer"
+msgstr "End current call and &answer"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_with_video_button"
+msgid "End current call and &answer with video"
+msgstr "End current call and &answer with video"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_without_video_button"
+msgid "End current call and answer without &video"
+msgstr "End current call and answer without &video"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -27760,7 +27833,7 @@ msgctxt "voice_call_end_button"
 msgid "Hang up"
 msgstr "Hang up"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "voice_call_ended"
 msgid "Call ended."
 msgstr "Call ended."
@@ -27864,6 +27937,15 @@ msgstr "Calling {name}."
 msgctxt "voice_call_unmute_button"
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/call_mute_state.py
+msgctxt "voice_call_unmute_failed"
+msgid ""
+"Your microphone is still muted for the others in the call. Mute it and "
+"unmute it again."
+msgstr ""
+"Your microphone is still muted for the others in the call. Mute it and "
+"unmute it again."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

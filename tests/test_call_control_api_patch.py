@@ -27,6 +27,8 @@ def test_wppconnect_patch_exposes_voice_call_control_routes():
     assert "initWAWebVoip" in controller
     assert "acceptCall(true" in controller
     assert "rejectCall()" in controller
+    assert "rejectCallWithEndReason(2)" in controller
+    assert '/api/:session/call/mute' in routes
     assert "endCall(2, true)" in controller
     assert "WPP.call.accept" in controller
     assert "WPP.call.rejectCall" in controller

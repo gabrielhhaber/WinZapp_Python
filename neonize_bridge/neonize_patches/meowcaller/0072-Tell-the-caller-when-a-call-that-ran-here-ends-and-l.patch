@@ -1,0 +1,127 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 22:36:18 -0300
+Subject: [PATCH] Tell the caller when a call that ran here ends, and let a
+ phone wake up
+
+Review of 0068. The server can refuse our <accept> and the call still run here;
+hanging it up then told nobody, and the caller stayed in a silent call. A call that
+got media is ended for both. And only a busy phone ends an outgoing call early: a
+busy companion did it while the phone was still waking up.
+---
+ engine.go                   |  3 ++-
+ engine_dismiss.go           |  8 ++++++--
+ engine_media_failed_test.go | 35 ++++++++++++++++++++++++-----------
+ engine_reject_test.go       |  4 +++-
+ 4 files changed, 35 insertions(+), 15 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index ccebed4..2844095 100644
+--- a/engine.go
++++ b/engine.go
+@@ -927,7 +927,8 @@ func (e *engine) hangupWithReason(c *Call, reason string) error {
+ 	to, creator := c.peer, c.peer
+ 	if m != nil {
+ 		e.mu.Lock()
+-		refused := m.acceptRefused
++		// A call that got media runs here, whatever the server said of our <accept>.
++		refused := m.acceptRefused && c.State() != CallPhaseActive
+ 		to, creator = m.from, m.creator
+ 		e.mu.Unlock()
+ 		if refused {
+diff --git a/engine_dismiss.go b/engine_dismiss.go
+index 289f961..2a8d27e 100644
+--- a/engine_dismiss.go
++++ b/engine_dismiss.go
+@@ -104,10 +104,14 @@ func rejectIsDeviceBusy(reject *waBinary.Node) bool {
+ // busySettle is how long after a device said it is busy the others may still start to ring.
+ var busySettle = 5 * time.Second
+ 
+-// endIfOnlyBusyLater ends an outgoing call as declined when, busySettle after a device
++// endIfOnlyBusyLater ends an outgoing call as declined when, busySettle after the phone
+ // said its user is on another call, no other device rings. A companion that is switched
+-// off never answers the offer, and the caller heard it ring for a minute.
++// off never answers the offer, and the caller heard it ring for a minute. A busy
++// companion decides nothing: a phone that sleeps can take longer to ring.
+ func (e *engine) endIfOnlyBusyLater(callID string, m *engineCall, busy types.JID) {
++	if busy.Device != 0 {
++		return
++	}
+ 	time.AfterFunc(busySettle, func() {
+ 		e.mu.Lock()
+ 		over := e.calls[callID] == m && !m.group && m.unanswered()
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index e4d7e43..fec4223 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -209,17 +209,30 @@ func TestASilentRelayEndsOnlyAnAnsweredCall(t *testing.T) {
+ 	}
+ }
+ 
+-// The call may be running on the phone, which our <terminate> would end.
+-func TestHangingUpAfterARefusedAnswerSendsNothing(t *testing.T) {
+-	for _, refused := range []bool{false, true} {
+-		_, m, terminates, ended := directCall(t, CallDirectionIncoming, nil)
+-		m.localAnswered, m.acceptRefused = true, refused
+-		if err := m.call.Hangup(); err != nil {
+-			t.Fatal(err)
+-		}
+-		if len(ended) != 1 || (terminates.Load() == 0) != refused {
+-			t.Fatalf("refused %v: ended %d, terminates %d", refused, len(ended), terminates.Load())
+-		}
++// The call may be running on the phone, which our <terminate> would end; once its media
++// came it runs here, and the caller has to be told.
++func TestHangingUpAfterARefusedAnswerTellsTheCallerOnlyIfTheCallRanHere(t *testing.T) {
++	for name, tc := range map[string]struct {
++		refused, media bool
++		sent           int32
++	}{
++		"taken":               {sent: 1},
++		"refused":             {refused: true},
++		"refused, with media": {refused: true, media: true, sent: 1},
++	} {
++		t.Run(name, func(t *testing.T) {
++			_, m, terminates, ended := directCall(t, CallDirectionIncoming, nil)
++			m.localAnswered, m.acceptRefused = true, tc.refused
++			if tc.media {
++				m.call.setPhase(CallPhaseActive)
++			}
++			if err := m.call.Hangup(); err != nil {
++				t.Fatal(err)
++			}
++			if len(ended) != 1 || terminates.Load() != tc.sent {
++				t.Fatalf("ended %d, terminates %d", len(ended), terminates.Load())
++			}
++		})
+ 	}
+ }
+ 
+diff --git a/engine_reject_test.go b/engine_reject_test.go
+index 2d0e733..6a2beab 100644
+--- a/engine_reject_test.go
++++ b/engine_reject_test.go
+@@ -134,6 +134,7 @@ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 	t.Cleanup(func() { busySettle = settle })
+ 	for name, tc := range map[string]struct {
+ 		reason        string
++		from          uint16
+ 		rings         []uint16
+ 		answers, ends bool
+ 	}{
+@@ -142,6 +143,7 @@ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 		"a companion rings":      {reason: "busy", rings: []uint16{0, 7}},
+ 		"a companion answered":   {reason: "busy", answers: true},
+ 		"could not decrypt":      {reason: "enc"},
++		"a busy companion":       {reason: "busy", from: 7},
+ 	} {
+ 		t.Run(name, func(t *testing.T) {
+ 			eng, _ := rungEngine(t)
+@@ -149,7 +151,7 @@ func TestABusyPhoneEndsTheCallUnlessAnotherDeviceRings(t *testing.T) {
+ 			for _, device := range tc.rings {
+ 				preacceptFrom(eng, onDevice(device))
+ 			}
+-			eng.onReject(rejectEvent(onDevice(0), tc.reason))
++			eng.onReject(rejectEvent(onDevice(tc.from), tc.reason))
+ 			if tc.answers {
+ 				acceptFrom(eng, onDevice(7))
+ 			}

@@ -72,6 +72,10 @@
     "16aebe14efd3": "Configurações: salvar uma configuração não espera mais pelo banco de dados de me",
     "61136b1ffa13": "Conversas: o botão \"Dados da conversa\" agora mostra o nome do contato junto da p",
     "c8e4fd3fc39d": "Conversas: digitar a letra inicial na lista de conversas (e na de arquivadas) vo",
+    "4a6a6f8cbc8c": "Mensagens agendadas: o horário de uma mensagem agendada agora é escolhido em lis",
+    "cd0ddacc7406": "Mensagens: selecionar muitas mensagens de uma vez (Ctrl+Shift+Espaço, Shift+Home",
+    "fe75fc4b1834": "Gerenciador de armazenamento: os tamanhos agora são escritos em unidades decimai",
+    "13ce16181f76": "Mensagens: Alt+C, Ctrl+C e Ctrl+Shift+C não ficam mais em silêncio quando não há",
     "bfb9e28a82aa": "Datas e horas: a última sincronização na barra de status, os detalhes do canal, ",
     "a9f8dad2c20b": "Porta da API local: a opção \"Iniciar a API local em uma porta fixa\" das configur",
     "747358d15267": "Mensagens de voz: pressione Shift+Enter numa mensagem de voz ou arquivo de áudio",
@@ -322,13 +326,17 @@
     "84589be0cc37": "Atalhos dos grupos de opções: Alt mais a letra do nome de um grupo de botões de ",
     "630576381ffc": "Chamadas de vídeo (Neonize): a imagem da outra pessoa podia ficar parada quase a",
     "7908b3c3e1e0": "Status: na janela \"Meu status\", os seus vídeos agora tocam sozinhos e a imagem o",
+    "88ba54b7120e": "Mensagens: a prévia do link e a citação de uma resposta continuam na linha da me",
     "be67590f0082": "Sair: fechar o WinZapp não espera mais 15 segundos por uma conta do motor Neoniz",
     "97a4786dde8f": "Meta AI (WPPConnect): o aceite dos termos de serviço feito na janela do WinZapp ",
     "65c6584c36b1": "Notificações: o texto da mensagem agora termina com ponto final antes da linha \"",
-    "13ce16181f76": "Mensagens: Alt+C, Ctrl+C e Ctrl+Shift+C não ficam mais em silêncio quando não há",
-    "fe75fc4b1834": "Gerenciador de armazenamento: os tamanhos agora são escritos em unidades decimai",
-    "cd0ddacc7406": "Mensagens: selecionar muitas mensagens de uma vez (Ctrl+Shift+Espaço, Shift+Home",
-    "4a6a6f8cbc8c": "Mensagens agendadas: o horário de uma mensagem agendada agora é escolhido em lis",
-    "88ba54b7120e": "Mensagens: a prévia do link e a citação de uma resposta continuam na linha da me"
+    "1bd547f76306": "Chamadas (Neonize): depois que você atendia uma chamada no celular, o WinZapp po",
+    "5e1352b17f7f": "Chamadas (Neonize): chamadas recebidas que conectavam sem áudio devem agora ter ",
+    "6d5a1fac8798": "Chamadas (Neonize): se a conexão de áudio de uma chamada individual cair no meio",
+    "a2cb45302590": "Chamadas: quando uma ligação que você fez termina, o leitor de tela diz o motivo",
+    "eb3a0cc6f515": "Chamadas: quando uma ligação recebida para de tocar, o leitor de tela diz o que ",
+    "26896ec6b7cd": "Chamadas: quando alguém liga enquanto você já está em uma ligação, o WinZapp toc",
+    "ce3205237c44": "Chamadas: quando você silencia o microfone durante uma ligação, o WhatsApp das o",
+    "a3098026e15d": "Chamadas (WPPConnect): o botão \"Recusar\" de uma ligação recebida voltou a recusa"
   }
 }

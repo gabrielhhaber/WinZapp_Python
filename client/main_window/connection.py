@@ -15,7 +15,7 @@ import threading
 import time
 import wx
 from core import tls_trust
-from core.call_teardown import end_call_without_connection
+from core.call_teardown import connection_lost
 from main_window.http_pool import _http_session
 from core.api_client import (
     api_get,
@@ -912,7 +912,7 @@ class ConnectionMixin:
             else:
                 wx.CallAfter(self._invalidate_contact_presence)
         if not connected:
-            end_call_without_connection(self, "WhatsApp went offline")
+            connection_lost(self, "WhatsApp went offline", confirmed=confirmed)
         # Nothing to do only when the flag *and* the derived offline state are
         # both already consistent with `connected`. _shutting_down already
         # returned above, so the check below can only mean still-updating or

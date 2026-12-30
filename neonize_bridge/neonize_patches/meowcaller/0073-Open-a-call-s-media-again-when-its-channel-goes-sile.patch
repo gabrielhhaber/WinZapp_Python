@@ -1,0 +1,248 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 22:48:02 -0300
+Subject: [PATCH] Open a call's media again when its channel goes silent
+ without an error
+
+A computer that changes network, Wi-Fi to cable, keeps a channel that reports no
+error and that the relay no longer knows: the call went mute and ended after 30 s.
+After 10 s with nothing at all, not even the answers to the keepalive, the channel
+is closed and the recoveries of 0034 and 0069 open another. While the call still
+rings the media is only forgotten, so that the answer starts it on a new one.
+---
+ engine_media.go             | 24 ++++++++++++---
+ engine_media_failed_test.go |  7 +++++
+ engine_media_relay_test.go  | 14 ++++++++-
+ engine_media_return_test.go | 58 +++++++++++++++++++++++++++++++++++++
+ relay_switch.go             |  7 +++++
+ relay_traffic.go            | 32 ++++++++++++++++++++
+ 6 files changed, 137 insertions(+), 5 deletions(-)
+
+diff --git a/engine_media.go b/engine_media.go
+index 6334ed2..09035fd 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -508,12 +508,13 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	neverIsSilence := func() bool { return e.inGroupCall(callID) }
+ 	// Set before a silent relay is closed on purpose: that end is not a broken channel.
+ 	var silenced atomic.Bool
++	closeSilenced := closerFunc(func() error {
++		silenced.Store(true)
++		return ch.Close()
++	})
+ 	go traffic.endWhenSilent(ctx, relaySilenceLimit, time.Second, neverIsSilence, func() {
+ 		log.Warn().Dur("silent_for", relaySilenceLimit).Msg("relay delivered nothing; ending the media")
+-		e.mediaSilent(callID, call, closerFunc(func() error {
+-			silenced.Store(true)
+-			return ch.Close()
+-		}))
++		e.mediaSilent(callID, call, closeSilenced)
+ 	})
+ 
+ 	// Inbound calls are torn down by the caller within ~400ms if the relay bind never
+@@ -632,6 +633,21 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		e.videoRelayMoved(callID)
+ 		return true
+ 	}
++	// Opened again by the receive loop, which sees the channel end, or by the answer when
++	// the call still rings. relaySilenceLimit still ends a call whose relays all stay silent.
++	redialAfter := relayRedialAfter
++	go traffic.redialWhenSilent(ctx, redialAfter, time.Second, ch.Current, func() {
++		if movingRelay.Load() {
++			return
++		}
++		log.Warn().Str("call_id", callID).Dur("silent_for", redialAfter).
++			Msg("relay delivers nothing any more; closing its channel to open another")
++		if !e.callAnswered(callID) {
++			_ = closeSilenced()
++			return
++		}
++		_ = ch.Current().Close()
++	})
+ 	// A relay that answers the allocate but never bridges the peer's media: move to
+ 	// the next relay of the allocation, and end the call when none does
+ 	// (relay_failover.go). Group calls move relays through their own allocations.
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index fec4223..50325cb 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -30,6 +30,13 @@ func quickDials(t *testing.T) {
+ 	t.Cleanup(func() { firstRelayDialLimit, firstRelayDialPause = limit, pause })
+ }
+ 
++// quickRedial takes a channel as dead after a second of silence.
++func quickRedial(t *testing.T) {
++	after := relayRedialAfter
++	relayRedialAfter = time.Second
++	t.Cleanup(func() { relayRedialAfter = after })
++}
++
+ // directCall is a one-to-one call ready for media on the relays of the ports, in the
+ // order they are preferred. terminates counts the <terminate> that went out.
+ func directCall(t *testing.T, direction CallDirection, tokens [][]byte, ports ...uint16) (eng *engine, m *engineCall, terminates *atomic.Int32, ended chan string) {
+diff --git a/engine_media_relay_test.go b/engine_media_relay_test.go
+index f460901..2a06ccf 100644
+--- a/engine_media_relay_test.go
++++ b/engine_media_relay_test.go
+@@ -74,7 +74,7 @@ func (r *loopbackRelay) serve(n int, conn net.Conn) {
+ 			_, _ = dc.Write(packet)
+ 		}
+ 	}
+-	r.onOpen(n, conn)
++	r.onOpen(n, endedAloud{conn, assoc})
+ 	buf := make([]byte, 1500)
+ 	for {
+ 		size, err := dc.Read(buf)
+@@ -93,6 +93,18 @@ func (r *loopbackRelay) serve(n int, conn net.Conn) {
+ 	}
+ }
+ 
++// endedAloud also ends the SCTP association when it is closed: the DTLS goodbye alone is
++// not always received, and the client then never learns that the channel is gone.
++type endedAloud struct {
++	net.Conn
++	assoc *sctp.Association
++}
++
++func (c endedAloud) Close() error {
++	c.assoc.Abort("gone")
++	return c.Conn.Close()
++}
++
+ // startGroupMedia runs the media of a group call with one other participant on r.
+ func startGroupMedia(t *testing.T, r *loopbackRelay) (cancel context.CancelFunc, ended <-chan error) {
+ 	t.Helper()
+diff --git a/engine_media_return_test.go b/engine_media_return_test.go
+index b264cf3..53310ea 100644
+--- a/engine_media_return_test.go
++++ b/engine_media_return_test.go
+@@ -8,6 +8,7 @@ import (
+ 	"testing"
+ 	"time"
+ 
++	"github.com/purpshell/meowcaller/relay"
+ 	waBinary "go.mau.fi/whatsmeow/binary"
+ )
+ 
+@@ -230,3 +231,60 @@ func TestARelayThatFailsAsItIsSwitchedToIsReported(t *testing.T) {
+ 		_ = s.Close()
+ 	}
+ }
++
++// The computer changed network: no error, and nothing arrives any more.
++func TestAnAnsweredCallOpensAnotherChannelWhenItsOwnGoesSilent(t *testing.T) {
++	for name, answered := range map[string]bool{"answered": true, "ringing": false} {
++		t.Run(name, func(t *testing.T) {
++			quickDials(t)
++			quickRedial(t)
++			firstRelayDialLimit = 2 * time.Second
++			r := newLoopbackRelay(t)
++			r.greeting = func(int) []byte { return peerReport } // and then nothing
++			eng, m, _, ended := directCall(t, CallDirectionIncoming, [][]byte{{1, 2, 3}}, r.port)
++			m.localAnswered = answered
++			eng.maybeStartMedia("CID")
++			if answered {
++				eventually(t, "microphone on a second channel", 10*time.Second, func() bool { return r.rtp[1].Load() >= 5 })
++			} else {
++				eventually(t, "the media started", 5*time.Second, func() bool { return started(eng, m) })
++				eventually(t, "the media forgotten", 6*time.Second, func() bool { return !started(eng, m) })
++				if r.channels.Load() != 1 {
++					t.Fatal("a call that still rings was dialed again")
++				}
++				if err := m.call.Answer(); err != nil {
++					t.Fatal(err)
++				}
++				eventually(t, "microphone after the answer", 10*time.Second, func() bool { return r.rtp[1].Load() >= 5 })
++			}
++			if len(ended) != 0 {
++				t.Fatal("the call was ended")
++			}
++		})
++	}
++}
++
++func TestAChannelIsDialedAgainOnlyAfterItsOwnSilence(t *testing.T) {
++	const after, tick = 60 * time.Millisecond, 10 * time.Millisecond
++	var traffic relayTraffic
++	var inUse atomic.Pointer[fakeRelay]
++	inUse.Store(newFakeRelay("a"))
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	redials := make(chan *fakeRelay, 16)
++	go traffic.redialWhenSilent(ctx, after, tick, func() relayConn { return inUse.Load() }, func() { redials <- inUse.Load() })
++	time.Sleep(3 * after)
++	if len(redials) != 0 {
++		t.Fatal("a relay that never delivered anything is the failover's to judge")
++	}
++	traffic.note(relay.RelayPacketStun)
++	silent := inUse.Load()
++	select {
++	case got := <-redials:
++		if got != silent {
++			t.Fatal("the wrong channel was blamed")
++		}
++	case <-time.After(3 * time.Second):
++		t.Fatal("a silent channel was kept")
++	}
++}
+diff --git a/relay_switch.go b/relay_switch.go
+index 4e67b8f..8c2a39f 100644
+--- a/relay_switch.go
++++ b/relay_switch.go
+@@ -135,6 +135,13 @@ func (s *switchableRelay) Send(data []byte) (int, error) {
+ 	return n, err
+ }
+ 
++// Current is the relay in use. Closing it ends Recv, and another is opened.
++func (s *switchableRelay) Current() relayConn {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	return s.current
++}
++
+ // Backlog is the one of the current relay.
+ func (s *switchableRelay) Backlog() (waiting uint64, late time.Duration) {
+ 	s.mu.Lock()
+diff --git a/relay_traffic.go b/relay_traffic.go
+index 4a15d75..9839683 100644
+--- a/relay_traffic.go
++++ b/relay_traffic.go
+@@ -116,6 +116,38 @@ func (t *relayTraffic) watch(ctx context.Context, log zerolog.Logger, interval t
+ // call is taken as gone.
+ const relaySilenceLimit = 30 * time.Second
+ 
++// relayRedialAfter is how long an answered call may receive nothing at all before its
++// channel is taken as dead. A computer that changes network (Wi-Fi to cable) leaves a
++// channel that reports no error and that the relay no longer knows.
++var relayRedialAfter = 10 * time.Second
++
++// redialWhenSilent calls redial each time nothing at all came for the time after, on a
++// relay that delivered something. A channel that replaced another has its own time.
++func (t *relayTraffic) redialWhenSilent(ctx context.Context, after, tick time.Duration, channel func() relayConn, redial func()) {
++	ticker := time.NewTicker(tick)
++	defer ticker.Stop()
++	previous, before := t.counts(), channel()
++	var quiet time.Duration
++	for {
++		select {
++		case <-ctx.Done():
++			return
++		case <-ticker.C:
++		}
++		now, inUse := t.counts(), channel()
++		if now == previous && now != (relayTrafficCounts{}) && inUse == before {
++			quiet += tick
++		} else {
++			quiet = 0
++		}
++		previous, before = now, inUse
++		if quiet >= after {
++			quiet = 0
++			redial()
++		}
++	}
++}
++
+ // endWhenSilent calls onSilent once when the relay, having delivered something,
+ // then delivers nothing for limit. Reported live: the computer slept through a
+ // call, the server's terminate was lost with the socket, and after waking the

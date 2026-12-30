@@ -45,6 +45,7 @@ import { installProfilePictureBridge } from './profilePictureBridge';
 import { installBlockStateBridge } from './blockStateBridge';
 import { installPrivacyEventsBridge } from './privacyEventsBridge';
 import { installEventsWatchBridge } from './eventsWatchBridge';
+import { installCallPageHooks } from './callPageHooks';
 import { installCallParticipantsBridge } from './callParticipantsBridge';
 import {
   autoDownload,
@@ -1723,6 +1724,7 @@ export default class CreateSessionUtil {
     // VoIP ringing is time-sensitive. Install this first so message history,
     // presence subscriptions, and unread synchronization cannot delay or
     // swallow the incoming-call notification.
+    installCallPageHooks(client, req.logger);
     await this.onIncomingCallDirect(client, req);
     await this.listenMessages(client, req);
 
@@ -2003,7 +2005,8 @@ export default class CreateSessionUtil {
           isGroup: boolean,
           groupJid: string,
           callTimestamp: number,
-          observedAt: number
+          observedAt: number,
+          waiting?: boolean
         ) => {
           req.io.to(`session:${client.session}`).emit('incomingcall', {
             session: client.session,
@@ -2017,6 +2020,8 @@ export default class CreateSessionUtil {
               groupJid: groupJid,
               timestamp: callTimestamp,
               observedAt: observedAt,
+              // it came in during another call and waits (callWaiting.ts)
+              ...(waiting ? { waiting: true } : {}),
             },
           });
         }
@@ -2040,7 +2045,8 @@ export default class CreateSessionUtil {
           groupJid: string,
           outgoing: boolean,
           callTimestamp: number,
-          observedAt: number
+          observedAt: number,
+          endReason: string
         ) => {
           req.io.to(`session:${client.session}`).emit('callstate', {
             session: client.session,
@@ -2055,6 +2061,8 @@ export default class CreateSessionUtil {
               outgoing,
               timestamp: callTimestamp,
               observedAt,
+              // why the call ended, when its state does not say (callEndReason.ts)
+              ...(endReason ? { endReason } : {}),
             },
           });
         }
@@ -2284,7 +2292,21 @@ export default class CreateSessionUtil {
               call?.from?.toString?.() ||
               ''
             );
-          const emitCallState = (event: string, call: any, state = '', evidence?: any) => {
+          // An end is sent with what callEndReason.ts knows of it: WhatsApp
+          // Web's state is the same for every end.
+          const tellEnd = (
+            call: any, state: string, send: (state: string, reason: string) => void
+          ) => {
+            const ends = (window as any).__winzappCallEnds;
+            if (ends) ends.tell(callIdOf(call), state, send);
+            else send(state, '');
+          };
+          const emitCallState = (event: string, call: any, state = '', evidence?: any) =>
+            tellEnd(call, state, (told, reason) =>
+              sendCallState(event, call, told, evidence, reason));
+          const sendCallState = (
+            event: string, call: any, state: string, evidence: any, endReason: string
+          ) => {
             const callId = callIdOf(call);
             const peerJid = peerJidOf(call) || groupJidOf(call);
             // Group activeCall models can be published before peerJid/groupJid
@@ -2301,10 +2323,16 @@ export default class CreateSessionUtil {
               groupJidOf(call) || groupJidOf(evidence),
               !!call?.outgoing,
               Math.floor(callTimestampOf(call) / 1000),
-              Math.floor(Date.now() / 1000)
+              Math.floor(Date.now() / 1000),
+              endReason
             );
           };
-          const emitCall = (event: string, call: any, state = '', evidence?: any) => {
+          const emitCall = (event: string, call: any, state = '', evidence?: any) =>
+            tellEnd(call, state, (told, reason) =>
+              sendCall(event, call, told, evidence, reason));
+          const sendCall = (
+            event: string, call: any, state: string, evidence: any, endReason: string
+          ) => {
             const callId = callIdOf(call);
             const peerJid = peerJidOf(call) || groupJidOf(call);
             if (!callId && !peerJid) return;
@@ -2319,7 +2347,7 @@ export default class CreateSessionUtil {
               Math.floor(callTimestampOf(call) / 1000),
               Math.floor(Date.now() / 1000)
             );
-            emitCallState(event, call, state, evidence);
+            sendCallState(event, call, state, evidence, endReason);
           };
           const rememberCall = (call: any) => {
             const id = callIdOf(call);
@@ -2712,6 +2740,9 @@ export default class CreateSessionUtil {
           const callStatePollTick = () => {
             (window as any).__winzappCallStatePollLastTick = Date.now();
             try {
+              (window as any).__winzappCallWaiting?.tick();
+            } catch (_) { /* the call in progress is still followed */ }
+            try {
               let activeCall: any = null;
               for (const store of stores) {
                 activeCall = store?.activeCall || store?.get?.('activeCall') || activeCall;
@@ -2768,7 +2799,20 @@ export default class CreateSessionUtil {
 
               activeCallMissingSince = 0;
               if (engineEndProbe !== 'idle') resetEngineEndProbe();
+              // A call that waited (callWaiting.ts) can take the slot before the engine
+              // said that the one before it is over: that end is told here, or the client
+              // stays in it. Only for a call that rings here: a model replaced while
+              // dialling or in a call is the case the grace above is for.
+              const previousId = lastActiveCall ? callIdOf(lastActiveCall) : '';
+              if (previousId && previousId !== callIdOf(activeCall) && isIncomingRingingCall(activeCall)
+                  && callStateOf(lastActiveCall) !== 'INCOMING_RING'
+                  && !TERMINAL_CALL_STATES.has(lastActiveSignature.split('|')[1])) {
+                const previousState = callStateOf(lastActiveCall);
+                emitCallState('ended', lastActiveCall,
+                  TERMINAL_CALL_STATES.has(previousState) ? previousState : 'ENDED');
+              }
               const state = callStateOf(activeCall);
+              (window as any).__winzappCallEnds?.seen(callIdOf(activeCall), activeCall, state);
               // isVideo is part of the signature: a voice call upgraded to
               // video keeps its CallModel, its id and its ACTIVE state --
               // WhatsApp's handleVideoStateChange only flips isVideo on the

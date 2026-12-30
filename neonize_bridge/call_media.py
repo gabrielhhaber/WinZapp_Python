@@ -41,6 +41,7 @@ import ongoing_calls
 from call_audio_pcm import PCM48To16
 from call_placement_state import PlacementReplacedError, PlacementStateError, placement_state
 from call_audio_delivery import AudioDelivery, counters
+from call_end import end_reason, end_state
 from call_video import VIDEO_ACCEPT, VIDEO_REQUEST
 from call_media_ingress import MediaIngress
 from call_media_ownership import CallIngressMixin, hang_up_before_closing  # noqa: F401 (server.py)
@@ -56,6 +57,8 @@ STATE_OF_PHASE = {1: "CALLING", 2: "RINGING", 3: "CONNECTING", 4: "ACTIVE"}
 LIVE_STATES = ("CALLING", "RINGING", "CONNECTING", "ACTIVE")
 # how many answered calls answered_here remembers
 ANSWERED_KEPT = 50
+# how many calls held elsewhere are remembered: the end of one can be lost
+ELSEWHERE_KEPT = 200
 # How long an outgoing one-to-one call rings before this side gives up. WhatsApp
 # does not always end it for the caller (a callee whose phone is off keeps the
 # offer queued for minutes and no <terminate> ever arrives), and WhatsApp Web
@@ -88,24 +91,6 @@ class FrameAssembler:
     def clear(self):
         self._pending = b""
         self._resampler.clear()
-
-
-def end_state(reason) -> tuple:
-    """meowcaller's end reason -> (event, state) of `callstate`."""
-    text = str(reason or "").lower()
-    if text.startswith("server:") or text == "offer_failed":
-        return "ended", "FAILED"
-    # every relay of a one-to-one call tried and no media came; a group call whose
-    # media could not start or broke off
-    if text in ("relay_no_media", "media_failed"):
-        return "ended", "FAILED"
-    if "timeout" in text:
-        return "timeout", "NOT_ANSWERED"
-    if "reject" in text:
-        return "ended", "REJECTED"
-    if "accept" in text:            # accepted_elsewhere: answered on another device
-        return "ended", "HANDLED_REMOTELY"
-    return "ended", "ENDED"
 
 
 def dial_target(to: str, phone_of_lid=None) -> str:
@@ -264,12 +249,16 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         # a call this engine placed or hung up itself. It may return the thread
         # that writes it, which a closing session waits for (hang_up_ours)
         self.on_finished = lambda info: None
+        # whether another device of the account answered a call that rings here;
+        # the session wires it to what CallAccept told (calls.Pending)
+        self.answered_elsewhere = lambda call_id: False
         # id -> {"groupJid", "isVideo", "at"} of the group calls placed here,
         # for the end event the native layer sends without the group
         self._placed_groups = {}
         # ids of calls another device of this account holds (calls.own_device_offer):
         # never a ring here, so never what a hangup without an id refuses
-        self._elsewhere = set()
+        # (id -> None, the oldest first)
+        self._elsewhere = {}
 
     # ---------------------------------------------------------------- state
     def elsewhere(self, call_id):
@@ -277,7 +266,10 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         (meowcaller's offer event may already have recorded one) and ignore
         the ones that come later."""
         with self._lock:
-            self._elsewhere.add(call_id)
+            self._elsewhere.pop(call_id, None)
+            self._elsewhere[call_id] = None
+            while len(self._elsewhere) > ELSEWHERE_KEPT:
+                self._elsewhere.pop(next(iter(self._elsewhere)))
             call = self._calls.get(call_id)
             if call is not None and call["state"] == "INCOMING_RING":
                 self._calls.pop(call_id, None)
@@ -391,8 +383,11 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             call = self._known(call_id)
             # an outgoing call is only ACTIVE once the other person answered
             # ("accepted"); meowcaller's Active can come with the relay alone
+            # and a received one keeps ringing until it is answered: its media can
+            # start before that, and any other state silences the client's alert
             if state and not (call and (
                     (state == "ACTIVE" and not call.get("connected"))
+                    or (state == "CONNECTING" and call["state"] == "INCOMING_RING")
                     or (call.get("connected") and state in ("CALLING", "RINGING", "CONNECTING")))):
                 self._set_state(call_id, state)
             return
@@ -413,14 +408,21 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             return
         if kind == "end":
             event, state = end_state(ev.get("reason"))
+            # as calls.refine_end does for the other notice of this same end: the
+            # client speaks from the first of the two
+            answered_elsewhere = state == "ENDED" and self.answered_elsewhere(call_id)
             self._stop_ring_timer(call_id)
             with self._lock:
-                self._elsewhere.discard(call_id)
+                self._elsewhere.pop(call_id, None)
                 call = self._calls.pop(call_id, None)
                 if call and call.get("unanswered"):
                     event, state = "timeout", "NOT_ANSWERED"
+                elif answered_elsewhere and call and call["state"] == "INCOMING_RING":
+                    state = "HANDLED_REMOTELY"
                 self._audio_readers.pop(call_id, None)
                 data = state_event(call, state=state, event=event) if call else None
+                if data and end_reason(ev.get("reason")):
+                    data["endReason"] = end_reason(ev.get("reason"))
                 self._publish_ingress_owner_locked()
             if self.video is not None:
                 self.video.end(call_id)
@@ -1025,12 +1027,17 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         return True
 
     # ---------------------------------------------------------- ongoing calls
+    def _build_has(self, method, probe):
+        """Whether the call layer has `method` and its module's `probe` says the DLL
+        serves it (an older DLL can run under newer bindings)."""
+        if not callable(getattr(self.calls, method, None)):
+            return False
+        built = getattr(sys.modules.get(type(self.calls).__module__), probe, None)
+        return built() if callable(built) else True
+
     def ongoing_available(self):
         """Whether this build finds and joins group calls already going on."""
-        if not callable(getattr(self.calls, "lobby", None)):
-            return False
-        built = getattr(sys.modules.get(type(self.calls).__module__), "ongoing_available", None)
-        return built() if callable(built) else True
+        return self._build_has("lobby", "ongoing_available")
 
     def lobby(self, call_id, creator):
         return self.calls.lobby(call_id, creator)
@@ -1053,8 +1060,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             return call_id
         joined = str(self.calls.join_ongoing(call_id, creator, video=video)["call"])
         with self._lock:
-            self._elsewhere.discard(call_id)
-            self._elsewhere.discard(joined)
+            self._elsewhere.pop(call_id, None)
+            self._elsewhere.pop(joined, None)
             self._calls[joined] = {"id": joined, "peer": chat, "outgoing": False, "state": "",
                                    "video": bool(video), "connected": True,
                                    "group": chat if chat.endswith("@g.us") else ""}
@@ -1067,10 +1074,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
     # ------------------------------------------------------------ call links
     def call_links_available(self):
         """Whether this build creates call links and joins them (call_links.py)."""
-        if not callable(getattr(self.calls, "join_link", None)):
-            return False
-        built = getattr(sys.modules.get(type(self.calls).__module__), "call_links_available", None)
-        return built() if callable(built) else True
+        return self._build_has("join_link", "call_links_available")
 
     def create_link(self, video=False):
         """{"link", "video"} of a new call link."""
@@ -1095,7 +1099,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         epoch = uuid.uuid4().hex
         answer = dict(answer, mediaEpoch=epoch)
         with self._lock:
-            self._elsewhere.discard(joined)
+            self._elsewhere.pop(joined, None)
             self._calls[joined] = {"id": joined, "peer": "", "outgoing": False, "state": "",
                                    "video": bool(video), "connected": True, "group": "",
                                    "link": True, "media_epoch": epoch}
@@ -1121,7 +1125,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         with self._lock:
             if call_id not in self._elsewhere:
                 return False
-            self._elsewhere.discard(call_id)
+            self._elsewhere.pop(call_id, None)
             self._calls[call_id] = {"id": call_id, "peer": chat, "outgoing": False,
                                     "state": "INCOMING_RING", "video": bool(video),
                                     "group": chat if chat.endswith("@g.us") else ""}
@@ -1166,10 +1170,36 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             ringing = [c["id"] for c in self._calls.values() if c["state"] == "INCOMING_RING"]
         return ringing[-1] if ringing else ""
 
+    @_serialized
+    def ring_over(self, call_id, reason="timeout"):
+        """`call_id` rang long enough (or is over for `reason`): it stops ringing here and nothing goes out
+        to WhatsApp (calls.drop_if_unanswered). It stays one that can be joined
+        (`elsewhere`). False when it no longer rings."""
+        call = self._known(call_id)
+        if call is None or call["state"] != "INCOMING_RING":
+            return False
+        self.handle({"ev": "end", "call": call_id, "reason": reason})
+        self.elsewhere(call_id)
+        return True
+
     def hangup(self, call_id=""):
-        """Ends (or rejects while ringing) the call; with no id, the live one."""
-        call_id = call_id or self.live_call() or self._ringing()
+        """Ends (or rejects while ringing) the call; with no id, the live one.
+        Never a ringing one nobody named: it can be somebody else's call,
+        arriving just as the user hangs up."""
+        call_id = call_id or self.live_call()
         return bool(call_id) and self.calls.hangup(call_id)
+
+    def mute_available(self):
+        """Whether this build can tell the others that this microphone is muted."""
+        return self._build_has("set_muted", "mute_available")
+
+    def set_muted(self, call_id, muted):
+        """Tells the others whether the microphone is muted; it silences nothing.
+        LookupError when the call is not connected."""
+        call = self._known(call_id)
+        if call is None or call["state"] != "ACTIVE":
+            raise LookupError("there is no connected call")
+        return bool(self.calls.set_muted(call_id, muted))
 
     def status(self, call_id):
         call = self._known(call_id)

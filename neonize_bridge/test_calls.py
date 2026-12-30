@@ -1,9 +1,12 @@
 """Calls: offer/end events in the client's format and the refusal."""
 import asyncio
+import threading
 from types import SimpleNamespace as N
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
+
+import pytest
 
 import calls
 
@@ -59,11 +62,13 @@ def test_caller_prefers_the_number_over_the_lid():
     assert calls.caller(meta(creator=phone, alternative=jid("888", "lid"))) == "5511999@c.us"
 
 
-def test_the_reason_for_the_end_becomes_event_and_state():
-    assert calls.end_state("timeout") == ("timeout", "NOT_ANSWERED")
-    assert calls.end_state("Rejected") == ("ended", "REJECTED")
-    assert calls.end_state("accepted_elsewhere") == ("ended", "HANDLED_REMOTELY")
-    assert calls.end_state("") == ("ended", "ENDED")
+@pytest.mark.parametrize("reason, state, why", [
+    ("timeout", "NOT_ANSWERED", None), ("Rejected", "REJECTED", None), ("declined", "REJECTED", None),
+    ("busy", "REJECTED", "busy"), ("accepted_elsewhere", "HANDLED_REMOTELY", None), ("", "ENDED", None)])
+def test_the_reason_of_a_terminate_becomes_the_state_the_client_speaks_from(reason, state, why):
+    data = calls.end_event(N(basicCallMeta=meta(), reason=reason, data=node()), 1700000060)
+    assert (data["state"], data.get("endReason")) == (state, why)
+    assert data["event"] == ("timeout" if reason == "timeout" else "ended")
 
 
 def test_end_carries_the_call_id_and_a_state_outside_the_ring():
@@ -170,7 +175,7 @@ def test_impossible_routes_answer_501_in_the_error_format():
     s = session_with_ring()
     routes = calls.MEDIA_ROUTES
     outputs = run(s, [("POST", "/" + route, {}) for route in routes])
-    assert len(outputs) == 8
+    assert len(outputs) == 9
     for status, body in outputs:
         assert status == 501 and body["status"] == "error" and body["message"]
     # a call that is still ringing is not touched by them
@@ -214,12 +219,14 @@ def test_duration_uses_the_servers_clock_and_is_never_negative():
     assert calls.call_duration((0, 5000), 0, 4000) == 0
 
 
-def test_pending_forgets_the_accept_along_with_the_ring_and_the_old_accept():
+def test_pending_keeps_the_accept_until_the_call_rings_again_or_it_is_old():
     p = calls.Pending()
+    p.remember("A", "creator", 100)
     p.accept("A", 1, 100)
-    assert p.accepted("A") == (1, 100)
     p.forget("A")
-    assert p.accepted("A") is None
+    assert p.accepted("A") == (1, 100)      # the call layer has not told the end yet
+    p.remember("A", "creator", 200)
+    assert p.accepted("A") is None          # it answered the ring before this one
     p.accept("old", 1, 0)
     p.accept("new", 2, calls.RING_TTL + 1)
     assert p.accepted("old") is None and p.accepted("new") is not None
@@ -249,23 +256,26 @@ def test_ring_left_counts_from_the_offer_s_own_time():
 
 
 class Media:
+    """No hangup(): the end of a ring must send nothing to WhatsApp."""
+
     def __init__(self, state):
-        self.state, self.hung = state, []
+        self.state, self.over = state, []
 
-    def status(self, call_id):
-        return {"id": call_id, "state": self.state}
-
-    def hangup(self, call_id):
-        self.hung.append(call_id)
+    def ring_over(self, call_id):
+        if self.state != "INCOMING_RING":
+            return False
+        self.over.append(call_id)
         return True
 
 
-def test_only_a_call_still_ringing_unanswered_is_ended():
-    ringing = Media("INCOMING_RING")
-    assert calls.drop_if_unanswered(ringing, "C1") and ringing.hung == ["C1"]
+def test_only_a_call_still_ringing_unanswered_stops_ringing():
+    ringing, pending = Media("INCOMING_RING"), calls.Pending()
+    pending.remember("C1", "creator", 1000)
+    assert calls.drop_if_unanswered(ringing, "C1", pending) and ringing.over == ["C1"]
+    assert pending.to_refuse({}) == []              # a blank refusal no longer reaches it
     for state in ("ACTIVE", "CONNECTING", "ENDED"):
         media = Media(state)
-        assert not calls.drop_if_unanswered(media, "C1") and media.hung == []
+        assert not calls.drop_if_unanswered(media, "C1") and media.over == []
     assert not calls.drop_if_unanswered(None, "C1")
 
 
@@ -377,6 +387,24 @@ def test_a_local_hangup_failure_while_disconnected_is_not_an_error():
           call_media=FakeMedia(RuntimeError("no socket")))
     (status, body), = run(s, [("POST", "/call/end", {"callId": "C1"})])
     assert status == 200 and body["response"]["ended"] is False
+
+
+@pytest.mark.parametrize("available, told, body, status", [
+    (True, True, {"callId": "C1", "muted": True}, 200),
+    (True, False, {"callId": "C1", "muted": True}, 500),            # WhatsApp did not take it
+    (True, LookupError("over"), {"callId": "C1", "muted": True}, 409),
+    (False, True, {"callId": "C1", "muted": True}, 501),
+    (True, True, {"callId": "C1", "muted": "yes"}, 400),
+])
+def test_the_route_that_tells_the_microphone_state(available, told, body, status):
+    def set_muted(call_id, muted):
+        if isinstance(told, Exception):
+            raise told
+        return told
+    s = N(client=N(connected=True), status="CONNECTED", ringing_calls=calls.Pending(),
+          call_media=N(mute_available=lambda: available, set_muted=set_muted))
+    (answer, _), = run(s, [("POST", "/call/mute", body)])
+    assert answer == status
 
 
 def test_the_other_call_routes_still_need_the_connection():
@@ -624,7 +652,34 @@ def test_the_offer_of_another_device_only_becomes_a_call_to_join():
     calls.own_device_offer(N(call_media=None), data, jid("21", "lid"))     # no call layer
 
 
-def test_busy_call_does_not_register_a_second_offer_or_schedule_a_rejection(monkeypatch):
+def test_a_call_offered_during_one_held_here_rings_and_leaves_that_one_alone(monkeypatch):
+    from neonize import events
+    from call_media import CallMedia
+
+    now = 1700000001
+    handlers, emitted, ended = {}, [], []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    media = CallMedia("test", N(answer=lambda _: True, hangup=lambda i: ended.append(i) or True,
+                                read_audio=lambda *_: None), lambda key, value: None, lambda lid: "")
+    media.handle({"ev": "incoming", "call": "first", "peer": "5511777@s.whatsapp.net"})
+    assert media.answer("first")
+    session = N(name="test", emit=lambda key, value: emitted.append((key, value["data"]["id"])),
+                me="5511888@s.whatsapp.net", lid="", call_media=media)
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: N(start=lambda: None))
+    calls.register_events(client, session)
+    media.handle({"ev": "incoming", "call": "waiting", "peer": "5511999@s.whatsapp.net"})
+    handlers[events.CallOfferEv](client, offer(call_id="waiting"))
+
+    assert emitted == [("incomingcall", "waiting"), ("callstate", "waiting")]
+    assert media.live_call() == "first"
+    assert media.hangup() and ended == ["first"]        # never the one that waits
+    media.handle({"ev": "end", "call": "first", "reason": ""})
+    assert media.answer("waiting") and media.live_call() == "waiting"
+    media.close()
+
+
+def test_a_call_on_another_device_keeps_a_second_offer_quiet(monkeypatch):
     from neonize import events
 
     now = 1700000001
@@ -648,6 +703,237 @@ def test_busy_call_does_not_register_a_second_offer_or_schedule_a_rejection(monk
     assert session.ringing_calls.to_refuse({"callId": "waiting"}) == []
     session.ringing_calls.forget("phone-call")
     assert not session.ringing_calls.is_busy_elsewhere("waiting", now)
+
+
+@pytest.mark.parametrize("accept_first", [True, False])
+def test_a_call_answered_and_over_on_the_phone_lets_the_next_one_ring(monkeypatch, accept_first):
+    """The CallAccept can come 100 ms after the "accepted_elsewhere" end: it
+    marked the account busy with a call whose end had already passed, and
+    nothing rang here for 2 hours (2026-12-28)."""
+    from neonize import events
+
+    now = 1700000001
+    handlers, emitted = {}, []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    media = N(live_call=lambda: "", answered_here=lambda _: None, elsewhere=lambda _: None,
+              placed_peer=lambda _: "", placed_group=lambda _: None,
+              remember_offer=lambda data, creator="": None)
+    session = N(name="test", emit=lambda key, value: emitted.append((key, value["data"]["id"])),
+                me="5511888@s.whatsapp.net", lid="", call_media=media)
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: N(daemon=False, start=lambda: None))
+    monkeypatch.setattr(calls.ongoing_calls, "remember_offer", lambda *args: None)
+    monkeypatch.setattr(calls, "record_end", lambda *args: None)
+    calls.register_events(client, session)
+    handlers[events.CallOfferEv](client, offer(call_id="first", ts=now))
+    answered = meta("first", creator=jid("5511999"))
+    setattr(answered, "from", jid("5511888"))
+    order = [
+        lambda: handlers[events.CallAcceptEv](client, N(basicCallMeta=answered)),
+        lambda: handlers[events.CallTerminateEv](
+            client, N(basicCallMeta=meta("first"), reason="accepted_elsewhere", data=node())),
+    ]
+    for step in order if accept_first else reversed(order):
+        step()
+    handlers[events.CallOfferEv](client, offer(call_id="second", ts=now))
+    assert ("incomingcall", "second") in emitted
+
+
+@pytest.mark.parametrize("answered_here, rings_first, ends", [
+    (False, True, True),        # answered on the phone while it rang here
+    (True, True, False),        # the call this client is in
+    (False, False, False),      # a call that never rang here must not start ringing
+])
+def test_an_offer_of_a_call_that_is_over_ends_the_ring(monkeypatch, answered_here, rings_first, ends):
+    """The notice that another device answered can come shaped as an offer: it
+    rang the call again instead of ending it."""
+    from neonize import events
+
+    now = 1700000001
+    handlers, emitted, recorded = {}, [], []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    over = []
+    # the media of a call can start while it still rings: live_call names it
+    media = N(live_call=lambda: "C1" if rings_first else "",
+              ring_over=lambda call_id, reason: over.append((call_id, reason)) or True,
+              elsewhere=lambda _: None, placed_peer=lambda _: "",
+              answered_here=lambda _: {"at": now, "video": False} if answered_here else None,
+              placed_group=lambda _: None, remember_offer=lambda data, creator="": None)
+    session = N(name="test", me="5511888@s.whatsapp.net", lid="", call_media=media,
+                emit=lambda key, value: emitted.append((key, value["data"]["state"])))
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: N(daemon=False, start=lambda: None))
+    monkeypatch.setattr(calls.ongoing_calls, "remember_offer", lambda *args: None)
+    monkeypatch.setattr(calls, "record_end", lambda s, e, data, was_ringing, *a: recorded.append(
+        (data["state"], was_ringing)))
+    calls.register_events(client, session)
+    if rings_first:
+        handlers[events.CallOfferEv](client, offer(ts=now))
+        emitted.clear()
+    notice = node("offer", {"is_call_ended": "1", "terminate_reason": "accepted_elsewhere"})
+    handlers[events.CallOfferEv](client, offer(notice, ts=now))
+    assert emitted == ([("incomingcall", "HANDLED_REMOTELY"), ("callstate", "HANDLED_REMOTELY")]
+                       if ends else [])
+    assert recorded == ([("HANDLED_REMOTELY", True)] if ends else [])
+    assert over == ([("C1", "accepted_elsewhere")] if ends else [])
+    if ends:
+        assert session.ringing_calls.creator_of("C1") is None
+
+
+def phone_session(monkeypatch, now, **media):
+    """(handlers by event, emitted, timers) of a session wired with stubs."""
+    from neonize import events
+
+    handlers, emitted, timers = {}, [], []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    session = N(name="test", me="5511888@s.whatsapp.net", lid="",
+                emit=lambda key, value: emitted.append((key, value["data"]["id"], value["data"]["state"])),
+                call_media=N(**{"live_call": lambda: "", "answered_here": lambda _: None,
+                                "elsewhere": lambda _: None, "placed_peer": lambda _: "",
+                                "placed_group": lambda _: None, "ring_over": lambda *_: True,
+                                "knows": lambda _: False,
+                                "remember_offer": lambda data, creator="": None, **media}))
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: timers.append(args) or N(start=lambda: None))
+    monkeypatch.setattr(calls.ongoing_calls, "remember_offer", lambda *args: None)
+    monkeypatch.setattr(calls, "record_end", lambda *args: None)
+    calls.register_events(client, session)
+    return N(offer=lambda e: handlers[events.CallOfferEv](client, e),
+             accept=lambda e: handlers[events.CallAcceptEv](client, e)), emitted, timers
+
+
+def phone_accept(call_id):
+    answered = meta(call_id, creator=jid("5511999"))
+    setattr(answered, "from", jid("5511888"))
+    return N(basicCallMeta=answered, data=node("accept"))
+
+
+@pytest.mark.parametrize("accept_first", [True, False])
+def test_a_call_left_to_the_phone_and_over_lets_the_next_one_ring(monkeypatch, accept_first):
+    """It arrived during a call of the phone, so it never rang here: its notice was
+    ignored, and the phone's CallAccept kept the next calls quiet for 10 minutes."""
+    now, kept = 1700000001, []
+    send, emitted, _ = phone_session(monkeypatch, now, elsewhere=kept.append)
+    send.accept(phone_accept("phone"))
+    send.offer(offer(call_id="left", ts=now))
+    assert kept == ["left"] and emitted == []
+    send.offer(offer(node("offer", {"is_call_ended": "1"}), call_id="phone", ts=now))
+    notice = node("offer", {"is_call_ended": "1", "terminate_reason": "accepted_elsewhere"})
+    steps = [lambda: send.accept(phone_accept("left")),
+             lambda: send.offer(offer(notice, call_id="left", ts=now))]
+    for step in steps if accept_first else reversed(steps):
+        step()
+    send.offer(offer(call_id="next", ts=now))
+    assert ("incomingcall", "next", "INCOMING_RING") in emitted
+
+
+@pytest.mark.parametrize("answered_here", [False, True])
+def test_the_ring_ends_when_only_the_phones_answer_arrives(monkeypatch, answered_here):
+    now, answered, over = 1700000001, [None], []
+    send, emitted, timers = phone_session(
+        monkeypatch, now, answered_here=lambda _: answered[0],
+        ring_over=lambda *args: over.append(args))
+    send.offer(offer(ts=now))
+    timers.clear()
+    emitted.clear()
+    send.accept(phone_accept("C1"))
+    (wait, end_ring, args), = timers
+    assert wait == calls.ACCEPT_SETTLE and emitted == []    # its end may still come by itself
+    if answered_here:
+        answered[0] = {"at": now, "video": False}
+    end_ring(*args)
+    assert over == ([] if answered_here else [("C1", "accepted_elsewhere")])
+    assert emitted == ([] if answered_here else [("incomingcall", "C1", "HANDLED_REMOTELY"),
+                                                 ("callstate", "C1", "HANDLED_REMOTELY")])
+    emitted.clear()
+    end_ring(*args)
+    assert emitted == []                                    # said once
+
+
+@pytest.mark.parametrize("known, ends", [
+    (True, False),      # Answer was pressed here a moment before: the call runs here
+    (False, True),      # the call layer never held it: the client still has to be told
+])
+def test_a_ring_the_call_layer_does_not_end_is_over_only_if_it_does_not_run_here(
+        monkeypatch, known, ends):
+    now = 1700000001
+    send, emitted, timers = phone_session(
+        monkeypatch, now, ring_over=lambda *_: False, knows=lambda _: known)
+    send.offer(offer(ts=now))
+    timers.clear()
+    emitted.clear()
+    send.accept(phone_accept("C1"))
+    (_, end_ring, args), = timers
+    assert end_ring(*args) is ends
+    assert bool(emitted) is ends
+
+
+def test_the_phones_answer_does_not_end_the_ring_of_a_call_offered_again(monkeypatch):
+    now = 1700000001
+    send, emitted, timers = phone_session(monkeypatch, now)
+    send.offer(offer(ts=now))
+    timers.clear()
+    send.accept(phone_accept("C1"))
+    (_, end_ring, args), = timers
+    send.offer(offer(ts=now))       # left on the phone and invited again
+    emitted.clear()
+    assert end_ring(*args) is False
+    assert emitted == []
+
+
+def test_the_ringing_calls_survive_two_threads():
+    """A timer ends rings while offers arrive: a dict changed during the loop that
+    prunes it raised, and that call did not ring."""
+    pending, errors, stop = calls.Pending(), [], threading.Event()
+
+    def end_rings():
+        while not stop.is_set():
+            for i in range(50):
+                pending.accept(f"C{i}", 0, 1)
+                pending.forget(f"C{i}")
+
+    def offers():
+        try:
+            for n in range(4000):
+                pending.remember(f"C{n % 50}", "caller", 1, {"groupJid": ""})
+                pending.to_refuse({})
+        except RuntimeError as e:
+            errors.append(e)
+
+    ender = threading.Thread(target=end_rings)
+    ender.start()
+    try:
+        offers()
+    finally:
+        stop.set()
+        ender.join()
+    assert errors == []
+
+
+def test_the_phones_answer_to_a_call_that_does_not_ring_here_waits_for_nothing(monkeypatch):
+    send, _, timers = phone_session(monkeypatch, 1700000001)
+    send.accept(phone_accept("C1"))
+    assert timers == []
+
+
+def test_only_an_ended_offer_has_an_end_reason():
+    assert calls.ended_offer_reason(offer()) == ""
+    assert calls.ended_offer_reason(offer(node("offer", {"is_call_ended": "0"}))) == ""
+    assert calls.ended_offer_reason(offer(node("offer", {"is_call_ended": "1"}))) == "ended"
+    assert calls.ended_offer_reason(
+        offer(node("offer", {"terminate_reason": "timeout"}))) == "timeout"
+
+
+def test_calls_that_are_over_are_remembered_within_a_bound_and_until_offered_again():
+    pending = calls.Pending()
+    for number in range(calls.ENDED_KEPT + 5):
+        pending.over(f"C{number}")
+    assert len(pending._ended) == calls.ENDED_KEPT and "C0" not in pending._ended
+    last = f"C{calls.ENDED_KEPT + 4}"
+    pending.remember(last, "creator", 1000)         # the same call offered again
+    assert pending.to_refuse({}) == [last]
+    pending.remember_remote_call(last, 1000)
+    assert pending.is_busy_elsewhere("other", 1001)
 
 
 def test_a_received_offer_hands_its_creator_to_both_call_layers(monkeypatch):
