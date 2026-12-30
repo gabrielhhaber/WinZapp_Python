@@ -80,7 +80,7 @@ def _written_patterns(node):
         return []
     called = getattr(node.func, "attr", getattr(node.func, "id", ""))
     if called == "strftime":
-        return [t for arg in node.args for t in _literals(arg)]
+        return [t for arg in node.args for t in _literals(arg) if "%" in t]
     if called == "format":
         # format(when, "%H:%M") and "{:%H:%M}".format(when)
         texts = [t for arg in node.args for t in _literals(arg)]
@@ -164,6 +164,7 @@ def test_the_other_ways_of_writing_the_same_mistake_are_reported(source, pattern
 def test_the_pattern_of_the_formatter_passes():
     assert offenders("x.strftime(date_fmt)\ny = moment_text(t, ts)\nz = f'{count} items'") == []
     assert offenders("x.strftime(self._formats[0])") == []
+    assert offenders('x.strftime(regional_pattern(t, "date"))\ny.strftime(self._formats["date"])') == []
 
 
 def test_a_docstring_a_comment_and_a_message_that_name_a_pattern_pass():
