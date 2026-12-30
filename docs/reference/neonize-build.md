@@ -363,6 +363,10 @@ What the patches carry today:
   PR 1794 and checked on live calls. meowcaller has no equivalent. The log says
   `told the peer the relay our media joins` and `answered the callee's accept
   with our transport`. Go tests only here, not seen live yet.
+- **meowcaller 0063**: an outgoing one-to-one call sends `<mute_v2>` (microphone
+  on) to each device that starts ringing, as phones do. 0002 holds our own
+  `<accept>` for it up to 2 s, so a call between two WinZapps was answered late.
+  Caller part of upstream PR 58. Go tests only, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
