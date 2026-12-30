@@ -1,0 +1,151 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 23:10:45 -0300
+Subject: [PATCH] Hold a group call while the computer has no route, as a
+ one-to-one call
+
+Since 0070 a send that fails closes the channel, and without a route each dial of
+a group call's relay fails at once: three of them were over in 6 s and ended the
+call. They are repeated for 30 s, the limit of the one-to-one path.
+---
+ engine_media_failed_test.go |  8 ++++----
+ relay_reconnect.go          | 37 +++++++++++++++++++------------------
+ relay_reconnect_test.go     | 25 +++++++++++++++++++++++++
+ 3 files changed, 48 insertions(+), 22 deletions(-)
+
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index 50325cb..a6724ef 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -335,14 +335,14 @@ func TestReconnectingADirectCall(t *testing.T) {
+ 	active := inUse.Load
+ 	var moving atomic.Bool
+ 	quickDials(t)
+-	limit := directReconnectLimit
+-	t.Cleanup(func() { directReconnectLimit = limit })
+-	directReconnectLimit = 50 * time.Millisecond
++	limit := relayReconnectLimit
++	t.Cleanup(func() { relayReconnectLimit = limit })
++	relayReconnectLimit = 50 * time.Millisecond
+ 	if reconnectDirectRelay(context.Background(), &moving, active, func(*relayData) bool { return false }) || moving.Load() {
+ 		t.Fatal("a failed dial counted as reconnected, or kept the turn")
+ 	}
+ 	// Without a route a dial fails at once: it is repeated.
+-	directReconnectLimit = time.Minute
++	relayReconnectLimit = time.Minute
+ 	dials := 0
+ 	dial := func(*relayData) bool { dials++; return dials > 1 }
+ 	if !reconnectDirectRelay(context.Background(), &moving, active, dial) || dials != 2 {
+diff --git a/relay_reconnect.go b/relay_reconnect.go
+index e7c7b57..6c91608 100644
+--- a/relay_reconnect.go
++++ b/relay_reconnect.go
+@@ -7,8 +7,8 @@ import (
+ )
+ 
+ const (
+-	// relayReconnectAttempts is how many times one failure of the relay channel
+-	// is retried before the call is left to the silence watchdog.
++	// relayReconnectAttempts is how many times the search for a group call's media
++	// (relay_search.go) tries a relay that cannot be reached.
+ 	relayReconnectAttempts = 3
+ 	// relayReconnectMaxRuns bounds consecutive failures that each reconnected but
+ 	// then failed again within relayReconnectForget and without media in between.
+@@ -31,10 +31,10 @@ func relayReconnectDelay(attempt int) time.Duration {
+ // one died, on the allocation now in force, through move (the move to a new
+ // relay). It reports whether media is flowing on a new channel again.
+ //
+-// Another move may be dialing when the channel dies, for up to the 12 s a dial
+-// lasts. It is waited for without spending an attempt: the attempts together
+-// are shorter than that, and running out of them ends the call. When it
+-// succeeded, active has changed and there is nothing left to reconnect.
++// Without a route a dial fails at once: it is repeated for relayReconnectLimit, and
++// running out of it ends the call. Another move may be dialing when the channel dies,
++// for up to the 12 s a dial lasts. It is waited for: when it succeeded, active has
++// changed and there is nothing left to reconnect.
+ func (e *engine) reconnectGroupRelay(
+ 	ctx context.Context,
+ 	callID string,
+@@ -43,13 +43,10 @@ func (e *engine) reconnectGroupRelay(
+ 	move func(groupCallUpdate) bool,
+ ) bool {
+ 	failed := active()
+-	for attempt := 0; attempt < relayReconnectAttempts; attempt++ {
+-		if wait := relayReconnectDelay(attempt); wait > 0 {
+-			select {
+-			case <-ctx.Done():
+-				return false
+-			case <-time.After(wait):
+-			}
++	deadline := time.Now().Add(relayReconnectLimit)
++	for first := true; first || time.Now().Before(deadline); first = false {
++		if !first && !waitFor(ctx, groupReconnectPause) {
++			return false
+ 		}
+ 		for !moving.CompareAndSwap(false, true) {
+ 			if !waitFor(ctx, relayReconnectBusyWait) {
+@@ -87,7 +84,7 @@ func (e *engine) reconnectGroupRelay(
+ // reconnectDirectRelay opens the media of a one-to-one call again through dial, given the
+ // relay data in use when its channel died. A move under way is waited for: when it
+ // succeeded there is nothing left to do. While no relay can be reached dial is repeated
+-// for directReconnectLimit: without a route it fails at once.
++// for relayReconnectLimit: without a route it fails at once.
+ func reconnectDirectRelay(ctx context.Context, moving *atomic.Bool, active func() *relayData, dial func(failed *relayData) bool) bool {
+ 	failed := active()
+ 	for !moving.CompareAndSwap(false, true) {
+@@ -96,7 +93,7 @@ func reconnectDirectRelay(ctx context.Context, moving *atomic.Bool, active func(
+ 		}
+ 	}
+ 	defer moving.Store(false)
+-	for deadline := time.Now().Add(directReconnectLimit); ctx.Err() == nil; {
++	for deadline := time.Now().Add(relayReconnectLimit); ctx.Err() == nil; {
+ 		if active() != failed || dial(failed) {
+ 			return true
+ 		}
+@@ -107,6 +104,10 @@ func reconnectDirectRelay(ctx context.Context, moving *atomic.Bool, active func(
+ 	return false
+ }
+ 
+-// directReconnectLimit is how long an answered one-to-one call is held while none of its
+-// relays can be reached.
+-var directReconnectLimit = relaySilenceLimit
++var (
++	// relayReconnectLimit is how long an answered call is held while no relay of it can
++	// be reached.
++	relayReconnectLimit = relaySilenceLimit
++	// groupReconnectPause separates the dials of a group call's relay.
++	groupReconnectPause = 2 * time.Second
++)
+diff --git a/relay_reconnect_test.go b/relay_reconnect_test.go
+index 4f8df5b..2998271 100644
+--- a/relay_reconnect_test.go
++++ b/relay_reconnect_test.go
+@@ -100,3 +100,28 @@ func TestReconnectGroupRelayWaitsForAMoveUnderWay(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// Without a route each dial fails at once: a few seconds of that ended the call.
++func TestReconnectGroupRelayGoesOnUntilTheLimit(t *testing.T) {
++	limit, pause := relayReconnectLimit, groupReconnectPause
++	t.Cleanup(func() { relayReconnectLimit, groupReconnectPause = limit, pause })
++	groupReconnectPause = time.Millisecond
++	for _, tc := range []struct {
++		limit time.Duration
++		works int // the try that reaches the relay
++		ok    bool
++	}{{time.Minute, 12, true}, {30 * time.Millisecond, 0, false}} {
++		relayReconnectLimit = tc.limit
++		e := groupEngineWithRelay("c")
++		var moving atomic.Bool
++		tries := 0
++		ok := e.reconnectGroupRelay(context.Background(), "c", &moving, sameRelay, func(groupCallUpdate) bool {
++			defer moving.Store(false)
++			tries++
++			return tries == tc.works
++		})
++		if ok != tc.ok || (ok && tries != tc.works) || moving.Load() {
++			t.Fatalf("limit %v: ok=%v after %d tries, moving=%v", tc.limit, ok, tries, moving.Load())
++		}
++	}
++}

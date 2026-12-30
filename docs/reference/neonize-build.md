@@ -430,6 +430,9 @@ What the patches carry today:
   (`relay_silent`, still the limit when no relay answers). In a call that still
   rings the answer starts the media again. The log says `relay delivers nothing any
   more`. Go tests on a loopback relay, not seen live yet.
+- **meowcaller 0074**: a group call whose computer has no route for some seconds
+  is dialed again for 30 s, as a one-to-one call since 0070, not three times. The
+  dials failed at once and the call ended after 8 s without a network. Go tests.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
