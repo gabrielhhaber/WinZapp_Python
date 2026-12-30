@@ -380,14 +380,14 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
       // sends no sound while it is muted.
       if (action === 'mute') {
         const muted = payload.muted === true;
-        // one that the client gave up on must not come after the next
-        const mine = (win.__winzappMuteRequests || 0) + 1;
-        win.__winzappMuteRequests = mine;
         const isIt = () => {
           const active = getCallStore()?.activeCall;
           return sameCallId(active, String(payload.callId || '')) && isConnectedCall(active);
         };
         if (!isIt()) throw new Error('This call is not in progress');
+        // one that the client gave up on must not come after the next
+        const mine = (win.__winzappMuteRequests || 0) + 1;
+        win.__winzappMuteRequests = mine;
         return runNativeVoipAction(async (voipStack: any) => {
           // the runtime check above can take seconds, and the call can change
           if (!isIt()) throw new Error('This call is not in progress');

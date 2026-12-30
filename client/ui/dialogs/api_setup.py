@@ -237,6 +237,7 @@ _CUSTOM_SRC_FILES = [
     "src/tests/util/callEndReason.test.ts",
     "src/tests/util/callEndReasonWiring.test.ts",
     "src/tests/util/callWaiting.test.ts",
+    "src/tests/util/callWaitingWiring.test.ts",
     "src/tests/util/callPageHooks.test.ts",
     "src/tests/controller/callController.test.ts",
     "src/util/callParticipantsBridge.ts",

@@ -117,6 +117,7 @@ MIRRORED_FILES = [
     "src/tests/util/callEndReason.test.ts",
     "src/tests/util/callEndReasonWiring.test.ts",
     "src/tests/util/callWaiting.test.ts",
+    "src/tests/util/callWaitingWiring.test.ts",
     "src/tests/util/callPageHooks.test.ts",
     "src/tests/controller/callController.test.ts",
     "src/util/callParticipantsBridge.ts",
@@ -264,6 +265,13 @@ def test_setup_api_patch_list_matches_this_one():
         f"only here (compared but no longer patched): "
         f"{sorted(set(MIRRORED_FILES) - patched)}"
     )
+
+
+def test_every_jest_test_reaches_the_server_that_runs_it():
+    """setup_api.py copies only what is listed, and CI runs Jest in that copy: a test
+    file left out passes for ever because nobody runs it."""
+    tests = {path.relative_to(PATCHES).as_posix() for path in (PATCHES / "src" / "tests").rglob("*.ts")}
+    assert tests - set(MIRRORED_FILES) == set()
 
 
 def test_the_in_app_installer_restores_the_same_patches():
