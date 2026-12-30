@@ -380,7 +380,8 @@ What the patches carry today:
 - **meowcaller 0066**: the heartbeat of a call link's waiting room goes out
   every 10 s, as WhatsApp Web's (it was 15 s), and three in a row that cannot
   be sent end the wait with `waiting_room_heartbeat_failed` instead of leaving
-  it open for ever. Upstream PR 67. Go tests only, not seen live yet.
+  it open for ever. Upstream PR 67. It took effect only with 0079: the function it
+  changed was no longer called. Go tests only, not seen live yet.
 - **meowcaller 0067**: the MLow encoder builds its FFT and DCT tables once
   instead of on every frame. Same output bit for bit (200 frames hashed before
   and after); a 60 ms frame took 5.9 ms and takes 2.7 ms (`go test -bench
@@ -457,6 +458,13 @@ What the patches carry today:
   that answer at the same moment, the first has the call: the second's `<accept>` no
   longer takes the media and the hang-up. And somebody rung again after declining a
   group call counts as able to join, so another's decline does not end it.
+- **meowcaller 0079**: three corrections of 0066-0073. The waiting room's failed
+  heartbeats are counted by the heartbeat that runs (`startCallLinkHeartbeat`); once in
+  the call they end nothing. A group call whose relay channel died or went silent is
+  opened again on the relay in use first, then on the others of the allocation in turn
+  (`relayToReconnect`), and its media is looked for even though the silence was only
+  noticed 10 s later. A STUN binding request that cannot be answered no longer ends
+  the call.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
