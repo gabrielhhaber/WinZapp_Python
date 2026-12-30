@@ -367,6 +367,13 @@ What the patches carry today:
   on) to each device that starts ringing, as phones do. 0002 holds our own
   `<accept>` for it up to 2 s, so a call between two WinZapps was answered late.
   Caller part of upstream PR 58. Go tests only, not seen live yet.
+- **meowcaller 0064**: a keyframe request (PLI/FIR) of the other side no longer
+  holds back our video until the next keyframe, up to 1 s each time; and while
+  the relay channel holds more than 15000 bytes not acknowledged (WhatsApp's own
+  limit) a video frame is dropped whole, so the microphone, which shares the
+  channel, does not wait behind it. The video goes on from the next keyframe,
+  also after a move to another relay. The log says `relay channel congested`.
+  Video parts of upstream PR 73. Go tests only, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

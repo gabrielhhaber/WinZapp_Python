@@ -1,0 +1,314 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 22:00:06 -0300
+Subject: [PATCH] Keep the video moving when the peer asks for a keyframe or
+ the link is slow
+
+Each keyframe a phone asked for held back every frame until the camera made
+one, up to a second of frozen picture several times a minute. It is now only
+asked of the camera. And a link slower than the camera piled frames up in the
+relay channel, which the microphone shares: above WhatsApp's own limit a frame
+is now dropped whole and the video goes on from the next keyframe, as it does
+after a move to another relay. Video parts of purpshell/meowcaller PR 73.
+---
+ engine_media.go                 | 62 ++++++++++++++++++++++++++-
+ engine_video_congestion_test.go | 74 +++++++++++++++++++++++++++++++++
+ relay/relay.go                  |  8 ++++
+ relay/relay_loss_test.go        |  4 ++
+ relay_switch.go                 | 10 +++++
+ relay_switch_test.go            |  5 +++
+ 6 files changed, 161 insertions(+), 2 deletions(-)
+ create mode 100644 engine_video_congestion_test.go
+
+diff --git a/engine_media.go b/engine_media.go
+index d2c2082..876dc79 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -564,6 +564,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		}
+ 		activeRelay.Store(nextRelay)
+ 		ch.Switch(next, relayRetireDelay)
++		e.videoRelayMoved(callID)
+ 		log.Info().Str("call_id", callID).Str("relay_name", endpoint.relayName).
+ 			Uint32("relay_transaction_id", update.Relay.TransactionID).
+ 			Msg("moved group media to a relay of the new allocation")
+@@ -652,6 +653,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 					_, _ = next.Send(consentPing[:])
+ 					allocateState.Replace(nextAllocate)
+ 					ch.Switch(next, relayRetireDelay)
++					e.videoRelayMoved(callID)
+ 				case relayFailoverGiveUp:
+ 					log.Warn().Str("call_id", callID).
+ 						Msg("no relay delivered any media; ending the call")
+@@ -853,6 +855,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		ch: ch, ssrc: videoSelfSsrc, callID: callID, keyframeRequired: true,
+ 		log: log, diag: e.c.diag,
+ 	}
++	if call != nil {
++		vsender.askKeyframe = call.requestVideoKeyframe
++	}
+ 	txAppDataPipe, err := NewMediaPipeline(callKey, selfLID, peerLID, appDataSelfSsrc, FrameSamples, WithLogger(log))
+ 	if err != nil {
+ 		return err
+@@ -1108,7 +1113,8 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			}
+ 			keyframe := rtp.RtcpRequestsKeyframe(plain, videoSelfSsrc)
+ 			if keyframe {
+-				vsender.requestKeyframe()
++				// Only asked of the camera: the frames before the keyframe still go out.
++				// Holding them back froze the picture each time a phone asked.
+ 				if call != nil {
+ 					call.requestVideoKeyframe()
+ 				}
+@@ -1583,10 +1589,17 @@ type videoSender struct {
+ 	active           bool
+ 	sendGated        bool
+ 	keyframeRequired bool
++	congested        bool // the last frame was dropped for the relay's backlog
++	askKeyframe      func()
+ 	log              zerolog.Logger
+ 	diag             *diag.Recorder
+ }
+ 
++// videoCongestionBufferedBytes is the backlog of the relay channel past which a video
++// frame is dropped whole: WhatsApp's voip_settings.vid_rc.sctp_buffer_high_threshold_bytes.
++// The microphone shares the channel, and would wait behind the frames.
++const videoCongestionBufferedBytes = 15000
++
+ type mediaSrtcpSender struct {
+ 	mu      sync.Mutex
+ 	keys    srtp.E2eSrtpKeys
+@@ -1818,10 +1831,46 @@ func (vs *videoSender) disable() {
+ 	vs.mu.Unlock()
+ }
+ 
+-func (vs *videoSender) requestKeyframe() {
++// relayMoved holds the video for a keyframe: the frames before it stayed on the relay
++// the call left.
++func (vs *videoSender) relayMoved() {
+ 	vs.mu.Lock()
+ 	vs.keyframeRequired = true
++	ask := vs.active && !vs.sendGated
+ 	vs.mu.Unlock()
++	if ask && vs.askKeyframe != nil {
++		vs.askKeyframe()
++	}
++}
++
++// videoRelayMoved tells the call's video sender that the media is on another relay.
++func (e *engine) videoRelayMoved(callID string) {
++	e.mu.Lock()
++	var sender *videoSender
++	if m := e.calls[callID]; m != nil {
++		sender = m.videoTx
++	}
++	e.mu.Unlock()
++	if sender != nil {
++		sender.relayMoved()
++	}
++}
++
++// dropForCongestion reports whether the frame is not to be sent because the relay channel
++// still holds too much of what came before. The next one sent has to be a keyframe, which
++// is asked of the camera at the first drop. The caller holds vs.mu.
++func (vs *videoSender) dropForCongestion() (drop, ask bool) {
++	// Source of truth: https://github.com/purpshell/meowcaller/pull/73
++	if vs.ch.BufferedAmount() <= videoCongestionBufferedBytes {
++		vs.congested = false
++		return false, false
++	}
++	if !vs.active || vs.sendGated {
++		return true, false
++	}
++	first := !vs.congested
++	vs.congested, vs.keyframeRequired = true, true
++	return true, first
+ }
+ 
+ // send fragments one Annex-B access unit into PT-97 RTP packets (marker on the last) and
+@@ -1835,6 +1884,15 @@ func (vs *videoSender) send(au []byte, duration time.Duration) {
+ 	if vs.ch == nil {
+ 		return
+ 	}
++	if drop, ask := vs.dropForCongestion(); drop {
++		if ask {
++			vs.log.Info().Uint32("ssrc", vs.ssrc).Msg("relay channel congested; dropping video until the next keyframe")
++			if vs.askKeyframe != nil {
++				go vs.askKeyframe()
++			}
++		}
++		return
++	}
+ 	packets := vs.protectAccessUnitLocked(au, duration)
+ 	if len(packets) == 0 {
+ 		return
+diff --git a/engine_video_congestion_test.go b/engine_video_congestion_test.go
+new file mode 100644
+index 0000000..7e5db6a
+--- /dev/null
++++ b/engine_video_congestion_test.go
+@@ -0,0 +1,74 @@
++package meowcaller
++
++import (
++	"testing"
++	"time"
++
++	"github.com/purpshell/meowcaller/rtp"
++	"github.com/rs/zerolog"
++)
++
++var (
++	testIDR   = []byte{0, 0, 0, 1, 0x65, 1, 2, 3}
++	testDelta = []byte{0, 0, 0, 1, 0x41, 1, 2, 3}
++)
++
++// cameraOn is a video sender that already sent its first keyframe; asked receives each
++// keyframe asked of the camera.
++func cameraOn(t *testing.T) (sender *videoSender, ch *fakeRelay, asked chan struct{}) {
++	t.Helper()
++	pipe, err := NewMediaPipeline(iota32(), "111111111111111:0@lid", "222222222222222:0@lid", 0x55667788, FrameSamples)
++	if err != nil {
++		t.Fatal(err)
++	}
++	ch, asked = newFakeRelay("relay"), make(chan struct{}, 8)
++	sender = &videoSender{pipe: pipe, stream: rtp.NewVideoRtpStream(0x55667788, 4500), ch: ch, active: true,
++		keyframeRequired: true, askKeyframe: func() { asked <- struct{}{} }, log: zerolog.Nop()}
++	sender.send(testIDR, 100*time.Millisecond)
++	if ch.sentCount() != 1 {
++		t.Fatal("the first keyframe was not sent")
++	}
++	return sender, ch, asked
++}
++
++func TestVideoIsDroppedWholeWhileTheRelayIsCongestedAndResumesOnAKeyframe(t *testing.T) {
++	sender, ch, asked := cameraOn(t)
++	ch.buffered.Store(videoCongestionBufferedBytes + 1)
++	for _, frame := range [][]byte{testDelta, testDelta, testIDR} {
++		sender.send(frame, 100*time.Millisecond)
++	}
++	if ch.sentCount() != 1 {
++		t.Fatal("video was added to a backlog the microphone waits behind")
++	}
++	select {
++	case <-asked:
++	case <-time.After(time.Second):
++		t.Fatal("no keyframe asked of the camera")
++	}
++	ch.buffered.Store(videoCongestionBufferedBytes)
++	sender.send(testDelta, 100*time.Millisecond)
++	if ch.sentCount() != 1 {
++		t.Fatal("a frame that needs the dropped ones went out")
++	}
++	sender.send(testIDR, 100*time.Millisecond)
++	sender.send(testDelta, 100*time.Millisecond)
++	if ch.sentCount() != 3 {
++		t.Fatalf("sent %d frames, want the video back after the keyframe", ch.sentCount())
++	}
++	if len(asked) != 0 {
++		t.Fatal("asked more than once for one congestion")
++	}
++}
++
++func TestVideoWaitsForAKeyframeOnANewRelay(t *testing.T) {
++	sender, ch, asked := cameraOn(t)
++	sender.relayMoved()
++	sender.send(testDelta, 100*time.Millisecond)
++	if len(asked) != 1 || ch.sentCount() != 1 {
++		t.Fatalf("asked %d, sent %d; want a keyframe asked and the frame held", len(asked), ch.sentCount())
++	}
++	sender.send(testIDR, 100*time.Millisecond)
++	if ch.sentCount() != 2 {
++		t.Fatal("the keyframe was not sent")
++	}
++}
+diff --git a/relay/relay.go b/relay/relay.go
+index 11b7967..6bc446a 100644
+--- a/relay/relay.go
++++ b/relay/relay.go
+@@ -111,6 +111,14 @@ func (c *RelayMediaChannel) Send(data []byte) (int, error) {
+ 	return n, nil
+ }
+ 
++// BufferedAmount reports the bytes the channel has accepted that the relay has not
++// acknowledged or that were not given up yet. The media channel neither retransmits nor
++// pushes back, so a send rate above the link's shows up here first.
++func (c *RelayMediaChannel) BufferedAmount() uint64 {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/d3437534914af0dd56cfbb3148e2671389cdaaac/wacore/src/voip_control/transport.rs#L131-L133
++	return c.dc.BufferedAmount()
++}
++
+ // Recv reads one DataChannel message into buf, returning its length.
+ func (c *RelayMediaChannel) Recv(buf []byte) (int, error) {
+ 	// NOT VALIDATED: no vector exists for the live transport; exercised only against a real relay.
+diff --git a/relay/relay_loss_test.go b/relay/relay_loss_test.go
+index b6f2589..a285ae7 100644
+--- a/relay/relay_loss_test.go
++++ b/relay/relay_loss_test.go
+@@ -128,4 +128,8 @@ func TestALostMediaPacketIsNotRepeatedAndHoldsNothingBack(t *testing.T) {
+ 		t.Fatalf("received %q after the last packet: the lost one was sent again", p)
+ 	case <-time.After(1500 * time.Millisecond): // past SCTP's retransmission timeout
+ 	}
++	// The lost packet leaves the backlog too, or video would stop for good.
++	if left := ch.BufferedAmount(); left != 0 {
++		t.Fatalf("%d bytes still counted as waiting to be sent", left)
++	}
+ }
+diff --git a/relay_switch.go b/relay_switch.go
+index ac9c816..f5c48c9 100644
+--- a/relay_switch.go
++++ b/relay_switch.go
+@@ -12,6 +12,8 @@ type relayConn interface {
+ 	Send([]byte) (int, error)
+ 	Recv([]byte) (int, error)
+ 	Close() error
++	// BufferedAmount is what was handed to Send and has not left yet, in bytes.
++	BufferedAmount() uint64
+ }
+ 
+ // relayRetireDelay is how long a replaced relay keeps delivering after the
+@@ -112,6 +114,14 @@ func (s *switchableRelay) Send(data []byte) (int, error) {
+ 	return c.Send(data)
+ }
+ 
++// BufferedAmount is the backlog of the current relay.
++func (s *switchableRelay) BufferedAmount() uint64 {
++	s.mu.Lock()
++	c := s.current
++	s.mu.Unlock()
++	return c.BufferedAmount()
++}
++
+ // Recv returns the next packet from any open relay.
+ func (s *switchableRelay) Recv(buf []byte) (int, error) {
+ 	select {
+diff --git a/relay_switch_test.go b/relay_switch_test.go
+index cc0eb71..d371ebc 100644
+--- a/relay_switch_test.go
++++ b/relay_switch_test.go
+@@ -3,6 +3,7 @@ package meowcaller
+ import (
+ 	"errors"
+ 	"sync"
++	"sync/atomic"
+ 	"testing"
+ 	"time"
+ )
+@@ -15,6 +16,8 @@ type fakeRelay struct {
+ 	sent   [][]byte
+ 	closed bool
+ 	done   chan struct{}
++	// buffered is the backlog BufferedAmount reports.
++	buffered atomic.Uint64
+ }
+ 
+ func newFakeRelay(name string) *fakeRelay {
+@@ -28,6 +31,8 @@ func (f *fakeRelay) Send(p []byte) (int, error) {
+ 	return len(p), nil
+ }
+ 
++func (f *fakeRelay) BufferedAmount() uint64 { return f.buffered.Load() }
++
+ func (f *fakeRelay) Recv(buf []byte) (int, error) {
+ 	select {
+ 	case p := <-f.in:
