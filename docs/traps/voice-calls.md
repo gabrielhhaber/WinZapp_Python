@@ -862,6 +862,11 @@ different, and easy to get wrong:
   nothing rang for 2 hours. `Pending` remembers the calls that are over and
   ignores a late signal about them. An offer kept silent because of another call
   is logged (`call received while busy`).
+- **Any one of the phone's signals has to be enough.** Its CallAccept alone ends
+  the ring here after `calls.ACCEPT_SETTLE` (both notices of the end can be
+  lost), and the notice of a call that never rang here, because it arrived during
+  another one, still marks it as over: its CallAccept kept the next calls from
+  ringing for `REMOTE_BUSY_TTL`. All of them go through `end_ring`.
 - **A WhatsApp drop does not end the call.** Its audio has its own relay.
   `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking
   `call/status` (answered while disconnected), and when it does end it, ends it
