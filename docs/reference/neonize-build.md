@@ -451,6 +451,12 @@ What the patches carry today:
   `neonize.calls.Calls.set_muted`, route `call/mute`). It silences nothing: the
   client does. A DLL without it answers 501 and the client stops asking
   (`client/core/call_mute_state.py`).
+- **meowcaller 0078**: four corrections of 0053-0077. An outgoing call also tries the
+  first relay again last, since it is the one the callee was told. Media that arrives
+  while the next relay is dialed (seconds) keeps the call where it is. Of two devices
+  that answer at the same moment, the first has the call: the second's `<accept>` no
+  longer takes the media and the hang-up. And somebody rung again after declining a
+  group call counts as able to join, so another's decline does not end it.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
