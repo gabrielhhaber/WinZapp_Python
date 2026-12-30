@@ -131,6 +131,7 @@ def _dialog(twelve, hour_i, minute_i, meridiem_i, time_fmt="%H:%M"):
 
     stub = SimpleNamespace(
         _mw=SimpleNamespace(i18n=_I18n(time_fmt), settings={}), _twelve=twelve, _choosing=False,
+        _date_fmt="%d.%m.%Y",
         _hour=_Choice(hour_i), _minute=_Choice(minute_i),
         _meridiem=None if meridiem_i is None else _Choice(meridiem_i),
         _date=_Field((datetime.date.today() + datetime.timedelta(days=5)).strftime("%d.%m.%Y")),
@@ -177,6 +178,16 @@ def test_a_wrong_date_is_told_without_a_time_to_type(monkeypatch):
     ok(d)
     assert d.when == 0
     assert shown == ["date like " + datetime.date.today().strftime("%d.%m.%Y")]
+
+
+def test_the_clock_is_that_of_the_regional_format_and_not_of_the_language(monkeypatch):
+    """Windows in 12 hours, WinZapp in a language of 24: every time is read with
+    AM/PM, so it is picked with it, also where Windows leaves the AM/PM out."""
+    from core import locale_format as lf
+
+    for windows, twelve in (("%I:%M %p", True), ("%I:%M", True), ("%H.%M", False), (None, False)):
+        monkeypatch.setattr(lf, "_windows_time_strftime", lambda windows=windows: windows)
+        assert tc.uses_12_hour({}, lf.regional_pattern(_I18n("%H:%M").t, "time")) is twelve
 
 
 def test_enter_that_only_closes_an_open_list_schedules_nothing():

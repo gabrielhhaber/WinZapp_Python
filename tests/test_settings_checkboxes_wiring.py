@@ -91,6 +91,13 @@ NOT_BACKED_BY_SETTINGS = {
         "settings.json value, and is applied through "
         "MainWindow.set_chat_lock_navigation_hidden()"
     ),
+    "_schedule_12_hour_cb": (
+        "shows the clock in use, and user_interface.schedule_clock is written only "
+        "when the box is changed (\"app\", \"12\" or \"24\", never a boolean), so that "
+        "an untouched box keeps following the Regional format: "
+        "core.time_choices.uses_12_hour() and store_choice(), tested in "
+        "tests/test_time_choices.py"
+    ),
 }
 
 #: Checkboxes that DO mirror a settings.json key, but through a module that

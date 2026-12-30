@@ -12,7 +12,8 @@ import threading
 import wx
 from ui.conversation_panel.bulk_copy_plan import split_copy_selection
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES
-from core.locale_format import get_datetime_format
+from core.message_content_feedback import has_text
+from core.locale_format import regional_pattern
 from core.message_copy_format import (
     copy_asks_first, copy_fields_from_settings,
     format_copy_line)
@@ -32,15 +33,15 @@ class BulkMessagesMixin:
         line holds and in what order is the user's copy format (Settings >
         Messages; asked first when "ask before copying" is on), by default
         "<date> <time> - <sender>: <text>". The date and time follow the
-        Windows regional format, the active language's datetime_fmt being
-        only the fallback when Windows cannot say.
+        Windows regional format, the active language's own format
+        being only the fallback when Windows cannot say.
 
         Documents, photos, videos and audio are copied as files (CF_HDROP), so
         one paste in Windows Explorer drops them all. A selection of both puts
         the text block and the files on the clipboard together: Explorer
         pastes the files, a text field pastes the text. Other message types
-        (location, contact cards, ...) are silently skipped, same as how
-        _on_menu_copy_message only ever handles text. Order follows
+        (location, contact cards, polls, ...) are silently skipped, also those
+        whose row a single Ctrl+C copies (bulk_copy_plan.py). Order follows
         _sorted_messages, not set iteration order, same as the other mass
         message actions."""
         if not self.selected_messages: return
@@ -57,11 +58,11 @@ class BulkMessagesMixin:
             fields = edit_copy_format(self, self.main_window)
             if fields is None:
                 return
-        datetime_format = get_datetime_format(i18n.t("datetime_fmt"))
+        datetime_format = regional_pattern(i18n.t)
         lines = []
         for m in text_msgs:
             text = self._message_text_with_names(m)
-            if not text:
+            if not has_text(text):
                 continue
             sender = self._sender_label(m)
             ts = self._extract_timestamp(m)

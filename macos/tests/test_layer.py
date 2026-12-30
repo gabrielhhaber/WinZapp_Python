@@ -437,9 +437,9 @@ def test_every_usernotifications_call_in_notify_mac_exists():
 
 def test_a_failed_regional_format_is_logged_and_tried_again(caplog):
     from winzapp_mac import platform_mac as pm
-    answers = [RuntimeError("no formatter"), None, "%d/%m/%Y", "never asked"]
+    answers = [RuntimeError("no formatter"), None, "%d/%m/%Y", "%m/%d/%Y"]
 
-    @pm._cached_success
+    @pm._logged_once
     def fmt():
         answer = answers.pop(0)
         if isinstance(answer, Exception):
@@ -448,16 +448,17 @@ def test_a_failed_regional_format_is_logged_and_tried_again(caplog):
 
     assert fmt() is None and "no formatter" in caplog.text
     caplog.clear()
-    assert fmt() is None            # no pattern: not cached either
+    assert fmt() is None            # no pattern: asked again too
     assert fmt() == "%d/%m/%Y"
-    assert fmt() == "%d/%m/%Y"      # a success is cached
-    assert answers == ["never asked"]
+    # Nothing is kept here: core/locale_format.py keeps it for a few seconds, so
+    # a new Date format in System Settings is seen without a restart.
+    assert fmt() == "%m/%d/%Y"
 
 
 def test_a_persistent_formatter_failure_is_logged_once(caplog):
     from winzapp_mac import platform_mac as pm
 
-    @pm._cached_success
+    @pm._logged_once
     def fmt():
         raise RuntimeError("always broken")
 

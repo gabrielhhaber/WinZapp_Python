@@ -58,7 +58,7 @@ creates it, who owns it, how long it lives, when it is released, how it is
 released after an error, on cancellation and when the application closes.
 
 - Release deterministically: `with`, `try/finally`, `contextlib`. Never rely on
-  `__del__`, garbage collection, or an exit hook that may not run (`os._exit`).
+  `__del__`, garbage collection, or an exit hook (`os._exit` skips it; see performance-reference.md, "The exit path").
 - A temporary file made for a job is removed by the code that made it, on
   success, failure and cancellation, even when the window already dropped the
   job. A child process started for a job is killed when the job is cancelled.

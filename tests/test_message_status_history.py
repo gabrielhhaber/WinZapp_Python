@@ -21,21 +21,20 @@ from datetime import datetime
 import pytest
 
 from ui.conversations import ConversationsPanel
-from tests.god_modules import patch_conversations_global
+from tests.regional_format import pin_regional_format
 
 
 @pytest.fixture(autouse=True)
 def _fixed_locale_format(monkeypatch):
     """_format_date() resolves the OS's actual Windows regional format via
-    core.locale_format.get_time_format/get_datetime_format, so on a real
+    core.locale_format, so on a real
     Windows runner it can render 12-hour "02:29 PM" instead of the language
     file's own %H:%M fallback — making the exact rendered string depend on
     whatever locale happens to be configured on the machine running the
-    suite. Pin both to their fallback argument (the CI-runner-independent
+    suite. Leave only the fallback (the CI-runner-independent
     behavior _format_date already has off-Windows) so this test's expected
     strings are deterministic everywhere."""
-    patch_conversations_global(monkeypatch, "get_time_format", lambda fallback: fallback)
-    patch_conversations_global(monkeypatch, "get_datetime_format", lambda fallback: fallback)
+    pin_regional_format(monkeypatch)
 
 
 class _FakeI18n:

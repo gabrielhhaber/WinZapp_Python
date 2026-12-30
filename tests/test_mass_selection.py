@@ -27,6 +27,7 @@ import wx
 from ui.conversations import ConversationsPanel, _SAVEABLE_MESSAGE_TYPES
 from ui.conversation_panel.pinned_messages import PinnedMessagesMixin
 from tests.god_modules import patch_conversations_global
+from tests.regional_format import pin_regional_format
 
 
 class _FakeI18n:
@@ -234,6 +235,7 @@ class _Panel(PinnedMessagesMixin):
     _selection_all_pinned = ConversationsPanel._selection_all_pinned
     _mass_message_targets = ConversationsPanel._mass_message_targets
     _on_accel_copy_message = ConversationsPanel._on_accel_copy_message
+    _focused_message_or_say_why = ConversationsPanel._focused_message_or_say_why
     # Ctrl+C now asks whether a link has focus before anything else.
     _focused_link_url      = ConversationsPanel._focused_link_url
     _link_url_for          = ConversationsPanel._link_url_for
@@ -1279,12 +1281,11 @@ def fake_clipboard(monkeypatch):
 
 @pytest.fixture
 def fixed_datetime_format(monkeypatch):
-    """Pins core.locale_format.get_datetime_format() (which otherwise reads
-    the real machine's Windows regional settings) to a fixed pattern, so
+    """Pins the Regional format (core.locale_format otherwise reads the real
+    machine's Windows settings) to a fixed pattern, so
     _on_mass_copy_messages's output doesn't depend on the test runner's
     locale."""
-    patch_conversations_global(monkeypatch, "get_datetime_format", lambda fallback: "%d/%m/%Y %H:%M"
-    )
+    pin_regional_format(monkeypatch, date="%d/%m/%Y", time="%H:%M")
 
 
 def _expected_line(ts, sender, text):
@@ -1404,6 +1405,20 @@ class TestMassCopyMessages:
         assert panel.main_window.announced == ["copy_selected_nothing_to_copy"]
         # Nothing copyable is left as-is, not silently cleared.
         assert panel.selected_messages == {"m1"}
+
+    def test_a_text_of_spaces_only_is_not_copied(self, fake_clipboard, fixed_datetime_format):
+        panel = _Panel(messages=[_text_msg("m1", "  ", ts=1755972565), _text_msg("m2", "oi", ts=1755972566)])
+        panel.selected_messages = {"m1", "m2"}
+        panel._on_mass_copy_messages(None)
+        assert len(fake_clipboard) == 1
+        assert fake_clipboard[0].count("\n") == 0 and fake_clipboard[0].endswith("oi")
+
+    def test_only_blank_texts_announce_that_nothing_can_be_copied(self, fake_clipboard):
+        panel = _Panel(messages=[_text_msg("m1", " \n", ts=1755972565)])
+        panel.selected_messages = {"m1"}
+        panel._on_mass_copy_messages(None)
+        assert fake_clipboard == []
+        assert panel.main_window.announced == ["copy_selected_nothing_to_copy"]
 
     def test_ctrl_c_copies_the_whole_selection_when_bulk_shortcuts_enabled(self, fake_clipboard, fixed_datetime_format):
         msgs = [_text_msg("m1", "a", ts=1755972565), _text_msg("m2", "b", ts=1755972566)]

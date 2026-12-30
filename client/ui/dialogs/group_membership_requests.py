@@ -1,12 +1,11 @@
 """Pending requests to join a group: the admin approves or rejects them."""
 
 import logging
-from datetime import datetime
 import wx
 
 from ui.optional_button import OptionalButton
 from core.group_membership_requests import NotAdmin, list_requests, settle
-from core.locale_format import get_datetime_format
+from core.locale_format import moment_text
 from core.participant_names import person_name
 from core.utils import is_phone_like
 from ui.accessible import split_mnemonic
@@ -50,7 +49,7 @@ def requester_name(mw, request):
     return number or unnamed
 
 
-def request_label(mw, request, datetime_format):
+def request_label(mw, request):
     i18n = mw.i18n
     if request.method == "NonAdminAdd" and request.added_by and request.added_by != request.jid:
         how = i18n.t("group_requests_method_added").format(name=person_name(mw, request.added_by))
@@ -58,7 +57,7 @@ def request_label(mw, request, datetime_format):
         how = i18n.t(_METHODS.get(request.method, "group_requests_method_unknown"))
     parts = [requester_name(mw, request), how]
     if request.time:
-        parts.append(datetime.fromtimestamp(request.time).strftime(datetime_format))
+        parts.append(moment_text(request.time, i18n))
     return ", ".join(parts)
 
 
@@ -154,10 +153,9 @@ class GroupMembershipRequestsDialog(BackgroundWork, wx.Dialog):
         kept = self._selected()
         requests = tuple(sorted(requests, key=lambda request: (request.time or 0, request.jid)))
         self._requests = requests
-        pattern = get_datetime_format(self._i18n.t("datetime_fmt"))
         self._list.Freeze()
         try:
-            self._list.Set([request_label(self._mw, request, pattern) for request in requests])
+            self._list.Set([request_label(self._mw, request) for request in requests])
             if requests:
                 self._list.SetSelection(next(
                     (position for position, request in enumerate(requests)
