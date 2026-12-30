@@ -417,3 +417,14 @@ def test_a_row_the_user_arrives_on_while_owed_is_refreshed_and_respects_the_guar
     panel.messages_list.refreshed.clear()
     ss.write_owed_row(panel, 200)            # the user arrows onto a row the chain still owes
     assert panel.messages_list.text[200] == "m200 04/03" and 200 in panel.messages_list.refreshed
+
+
+def test_a_row_the_user_selects_during_a_voice_sequence_gets_its_marker(clock):
+    panel = _guarded_panel()
+    _change_everything(panel)
+    panel.messages_list.focus = 200
+    ListRefreshMixin._flush_status_repaints(panel)          # the rest is left for idle, guarded
+    panel.selected.add("m200")
+    ss.write_row_markers(panel, {"m200"})                     # Ctrl+Space on the focused row
+    assert panel.messages_list.text[200] == panel.render(200)
+    assert "m250" in panel._selection_paint["guarded"]        # the other rows are still held
