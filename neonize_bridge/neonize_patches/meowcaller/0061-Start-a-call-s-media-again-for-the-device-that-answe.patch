@@ -1,0 +1,377 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 21:27:04 -0300
+Subject: [PATCH] Start a call's media again for the device that answered
+
+From the review of the last two patches. Media forgotten while the call rang
+kept the receive keys of the device it was first keyed for, so an answer from
+another one was silent for ever. The three ways a call without media ends now
+share one rule: a call nobody answered only forgets the media, and one whose
+<accept> was refused sends no <terminate>. A change of relay is told to the
+caller at once instead of waiting for its next round of timings.
+---
+ engine.go                   | 47 +++++++++++--------
+ engine_media.go             | 19 ++------
+ engine_media_failed.go      | 94 +++++++++++++++++++++++++++----------
+ engine_media_failed_test.go | 65 +++++++++++++++++++++++--
+ 4 files changed, 162 insertions(+), 63 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index b7ec4c6..be167c5 100644
+--- a/engine.go
++++ b/engine.go
+@@ -931,6 +931,7 @@ func (e *engine) onRelay(callID string, data *waBinary.Node) {
+ 		return
+ 	}
+ 	previous, running, inbound := m.relay, m.started, m.direction == CallDirectionIncoming
++	from, creator, tellCaller := m.from, m.creator, false
+ 	if inbound && !m.group && previous != nil && (running || m.ownRelayLatencySent) {
+ 		// The media runs on, or the caller was told, the relay chosen before this
+ 		// update: it stays the choice while the update lists it.
+@@ -938,7 +939,7 @@ func (e *engine) onRelay(callID string, data *waBinary.Node) {
+ 			rd.preferred = chosen.relayName
+ 		}
+ 		if !running && relayChoiceChanged(previous, rd, inbound) {
+-			m.ownRelayLatencySent = false // tell the caller the new one
++			m.ownRelayLatencySent, tellCaller = false, true
+ 		}
+ 	}
+ 	m.relay = rd
+@@ -950,6 +951,9 @@ func (e *engine) onRelay(callID string, data *waBinary.Node) {
+ 		}
+ 	}
+ 	e.mu.Unlock()
++	if tellCaller {
++		e.reportOwnRelay(callID, from, creator)
++	}
+ 	if running {
+ 		// Media already runs on the relay chosen before this update: say
+ 		// whether the update would have chosen another one.
+@@ -1977,16 +1981,22 @@ func ownRelayLatency(rd *relayData) (entry ownRelayLatencyEntry, ok bool) {
+ // one relaylatency for the relay our media joins; a failed send is retried on the
+ // caller's next round. handled is false for a group call, which keeps the echo.
+ func (e *engine) answerWithOwnRelay(ev *events.CallRelayLatency) (handled bool) {
+-	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/voip/facade.rs#L2569-L2603 (caller side, applied to the callee)
+-	e.mu.Lock()
+-	m := e.calls[ev.CallID]
+-	if m != nil && m.group {
+-		e.mu.Unlock()
++	if e.callIsGroup(ev.CallID) {
+ 		return false
+ 	}
+-	if m == nil || m.direction != CallDirectionIncoming || m.ownRelayLatencySent || m.relay == nil {
++	e.reportOwnRelay(ev.CallID, ev.From, ev.CallCreator)
++	return true
++}
++
++// reportOwnRelay tells the caller of an inbound 1:1 call the relay our media joins,
++// unless it was told that one already.
++func (e *engine) reportOwnRelay(callID string, to, creator types.JID) {
++	// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/8896d130600a60dfae25a455e559e46c31358f24/src/voip/facade.rs#L2569-L2603 (caller side, applied to the callee)
++	e.mu.Lock()
++	m := e.calls[callID]
++	if m == nil || m.group || m.direction != CallDirectionIncoming || m.ownRelayLatencySent || m.relay == nil {
+ 		e.mu.Unlock()
+-		return true
++		return
+ 	}
+ 	entry, ok := ownRelayLatency(m.relay)
+ 	if ok {
+@@ -1994,13 +2004,13 @@ func (e *engine) answerWithOwnRelay(ev *events.CallRelayLatency) (handled bool)
+ 	}
+ 	e.mu.Unlock()
+ 	if !ok {
+-		e.c.log.Debug().Str("call_id", ev.CallID).Msg("no relay of our own to report")
+-		return true
++		e.c.log.Debug().Str("call_id", callID).Msg("no relay of our own to report")
++		return
+ 	}
+ 	resp := signaling.BuildRelayLatency(&signaling.RelayLatencyParams{
+-		CallID:       ev.CallID,
+-		To:           ev.From,
+-		CallCreator:  ev.CallCreator,
++		CallID:       callID,
++		To:           to,
++		CallCreator:  creator,
+ 		LatencyMs:    entry.latencyMs,
+ 		RelayName:    entry.relayName,
+ 		AddressBytes: entry.address,
+@@ -2008,18 +2018,17 @@ func (e *engine) answerWithOwnRelay(ev *events.CallRelayLatency) (handled bool)
+ 	})
+ 	resp.Attrs["id"] = e.nextCallNodeID()
+ 	if err := e.transmitCallNode(context.Background(), resp); err != nil {
+-		e.c.log.Error().Err(err).Str("call_id", ev.CallID).Msg("send own relaylatency failed")
++		e.c.log.Error().Err(err).Str("call_id", callID).Msg("send own relaylatency failed")
+ 		e.mu.Lock()
+-		if cur := e.calls[ev.CallID]; cur != nil {
++		if cur := e.calls[callID]; cur != nil {
+ 			cur.ownRelayLatencySent = false
+ 		}
+ 		e.mu.Unlock()
+-		return true
++		return
+ 	}
+-	e.c.log.Info().Str("call_id", ev.CallID).Str("relay_name", entry.relayName).
++	e.c.log.Info().Str("call_id", callID).Str("relay_name", entry.relayName).
+ 		Uint32("latency_ms", entry.latencyMs).Bool("cross_region", entry.crossRegion).
+-		Msg("answered the caller's relay timings with our own relay")
+-	return true
++		Msg("told the caller the relay our media joins")
+ }
+ 
+ // parseRelayData ports parse_relay_data: <key>, indexed <token>, and te2 endpoints.
+diff --git a/engine_media.go b/engine_media.go
+index f2b0c25..d2c2082 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -507,12 +507,8 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	// failover below, which leaves group calls alone.
+ 	neverIsSilence := func() bool { return e.inGroupCall(callID) }
+ 	go traffic.endWhenSilent(ctx, relaySilenceLimit, time.Second, neverIsSilence, func() {
+-		log.Warn().Dur("silent_for", relaySilenceLimit).Msg("relay delivered nothing; ending the call")
+-		if call != nil {
+-			_ = e.hangupWithReason(call, "relay_silent")
+-			return
+-		}
+-		e.finishCall(callID, "relay_silent")
++		log.Warn().Dur("silent_for", relaySilenceLimit).Msg("relay delivered nothing; ending the media")
++		e.mediaSilent(callID, call, ch)
+ 	})
+ 
+ 	// Inbound calls are torn down by the caller within ~400ms if the relay bind never
+@@ -659,16 +655,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				case relayFailoverGiveUp:
+ 					log.Warn().Str("call_id", callID).
+ 						Msg("no relay delivered any media; ending the call")
+-					e.mu.Lock()
+-					refused := e.calls[callID] != nil && e.calls[callID].acceptRefused
+-					e.mu.Unlock()
+-					// With our <accept> refused, the call may be running on another
+-					// device of this account: a <terminate> would end it there.
+-					if call != nil && !refused {
+-						_ = e.hangupWithReason(call, "relay_no_media")
+-						return
+-					}
+-					e.finishCall(callID, "relay_no_media")
++					e.endWithoutMedia(callID, call, "relay_no_media")
+ 					return
+ 				}
+ 			}
+diff --git a/engine_media_failed.go b/engine_media_failed.go
+index 6212a1a..d5e9f9e 100644
+--- a/engine_media_failed.go
++++ b/engine_media_failed.go
+@@ -3,6 +3,7 @@ package meowcaller
+ import (
+ 	"context"
+ 	"fmt"
++	"io"
+ 	"time"
+ 
+ 	"github.com/purpshell/meowcaller/relay"
+@@ -63,12 +64,22 @@ func (e *engine) relayReached(callID string, rd *relayData, ep *relayEndpoint, i
+ 	reached := *rd
+ 	reached.preferred = ep.relayName
+ 	e.mu.Lock()
+-	defer e.mu.Unlock()
+-	if m := e.calls[callID]; m != nil && !m.group && m.relay != nil {
+-		current := *m.relay
+-		current.preferred = ep.relayName
+-		m.relay = &current
+-		m.ownRelayLatencySent = false
++	m := e.calls[callID]
++	if m == nil || m.group || m.relay == nil {
++		e.mu.Unlock()
++		return &reached
++	}
++	current := *m.relay
++	current.preferred = ep.relayName
++	if relayNameOf(&current, inbound) != ep.relayName {
++		current = reached // newer data without the relay in use
++	}
++	m.relay = &current
++	told, to, creator := m.ownRelayLatencySent, m.from, m.creator
++	m.ownRelayLatencySent = false
++	e.mu.Unlock()
++	if told {
++		e.reportOwnRelay(callID, to, creator)
+ 	}
+ 	return &reached
+ }
+@@ -79,9 +90,18 @@ func (e *engine) callIsGroup(callID string) bool {
+ 	return e.calls[callID] != nil && e.calls[callID].group
+ }
+ 
++// unanswered is whether nobody has taken the call yet, on this side or the other. A group
++// call placed here has no answer to wait for. The caller holds e.mu.
++func (m *engineCall) unanswered() bool {
++	if m.direction == CallDirectionIncoming {
++		return !m.localAnswered
++	}
++	return !m.group && m.call != nil && !m.call.hasPeerAccepted()
++}
++
+ // mediaFailed handles a call whose media ended with an error. Nothing else would end it:
+ // the user would sit in a silent call. While nobody answered, the media is only forgotten,
+-// so that the answer starts it again; a group call placed here has no answer to wait for.
++// so that the answer starts it again.
+ func (e *engine) mediaFailed(callID string, call *Call) {
+ 	e.mu.Lock()
+ 	m := e.calls[callID]
+@@ -89,30 +109,54 @@ func (e *engine) mediaFailed(callID string, call *Call) {
+ 		e.mu.Unlock()
+ 		return
+ 	}
+-	inbound := m.direction == CallDirectionIncoming
+-	waiting := inbound && !m.localAnswered
+-	if !m.group && !inbound {
+-		waiting = call != nil && !call.hasPeerAccepted()
++	if !m.unanswered() {
++		e.mu.Unlock()
++		e.endWithoutMedia(callID, call, "media_failed")
++		return
++	}
++	// Decided under the lock answer() takes to set localAnswered, and onAccept marks the
++	// answer before it asks for the media: either finds the media forgotten and starts
++	// it, or this call ended above.
++	m.started = false
++	if m.cancel != nil {
++		m.cancel()
++		m.cancel = nil
++	}
++	var receivers *participantReceiveRegistry
++	if !m.group {
++		// Keyed for the device that rang; the one that answers can be another.
++		receivers, m.groupReceivers = m.groupReceivers, nil
+ 	}
++	e.mu.Unlock()
++	if receivers != nil {
++		receivers.clear()
++	}
++}
++
++// mediaSilent handles a relay that stopped delivering anything. A call nobody answered
++// goes on without it: closing the relay ends the media, and mediaFailed forgets it.
++func (e *engine) mediaSilent(callID string, call *Call, ch io.Closer) {
++	e.mu.Lock()
++	m := e.calls[callID]
++	waiting := m != nil && m.unanswered()
++	e.mu.Unlock()
+ 	if waiting {
+-		// Decided under the lock answer() takes to set localAnswered, and onAccept
+-		// marks the answer before it asks for the media: either finds the media
+-		// forgotten and starts it, or this call ends below.
+-		m.started = false
+-		if m.cancel != nil {
+-			m.cancel()
+-			m.cancel = nil
+-		}
+-		e.mu.Unlock()
++		_ = ch.Close()
+ 		return
+ 	}
+-	refused := m.acceptRefused
++	e.endWithoutMedia(callID, call, "relay_silent")
++}
++
++// endWithoutMedia ends an answered call that has no media. With our <accept> refused the
++// call may be running on another device of this account, where a <terminate> would end
++// it: then nothing is sent.
++func (e *engine) endWithoutMedia(callID string, call *Call, reason string) {
++	e.mu.Lock()
++	refused := e.calls[callID] != nil && e.calls[callID].acceptRefused
+ 	e.mu.Unlock()
+-	// With our <accept> refused, the call may be running on another device of this
+-	// account: a <terminate> would end it there.
+ 	if call != nil && !refused {
+-		_ = e.hangupWithReason(call, "media_failed")
++		_ = e.hangupWithReason(call, reason)
+ 		return
+ 	}
+-	e.finishCall(callID, "media_failed")
++	e.finishCall(callID, reason)
+ }
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index 9238301..dd20b18 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -70,13 +70,20 @@ func TestAOneToOneCallStartsOnTheNextRelayWhenTheFirstCannotBeReached(t *testing
+ 	m.localAnswered, m.ownRelayLatencySent = true, true
+ 	// The loopback relay is not raced against the shortened limit.
+ 	firstRelayDialLimit = 2 * time.Second
++	reported := make(chan string, 4)
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		if rl := findChild(&node, "relaylatency"); rl != nil {
++			reported <- rl.GetChildren()[0].AttrGetter().String("relay_name")
++		}
++		return nil
++	}
+ 	eng.maybeStartMedia("CID")
+ 	eventually(t, "microphone on the second relay", 10*time.Second, func() bool { return r.rtp[0].Load() >= 1 })
+ 	eng.mu.Lock()
+-	inUse, told := relayNameOf(m.relay, true), m.ownRelayLatencySent
++	inUse := relayNameOf(m.relay, true)
+ 	eng.mu.Unlock()
+-	if inUse != "b" || told {
+-		t.Fatalf("relay in use %q, caller believed told %v; want b and told again", inUse, told)
++	if inUse != "b" || len(reported) != 1 || <-reported != "b" {
++		t.Fatalf("relay in use %q; want b, and the caller told it once", inUse)
+ 	}
+ 	if terminates.Load() != 0 {
+ 		t.Fatal("the call was ended")
+@@ -149,3 +156,55 @@ func TestMediaThatFailsBeforeTheAnswerIsTriedAgainOnIt(t *testing.T) {
+ 		})
+ 	}
+ }
++
++// The channel dies while the call rings and another device answers: the media started
++// again must take that device's packets, not those of the one it was first keyed for.
++func TestMediaStartedAgainIsKeyedForTheDeviceThatAnswered(t *testing.T) {
++	r := newLoopbackRelay(t)
++	r.onOpen = func(n int, conn net.Conn) {
++		if n == 0 {
++			time.AfterFunc(300*time.Millisecond, func() { _ = conn.Close() })
++		}
++	}
++	eng, m, _, _ := directCall(t, CallDirectionOutgoing, [][]byte{{1, 2, 3}}, r.port)
++	eng.maybeStartMedia("CID")
++	eventually(t, "microphone while it rings", 10*time.Second, func() bool { return r.rtp[0].Load() >= 1 })
++	eventually(t, "the media forgotten", 10*time.Second, func() bool { return !started(eng, m) })
++	answering := mediaTestJID("200", 5)
++	acceptFrom(eng, answering)
++	eventually(t, "microphone after the answer", 10*time.Second, func() bool { return r.rtp[1].Load() >= 1 })
++	eng.mu.Lock()
++	registry := m.groupReceivers
++	eng.mu.Unlock()
++	registry.mu.RLock()
++	defer registry.mu.RUnlock()
++	if registry.byDeviceID[answering.String()] == nil || len(registry.byDeviceID) != 1 {
++		t.Fatalf("receiving from %d devices, not from the one that answered", len(registry.byDeviceID))
++	}
++}
++
++type closeCounter struct{ closed int }
++
++func (c *closeCounter) Close() error { c.closed++; return nil }
++
++func TestASilentRelayEndsOnlyAnAnsweredCall(t *testing.T) {
++	for name, tc := range map[string]struct {
++		answered, refused bool
++		ended             bool
++		sent              int32
++	}{
++		"ringing":        {},
++		"answered":       {answered: true, ended: true, sent: 1},
++		"accept refused": {answered: true, refused: true, ended: true},
++	} {
++		t.Run(name, func(t *testing.T) {
++			eng, m, terminates, ended := directCall(t, CallDirectionIncoming, nil)
++			m.localAnswered, m.acceptRefused = tc.answered, tc.refused
++			ch := &closeCounter{}
++			eng.mediaSilent("CID", m.call, ch)
++			if (len(ended) == 1) != tc.ended || terminates.Load() != tc.sent || (ch.closed == 1) == tc.ended {
++				t.Fatalf("ended %d, terminates %d, relay closed %d", len(ended), terminates.Load(), ch.closed)
++			}
++		})
++	}
++}

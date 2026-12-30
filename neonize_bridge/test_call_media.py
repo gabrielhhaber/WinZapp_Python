@@ -842,6 +842,19 @@ def test_a_ring_that_lasted_too_long_stops_here_without_refusing_the_call():
     assert m.answer("IN2") and not m.ring_over("IN2") and m.in_call("IN2")
 
 
+def test_a_ringing_call_whose_media_started_still_rings():
+    """The relay data of the caller starts the media before the answer."""
+    m, sent = media(OngoingCalls(remote=[None]))
+    m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
+    m.handle({"ev": "state", "call": "IN1", "phase": 3})
+    assert states(sent) == [] and m.live_call() == ""       # not busy, not silenced
+    assert m.ring_over("IN1", "accepted_elsewhere")
+    assert states(sent) == ["HANDLED_REMOTELY"]
+    m.remember_offer({"id": "IN2", "peerJid": "5511@c.us"})
+    m.handle({"ev": "state", "call": "IN2", "phase": 3})
+    assert m.answer("IN2") and m.live_call() == "IN2"
+
+
 def test_calls_held_elsewhere_are_remembered_within_a_bound():
     m, _ = media(FakeCalls())
     for number in range(cm.ELSEWHERE_KEPT + 3):

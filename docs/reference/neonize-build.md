@@ -348,6 +348,13 @@ What the patches carry today:
   forgotten and the answer starts it again, as 0046 does for group calls. The
   log says `could not connect the call to a relay`. Go tests on a loopback
   relay, not seen live yet.
+- **meowcaller 0061**: media started again after 0060 is keyed for the device
+  that answered (it kept the first one's and was silent). `media_failed`,
+  `relay_no_media` and `relay_silent` share one rule (`engine_media_failed.go`):
+  before the answer the media is only forgotten, and after a refused `<accept>`
+  no `<terminate>` goes out. A change of relay is told to the caller at once.
+  The bridge keeps a received call ringing while its media starts before the
+  answer. Covered by Go and Python tests, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

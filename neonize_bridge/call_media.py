@@ -397,8 +397,11 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             call = self._known(call_id)
             # an outgoing call is only ACTIVE once the other person answered
             # ("accepted"); meowcaller's Active can come with the relay alone
+            # and a received one keeps ringing until it is answered: its media can
+            # start before that, and any other state silences the client's alert
             if state and not (call and (
                     (state == "ACTIVE" and not call.get("connected"))
+                    or (state == "CONNECTING" and call["state"] == "INCOMING_RING")
                     or (call.get("connected") and state in ("CALLING", "RINGING", "CONNECTING")))):
                 self._set_state(call_id, state)
             return
