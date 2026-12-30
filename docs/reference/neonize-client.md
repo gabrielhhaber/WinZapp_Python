@@ -131,7 +131,8 @@ page, so `core/call_tones.py` makes them and `core/call_tone_player.py` plays
 them (looped, through `sound_system.load_sound`, from WAVs cached under
 `data/cache/call_tones`). The hooks are in `main_window/calls.py`
 (`on_voice_call_state_event` and `_stop_voice_call_audio`), and only run when
-`_uses_neonize()`.
+`_uses_neonize()`, except the beep of a second call (`play_waiting_tone`), which
+WinZapp plays on both engines.
 
 - Wired today: the ringback while OUR call is `RINGING`, by the country of the
   number dialed (`call_tone_data.RINGBACK_ROWS`: the first row whose calling
@@ -139,8 +140,8 @@ them (looped, through `sound_system.load_sound`, from WAVs cached under
   original); the 480 Hz beeps while `CONNECTING` and `REJOINING`; one double beep
   of the waiting tone when a call comes in during another one
   (`play_waiting_tone`; the original repeats it three times).
-- In the catalogue but not wired, because the bridge sends no event for them
-  yet: busy, interruption, the group-call short tone, the video upgrade request.
+- In the catalogue but not wired: busy (the bridge says `endReason: busy`, but only
+  once the call is over) and, because the bridge sends no event for them yet, interruption, the group-call short tone, the video upgrade request.
 - The "offer sent" tone is not made: the original takes it from a server
   property (`connecting_tone_desc`) and has no default.
 - The numbers were read from the tone table of the Microsoft Store build

@@ -615,10 +615,11 @@ record in place, and tearing that one down would hang up a call the user is
 in.
 
 **The cancel path's `end` POST is gated on three things, because `end` is
-unscoped on the Node side.** `callController.ts`'s `'end'` branch uses the
-requested `callId` only to set `userEndedCall` on the model; the action itself
-is `voipStack.endCall(2, true)` (or `WPP.call.end()`), which hangs up whatever
-call the page currently holds — passing an id does not scope it. A stalled
+only partly scoped on the Node side.** `callController.ts`'s `'end'` branch refuses
+(`handled: false`) when the call ringing in the engine, or being handed to it, is
+another one. Another call already **in progress** is not protected: the action is still
+`voipStack.endCall(2, true)` (or `WPP.call.end()`), which hangs up whatever call the
+page currently holds. A stalled
 offer therefore cannot post `end` on "the attempt was cancelled" alone: after
 the hang-up, `_stop_voice_call_audio(grace_seconds=1.25)` leaves the record up
 for another 1.25 s and the user is free to dial again or answer an incoming
@@ -929,6 +930,3 @@ different, and easy to get wrong:
   Web's `endCall()` takes no call: the route checks that the one ringing in the engine
   is not another, because a call that waited is there about 250 ms after the first one
   ended, and the client may still be hanging up the first (`handled: false`).
-- No group calls, no video (`call/group/offer`, `call/upgrade-video` and an
-  offer with `isVideo` answer 501). An incoming video or group call is answered
-  with voice only.

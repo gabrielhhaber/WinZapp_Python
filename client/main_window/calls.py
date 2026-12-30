@@ -1928,10 +1928,10 @@ class CallsMixin:
                         getattr(self, "_outgoing_call_attempt", None) is attempt
                         # Either this attempt's call is still the active one,
                         # or there is no call at all. NOT "some other call is
-                        # active": the "end" action is unscoped on the Node
-                        # side -- callController.ts's 'end' branch uses the
-                        # requested callId only to flag userEndedCall, while
-                        # the action itself is voipStack.endCall(2, true) /
+                        # active": the "end" action is only partly scoped on
+                        # the Node side -- callController.ts's 'end' branch
+                        # refuses for another call that rings, but for one in
+                        # progress it is voipStack.endCall(2, true) /
                         # WPP.call.end() on whatever call the page holds -- so
                         # posting it then would kill a second, live call a few
                         # seconds in with nothing spoken.
