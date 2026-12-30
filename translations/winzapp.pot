@@ -15498,7 +15498,7 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
-msgid "Type the date like {date} and the time like {time}."
+msgid "Type the date like {date}."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -15563,6 +15563,11 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr ""
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_hour_label"
+msgid "Ho&ur:"
+msgstr ""
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
 msgid "Photo"
@@ -15607,6 +15612,16 @@ msgid ""
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_meridiem_label"
+msgid "&AM/PM:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_minute_label"
+msgid "Mi&nute:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_partly_done"
 msgid ""
@@ -15632,11 +15647,6 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_text_required"
 msgid "Type the message to schedule."
-msgstr ""
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "schedule_time_label"
-msgid "&Time:"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -24826,6 +24836,12 @@ msgstr ""
 #: client/ui/dialogs/reading_position_options.py
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_schedule_12_hour_time"
+msgid "Use 12-&hour time when scheduling messages"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

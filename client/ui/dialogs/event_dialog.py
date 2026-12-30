@@ -6,6 +6,10 @@ voice, video) and whether guests may be brought. EventDetailsDialog opens an
 event row: what, when, where, the answers by kind with names, and the buttons
 to answer, edit or cancel it.
 
+The times stay typed, unlike the scheduling window's lists
+(schedule_dialog.py): an event has two of them and the end may be left empty,
+so lists would add up to four stops to Tab through and need a row for "none".
+
 Plain wx controls only, each with its label, so a screen reader reads them.
 The rules are core/events.py.
 """

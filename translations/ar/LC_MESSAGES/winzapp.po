@@ -16294,8 +16294,8 @@ msgstr "اختيار الدردشات"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_date_invalid"
-msgid "Type the date like {date} and the time like {time}."
-msgstr "اكتب التاريخ مثل {date} والوقت مثل {time}."
+msgid "Type the date like {date}."
+msgstr "اكتب التاريخ مثل {date}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "schedule_date_label"
@@ -16359,6 +16359,11 @@ msgctxt "schedule_failed"
 msgid "The message could not be scheduled."
 msgstr "تعذّرت جدولة الرسالة."
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_hour_label"
+msgid "Ho&ur:"
+msgstr "ال&ساعة:"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/scheduled_messages.py
 msgctxt "schedule_kind_image"
 msgid "Photo"
@@ -16405,6 +16410,16 @@ msgstr ""
 "شابهها)."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_meridiem_label"
+msgid "&AM/PM:"
+msgstr "&AM/PM:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "schedule_minute_label"
+msgid "Mi&nute:"
+msgstr "الد&قيقة:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "schedule_partly_done"
 msgid ""
@@ -16432,11 +16447,6 @@ msgstr "ال&رسالة:"
 msgctxt "schedule_text_required"
 msgid "Type the message to schedule."
 msgstr "اكتب الرسالة المراد جدولتها."
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "schedule_time_label"
-msgid "&Time:"
-msgstr "ال&وقت:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/schedule_dialog.py
@@ -26131,6 +26141,12 @@ msgstr "إ&زالة العلامات الدائمة تلقائيًا بعد أو
 msgctxt "ui_remove_temp_bookmarks_after_use"
 msgid "Remove temporar&y bookmarks automatically after the first use"
 msgstr "إزالة الإشارات المؤقتة تلقائيًا بعد &أول استخدام"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_schedule_12_hour_time"
+msgid "Use 12-&hour time when scheduling messages"
+msgstr "&استخدام نظام 12 ساعة عند جدولة الرسائل"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/settings_dialog.py

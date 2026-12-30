@@ -78,11 +78,22 @@ def test_a_row_says_when_what_and_whether_it_failed():
         == "01/05/2030 14:30: oi. Falhou"
 
 
-def test_a_date_and_time_typed_in_the_app_formats_round_trip():
-    when = sm.parse_when("01/05/2030", "14:30", "%d/%m/%Y", "%H:%M")
-    assert sm.format_when(when, "%d/%m/%Y", "%H:%M") == ("01/05/2030", "14:30")
-    assert sm.parse_when("32/05/2030", "14:30", "%d/%m/%Y", "%H:%M") is None
-    assert sm.parse_when("01/05/2030", "", "%d/%m/%Y", "%H:%M") is None
+def test_a_row_reads_the_time_in_the_clock_it_was_picked_in():
+    when = int(datetime.datetime(2030, 5, 1, 14, 30).timestamp())
+    item = {"id": "a", "text": "oi", "scheduledTime": when, "status": "pending"}
+    assert sm.row_text(item, _I18n(), {}) == "01/05/2030 14:30: oi"
+    chosen = {"user_interface": {"schedule_clock": "12"}}
+    assert sm.row_text(item, _I18n(), chosen) == "01/05/2030 02:30 PM: oi"
+    in_milliseconds = {**item, "scheduledTime": when * 1000}
+    assert sm.row_text(in_milliseconds, _I18n(), chosen) == "01/05/2030 02:30 PM: oi"
+
+
+def test_a_typed_date_and_a_picked_time_are_the_moment_shown():
+    when = sm.when_of("01/05/2030", "%d/%m/%Y", (14, 30))
+    assert sm.date_text(when, "%d/%m/%Y") == "01/05/2030"
+    assert datetime.datetime.fromtimestamp(when).strftime("%H:%M") == "14:30"
+    assert sm.when_of("32/05/2030", "%d/%m/%Y", (14, 30)) is None
+    assert sm.when_of("01/05/2030", "%d/%m/%Y", None) is None
 
 
 def _answer(status, body):

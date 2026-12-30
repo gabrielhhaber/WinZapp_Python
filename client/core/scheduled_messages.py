@@ -28,7 +28,9 @@ import os
 
 from core.api_client import account_endpoint, api_post
 from core.events import _int, format_moment, parse_moment
-from core.locale_format import moment_text
+from core.locale_format import moment_text, regional_pattern
+from core.message_time import timestamp_seconds
+from core.time_choices import time_format
 
 #: WhatsApp Web's limits (AB props "scheduled_messages_window_duration_*_seconds"
 #: and WAWebScheduledMsgConstants), read over CDP on 2026-12-06.
@@ -138,24 +140,32 @@ def item_text(item, i18n) -> str:
     return f"{label}. {text}" if text else label
 
 
-def row_text(item, i18n) -> str:
-    """One line of the list: when, then the text; a failed one says so."""
-    when = item.get("scheduledTime") or 0
-    day, hour = moment_text(when, i18n, "date"), moment_text(when, i18n, "time")
+def row_text(item, i18n, settings=None) -> str:
+    """One line of the list: when, then the text; a failed one says so. The time
+    is in the Regional format, or in the clock *settings* choose for scheduling
+    (core/time_choices.py), so it reads as it was picked."""
+    when = timestamp_seconds(item.get("scheduledTime"))
+    day = moment_text(when, i18n, "date")
+    hour = format_moment(when, "", time_format(settings, regional_pattern(i18n.t, "time")))[1]
     line = i18n.t("schedule_row").format(date=day, time=hour, text=item_text(item, i18n))
     if item.get("status") == "failed":
         line += ". " + i18n.t("schedule_row_failed")
     return line
 
 
-def format_when(seconds, date_fmt, time_fmt):
-    """(date text, time text) of *seconds* in the formats of the fields."""
-    return format_moment(seconds, date_fmt, time_fmt)
+def date_text(seconds, date_fmt) -> str:
+    """The date of *seconds* in the format of the field."""
+    return format_moment(seconds, date_fmt, "")[0]
 
 
-def parse_when(date_text, time_text, date_fmt, time_fmt):
-    """Seconds since the epoch of a date and a time typed in the fields' formats, or None."""
-    return parse_moment(date_text, time_text, date_fmt, time_fmt)
+def when_of(date_text, date_fmt, clock):
+    """Seconds since the epoch of a date typed in the format of the field and *clock*,
+    the (hour 0..23, minute) picked, or None. The time goes through as numbers:
+    written and read back in a format without AM/PM, 13:05 would be sent twelve
+    hours early."""
+    if clock is None:
+        return None
+    return parse_moment(date_text, "%02d:%02d" % clock, date_fmt, "%H:%M")
 
 
 # ------------------------------------------------------------------ HTTP

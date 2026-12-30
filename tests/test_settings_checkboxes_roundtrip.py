@@ -183,6 +183,22 @@ def test_hiding_own_sender_refreshes_the_open_messages(make_dialog):
     assert dialog.main_window.settings["user_interface"]["hide_own_sender_in_message_list"] is True
 
 
+@pytest.mark.parametrize("stored, shown, changed_to", [("12", True, "24"), ("24", False, "12")])
+def test_the_scheduling_clock_is_shown_and_written_only_when_changed(
+        make_dialog, stored, shown, changed_to):
+    """Not a true/false setting, so CHECKBOXES leaves it out (NOT_BACKED_BY_SETTINGS)."""
+    dialog = make_dialog({"user_interface": {"schedule_clock": stored}})
+    ui = dialog.main_window.settings["user_interface"]
+    assert dialog._schedule_12_hour_cb.GetValue() is shown
+
+    assert dialog._apply_values() is True
+    assert ui["schedule_clock"] == stored
+
+    dialog._schedule_12_hour_cb.SetValue(not shown)
+    assert dialog._apply_values() is True
+    assert ui["schedule_clock"] == changed_to
+
+
 def test_unchanged_boxes_are_saved_as_they_were(make_dialog):
     """Opening Settings and pressing OK must not reset anything.
 
