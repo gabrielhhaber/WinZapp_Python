@@ -12,11 +12,14 @@ literal section and key on both the load and the save side).
 
 from types import SimpleNamespace
 
+import logging
+import threading
+
 import wx
 
 from core import auto_transcription_mode as auto_mode
 from core.checklist_control import ChecklistCtrl, RowSwitch
-from core.transcription import gpu_gate, residency, vocabulary
+from core.transcription import auto_queue, gpu_gate, residency, vocabulary
 from core.transcription import stored as stored_transcription
 from core.type_ahead_controls import TypeAheadChoice
 from ui.dialogs.settings_pages import dialog_owner
@@ -145,6 +148,11 @@ class TranscriptionOptionsMixin:
         self._transcription_gpu_busy_choice.SetSelection(0)
         self._transcription_gpu_busy_choice.Bind(wx.EVT_CHOICE, self._on_gpu_busy_chosen)
         sizer.Add(self._transcription_gpu_busy_choice, 0, wx.ALL, 8)
+        # Only when pressed: old messages are never queued by themselves.
+        self._transcription_scan_button = wx.Button(
+            page, label=i18n.t("transcription_scan_button"))
+        self._transcription_scan_button.Bind(wx.EVT_BUTTON, self._on_scan_untranscribed)
+        sizer.Add(self._transcription_scan_button, 0, wx.ALL, 8)
         self._transcription_options_page = page
         # Only an AI page already built: one built later connects itself.
         ai_page = vars(self).get("_ai_page")
@@ -178,6 +186,58 @@ class TranscriptionOptionsMixin:
     def _on_gpu_busy_chosen(self, event) -> None:
         self._mark_dirty()
         event.Skip()
+
+    def _on_scan_untranscribed(self, event) -> None:
+        main = self.main_window
+        i18n = main.i18n
+        if not auto_queue.enabled(main.settings):
+            self._scan_message("transcription_scan_apply_first")
+            return
+        waiting = main.untranscribed_waiting()
+        if waiting:
+            if self._scan_question("transcription_scan_remove", count=waiting):
+                main.drop_untranscribed()
+            return
+        self._transcription_scan_button.Disable()
+        main.output(i18n.t("transcription_scan_searching"))
+
+        def _search():
+            try:
+                found = main.find_untranscribed()
+            except Exception as exc:
+                logging.warning("[transcription] looking for old audio failed: %s",
+                                type(exc).__name__)
+                found = None
+            wx.CallAfter(self._on_untranscribed_found, found)
+
+        threading.Thread(target=_search, daemon=True,
+                         name="winzapp-untranscribed-scan").start()
+
+    def _on_untranscribed_found(self, found) -> None:
+        if not self:
+            return  # Settings was closed meanwhile.
+        self._transcription_scan_button.Enable()
+        if found is None:
+            self._scan_message("transcription_scan_failed")
+            return
+        found = self.main_window.wanted_untranscribed(found)
+        logging.info("[transcription] %d old message(s) without a transcription", len(found))
+        if not found:
+            self._scan_message("transcription_scan_none")
+        elif self._scan_question("transcription_scan_confirm", count=len(found)):
+            added = self.main_window.queue_untranscribed(found)
+            self._scan_message("transcription_scan_queued", count=added)
+
+    def _scan_message(self, key, **values) -> None:
+        i18n = self.main_window.i18n
+        wx.MessageBox(i18n.t(key).format(**values), i18n.t("settings_title"),
+                      wx.OK | wx.ICON_INFORMATION, dialog_owner(self))
+
+    def _scan_question(self, key, **values) -> bool:
+        i18n = self.main_window.i18n
+        return wx.MessageBox(
+            i18n.t(key).format(**values), i18n.t("settings_title"),
+            wx.YES_NO | wx.ICON_QUESTION, dialog_owner(self)) == wx.YES
 
     def _ask_replace_automatic(self, key) -> bool:
         i18n = self.main_window.i18n
@@ -247,7 +307,8 @@ class TranscriptionOptionsMixin:
             vars(self).get("_transcription_resume_check"),
             vars(self).get("_transcription_open_first_check"),
             vars(self).get("_transcription_gpu_busy_label"),
-            vars(self).get("_transcription_gpu_busy_choice")) if box is not None]
+            vars(self).get("_transcription_gpu_busy_choice"),
+            vars(self).get("_transcription_scan_button")) if box is not None]
         if not boxes:
             return
         shown = any_age_box_shown(self._transcription_auto_check.GetValue())
@@ -426,6 +487,7 @@ class TranscriptionOptionsMixin:
         for index, key in enumerate(GPU_BUSY_LABELS):
             self._transcription_gpu_busy_choice.SetString(index, i18n.t(key))
         self._transcription_gpu_busy_choice.SetSelection(busy_selected)
+        self._transcription_scan_button.SetLabel(i18n.t("transcription_scan_button"))
         self._transcription_vocabulary_label.SetLabel(
             i18n.t("transcription_vocabulary_label")
         )

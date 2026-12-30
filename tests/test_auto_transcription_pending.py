@@ -111,8 +111,8 @@ def _window(records, on=True):
     window.db = _Db([["a@s.whatsapp.net", msg_id, 9e12] for msg_id in records])
     window.db.get_message_by_id = lambda jid, msg_id: records[msg_id]
     window.submitted = []
-    window._submit_auto_transcription = lambda jid, msg: window.submitted.append(
-        msg["key"]["id"])
+    window._submit_auto_transcription = (
+        lambda jid, msg, backlog=False: window.submitted.append(msg["key"]["id"]))
     return window
 
 
@@ -205,3 +205,47 @@ def test_each_queue_label_has_exactly_one_alt_key(path):
     found = {entry.msgctxt: entry.msgstr for entry in polib.pofile(str(path))
              if entry.msgctxt in keys}
     assert {key: found[key].count("&") for key in keys} == dict.fromkeys(keys, 1)
+
+
+def test_what_arrives_goes_before_the_old_ones_and_those_can_be_dropped():
+    ran = []
+    queue = _queue(ran.append, max_pending=1)
+    for key in ("old1", "old2"):
+        assert queue.submit(key, key, backlog=True) == auto_queue.ACCEPTED
+    assert queue.submit("new", "new") == auto_queue.ACCEPTED  # no room taken
+    assert queue.backlog_waiting() == 2
+    queue._take()  # "new" is picked first
+    assert queue.drop_backlog() == ["old1", "old2"]
+    queue.drain()
+    assert ran == []
+
+
+def test_the_scan_reads_every_page_and_skips_what_has_no_need():
+    def audio(msg_id):
+        return {"key": {"id": msg_id}, "messageType": "audioMessage",
+                "messageTimestamp": 1, "message": {"audioMessage": {"seconds": 5}}}
+
+    rows = [("a@s.whatsapp.net", audio(str(n))) for n in range(700)]
+    rows += [("b@lid", audio("0")), ("a@s.whatsapp.net", {})]
+    window = _window({})
+    window.db.get_messages_of_types = (
+        lambda types, limit, offset: rows[offset:offset + limit])
+    assert len(window.find_untranscribed()) == 700
+
+
+def test_the_database_pages_received_media_newest_first(tmp_path):
+    from cryptography.fernet import Fernet
+
+    from core.database_bridge import DatabaseBridge
+
+    db = DatabaseBridge(str(tmp_path / "d.db"), Fernet.generate_key())
+    try:
+        for number, mine in ((1, False), (2, False), (3, True)):
+            db.insert_message("a@s.whatsapp.net", {
+                "key": {"id": str(number), "remoteJid": "a@s.whatsapp.net", "fromMe": mine},
+                "messageType": "audioMessage", "messageTimestamp": number,
+                "message": {"audioMessage": {"seconds": 5}}})
+        pages = [db.get_messages_of_types(("audioMessage",), 1, offset) for offset in (0, 1, 2)]
+    finally:
+        db.close()
+    assert [[msg["key"]["id"] for _jid, msg in page] for page in pages] == [["2"], ["1"], []]

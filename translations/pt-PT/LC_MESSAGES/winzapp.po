@@ -25425,6 +25425,57 @@ msgid "Saved transcription, made on {when} with {backend}."
 msgstr "Transcrição guardada, feita em {when} com o {backend}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_apply_first"
+msgid "Apply the settings first, then press this button again."
+msgstr "Aplique primeiro as definições e depois prima novamente este botão."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_button"
+msgid "Queue audio and &voice messages with no transcription"
+msgstr "Colocar na fila os áudios sem transcriç&ão"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_confirm"
+msgid ""
+"{count} received audio and video messages have no transcription. Add them "
+"all to the queue? This can take a long time."
+msgstr ""
+"{count} áudios e vídeos recebidos não têm transcrição. Colocar todos na "
+"fila? Isto pode demorar bastante."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_failed"
+msgid "The search for audio with no transcription failed."
+msgstr "A procura de áudios sem transcrição falhou."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_none"
+msgid "No audio without a transcription was found."
+msgstr "Não foi encontrado nenhum áudio sem transcrição."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_queued"
+msgid "{count} messages added to the queue."
+msgstr "{count} mensagens colocadas na fila."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_remove"
+msgid ""
+"{count} old messages are still waiting in the queue. Remove them from the "
+"queue?"
+msgstr "{count} mensagens antigas ainda aguardam na fila. Retirar da fila?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_searching"
+msgid "Looking for audio with no transcription."
+msgstr "A procurar áudios sem transcrição."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_segments_copied"
 msgid "Copied with times."
 msgstr "Copiado com tempos."

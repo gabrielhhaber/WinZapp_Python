@@ -24831,6 +24831,59 @@ msgid "Saved transcription, made on {when} with {backend}."
 msgstr "تفريغ نصي محفوظ، تم إعداده في {when} باستخدام {backend}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_apply_first"
+msgid "Apply the settings first, then press this button again."
+msgstr "طبّق الإعدادات أولاً ثم اضغط هذا الزر مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_button"
+msgid "Queue audio and &voice messages with no transcription"
+msgstr "إضافة المقاطع الصوتية &غير المفرغة إلى قائمة الانتظار"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_confirm"
+msgid ""
+"{count} received audio and video messages have no transcription. Add them "
+"all to the queue? This can take a long time."
+msgstr ""
+"عدد رسائل الصوت والفيديو المستلمة غير المفرغة: {count}. هل تريد إضافتها كلها"
+" إلى قائمة الانتظار؟ قد يستغرق ذلك وقتاً طويلاً."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_failed"
+msgid "The search for audio with no transcription failed."
+msgstr "فشل البحث عن المقاطع الصوتية غير المفرغة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_none"
+msgid "No audio without a transcription was found."
+msgstr "لم يُعثر على مقاطع صوتية غير مفرغة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_queued"
+msgid "{count} messages added to the queue."
+msgstr "عدد الرسائل المضافة إلى قائمة الانتظار: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_remove"
+msgid ""
+"{count} old messages are still waiting in the queue. Remove them from the "
+"queue?"
+msgstr ""
+"عدد الرسائل القديمة التي ما زالت في قائمة الانتظار: {count}. هل تريد "
+"إزالتها؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_searching"
+msgid "Looking for audio with no transcription."
+msgstr "جارٍ البحث عن المقاطع الصوتية غير المفرغة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_segments_copied"
 msgid "Copied with times."
 msgstr "تم النسخ مع الأوقات."

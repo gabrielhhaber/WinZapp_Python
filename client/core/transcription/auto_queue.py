@@ -342,6 +342,8 @@ class AutoTranscriptionQueue:
         self._waiting = []
         self._ready = threading.Condition(self._lock)
         self._pending_keys = set()
+        #: Old messages asked for afterwards: what just arrived goes first.
+        self._backlog = set()
         #: keys already run, oldest first (a dict keeps the order)
         self._done_keys = {}
         self._paused_until = 0.0
@@ -355,17 +357,19 @@ class AutoTranscriptionQueue:
 
     # ── Submitting ───────────────────────────────────────────────────────────
 
-    def submit(self, key, item) -> str:
+    def submit(self, key, item, backlog=False) -> str:
         with self._lock:
             if self._stopped:
                 return STOPPED
             if self._clock() < self._paused_until:
                 return PAUSED
-            if key in self._pending_keys or key in self._done_keys:
+            if key in self._pending_keys or (not backlog and key in self._done_keys):
                 return DUPLICATE
-            if len(self._pending_keys) >= self.max_pending:
+            if not backlog and len(self._pending_keys) - len(self._backlog) >= self.max_pending:
                 return FULL
             self._pending_keys.add(key)
+            if backlog:
+                self._backlog.add(key)
             self._waiting.append((key, item))
             self._ready.notify()
         return ACCEPTED
@@ -403,6 +407,20 @@ class AutoTranscriptionQueue:
             self._stopped = True
             self._ready.notify_all()
 
+    def backlog_waiting(self) -> int:
+        with self._lock:
+            return sum(1 for key, _item in self._waiting if key in self._backlog)
+
+    def drop_backlog(self) -> list:
+        """Forget the old messages still waiting; their keys."""
+        with self._lock:
+            keys = [key for key, _item in self._waiting if key in self._backlog]
+            dropped = set(keys)
+            self._waiting = [e for e in self._waiting if e[0] not in dropped]
+            self._pending_keys -= dropped
+            self._backlog -= dropped
+        return keys
+
     def owed(self) -> list:
         """The keys running or waiting."""
         with self._lock:
@@ -427,7 +445,7 @@ class AutoTranscriptionQueue:
             waiting = list(self._waiting)
         if not waiting:
             return None
-        chosen = waiting[0]
+        chosen = next((e for e in waiting if e[0] not in self._backlog), waiting[0])
         if self._priority is not None:
             try:
                 chosen = next((e for e in waiting if self._priority(e[1])), chosen)
@@ -435,6 +453,8 @@ class AutoTranscriptionQueue:
                 logging.warning("[transcription] choosing the next run failed: %s",
                                 type(exc).__name__)
         with self._lock:
+            if chosen not in self._waiting:
+                return None  # Dropped meanwhile.
             self._waiting.remove(chosen)
         return chosen
 
@@ -477,6 +497,7 @@ class AutoTranscriptionQueue:
             with self._lock:
                 if not later:
                     self._pending_keys.discard(key)
+                    self._backlog.discard(key)
 
     def drain(self) -> None:
         """Process everything queued now (tests, with `start_worker=False`)."""

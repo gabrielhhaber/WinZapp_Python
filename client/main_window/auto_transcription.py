@@ -90,7 +90,8 @@ class AutoTranscriptionMixin:
             logging.warning("[transcription] could not queue an automatic transcription: %s",
                             type(exc).__name__)
 
-    def _submit_auto_transcription(self, remote_jid: str, msg: dict) -> None:
+    def _submit_auto_transcription(self, remote_jid: str, msg: dict,
+                                   backlog: bool = False) -> str:
         msg_id = (msg.get("key") or {}).get("id", "")
         keep = auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING)
         queue = self._auto_transcription_queue_get()
@@ -100,13 +101,58 @@ class AutoTranscriptionMixin:
         queue.max_pending = (pending_store.MAX_ENTRIES if keep or waiting
                              else auto_queue.MAX_PENDING)
         answer = queue.submit(
-            (remote_jid, msg_id), (remote_jid, msg_id, msg))
+            (remote_jid, msg_id), (remote_jid, msg_id, msg),
+            **({"backlog": True} if backlog else {}))
         # Not DUPLICATE: one already done must not come back on the next start.
         if (answer in (auto_queue.ACCEPTED, auto_queue.PAUSED, auto_queue.FULL)
                 and keep):
             store = self._pending_transcriptions_get()
             if store is not None:
                 store.add(remote_jid, msg_id)
+        return answer
+
+    # ── The button in Settings: old messages with no transcription ──────────
+
+    def find_untranscribed(self) -> list:
+        """[(jid, msg), ...], newest first: every received audio or video in
+        the database with no transcription. Call off the UI thread."""
+        found, seen, offset = [], set(), 0
+        while True:
+            page = self.db.get_messages_of_types(auto_queue.AUTO_TYPES, 500, offset)
+            for remote_jid, msg in page:
+                if not auto_queue.eligible(msg, max_age=math.inf):
+                    continue
+                msg_id = msg["key"]["id"]
+                if msg_id not in seen:  # One chat can be filed under two JIDs.
+                    seen.add(msg_id)
+                    found.append((remote_jid, msg))
+            if len(page) < 500:
+                return found
+            offset += len(page)
+
+    def wanted_untranscribed(self, found) -> list:
+        """What of `found` the queue would accept: no statuses, locked chats or
+        conversations with local automatic transcription off."""
+        return [(jid, msg) for jid, msg in found
+                if jid != statuses.STATUS_JID and not self.is_chat_locked(jid)
+                and self._local_auto_transcription_for(jid)]
+
+    def queue_untranscribed(self, found) -> int:
+        """Queue them behind whatever arrives; how many were added."""
+        return sum(
+            self._submit_auto_transcription(jid, msg, backlog=True) == auto_queue.ACCEPTED
+            for jid, msg in found)
+
+    def untranscribed_waiting(self) -> int:
+        queue = getattr(self, "_auto_transcription_queue", None)
+        return queue.backlog_waiting() if queue is not None else 0
+
+    def drop_untranscribed(self) -> None:
+        queue = getattr(self, "_auto_transcription_queue", None)
+        if queue is None:
+            return
+        for remote_jid, msg_id in queue.drop_backlog():
+            self._forget_pending_transcription(remote_jid, msg_id)
 
     def _pending_transcriptions_get(self):
         store = getattr(self, "_pending_transcriptions", None)
@@ -154,7 +200,8 @@ class AutoTranscriptionMixin:
                 if not auto_queue.eligible(msg, max_age=math.inf):
                     store.remove(remote_jid, msg_id)
                     continue
-                wx.CallAfter(self._submit_auto_transcription, remote_jid, msg)
+                # Behind what arrives from now on: these are older.
+                wx.CallAfter(self._submit_auto_transcription, remote_jid, msg, True)
 
         store.load(_loaded)
 

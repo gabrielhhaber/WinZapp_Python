@@ -894,6 +894,28 @@ class DatabaseManager:
         row = await cursor.fetchone()
         return (recognise(self._decrypt_json(row["message_json"])) or None) if row else None
 
+    async def get_messages_of_types(
+        self, message_types, limit: int = 500, offset: int = 0
+    ) -> list[tuple[str, dict]]:
+        """One page of the stored messages of these types in every chat, newest
+        first, as ``(remote_jid, msg)``. Paged: the caller reads off the UI
+        thread and other database work runs between pages."""
+        conn = await self._ensure_conn()
+        types = list(message_types)
+        placeholders = ",".join("?" for _ in types)
+        cursor = await conn.execute(
+            f"""SELECT remote_jid, message_json FROM messages
+               WHERE message_type IN ({placeholders}) AND from_me = 0
+               ORDER BY timestamp DESC, message_id, remote_jid
+               LIMIT ? OFFSET ?""",
+            (*types, int(limit), int(offset)),
+        )
+        rows = await cursor.fetchall()
+        # An unreadable row stays in the page (as {}), so the page's length
+        # still says whether there is a next one.
+        return [(row["remote_jid"], recognise(self._decrypt_json(row["message_json"])) or {})
+                for row in rows]
+
     async def get_call_logs(self, limit: int = 1000) -> list[tuple[str, dict]]:
         """Every stored call record of every chat, newest first, as
         ``(remote_jid, msg)`` -- what the Calls tab lists (core/call_log.py).

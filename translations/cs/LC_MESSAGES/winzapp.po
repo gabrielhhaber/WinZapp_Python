@@ -25048,6 +25048,57 @@ msgid "Saved transcription, made on {when} with {backend}."
 msgstr "Uložený přepis, vytvořený {when} pomocí {backend}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_apply_first"
+msgid "Apply the settings first, then press this button again."
+msgstr "Nejprve použijte nastavení a potom toto tlačítko stiskněte znovu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_button"
+msgid "Queue audio and &voice messages with no transcription"
+msgstr "Zařadit do fronty zvuk &bez přepisu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_confirm"
+msgid ""
+"{count} received audio and video messages have no transcription. Add them "
+"all to the queue? This can take a long time."
+msgstr ""
+"Přijaté zvukové a video zprávy bez přepisu: {count}. Zařadit všechny do "
+"fronty? Může to trvat dlouho."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_failed"
+msgid "The search for audio with no transcription failed."
+msgstr "Hledání zvuku bez přepisu se nezdařilo."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_none"
+msgid "No audio without a transcription was found."
+msgstr "Nebyl nalezen žádný zvuk bez přepisu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_queued"
+msgid "{count} messages added to the queue."
+msgstr "Zprávy zařazené do fronty: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_remove"
+msgid ""
+"{count} old messages are still waiting in the queue. Remove them from the "
+"queue?"
+msgstr "Starší zprávy stále čekající ve frontě: {count}. Odebrat je z fronty?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_searching"
+msgid "Looking for audio with no transcription."
+msgstr "Hledání zvuku bez přepisu."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_segments_copied"
 msgid "Copied with times."
 msgstr "Zkopírováno s časy."
