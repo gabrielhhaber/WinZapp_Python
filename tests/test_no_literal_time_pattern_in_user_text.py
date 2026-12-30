@@ -8,35 +8,41 @@ reason, so that a new one is a decision someone made and not an accident. An
 entry is one pattern in one file, never a whole file: a second pattern in the same
 file is found again.
 
-The scan is of the syntax tree, not of the lines: a call split over several lines
-and an f-string are found, and a docstring, a comment or a parse of a fixed
-text (strptime) is not reported.
+The scan is of the syntax tree, not of the lines: a call split over several lines,
+an f-string with a date directive, format() and str.format are found, and a
+docstring, a comment or a parse of a fixed text (strptime) is not reported.
 
-Only what is written for people is scanned: client/ui, client/main_window and the
-status bar. core/ may keep technical patterns (the log, the database, an export
-format) and is left alone."""
+Only what is written for people is scanned: the windows and panels of client/
+(its top-level modules, ui/, main_window/, status_tab/) and the status bar. The
+rest of core/ may keep technical patterns (the database, an export format) and is
+left alone."""
 
 import ast
 import re
 from pathlib import Path
 
+import pytest
+
 CLIENT = Path(__file__).resolve().parents[1] / "client"
-SCANNED = [CLIENT / "ui", CLIENT / "main_window", CLIENT / "core" / "status_bar.py"]
+SCANNED = [CLIENT / "ui", CLIENT / "main_window", CLIENT / "status_tab", CLIENT / "core" / "status_bar.py"]
 
 #: (file relative to client/, text of the pattern): why it is not shown to the person.
 TECHNICAL = {
     ("ui/conversation_panel/media_files.py", "%Y%m%d_%H%M%S"): "the name of a file that is saved",
     ("main_window/conversation_sync.py", "%Y-%m-%d %H:%M"): "a line of the log",
     ("main_window/session_lifecycle.py", "%Y-%m-%d %H:%M:%S"): "a line of the log",
+    ("startup_exit_notice.py", "%Y-%m-%d %H:%M:%S"): "a line of the log (bootstrap.log)",
 }
 
-# A clock pattern: an hour and a minute directive together.
-CLOCK = re.compile(r"%[HIkl].*%M")
+# A directive that writes part of a date or of a clock, with the "#" (Windows) and
+# "-" forms that drop the leading zero. %d alone is left out: it writes a number.
+DIRECTIVE = re.compile(r"%[-#]?[aAbBcHIjklmMpSxXyY]")
 # The name a pattern is kept under: fmt, format, pattern (date_fmt, self._time_format, ...).
 PATTERN_NAME = re.compile(r"(fmt|format|pattern)", re.IGNORECASE)
 
 
 def _files():
+    yield from sorted(CLIENT.glob("*.py"))
     for entry in SCANNED:
         yield from ([entry] if entry.is_file() else sorted(entry.rglob("*.py")))
 
@@ -58,20 +64,44 @@ def _target_name(node):
     return ""
 
 
+def _literals(node):
+    """The literal texts anywhere in *node* (both sides of `fmt or "..."`, a concatenation)."""
+    text = _text(node)
+    if text is not None:
+        return [text]
+    return [t for child in ast.iter_child_nodes(node) for t in _literals(child)]
+
+
+def _written_patterns(node):
+    """The literal patterns *node* formats a date with."""
+    if isinstance(node, ast.FormattedValue) and node.format_spec is not None:
+        return [t for t in _literals(node.format_spec) if DIRECTIVE.search(t)]
+    if not isinstance(node, ast.Call):
+        return []
+    called = getattr(node.func, "attr", getattr(node.func, "id", ""))
+    if called == "strftime":
+        return [t for arg in node.args for t in _literals(arg)]
+    if called == "format":
+        # format(when, "%H:%M") and "{:%H:%M}".format(when)
+        texts = [t for arg in node.args for t in _literals(arg)]
+        if isinstance(node.func, ast.Attribute):
+            texts += [t for t in _literals(node.func.value) if "{" in t]
+        return [t for t in texts if DIRECTIVE.search(t)]
+    return []
+
+
 def offenders(source, name="<source>"):
-    """(name, line, pattern) of each strftime call with a literal pattern, and of each
-    clock pattern kept under a name such as date_fmt or time_format, in *source*."""
+    """(name, line, pattern) of each date formatted with a literal pattern, and of each
+    date or clock pattern kept under a name such as date_fmt or time_format, in *source*."""
     found = set()
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "strftime" and node.args:
-            pattern = _text(node.args[0])
-            if pattern is not None:
-                found.add((name, node.lineno, pattern))
-        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             pattern = _text(node.value)
-            if pattern and CLOCK.search(pattern) and any(PATTERN_NAME.search(_target_name(t)) for t in targets):
+            if pattern and DIRECTIVE.search(pattern) and any(PATTERN_NAME.search(_target_name(t)) for t in targets):
                 found.add((name, node.lineno, pattern))
+        else:
+            found.update((name, node.lineno, pattern) for pattern in _written_patterns(node))
     return sorted(found)
 
 
@@ -87,7 +117,7 @@ def test_no_window_menu_or_status_bar_text_uses_a_literal_time_pattern():
         name = path.relative_to(CLIENT).as_posix()
         new += unexplained(path.read_text(encoding="utf-8"), name)
     assert not new, (
-        "Show a date or an hour through core.locale_format (moment_text, date_text), or, for a "
+        "Show a date or an hour through core.locale_format (moment_text, written, typed_pattern), or, for a "
         "technical text (a file name, the log), add it to TECHNICAL with its reason: " + ", ".join(new))
 
 
@@ -115,6 +145,21 @@ def test_a_clock_pattern_kept_under_a_name_of_its_own_is_reported():
 
 
 # ---- the rule itself: what it lets pass (no false reports) --------------------------
+
+@pytest.mark.parametrize("source, pattern", [
+    ('f"{when:%H:%M}"', "%H:%M"),
+    ('"{:%d/%m/%Y}".format(when)', "{:%d/%m/%Y}"),
+    ('format(when, "%H:%M")', "%H:%M"),
+    ('datetime.strftime(when, "%H:%M")', "%H:%M"),
+    ('when.strftime(fmt or "%d/%m/%Y")', "%d/%m/%Y"),
+    ("DATE_FMT = '%d/%m/%Y'", "%d/%m/%Y"),
+    ("TIME_FMT = '%#H:%M'", "%#H:%M"),
+    ("TIME_FMT = '%-I:%M %p'", "%-I:%M %p"),
+    ("time_format = '%X'", "%X"),
+])
+def test_the_other_ways_of_writing_the_same_mistake_are_reported(source, pattern):
+    assert offenders(source) == [("<source>", 1, pattern)]
+
 
 def test_the_pattern_of_the_formatter_passes():
     assert offenders("x.strftime(date_fmt)\ny = moment_text(t, ts)\nz = f'{count} items'") == []
