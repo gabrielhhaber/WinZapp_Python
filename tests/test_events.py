@@ -99,9 +99,9 @@ def test_an_edit_replaces_the_fields_and_keeps_the_answers():
 
 
 def test_dates_are_read_in_the_apps_formats():
-    assert ev.parse_moment("01/05/2030", "12:30", "%d/%m/%Y", "%H:%M") == _ts(2030, 5, 1, 12, 30)
-    assert ev.parse_moment("2030-05-01", "12:30", "%d/%m/%Y", "%H:%M") is None
-    assert ev.parse_moment("01/05/2030", "", "%d/%m/%Y", "%H:%M") is None
+    assert ev.moment_options("01/05/2030", "12:30", "%d/%m/%Y", "%H:%M") == [_ts(2030, 5, 1, 12, 30)]
+    assert ev.moment_options("2030-05-01", "12:30", "%d/%m/%Y", "%H:%M") == []
+    assert ev.moment_options("01/05/2030", "", "%d/%m/%Y", "%H:%M") == []
     assert ev.format_moment(_ts(2030, 5, 1, 12, 30), "%d/%m/%Y", "%H:%M") == ("01/05/2030", "12:30")
     assert ev.format_moment(0, "%d/%m/%Y", "%H:%M") == ("", "")
     assert ev.default_start(3601) == 7200

@@ -21,6 +21,7 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core import events as ev
+from ui.dialogs.moment_choice_dialog import pick_moment
 from core.locale_format import typed_pattern
 from ui.accessible import split_mnemonic
 from core.type_ahead_controls import TypeAheadChoice
@@ -61,6 +62,13 @@ class EventDialog(wx.Dialog):
         start = e.get("startTime") or ev.default_start(time.time())
         start_date, start_time = ev.format_moment(start, *self._formats)
         end_date, end_time = ev.format_moment(e.get("endTime") or 0, *self._formats)
+        # What the event had when the window opened: left as it is shown, it keeps its own
+        # moment (seconds and the offset it was set with), whichever of two equal times that was.
+        self._kept = {}
+        if e.get("startTime"):
+            self._kept["start"] = (int(e["startTime"]), (start_date.strip(), start_time.strip()))
+        if e.get("endTime"):
+            self._kept["end"] = (int(e["endTime"]), (end_date.strip(), end_time.strip()))
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._name = self._text(panel, sizer, t("event_name_label"), e.get("name", ""))
@@ -96,23 +104,55 @@ class EventDialog(wx.Dialog):
         self.SetSizer(outer)
         self._name.SetFocus()
 
+    def _not_a_moment(self, date_text, time_text) -> str:
+        """The i18n key that says why a typed date and time are no moment: the clocks
+        skipped that time, or the date or the time does not read."""
+        return "time_skipped" if ev.time_skipped(date_text, time_text, *self._formats) else "event_date_invalid"
+
+    def _options_of(self, which, date_text, time_text) -> list:
+        """The moments a typed date and time can mean; the event's own moment when they are
+        still what the window showed for it (the clocks may have made them ambiguous since)."""
+        kept = getattr(self, "_kept", {}).get(which)
+        if kept and kept[1] == (str(date_text).strip(), str(time_text).strip()):
+            return [kept[0]]
+        return ev.moment_options(date_text, time_text, *self._formats)
+
+    def _time_text(self, seconds) -> str:
+        return ev.format_moment(seconds, *self._formats)[1]
+
     def _on_ok(self, event=None):
         i18n = self._mw.i18n
-        start = ev.parse_moment(self._start_date.GetValue(), self._start_time.GetValue(),
-                                *self._formats)
+        end_date = self._end_date.GetValue() or self._start_date.GetValue()
+        start_options = self._options_of("start", self._start_date.GetValue(), self._start_time.GetValue())
         end_typed = self._end_date.GetValue().strip() or self._end_time.GetValue().strip()
-        end = (ev.parse_moment(self._end_date.GetValue() or self._start_date.GetValue(),
-                               self._end_time.GetValue(), *self._formats)
-               if end_typed else None)
+        end_options = (self._options_of("end", end_date, self._end_time.GetValue())
+                       if end_typed else [])
+        start = start_options[0] if start_options else None
+        end = end_options[-1] if end_options else None      # the latest: the first check is the most lenient, the choice follows
         problem = ev.validate(self._name.GetValue(), start, end, time.time())
         if start is None:
-            problem = "event_date_invalid"
+            problem = self._not_a_moment(self._start_date.GetValue(), self._start_time.GetValue())
         elif end_typed and end is None:
-            problem = "event_date_invalid"
+            problem = self._not_a_moment(end_date, self._end_time.GetValue())
         if problem:
             example_date, example_time = ev.format_moment(time.time(), *self._formats)
             text = i18n.t(problem).format(date=example_date, time=example_time)
             wx.MessageBox(text, i18n.t("event_label"), wx.OK | wx.ICON_WARNING, self)
+            return
+        # Two equal times (the clocks went back): the person says which, never us.
+        # The title says which of the two times is being asked about.
+        start = pick_moment(self, i18n, _field_title(i18n, "event_start_time_label"), start_options, lambda seconds: self._time_text(seconds),
+                            usable=lambda seconds: not end_options or end_options[-1] >= seconds)
+        if start is None:
+            return
+        if end_options:
+            end = pick_moment(self, i18n, _field_title(i18n, "event_end_time_label"), end_options, lambda seconds: self._time_text(seconds),
+                              usable=lambda seconds: seconds >= start)
+            if end is None:
+                return
+        problem = ev.validate(self._name.GetValue(), start, end, time.time())
+        if problem:
+            wx.MessageBox(i18n.t(problem), i18n.t("event_label"), wx.OK | wx.ICON_WARNING, self)
             return
         call = CALLS[self._call.GetSelection()] if self._call.GetSelection() >= 0 else None
         fields = {
@@ -127,6 +167,11 @@ class EventDialog(wx.Dialog):
             fields["extraGuestsAllowed"] = self._guests.GetValue()
         self.fields = fields
         self.EndModal(wx.ID_OK)
+
+
+def _field_title(i18n, key) -> str:
+    """A field's label as a window title: without the mnemonic and the colon."""
+    return split_mnemonic(i18n.t(key))[0].rstrip().rstrip(":：").rstrip()
 
 
 class EventDetailsDialog(wx.Dialog):

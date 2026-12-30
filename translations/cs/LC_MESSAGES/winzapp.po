@@ -22750,10 +22750,39 @@ msgctxt "terms_title"
 msgid "WinZapp | Important notice"
 msgstr "WinZapp | Důležité upozornění"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "time_first_occurrence"
+msgid "First occurrence, {time} ({offset})"
+msgstr "První výskyt, {time} ({offset})"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/locale_format.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%H:%M"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "time_second_occurrence"
+msgid "Second occurrence, {time} ({offset})"
+msgstr "Druhý výskyt, {time} ({offset})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "time_skipped"
+msgid ""
+"This time does not exist because the clocks move forward. Choose another "
+"time."
+msgstr ""
+"Tento čas neexistuje, protože se hodiny posouvají dopředu. Vyberte jiný čas."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "time_twice"
+msgid ""
+"This time happens twice because the clocks move back. Choose which one you "
+"mean."
+msgstr ""
+"Tento čas nastane dvakrát, protože se hodiny posouvají zpět. Vyberte, který "
+"máte na mysli."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_tokens.py

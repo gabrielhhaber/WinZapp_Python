@@ -193,26 +193,56 @@ def apply_edit(event, fresh) -> bool:
     return changed
 
 
-def parse_moment(date_text, time_text, date_fmt, time_fmt):
-    """Seconds since the epoch of a local date and time typed in the
-    formats its fields were filled in (core/locale_format.py, typed_pattern), or
-    None when either does not read.
-    An empty time is midnight only when *time_text* is None (no field)."""
-    date_text, time_text = str(date_text or "").strip(), str(time_text or "").strip()
+def read_day(date_text, date_fmt):
+    """The date typed in the format of its field (a datetime at midnight), or None."""
+    date_text = str(date_text or "").strip()
     if not date_text:
         return None
     try:
-        day = datetime.datetime.strptime(date_text, date_fmt)
-        hour = datetime.datetime.strptime(time_text, time_fmt) if time_text else None
+        return datetime.datetime.strptime(date_text, date_fmt)
     except ValueError:
         return None
-    if hour is None:
-        return None
-    moment = day.replace(hour=hour.hour, minute=hour.minute, second=0, microsecond=0)
+
+
+def moment_options(date_text, time_text, date_fmt, time_fmt, tz=None):
+    """The moments (seconds since the epoch, earliest first) that a typed local
+    date and time can mean: none when the date or the time does not read or the
+    clock skipped that time, one in a normal case, two when the clock showed it
+    twice (the clocks going back: once before the change and once after)."""
+    day = read_day(date_text, date_fmt)
+    time_text = str(time_text or "").strip()
+    if day is None or not time_text:
+        return []
     try:
-        return int(moment.timestamp())
-    except (OverflowError, OSError, ValueError):
-        return None
+        hour = datetime.datetime.strptime(time_text, time_fmt)
+    except ValueError:
+        return []
+    moment = day.replace(hour=hour.hour, minute=hour.minute, second=0, microsecond=0, tzinfo=tz)
+    found = []
+    for fold in (0, 1):
+        try:
+            seconds = int(moment.replace(fold=fold).timestamp())
+            shown = datetime.datetime.fromtimestamp(seconds, tz)
+        except (OverflowError, OSError, ValueError):
+            continue
+        # a time the clock skipped reads back as another one: it is not a moment
+        if (shown.year, shown.month, shown.day, shown.hour, shown.minute) == (
+                moment.year, moment.month, moment.day, moment.hour, moment.minute) \
+                and seconds not in found:
+            found.append(seconds)
+    return sorted(found)
+
+
+def time_skipped(date_text, time_text, date_fmt, time_fmt, tz=None) -> bool:
+    """True when the date and the time both read but the clock never showed that
+    time that day (the clocks went forward over it)."""
+    if read_day(date_text, date_fmt) is None:
+        return False
+    try:
+        datetime.datetime.strptime(str(time_text or "").strip(), time_fmt)
+    except ValueError:
+        return False
+    return not moment_options(date_text, time_text, date_fmt, time_fmt, tz)
 
 
 def format_moment(seconds, date_fmt, time_fmt):
