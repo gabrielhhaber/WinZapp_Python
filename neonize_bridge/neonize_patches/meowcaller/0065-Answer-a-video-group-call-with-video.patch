@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 22:00:31 -0300
+Subject: [PATCH] Answer a video group call with video
+
+The <accept> of a group call never said video, and the server ends an
+audio-only join of a video call about 0.4 s later. From purpshell/meowcaller
+PR 73.
+---
+ engine.go                      |  5 ++++-
+ engine_group_heartbeat_test.go | 23 +++++++++++++++++++++++
+ signaling/group.go             |  5 ++++-
+ signaling/group_test.go        | 10 +++++++++-
+ 4 files changed, 40 insertions(+), 3 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index 2a45e39..4dbbc05 100644
+--- a/engine.go
++++ b/engine.go
+@@ -781,7 +781,10 @@ func (e *engine) answer(c *Call) error {
+ 	}
+ 	if m.group {
+ 		// Source of truth: https://github.com/purpshell/meowcaller/blob/676ebee3eca513b5348fab36cae5c560cc791238/datasheets/voip-group-invite-accept.md#L26-L45
+-		accept, err := signaling.BuildActiveGroupAccept(c.id, m.creator, e.nextCallNodeID())
++		e.mu.Lock()
++		video := m.localVideo || m.remoteVideo
++		e.mu.Unlock()
++		accept, err := signaling.BuildActiveGroupAccept(c.id, m.creator, e.nextCallNodeID(), video)
+ 		if err != nil {
+ 			return err
+ 		}
+diff --git a/engine_group_heartbeat_test.go b/engine_group_heartbeat_test.go
+index ec9f62b..220a53d 100644
+--- a/engine_group_heartbeat_test.go
++++ b/engine_group_heartbeat_test.go
+@@ -154,3 +154,26 @@ func TestAVideoSwitchPendingWhenTheCallTurnsGroupIsSentAgain(t *testing.T) {
+ 		t.Fatalf("sender active=%v gated=%v", active, gated)
+ 	}
+ }
++
++// The server ends an audio-only join of a video group call.
++func TestAVideoGroupCallIsAnsweredWithVideo(t *testing.T) {
++	for _, video := range []bool{false, true} {
++		eng, call := testEngineWithOutgoingCall()
++		m := eng.calls["CID"]
++		m.group, m.direction, m.localVideo, m.remoteVideo = true, CallDirectionIncoming, false, video
++		var accept *waBinary.Node
++		eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++			if found := findChild(&node, "accept"); found != nil {
++				accept = found
++			}
++			return nil
++		}
++		if err := call.Answer(); err != nil {
++			t.Fatal(err)
++		}
++		if accept == nil || (findChild(accept, "video") != nil) != video {
++			t.Fatalf("video %v answered with %v", video, accept)
++		}
++		eng.finishCall("CID", "test")
++	}
++}
+diff --git a/signaling/group.go b/signaling/group.go
+index 79e8d24..210af5b 100644
+--- a/signaling/group.go
++++ b/signaling/group.go
+@@ -170,7 +170,9 @@ func BuildActiveGroupPreaccept(
+ }
+ 
+ // BuildActiveGroupAccept builds the immediate acceptance of an active-call invite.
+-func BuildActiveGroupAccept(callID string, callCreator types.JID, requestID string) (waBinary.Node, error) {
++// A video call is accepted with video: the server ends an audio-only join of one about
++// 0.4 s later.
++func BuildActiveGroupAccept(callID string, callCreator types.JID, requestID string, video bool) (waBinary.Node, error) {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/676ebee3eca513b5348fab36cae5c560cc791238/datasheets/voip-group-invite-accept.md#L26-L45
+ 	if callID == "" || callCreator.IsEmpty() || requestID == "" {
+ 		return waBinary.Node{}, fmt.Errorf("signaling: build active group accept: incomplete identity")
+@@ -180,6 +182,7 @@ func BuildActiveGroupAccept(callID string, callCreator types.JID, requestID stri
+ 		To:          types.NewJID(callID, "call"),
+ 		CallCreator: callCreator,
+ 		AudioRates:  []string{"16000"},
++		Video:       video,
+ 	})
+ 	accept.Attrs["id"] = requestID
+ 	return accept, nil
+diff --git a/signaling/group_test.go b/signaling/group_test.go
+index 73aa568..f181aaa 100644
+--- a/signaling/group_test.go
++++ b/signaling/group_test.go
+@@ -66,7 +66,15 @@ func TestActiveGroupInviteResponsesUseCallScope(t *testing.T) {
+ 		t.Fatalf("preaccept children = %v", got)
+ 	}
+ 
+-	accept, err := BuildActiveGroupAccept("CID", creator, "ACCEPT")
++	videoAccept, err := BuildActiveGroupAccept("CID", creator, "ACCEPT", true)
++	if err != nil {
++		t.Fatalf("BuildActiveGroupAccept(video): %v", err)
++	}
++	if got := childTags(t, videoAccept); !eqTags(got, []string{"audio", "video", "net", "encopt"}) {
++		t.Fatalf("video accept children = %v", got)
++	}
++
++	accept, err := BuildActiveGroupAccept("CID", creator, "ACCEPT", false)
+ 	if err != nil {
+ 		t.Fatalf("BuildActiveGroupAccept: %v", err)
+ 	}

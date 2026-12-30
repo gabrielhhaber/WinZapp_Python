@@ -374,6 +374,9 @@ What the patches carry today:
   channel, does not wait behind it. The video goes on from the next keyframe,
   also after a move to another relay. The log says `relay channel congested`.
   Video parts of upstream PR 73. Go tests only, not seen live yet.
+- **meowcaller 0065**: the `<accept>` of a video group call carries `<video>`;
+  the server ends an audio-only join of one about 0.4 s later. From upstream
+  PR 73. Go tests only, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
