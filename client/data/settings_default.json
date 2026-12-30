@@ -294,6 +294,7 @@
     "cleared_starred_chats": {},
     "storage": {
         "auto_download_media": true,
+        "sizes_in_gb": false,
         "auto_download_media_types": [
             "photos",
             "videos",

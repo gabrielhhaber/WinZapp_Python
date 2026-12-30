@@ -1573,6 +1573,8 @@ DEFAULT_SETTINGS = {
         # the person opens it, so playing it first says "baixando" and, offline,
         # cannot play at all. Existing installs keep what they saved.
         "auto_download_media": True,
+        # Storage sizes read in MB; on, in GB (Settings > Storage).
+        "sizes_in_gb": False,
         # Which categories the auto-download covers. All of them by default —
         # see auto_download_allows(). Links are not a category here.
         "auto_download_media_types": list(AUTO_DOWNLOAD_MEDIA_TYPES),

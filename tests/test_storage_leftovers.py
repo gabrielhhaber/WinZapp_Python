@@ -374,11 +374,11 @@ class TestFreeSpace:
         from ui.dialogs.storage_presentation import VOLUME_KEYS, size_text
         i18n = types.SimpleNamespace(t=lambda key: "{free}|{total}" if key.startswith("storage_free_") else ".")
         assert set(VOLUME_KEYS) == {"data", "program", "temp"}
-        assert size_text(2048, i18n) == "2.0 KiB"
-        volume = volumes.Volume("temp", 1024, 4096)
+        assert size_text(2_000_000, i18n) == "2.00 MB"
+        volume = volumes.Volume("temp", 1_000_000, 4_000_000)
         line = i18n.t(VOLUME_KEYS[volume.place]).format(
             free=size_text(volume.free, i18n), total=size_text(volume.total, i18n))
-        assert line == "1.0 KiB|4.0 KiB"
+        assert line == "1.00 MB|4.00 MB"
 
 
 class TestServiceJobs:
@@ -437,9 +437,9 @@ class TestPanelAfterStop:
 
     def test_removal_result_names_removed_skipped_and_left(self):
         panel, stub, said, texts, button = self.stub()
-        panel.removed(stub, leftovers.Outcome(removed=3, skipped=2, remaining=4, freed=2048, cancelled=True), None)
+        panel.removed(stub, leftovers.Outcome(removed=3, skipped=2, remaining=4, freed=2_000_000, cancelled=True), None)
         assert stub.report is None and button.enabled is False
-        assert "done 3 2.0 KiB 2 4" in texts[0] and texts[0].startswith("storage_scan_cancelled")
+        assert "done 3 2.00 MB 2 4" in texts[0] and texts[0].startswith("storage_scan_cancelled")
         # They are gone by now: nothing says to remove them first.
         assert texts[0].endswith("storage_leftovers_unreviewed_kept")
         assert said == texts

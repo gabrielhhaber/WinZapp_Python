@@ -6355,15 +6355,15 @@ msgstr "Conversații:"
 #, python-brace-format
 msgctxt "cleanup_confirm_msg"
 msgid ""
-"This will delete {files} media file(s) ({mb:.1f} MB), freeing disk space. "
-"The messages stay, but the deleted media will not be downloaded again, by "
-"itself or by hand, unless this account is paired again. This cannot be "
-"undone. Continue?"
+"This will delete {files} media file(s) ({size}), freeing disk space. The "
+"messages stay, but the deleted media will not be downloaded again, by itself"
+" or by hand, unless this account is paired again. This cannot be undone. "
+"Continue?"
 msgstr ""
-"Se vor șterge {files} fișier(e) media ({mb:.1f} MB), eliberând spațiu pe "
-"disc. Mesajele rămân, dar fișierele șterse nu vor mai fi descărcate, nici "
-"automat, nici manual, decât dacă acest cont este asociat din nou. Această "
-"acțiune nu poate fi anulată. Continui?"
+"Se vor șterge {files} fișier(e) media ({size}), eliberând spațiu pe disc. "
+"Mesajele rămân, dar fișierele șterse nu vor mai fi descărcate, nici automat,"
+" nici manual, decât dacă acest cont este asociat din nou. Această acțiune nu"
+" poate fi anulată. Continui?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6392,12 +6392,12 @@ msgid ""
 "Cleanup complete.\n"
 "\n"
 "Files deleted: {files}\n"
-"Space freed: {mb:.1f} MB"
+"Space freed: {size}"
 msgstr ""
 "Curățare încheiată.\n"
 "\n"
 "Fișiere șterse: {files}\n"
-"Spațiu eliberat: {mb:.1f} MB"
+"Spațiu eliberat: {size}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6408,9 +6408,16 @@ msgstr "Fișiere care nu au putut fi șterse: {files}"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
+msgctxt "cleanup_min_size_invalid"
+msgid "The minimum size is not a valid number. Nothing was searched."
+msgstr "Dimensiunea minimă nu este un număr valid. Nu s-a căutat nimic."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/media_cleanup_dialog.py
+#, python-brace-format
 msgctxt "cleanup_min_size_label"
-msgid "Minimum size (MB):"
-msgstr "Dimensiune minimă (MB):"
+msgid "Minimum size ({unit}):"
+msgstr "Dimensiune minimă ({unit}):"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6458,9 +6465,9 @@ msgstr "Se adună datele…"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_header"
-msgid "{chats} chat(s) affected, {files} file(s), {mb:.1f} MB total:"
+msgid "{chats} chat(s) affected, {files} file(s), {size} total:"
 msgstr ""
-"{chats} conversație(i) afectată(e), {files} fișier(e), {mb:.1f} MB în total:"
+"{chats} conversație(i) afectată(e), {files} fișier(e), {size} în total:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -6472,8 +6479,8 @@ msgstr "Rezumat:"
 #: client/ui/dialogs/media_cleanup_dialog.py
 #, python-brace-format
 msgctxt "cleanup_summary_line"
-msgid "{category}: {files} ({mb:.1f} MB)"
-msgstr "{category}: {files} ({mb:.1f} MB)"
+msgid "{category}: {files} ({size})"
+msgstr "{category}: {files} ({size})"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/media_cleanup_dialog.py
@@ -8498,8 +8505,10 @@ msgstr "Dezactivează &toate"
 #: client/core/noise_model_text.py client/core/notification_manager.py
 #: client/main_window/chat_list.py client/main_window/session_lifecycle.py
 #: client/ui/conversation_panel/formatting.py
+#: client/ui/dialogs/media_cleanup_dialog.py
 #: client/ui/dialogs/order_create_dialog.py client/ui/dialogs/order_dialog.py
-#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_options.py
+#: client/ui/dialogs/settings_dialog.py client/ui/dialogs/storage_manager.py
+#: client/ui/dialogs/storage_options.py
 #: client/ui/dialogs/storage_presentation.py
 #: client/ui/dialogs/storage_rules.py client/ui/dialogs/transcription_tab.py
 msgctxt "decimal_separator"
@@ -21334,9 +21343,10 @@ msgid "Minimum age in days; 0: any"
 msgstr "Vechime minimă în zile; 0: oricare"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_filter_minimum"
-msgid "Minimum size in MiB; 0: any"
-msgstr "Dimensiune minimă în MiB; 0: oricare"
+#, python-brace-format
+msgctxt "storage_filter_minimum_size"
+msgid "Minimum size in {unit}; 0: any"
+msgstr "Dimensiune minimă în {unit}; 0: oricare"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_filter_scope"
@@ -22246,9 +22256,10 @@ msgid "Up to 100 rules can be saved."
 msgstr "Pot fi salvate maximum 100 de reguli."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_rule_minimum_mib"
-msgid "Minimum size in MiB; 0: no size condition"
-msgstr "Dimensiune minimă în MiB; 0: fără condiție de dimensiune"
+#, python-brace-format
+msgctxt "storage_rule_minimum_size"
+msgid "Minimum size in {unit}; 0: no size condition"
+msgstr "Dimensiune minimă în {unit}; 0: fără condiție de dimensiune"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_rule_mode"
@@ -22523,11 +22534,6 @@ msgstr ""
 "Ținta orientativă a fost atinsă. Doar notificare; ținta nu elimină fișiere."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_target_gib"
-msgid "Advisory usage target in GiB; 0: off"
-msgstr "Țintă orientativă de utilizare în GiB; 0: dezactivată"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_target_paused"
 msgid ""
 "Your usage target is reached. New automatic media downloads are paused using"
@@ -22548,6 +22554,12 @@ msgstr "Domeniul țintei de utilizare"
 msgctxt "storage_target_scope_all"
 msgid "All measured scopes"
 msgstr "Toate domeniile măsurate"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_target_size"
+msgid "Advisory usage target in {unit}; 0: off"
+msgstr "Țintă orientativă de utilizare în {unit}; 0: dezactivată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_unprotect"
@@ -22577,14 +22589,15 @@ msgid "The measured total has reached your size-warning threshold."
 msgstr "Totalul măsurat a atins pragul de avertizare pentru dimensiune."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-msgctxt "storage_warning_gib"
-msgid "Total-size warning in GiB; 0: off"
-msgstr "Avertizare dimensiune totală în GiB; 0: dezactivată"
-
-#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "storage_warning_repeat_minutes"
 msgid "Repeat scheduled notices after minutes; 0: once until resolved"
 msgstr "Repetați notificările după minute; 0: o dată până la rezolvare"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "storage_warning_size"
+msgid "Total-size warning in {unit}; 0: off"
+msgstr "Avertizare dimensiune totală în {unit}; 0: dezactivată"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/chat_selection.py
@@ -26881,6 +26894,12 @@ msgstr ""
 msgctxt "ui_stay_online_in_background"
 msgid "Sta&y online when WinZapp is closed"
 msgstr "Ră&mâi online cu WinZapp închis"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/settings_dialog.py
+msgctxt "ui_storage_sizes_in_gb"
+msgid "Display storage sizes in &GB"
+msgstr "Afișează dimensiunile stocării în &GB"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/tray_restore_focus_options.py

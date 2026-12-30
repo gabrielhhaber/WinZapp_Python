@@ -451,6 +451,7 @@ class ConversationNavigationMixin:
         self._reaction_map   = {}
         self._is_loading_more = False
         self._prepend_chain = None
+        self._selection_paint = None
         self._prepend_steps_pending = False
         self._independent_row_keys = {}
         self._reset_expanded_window()
@@ -744,6 +745,7 @@ class ConversationNavigationMixin:
         # Esc option would otherwise still hit that.
         self.selected_messages.clear()
         self._prepend_chain = None
+        self._selection_paint = None    # or its steps go on writing the rows of a closed chat
         self._prepend_steps_pending = False
         self._independent_row_keys = {}
         self._reset_expanded_window()

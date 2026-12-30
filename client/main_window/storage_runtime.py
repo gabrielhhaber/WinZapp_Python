@@ -31,7 +31,8 @@ class StorageRuntime:
         now = time.monotonic()
         repeat = service.preferences.warning_repeat_minutes * 60
         if any(notice) and (self.last_notice_at is None or (repeat and now - self.last_notice_at >= repeat)):
-            from ui.dialogs.storage_presentation import size_text
+            from ui.dialogs.storage_presentation import size_text, use_gigabytes
+            use_gigabytes(getattr(self.window, "settings", None) or {})
             self.window.speak_output.output(self.window.i18n.t("storage_scheduled_notice").format(
                 count=count, total=size_text(snapshot.total_bytes, self.window.i18n)))
             self.last_notice_at = now

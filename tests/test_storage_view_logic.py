@@ -25,10 +25,40 @@ def test_filtering_invalidates_a_preview_but_keeps_identity_based_selection():
         invalidate_preview=lambda: invalidations.append(1), category=field(0), media_type=field(0),
         minimum=field("0"), days=field("0"), combine=field(0), scope=field(0), state=field(0),
         sort=field(0), search=field(""), _descending=True, selected={first.key},
-        render_rows=lambda: renders.append(1), error=lambda key: None)
+        render_rows=lambda: renders.append(1), error=lambda key: None,
+        _size_gb=False, i18n=SimpleNamespace(t=lambda key: "."))
     StorageManagerDialog.filter_rows(stub)
     assert stub._filtered == [first] and stub.selected == {first.key}
     assert invalidations == renders == [1]
+
+    # The minimum is typed in the unit of its label: 0.00000001 GB is 10 bytes, the entry size.
+    stub.minimum, stub._size_gb = field("0.00000001"), True
+    StorageManagerDialog.filter_rows(stub)
+    assert stub._filtered == [first]
+    stub.minimum = field("0.00000002")
+    StorageManagerDialog.filter_rows(stub)
+    assert stub._filtered == []
+
+
+def test_the_filter_refuses_days_typed_with_a_thousands_separator():
+    """"1.000" days where the decimals take a comma would filter by one day."""
+    entry = Entry(Root("media", "/fixture", "media", managed=True), "one", 10, 10,
+                  (1, 1, 10, 10, 10), "media", reason="received", media_id="one")
+    prefs, errors = Preferences(match_media=True), []
+
+    def shown(days, separator):
+        stub = SimpleNamespace(service=SimpleNamespace(snapshot=Snapshot(entries=[entry]),
+            references_complete=True, preferences=prefs, effective_preferences=lambda: prefs, present=lambda e: e),
+            invalidate_preview=lambda: None, category=field(0), media_type=field(0),
+            minimum=field("0"), days=field(days), combine=field(0), scope=field(0), state=field(0),
+            sort=field(0), search=field(""), _descending=True, selected=set(),
+            render_rows=lambda: None, error=errors.append,
+            _size_gb=False, i18n=SimpleNamespace(t=lambda key: separator))
+        StorageManagerDialog.filter_rows(stub)
+        return getattr(stub, "_filtered", [])
+
+    assert shown("1000", ",") == [entry] and errors == []
+    assert shown("1.000", ",") == [] and len(errors) == 1
 
 
 def test_space_toggles_a_checkbox_independently_of_keyboard_cursor():
@@ -56,10 +86,10 @@ def test_rows_do_not_expose_raw_cache_paths_or_message_identifiers():
     translations = {"storage_private_item": "Item {number}", "storage_category_media": "Media",
                     "storage_item_label": "{name}; {category}; {number}", "decimal_separator": ","}
     i18n = SimpleNamespace(t=lambda key: translations[key])
-    entry = Entry(Root("media", "/private/account", "media"), "SECRET_IDENTIFIER.wzmedia", 1536, 1,
-                  (1, 2, 1536, 1, 1), "media")
+    entry = Entry(Root("media", "/private/account", "media"), "SECRET_IDENTIFIER.wzmedia", 1_500_000, 1,
+                  (1, 2, 1_500_000, 1, 1), "media")
     assert entry_name(entry, 2, i18n) == "Item 2; Media"
-    assert size_text(1536, i18n) == "1,5 KiB"
+    assert size_text(1_500_000, i18n) == "1,50 MB"
 
 
 def test_a_late_scan_callback_does_not_touch_a_closed_view():
