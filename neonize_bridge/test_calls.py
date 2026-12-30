@@ -730,6 +730,79 @@ def test_an_offer_of_a_call_that_is_over_ends_the_ring(monkeypatch, answered_her
         assert session.ringing_calls.creator_of("C1") is None
 
 
+def phone_session(monkeypatch, now, **media):
+    """(handlers by event, emitted, timers) of a session wired with stubs."""
+    from neonize import events
+
+    handlers, emitted, timers = {}, [], []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    session = N(name="test", me="5511888@s.whatsapp.net", lid="",
+                emit=lambda key, value: emitted.append((key, value["data"]["id"], value["data"]["state"])),
+                call_media=N(**{"live_call": lambda: "", "answered_here": lambda _: None,
+                                "elsewhere": lambda _: None, "placed_peer": lambda _: "",
+                                "placed_group": lambda _: None, "ring_over": lambda *_: True,
+                                "remember_offer": lambda data, creator="": None, **media}))
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: timers.append(args) or N(start=lambda: None))
+    monkeypatch.setattr(calls.ongoing_calls, "remember_offer", lambda *args: None)
+    monkeypatch.setattr(calls, "record_end", lambda *args: None)
+    calls.register_events(client, session)
+    return N(offer=lambda e: handlers[events.CallOfferEv](client, e),
+             accept=lambda e: handlers[events.CallAcceptEv](client, e)), emitted, timers
+
+
+def phone_accept(call_id):
+    answered = meta(call_id, creator=jid("5511999"))
+    setattr(answered, "from", jid("5511888"))
+    return N(basicCallMeta=answered, data=node("accept"))
+
+
+@pytest.mark.parametrize("accept_first", [True, False])
+def test_a_call_left_to_the_phone_and_over_lets_the_next_one_ring(monkeypatch, accept_first):
+    """It arrived during another call, so it never rang here: its notice was
+    ignored, and the phone's CallAccept kept the next calls quiet for 10 minutes."""
+    now, live = 1700000001, ["mine"]
+    send, emitted, _ = phone_session(monkeypatch, now, live_call=lambda: live[0])
+    send.offer(offer(call_id="left", ts=now))
+    notice = node("offer", {"is_call_ended": "1", "terminate_reason": "accepted_elsewhere"})
+    steps = [lambda: send.accept(phone_accept("left")),
+             lambda: send.offer(offer(notice, call_id="left", ts=now))]
+    for step in steps if accept_first else reversed(steps):
+        step()
+    live[0] = ""
+    send.offer(offer(call_id="next", ts=now))
+    assert ("incomingcall", "next", "INCOMING_RING") in emitted
+
+
+@pytest.mark.parametrize("answered_here", [False, True])
+def test_the_ring_ends_when_only_the_phones_answer_arrives(monkeypatch, answered_here):
+    now, answered, over = 1700000001, [None], []
+    send, emitted, timers = phone_session(
+        monkeypatch, now, answered_here=lambda _: answered[0],
+        ring_over=lambda *args: over.append(args))
+    send.offer(offer(ts=now))
+    timers.clear()
+    emitted.clear()
+    send.accept(phone_accept("C1"))
+    (wait, end_ring, args), = timers
+    assert wait == calls.ACCEPT_SETTLE and emitted == []    # its end may still come by itself
+    if answered_here:
+        answered[0] = {"at": now, "video": False}
+    end_ring(*args)
+    assert over == ([] if answered_here else [("C1", "accepted_elsewhere")])
+    assert emitted == ([] if answered_here else [("incomingcall", "C1", "HANDLED_REMOTELY"),
+                                                 ("callstate", "C1", "HANDLED_REMOTELY")])
+    emitted.clear()
+    end_ring(*args)
+    assert emitted == []                                    # said once
+
+
+def test_the_phones_answer_to_a_call_that_does_not_ring_here_waits_for_nothing(monkeypatch):
+    send, _, timers = phone_session(monkeypatch, 1700000001)
+    send.accept(phone_accept("C1"))
+    assert timers == []
+
+
 def test_only_an_ended_offer_has_an_end_reason():
     assert calls.ended_offer_reason(offer()) == ""
     assert calls.ended_offer_reason(offer(node("offer", {"is_call_ended": "0"}))) == ""

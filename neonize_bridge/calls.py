@@ -59,6 +59,9 @@ ENDED_KEPT = 200
 # the offline queue whose caller gave up meanwhile: one stayed "awaiting
 # Answer/Reject" for 9 minutes), so the bridge stops ringing it then.
 RING_LIMIT = 150
+# How long after the phone's CallAccept the end of the ring is waited for: both
+# notices of it can be lost, and it rang here until RING_LIMIT.
+ACCEPT_SETTLE = 3
 
 NO_VIDEO_REASON = "video calls are not available through this bridge"
 NO_GROUP_REASON = "group calls are not available through this bridge"
@@ -580,14 +583,11 @@ def register_events(cli, s):
             media = getattr(s, "call_media", None)
             over = ended_offer_reason(e)
             if over:
-                ringing = s.ringing_calls.creator_of(call_id) is not None
-                # not live_call: the media of a call can start while it still rings
-                answered = media is not None and media.answered_here(call_id)
-                log.info("notice of a call that is over (ringing here=%s)", ringing and not answered)
-                if ringing and not answered:
-                    if media is not None:
-                        media.ring_over(call_id, over)
-                    finish(e, over)
+                ringing = end_ring(e, call_id, over)
+                log.info("notice of a call that is over (ringing here=%s)", ringing)
+                if not ringing and not (media is not None and media.answered_here(call_id)):
+                    # left to the phone: its CallAccept must not keep the next calls quiet
+                    s.ringing_calls.over(call_id)
                 return
             local_call = media.live_call() if media is not None else ""
             recent = (not data["offerReceivedWhileOffline"]
@@ -647,8 +647,26 @@ def register_events(cli, s):
             if sender in own_users or from_this_account(meta, me, lid):
                 if 0 < timestamp <= now and now - timestamp < RING_LIMIT:
                     s.ringing_calls.remember_remote_call(call_id, now)
+                    if s.ringing_calls.creator_of(call_id) is not None:
+                        timer = threading.Timer(ACCEPT_SETTLE, end_ring,
+                                                (e, call_id, "accepted_elsewhere"))
+                        timer.daemon = True
+                        timer.start()
         except Exception:
             log.exception("call answered")
+
+    def end_ring(e, call_id, reason):
+        """Ends the ring of `call_id` here, over for `reason` on another device; False
+        when it does not ring or was answered here."""
+        media = getattr(s, "call_media", None)
+        # not live_call: the media of a call can start while it still rings
+        if (s.ringing_calls.creator_of(call_id) is None
+                or (media is not None and media.answered_here(call_id))):
+            return False
+        if media is not None:
+            media.ring_over(call_id, reason)
+        finish(e, reason)
+        return True
 
     @cli.event(nev.CallTerminateEv)
     def _end(c, e):
