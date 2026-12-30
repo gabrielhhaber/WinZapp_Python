@@ -71,6 +71,13 @@ def test_a_chosen_clock_wins_and_times_are_written_in_it(app_format):
     assert tc.time_format(_settings("24"), app_format) == H24
 
 
+@pytest.mark.parametrize("settings", [{}, _settings("12")])
+def test_a_12_hour_format_without_am_pm_still_tells_the_halves_of_the_day_apart(settings):
+    assert tc.time_format(settings, "%I:%M") == H12
+    assert tc.time_format(settings, "%I.%M %p") == "%I.%M %p"
+    assert tc.time_format(_settings("24"), "%I:%M") == H24
+
+
 def test_a_box_nobody_touched_keeps_following_the_app():
     settings = {}
     tc.store_choice(settings, True, True)

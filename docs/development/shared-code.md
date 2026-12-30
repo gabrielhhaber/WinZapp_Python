@@ -22,6 +22,7 @@ listed here no longer exists.
 | A date or an hour the user types in a field | `client/core/locale_format.py`: `typed_pattern`, read once when the window opens, so the example shown and what is read back stay the same format |
 | Writing the rows on screen again when the Regional format changes | `client/main_window/regional_format.py`: `follow_regional_format`. A new list that shows dates and stays open is added to `repaint_dates` |
 | Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
+| The clock a time is picked in from lists (12 hours with AM/PM, or 24), and the format that reads it back | `client/core/time_choices.py`: `uses_12_hour`, `time_format`, `moment_from` |
 | Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
 | Stopping every sound and call at a confirmed exit, and asking whether one was confirmed | `client/main_window/exit_silence.py`: `silence_for_exit`, `exit_requested`, `calls_closed` |
 | Asking the other accounts to quit, within one budget | `client/core/quit_peers.py`: `ask_peers_to_quit` |

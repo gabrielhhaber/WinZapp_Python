@@ -84,6 +84,8 @@ def test_a_row_reads_the_time_in_the_clock_it_was_picked_in():
     assert sm.row_text(item, _I18n(), {}) == "01/05/2030 14:30: oi"
     chosen = {"user_interface": {"schedule_clock": "12"}}
     assert sm.row_text(item, _I18n(), chosen) == "01/05/2030 02:30 PM: oi"
+    in_milliseconds = {**item, "scheduledTime": when * 1000}
+    assert sm.row_text(in_milliseconds, _I18n(), chosen) == "01/05/2030 02:30 PM: oi"
 
 
 def test_a_typed_date_and_a_picked_time_are_the_moment_shown():

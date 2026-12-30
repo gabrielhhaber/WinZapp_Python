@@ -29,6 +29,7 @@ import os
 from core.api_client import account_endpoint, api_post
 from core.events import _int, format_moment, parse_moment
 from core.locale_format import moment_text, regional_pattern
+from core.message_time import timestamp_seconds
 from core.time_choices import time_format
 
 #: WhatsApp Web's limits (AB props "scheduled_messages_window_duration_*_seconds"
@@ -143,7 +144,7 @@ def row_text(item, i18n, settings=None) -> str:
     """One line of the list: when, then the text; a failed one says so. The time
     is in the Regional format, or in the clock *settings* choose for scheduling
     (core/time_choices.py), so it reads as it was picked."""
-    when = item.get("scheduledTime") or 0
+    when = timestamp_seconds(item.get("scheduledTime"))
     day = moment_text(when, i18n, "date")
     hour = format_moment(when, "", time_format(settings, regional_pattern(i18n.t, "time")))[1]
     line = i18n.t("schedule_row").format(date=day, time=hour, text=item_text(item, i18n))

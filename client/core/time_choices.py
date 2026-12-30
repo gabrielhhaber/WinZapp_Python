@@ -29,11 +29,11 @@ def uses_12_hour(settings, time_fmt: str) -> bool:
 def time_format(settings, time_fmt: str) -> str:
     """The format the scheduling windows write a time in: *time_fmt* unless the
     person chose the other clock, so the list of scheduled messages reads the
-    hour as it was picked."""
-    twelve = uses_12_hour(settings, time_fmt)
-    if twelve == _is_12_hour(time_fmt):
-        return time_fmt
-    return "%I:%M %p" if twelve else "%H:%M"
+    hour as it was picked. A 12-hour format that leaves AM/PM out (Windows allows
+    "h:mm") gets it here: 05:00 and 17:00 would read the same."""
+    if uses_12_hour(settings, time_fmt):
+        return time_fmt if "%p" in time_fmt else "%I:%M %p"
+    return "%H:%M" if _is_12_hour(time_fmt) else time_fmt
 
 
 def store_choice(settings, shown: bool, checked: bool) -> None:
