@@ -3,7 +3,7 @@ usuário > "Mostrar mensagens do dia anterior com data omitida (ontem)"
 (user_interface.show_yesterday_label, default on).
 
 A message timestamped anywhere on the calendar day before today announces as
-"ontem às HH:MM" (still through get_time_format(), so it follows the user's
+"ontem às HH:MM" (the hour still in the user's Regional format, so it follows the user's
 own time format) instead of the full date/time — unless the setting is off,
 which keeps the pre-existing behavior (always the full date).
 
@@ -16,17 +16,28 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from ui.conversation_panel import formatting
 from ui.conversations import ConversationsPanel
-from tests.god_modules import patch_conversations_global
+from tests.regional_format import pin_regional_format
+
+# "Now" for the panel. With the real clock, a run that imported this file before
+# midnight and reached it after had a "yesterday" that was two days old.
+_NOW = datetime(2030, 5, 15, 12, 0)
+
+
+class _Clock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return _NOW
 
 
 @pytest.fixture(autouse=True)
 def _fixed_locale_format(monkeypatch):
-    """Pin get_time_format/get_datetime_format to their fallback argument —
+    """Leave only the language file's formats —
     see test_message_status_history.py's identical fixture for why (avoids
     depending on the test runner's actual Windows regional format)."""
-    patch_conversations_global(monkeypatch, "get_time_format", lambda fallback: fallback)
-    patch_conversations_global(monkeypatch, "get_datetime_format", lambda fallback: fallback)
+    pin_regional_format(monkeypatch)
+    monkeypatch.setattr(formatting, "datetime", _Clock)
 
 
 class _FakeI18n:
@@ -52,11 +63,7 @@ def _panel(show_yesterday_label=True):
     return p
 
 
-# A fixed point in "yesterday" (relative to whenever the suite runs) that is
-# nowhere near midnight, so the test isn't flaky across a real day boundary.
-_YESTERDAY_2228 = (datetime.now() - timedelta(days=1)).replace(
-    hour=22, minute=28, second=0, microsecond=0
-)
+_YESTERDAY_2228 = (_NOW - timedelta(days=1)).replace(hour=22, minute=28)
 
 
 class TestYesterdayLabelEnabled:
@@ -78,12 +85,12 @@ class TestYesterdayLabelEnabled:
 
     def test_today_is_unaffected(self):
         p = _panel(show_yesterday_label=True)
-        now = datetime.now()
+        now = _NOW
         assert p._format_date(now.timestamp()) == now.strftime("%H:%M")
 
     def test_two_days_ago_is_unaffected(self):
         p = _panel(show_yesterday_label=True)
-        dt = datetime.now() - timedelta(days=2)
+        dt = _NOW - timedelta(days=2)
         assert p._format_date(dt.timestamp()) == dt.strftime("%d/%m/%Y %H:%M")
 
 
@@ -94,7 +101,7 @@ class TestYesterdayLabelDisabled:
 
     def test_today_is_still_unaffected(self):
         p = _panel(show_yesterday_label=False)
-        now = datetime.now()
+        now = _NOW
         assert p._format_date(now.timestamp()) == now.strftime("%H:%M")
 
 

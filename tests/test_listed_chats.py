@@ -35,9 +35,10 @@ def test_statuses_and_junk_are_never_listed():
         assert not is_listed_chat(jid, show_channels=True)
 
 
-def test_broadcast_lists_are_conversations():
-    assert is_listed_chat("1700000000@broadcast")
-    assert is_listed_chat("1700000000@broadcast", show_channels=True)
+def test_broadcast_lists_are_not_conversations():
+    """Their messages show in each contact's conversation, as on the phone."""
+    assert not is_listed_chat("1700000000@broadcast")
+    assert not is_listed_chat("1700000000@broadcast", show_channels=True)
 
 
 @pytest.mark.parametrize("settings,expected", [

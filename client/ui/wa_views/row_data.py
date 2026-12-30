@@ -14,7 +14,7 @@ import logging
 import unicodedata
 from dataclasses import dataclass
 
-from core.locale_format import get_date_format, get_time_format
+from core.locale_format import regional_pattern, row_time_text
 from core.message_stage import message_stage
 from core.message_time import message_seconds
 
@@ -55,15 +55,7 @@ def one_line(text: str) -> str:
 def row_time(seconds, i18n, today=None) -> str:
     """The hour for today, the date before that, as WhatsApp's own list; both
     in the format chosen in Windows."""
-    if not seconds:
-        return ""
-    try:
-        moment = _dt.datetime.fromtimestamp(seconds)
-    except (ValueError, OSError, OverflowError, TypeError):
-        return ""
-    if moment.date() == (today or _dt.date.today()):
-        return moment.strftime(get_time_format(i18n.t("time_fmt")))
-    return moment.strftime(get_date_format(i18n.t("date_fmt")))
+    return row_time_text(seconds, i18n, today)
 
 
 def after_name(text: str, name: str) -> str:
@@ -132,7 +124,8 @@ class ChatRows:
         chat, name = chats[index], names[index]
         jid = chat.get("remoteJid", "") or ""
         marks = _chat_marks(self.main_window, self.panel, jid, self.main_window._normalize_jid(jid)) if jid else ()
-        key = (jid, name, text, marks, _dt.date.today())
+        # The hour of a row depends on the day and on the Regional format too.
+        key = (jid, name, text, marks, _dt.date.today(), regional_pattern(self.main_window.i18n.t))
         row = self._known.get(key)
         if row is None:
             if len(self._known) > 400:

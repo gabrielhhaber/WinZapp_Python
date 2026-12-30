@@ -12,7 +12,7 @@ main_window/contact_details.py.
 import re
 from datetime import date, time
 
-from core.locale_format import get_time_format
+from core.locale_format import written
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 _MONTHS = ("january", "february", "march", "april", "may", "june", "july",
@@ -42,13 +42,13 @@ def member_since(text):
     return date(int(match.group(2)), _MONTHS.index(match.group(1).lower()) + 1, 1)
 
 
-def _clock(minutes, fmt):
+def _clock(minutes, i18n):
     if isinstance(minutes, bool) or not isinstance(minutes, int) or not 0 <= minutes <= 1440:
         return ""
-    return time(minutes // 60 % 24, minutes % 60).strftime(fmt)
+    return written(time(minutes // 60 % 24, minutes % 60), i18n, "time")
 
 
-def _day_value(entry, fmt, i18n) -> str:
+def _day_value(entry, i18n) -> str:
     mode = entry.get("mode")
     if mode == "open_24h":
         return i18n.t("business_hours_open_24h")
@@ -56,7 +56,7 @@ def _day_value(entry, fmt, i18n) -> str:
         return i18n.t("business_hours_appointment")
     shown = []
     for limits in entry.get("ranges") or ():
-        times = [_clock(m, fmt) for m in limits] if isinstance(limits, list) else []
+        times = [_clock(m, i18n) for m in limits] if isinstance(limits, list) else []
         if len(times) == 2 and all(times):
             text = i18n.t("business_hours_range").format(open=times[0], close=times[1])
             if text not in shown:       # WhatsApp repeats a range at times
@@ -71,7 +71,6 @@ def hours_lines(hours, i18n) -> list:
         if isinstance(hours, list) else {}
     if not any(day in given for day in WEEKDAYS):
         return []
-    fmt = get_time_format(i18n.t("time_fmt"))
     names = {"mon": i18n.t("weekday_mon"), "tue": i18n.t("weekday_tue"),
              "wed": i18n.t("weekday_wed"), "thu": i18n.t("weekday_thu"),
              "fri": i18n.t("weekday_fri"), "sat": i18n.t("weekday_sat"),
@@ -81,7 +80,7 @@ def hours_lines(hours, i18n) -> list:
         if day not in given:
             lines.append(f"{names[day]}: {i18n.t('business_hours_closed')}")
             continue
-        value = _day_value(given[day], fmt, i18n)
+        value = _day_value(given[day], i18n)
         if value:                       # an entry that cannot be read says nothing
             lines.append(f"{names[day]}: {value}")
     return lines
@@ -109,7 +108,7 @@ def business_lines(business, i18n) -> list:
         lines.append(f"{i18n.t('business_website_label')}: {site}")
     since = member_since(business.get("memberSince"))
     if since:
-        lines.append(i18n.t("business_member_since").format(date=since.strftime("%m/%Y")))
+        lines.append(i18n.t("business_member_since").format(date=written(since, i18n, "month")))
     return lines
 
 

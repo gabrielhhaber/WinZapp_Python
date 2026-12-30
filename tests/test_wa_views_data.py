@@ -8,6 +8,7 @@ import pytest
 from tests.test_theme import contrast
 from ui.wa_views import bubble_layout as bl
 from ui.wa_views import colours, message_content, row_data
+from tests.regional_format import pin_regional_format
 
 ANA = "5511900000001@s.whatsapp.net"
 
@@ -59,8 +60,7 @@ class _I18n:
 @pytest.fixture(autouse=True)
 def windows_formats(monkeypatch):
     """A short date with spaces in it, as Windows has it in Czech."""
-    monkeypatch.setattr(row_data, "get_time_format", lambda fallback: "%H:%M")
-    monkeypatch.setattr(row_data, "get_date_format", lambda fallback: "%d. %m. %Y")
+    pin_regional_format(monkeypatch, date="%d. %m. %Y", time="%H:%M")
 
 
 def test_initials():

@@ -11,13 +11,12 @@ Help > What's New still shows the whole file.
 
 import glob
 import os
-from datetime import datetime
 
 import wx
 
 from app_paths import global_dir, resource_path
 from core import changelog_seen
-from core.locale_format import get_datetime_format
+from core.locale_format import moment_text
 from version import __version__
 
 
@@ -52,10 +51,7 @@ class WhatsNewSinceMixin:
             seen_at = float((snapshot or {}).get("seen_at") or 0)
         except (TypeError, ValueError):
             seen_at = 0.0
-        if seen_at <= 0:
-            return ""
-        return datetime.fromtimestamp(seen_at).strftime(
-            get_datetime_format(self.i18n.t("datetime_fmt")))
+        return moment_text(seen_at, self.i18n) if seen_at > 0 else ""
 
     @staticmethod
     def _shipped_changelogs() -> dict:

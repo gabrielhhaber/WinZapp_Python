@@ -1,7 +1,7 @@
 """WinZapp – scheduled message windows.
 
 ScheduleMessageDialog asks for the text (or a photo or video, with the text as
-its caption) and the date and time (typed in the app's own formats) of a
+its caption) and the date and time (typed in the Regional format) of a
 message to send later. ScheduledMessagesDialog lists a
 chat's pending ones and unschedules the selected one. Plain wx controls, each
 with its label, so a screen reader reads them. The rules are
@@ -16,11 +16,8 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core import scheduled_messages as sm
+from core.locale_format import typed_pattern
 from ui.accessible import split_mnemonic
-
-
-def _formats(i18n):
-    return i18n.t("date_fmt"), i18n.t("time_fmt")
 
 
 class ScheduleMessageDialog(wx.Dialog):
@@ -36,16 +33,17 @@ class ScheduleMessageDialog(wx.Dialog):
         self.targets = [target] if target else []
         i18n = main_window.i18n
         t = i18n.t
+        # Read once: the fields are read back with the format they were filled in.
+        self._formats = typed_pattern(t, "date"), typed_pattern(t, "time")
         super().__init__(main_window, title=t("schedule_title"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.text = ""
         self.when = 0
         self.attachment = ""
-        date_fmt, time_fmt = _formats(i18n)
         now = time.time()
         if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
             when = sm.default_when(now)
-        date_text, time_text = sm.format_when(when, date_fmt, time_fmt)
+        date_text, time_text = sm.format_when(when, *self._formats)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_error_window")), 0, wx.ALL, 8)
@@ -166,15 +164,14 @@ class ScheduleMessageDialog(wx.Dialog):
 
     def _on_ok(self, event=None):
         i18n = self._mw.i18n
-        date_fmt, time_fmt = _formats(i18n)
-        when = sm.parse_when(self._date.GetValue(), self._time.GetValue(), date_fmt, time_fmt)
+        when = sm.parse_when(self._date.GetValue(), self._time.GetValue(), *self._formats)
         text = self._text.GetValue().strip()
         problem = sm.validate(text, when, time.time(), self.attachment)
         if problem in ("schedule_media_unsupported", "schedule_media_too_large"):
             wx.MessageBox(i18n.t(problem), i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
             return
         if problem:
-            example_date, example_time = sm.format_when(time.time(), date_fmt, time_fmt)
+            example_date, example_time = sm.format_when(time.time(), *self._formats)
             if when is None:
                 problem = "schedule_date_invalid"
             wx.MessageBox(i18n.t(problem).format(date=example_date, time=example_time),
@@ -200,11 +197,10 @@ class ScheduledMessagesDialog(wx.Dialog):
         self.chosen = ""
         self.action = ""
         self.item = None
-        date_fmt, time_fmt = _formats(i18n)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(panel, label=t("schedule_list_label")), 0, wx.LEFT | wx.TOP, 8)
-        self._list = wx.ListBox(panel, choices=[sm.row_text(i, i18n, date_fmt, time_fmt)  # no type-ahead: rows are message text
+        self._list = wx.ListBox(panel, choices=[sm.row_text(i, i18n)  # no type-ahead: rows are message text
                                                 for i in self._items], size=(520, 220))
         self._list.SetName(split_mnemonic(t("schedule_list_label"))[0])
         if self._items:

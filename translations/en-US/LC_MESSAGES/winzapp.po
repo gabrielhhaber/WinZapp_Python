@@ -8404,23 +8404,12 @@ msgctxt "data_save_failed"
 msgid "An error occurred while saving the message file:"
 msgstr "An error occurred while saving the message file:"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
-#: client/ui/wa_views/row_data.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/locale_format.py
 msgctxt "date_fmt"
 msgid "%m/%d/%Y"
 msgstr "%m/%d/%Y"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/events.py
-#: client/core/locale_format.py client/main_window/whats_new_since.py
-#: client/ui/conversation_panel/ai_writing.py
-#: client/ui/conversation_panel/bulk_messages.py
-#: client/ui/conversation_panel/bulk_transcription.py
-#: client/ui/conversation_panel/formatting.py
-#: client/ui/dialogs/community_comments.py
-#: client/ui/dialogs/conversation_data_dialog.py
-#: client/ui/transcription_flow.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/locale_format.py
 msgctxt "datetime_fmt"
 msgid "%m/%d/%Y %I:%M %p"
 msgstr "%m/%d/%Y %I:%M %p"
@@ -13339,6 +13328,26 @@ msgstr "Could not copy this message."
 msgctxt "msg_datetime_none"
 msgid "No date available."
 msgstr "No date available."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_caption_to_copy"
+msgid "This message has no caption to copy."
+msgstr "This message has no caption to copy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_text_to_copy"
+msgid "This message has no text to copy."
+msgstr "This message has no text to copy."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_no_text_to_show"
+msgid "This message has no text to show."
+msgstr "This message has no text to show."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "msg_not_a_message"
+msgid "This is not a message."
+msgstr "This is not a message."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_accels.py
@@ -22650,12 +22659,7 @@ msgctxt "terms_title"
 msgid "WinZapp | Important notice"
 msgstr "WinZapp | Important notice"
 
-#: translations/en-US/LC_MESSAGES/winzapp.po client/core/contact_details.py
-#: client/core/events.py client/core/locale_format.py
-#: client/ui/conversation_panel/formatting.py
-#: client/ui/conversation_panel/text_helpers.py
-#: client/ui/dialogs/event_dialog.py client/ui/dialogs/schedule_dialog.py
-#: client/ui/wa_views/row_data.py
+#: translations/en-US/LC_MESSAGES/winzapp.po client/core/locale_format.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%I:%M %p"

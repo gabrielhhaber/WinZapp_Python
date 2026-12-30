@@ -14,7 +14,6 @@ Showing the channels in the conversation list (Settings) is unrelated and
 keeps working as it did.
 """
 
-import datetime
 import logging
 
 import wx
@@ -31,6 +30,7 @@ from ui.shortcut_bindings import make_shortcut_table
 from ui.dialogs.group_join_dialog import open_group_chat
 from ui.dialogs.labelled_control import add_labelled
 from ui.panel_labels import TranslatedLabels
+from core.locale_format import moment_text
 from core.type_ahead_controls import TypeAheadChoice, TypeAheadListBox
 
 MINE, FIND = 0, 1
@@ -143,7 +143,7 @@ def channel_details(channel, i18n, following):
     else:
         lines.append(i18n.t("channels_you_do_not_follow"))
     if channel.created:
-        day = datetime.date.fromtimestamp(channel.created).strftime("%x")
+        day = moment_text(channel.created, i18n, "date")
         lines.append(i18n.t("channels_created_on").format(date=day))
     if channel.link:
         lines.append(i18n.t("channels_link_line").format(link=channel.link))

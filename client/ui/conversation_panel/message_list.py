@@ -302,7 +302,10 @@ class MessageListMixin:
                 # link is answered in WinZapp.
                 self._activate_link(links[0])
                 return
-            self._show_message_text_popup(msg)
+            # Enter and double-click: the row was read when it got the focus,
+            # so a blank text stays quiet here (Alt+C says why, see
+            # core/message_content_feedback.py).
+            self._show_message_text_popup(msg, say_why=False)
             return
 
         if msg_type == "audioMessage":

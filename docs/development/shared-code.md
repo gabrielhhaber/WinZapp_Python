@@ -18,6 +18,9 @@ listed here no longer exists.
 | The name on a contact card | `client/core/vcard_payload.py`: `card_name` |
 | A JID without its `:device` part | `client/core/jid_device.py`: `strip_device_suffix` |
 | The digits of a group participant, and whether it is the user | `client/main_window/identity_rules.py`: `participant_digits`, `group_participant_is_me` |
+| Any date or clock time the user reads (follows the Regional format of Windows or macOS, not the app language; on Linux the locale WinZapp started with) | `client/core/locale_format.py`: `moment_text` for a Unix time, `written` for a datetime object (parts "date", "time", "datetime" or "month"); `regional_pattern` when one pattern serves a whole batch. A media or call length is a duration, not a clock time |
+| A date or an hour the user types in a field | `client/core/locale_format.py`: `typed_pattern`, read once when the window opens, so the example shown and what is read back stay the same format |
+| Writing the rows on screen again when the Regional format changes | `client/main_window/regional_format.py`: `follow_regional_format`. A new list that shows dates and stays open is added to `repaint_dates` |
 | Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
 | The title, description and address of a link preview in a raw message, the composer's or a stored record, and how a preview is joined to the text | `client/core/link_preview.py`: `preview_fields`; `client/core/link_preview_reading.py`: `format_link_preview`, `reading_options`, `preview_options_changed` |
 | The link preview and the quote a later copy of a message lacks (sync, redelivery, edit) | `client/core/kept_context.py`: `fill_missing_context`, `fill_missing_quote`, `carry_over_known_context` |

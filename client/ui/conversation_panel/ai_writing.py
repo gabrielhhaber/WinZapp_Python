@@ -12,6 +12,7 @@ from core.ai_media import writing
 from core.ai_media.config import MAX_SOURCE_BYTES, preferences, utf8_bytes
 from core.ai_media.summary import build_unread_transcript
 from core.ai_media.writing import REPLY_MESSAGES, REPLY_TRANSCRIPT_CHARS
+from core.locale_format import regional_pattern
 from core.message_copy_format import format_copied_message
 from ui.accessible import AccessibleWritingHelp
 from ui.optional_button import OptionalButton
@@ -111,7 +112,7 @@ class AIWritingMixin:
         (date, sender, words; "" when there are none), read only to offer a
         suggested reply: the window sends them after its own consent."""
         rows = [row for row in getattr(self, "_sorted_messages", ()) if not self._is_separator(row)]
-        fmt = self.main_window.i18n.t("datetime_fmt")
+        fmt = regional_pattern(self.main_window.i18n.t)
         try:
             built = build_unread_transcript(
                 rows,

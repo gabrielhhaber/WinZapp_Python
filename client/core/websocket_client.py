@@ -2961,7 +2961,9 @@ class WebSocketClient:
                     },
                     "update": {
                         "status": status
-                    }
+                    },
+                    # one recipient's tick of a list message (the Neonize bridge)
+                    **({"broadcastCopy": True} if data.get("broadcastCopy") else {}),
                 }
             })
         except Exception:
