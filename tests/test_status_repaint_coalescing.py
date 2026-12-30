@@ -138,9 +138,10 @@ class TestABurstBecomesOnePass:
 
         panel._render_message_line = _boom
         panel.refresh_message_status("m1", "3")
-        with pytest.raises(RuntimeError):
-            panel._flush_status_repaints()
-        assert panel.messages_list.thaws == 1
+        # A row that cannot be rendered does not stop the batch or escape the flush: it
+        # is tried again by the steps (selection_steps.py), and the list is thawed.
+        panel._flush_status_repaints()
+        assert panel.messages_list.thaws == panel.messages_list.freezes >= 1
 
 
 class TestAnUnchangedRowIsNotTouched:
@@ -181,7 +182,7 @@ class TestTheQueueDrains:
         assert panel.messages_list.writes == []
 
     def test_a_separator_row_is_never_written(self, call_later):
-        sep = {"key": {"id": "m1"}, "_separator": True}
+        sep = {"key": {"id": "m1"}, "_type": "unread_separator"}
         panel = _Panel([sep], rendered={"m1": "outro"})
         panel.refresh_message_status("m1", "3")
         panel._flush_status_repaints()

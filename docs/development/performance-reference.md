@@ -280,6 +280,33 @@ What the numbers decided: the first version cut every selection in pieces of a f
 
 What this proves: the cost of the list control and of the steps, that the steps give way to a pending message (a timer kept firing between steps), and that markers end exact. It does not prove what NVDA or UI Automation do with the events, or the cost of drawing a visible window (the frame is off screen and never painted), or the cost of the real `_render_message_line` (the stub is cheap; a dearer row only makes the steps smaller, never longer than the target), or that a real key is served as promptly as the `wx.CallAfter` probe (a real key is a Windows message and the idle event waits for an empty queue, so it should not wait more, but it was not sent).
 
+The repaint of the receipts and of the dates (`_flush_status_repaints`, run when
+the Regional format changes and when a receipt arrives) writes by the same steps:
+`write_row_markers(ids, recheck=True, refresh=True)`. A few rows are written at
+once, as before; a long list is written in steps under the same time budget, the
+rows already right are not set again (a screen reader is not told twice), a row
+that a running mass selection owes is handed to that chain instead of written
+twice, and `RefreshItem` is kept for each row set. A row that cannot be rendered
+no longer ends the whole repaint: it is tried again by the steps.
+A row the screen reader has focus on (or the sequence just left) while a chain of voice messages
+runs is parked in the guard and written when the sequence ends, as the receipts always were; the check is
+made at the time the row is written, not when the flush began.
+
+Measured with real controls (a date format change, every row different, median of three runs, `E:` scratch
+benchmark with the old loop copied from main), longest block of the GUI thread / total, old to new:
+list box 200 rows 29 / 29 to 32 / 32 ms, 1000 rows 145 to 33 / 145 to 178 ms, 5000 rows 862 to 34 / 862 to 945 ms,
+20000 rows 5318 to 52 / 5318 to 5966 ms; list control 200 rows 19 to 19 ms, 1000 rows 95 to 30 / 95 to 102 ms,
+5000 rows 334 to 35 / 334 to 501 ms, 20000 rows 1764 to 53 / 1764 to 2102 ms. The total is 10 to 50 percent longer
+(the loop between the steps), the longest block is the 30 ms step.
+Second run, with the receipts flush no longer making its own pass over the rows (median of at least two runs): the mean
+wait of a key pressed at a random moment of the repaint (sum of squares of the blocks over twice their sum), list box 1000 rows 62 to 14 ms,
+5000 rows 369 to 15 ms, 20000 rows 2674 to 16 ms; list control 1000 rows 49 to 14 ms, 5000 rows 254 to 15 ms, 20000 rows 1054 to 17 ms.
+An empty Freeze and Thaw costs 0.01 to 0.06 ms on the list box and 0.1 to 0.4 ms on the list control, so the steps are not paid for
+by them: of about 650 ms more in total at 20000 rows (list box), 60 ms is the code of the steps (measured without wx) and the rest is the
+event loop between the steps and the repaint after each Thaw. The handle count and the numbers of GDI and USER objects did not grow
+(the process lost 4 USER objects over a run), and the working set grew by 0 to 4 MB while 20000 rows were written. Making the steps
+longer would shorten the total and lengthen the longest block, so the 40 ms budget stays.
+
 ## The exit path
 
 Ctrl+Q until the last process is gone is one more place where every rule above
