@@ -355,6 +355,14 @@ What the patches carry today:
   no `<terminate>` goes out. A change of relay is told to the caller at once.
   The bridge keeps a received call ringing while its media starts before the
   answer. Covered by Go and Python tests, not seen live yet.
+- **meowcaller 0062**: an outgoing one-to-one call tells the callee its relay
+  (`<relaylatency>` to the devices listed in the offer's ack) and answers the
+  `<accept>` with a `<transport>`, both with an id on the `<call>` wrapper
+  (`engine_caller_relay.go`). Without them the relay did not route the callee's
+  audio to the caller on some hosts: whatsapp-rust issue 1098, fixed there by
+  PR 1794 and checked on live calls. meowcaller has no equivalent. The log says
+  `told the peer the relay our media joins` and `answered the callee's accept
+  with our transport`. Go tests only here, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
