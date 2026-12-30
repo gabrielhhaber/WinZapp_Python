@@ -13,7 +13,8 @@ import wx.adv
 from core.call_links import parse_call_link
 from core.group_invitation_link import invitation_code
 from core.open_link import open_link
-from ui.conversation_panel.text_helpers import _URL_RE
+from core.revoked_record import is_revoke_protocol
+from ui.conversation_panel.text_helpers import _URL_RE, message_body_text
 
 
 class LinksMixin:
@@ -43,10 +44,21 @@ class LinksMixin:
         link in the message being answered used to become a Tab stop of the
         reply — and, with one link of its own, pushed the pair into the
         two-or-more links list. Both belong to the quoted message's own row.
+
+        A text message is read from its own words, not from its row: the row
+        also carries the link preview WhatsApp resolved, and a title or a
+        description that holds an address would be offered as a link the
+        message never had. Any other message (a caption, a document name)
+        still reads from its row.
         """
+        if msg.get("messageType") in ("conversation", "extendedTextMessage"):
+            # A message taken back reads "message deleted" whatever body the
+            # record still holds: none of its words is a link of it any more.
+            if is_revoke_protocol(msg.get("message")):
+                return []
+            return self._extract_links(message_body_text(msg))
         return self._extract_links(
-            self._render_message_line(
-                msg, include_quoted_preview=False, standalone=True)
+            self._render_message_line(msg, include_quoted_preview=False, standalone=True)
         )
 
     def _update_links_panel(self, links: list):

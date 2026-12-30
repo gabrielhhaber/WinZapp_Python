@@ -45,7 +45,11 @@ def awaits_real_copy(msg) -> bool:
 
 
 def reply_context(msg):
-    """The ``contextInfo`` of a reply (one naming a ``stanzaId``), or None."""
+    """The ``contextInfo`` of a reply (one naming a ``stanzaId``), or None.
+
+    Not core/reply_context.py: recovery needs the id of the quoted message, so a
+    context with a quote and no ``stanzaId`` is no reply here, and it reads
+    every sub-message of the record, the nested one before the top-level."""
     if not isinstance(msg, dict):
         return None
     content = msg.get("message")

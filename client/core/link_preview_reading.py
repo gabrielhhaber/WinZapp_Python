@@ -14,6 +14,7 @@ from __future__ import annotations
 from urllib.parse import urlparse
 
 from core.link_preview import decode_html_entities, find_first_url
+from core.sentence_end import close_sentence
 
 POSITION_BEFORE = "before"
 POSITION_AFTER = "after"
@@ -45,6 +46,26 @@ def normalize_position(value) -> str:
 
 def normalize_verbosity(value) -> str:
     return value if value in VERBOSITIES else VERBOSITY_DETAILED
+
+
+def reading_options(settings) -> tuple:
+    """(shown, position, verbosity) as the three options currently read.
+
+    What a row's preview depends on besides the message: a row written under
+    other options is not the row these would write.
+    """
+    ui = settings.get("user_interface") if isinstance(settings, dict) else None
+    ui = ui if isinstance(ui, dict) else {}
+    return (bool(ui.get("show_link_previews", True)),
+            normalize_position(ui.get("link_preview_position")),
+            normalize_verbosity(ui.get("link_preview_verbosity")))
+
+
+def preview_options_changed(old: tuple, settings) -> bool:
+    """Whether the options *settings* holds now differ from *old*, the
+    reading_options() taken before they were saved: the open conversation's
+    rows are then written again."""
+    return reading_options(settings) != tuple(old)
 
 
 def link_domain(ext: dict, text: str) -> str:
@@ -97,14 +118,26 @@ def preview_parts(ext: dict, text: str, verbosity: str) -> list[str]:
     return parts
 
 
+def _then(first: str, second: str) -> str:
+    """*second* after *first* as the next sentence, closed by the rule the rows
+    use (core/sentence_end.py: "Great page!" then "Text", not "Great page!.
+    Text"); a message that ends in a line break stays on its own line."""
+    stripped = first.rstrip(" ")
+    if stripped.endswith("\n"):
+        return f"{stripped}{second}"
+    return f"{close_sentence(stripped)} {second}"
+
+
 def format_link_preview(ext: dict, text: str, position: str, verbosity: str) -> str:
     """The message *text* with its preview before or after it."""
     parts = preview_parts(ext, text, verbosity)
     if not parts:
         return text
-    preview = ". ".join(parts)
+    preview = parts[0]
+    for part in parts[1:]:
+        preview = _then(preview, part)
     if not text:
         return preview
     if normalize_position(position) == POSITION_AFTER:
-        return f"{text}. {preview}"
-    return f"{preview}. {text}"
+        return _then(text, preview)
+    return _then(preview, text)

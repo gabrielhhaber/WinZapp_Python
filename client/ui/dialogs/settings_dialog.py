@@ -9,6 +9,8 @@ from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.link_preview_reading import (
     STYLE_LABEL_KEYS as LINK_PREVIEW_STYLE_LABEL_KEYS,
     style_at as link_preview_style_at,
+    preview_options_changed,
+    reading_options as link_preview_reading_options,
     style_index as link_preview_style_index,
 )
 from core.page_size import MAX_MESSAGES_PAGE_SIZE, clamp_messages_page_size
@@ -4425,6 +4427,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         unread_position_changed = False
         reaction_rows_changed = False
         self_reference_changed = vm_mode_changed = False
+        old_preview_options = link_preview_reading_options(self.main_window.settings)
         if to_save(self, "general") and self._global_hotkey_changed():
             # A new global hotkey is checked against every shortcut, which
             # the Shortcuts window holds.
@@ -5029,6 +5032,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.apply_language_changes()
 
         cp = getattr(self.main_window, "conversations_panel", None)
+        # Showing previews, and where and how much of one is read, change the
+        # open conversation's rows like an unnamed-sender setting does.
+        preview_changed = preview_options_changed(old_preview_options, self.main_window.settings)
         if to_save(self, "messages"):
             message_list_mode_changed = new_message_list_mode != old_message_list_mode
             listbox_count_changed = new_show_listbox_count != old_show_listbox_count
@@ -5054,11 +5060,12 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.add_chats_to_ui()
         if reaction_rows_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
                                           or channels_changed or unread_position_changed
-                                          or sender_numbers_changed):
+                                          or sender_numbers_changed or preview_changed):
             if cp is not None and getattr(cp, "conversation", None) is not None:
                 cp.populate_messages(preserve_focus=True)
-        if sender_numbers_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
-                                           or channels_changed or unread_position_changed):
+        if (sender_numbers_changed or preview_changed) and not (
+                self_reference_changed or vm_mode_changed or unsaved_mark_changed
+                or channels_changed or unread_position_changed):
             if cp is not None and getattr(cp, "conversation", None) is not None:
                 cp.populate_messages(preserve_focus=True)
         if self_reference_changed or vm_mode_changed:

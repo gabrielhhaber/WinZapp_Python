@@ -328,6 +328,7 @@
     "13ce16181f76": "Mensagens: Alt+C, Ctrl+C e Ctrl+Shift+C não ficam mais em silêncio quando não há",
     "fe75fc4b1834": "Gerenciador de armazenamento: os tamanhos agora são escritos em unidades decimai",
     "cd0ddacc7406": "Mensagens: selecionar muitas mensagens de uma vez (Ctrl+Shift+Espaço, Shift+Home",
-    "4a6a6f8cbc8c": "Mensagens agendadas: o horário de uma mensagem agendada agora é escolhido em lis"
+    "4a6a6f8cbc8c": "Mensagens agendadas: o horário de uma mensagem agendada agora é escolhido em lis",
+    "88ba54b7120e": "Mensagens: a prévia do link e a citação de uma resposta continuam na linha da me"
   }
 }

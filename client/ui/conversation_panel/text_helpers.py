@@ -12,6 +12,18 @@ from core.message_time import in_seconds
 _URL_RE = re.compile(r'https?://\S+|www\.\S+')
 
 
+def message_body_text(msg) -> str:
+    """The words of a text message as stored, with no preview, no quote and
+    no mention resolved; "" for any other kind of message."""
+    body = msg.get("message") or {}
+    kind = msg.get("messageType", "")
+    if kind == "conversation":
+        return body.get("conversation", "") or ""
+    if kind == "extendedTextMessage":
+        return (body.get("extendedTextMessage") or {}).get("text", "") or ""
+    return ""
+
+
 def message_caption(msg) -> str:
     """The caption carried by an image/video/document message, '' otherwise.
 
