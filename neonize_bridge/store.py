@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 
+import msgmap
 import unread_rule
 
 
@@ -168,6 +169,14 @@ CHAT_FIELDS = {"name", "ts", "unread", "marked_unread", "archived", "pinned", "m
 
 #: receipt stage -> WhatsApp Web ack
 STAGE_ACK = {"delivered": 2, "read": 3, "played": 4}
+
+
+def _row_of(rows, chat):
+    """The (chat, message) of `rows` filed under `chat`, else the list copy of
+    the contact that `chat` is an address of; None if neither."""
+    address = msgmap.jid_wpp(chat)
+    return (next((r for r in rows if r[0] == chat), None)
+            or next((r for r in rows if address in (r[1].get("broadcastRecipient") or ())), None))
 
 
 def receipts_ack(receipts):
@@ -633,17 +642,47 @@ class Store:
             self._commit()
         return bool(done)
 
-    def change_message(self, msg_id, **fields):
-        """Changes fields of a stored message's JSON (star, type...)."""
+    def change_message(self, msg_id, *, only_chat=None, **fields):
+        """Changes fields of a stored message's JSON (star, type...), in every
+        chat that holds it (each keeps its own key), or only in `only_chat`."""
         with self._lock:
-            r = self._conn.execute("SELECT chat, data FROM msgs WHERE id=?", (msg_id,)).fetchone()
-            if r is None:
+            rows = self._conn.execute(
+                "SELECT chat, data FROM msgs WHERE id=?", (msg_id,)).fetchall()
+            changed = []
+            for r in rows:
+                if only_chat and r["chat"] != only_chat:
+                    continue
+                data = json.loads(r["data"])
+                data.update(fields)
+                changed.append((json.dumps(data), r["chat"], msg_id))
+            if not changed:
                 return False
-            data = json.loads(r["data"])
-            data.update(fields)
-            self._conn.execute("UPDATE msgs SET data=? WHERE id=?", (json.dumps(data), msg_id))
+            self._conn.executemany("UPDATE msgs SET data=? WHERE chat=? AND id=?", changed)
             self._commit()
         return True
+
+    def copies(self, msg_id):
+        """[(chat, message)] of an id: one, except for a message of my own
+        broadcast list, filed in each recipient's chat (own_broadcasts.py)."""
+        with self._lock:
+            return [(r["chat"], json.loads(r["data"])) for r in self._conn.execute(
+                "SELECT chat, data FROM msgs WHERE id=?", (msg_id,))]
+
+    def is_list_copy(self, msg_id):
+        """Whether the id is a message of my own broadcast list already filed in
+        some recipient's chat (whichever address it is asked by)."""
+        return any(w.get("broadcastRecipient") for _, w in self.copies(msg_id))
+
+    def copy_chat(self, msg_id, chat):
+        """Where a change made in `chat` applies: None (every row) unless
+        `msg_id` is a broadcast list copy; then only the copy of that contact,
+        asked by any of their addresses. A contact with no copy gets `chat`
+        itself, which changes nothing: never somebody else's copy."""
+        rows = self.copies(msg_id)
+        if chat.endswith("@broadcast") or not any(w.get("broadcastRecipient") for _, w in rows):
+            return None
+        found = _row_of(rows, chat)
+        return found[0] if found else chat
 
     def apply_revocations(self):
         """Marks as deleted, in place, the original message of each stored 'delete
@@ -721,9 +760,10 @@ class Store:
             return [(r["who"], r["emoji"]) for r in self._conn.execute(
                 "SELECT who, emoji FROM reactions WHERE msg=? ORDER BY ts, rowid", (msg_id,))]
 
-    def delete_message(self, msg_id):
+    def delete_message(self, msg_id, only_chat=None):
         with self._lock:
-            self._conn.execute("DELETE FROM msgs WHERE id=?", (msg_id,))
+            self._conn.execute("DELETE FROM msgs WHERE id=? AND chat=IFNULL(?, chat)",
+                               (msg_id, only_chat))
             self._commit()
 
     # ------------------------------------------------------------ events
@@ -798,11 +838,13 @@ class Store:
             self._conn.execute("UPDATE scheduled_messages SET status=? WHERE rkid=?", (status, rkid))
             self._commit()
 
-    def wpp_message(self, msg_id):
-        """The message (WhatsApp Web format) of an id, in any chat, or None."""
-        with self._lock:
-            r = self._conn.execute("SELECT data FROM msgs WHERE id=?", (msg_id,)).fetchone()
-        return json.loads(r["data"]) if r else None
+    def wpp_message(self, msg_id, chat=None):
+        """The message (WhatsApp Web format) of an id, in any chat (the one of
+        `chat`, by either address of the contact, first), or None."""
+        rows = self.copies(msg_id)
+        if not rows:
+            return None
+        return ((_row_of(rows, chat) if chat else None) or rows[0])[1]
 
     def set_media_record(self, msg_id, raw):
         """Keeps `raw` as the media record of a stored message, changing nothing
@@ -941,8 +983,13 @@ class Store:
                 w["replyCount"] = replies[w["id"]["id"]]
             if w.get("fromMe"):
                 ack = ack_of(w) if ack_of else None
-                w["ack"] = ack if ack is not None else receipts_ack(
-                    self.receipts_of(w["id"]["id"]))
+                if ack is None:
+                    receipts = self.receipts_of(w["id"]["id"])
+                    mine = w.get("broadcastRecipient")     # a list copy: only its contact's
+                    if mine:
+                        receipts = [r for r in receipts if r[0] in mine]
+                    ack = receipts_ack(receipts)
+                w["ack"] = ack
             out.append(w)
         return out
 

@@ -74,13 +74,12 @@ class ModelProcess(WorkerProcess):
     def __init__(self, **kwargs):
         super().__init__("cuda", **kwargs)
 
+    def _winzapp_is_closing(self) -> bool:
+        return _closing
+
     def open(self, kind, directory, compute_type):
         try:
             self.launch(worker_command(), ENV_ADDRESS)
-            if _closing:
-                # Closing began while it started, with nothing yet to kill.
-                self.stop()
-                raise RuntimeError("WinZapp is closing")
         except RuntimeError as exc:
             if _closing:
                 raise

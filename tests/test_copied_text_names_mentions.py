@@ -46,6 +46,7 @@ class _MainWindow:
 
 class _Panel:
     _message_text_with_names = ConversationsPanel._message_text_with_names
+    _message_own_text = ConversationsPanel._message_own_text
     _message_mentioned_jids = staticmethod(ConversationsPanel._message_mentioned_jids)
     _resolve_mentions_in_text = ConversationsPanel._resolve_mentions_in_text
     _get_message_content = ConversationsPanel._get_message_content
@@ -120,9 +121,9 @@ class TestCtrlC:
 
 
 class TestEveryCopyPathUsesIt:
-    def test_alt_c_reads_the_named_text(self):
-        src = inspect.getsource(ConversationsPanel._show_message_text_popup)
-        assert "self._message_text_with_names(msg)" in src
+    def test_alt_c_and_ctrl_c_read_the_named_text(self):
+        msg = _mention("@5511999999999 olha isso", [PHONE_JID])
+        assert _Panel()._message_own_text(msg) == "@Maria olha isso"
 
     def test_the_bulk_copy_reads_the_named_text(self):
         src = inspect.getsource(ConversationsPanel._on_mass_copy_messages)

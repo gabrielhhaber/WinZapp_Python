@@ -20,6 +20,7 @@ the Mac) must have its Windows key and the same placeholders.
 """
 
 import ast
+import importlib.util
 import json
 import pathlib
 import re
@@ -236,7 +237,7 @@ def test_the_scan_sees_the_layers_patches():
     every check below would pass on nothing."""
     found = {(m, ".".join(p)) for f in _layer_files() for m, p, _ in _scan(f).refs}
     assert ("main_window.wpp_server", "WppServerMixin._stop_wpp_server") in found
-    assert ("core.locale_format", "_windows_date_strftime") in found
+    assert ("core.locale_format", "_read_date_strftime") in found
     assert ("ui.conversations", "ConversationsPanel.init_UI") in found
     assert len(found) > 40
 
@@ -244,7 +245,7 @@ def test_the_scan_sees_the_layers_patches():
 def test_a_renamed_target_is_reported():
     assert _missing("main_window.wpp_server", ["WppServerMixin", "_stop_wpp_server"]) == ""
     assert _missing("main_window.wpp_server", ["WppServerMixin", "_stop_wpp_server_renamed"])
-    assert _missing("core.locale_format", ["_windows_date_strftime_renamed"])
+    assert _missing("core.locale_format", ["_read_date_strftime_renamed"])
     # A wx base class does not hide a missing WinZapp method.
     assert _missing("ui.conversations", ["ConversationsPanel", "init_UI"]) == ""
     assert _missing("ui.conversations", ["ConversationsPanel", "init_UI_renamed"])
@@ -403,3 +404,26 @@ def test_mac_variants_match_their_windows_key(locale):
             f"{locale}: {key} and {base} disagree on having a mnemonic"
         )
         assert "Windows" not in text, (locale, key)
+
+
+def _platform_mac():
+    """The module alone: what it asks of macOS is imported inside its functions."""
+    path = pathlib.Path(__file__).resolve().parents[1] / "macos/winzapp_mac/platform_mac.py"
+    spec = importlib.util.spec_from_file_location("platform_mac_alone", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("icu, date, expected", [
+    ("dd/MM/y", True, "%d/%m/%Y"),              # British English: the year is a single y
+    ("d.MM.y", True, "%d.%m.%Y"), ("y-MM-dd", True, "%Y-%m-%d"),
+    ("M/d/yy", True, "%m/%d/%y"), ("dd/MM/yyyy", True, "%d/%m/%Y"),
+    ("d.MM.y 'y.'", True, "%d.%m.%Y y."),       # quoted text is left alone
+    ("h:mm a", False, "%I:%M %p"), ("h:mm aa", False, "%I:%M %p"),
+    ("HH 'a' mm", False, "%H a %M"), ("HH:mm", False, "%H:%M"),
+])
+def test_a_mac_pattern_becomes_the_one_the_client_reads(icu, date, expected):
+    from core import locale_format as lf
+    tokens = lf._DATE_TOKENS if date else lf._TIME_TOKENS
+    assert lf._translate_pattern(_platform_mac()._icu_to_windows(icu), tokens) == expected

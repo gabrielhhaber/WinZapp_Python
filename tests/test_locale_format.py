@@ -20,18 +20,17 @@ from core import locale_format as lf
 
 @pytest.fixture(autouse=True)
 def _clear_cache():
-    """The get_*_strftime() / get_country_or_region_iso2() /
-    get_system_ui_language() helpers are all lru_cache'd (these Windows
-    settings don't change mid-session) — clear between tests so
-    monkeypatching their underlying raw getters actually takes effect each
-    time."""
-    lf._windows_date_strftime.cache_clear()
-    lf._windows_time_strftime.cache_clear()
+    """The date and time patterns are kept for a few seconds, and
+    get_country_or_region_iso2() / get_system_ui_language() for the whole run —
+    clear between tests so monkeypatching their underlying raw getters actually
+    takes effect each time. The watcher of a test never outlives it."""
+    lf._regional.clear()
+    lf.watch_regional_format(None)
     lf.get_country_or_region_iso2.cache_clear()
     lf.get_system_ui_language.cache_clear()
     yield
-    lf._windows_date_strftime.cache_clear()
-    lf._windows_time_strftime.cache_clear()
+    lf._regional.clear()
+    lf.watch_regional_format(None)
     lf.get_country_or_region_iso2.cache_clear()
     lf.get_system_ui_language.cache_clear()
 
@@ -60,6 +59,19 @@ class TestTranslatePattern:
 
     def test_unrecognized_characters_pass_through_literally(self):
         assert lf._translate_pattern("yyyy年MM月dd日", lf._DATE_TOKENS) == "%Y年%m月%d日"
+
+    @pytest.mark.parametrize("tokens, pattern, expected", [
+        ("time", "HH'h'mm", "%Hh%M"),               # was "%H'%I'%M": 17'05'05
+        ("time", "H:mm 'hodź'.", "%H:%M hodź."),
+        ("time", "h 'o''clock' tt", "%I o'clock %p"),
+        ("time", "HH:mm '", "%H:%M"),               # a quote never closed
+        ("date", "d.M.yyyy 'г.'", "%d.%m.%Y г."),
+        ("date", "dd/MM/yyyy gg", "%d/%m/%Y"),
+        ("date", "dd/MM/yyyy '100%'", "%d/%m/%Y 100%%"),
+    ])
+    def test_quoted_text_is_copied_and_never_read_as_tokens(self, tokens, pattern, expected):
+        table = lf._TIME_TOKENS if tokens == "time" else lf._DATE_TOKENS
+        assert lf._translate_pattern(pattern, table) == expected
 
 
 class TestGetFormatsUseWindowsWhenAvailable:
@@ -184,3 +196,139 @@ def test_a_speed_is_read_with_the_locales_decimal_separator(speed, separator, ex
         def t(self, key):
             return {"decimal_separator": separator}[key]
     assert lf.speed_text(speed, I18n()) == expected
+
+
+class _Fmt:
+    def t(self, key):
+        return {"time_fmt": "%I:%M %p", "date_fmt": "%m/%d/%Y", "datetime_fmt": "%m/%d/%Y %I:%M %p"}[key]
+
+
+def test_a_regional_format_change_is_picked_up_without_a_restart(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(lf, "_clock", lambda: now[0])
+    pattern = {"v": "HH:mm"}
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: pattern["v"])
+    assert lf.get_time_format("x") == "%H:%M"
+    pattern["v"] = "h:mm tt"
+    assert lf.get_time_format("x") == "%H:%M"            # inside the window: no new read
+    now[0] += lf.REGIONAL_FORMAT_TTL_SECONDS + 0.1
+    assert lf.get_time_format("x") == "%I:%M %p"         # read again
+
+
+def _windows(monkeypatch, state, now):
+    monkeypatch.setattr(lf, "_clock", lambda: now[0])
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern",
+                        lambda lctype: state["date" if lctype == lf.LOCALE_SSHORTDATE else "time"])
+
+
+def test_date_and_time_change_together_and_the_window_is_told_once(monkeypatch):
+    now, told = [100.0], []
+    state = {"date": "dd/MM/yyyy", "time": "HH:mm"}
+    _windows(monkeypatch, state, now)
+    lf.watch_regional_format(lambda: told.append(True))
+    assert lf.get_datetime_format("x") == "%d/%m/%Y %H:%M"
+    now[0] += 60
+    lf.get_datetime_format("x")
+    assert told == []                                    # read again, the same
+    state.update(date="M/d/yyyy", time="h:mm tt")
+    now[0] += 60
+    # An hour alone is asked for, and the date is new as well from here on.
+    assert lf.get_time_format("x") == "%I:%M %p"
+    assert lf.get_date_format("x") == "%m/%d/%Y"
+    assert told == [True]
+
+
+def test_a_read_that_fails_keeps_the_last_format(monkeypatch):
+    now, told = [100.0], []
+    state = {"date": "dd/MM/yyyy", "time": "HH:mm"}
+    _windows(monkeypatch, state, now)
+    lf.watch_regional_format(lambda: told.append(True))
+    lf.get_datetime_format("x")
+    state.update(date=None, time=None)
+    now[0] += 60
+    assert lf.get_datetime_format("x") == "%d/%m/%Y %H:%M" and told == []
+
+
+def test_a_watcher_that_raises_does_not_lose_the_text(monkeypatch):
+    now, state = [100.0], {"date": "dd/MM/yyyy", "time": "HH:mm"}
+    _windows(monkeypatch, state, now)
+    lf.get_time_format("x")
+
+    def broken():
+        raise RuntimeError("closing")
+    lf.watch_regional_format(broken)
+    state["time"] = "h:mm tt"
+    now[0] += 60
+    assert lf.get_time_format("x") == "%I:%M %p"
+
+
+@pytest.mark.parametrize("date, month", [
+    ("%d/%m/%Y", "%m/%Y"), ("%m/%d/%Y", "%m/%Y"), ("%Y-%m-%d", "%Y-%m"), ("%d.%m.%Y г.", "%m.%Y г."),
+    ("%d. %m. %Y", "%m. %Y"), ("%d-%b-%y", "%m-%Y"), ("%Y年%m月%d日", "%Y年%m月"), ("%d/%m", "%m/%Y"), ("%d %Y %y", "%m/%Y")])
+def test_a_month_follows_the_order_of_the_date(date, month):
+    assert lf._month_pattern(date) == month
+
+
+@pytest.mark.parametrize("parts, windows, used", [
+    ("time", "HH:mm", "%H:%M"), ("time", "h:mm tt", "%I:%M %p"), ("time", "HH'h'mm", "%Hh%M"),
+    # 12 hours without AM/PM would read 17:00 back as five in the morning.
+    ("time", "h:mm", "%H:%M (language)"),
+    ("date", "M/d/yyyy", "%m/%d/%Y"), ("date", "yyyy-MM-dd", "%Y-%m-%d"), ("date", "dd/MM/yy", "%d/%m/%y"),
+    ("date", "dd/MM", "%d/%m/%Y (language)"),
+    # Windows takes a field written twice, and strptime raises re.error for it.
+    ("date", "dd/MM/yyyy dd", "%d/%m/%Y (language)"), ("time", "HH:mm HH", "%H:%M (language)"),
+])
+def test_a_typed_field_uses_only_a_format_that_reads_back(monkeypatch, parts, windows, used):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: windows)
+
+    def t(key):
+        return {"time_fmt": "%H:%M (language)", "date_fmt": "%d/%m/%Y (language)"}[key]
+    assert lf.typed_pattern(t, parts) == used
+
+
+def test_without_a_translator_there_is_still_a_format(monkeypatch):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: None)
+
+    def missing(key):
+        raise KeyError(key)
+    for t in (None, missing, lambda key: key):
+        assert lf.regional_pattern(t) == "%d/%m/%Y %H:%M"
+        assert lf.typed_pattern(t, "date") == "%d/%m/%Y"
+
+
+def test_the_cache_holds_a_single_entry(monkeypatch):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: "HH:mm")
+    for _ in range(50):
+        lf.get_time_format("x")
+        lf.get_date_format("x")
+    assert len(lf._regional) == 1
+
+
+def test_moment_text_follows_the_regional_pattern_not_the_language(monkeypatch):
+    # The app is in English (12-hour fallback) but Windows says 24-hour.
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern",
+                        lambda lctype: "dd.MM.yyyy" if lctype == lf.LOCALE_SSHORTDATE else "HH:mm")
+    import datetime as dt
+    ts = dt.datetime(2026, 3, 4, 17, 5).timestamp()
+    assert lf.moment_text(ts, _Fmt(), "time") == "17:05"
+    assert lf.moment_text(ts, _Fmt(), "date") == "04.03.2026"
+    assert lf.moment_text(ts, _Fmt()) == "04.03.2026 17:05"
+
+
+def test_moment_text_falls_back_to_the_language_format(monkeypatch):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: None)
+    import datetime as dt
+    ts = dt.datetime(2026, 3, 4, 17, 5).timestamp()
+    assert lf.moment_text(ts, _Fmt(), "time") == "05:05 PM"
+
+
+@pytest.mark.parametrize("bad", [None, 0, "", "x", float("nan"), 10**30, -1e30])
+def test_moment_text_gives_nothing_for_an_unusable_time(bad):
+    assert lf.moment_text(bad, _Fmt()) == ""
+
+
+def test_moment_text_understands_milliseconds(monkeypatch):
+    monkeypatch.setattr(lf, "_get_windows_locale_pattern", lambda lctype: None)
+    import datetime as dt
+    ts = int(dt.datetime(2026, 3, 4, 17, 5).timestamp())
+    assert lf.moment_text(ts * 1000, _Fmt()) == lf.moment_text(ts, _Fmt()) != ""

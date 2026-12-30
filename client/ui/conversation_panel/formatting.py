@@ -9,10 +9,7 @@ from datetime import (
     datetime,
     timedelta,
 )
-from core.locale_format import (
-    get_datetime_format,
-    get_time_format,
-)
+from core.locale_format import moment_text, written
 from core.message_time import in_seconds
 from ui.conversation_panel.media_paths import probe_media_duration
 
@@ -43,20 +40,20 @@ class FormattingMixin:
             today = datetime.now()
             i18n  = self.main_window.i18n
             if dt.date() == today.date():
-                return dt.strftime(get_time_format(i18n.t("time_fmt")))
+                return written(dt, i18n, "time")
             # Settings > Interface do usuário > "Mostrar mensagens do dia
             # anterior com data omitida (ontem)" (default on). A message from
             # yesterday (any time up to 23:59) announces as "ontem às HH:MM"
-            # instead of the full date — still through get_time_format() so
+            # instead of the full date — still the Regional format's hour, so
             # it respects the user's own time format either way.
             if dt.date() == today.date() - timedelta(days=1):
                 show_yesterday = self.main_window.settings.get("user_interface", {}).get(
                     "show_yesterday_label", True
                 )
                 if show_yesterday:
-                    time_str = dt.strftime(get_time_format(i18n.t("time_fmt")))
+                    time_str = written(dt, i18n, "time")
                     return i18n.t("yesterday_at").format(time=time_str)
-            return dt.strftime(get_datetime_format(i18n.t("datetime_fmt")))
+            return written(dt, i18n)
         except Exception:
             return ""
 
@@ -65,14 +62,7 @@ class FormattingMixin:
         "14:32" for today or "ontem às 14:32". The message-data window lists
         several stages (sent, delivered, read) and each has to be unambiguous on
         its own, without relying on "today" still meaning the day it is read."""
-        if not ts:
-            return ""
-        try:
-            ts_val = in_seconds(int(ts))
-            dt = datetime.fromtimestamp(ts_val)
-            return dt.strftime(get_datetime_format(self.main_window.i18n.t("datetime_fmt")))
-        except Exception:
-            return ""
+        return moment_text(ts, self.main_window.i18n)
 
     def _probe_audio_duration(self, path: str):
         """Method form of probe_media_duration() — see that function."""

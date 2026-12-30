@@ -9,6 +9,7 @@ import pytest
 
 from core import events as ev
 from core.websocket_client import WebSocketClient
+from tests.regional_format import pin_regional_format
 
 
 class _I18n:
@@ -28,8 +29,7 @@ class _I18n:
 @pytest.fixture(autouse=True)
 def app_formats(monkeypatch):
     # Windows' regional format would change the expected text
-    monkeypatch.setattr(ev, "get_datetime_format", lambda fallback: fallback)
-    monkeypatch.setattr(ev, "get_time_format", lambda fallback: fallback)
+    pin_regional_format(monkeypatch)
 
 
 def _ts(*parts):
