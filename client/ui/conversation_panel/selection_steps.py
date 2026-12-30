@@ -207,7 +207,10 @@ def _join_running_chain(panel, ids, refresh=False, guarded=()) -> bool:
     if chain is None:
         return False
     chain["refresh"] = chain.get("refresh", False) or refresh
-    chain.setdefault("guarded", set()).update(guarded)
+    # Ids joined without the guard are the user's own action (a selection): the
+    # hold a repaint put on them is lifted, or the marker would be parked with it.
+    chain.setdefault("guarded", set()).difference_update(ids - set(guarded))
+    chain["guarded"].update(guarded)
     chain["owed"] |= ids            # the running chain takes these too
     # A row owed twice may be right already (selected, then cleared before
     # its turn came): those are compared with the text before they are set.
