@@ -11184,6 +11184,21 @@ msgid "&Silence alert"
 msgstr "&Silenciar alerta"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_button"
+msgid "End current call and &answer"
+msgstr "Colgar la actual y &contestar"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_with_video_button"
+msgid "End current call and &answer with video"
+msgstr "Colgar la actual y &contestar con vídeo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "incoming_call_swap_without_video_button"
+msgid "End current call and answer without &video"
+msgstr "Colgar la actual y contestar sin &vídeo"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "incoming_group_call_announcement"
 msgid "Incoming group call in {name}."

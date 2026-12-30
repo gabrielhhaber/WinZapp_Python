@@ -4,6 +4,7 @@ import wx
 from core.dialog_foreground import force_foreground
 from core.keyboard_shortcuts import SECTION, binding_for
 from core.shortcut_catalog import SHORTCUTS
+from main_window.call_waiting import button_label_key
 from ui.shortcut_names import shortcut_name
 
 from ui.accessible import (
@@ -33,6 +34,7 @@ class IncomingCallDialog(wx.Dialog):
         can_answer: bool = True,
         is_video: bool = False,
         on_answer_without_video=None,
+        waiting: bool = False,
     ):
         i18n = parent.i18n
         # `parent` supplies i18n and owns the callbacks, but is deliberately
@@ -66,6 +68,8 @@ class IncomingCallDialog(wx.Dialog):
         self._on_closed_callback = on_closed
         self._on_answer_without_video_callback = on_answer_without_video
         self._is_video = is_video
+        # another call is in progress: the answer buttons hang it up first
+        self._waiting = waiting
         self._closing = False
         self._i18n = i18n
         self.main_window = parent
@@ -119,6 +123,10 @@ class IncomingCallDialog(wx.Dialog):
         if is_video:
             self._answer_without_video_button.Enable(bool(can_answer))
         default_button = self._answer_button if can_answer else self._reject_button
+        if waiting:
+            # The popup takes the focus from whatever the user is typing in or from
+            # the call window: a key pressed right then must not end their call.
+            default_button = self._close_button
         default_button.SetDefault()
         self._default_focus = default_button
         self._accel_ids = {}
@@ -168,7 +176,8 @@ class IncomingCallDialog(wx.Dialog):
         # Held so wx cannot hand these ids to a later wx.ID_ANY control.
         self._accel_refs = []
         for button, key, handler in self._label_specs():
-            label, letter = split_mnemonic(self._i18n.t(key))
+            label, letter = split_mnemonic(self._i18n.t(
+                button_label_key(key, getattr(self, "_waiting", False))))
             button.SetLabel(label)
             keycode = accelerator_keycode(letter)
             shortcut = next(s for s in SHORTCUTS if s.id == 'incoming.' + key)
@@ -213,6 +222,14 @@ class IncomingCallDialog(wx.Dialog):
         self.Layout()
         self.Fit()
         self.SetMinSize((440, -1))
+
+    def set_waiting(self, waiting: bool):
+        """The other call began (True) or ended (False) while this one rings. The
+        focus stays where the user left it."""
+        if self._closing or self._waiting == waiting:
+            return
+        self._waiting = waiting
+        self.refresh_labels()
 
     def show_accessibly(self):
         """Display over the current app and focus the primary call action."""

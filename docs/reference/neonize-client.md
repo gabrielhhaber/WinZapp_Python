@@ -136,10 +136,11 @@ them (looped, through `sound_system.load_sound`, from WAVs cached under
 - Wired today: the ringback while OUR call is `RINGING`, by the country of the
   number dialed (`call_tone_data.RINGBACK_ROWS`: the first row whose calling
   code is a prefix of the number wins, the first row is the default, as in the
-  original); the 480 Hz beeps while `CONNECTING` and `REJOINING`.
+  original); the 480 Hz beeps while `CONNECTING` and `REJOINING`; one double beep
+  of the waiting tone when a call comes in during another one
+  (`play_waiting_tone`; the original repeats it three times).
 - In the catalogue but not wired, because the bridge sends no event for them
-  yet: busy, interruption, the group-call short tone, the incoming call waiting
-  while another is in progress, the video upgrade request.
+  yet: busy, interruption, the group-call short tone, the video upgrade request.
 - The "offer sent" tone is not made: the original takes it from a server
   property (`connecting_tone_desc`) and has no default.
 - The numbers were read from the tone table of the Microsoft Store build

@@ -326,6 +326,7 @@
     "5e1352b17f7f": "Chamadas (Neonize): chamadas recebidas que conectavam sem áudio devem agora ter ",
     "6d5a1fac8798": "Chamadas (Neonize): se a conexão de áudio de uma chamada individual cair no meio",
     "a2cb45302590": "Chamadas: quando uma ligação que você fez termina, o leitor de tela diz o motivo",
-    "eb3a0cc6f515": "Chamadas: quando uma ligação recebida para de tocar, o leitor de tela diz o que "
+    "eb3a0cc6f515": "Chamadas: quando uma ligação recebida para de tocar, o leitor de tela diz o que ",
+    "7b4309d5aa7a": "Chamadas: com o motor Neonize, quando alguém liga enquanto você já está em uma l"
   }
 }

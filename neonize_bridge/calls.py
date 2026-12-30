@@ -610,11 +610,11 @@ def register_events(cli, s):
                     s.ringing_calls.remember_remote_call(call_id, now, RING_LIMIT)
                 own_device_offer(s, data, e.basicCallMeta.callCreator)
                 return
-            if ((local_call and local_call != call_id)
-                    or s.ringing_calls.is_busy_elsewhere(call_id, now)):
+            # During a call held here it is offered all the same: the client lets it
+            # wait (client/main_window/call_waiting.py).
+            if not local_call and s.ringing_calls.is_busy_elsewhere(call_id, now):
                 # Leave the offer on the phone.
-                log.info("call received while busy (%s): not ringing here",
-                         "in a call here" if local_call else "in a call on another device")
+                log.info("call received during a call on another device: not ringing here")
                 if media is not None:
                     media.elsewhere(call_id)
                 return

@@ -630,7 +630,34 @@ def test_the_offer_of_another_device_only_becomes_a_call_to_join():
     calls.own_device_offer(N(call_media=None), data, jid("21", "lid"))     # no call layer
 
 
-def test_busy_call_does_not_register_a_second_offer_or_schedule_a_rejection(monkeypatch):
+def test_a_call_offered_during_one_held_here_rings_and_leaves_that_one_alone(monkeypatch):
+    from neonize import events
+    from call_media import CallMedia
+
+    now = 1700000001
+    handlers, emitted, ended = {}, [], []
+    client = N(event=lambda event: lambda callback: handlers.setdefault(event, callback))
+    media = CallMedia("test", N(answer=lambda _: True, hangup=lambda i: ended.append(i) or True,
+                                read_audio=lambda *_: None), lambda key, value: None, lambda lid: "")
+    media.handle({"ev": "incoming", "call": "first", "peer": "5511777@s.whatsapp.net"})
+    assert media.answer("first")
+    session = N(name="test", emit=lambda key, value: emitted.append((key, value["data"]["id"])),
+                me="5511888@s.whatsapp.net", lid="", call_media=media)
+    monkeypatch.setattr(calls.time, "time", lambda: now)
+    monkeypatch.setattr(calls.threading, "Timer", lambda *args: N(start=lambda: None))
+    calls.register_events(client, session)
+    media.handle({"ev": "incoming", "call": "waiting", "peer": "5511999@s.whatsapp.net"})
+    handlers[events.CallOfferEv](client, offer(call_id="waiting"))
+
+    assert emitted == [("incomingcall", "waiting"), ("callstate", "waiting")]
+    assert media.live_call() == "first"
+    assert media.hangup() and ended == ["first"]        # never the one that waits
+    media.handle({"ev": "end", "call": "first", "reason": ""})
+    assert media.answer("waiting") and media.live_call() == "waiting"
+    media.close()
+
+
+def test_a_call_on_another_device_keeps_a_second_offer_quiet(monkeypatch):
     from neonize import events
 
     now = 1700000001

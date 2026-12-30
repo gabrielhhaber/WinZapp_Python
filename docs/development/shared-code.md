@@ -20,6 +20,7 @@ listed here no longer exists.
 | The digits of a group participant, and whether it is the user | `client/main_window/identity_rules.py`: `participant_digits`, `group_participant_is_me` |
 | Time as the chat list says it (hour today, date and hour before), playback speed | `client/core/locale_format.py`: `preview_time_text`, `speed_text` |
 | Moving a row of a list the user orders | `client/core/list_order.py`: `moved` |
+| What happens to a call that comes in during another one | `client/main_window/call_waiting.py`: `can_wait`, `hang_up_and_answer`, `button_label_key` |
 | What is said when a call ends or stops ringing, and why | `client/core/call_end_words.py`: `call_end_message`, `ring_end_message` |
 | Stopping every sound and call at a confirmed exit, and asking whether one was confirmed | `client/main_window/exit_silence.py`: `silence_for_exit`, `exit_requested`, `calls_closed` |
 | Asking the other accounts to quit, within one budget | `client/core/quit_peers.py`: `ask_peers_to_quit` |

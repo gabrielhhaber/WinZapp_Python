@@ -70,6 +70,7 @@ Where to look (and where new code goes):
     call_captions       live captions of a call (ACC-04): command, window, engine glue
     call_participants   explicit connected-participant views for active/joinable calls
     call_links          call links: create, join (also from a message or Windows), the link call's waiting room
+    call_waiting        a call that comes in during another: beep, "hang up and answer" (functions, not a mixin)
     call_late_group     a ringing call that turns out to be a group's (function, not a mixin)
     call_hotkeys        answer/decline a ringing call from any window (global keys, only while it rings)
     virtual_buffer      walk the chat and message lists from any program with global keys (Settings > Accessibility)

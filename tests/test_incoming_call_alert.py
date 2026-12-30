@@ -222,7 +222,8 @@ def test_offer_announces_and_starts_loop_only_once():
     assert stub.ring_monitor_starts == ["call-1"]
 
 
-def test_new_offer_during_a_call_does_not_ring_or_open_the_speakers():
+def test_new_offer_during_a_call_stays_on_the_phone_with_wppconnect():
+    # with Neonize it waits: tests/test_call_waiting.py
     stub = _MainStub()
     stub._active_voice_call = {"call_id": "current", "phase": "CALLING"}
 

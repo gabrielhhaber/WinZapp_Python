@@ -874,6 +874,15 @@ different, and easy to get wrong:
   ring and speaks, so both must carry the same state (`CallMedia.answered_elsewhere`
   does for the second what `refine_end` does for the first), and `note_call_end`
   never lets the plain `ENDED` hide the reason.
+- **A call that comes in during another one waits** (Neonize only,
+  `main_window/call_waiting.py`). It lives with the other ringing calls, marked
+  `waiting`, so its end, popup, bar and keys are theirs. Three things differ on
+  purpose: the popup opens focused on "Close window" and the bar does not take the
+  focus (the first button would hang up the current call); its `callstate` carries
+  a media epoch of its own, so a ring is ended before the owner check of
+  `on_voice_call_state_event`; and a ringing call never lends its id to one placed
+  here that has none yet. Answering it goes through `end_active_call` and then
+  through `accept_incoming_call`, once `_sync_voice_call_bar` sees no call.
 - **A WhatsApp drop does not end the call.** Its audio has its own relay.
   `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking
   `call/status` (answered while disconnected), and when it does end it, ends it
