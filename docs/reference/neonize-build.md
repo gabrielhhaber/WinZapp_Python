@@ -433,6 +433,15 @@ What the patches carry today:
 - **meowcaller 0074**: a group call whose computer has no route for some seconds
   is dialed again for 30 s, as a one-to-one call since 0070, not three times. The
   dials failed at once and the call ended after 8 s without a network. Go tests.
+- **meowcaller 0075**: corrects the round trip of 0071, whose 10 s window took a
+  lasting queue for the path and let the voice get later all the time. The path is
+  the shortest round trip seen on the relay in use, renewed after 20 s without
+  video (sooner, 3 to 12 s, crept again on some link). Measured for 100 s on the
+  shaped loopback path, median delay of the voice in the last 10 s: 500 kbit/s, 1 s
+  with the 10 s window and 0.2 s now; 5 Mbit/s and 2 Mbit/s, no delay added and
+  every frame shown, as before. The price: at 500 kbit/s about one frame in four
+  can be shown, and a path that gets 200 ms longer for good stops the video for up
+  to 20 s. At 350 kbit/s the voice still reached 0.5 s, and 1.2 s once.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
