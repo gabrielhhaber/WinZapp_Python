@@ -446,6 +446,11 @@ What the patches carry today:
   call gives `OnEnd` the reason `busy`, not `rejected`. The bridge still records it
   as declined, and adds `endReason: busy` to the `callstate` the client speaks from
   (`client/core/call_end_words.py`).
+- **meowcaller 0077 / neonize 0044**: `Call.SetMuted` sends the `<mute_v2>` of a
+  phone, so the others see this microphone as muted (`CallSetMuted`,
+  `neonize.calls.Calls.set_muted`, route `call/mute`). It silences nothing: the
+  client does. A DLL without it answers 501 and the client stops asking
+  (`client/core/call_mute_state.py`).
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

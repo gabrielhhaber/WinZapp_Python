@@ -399,6 +399,7 @@ OPRAVY
 - Hovory: když skončí hovor, který jste zahájili, čtečka obrazovky řekne důvod, pokud ho WhatsApp sdělí: hovor byl odmítnut, nebyl přijat nebo volaná osoba má jiný hovor (to poslední jen s enginem Neonize). Pokud se spojení ztratí uprostřed hovoru, řekne, že se hovor přerušil. V ostatních případech, například když někdo zavěsí, řekne „Hovor ukončen“.
 - Hovory: když příchozí hovor přestane vyzvánět, čtečka obrazovky řekne, co se stalo: „Zmeškaný hovor“ se jménem osoby nebo skupiny, „Hovor přijat na jiném zařízení“ nebo „Hovor odmítnut na jiném zařízení“. Dříve řekla jen „Hovor ukončen“, nebo nic.
 - Hovory: s enginem Neonize, když někdo volá během probíhajícího hovoru, WinZapp krátce pípne a čtečka obrazovky řekne, kdo volá, aniž by se současný hovor jakkoli změnil. Tlačítko „Ukončit současný a přijmout“ (nebo Ctrl+Alt+Shift+Enter z libovolného programu) ukončí současný hovor a přijme nový; „Odmítnout“ (nebo Ctrl+Alt+Shift+Backspace) odmítne jen nový. Okno se otevře s fokusem na „Zavřít okno“, aby omylem stisknutá klávesa váš hovor neukončila. Pokud současný hovor skončí dřív, nový začne normálně vyzvánět.
+- Hovory: s enginem Neonize, když během hovoru ztlumíte mikrofon, WhatsApp ostatních lidí ukáže, že je váš mikrofon ztlumený, stejně jako u hovoru z telefonu; po zapnutí ukáže, že je zase aktivní. Když sdílíte zvuk počítače, mikrofon se jako ztlumený nezobrazí, protože tento zvuk je dál slyšet. Ve WinZapp se nic nemění.
 
 V3.0.1.0
 

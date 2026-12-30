@@ -883,6 +883,11 @@ different, and easy to get wrong:
   `on_voice_call_state_event`; and a ringing call never lends its id to one placed
   here that has none yet. Answering it goes through `end_active_call` and then
   through `accept_incoming_call`, once `_sync_voice_call_bar` sees no call.
+- **The others are told when the microphone is muted** (`core/call_mute_state.py`,
+  route `call/mute`). WhatsApp only shows it; WinZapp does the silencing, so audio
+  must never be cut on this state: the shared desktop audio goes on while the
+  microphone is muted, and then the others are not told it is. `tell_mute_state`
+  is called at every change and sends only what they do not know yet.
 - **A WhatsApp drop does not end the call.** Its audio has its own relay.
   `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking
   `call/status` (answered while disconnected), and when it does end it, ends it

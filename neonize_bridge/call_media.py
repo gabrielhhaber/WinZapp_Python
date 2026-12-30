@@ -1050,12 +1050,17 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         return True
 
     # ---------------------------------------------------------- ongoing calls
+    def _build_has(self, method, probe):
+        """Whether the call layer has `method` and its module's `probe` says the DLL
+        serves it (an older DLL can run under newer bindings)."""
+        if not callable(getattr(self.calls, method, None)):
+            return False
+        built = getattr(sys.modules.get(type(self.calls).__module__), probe, None)
+        return built() if callable(built) else True
+
     def ongoing_available(self):
         """Whether this build finds and joins group calls already going on."""
-        if not callable(getattr(self.calls, "lobby", None)):
-            return False
-        built = getattr(sys.modules.get(type(self.calls).__module__), "ongoing_available", None)
-        return built() if callable(built) else True
+        return self._build_has("lobby", "ongoing_available")
 
     def lobby(self, call_id, creator):
         return self.calls.lobby(call_id, creator)
@@ -1092,10 +1097,7 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
     # ------------------------------------------------------------ call links
     def call_links_available(self):
         """Whether this build creates call links and joins them (call_links.py)."""
-        if not callable(getattr(self.calls, "join_link", None)):
-            return False
-        built = getattr(sys.modules.get(type(self.calls).__module__), "call_links_available", None)
-        return built() if callable(built) else True
+        return self._build_has("join_link", "call_links_available")
 
     def create_link(self, video=False):
         """{"link", "video"} of a new call link."""
@@ -1209,6 +1211,18 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         arriving just as the user hangs up."""
         call_id = call_id or self.live_call()
         return bool(call_id) and self.calls.hangup(call_id)
+
+    def mute_available(self):
+        """Whether this build can tell the others that this microphone is muted."""
+        return self._build_has("set_muted", "mute_available")
+
+    def set_muted(self, call_id, muted):
+        """Tells the others whether the microphone is muted; it silences nothing.
+        LookupError when the call is not connected."""
+        call = self._known(call_id)
+        if call is None or call["state"] != "ACTIVE":
+            raise LookupError("there is no connected call")
+        return bool(self.calls.set_muted(call_id, muted))
 
     def status(self, call_id):
         call = self._known(call_id)

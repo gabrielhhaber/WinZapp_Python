@@ -65,9 +65,11 @@ ACCEPT_SETTLE = 3
 
 NO_VIDEO_REASON = "video calls are not available through this bridge"
 NO_GROUP_REASON = "group calls are not available through this bridge"
+NO_MUTE_REASON = "this neonize build cannot tell that the microphone is muted"
 # What needs the call layer (call_media.py); without it, 501.
 MEDIA_ROUTES = ("call/offer", "call/group/offer", "call/upgrade-video", "call/accept",
-                "call/end", "call/ensure-ended", "call/status", "call/audio/enable")
+                "call/end", "call/ensure-ended", "call/status", "call/audio/enable",
+                "call/mute")
 NO_MEDIA_REASON = "this neonize build cannot place, answer or carry calls"
 
 
@@ -852,6 +854,18 @@ def register_routes(r, *, session, ok):
         # call survived the drop (core/call_teardown.py).
         return ok(status="success", response=media.status(str(body.get("callId") or "")))
 
+    async def mute(media, body):
+        if type(body.get("muted")) is not bool:
+            return error("Parameter muted is required!", 400)
+        if not media.mute_available():
+            return error(NO_MUTE_REASON, 501)
+        try:
+            told = await in_thread(media.set_muted, str(body.get("callId") or ""), body["muted"])
+        except LookupError as e:
+            return error(e, 409)
+        return (ok(status="success", response={"muted": body["muted"]}) if told
+                else error("the microphone state was not sent"))
+
     async def audio_transport(media, body):
         try:
             descriptor = await in_thread(media.open_audio_transport, body)
@@ -884,6 +898,7 @@ def register_routes(r, *, session, ok):
                           ("call/upgrade-video", upgrade_video), ("call/accept", accept),
                           ("call/end", end), ("call/ensure-ended", end),
                           ("call/status", status), ("call/audio/enable", audio_enable),
+                          ("call/mute", mute),
                           ("call/audio/transport", audio_transport)):
         r.add_post("/api/{tok}/" + route, media_route(
             action, needs_connection=action not in (end, status)))

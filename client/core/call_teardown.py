@@ -8,6 +8,7 @@ import wx
 
 from core.call_end_words import CONNECTION_LOST, call_end_message
 from core.call_matching import end_call_payload
+from core.call_mute_state import tell_mute_state
 
 # How long a Neonize call outlives its signaling, and how often the bridge is
 # asked about it meanwhile. The audio goes through the call's own relay, so a
@@ -95,6 +96,7 @@ def _hold_call(window, active, pause=time.sleep, clock=time.monotonic) -> None:
                 why = "the bridge does not answer"
             elif getattr(window, "_wa_connected", False):
                 logging.info("[call] connection back; the call goes on")
+                wx.CallAfter(tell_mute_state, window)       # changed while offline
                 return
             elif clock() >= deadline:
                 why = "WhatsApp stayed offline"

@@ -66,6 +66,21 @@ def test_a_ring_that_ends_after_the_phone_answered_is_not_a_missed_call(ringing,
     assert states(sent)[-1] == state
 
 
+def test_the_microphone_state_goes_out_only_in_a_connected_call():
+    m, _sent = media()
+    assert not m.mute_available()               # an older neonize build
+    told = []
+    m.calls.set_muted = lambda call_id, muted: told.append((call_id, muted)) or True
+    assert m.mute_available()
+    m.handle({"ev": "incoming", "call": "IN1", "peer": "5511999990000@s.whatsapp.net"})
+    for call_id in ("IN1", "gone", ""):
+        with pytest.raises(LookupError):
+            m.set_muted(call_id, True)
+    m.answer("IN1")
+    assert m.set_muted("IN1", True) and m.set_muted("IN1", False)
+    assert told == [("IN1", True), ("IN1", False)]
+
+
 def test_dial_target():
     assert cm.dial_target("5511999990000@c.us") == "5511999990000"
     assert cm.dial_target("5511999990000:3@s.whatsapp.net") == "5511999990000"

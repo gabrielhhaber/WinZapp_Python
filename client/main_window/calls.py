@@ -41,6 +41,7 @@ from core.call_matching import (
 from core.call_end_words import (
     call_end_message, forget_call_end, note_call_end, ring_end_message,
 )
+from core.call_mute_state import tell_mute_state
 from core.call_tone_player import (
     call_was_connected, play_call_ended_sound, stop_call_tone, update_call_tone,
 )
@@ -2076,6 +2077,7 @@ class CallsMixin:
             call_waiting.call_is_over(self)
             return
         CallsMixin._refresh_call_mute_button(self)
+        tell_mute_state(self)
         button = getattr(self, "voice_call_window_mute_button", None)
         name = active.get("name") or active.get("peer_jid") or self.i18n.t("unknown_contact")
         active_text = self.i18n.t(active_call_label_key(active)).format(name=name)
@@ -2153,6 +2155,7 @@ class CallsMixin:
             return
         session.set_microphone_muted(not session.microphone_muted)
         CallsMixin._refresh_call_mute_button(self)
+        tell_mute_state(self)
         t = self.i18n.t
         if not session.microphone_muted:
             text = t("voice_call_microphone_unmuted")

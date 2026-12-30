@@ -13,8 +13,10 @@ from main import MainWindow
 
 @pytest.fixture(autouse=True)
 def _no_speech(monkeypatch):
-    """What the end says is in tests/test_call_end_words.py."""
+    """What the end says is in tests/test_call_end_words.py, and what the others are
+    told about the microphone in tests/test_call_mute_state.py."""
     monkeypatch.setattr(call_teardown, "_say_the_call_ended", lambda *_a: None)
+    monkeypatch.setattr(call_teardown.wx, "CallAfter", lambda *_a: None)
 
 
 class _Window:

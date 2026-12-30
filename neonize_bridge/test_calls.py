@@ -173,7 +173,7 @@ def test_impossible_routes_answer_501_in_the_error_format():
     s = session_with_ring()
     routes = calls.MEDIA_ROUTES
     outputs = run(s, [("POST", "/" + route, {}) for route in routes])
-    assert len(outputs) == 8
+    assert len(outputs) == 9
     for status, body in outputs:
         assert status == 501 and body["status"] == "error" and body["message"]
     # a call that is still ringing is not touched by them
@@ -383,6 +383,24 @@ def test_a_local_hangup_failure_while_disconnected_is_not_an_error():
           call_media=FakeMedia(RuntimeError("no socket")))
     (status, body), = run(s, [("POST", "/call/end", {"callId": "C1"})])
     assert status == 200 and body["response"]["ended"] is False
+
+
+@pytest.mark.parametrize("available, told, body, status", [
+    (True, True, {"callId": "C1", "muted": True}, 200),
+    (True, False, {"callId": "C1", "muted": True}, 500),            # WhatsApp did not take it
+    (True, LookupError("over"), {"callId": "C1", "muted": True}, 409),
+    (False, True, {"callId": "C1", "muted": True}, 501),
+    (True, True, {"callId": "C1", "muted": "yes"}, 400),
+])
+def test_the_route_that_tells_the_microphone_state(available, told, body, status):
+    def set_muted(call_id, muted):
+        if isinstance(told, Exception):
+            raise told
+        return told
+    s = N(client=N(connected=True), status="CONNECTED", ringing_calls=calls.Pending(),
+          call_media=N(mute_available=lambda: available, set_muted=set_muted))
+    (answer, _), = run(s, [("POST", "/call/mute", body)])
+    assert answer == status
 
 
 def test_the_other_call_routes_still_need_the_connection():
