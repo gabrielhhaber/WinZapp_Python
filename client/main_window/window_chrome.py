@@ -26,6 +26,7 @@ from main_window.backlog_flood import held_status
 from core.recording_state import recording_panels
 from main_window.close_action import confirm_exit_with_unsent
 from main_window.exit_other_accounts import ask_about_other_accounts
+from main_window.window_lifecycle import start_exit_thread
 from main_window.exit_silence import arm_exit_before_real_exit, exit_step, silence_for_exit
 from core.call_teardown import drop_calls
 from core.profile_recovery import profile_is_local
@@ -614,8 +615,7 @@ class WindowChromeMixin:
                 logging.exception("[accounts] bringing %s forward failed", target)
             wx.CallAfter(self.real_exit)
 
-        threading.Thread(target=_hand_over_then_exit, daemon=True,
-                         name="winzapp-close-account").start()
+        start_exit_thread(_hand_over_then_exit, "winzapp-close-account")
 
     def _switch_to_account(self, account_id: str):
         """Activation-first switch (plan Zad 4.1): bring the target account's
@@ -1033,8 +1033,7 @@ class WindowChromeMixin:
             # thread anyway so the wx contract is not quietly widened here.
             wx.CallAfter(self.real_exit)
 
-        threading.Thread(target=_quit_peers_then_exit, daemon=True,
-                         name="winzapp-quit-all").start()
+        start_exit_thread(_quit_peers_then_exit, "winzapp-quit-all")
 
     def _refresh_menubar(self):
         """Retranslate the menu bar labels after a language change."""

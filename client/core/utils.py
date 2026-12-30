@@ -1336,6 +1336,10 @@ DEFAULT_SETTINGS = {
         "escape_clears_selection": True,
         "escape_clears_filters": True,
         "escape_clears_message_search": True,
+        # The clock of the scheduling windows: "app" (the one the app writes
+        # times in) until the box is changed, then "12" or "24"
+        # (core/time_choices.py).
+        "schedule_clock": "app",
         # Opening a conversation keeps the chat search, so Esc returns to the
         # results. Off: the long-standing behaviour, so no migration.
         "keep_search_after_open": False,
@@ -1569,6 +1573,8 @@ DEFAULT_SETTINGS = {
         # the person opens it, so playing it first says "baixando" and, offline,
         # cannot play at all. Existing installs keep what they saved.
         "auto_download_media": True,
+        # Storage sizes read in MB; on, in GB (Settings > Storage).
+        "sizes_in_gb": False,
         # Which categories the auto-download covers. All of them by default —
         # see auto_download_allows(). Links are not a category here.
         "auto_download_media_types": list(AUTO_DOWNLOAD_MEDIA_TYPES),

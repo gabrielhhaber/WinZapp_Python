@@ -11,7 +11,7 @@ from core.local_history_import.filters import (
     resolve_period_bounds,
 )
 from core.local_history_import.jid_normalize import normalize_jid
-from core.locale_format import get_datetime_format
+from core.locale_format import regional_pattern
 from core.local_history_import.models import (
     ALL_CHAT_SCOPES,
     ALL_MEDIA_DIRECTIONS,
@@ -223,17 +223,8 @@ def format_import_progress(
 def _format_local_date(ts: int, t=None) -> str:
     if not ts:
         return ""
-    fallback = "%d/%m/%Y %H:%M"
-    if callable(t):
-        try:
-            cand = t("datetime_fmt")
-        except KeyError:
-            cand = None
-        if isinstance(cand, str) and "%" in cand:
-            fallback = cand
-    fmt = get_datetime_format(fallback)
     try:
-        return datetime.datetime.fromtimestamp(int(ts)).strftime(fmt)
+        return datetime.datetime.fromtimestamp(int(ts)).strftime(regional_pattern(t))
     except (OSError, OverflowError, ValueError):
         return ""
 

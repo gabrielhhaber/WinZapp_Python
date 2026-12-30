@@ -9,8 +9,16 @@ import logging
 
 import wx
 
+from core.reading_position import NON_MESSAGE_TYPES
 from core.unread_types import counted_on_arrival
 from core.utils import first_unread_index
+
+
+def is_separator_row(msg) -> bool:
+    """Whether *msg* is a non-message sentinel row (the unread separator or the
+    "no messages" placeholder). The one rule behind _is_separator(), also used
+    where no panel is at hand (the steps that write row markers)."""
+    return isinstance(msg, dict) and msg.get("_type") in NON_MESSAGE_TYPES
 
 
 class UnreadSeparatorMixin:
@@ -81,7 +89,7 @@ class UnreadSeparatorMixin:
         or the "no messages" placeholder) rather than a real message — every
         activation/edit/delete/etc. handler guards on this before touching
         msg["key"], so a new sentinel type just needs to be added here."""
-        return isinstance(msg, dict) and msg.get("_type") in ("unread_separator", "empty_placeholder")
+        return is_separator_row(msg)
 
     def _recompute_unread_sep_idx(self):
         """Re-locate the unread separator's row index by scanning

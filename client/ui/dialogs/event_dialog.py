@@ -1,10 +1,14 @@
 """WinZapp – WhatsApp event windows.
 
 EventDialog creates or edits an event: name, description, start and end (a
-date and a time each, typed in the app's own formats), place, call (none,
+date and a time each, typed in the Regional format), place, call (none,
 voice, video) and whether guests may be brought. EventDetailsDialog opens an
 event row: what, when, where, the answers by kind with names, and the buttons
 to answer, edit or cancel it.
+
+The times stay typed, unlike the scheduling window's lists
+(schedule_dialog.py): an event has two of them and the end may be left empty,
+so lists would add up to four stops to Tab through and need a row for "none".
 
 Plain wx controls only, each with its label, so a screen reader reads them.
 The rules are core/events.py.
@@ -17,14 +21,11 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core import events as ev
+from core.locale_format import typed_pattern
 from ui.accessible import split_mnemonic
 from core.type_ahead_controls import TypeAheadChoice
 
 CALLS = (None, "voice", "video")
-
-
-def _formats(i18n):
-    return i18n.t("date_fmt"), i18n.t("time_fmt")
 
 
 class EventDialog(wx.Dialog):
@@ -35,6 +36,8 @@ class EventDialog(wx.Dialog):
         self._mw = main_window
         self._event = event or {}
         i18n = main_window.i18n
+        # Read once: the fields are read back with the format they were filled in.
+        self._formats = typed_pattern(i18n.t, "date"), typed_pattern(i18n.t, "time")
         super().__init__(main_window, title=i18n.t("event_edit_title" if event else "event_new_title"),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.fields = {}
@@ -54,11 +57,10 @@ class EventDialog(wx.Dialog):
 
     def _build(self, i18n):
         t = i18n.t
-        date_fmt, time_fmt = _formats(i18n)
         e = self._event
         start = e.get("startTime") or ev.default_start(time.time())
-        start_date, start_time = ev.format_moment(start, date_fmt, time_fmt)
-        end_date, end_time = ev.format_moment(e.get("endTime") or 0, date_fmt, time_fmt)
+        start_date, start_time = ev.format_moment(start, *self._formats)
+        end_date, end_time = ev.format_moment(e.get("endTime") or 0, *self._formats)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
         self._name = self._text(panel, sizer, t("event_name_label"), e.get("name", ""))
@@ -96,12 +98,11 @@ class EventDialog(wx.Dialog):
 
     def _on_ok(self, event=None):
         i18n = self._mw.i18n
-        date_fmt, time_fmt = _formats(i18n)
         start = ev.parse_moment(self._start_date.GetValue(), self._start_time.GetValue(),
-                                date_fmt, time_fmt)
+                                *self._formats)
         end_typed = self._end_date.GetValue().strip() or self._end_time.GetValue().strip()
         end = (ev.parse_moment(self._end_date.GetValue() or self._start_date.GetValue(),
-                               self._end_time.GetValue(), date_fmt, time_fmt)
+                               self._end_time.GetValue(), *self._formats)
                if end_typed else None)
         problem = ev.validate(self._name.GetValue(), start, end, time.time())
         if start is None:
@@ -109,7 +110,7 @@ class EventDialog(wx.Dialog):
         elif end_typed and end is None:
             problem = "event_date_invalid"
         if problem:
-            example_date, example_time = ev.format_moment(time.time(), date_fmt, time_fmt)
+            example_date, example_time = ev.format_moment(time.time(), *self._formats)
             text = i18n.t(problem).format(date=example_date, time=example_time)
             wx.MessageBox(text, i18n.t("event_label"), wx.OK | wx.ICON_WARNING, self)
             return

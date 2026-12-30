@@ -1,5 +1,7 @@
 """Translated storage rows; raw message identifiers never become list names."""
-from datetime import datetime
+from core.locale_format import moment_text
+
+from core.size_format import format_size
 
 
 CATEGORY_KEYS = {
@@ -29,16 +31,24 @@ def preference_error(error):
     return "storage_preferences_limit" if error == "PreferencesTooLarge" else "storage_preferences_invalid"
 
 
+_in_gb = False
+
+
+def use_gigabytes(settings) -> None:
+    """Read Settings > Storage > "Display storage sizes in GB" for the texts
+    made from now on (the sizes themselves are not measured again)."""
+    global _in_gb
+    section = (settings or {}).get("storage")
+    _in_gb = isinstance(section, dict) and section.get("sizes_in_gb") is True
+
+
+def gigabytes_on() -> bool:
+    """The unit the Storage manager shows now: True for GB, False for MB."""
+    return _in_gb
+
+
 def size_text(size, i18n):
-    unit = "B"
-    number = float(size)
-    for next_unit in ("KiB", "MiB", "GiB", "TiB"):
-        if number < 1024:
-            break
-        number /= 1024
-        unit = next_unit
-    number = f"{number:.1f}".replace(".", i18n.t("decimal_separator"))
-    return f"{number} {unit}"
+    return format_size(size, _in_gb, i18n.t("decimal_separator"))
 
 
 def category_text(category, i18n):
@@ -57,11 +67,8 @@ def entry_name(entry, ordinal, i18n):
     return i18n.t("storage_item_label").format(name=label, number=ordinal, category=category_text(entry.category, i18n))
 
 
-def modified_text(entry):
-    try:
-        return datetime.fromtimestamp(entry.modified).strftime("%Y-%m-%d %H:%M")
-    except (OSError, ValueError, OverflowError):
-        return ""
+def modified_text(entry, i18n):
+    return moment_text(entry.modified, i18n)
 
 
 def summary(snapshot, preferences, i18n):
@@ -73,7 +80,7 @@ def summary(snapshot, preferences, i18n):
         status = "storage_scan_cancelled"
     lines = [scope, i18n.t(status), i18n.t("storage_logical_total").format(
         size=size_text(snapshot.total_bytes, i18n), count=len(snapshot.entries)),
-        i18n.t("storage_measured_at").format(time=datetime.fromtimestamp(snapshot.created).strftime("%Y-%m-%d %H:%M"))]
+        i18n.t("storage_measured_at").format(time=moment_text(snapshot.created, i18n))]
     for volume in snapshot.volumes:
         lines.append(i18n.t(VOLUME_KEYS[volume.place]).format(
             free=size_text(volume.free, i18n), total=size_text(volume.total, i18n)))

@@ -9,6 +9,8 @@ from core.chat_row_text import AFTER as UNREAD_AFTER, BEFORE as UNREAD_BEFORE
 from core.link_preview_reading import (
     STYLE_LABEL_KEYS as LINK_PREVIEW_STYLE_LABEL_KEYS,
     style_at as link_preview_style_at,
+    preview_options_changed,
+    reading_options as link_preview_reading_options,
     style_index as link_preview_style_index,
 )
 from core.page_size import MAX_MESSAGES_PAGE_SIZE, clamp_messages_page_size
@@ -214,9 +216,9 @@ class _HotkeyCapture(wx.TextCtrl):
 
 
 from core.utils import DEFAULT_SETTINGS, SEARCH_NORMALIZATION_MODES, search_normalization_mode, GROUP_MEDIA_TYPES, AUTO_DOWNLOAD_MEDIA_TYPES
-from core import local_api_port, save_location
+from core import local_api_port, save_location, time_choices
 from core import message_drafts
-from core.locale_format import speed_text
+from core.locale_format import regional_pattern, speed_text
 from core.profile_backup import (
     CLOSE_HOURS_MINIMUM, DEFAULT_CLOSE_HOURS, DEFAULT_LIVE_HOURS, LIVE_HOURS_MINIMUM,
     parse_hours_field, stored_hours,
@@ -1467,6 +1469,12 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         storage_sizer.Add(self._retain_group_temp_check, 0, wx.ALL, 8)
 
+        # Right before the two windows whose sizes it writes.
+        self._storage_gb_check = wx.CheckBox(
+            self._storage_page, label=i18n.t("ui_storage_sizes_in_gb")
+        )
+        storage_sizer.Add(self._storage_gb_check, 0, wx.ALL, 8)
+
         # Frees disk space by deleting downloaded media files of chosen
         # conversations; the messages stay (ui/dialogs/media_cleanup_dialog.py).
         self._media_cleanup_btn = OptionalButton(
@@ -2098,6 +2106,13 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         selection_sizer.Add(
             self._space_selects_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
+        self._schedule_12_hour_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_schedule_12_hour_time")
+        )
+        selection_sizer.Add(
+            self._schedule_12_hour_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
 
         self._escape_clears_selection_cb = wx.CheckBox(
@@ -2923,6 +2938,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         if wanted(unit, "chats"):
             self._space_selects_cb.SetValue(bool(space_selects))
+            self._schedule_12_hour_shown = time_choices.uses_12_hour(
+                self.main_window.settings, regional_pattern(self.main_window.i18n.t, "time"))
+            self._schedule_12_hour_cb.SetValue(self._schedule_12_hour_shown)
 
         escape_clears_selection = self.main_window.settings.get("user_interface", {}).get(
             "escape_clears_selection", True
@@ -3112,6 +3130,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         storage = self.main_window.settings.get("storage", {})
         if wanted(unit, "storage"):
             self._auto_download_media_check.SetValue(storage.get("auto_download_media", True))
+            self._storage_gb_check.SetValue(storage.get("sizes_in_gb", False))
             self._media_max_days_field.SetValue(
                 settle_text(storage.get("media_max_days", 30), *MEDIA_DAYS_RANGE, 30))
             self._media_max_mb_field.SetValue(
@@ -4408,6 +4427,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         unread_position_changed = False
         reaction_rows_changed = False
         self_reference_changed = vm_mode_changed = False
+        old_preview_options = link_preview_reading_options(self.main_window.settings)
         if to_save(self, "general") and self._global_hotkey_changed():
             # A new global hotkey is checked against every shortcut, which
             # the Shortcuts window holds.
@@ -4566,6 +4586,10 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.settings.setdefault("user_interface", {})[
                 "space_selects_in_selection_mode"
             ] = self._space_selects_cb.GetValue()
+            time_choices.store_choice(
+                self.main_window.settings, self._schedule_12_hour_shown,
+                self._schedule_12_hour_cb.GetValue())
+            self._schedule_12_hour_shown = self._schedule_12_hour_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
                 "escape_clears_selection"
             ] = self._escape_clears_selection_cb.GetValue()
@@ -4938,6 +4962,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         if to_save(self, "storage"):
             self.main_window.settings.setdefault("storage", {}).update({
                 "auto_download_media": self._auto_download_media_check.GetValue(),
+                "sizes_in_gb": self._storage_gb_check.GetValue(),
                 "media_max_days": read_number(self._media_max_days_field, *MEDIA_DAYS_RANGE),
                 "media_max_mb": read_number(self._media_max_mb_field, *MEDIA_MB_RANGE),
                 "probe_video_duration_on_download": self._probe_video_duration_check.GetValue(),
@@ -5007,6 +5032,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.apply_language_changes()
 
         cp = getattr(self.main_window, "conversations_panel", None)
+        # Showing previews, and where and how much of one is read, change the
+        # open conversation's rows like an unnamed-sender setting does.
+        preview_changed = preview_options_changed(old_preview_options, self.main_window.settings)
         if to_save(self, "messages"):
             message_list_mode_changed = new_message_list_mode != old_message_list_mode
             listbox_count_changed = new_show_listbox_count != old_show_listbox_count
@@ -5032,11 +5060,12 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.add_chats_to_ui()
         if reaction_rows_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
                                           or channels_changed or unread_position_changed
-                                          or sender_numbers_changed):
+                                          or sender_numbers_changed or preview_changed):
             if cp is not None and getattr(cp, "conversation", None) is not None:
                 cp.populate_messages(preserve_focus=True)
-        if sender_numbers_changed and not (self_reference_changed or vm_mode_changed or unsaved_mark_changed
-                                           or channels_changed or unread_position_changed):
+        if (sender_numbers_changed or preview_changed) and not (
+                self_reference_changed or vm_mode_changed or unsaved_mark_changed
+                or channels_changed or unread_position_changed):
             if cp is not None and getattr(cp, "conversation", None) is not None:
                 cp.populate_messages(preserve_focus=True)
         if self_reference_changed or vm_mode_changed:
@@ -5458,6 +5487,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             confirmations_checklist.relabel(self._confirmations_list, i18n)
         if ready(self, "chats"):
             self._space_selects_cb.SetLabel(i18n.t("ui_space_selects_in_selection_mode"))
+            self._schedule_12_hour_cb.SetLabel(i18n.t("ui_schedule_12_hour_time"))
             self._escape_clears_selection_cb.SetLabel(i18n.t("ui_escape_clears_selection"))
             self._escape_clears_filters_cb.SetLabel(i18n.t("ui_escape_clears_filters"))
             self._escape_clears_message_search_cb.SetLabel(
@@ -5540,6 +5570,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         if ready(self, "storage"):
             # Storage tab
             self._auto_download_media_check.SetLabel(i18n.t("auto_download_media_label"))
+            self._storage_gb_check.SetLabel(i18n.t("ui_storage_sizes_in_gb"))
             self._media_max_days_label.SetLabel(i18n.t("media_max_days_label"))
             self._media_max_mb_label.SetLabel(i18n.t("media_max_mb_label"))
         if ready(self, "sounds"):

@@ -90,12 +90,10 @@ def items_of(settings):
     return normalize_items(section.get("items") if isinstance(section, dict) else None)
 
 
-def format_clock(timestamp):
-    """HH:MM of a Unix time, or '' when it is not a usable time."""
-    try:
-        return time.strftime("%H:%M", time.localtime(float(timestamp)))
-    except (TypeError, ValueError, OverflowError, OSError):
-        return ""
+def format_clock(timestamp, i18n):
+    """The time of a Unix time as the Regional format writes it, or ''."""
+    from core.locale_format import moment_text
+    return moment_text(timestamp, i18n, "time") if timestamp else ""
 
 
 def format_duration(seconds):
@@ -128,7 +126,7 @@ def _render_connection(i18n, v):
 def _render_sync(i18n, v):
     if v.get("syncing"):
         return i18n.t("status_bar_syncing")
-    clock = format_clock(v.get("last_sync"))
+    clock = format_clock(v.get("last_sync"), i18n)
     return i18n.t("status_bar_last_sync").format(time=clock) if clock else ""
 
 

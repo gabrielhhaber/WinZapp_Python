@@ -173,6 +173,7 @@
         "escape_clears_selection": true,
         "escape_clears_filters": true,
         "escape_clears_message_search": true,
+        "schedule_clock": "app",
         "keep_search_after_open": false,
         "enter_transcribes_voice_messages": false,
         "enter_transcribes_statuses": false,
@@ -293,6 +294,7 @@
     "cleared_starred_chats": {},
     "storage": {
         "auto_download_media": true,
+        "sizes_in_gb": false,
         "auto_download_media_types": [
             "photos",
             "videos",

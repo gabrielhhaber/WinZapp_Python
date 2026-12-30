@@ -13,6 +13,7 @@ from core.revoked_record import is_revoke_protocol, is_revoked_record
 from core.reaction_rows import is_reaction_row, panel_reaction_rows_enabled, reaction_row_text
 from core.chat_notices import conversation_start_text, empty_conversation_key
 from core.community_comments import comment_count
+from core.message_content_feedback import EMPTY_ROW_KEYS, ROW_IS_THE_TEXT
 from core.message_labels import message_label
 from core.message_stage import STAGE_KEYS, message_stage
 from core.view_once import VIEW_ONCE_UNAVAILABLE_TYPE
@@ -41,7 +42,6 @@ from core.message_sender_labels import (
     hide_unnamed_sender_numbers_enabled, message_sender_label, quoted_sender_label,
 )
 from core.utils import (
-    CONTEXT_SUB_KEYS,
     parse_bool_flag as _parse_bool_flag,
     append_selected_marker,
     format_number,
@@ -57,6 +57,8 @@ from core.utils import (
 from core.transcription import stored as stored_transcription
 from ui.conversation_panel.own_sender import should_hide_sender
 from ui.conversation_panel.row_order import saved_order
+from ui.conversation_panel.row_signature import reply_context
+from ui.conversation_panel.text_helpers import message_body_text
 from ui.conversation_panel.row_punctuation import REACTIONS_COLON, row_pauses
 from ui.conversation_panel.row_reading import (
     CLASSIC_ROW_LIMIT, CONCISE, compose_row_line, reading_profile, same_sender,
@@ -339,15 +341,29 @@ class MessageRenderingMixin:
         as "@5511999999999" -- or as the @lid digits, which are not even a
         phone number. "" for anything that is not a text message.
         """
-        msg_obj = msg.get("message") or {}
-        msg_type = msg.get("messageType", "")
-        if msg_type == "conversation":
-            return msg_obj.get("conversation", "") or ""
-        if msg_type == "extendedTextMessage":
-            text = (msg_obj.get("extendedTextMessage") or {}).get("text", "") or ""
-            mentioned = self._message_mentioned_jids(msg)
-            return self._resolve_mentions_in_text(text, mentioned, name_of) if mentioned else text
-        return ""
+        text = message_body_text(msg)
+        if msg.get("messageType", "") != "extendedTextMessage":
+            return text
+        mentioned = self._message_mentioned_jids(msg)
+        return self._resolve_mentions_in_text(text, mentioned, name_of) if mentioned else text
+
+    def _message_own_text(self, msg: dict) -> str:
+        """What Alt+C shows and Ctrl+C copies: the body of a text message, or
+        the row's own line where that line is all the text there is (a poll, a
+        business message, a group notice; core/message_content_feedback.py).
+
+        Not for the mass copy, which carries text messages and files only
+        (bulk_copy_plan.py)."""
+        if msg.get("messageType", "") in ROW_IS_THE_TEXT:
+            text = self._get_message_content(msg)
+            empty = {self.main_window.i18n.t(key) for key in EMPTY_ROW_KEYS}
+            return "" if text in empty else text
+        return self._message_text_with_names(msg)
+
+    def _message_inline_text(self, msg: dict) -> str:
+        """The transcription and the description the row reads after the kind of
+        message, one per line; "" when the line has none."""
+        return "\n".join(_inline_clauses(self.main_window, msg, self.main_window.i18n))
 
     def _resolve_mentions_in_text(self, text: str, mentioned: list, name_of=None) -> str:
         """Replace @{number}/@{lid} placeholders in *text* with display names.
@@ -1126,21 +1142,7 @@ class MessageRenderingMixin:
         so we check there first.  For audio/image/video replies the contextInfo
         stays inside the respective sub-message type.
         """
-        # Top-level contextInfo (WPPConnect API normalised text replies)
-        top_ctx = msg.get("contextInfo")
-        if isinstance(top_ctx, dict) and ("quotedMessage" in top_ctx or top_ctx.get("stanzaId")):
-            return top_ctx
-
-        msg_obj = msg.get("message") or {}
-        if not isinstance(msg_obj, dict):
-            return None
-        for sub_key in CONTEXT_SUB_KEYS:
-            sub = msg_obj.get(sub_key)
-            if isinstance(sub, dict):
-                ctx = sub.get("contextInfo")
-                if isinstance(ctx, dict) and ("quotedMessage" in ctx or ctx.get("stanzaId")):
-                    return ctx
-        return None
+        return reply_context(msg)
 
     def _is_message_forwarded(self, msg) -> bool:
         """True when contextInfo.isForwarded is set — a real WhatsApp

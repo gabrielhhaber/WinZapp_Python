@@ -19,6 +19,7 @@ import logging
 import sys
 import time
 
+from core.link_preview_reading import reading_options
 from core.list_row_diff import consecutive_runs, plan_row_diff
 from core.message_id_index import RowReads, build_id_index
 from ui.conversation_panel.list_bulk import write_rows_deleted
@@ -48,6 +49,12 @@ def row_text_unchanged(shown: str, wanted: str, limit: int = _LIST_CTRL_TEXT_UNI
     if len(wanted_units) // 2 <= limit:
         return False                    # fully reportable, and it differs
     shown_units = shown.encode("utf-16-le", "surrogatepass")
+    if not limit - 1 <= len(shown_units) // 2 <= limit:
+        # Not cut, so what differs is real, also at the very end (the "selected"
+        # marker, a reaction, a transcription): a shorter row is reported whole
+        # by both controls, a longer one by the list box. Only a list box row of
+        # just this length that grows at its end is still taken for a cut one.
+        return False
     keep = min(len(shown_units), len(wanted_units)) - 2
     return keep > 0 and wanted_units[:keep] == shown_units[:keep]
 
@@ -154,14 +161,18 @@ def _position_suffix_state(panel):
 
 def _render_mode(panel):
     """What the text of a row depends on besides the message: the suffix, the
-    reading profile and the optional pauses. Rows recorded under another mode are not reused."""
+    reading profile and the order saved over it, the optional pauses and the
+    link preview options. Rows recorded under another mode are not reused."""
     try:
+        from ui.conversation_panel.row_order import saved_order
         from ui.conversation_panel.row_reading import reading_profile
-        profile = reading_profile(panel.main_window.settings)
+        profile = (reading_profile(panel.main_window.settings),
+                   tuple(saved_order(panel.main_window.settings) or ()))
+        previews = reading_options(panel.main_window.settings)
     except Exception:
-        profile = None
+        profile = previews = None
     pauses = row_pauses(getattr(getattr(panel, "main_window", None), "settings", None))
-    return (_position_suffix_state(panel), profile, pauses)
+    return (_position_suffix_state(panel), profile, pauses, previews)
 
 
 def _today():

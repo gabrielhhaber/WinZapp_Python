@@ -1,9 +1,8 @@
 """Held files/history use the same owned worker and explicit confirmations."""
 import time
-from datetime import datetime
 from contextlib import nullcontext
 
-
+from core.locale_format import moment_text
 from core.storage_manager import recovery
 from .storage_presentation import category_text, size_text
 
@@ -40,7 +39,7 @@ class StorageAuxiliaryMixin:
                 self.held_list.Set([self.i18n.t("storage_held_row").format(
                     number=index + 1, category=category_text(item.original.category, self.i18n),
                     size=size_text(item.entry.size, self.i18n),
-                    time=datetime.fromtimestamp(item.created).strftime("%Y-%m-%d %H:%M"))
+                    time=moment_text(item.created, self.i18n))
                     for index, item in enumerate(value)])
             finally:
                 self.held_list.Thaw()
@@ -149,7 +148,7 @@ class StorageAuxiliaryMixin:
                 self.error("storage_operation_failed")
                 return
             lines = [self.i18n.t("storage_history_row").format(
-                time=datetime.fromtimestamp(row["time"]).strftime("%Y-%m-%d %H:%M"),
+                time=moment_text(row["time"], self.i18n),
                 completed=row.get("completed", 0), skipped=row.get("skipped", 0),
                 failed=row.get("failed", 0), size=size_text(row.get("bytes_removed", 0), self.i18n))
                 for row in value]

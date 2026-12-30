@@ -19,7 +19,7 @@ def no_api(*args, **kwargs):
 
 
 def setUpModule():
-    global actions, business_message_text, message_business_buttons, message_ids, prepare_business_message, quoted_fields, bridge, isolation, paths, core_events, wpp_time
+    global actions, business_message_text, message_business_buttons, message_ids, prepare_business_message, quoted_fields, bridge, isolation, paths, core_events, wpp_time, link_preview, reply_context
     paths = list(sys.path)
     isolation = patch.dict(sys.modules)
     isolation.start()
@@ -33,7 +33,8 @@ def setUpModule():
     try:
         from core import business_buttons as actions
         from core import events as core_events
-        from core import message_ids, quoted_fields
+        from core import link_preview, message_ids, quoted_fields
+        from core.reply_context import reply_context
         from core import wpp_message_time as wpp_time
         from core.business_message_content import (
             business_message_text, message_business_buttons, prepare_business_message)
@@ -103,6 +104,7 @@ def normalized(wpp):
                  GUESSED_TIMESTAMP=wpp_time.GUESSED_TIMESTAMP,
                  old_sticker_packs=types.SimpleNamespace(confirm_text=lambda msg, raw_type: None),
                  bare_id=message_ids.bare_id, fill_quote=quoted_fields.fill_quote,
+                 preview_fields=link_preview.preview_fields,
                  CONTEXT_SUB_KEYS=context_sub_keys())
     fn = method("client/core/websocket_client.py", "_normalize_wpp_message", scope)
     owner = types.SimpleNamespace(_clean_jid=lambda jid: jid.replace("@c.us", "@s.whatsapp.net"))
@@ -344,7 +346,7 @@ class TemplateCompatibility(unittest.TestCase):
         self.assertEqual(context["stanzaId"], "SYNTHETICQUOTE")
         self.assertEqual(context["participant"], "10000000001@lid")
         self.assertTrue(context["isForwarded"])
-        shared = {"CONTEXT_SUB_KEYS": context_sub_keys()}
+        shared = {"CONTEXT_SUB_KEYS": context_sub_keys(), "reply_context": reply_context}
         get_context = method("client/ui/conversation_panel/message_rendering.py", "_get_context_info", shared)
         forwarded = method("client/core/utils.py", "is_message_forwarded", shared)
         for kind in ("templateMessage", "interactiveMessage"):

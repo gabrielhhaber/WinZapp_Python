@@ -22,57 +22,44 @@ Two compounding bugs, both here:
 """
 
 import inspect
-import re
+import threading
+from types import SimpleNamespace
 
 import pytest
 
 from main import MainWindow
+from main_window import window_lifecycle
 
 
 class TestRealExitDoesNotBlockTheMainThread:
-    def test_stop_wpp_server_is_not_called_synchronously(self):
-        """The call inside real_exit() itself must be indirect (inside a
-        function object handed to a background thread), never a direct,
-        top-level `self._stop_wpp_server()` statement — that line is exactly
-        what used to freeze the message loop."""
-        src = inspect.getsource(MainWindow.real_exit)
-        # Strip the docstring/comments referencing the method by name so this
-        # doesn't false-positive on prose — check only for an unindented-under-
-        # threading call shape: a bare `self._stop_wpp_server()` statement that
-        # is NOT inside the nested function handed to threading.Thread.
-        assert "threading.Thread(target=" in src, (
-            "real_exit() no longer hands its teardown work to a background thread"
-        )
-        # The nested function (whatever it's named) must be what threading.Thread
-        # targets, and _stop_wpp_server() must be called from within it.
-        nested_def_match = re.search(r"def (_\w+)\(\):", src)
-        assert nested_def_match, "real_exit() must define a nested teardown function"
-        nested_name = nested_def_match.group(1)
-        assert f"target={nested_name}" in src
-        # Everything from the nested def onward is the background body.
-        background_body = src[src.index(f"def {nested_name}("):]
-        # The blocking call may sit one level down: real_exit() was later split
-        # into _perform_shutdown() (reversible teardown, reused by the IPC quit
-        # handler) + _terminate_process(). What matters is not that the literal
-        # _stop_wpp_server() line lives in real_exit(), but that whatever the
-        # background thread runs is what eventually blocks — so follow the call
-        # one level instead of pinning the old shape.
-        blocking = 'exit_step("wpp server", self._stop_wpp_server)'
-        if blocking not in background_body:
-            assert "self._perform_shutdown()" in background_body, (
-                "the background thread must run the teardown that blocks"
-            )
-            assert blocking in inspect.getsource(MainWindow._perform_shutdown), (
-                "_perform_shutdown() is supposed to be where the graceful stop happens"
-            )
+    def test_the_window_hides_at_once_and_the_teardown_waits_for_its_own_thread(self, monkeypatch):
+        """Asked on the thread of the window: what blocks (_perform_shutdown, with
+        the graceful stop in it) used to run right there and freeze the message
+        loop, "Not Responding" for tens of seconds."""
+        did, handed = [], []
+        monkeypatch.setattr(window_lifecycle, "_arm_hard_exit", lambda *a, **k: None)
+        monkeypatch.setattr(window_lifecycle, "silence_for_exit", lambda window: None)
+        monkeypatch.setattr(window_lifecycle, "start_exit_thread",
+                            lambda work, name: handed.append(work))
+        window = SimpleNamespace(
+            _QUIT_HARD_DEADLINE_SECONDS=150.0, Hide=lambda: did.append("hide"),
+            _perform_shutdown=lambda: did.append("teardown") or True,
+            _purge_account_if_requested=lambda: None,
+            _terminate_process=lambda: did.append("terminate"))
+        MainWindow.real_exit(window)
+        assert did == ["hide"] and len(handed) == 1
+        handed[0]()
+        assert did == ["hide", "teardown", "terminate"]
 
-    def test_the_window_is_hidden_before_the_background_wait_starts(self):
-        """Instant visual feedback on click, independent of how long the
-        background teardown actually takes."""
-        src = inspect.getsource(MainWindow.real_exit)
-        hide_pos = src.index("self.Hide)")
-        thread_pos = src.index("threading.Thread(target=")
-        assert hide_pos < thread_pos, "the window must be hidden before the wait, not after"
+    def test_that_thread_is_not_the_one_that_asked(self):
+        ran, done = [], threading.Event()
+
+        def work():
+            ran.append(threading.current_thread())
+            done.set()
+        window_lifecycle.start_exit_thread(work, "winzapp-shutdown")
+        assert done.wait(5)
+        assert ran[0] is not threading.current_thread() and ran[0].daemon
 
 
 class TestGracefulStopBudgetIsBounded:

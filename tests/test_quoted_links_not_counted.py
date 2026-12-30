@@ -76,11 +76,11 @@ class _Stub:
         return {}
 
 
-def _reply(**overrides):
+def _reply(text="corpo", **overrides):
     msg = {
         "key": {"id": "MSG1"},
         "messageType": "extendedTextMessage",
-        "message": {"extendedTextMessage": {"text": "corpo"}},
+        "message": {"extendedTextMessage": {"text": text}},
         "contextInfo": {"quotedMessage": {"conversation": "citada"}},
     }
     msg.update(overrides)
@@ -94,18 +94,20 @@ class TestQuotedLinksDoNotCount:
 
     def test_the_reply_keeps_its_own_single_link(self):
         stub = _Stub("olha https://minha.com", quoted_preview="veja https://citada.com")
-        assert stub._message_own_links(_reply()) == ["https://minha.com"]
+        assert stub._message_own_links(_reply("olha https://minha.com")) == ["https://minha.com"]
 
     def test_the_reply_still_reports_several_links_of_its_own(self):
         stub = _Stub(
             "https://a.com e https://b.com",
             quoted_preview="veja https://citada.com",
         )
-        assert stub._message_own_links(_reply()) == ["https://a.com", "https://b.com"]
+        assert stub._message_own_links(_reply("https://a.com e https://b.com")) == [
+            "https://a.com", "https://b.com"]
 
     def test_a_message_that_is_not_a_reply_is_unaffected(self):
         stub = _Stub("olha https://minha.com")
-        assert stub._message_own_links(_reply(contextInfo={})) == ["https://minha.com"]
+        assert stub._message_own_links(_reply("olha https://minha.com", contextInfo={})) == [
+            "https://minha.com"]
 
 
 class TestTheRowItselfStillShowsTheQuote:
@@ -138,7 +140,7 @@ class _ActivationStub(_Stub):
         super().__init__(*args, **kwargs)
         self.popups = []
 
-    def _show_message_text_popup(self, msg):
+    def _show_message_text_popup(self, msg, say_why=True):
         self.popups.append(msg)
 
 
@@ -148,7 +150,7 @@ def test_enter_on_a_row_with_a_call_link_joins_the_call(monkeypatch):
     link = "https://call.whatsapp.com/voice/AbCdEfGhIjKlMnOpQrStUv"
     stub, joined = _ActivationStub(link), []
     stub._join_call_from_link = joined.append
-    stub.activate_message(_reply())
+    stub.activate_message(_reply(link))
     assert joined == [link]
 
 
@@ -171,7 +173,7 @@ class TestEnterDoesNotOpenTheQuotedLink:
             "olha https://minha.com", quoted_preview="veja https://citada.com"
         )
 
-        stub.activate_message(_reply())
+        stub.activate_message(_reply("olha https://minha.com"))
 
         assert opened == ["https://minha.com"]
         assert stub.popups == []

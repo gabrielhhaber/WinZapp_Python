@@ -42,17 +42,23 @@ def should_auto_retry_desktop_audio(*, ok, reason, call_running, already_retried
     return isinstance(reason, str) and NVDA_EXITED_REASON in reason
 
 
+# Windows 10 version 2004. Microsoft documents process loopback from build
+# 20348, but it ships since 19041 (the same floor OBS application capture uses).
+MIN_WINDOWS_BUILD = 19041
+
+
 def desktop_audio_supported():
-    return sys.platform == "win32" and sys.getwindowsversion().build >= 20348
+    return sys.platform == "win32" and sys.getwindowsversion().build >= MIN_WINDOWS_BUILD
 
 
 def share_button_visible(supported, active, running, sharing, announced_state):
     """Whether the call window offers Share/Stop sharing desktop audio.
 
-    Only a running voice call qualifies, and a new share only once the call is
-    connected; an existing share keeps its Stop button while it lasts.
+    Voice and video calls qualify while their audio runs, and a new share only
+    once the call is connected; an existing share keeps its Stop button while it
+    lasts.
     """
-    return bool(supported and active and not active.get("is_video") and running
+    return bool(supported and active and running
                 and (sharing or announced_state == "ACTIVE"))
 
 

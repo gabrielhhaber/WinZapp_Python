@@ -176,6 +176,7 @@ from main_window.win32_helpers import (  # noqa: F401
     BOOKMARK_ZERO_HOTKEY_ID,
 )
 from main_window.window_chrome import WindowChromeMixin
+from main_window.regional_format import follow_regional_format
 from main_window.status_bar import StatusBarMixin
 from main_window.connection import ConnectionMixin
 from main_window.sync import SyncMixin
@@ -1499,6 +1500,7 @@ class MainWindow(
         self.SetSizer(frame_sizer)
 
         self.install_status_bar()
+        follow_regional_format(self)
         self.create_accelerator_table()
         self.install_font_scale()
         self.install_appearance()

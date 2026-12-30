@@ -249,3 +249,69 @@ meanwhile. Teardown steps are independent: a failure releasing one resource must
 not stop the release of the others (see `exit_step` in
 `client/main_window/exit_silence.py`). A decrypted copy carries a `winzapp-`
 prefix that `temp_sweep` knows, so a crash cannot leave it forever.
+
+## Many rows changed at once (selection markers)
+
+A change that rewrites the text of hundreds of list rows (Ctrl+Shift+Space, Shift+Home, Shift+End, a mass star or pin) must not run as one loop on the window thread: a screen reader waiting on the window waits with it. Change the data at once (the selected set, the count every mass action reads), then write the row texts through `ui/conversation_panel/selection_steps.py`. The write adapts to what it measures: the first 40 rows are written at once and their time gives the cost of a row on this control; if the rest fits in what is left of a 40 ms block (`BLOCK_SECONDS`) it is written in the same call, otherwise in steps sized to 30 ms (`SLICE_SECONDS`, at most 1500 rows) from the cost measured by the step before. The steps run when the message loop is idle (`run_when_idle`: an `EVT_IDLE` handler on the application that asks for more until the queue is empty), so a key, a paint or a screen reader call is always served before the next step and nothing waits between steps. Neither `wx.CallAfter` (events queued while pending events run are run in the same batch: the whole chain ran with no message loop between, and not even a `wx.Timer` fired) nor `wx.CallLater(1)` (a clock tick of 16 ms between steps) did that. Every write is inside Freeze/Thaw, also a few rows: a list box repaints at each `SetString` otherwise (60 rows: 51 ms, 4 ms frozen). A row owed again while a chain runs is compared with the text it shows and set only if it differs (reading costs 1/15 of setting on the list control), so select all and Escape in the middle does not write every row twice. Rows are rendered from the state as it is when their step runs, so a step is never stale. A list replaced under the chain (a page of older messages, the oldest rows let go) is followed, because the pass that replaced it skips the rows it takes for unchanged; opening or closing a conversation and a destroyed list end the chain. The row the user moves to while the steps run is written at once from the focus event (`write_owed_row`), before the screen reader asks for it, and the rows around it go first in the next step. A reply finds its quoted message, and a sender without a name the newest row that carries one, in maps made once per chain and made again only when rows are added or removed (`_maps`), not by a scan of the list per row nor a map per step (one row in ten without a name, 5000 rows: 19 to 27 s with a map per step). A row that cannot be rendered is tried again at the end of the queue and given up after three attempts, with one warning per chain; it never stops the rows after it; a row that used up its attempts stays stale until the next rebuild after a mass repaint (`repaint_rows` reports the rows found, not the rows written). Pure logic in the module, wx only through the panel's list. Other lists: `docs/reference/list-update-inventory.md`.
+
+The estimate only chooses how many rows a step takes; the clock holds the time. `_write` reads the monotonic clock after every row (about 0.08 microseconds against 50 to 150 for a row) and stops the step when `BLOCK_SECONDS` have passed, less what thawing the list took in the step before. The rows not reached go back to the front of the queue, and a step that was stopped re-measures the cost of a row, however few rows it wrote. At least one row is written by every call, so a row dearer than the whole budget still makes progress, and the first step, a small selection (60 rows or fewer) and the 'rest looks cheap' branch are all under the same budget. A call can still be longer than `BLOCK_SECONDS` by the one row it was in: nothing here interrupts a row, a native call or the Thaw that ends the call (only the Thaw of the step before is deducted from the budget). The repaint of a few starred or pinned rows (60 or fewer, `repaint_rows`) is under the same budget: the rows not reached go to a chain, and a row that cannot be rendered still raises so that the caller rebuilds the list. A fault while setting one row is isolated like a render fault, so the rows already set in that step are not set again. The idle event is not starved by input in practice: in a real event loop on a hidden frame, 3000 rows were marked in 0.5 to 0.8 s under 1000 key messages a second with a 0.3 ms handler (0.57 s without input) and in 6.5 s with a 0.9 ms handler (90 per cent of the thread busy); only a stream that needs more than the whole thread (1.1 ms at 1000 a second, which the keyboard cannot produce) kept the steps from running. Mouse-move messages are merged by Windows and did not delay the steps at all. A timer or `CallLater` fallback would be starved by the same condition (`WM_TIMER` has the lowest priority), so there is none. The tests (`tests/test_selection_budget.py`) use a fake clock that moves only when a row is set, so the bound is the budget plus the dearest single row (plus a thaw) on any machine.
+
+The harness of the numbers below was never added to the repository, so they cannot be repeated from it: they are what the author of the change measured, with a stub that renders a row for almost nothing, and before the list was followed as described above. What the tests hold is the number of operations and the budget on a fake clock.
+
+Measured with the real `wx.ListCtrl` (classic) and `CompatListBoxMessagesCtrl` (list box) in a hidden off-screen frame, a plain-text row of about 90 characters, all rows selected, 5 repetitions, medians, all three versions interleaved in one run, in milliseconds. "Old" is the synchronous loop of `_set_message_row_texts` (no Freeze); "stepped" is the fixed 60-row limit with `wx.CallLater(1)` steps (the first version of this module); "adaptive" is the module as it is. Input latency is the time a `wx.CallAfter` posted from another thread at random moments waited to be handled. The machine was busy (other programs, NVDA), so repeat runs differ by 20 to 30 per cent; the order between versions did not change.
+
+Classic list, total / longest block / p95 slice / input latency (worst of 5), old, stepped, adaptive:
+- 200 rows: 11 / 11 / 11 / 9; 41 / 6 / 6 / 9; 17 / 16 / 16 / 19 (one call; 15 against 16 in a run of its own).
+- 1000 rows: 71 / 70 / 70 / 66; 102 / 22 / 22 / 22; 80 / 29 / 29 / 30.
+- 5000 rows: 371 / 368 / 368 / 428; 420 / 36 / 36 / 51; 278 / 33 / 33 / 50.
+- 20000 rows: 1135 / 1129 / 1129 / 1343; 1486 / 47 / 31 / 46; 1239 / 43 / 40 / 79.
+
+List box (the control of a 1000-message conversation), total / longest block / p95 slice / input latency (worst of 5), old, stepped, adaptive:
+- 200 rows: 120 / 119 / 119 / 186; 41 / 7 / 7 / 8; 23 / 22 / 22 / 22 (one call).
+- 1000 rows: 575 / 575 / 575 / 591; 130 / 33 / 33 / 32; 87 / 38 / 38 / 33 (5 slices).
+- 5000 rows: 2876 / 2874 / 2874 / 3348; 801 / 48 / 48 / 53; 683 / 40 / 34 / 40.
+- 20000 rows: 13295 / 13290 / 13290 / 14476; 7276 / 55 / 49 / 63; 5031 / 43 / 35 / 57.
+
+Escape in the middle of the run (select all, then Escape; Escape posted at half of the run), latency until its handler starts, median / worst: classic 5000 rows: old 180 / 267, stepped 10 / 22, adaptive 23 / 33; list box 1000 rows: old 125 / 223, stepped 3 / 18, adaptive 18 / 25. The adaptive wait is the step in progress (at most the 40 ms block); every marker is gone at the end in every run (checked row by row), and rows written for select all plus Escape at 20000 rows: old 40000, stepped 29534, adaptive 30470 (the compare saves the rows not reached yet, but the chain is longer).
+
+Rapid sequences, real controls and a real event loop, 1000 rows, 5 seeds each, both controls, 66 runs in all: Ctrl+Space 15 times, select all then Escape, Shift+Home then Shift+End, 30 Shift+Down presses during a select all, a mass star during an unfinished select all, 25 random presses and repaints, and the list destroyed in the middle of a chain. Rows with a wrong marker at the end: 0 of 66; chains left running: 0; idle steps still queued after the end: 0.
+
+What the numbers decided: the first version cut every selection in pieces of a fixed number of rows with a 16 ms pause between them, which took 35 ms for 200 rows that cost 11 (and a list box 33 against 120). The cost of a row is the same order on both controls (0.05 ms classic, 0.07 to 0.15 ms frozen list box, rising with the length of the list) and it moves with the machine, so the decision uses the time measured, not a row limit. A step target of 20 ms gave 407 ms against 331 at 5000 rows (classic) for a longest block of 31 against 35 ms, and 40 ms gave a longest block of 46 to 48 ms; 30 ms stays. Freeze/Thaw per step costs nothing on the list control (359 against 357 ms at 5000 rows in chunks) and is what makes the list box fast (5000 rows: 697 ms frozen, 2308 ms not). The scan that finds the rows again when a press merges into a running chain costs 2.0 ms at 5000 rows and 7.5 ms at 20000.
+
+What this proves: the cost of the list control and of the steps, that the steps give way to a pending message (a timer kept firing between steps), and that markers end exact. It does not prove what NVDA or UI Automation do with the events, or the cost of drawing a visible window (the frame is off screen and never painted), or the cost of the real `_render_message_line` (the stub is cheap; a dearer row only makes the steps smaller, never longer than the target), or that a real key is served as promptly as the `wx.CallAfter` probe (a real key is a Windows message and the idle event waits for an empty queue, so it should not wait more, but it was not sent).
+
+## The exit path
+
+Ctrl+Q until the last process is gone is one more place where every rule above
+applies. The inventory of what waits there, and the reasons, is
+[exit-timeouts.md](../reference/exit-timeouts.md); it is edited in the same change
+as any wait added to, or removed from, the teardown.
+
+- Ownership: a component that owns a thread, process, pipe, stream or temporary
+  file names, when it is written, the step that ends it at exit. `atexit` and
+  `__del__` do not run after `os._exit`, so an `atexit.register` is only a second
+  chance, never the release. The step goes in `_perform_shutdown` through
+  `exit_step` (a process: `client/main_window/exit_helpers.py`), and only if the
+  module was loaded this run (`sys.modules.get`): an exit does not import code to
+  find nothing to stop. The exception is a stop that also refuses the next start.
+- Init: a component that starts work checks, at its entry, that the exit has not
+  begun (`exit_requested`, `_shutting_down`, or its own `_closing`), and refuses
+  with a result its caller does not turn into a fallback (a cancellation, not
+  "unavailable", which starts the slower program).
+- Cancel: what is stopped before an exit can still be called off (a question
+  open) is not stopped; the stop starts at `silence_for_exit`, and nothing
+  un-stops. Answering No leaves sound, sync, microphone and recording as they were.
+- Finish: a wait on the exit path has a maximum, taken from the monotonic clock,
+  and says what happens on expiry. Waits that run one after another share one
+  deadline, or are added in the inventory. A call with its own minimum timeout is
+  written down as an overshoot of the shared budget, with the reason.
+- Release: a process is stopped only when it is proven to be this instance's
+  (a pid file with its creation stamp, a lease, a session name in the command
+  line), never by image name alone, and never when another live account uses it.
+- Behaviour at exit: nothing allocates for the exit. No reload, no copy of a big
+  structure, no new helper process (PowerShell, WMI) that a handle already held
+  could answer; saves write what is dirty, not everything.
+- After an exception: each step stands alone (`exit_step`), the mandatory writes
+  come before the long waits, and the process always ends (the hard deadlines).
+- Twice: every way out can be reached twice; the second does nothing
+  (`window_lifecycle.first_time`).

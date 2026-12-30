@@ -72,6 +72,27 @@ def _units(text: str) -> int:
     return len(text.encode("utf-16-le", "surrogatepass")) // 2
 
 
+def row_remainder(line: str, limit: int = CLASSIC_ROW_LIMIT) -> str:
+    """What a classic list row cuts off: the part of *line* after its first
+    *limit* UTF-16 units, "" when it all fits. Counted in units, as the control
+    cuts: an emoji outside the BMP is two, and a cut by characters would read
+    some of the row twice.
+
+    One encoding and a slice of it, not a walk over the characters: it runs on
+    every focus change, and a 20000-character line cost 240 microseconds that
+    way, more than building the row."""
+    if len(line) * 2 <= limit:      # no character is more than two units
+        return ""
+    data = line.encode("utf-16-le", "surrogatepass")
+    cut = limit * 2
+    if len(data) <= cut:
+        return ""
+    # A pair the limit falls inside is read whole from its first half.
+    if 0xD800 <= int.from_bytes(data[cut - 2:cut], "little") < 0xDC00:
+        cut -= 2
+    return data[cut:].decode("utf-16-le", "surrogatepass")
+
+
 def selected_reserve(marker: str, position: str, is_selected: bool) -> int:
     """Units the "selected" marker (and its space) adds to a row after it is
     composed, to be taken off the row limit so the marker cannot push the

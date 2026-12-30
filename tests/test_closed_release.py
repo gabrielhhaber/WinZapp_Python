@@ -268,10 +268,11 @@ class TestTheWiring:
             _mention_panel=_Anything(IsShown=lambda: False), _search_panel=_Anything(IsShown=lambda: False),
             _editing_message_id=None, _quoted_message=None, _last_open_jid=JID,
             conversation={"remoteJid": JID}, _sorted_messages=panel._sorted_messages,
-            _closed_release_timer=None)
+            _closed_release_timer=None, _selection_paint={"owed": {"A"}})
         import wx
         monkeypatch.setattr(wx, "CallLater", panel.later)
         assert nav.ConversationNavigationMixin._close_conversation_core(stub) == (True, JID)
+        assert stub._selection_paint is None    # its steps do not go on in the hidden rows
         assert len(panel.timers) == 1 and stub._closed_release_jids == {JID}
         assert stub._closed_release_timer is panel.timers[0]
 

@@ -4,7 +4,6 @@
 line (reach, followers, net follows, follows and unfollows over 30 days, reach
 by followers and non-followers, by country), read off the main thread.
 """
-import datetime
 
 import wx
 
@@ -12,13 +11,6 @@ from core import channels as ch
 from core.channel_insights import failure_key, fetch_insights, insight_lines
 from ui.dialogs.background_work import BackgroundWork
 from ui.dialogs.labelled_control import add_labelled
-
-
-def _date(seconds):
-    try:
-        return datetime.datetime.fromtimestamp(int(seconds)).strftime("%x %H:%M")
-    except (OverflowError, OSError, ValueError):
-        return ""
 
 
 class ChannelInsightsDialog(BackgroundWork, wx.Dialog):
@@ -51,12 +43,9 @@ class ChannelInsightsDialog(BackgroundWork, wx.Dialog):
         self._run_async(lambda: fetch_insights(ch._post, connection, jid), self._finish)
 
     def _date(self, seconds):
-        """In the app's language, as the conversation writes dates (the
-        process locale's %x is the system's, not the app's)."""
-        panel = getattr(self._mw, "conversations_panel", None)
-        if panel is not None and hasattr(panel, "_format_date"):
-            return panel._format_date(seconds)
-        return _date(seconds)
+        """As the conversation writes dates: the Windows Regional format, with
+        only the hour for today."""
+        return self._mw.conversations_panel._format_date(seconds)
 
     def _finish(self, insights):
         if not self._current():

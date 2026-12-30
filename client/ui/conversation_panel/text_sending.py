@@ -29,6 +29,7 @@ from core.message_edit import (
     restore_edit_state,
     snapshot_edit_state,
 )
+from core.link_preview import preview_fields
 from core.message_time import in_seconds
 from core.utils import normalize_line_separators, to_editor_line_endings
 
@@ -327,11 +328,7 @@ class TextSendingMixin:
         # for @phone → @DisplayName resolution and for
         # _get_message_content()'s title/description rendering respectively.
         if mentioned or link_preview:
-            _ext = {"text": api_text}
-            if link_preview:
-                _ext["title"] = link_preview.get("title", "")
-                _ext["description"] = link_preview.get("description", "")
-                _ext["canonicalUrl"] = link_preview.get("canonicalUrl", "")
+            _ext = {"text": api_text, **preview_fields(link_preview)}
             _msg_type  = "extendedTextMessage"
             _msg_body  = {"extendedTextMessage": _ext}
         else:

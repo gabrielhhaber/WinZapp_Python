@@ -18,13 +18,14 @@ import wx
 from core.polls import POLL_MESSAGE_TYPES
 from core import channel_invites, group_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
+from ui.conversation_panel.row_reading import row_remainder
+from ui.conversation_panel.selection_steps import write_owed_row, write_row_markers
 from core.call_log import (
     call_log_is_video,
     is_returnable_missed_call,
 )
 from core.message_ids import bare_id
 from app_paths import data_path
-from core.transcription import stored as stored_transcription
 
 
 def enter_transcribes_voice(panel) -> bool:
@@ -302,7 +303,10 @@ class MessageListMixin:
                 # link is answered in WinZapp.
                 self._activate_link(links[0])
                 return
-            self._show_message_text_popup(msg)
+            # Enter and double-click: the row was read when it got the focus,
+            # so a blank text stays quiet here (Alt+C says why, see
+            # core/message_content_feedback.py).
+            self._show_message_text_popup(msg, say_why=False)
             return
 
         if msg_type == "audioMessage":
@@ -595,6 +599,9 @@ class MessageListMixin:
             # controls must follow the row that actually has focus.
             idx = self.messages_list.GetFocusedItem()
 
+        # Before the screen reader asks for the row: during a big selection it
+        # would hear the row without its marker, and then the whole row again.
+        write_owed_row(self, idx)
         self._update_focused_row_controls(idx)
         event.Skip()
 
@@ -716,7 +723,7 @@ class MessageListMixin:
         dlg.Destroy()
 
     def _update_read_more_button(self, idx: int):
-        """Show/hide the "Ler mais" button for a truncated text message row.
+        """Show/hide the "Ler mais" button for a truncated row of any kind.
 
         Only meaningful in classic wx.ListCtrl mode — SysListView32 truncates
         the accessible name of each row at _LIST_CTRL_TEXT_LIMIT characters;
@@ -728,20 +735,14 @@ class MessageListMixin:
         if 0 <= idx < len(self._sorted_messages):
             msg = self._sorted_messages[idx]
             if not self._is_separator(msg):
-                msg_type = msg.get("messageType", "")
-                # A voice note, video, picture, sticker or audio/video document
-                # carries a long text only when its transcription or description was put in its line
-                # (stored_transcription.inline_row_text).
-                if msg_type in ("conversation", "extendedTextMessage", "") or (
-                        msg_type in ("audioMessage", "videoMessage", "documentMessage",
-                                     "imageMessage", "stickerMessage")
-                        and stored_transcription.inline_row_text(
-                            msg, stored_transcription.selection_from_settings(
-                                getattr(self.main_window, "settings", None)))):
-                    rendered = self._render_message_line(msg)
-                    if len(rendered) > self._LIST_CTRL_TEXT_LIMIT:
-                        self._read_more_remainder = rendered[self._LIST_CTRL_TEXT_LIMIT:]
-                        show = True
+                # Any row: besides a long text, a photo's caption, a transcription
+                # or the quote of a reply can push the end of the row past the
+                # limit, and what lies beyond it is read nowhere else.
+                remainder = row_remainder(self._render_message_line(msg),
+                                          self._LIST_CTRL_TEXT_LIMIT)
+                if remainder:
+                    self._read_more_remainder = remainder
+                    show = True
         if show:
             self._read_more_btn.Show()
         else:
@@ -865,7 +866,7 @@ class MessageListMixin:
         change — SetItemText only, no list rebuild/focus disruption."""
         if not msg_ids:
             return
-        self._set_message_row_texts(set(msg_ids))
+        write_row_markers(self, msg_ids)
 
     def _set_message_row_texts(self, ids: set) -> set:
         """Re-render every rendered row whose message id is in *ids*, and

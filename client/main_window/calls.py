@@ -1331,12 +1331,7 @@ class CallsMixin:
         leaves this side's camera off until the user turns it on. An upgrade
         the user asked for (promote_call_to_video) starts its own camera.
         """
-        # Desktop audio is a voice-call feature: the share ends here, and is
-        # said after the upgrade so that announcement is not cut off.
-        share_stopped = stop_call_desktop_audio(self)
         self.output(self.i18n.t("voice_call_upgraded_to_video"), interrupt=True)
-        if share_stopped:
-            self.output(self.i18n.t("call_desktop_stopped"), interrupt=False)
         # Hides the promote button, moving focus off it first if it had it.
         self._sync_voice_call_bar()
         if getattr(self, "_call_camera_capture", None) is not None:

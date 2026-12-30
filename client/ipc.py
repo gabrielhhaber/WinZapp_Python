@@ -66,7 +66,10 @@ _IS_WINDOWS = sys.platform == "win32"
 # busy_timeout (5s) holds the early flush for about 7s instead of 5 (measured), so
 # about 74s: under 75s, with little to spare. Not counted: up to 5s
 # of ServerEventWrites.close() and the UI-thread steps, which only a stuck database
-# or window uses. Past the poll the answer is released:False and this process still
+# or window uses, nor the processes WinZapp started for itself, which end at once
+# unless a driver holds them (main_window/exit_helpers.py: whisper.cpp server 5s,
+# noise reducer 2s, hardware probe and model processes 5s each) and the 2s for
+# cancelled transcriptions. Past the poll the answer is released:False and this process still
 # ends by itself. If any of the budgets
 # above changes, this number and request_quit()'s own default (below) both
 # need re-checking together — raising only one silently reintroduces a

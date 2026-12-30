@@ -71,6 +71,8 @@ def _posix_locale_tag():
     return None
 
 
+# On Linux the format is the locale the process was started with (LC_TIME): a new
+# one reaches WinZapp at its next start, so both are read once.
 @functools.lru_cache(maxsize=1)
 def linux_date_strftime():
     try:
@@ -130,8 +132,8 @@ def install():
     media_paths.reveal_file_in_folder = reveal_file_in_folder
 
     from core import locale_format as lf
-    lf._windows_date_strftime = linux_date_strftime
-    lf._windows_time_strftime = linux_time_strftime
+    lf._read_date_strftime = linux_date_strftime
+    lf._read_time_strftime = linux_time_strftime
     lf.get_country_or_region_iso2 = linux_country_iso2
     lf._get_windows_ui_language_raw = linux_ui_language
 

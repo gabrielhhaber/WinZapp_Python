@@ -41,7 +41,11 @@ class _Child:
 
         def run():
             from multiprocessing.connection import Client
-            conn = Client(address, authkey=key)
+            try:
+                conn = Client(address, authkey=key)
+            except OSError:             # killed before it connected: nobody listens
+                self.ended.set()
+                return
             try:
                 noise_worker.serve(conn, model_process.Worker(load))
             except OSError:

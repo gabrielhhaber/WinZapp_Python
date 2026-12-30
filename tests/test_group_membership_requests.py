@@ -19,6 +19,7 @@ from tests.locales import registered_locale_codes
 from tests.mnemonics import load_strings, mnemonic
 from ui.dialogs.group_membership_requests import (
     GroupMembershipRequestsDialog, add_membership_requests_button, request_label, requester_name)
+from tests.regional_format import pin_regional_format
 
 CONNECTION = ("http://localhost", 6300, "synthetic-token")
 HEADERS = {"Authorization": "Bearer synthetic-token"}
@@ -164,15 +165,16 @@ def test_a_requester_is_named_in_the_most_telling_form_known():
     assert requester_name(main_window({"333@lid": "333@lid"}), CAIO) == "Unnamed participant"
 
 
-def test_a_row_says_who_how_and_when():
+def test_a_row_says_who_how_and_when(monkeypatch):
+    pin_regional_format(monkeypatch, date="%Y-%m-%d", time="%H:%M")
     mw = main_window({"444@lid": "Dora"})
     when = datetime.fromtimestamp(1790000000).strftime("%Y-%m-%d %H:%M")
-    assert request_label(mw, BEA, "%Y-%m-%d %H:%M") == f"Bea, asked to join through the invitation link, {when}"
-    assert request_label(mw, CAIO, "%Y").startswith("Unnamed participant, added by Dora, awaiting approval, ")
+    assert request_label(mw, BEA) == f"Bea, asked to join through the invitation link, {when}"
+    assert request_label(mw, CAIO).startswith("Unnamed participant, added by Dora, awaiting approval, ")
     community = MembershipRequest("222@lid", "222@lid", "", "Bea", "LinkedGroupJoin", None)
-    assert request_label(mw, community, "%Y") == "Bea, asked to join through the community"
+    assert request_label(mw, community) == "Bea, asked to join through the community"
     unknown = MembershipRequest("222@lid", "", "", "Bea", "", None)
-    assert request_label(mw, unknown, "%Y") == "Bea, asked to join"
+    assert request_label(mw, unknown) == "Bea, asked to join"
 
 
 # ── the dialog, on a stub ──────────────────────────────────────────────────

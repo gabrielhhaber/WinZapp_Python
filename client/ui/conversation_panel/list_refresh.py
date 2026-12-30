@@ -18,7 +18,9 @@ from ui.conversation_panel.typing_row import (
     sync_typing_row,
 )
 from ui.conversation_panel.head_release import drop_released_head
+from ui.conversation_panel.selection_steps import repaint_rows
 from core.meta_ai import shows_edited_marker
+from ui.conversation_panel.row_signature import row_context_signature
 
 
 class ListRefreshMixin:
@@ -597,7 +599,8 @@ class ListRefreshMixin:
         Deliberately built from the raw records rather than from rendered rows:
         it has to be cheap enough to run on every background refresh, and every
         field that can change a row's text is covered here (body, status,
-        star/edit markers, reactions arrive as their own records, and the
+        star/edit markers, the quote, forwarded mark, comment count and label of
+        row_signature.py, reactions arrive as their own records, and the
         separator position is pinned by ``_first_unread_msg_id``).
         """
         conv = self.conversation or {}
@@ -622,6 +625,7 @@ class ListRefreshMixin:
                 bool(m.get("_local_pending")),
                 self._extract_timestamp(m) or 0,
                 self._get_message_content(m) or "",
+                row_context_signature(m),
             ))
         return (
             conv.get("remoteJid", ""),
@@ -708,7 +712,7 @@ class ListRefreshMixin:
             logging.info("[_repaint_message_rows] list out of step with rows — full path")
             return False
         try:
-            found = self._set_message_row_texts(ids)
+            found = repaint_rows(self, ids)
         except Exception:
             logging.exception("[_repaint_message_rows] failed — full path")
             return False
