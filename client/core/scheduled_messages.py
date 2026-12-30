@@ -88,6 +88,11 @@ def attachment_problem(path, size=None) -> str:
     return "schedule_media_too_large" if size > MAX_MEDIA_BYTES else ""
 
 
+def in_window(when, now) -> bool:
+    """True when WhatsApp accepts a message scheduled for *when*, asked at *now*."""
+    return MIN_SECONDS <= when - int(now) <= MAX_SECONDS
+
+
 def validate(text, when, now, attachment=None) -> str:
     """The i18n key of what is wrong with a message to schedule, or "".
     A photo or video may go without a caption."""
@@ -99,7 +104,7 @@ def validate(text, when, now, attachment=None) -> str:
         return "schedule_text_required"
     if not when:
         return "schedule_date_invalid"
-    if not MIN_SECONDS <= when - int(now) <= MAX_SECONDS:
+    if not in_window(when, now):
         return "schedule_error_window"
     return ""
 

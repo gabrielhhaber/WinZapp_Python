@@ -17,7 +17,6 @@ from core import scheduled_messages as sm
 from core import time_choices as tc
 
 UTC = datetime.timezone.utc
-_REAL = sm.when_options
 FMT = "%d.%m.%Y"
 
 
@@ -294,7 +293,10 @@ def _dialog(monkeypatch, date, hour_i, minute_i, kept=None, zone=SARAJEVO, now=(
     shown = []
     monkeypatch.setattr(sd.wx, "MessageBox", lambda message, *a, **k: shown.append(message))
     monkeypatch.setattr(sd.time, "time", lambda: datetime.datetime(*now, 12, tzinfo=UTC).timestamp())
-    monkeypatch.setattr(sm, "when_options", lambda d, f, c: _REAL(d, f, c, zone))
+    # Every question about the moment is answered in *zone*, never in the machine's own.
+    real = events.moment_options
+    for module in (events, sm):
+        monkeypatch.setattr(module, "moment_options", lambda d, t, df, tf, tz=None: real(d, t, df, tf, zone))
     _, asked = _chooser(monkeypatch, answer)
     stub = NS(_mw=NS(i18n=_I18n()), _twelve=False, _date_fmt=FMT, _choosing=False, _kept=kept,
               _hour=_Choice(hour_i), _minute=_Choice(minute_i), _meridiem=None,
@@ -479,8 +481,34 @@ def test_an_event_without_an_end_keeps_having_none_when_edited(monkeypatch):
 
 
 def test_an_event_in_the_repeated_hour_ending_earlier_on_the_clock_is_not_refused_before_the_choice(monkeypatch):
-    # start 02:45 (first or second), end 02:30 (first or second): the second 02:30 is after the first 02:45
-    dialog, ok, shown, asked = _event(monkeypatch, ("31.10.2027", "02:45"), end=("31.10.2027", "02:30"), answer=0)
+    # start 02:45 (first or second), end 02:30 (first or second): only the first 02:45 and the second
+    # 02:30 are in order, so there is nothing to ask and no choice that would be refused afterwards
+    dialog, ok, shown, asked = _event(monkeypatch, ("31.10.2027", "02:45"), end=("31.10.2027", "02:30"), answer=1)
     ok(dialog)
-    assert not shown and len(asked) >= 1
-    assert dialog.fields["endTime"] >= dialog.fields["startTime"]
+    assert not shown and not asked
+    assert _utc(dialog.fields["startTime"]) == datetime.datetime(2027, 10, 31, 0, 45)
+    assert _utc(dialog.fields["endTime"]) == datetime.datetime(2027, 10, 31, 1, 30)
+
+
+def test_the_event_question_says_which_of_the_two_times_it_asks_about(monkeypatch):
+    monkeypatch.setitem(TEXTS, "event_start_time_label", "Start &time:")
+    monkeypatch.setitem(TEXTS, "event_end_time_label", "End t&ime (optional):")
+    dialog, ok, shown, asked = _event(monkeypatch, ("31.10.2027", "02:15"), end=("31.10.2027", "02:45"))
+    ok(dialog)
+    assert [title for title, _, _ in asked] == ["Start time", "End time (optional)"]
+
+
+def test_a_question_left_open_until_the_time_is_too_close_schedules_nothing(monkeypatch):
+    import ui.dialogs.schedule_dialog as sd
+
+    dialog, ok, shown, asked = _dialog(monkeypatch, "31.10.2027", 2, 30, now=(2027, 10, 28))
+    clock = [datetime.datetime(2027, 10, 28, 12, tzinfo=UTC).timestamp()]
+    monkeypatch.setattr(sd.time, "time", lambda: clock[0])
+
+    def answer_late(parent, i18n, title, options, time_text, usable=None):
+        clock[0] = options[0]
+        return options[0]
+
+    monkeypatch.setattr(sd, "pick_moment", answer_late)
+    ok(dialog)
+    assert shown == ["schedule_error_window"] and not hasattr(dialog, "ended") and dialog.when == 0

@@ -140,11 +140,13 @@ class EventDialog(wx.Dialog):
             wx.MessageBox(text, i18n.t("event_label"), wx.OK | wx.ICON_WARNING, self)
             return
         # Two equal times (the clocks went back): the person says which, never us.
-        start = pick_moment(self, i18n, i18n.t("event_label"), start_options, lambda seconds: self._time_text(seconds))
+        # The title says which of the two times is being asked about.
+        start = pick_moment(self, i18n, _field_title(i18n, "event_start_time_label"), start_options, lambda seconds: self._time_text(seconds),
+                            usable=lambda seconds: not end_options or end_options[-1] >= seconds)
         if start is None:
             return
         if end_options:
-            end = pick_moment(self, i18n, i18n.t("event_label"), end_options, lambda seconds: self._time_text(seconds),
+            end = pick_moment(self, i18n, _field_title(i18n, "event_end_time_label"), end_options, lambda seconds: self._time_text(seconds),
                               usable=lambda seconds: seconds >= start)
             if end is None:
                 return
@@ -165,6 +167,11 @@ class EventDialog(wx.Dialog):
             fields["extraGuestsAllowed"] = self._guests.GetValue()
         self.fields = fields
         self.EndModal(wx.ID_OK)
+
+
+def _field_title(i18n, key) -> str:
+    """A field's label as a window title: without the mnemonic and the colon."""
+    return split_mnemonic(i18n.t(key))[0].rstrip().rstrip(":：").rstrip()
 
 
 class EventDetailsDialog(wx.Dialog):

@@ -233,7 +233,7 @@ class ScheduleMessageDialog(wx.Dialog):
             options = [kept[0]]
 
         def usable(seconds):
-            return sm.MIN_SECONDS <= seconds - int(now) <= sm.MAX_SECONDS
+            return sm.in_window(seconds, now)
         good = [seconds for seconds in options if usable(seconds)]
         when = good[0] if good else (options[0] if options else None)
         text = self._text.GetValue().strip()
@@ -253,6 +253,12 @@ class ScheduleMessageDialog(wx.Dialog):
             # Two equal times, both still allowed: the person says which, never us.
             when = pick_moment(self, i18n, i18n.t("schedule_title"), options, lambda seconds: self._time_text(seconds), usable)
             if when is None:
+                return
+            # The question may have stayed open: the time is checked again.
+            problem = sm.validate(text, when, time.time(), self.attachment)
+            if problem:
+                wx.MessageBox(i18n.t(problem).format(date=sm.date_text(now, self._date_fmt)),
+                              i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
                 return
         self.text, self.when = text, when
         self.EndModal(wx.ID_OK)
