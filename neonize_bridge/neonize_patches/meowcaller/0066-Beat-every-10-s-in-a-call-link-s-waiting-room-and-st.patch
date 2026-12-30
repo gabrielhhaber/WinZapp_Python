@@ -1,0 +1,181 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 22:01:02 -0300
+Subject: [PATCH] Beat every 10 s in a call link's waiting room, and stop when
+ it cannot
+
+WhatsApp Web's interval, instead of 15 s. Three beats in a row that cannot be
+sent end the wait; it went on for ever with nothing reaching the server.
+purpshell/meowcaller PR 67.
+---
+ engine.go                      |  4 ++
+ engine_group_api.go            | 33 +++++++++++--
+ waiting_room_heartbeat_test.go | 86 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 120 insertions(+), 3 deletions(-)
+ create mode 100644 waiting_room_heartbeat_test.go
+
+diff --git a/engine.go b/engine.go
+index 4dbbc05..407cc76 100644
+--- a/engine.go
++++ b/engine.go
+@@ -39,6 +39,10 @@ type engine struct {
+ 	requestCallNode func(context.Context, waBinary.Node, string) (*waBinary.Node, error)
+ 	rawCallHookErr  error
+ 
++	// waitingRoomHeartbeatInterval, when set, replaces the package constant of the
++	// same name; tests use it to run the heartbeat fast.
++	waitingRoomHeartbeatInterval time.Duration
++
+ 	// videoStateIDs maps the id of each <video> state stanza sent to its call, so an
+ 	// error ack naming one can be told from an error ack of the call itself.
+ 	videoStateIDs map[string]string
+diff --git a/engine_group_api.go b/engine_group_api.go
+index b2907a9..e50907a 100644
+--- a/engine_group_api.go
++++ b/engine_group_api.go
+@@ -593,23 +593,50 @@ func (e *engine) startWaitingRoomHeartbeat(callID string) {
+ 	m.waitingRoomCancel = cancel
+ 	creator := m.creator
+ 	e.mu.Unlock()
++	interval := e.waitingRoomHeartbeatInterval
++	if interval <= 0 {
++		interval = waitingRoomHeartbeatInterval
++	}
+ 	go func() {
+-		ticker := time.NewTicker(15 * time.Second)
++		// Source of truth: https://github.com/oxidezap/whatsapp-rust/blob/694e8185d12493f7f3d5f09082e647da8b0f91ec/src/client/voip.rs#L2020-L2085
++		ticker := time.NewTicker(interval)
+ 		defer ticker.Stop()
++		failures := 0
+ 		for {
+ 			select {
+ 			case <-ctx.Done():
+ 				return
+ 			case <-ticker.C:
+ 				node := signaling.BuildWaitingRoomHeartbeat(callID, creator, e.nextCallNodeID())
+-				if err := e.transmitCallNode(ctx, node); err != nil && ctx.Err() == nil {
+-					e.c.log.Debug().Err(err).Str("call_id", callID).Msg("waiting-room heartbeat failed")
++				err := e.transmitCallNode(ctx, node)
++				if ctx.Err() != nil {
++					return
++				}
++				if err == nil {
++					failures = 0
++					continue
++				}
++				failures++
++				e.c.log.Warn().Err(err).Str("call_id", callID).Int("consecutive_failures", failures).
++					Msg("waiting-room heartbeat failed")
++				if failures >= waitingRoomHeartbeatMaxFailures {
++					e.finishCall(callID, "waiting_room_heartbeat_failed")
++					return
+ 				}
+ 			}
+ 		}
+ 	}()
+ }
+ 
++const (
++	// waitingRoomHeartbeatInterval is WA Web's heartbeat_interval_s default
++	// (WAWebABPropsConfigs, bundle 1057172481: heartbeat_interval_s [1430, "int", 10]).
++	waitingRoomHeartbeatInterval = 10 * time.Second
++	// waitingRoomHeartbeatMaxFailures consecutive send failures end the pending
++	// join instead of leaving it waiting with no heartbeat reaching the server.
++	waitingRoomHeartbeatMaxFailures = 3
++)
++
+ func valueOrZero(value *uint32) uint32 {
+ 	// Source of truth: https://github.com/purpshell/meowcaller/blob/36d54857c74e45ccb08f6444a32d2afa13f20be9/datasheets/group-video-reactions.md#L44-L56
+ 	if value == nil {
+diff --git a/waiting_room_heartbeat_test.go b/waiting_room_heartbeat_test.go
+new file mode 100644
+index 0000000..e92e325
+--- /dev/null
++++ b/waiting_room_heartbeat_test.go
+@@ -0,0 +1,86 @@
++package meowcaller
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	waBinary "go.mau.fi/whatsmeow/binary"
++	"go.mau.fi/whatsmeow/types"
++)
++
++func TestWaitingRoomHeartbeatIntervalMatchesWAWeb(t *testing.T) {
++	if waitingRoomHeartbeatInterval != 10*time.Second {
++		t.Fatalf("interval = %v, want WA Web's 10s", waitingRoomHeartbeatInterval)
++	}
++}
++
++func TestWaitingRoomHeartbeatEndsJoinAfterRepeatedFailures(t *testing.T) {
++	c := &Client{}
++	c.eng = newEngine(c)
++	eng := c.eng
++	eng.waitingRoomHeartbeatInterval = 5 * time.Millisecond
++	call := &Call{eng: eng, id: "CID", peer: peerJID(), phase: CallPhaseConnecting}
++	eng.calls["CID"] = &engineCall{call: call, group: true, creator: creatorJID(), from: types.NewJID("CID", "call")}
++	var sends atomic.Int32
++	failing := atomic.Bool{}
++	failing.Store(true)
++	eng.sendCallNode = func(context.Context, waBinary.Node) error {
++		sends.Add(1)
++		if failing.Load() {
++			return errors.New("socket closed")
++		}
++		return nil
++	}
++	var mu sync.Mutex
++	var reason string
++	call.OnEnd(func(r string) { mu.Lock(); reason = r; mu.Unlock() })
++
++	eng.startWaitingRoomHeartbeat("CID")
++	deadline := time.Now().Add(2 * time.Second)
++	for call.State() != CallPhaseEnded {
++		if time.Now().After(deadline) {
++			t.Fatalf("call still %d after %d failed heartbeats", call.State(), sends.Load())
++		}
++		time.Sleep(time.Millisecond)
++	}
++	if got := sends.Load(); got != waitingRoomHeartbeatMaxFailures {
++		t.Fatalf("sent %d heartbeats before ending, want %d", got, waitingRoomHeartbeatMaxFailures)
++	}
++	mu.Lock()
++	defer mu.Unlock()
++	if reason != "waiting_room_heartbeat_failed" {
++		t.Fatalf("end reason = %q", reason)
++	}
++}
++
++func TestWaitingRoomHeartbeatSuccessResetsFailures(t *testing.T) {
++	c := &Client{}
++	c.eng = newEngine(c)
++	eng := c.eng
++	eng.waitingRoomHeartbeatInterval = 2 * time.Millisecond
++	call := &Call{eng: eng, id: "CID", peer: peerJID(), phase: CallPhaseConnecting}
++	eng.calls["CID"] = &engineCall{call: call, group: true, creator: creatorJID(), from: types.NewJID("CID", "call")}
++	var sends atomic.Int32
++	eng.sendCallNode = func(context.Context, waBinary.Node) error {
++		if n := sends.Add(1); n%3 != 0 {
++			return errors.New("transient")
++		}
++		return nil
++	}
++	eng.startWaitingRoomHeartbeat("CID")
++	deadline := time.Now().Add(2 * time.Second)
++	for sends.Load() < 12 && call.State() != CallPhaseEnded {
++		if time.Now().After(deadline) {
++			t.Fatalf("only %d heartbeats sent", sends.Load())
++		}
++		time.Sleep(time.Millisecond)
++	}
++	if call.State() == CallPhaseEnded {
++		t.Fatal("a heartbeat that recovers every third try ended the join")
++	}
++	eng.finishCall("CID", "test")
++}

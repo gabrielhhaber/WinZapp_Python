@@ -377,6 +377,10 @@ What the patches carry today:
 - **meowcaller 0065**: the `<accept>` of a video group call carries `<video>`;
   the server ends an audio-only join of one about 0.4 s later. From upstream
   PR 73. Go tests only, not seen live yet.
+- **meowcaller 0066**: the heartbeat of a call link's waiting room goes out
+  every 10 s, as WhatsApp Web's (it was 15 s), and three in a row that cannot
+  be sent end the wait with `waiting_room_heartbeat_failed` instead of leaving
+  it open for ever. Upstream PR 67. Go tests only, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
