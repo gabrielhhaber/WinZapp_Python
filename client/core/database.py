@@ -23,7 +23,6 @@ Design decisions:
 from __future__ import annotations
 
 import asyncio
-import copy
 import json
 import logging
 import time
@@ -1031,8 +1030,10 @@ class DatabaseManager:
         if may_lack_context(msg):
             # A copy without its preview or its quote never takes them from the
             # stored row (core/kept_context.py). On a copy: the caller's record
-            # may be on the screen, and the rule writes deep inside it.
-            filled = copy.deepcopy(msg)
+            # may be on the screen, and the rule writes deep inside it. Through
+            # json, as it is stored: another thread may be changing the record,
+            # which deepcopy() answers with an error that loses the write.
+            filled = json.loads(json.dumps(msg))
             if fill_missing_context(filled, stored):
                 msg = filled
         if self._video_wants_stored_duration(msg):

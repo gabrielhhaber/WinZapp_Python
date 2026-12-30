@@ -207,10 +207,11 @@ async def test_an_incomplete_copy_does_not_take_it_from_the_database(tmp_path, f
 
 
 @pytest.mark.parametrize("one_by_one", [True, False])
+@pytest.mark.parametrize("quote", ["", None], ids=["empty quote", "no context"])
 @pytest.mark.asyncio
-async def test_an_edited_reply_fetched_later_keeps_its_excerpt_in_the_database(tmp_path, one_by_one):
+async def test_an_edited_reply_fetched_later_keeps_its_excerpt_in_the_database(tmp_path, quote, one_by_one):
     stored = _text("answer https://a.com", preview=PREVIEW, quote="original")
-    kept = await _written(tmp_path, stored, _text("edited https://a.com", quote="", _edited=True), one_by_one)
+    kept = await _written(tmp_path, stored, _text("edited https://a.com", quote=quote, _edited=True), one_by_one)
     assert kept["message"] == _text("edited https://a.com", quote="original")["message"]
 
 
@@ -227,6 +228,7 @@ async def test_an_edit_or_a_revoke_replaces_the_stored_row(tmp_path, change):
 @pytest.mark.parametrize("msg, incomplete", [
     (_text(), True), (_text(preview=PREVIEW), False), (_text("no link"), False),
     (_text("answer", quote=""), True), (_text("answer", quote="original"), False),
+    (_text("edited", _edited=True), True), (_text("edited", quote="original", _edited=True), False),
     (_media(quote=""), True), (_media(), False),
     (dict(_text(), _delete_requested=True), False),
     ({"key": {"id": "M1"}, "messageType": "imageMessage", "message": {"imageMessage": {}}}, False),

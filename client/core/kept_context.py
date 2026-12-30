@@ -14,9 +14,9 @@ only what the target lacks: the preview only when both say the same words.
 ``carry_over_edited_marker()``. It sees only the records in memory, the newest
 of each chat, so ``DatabaseManager._apply_known_local_fields()`` applies the
 same rule to the stored row of every copy ``may_lack_context()`` finds
-incomplete. A text copy that names no quoted message at all is not one of them
-there: nothing in it says that it answers one, and asking would read the stored
-row of every message of every sync. Pure, no wx.
+incomplete. A text copy that names no quoted message at all is one of them there
+only when it is an edit: nothing in it says that it answers one, and asking for
+every text would read the stored row of every message of every sync. Pure, no wx.
 
 Authority. A second copy is either an INCOMPLETE REDELIVERY (the same id and
 words, fewer fields: a history copy, a copy before the preview resolved) or an
@@ -183,13 +183,16 @@ def _same_media_reply(target, source) -> bool:
 
 def may_lack_context(msg) -> bool:
     """Whether this copy, seen alone, may be an incomplete one: it answers a
-    message and says nothing of it, or it names a link and has no preview."""
+    message and says nothing of it, it is an edit that names no message it answers,
+    or it names a link and has no preview."""
     if not isinstance(msg, dict) or _withdrawn(msg):
         return False
     ctx = _context_of(msg)
     if ctx is not None and not _has_content(ctx.get("quotedMessage")):
         return True
     text, holder = _text_and_holder(msg)
+    if text and ctx is None and msg.get("_edited"):
+        return True
     return bool(text) and not preview_fields(holder) and _names_a_link(text)
 
 
