@@ -465,6 +465,10 @@ What the patches carry today:
   (`relayToReconnect`), and its media is looked for even though the silence was only
   noticed 10 s later. A STUN binding request that cannot be answered no longer ends
   the call.
+- **meowcaller 0080**: a relay that a one-to-one call leaves is closed at once. It was
+  kept for 5 s, and what the peer began to send there counted as media of the next
+  relay: the search ended and the call stayed mute. A group call's search that finds
+  nothing goes back to the relay it started from.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
