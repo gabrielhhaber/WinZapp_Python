@@ -883,8 +883,8 @@ different, and easy to get wrong:
   reads them there, keeps them by call id and gives the end the state the Neonize
   bridge would send; as they come before or after the state, a plain end waits up
   to 750 ms for its reason. An end nobody explains is still sent as `ENDED`.
-- **A call that comes in during another one waits** (Neonize only,
-  `main_window/call_waiting.py`). It lives with the other ringing calls, marked
+- **A call that comes in during another one waits**
+  (`main_window/call_waiting.py`). It lives with the other ringing calls, marked
   `waiting`, so its end, popup, bar and keys are theirs. Three things differ on
   purpose: the popup opens focused on "Close window" and the bar does not take the
   focus (the first button would hang up the current call); its `callstate` carries
@@ -892,10 +892,26 @@ different, and easy to get wrong:
   `on_voice_call_state_event`; and a ringing call never lends its id to one placed
   here that has none yet. Answering it goes through `end_active_call` and then
   through `accept_incoming_call`, once `_sync_voice_call_bar` sees no call.
+- **WhatsApp Web's engine holds one call, so with WPPConnect the second one is kept
+  out of it** (`api_patches/src/util/callWaiting.ts`). The page wraps
+  `WAWebHandleVoipCallOffer.handleVoipCallOffer`: while a call is in progress the
+  offer stays there, the client is told with `waiting: true`, and the offer and
+  every later message of that call go to the engine, in order, once the first is
+  over. The caller hears it ring meanwhile: WhatsApp Web sends the receipt of an
+  offer before that function. Limits: one call waits at most, and only during a
+  call in progress; two that ring together behave as they always did
+  (`call_in_progress` is Neonize's). `call/reject` of a waiting call never touches
+  the audio bridge, which belongs to the call in progress, and `call/accept` waits
+  for the engine to have the call.
+- **`rejectCall()` is gone from WhatsApp Web's voice stack** (seen live on
+  2026-12-30); `rejectCallWithEndReason(2)` replaced it. A native name that
+  disappears fails at the first use only: look at the method list of
+  `getCachedVoipStackInterface()` over CDP when a call action starts to fail.
 - **The others are told when the microphone is muted** (`core/call_mute_state.py`,
-  route `call/mute`). WhatsApp only shows it; WinZapp does the silencing, so audio
-  must never be cut on this state: the shared desktop audio goes on while the
-  microphone is muted, and then the others are not told it is. `tell_mute_state`
+  route `call/mute`). With Neonize it is only shown; WinZapp does the silencing. The
+  page's engine (WPPConnect, `setCallMute`) also stops sending, so an unmute that
+  fails is tried again and then spoken. For both, the shared desktop audio goes on
+  while the microphone is muted, and then the others are not told it is. `tell_mute_state`
   is called at every change and sends only what they do not know yet.
 - **A WhatsApp drop does not end the call.** Its audio has its own relay.
   `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking

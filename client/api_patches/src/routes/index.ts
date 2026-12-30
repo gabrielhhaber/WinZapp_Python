@@ -951,6 +951,12 @@ routes.post(
   CallController.callStatus
 );
 routes.post(
+  '/api/:session/call/mute',
+  verifyToken,
+  statusConnection,
+  CallController.muteCall
+);
+routes.post(
   '/api/:session/call/upgrade-video',
   verifyToken,
   statusConnection,

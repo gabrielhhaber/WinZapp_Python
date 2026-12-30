@@ -23,6 +23,7 @@ type CallActionPayload = {
   groupJid?: string;
   chatJid?: string;
   isVideo?: boolean;
+  muted?: boolean;
   participants?: string[];
 };
 
@@ -305,6 +306,8 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
 
       if (action === 'accept') {
         const callId = String(payload.callId || '');
+        // one that came in during the call that just ended (callWaiting.ts)
+        await win.__winzappCallWaiting?.ready(callId);
         const call = findCall(callId);
         if (call) {
           const result = await runNativeVoipAction(async (voipStack: any) => {
@@ -324,14 +327,19 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
 
       if (action === 'reject') {
         const callId = String(payload.callId || '');
+        await win.__winzappCallWaiting?.ready(callId);
         const call = findCall(callId);
         if (call) {
           const result = await runNativeVoipAction(async (voipStack: any) => {
-            if (typeof voipStack?.rejectCall !== 'function') {
+            // WhatsApp Web replaced rejectCall() with one that takes the reason
+            // (seen live on 2026-12-30): 2 is EndCallReason.Self, "the user did".
+            const withReason = typeof voipStack?.rejectCallWithEndReason === 'function';
+            if (!withReason && typeof voipStack?.rejectCall !== 'function') {
               throw new Error('Native VoIP rejectCall is not available');
             }
             call.userEndedCall = true;
-            await voipStack.rejectCall();
+            if (withReason) await voipStack.rejectCallWithEndReason(2);
+            else await voipStack.rejectCall();
             return { handled: true, via: 'native-voip', call: summarizeCall(call) };
           });
           forgetIncomingCall(callId || callIdOf(call));
@@ -358,6 +366,27 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
         });
         forgetIncomingCall(handledCallId);
         return result;
+      }
+
+      // The microphone button of WhatsApp Web: the others see it, and the engine
+      // sends no sound while it is muted.
+      if (action === 'mute') {
+        const muted = payload.muted === true;
+        const isIt = () => {
+          const active = getCallStore()?.activeCall;
+          return sameCallId(active, String(payload.callId || '')) && isConnectedCall(active);
+        };
+        if (!isIt()) throw new Error('This call is not in progress');
+        return runNativeVoipAction(async (voipStack: any) => {
+          // the runtime check above can take seconds, and the call can change
+          if (!isIt()) throw new Error('This call is not in progress');
+          if (typeof voipStack?.setCallMute !== 'function') {
+            throw new Error('Native VoIP setCallMute is not available');
+          }
+          const status = Number(await voipStack.setCallMute(muted));
+          if (status !== 0) throw new Error(`setCallMute failed with status ${status}`);
+          return { handled: true, via: 'native-voip', muted };
+        });
       }
 
       // Turn the ongoing voice call into a video call, exactly as WhatsApp's
@@ -682,6 +711,15 @@ export async function enableCallAudio(req: Request, res: Response) {
 
 export async function rejectCall(req: Request, res: Response) {
   try {
+    // One that waits during another call: that call and its sound go on.
+    const waited = await getWhatsappPage(req).evaluate(
+      (callId: string) => (window as any).__winzappCallWaiting?.decline(callId) === true,
+      String(req.body?.callId || '')
+    );
+    if (waited) {
+      ok(res, { handled: true, via: 'call-waiting' });
+      return;
+    }
     await installAudioBridge(req);
     await stopAudioBridge(req);
     ok(res, await evaluateWppCall(req, 'reject', req.body || {}));
@@ -719,6 +757,14 @@ export async function callStatus(req: Request, res: Response) {
     ok(res, await evaluateWppCall(req, 'status', req.body || {}));
   } catch (error) {
     fail(req, res, 'callStatus', error);
+  }
+}
+
+export async function muteCall(req: Request, res: Response) {
+  try {
+    ok(res, await evaluateWppCall(req, 'mute', req.body || {}));
+  } catch (error) {
+    fail(req, res, 'muteCall', error);
   }
 }
 

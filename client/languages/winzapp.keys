@@ -4356,6 +4356,7 @@
   "voice_call_start_failed": "Could not start the call: {error}",
   "voice_call_starting": "Calling {name}.",
   "voice_call_unmute_button": "Unmute microphone",
+  "voice_call_unmute_failed": "Your microphone is still muted for the others in the call. Mute it and unmute it again.",
   "voice_call_upgrade_failed": "Could not switch the call to video: {error}",
   "voice_call_upgraded_to_video": "The call is now a video call.",
   "voice_call_video_off_button": "Turn video off",

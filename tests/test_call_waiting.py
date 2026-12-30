@@ -140,6 +140,42 @@ def test_what_does_not_wait(change):
     assert (window._active_incoming_calls, window.announcements, window.beeps) == ({}, [], [])
 
 
+def _with_wppconnect():
+    """Its server keeps the second call out of an engine that holds one, and says so
+    in the event (api_patches/src/util/callWaiting.ts)."""
+    window = _Window()
+    window._uses_neonize = lambda: False
+    window.ring(waiting=True)
+    return window
+
+
+def test_with_wppconnect_it_waits_when_the_server_keeps_it():
+    window = _with_wppconnect()
+    assert (window.beeps, window.call_incoming_sound.play_calls) == ([1], 0)
+    assert window._incoming_call_dialogs["second"].waiting is True
+    assert window._active_voice_call["call_id"] == "current"
+
+
+def test_with_wppconnect_the_exchange_ends_one_call_and_then_answers_the_other(later):
+    window = _with_wppconnect()
+    window.accept_incoming_call("second")
+    later.run()
+    assert [post for post in window.posted if post[0] in ("end", "accept")] == [
+        ("end", {"callId": "current"}), ("accept", {"callId": "second"})]
+    # the page reports it once more when its engine gets the call: already answered
+    window.on_incoming_call_event(_offer("second"))
+    assert window._active_incoming_calls == {}
+
+
+def test_with_wppconnect_it_rings_once_when_the_current_call_ends_by_itself(later):
+    window = _with_wppconnect()
+    window._stop_voice_call_audio()
+    later.run()
+    window.on_incoming_call_event(_offer("second"))         # now from the engine
+    assert window.call_incoming_sound.play_calls == 1
+    assert len(window.announcements) == 1
+
+
 @pytest.mark.parametrize("enabled, beeps", [(True, 1), (False, 0)])
 def test_the_beep_follows_the_sound_of_a_received_call(enabled, beeps):
     window = _Window()

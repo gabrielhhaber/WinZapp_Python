@@ -1,4 +1,4 @@
-"""The others see this microphone as muted (core/call_mute_state.py, Neonize)."""
+"""The others see this microphone as muted (core/call_mute_state.py)."""
 from types import SimpleNamespace
 
 import pytest
@@ -121,6 +121,66 @@ def test_a_failure_is_silent_and_tried_again_at_the_next_change(threads, status)
     assert _states(window) == [True, True] and window.said == []
 
 
+@pytest.fixture
+def page(monkeypatch):
+    """WPPConnect: its engine sends no sound while muted."""
+    window = _Window(muted=True)
+    window._uses_neonize = lambda: False
+    window.pauses = []
+    real = call_mute_state._send
+    monkeypatch.setattr(call_mute_state, "_send", lambda *args: real(*args, pause=window.pauses.append))
+    monkeypatch.setattr(call_mute_state.wx, "CallAfter", lambda fn, *args: fn(*args))
+    return window
+
+
+def _unmute(window, threads, status):
+    tell_mute_state(window)
+    threads()
+    window.status = status
+    window.toggle_call_microphone()
+    threads()
+    return window.said[1:]          # after "microphone unmuted"
+
+
+def test_with_wppconnect_a_microphone_that_stays_silent_is_tried_again_and_said(threads, page):
+    assert _unmute(page, threads, 500) == ["voice_call_unmute_failed"]
+    assert _states(page) == [True] + [False] * call_mute_state.UNMUTE_TRIES
+    assert len(page.pauses) == call_mute_state.UNMUTE_TRIES - 1
+    # muting and unmuting again, as it says, asks once more
+    page.status = 200
+    page.toggle_call_microphone()
+    page.toggle_call_microphone()
+    threads()
+    assert _states(page)[-1] is False and page.said[-1] == "voice_call_microphone_unmuted"
+
+
+def test_with_wppconnect_muting_that_fails_is_silent(threads, page):
+    # WinZapp itself silences it: nothing is heard, only not shown
+    page.status = 500
+    tell_mute_state(page)
+    threads()
+    assert _states(page) == [True] and page.said == []
+
+
+def test_with_wppconnect_nothing_is_said_of_a_call_that_ended_meanwhile(threads, page):
+    first = page._post_call_control
+
+    def post(*args, **kw):
+        if len(page.sent) == 1:
+            page._active_voice_call = None
+        return first(*args, **kw)
+    page._post_call_control = post
+    assert _unmute(page, threads, 500) == []
+    assert _states(page) == [True, False]
+
+
+def test_with_wppconnect_muted_again_while_it_tries(threads, page):
+    pause = page.pauses.append
+    page.pauses = SimpleNamespace(append=lambda _s: (
+        pause(1), setattr(page._call_audio_session, "microphone_muted", True), tell_mute_state(page)))
+    assert _unmute(page, threads, 500) == []
+
+
 def test_an_engine_without_it_is_asked_once(threads):
     window = _Window(muted=True)
     window.status = 501
@@ -131,7 +191,6 @@ def test_an_engine_without_it_is_asked_once(threads):
 
 
 @pytest.mark.parametrize("change", [
-    lambda window: setattr(window, "_uses_neonize", lambda: False),
     lambda window: setattr(window, "_active_voice_call", None),
     lambda window: setattr(window, "_call_audio_session", None),        # a device switch
     lambda window: window._active_voice_call.update(call_id="outgoing:x"),

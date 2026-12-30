@@ -1,4 +1,4 @@
-"""A call that comes in while another one is in progress (Neonize engine only).
+"""A call that comes in while another one is in progress.
 
 It is kept where every received call is (``_active_incoming_calls``), so its end, the
 popup, the bar and the global keys treat it as the others, with ``waiting`` in its
@@ -6,6 +6,10 @@ details. While it waits it beeps once instead of ringing and does not touch the 
 of the call in progress; answering it hangs that one up first (``hang_up_and_answer``),
 and it rings like any other once that one is over by itself (``call_is_over``).
 Everything here runs on the GUI thread.
+
+The Neonize engine holds several calls. WhatsApp Web's holds one: with WPPConnect the
+server keeps the offer of the second out of it until the first is over
+(``api_patches/src/util/callWaiting.ts``) and marks its event ``waiting``.
 """
 import logging
 
@@ -26,12 +30,14 @@ def button_label_key(key: str, waiting: bool) -> str:
     return SWAP_LABELS.get(key, key) if waiting else key
 
 
-def can_wait(window, active: dict, call_id: str) -> bool:
-    """Whether a call offered during the call *active* is announced: another call, on
-    the engine that can hold two."""
+def can_wait(window, active: dict, event: dict) -> bool:
+    """Whether the call of *event*, offered during the call *active*, is announced:
+    another call, which the engine can hold or the server keeps for it."""
+    call_id = event.get("id")
     if not call_id or call_id in (active.get("call_id"), active.get("identity")):
         return False
-    return bool(getattr(window, "_uses_neonize", lambda: False)())
+    return (event.get("waiting") is True
+            or bool(getattr(window, "_uses_neonize", lambda: False)()))
 
 
 def any_waiting(window) -> bool:
@@ -69,7 +75,8 @@ def hang_up_and_answer(window, identity: str, with_video) -> bool:
 
 
 def call_in_progress(window) -> None:
-    """Another call was answered while these rang: they wait from now on."""
+    """Another call was answered while these rang: they wait from now on. Not with
+    WPPConnect, which has no second call to answer later (see above)."""
     if not getattr(window, "_uses_neonize", lambda: False)():
         return
     ringing = [identity for identity, details in _received(window)

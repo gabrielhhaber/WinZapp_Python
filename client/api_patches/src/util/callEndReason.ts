@@ -113,33 +113,3 @@ export function installCallEndReasonsInPage(): boolean {
     'generateCallLogFromEventCallMissed', win.__winzappCallEnds.missed);
   return ending && missed;
 }
-
-// page -> the install under way; a later one (a reload) replaces it
-const rounds = new WeakMap<object, number>();
-
-/** Installs it now and on every page load. The modules come with WhatsApp Web's
- * VoIP code, some time after the login, so it goes on trying. */
-export function installCallEndReasons(client: any, logger: any) {
-  const page = client?.page;
-  if (!page) return;
-  const known = rounds.has(page);           // wired again by a reconnection
-  const start = () => {
-    const mine = (rounds.get(page) || 0) + 1;
-    rounds.set(page, mine);
-    const install = (attempt: number) => {
-      if (rounds.get(page) !== mine || page.isClosed?.()) return;
-      page.evaluate(installCallEndReasonsInPage)
-        .then((installed: boolean) => {
-          if (installed) logger?.info?.(`[${client.session}] call end reasons installed`);
-          else setTimeout(() => install(attempt + 1), attempt < 60 ? 1000 : 15000);
-        })
-        .catch((e: any) => {
-          // A navigation destroys the context; the load that follows starts over.
-          logger?.warn?.(`[callEndReason] install failed: ${e?.message || e}`);
-        });
-    };
-    install(0);
-  };
-  if (!known) page.on('load', start);
-  start();
-}

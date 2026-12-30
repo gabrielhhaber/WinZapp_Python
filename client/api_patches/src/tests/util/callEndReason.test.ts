@@ -1,4 +1,4 @@
-import { installCallEndReasons, installCallEndReasonsInPage } from '../../util/callEndReason';
+import { installCallEndReasonsInPage } from '../../util/callEndReason';
 
 const ENDING = 'WAWebVoipActionWriteCallLogEventCallEnding';
 const MISSED = 'WAWebVoipActionWriteCallLogEventCallMissed';
@@ -148,20 +148,4 @@ test('the marks of another patch on the same function stay', () => {
   modules[ENDING].generateCallLogFromNativeCallEndingEvent.__winzappGroups = true;
   installInPage();
   expect(modules[ENDING].generateCallLogFromNativeCallEndingEvent.__winzappGroups).toBe(true);
-});
-
-test('a session wired again does not listen to the page twice, and one install goes on', async () => {
-  const answers: Array<(ok: boolean) => void> = [];
-  const page = {
-    on: jest.fn(),
-    evaluate: jest.fn(() => new Promise<boolean>((resolve) => { answers.push(resolve); })),
-  };
-  const client = { page, session: 's' };
-  installCallEndReasons(client, null);
-  installCallEndReasons(client, null);
-  expect(page.on).toHaveBeenCalledTimes(1);
-  answers.forEach((answer) => answer(false));
-  await Promise.resolve(); await Promise.resolve();
-  jest.advanceTimersByTime(1000);
-  expect(page.evaluate).toHaveBeenCalledTimes(3);       // two calls, one of them retried
 });

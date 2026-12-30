@@ -2716,7 +2716,7 @@ class CallsMixin:
         # Keep the call already held by this window, including while it dials:
         # the new one waits (call_waiting.py), or stays on the phone.
         active = getattr(self, "_active_voice_call", None)
-        if active and not call_waiting.can_wait(self, active, call_id):
+        if active and not call_waiting.can_wait(self, active, event):
             return
         call_settings = getattr(self, "settings", {}).get("calls", {})
         if not call_settings.get("alerts_enabled", True):

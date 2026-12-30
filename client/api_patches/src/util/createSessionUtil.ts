@@ -45,7 +45,7 @@ import { installProfilePictureBridge } from './profilePictureBridge';
 import { installBlockStateBridge } from './blockStateBridge';
 import { installPrivacyEventsBridge } from './privacyEventsBridge';
 import { installEventsWatchBridge } from './eventsWatchBridge';
-import { installCallEndReasons } from './callEndReason';
+import { installCallPageHooks } from './callPageHooks';
 import { installCallParticipantsBridge } from './callParticipantsBridge';
 import {
   autoDownload,
@@ -1724,7 +1724,7 @@ export default class CreateSessionUtil {
     // VoIP ringing is time-sensitive. Install this first so message history,
     // presence subscriptions, and unread synchronization cannot delay or
     // swallow the incoming-call notification.
-    installCallEndReasons(client, req.logger);
+    installCallPageHooks(client, req.logger);
     await this.onIncomingCallDirect(client, req);
     await this.listenMessages(client, req);
 
@@ -2005,7 +2005,8 @@ export default class CreateSessionUtil {
           isGroup: boolean,
           groupJid: string,
           callTimestamp: number,
-          observedAt: number
+          observedAt: number,
+          waiting?: boolean
         ) => {
           req.io.to(`session:${client.session}`).emit('incomingcall', {
             session: client.session,
@@ -2019,6 +2020,8 @@ export default class CreateSessionUtil {
               groupJid: groupJid,
               timestamp: callTimestamp,
               observedAt: observedAt,
+              // it came in during another call and waits (callWaiting.ts)
+              ...(waiting ? { waiting: true } : {}),
             },
           });
         }
@@ -2736,6 +2739,9 @@ export default class CreateSessionUtil {
           ]);
           const callStatePollTick = () => {
             (window as any).__winzappCallStatePollLastTick = Date.now();
+            try {
+              (window as any).__winzappCallWaiting?.tick();
+            } catch (_) { /* the call in progress is still followed */ }
             try {
               let activeCall: any = null;
               for (const store of stores) {
