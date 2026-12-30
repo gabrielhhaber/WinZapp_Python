@@ -34,8 +34,4 @@ def _window_paragraph(locale):
 
 @pytest.mark.parametrize("locale", LOCALES)
 def test_the_guide_names_the_letters_of_the_buttons(locale):
-    paragraph = _window_paragraph(locale)
-    assert "Alt" in paragraph
-    named = re.findall(r"Alt\+(\w)\b", paragraph)
-    # a locale may only say that the letter is the underlined one
-    assert not named or named == _button_letters(locale)
+    assert re.findall(r"Alt\+(\w)\b", _window_paragraph(locale)) == _button_letters(locale)
