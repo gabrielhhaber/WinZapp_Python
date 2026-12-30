@@ -393,6 +393,12 @@ What the patches carry today:
   outgoing call after 5 s when no other device preaccepted (0055 waited for
   devices that are switched off); a received call nobody answered whose end
   never arrived is dropped after 3 min, with nothing sent.
+- **meowcaller 0069**: an answered one-to-one call whose relay channel dies opens
+  another one, on the relay in use and then on the others (the dials of 0060),
+  instead of ending with `media_failed`; it ends when none answers. Group calls
+  already did (0034). The failover of 0043 records the relay it moved to. The
+  log says `relay channel of the call failed; opening another`. Go tests on a
+  loopback relay, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

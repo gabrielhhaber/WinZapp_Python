@@ -1,0 +1,266 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Tue, 29 Dec 2026 22:04:14 -0300
+Subject: [PATCH] Open a one-to-one call's media again when its relay channel
+ dies
+
+Only a group call did; a one-to-one call ended with media_failed at the first
+break of the network. An answered call now opens another channel on the relay in
+use, then on the others of the allocation, as at the start of the call, and the
+peer is told a change of relay. The failover records the relay it moved to, so
+that this and a later group call start from the right one.
+---
+ engine_media.go             | 44 +++++++++++++++++----
+ engine_media_failed.go      | 29 ++++++++++----
+ engine_media_failed_test.go | 79 +++++++++++++++++++++++++++++++++++++
+ relay_reconnect.go          | 18 +++++++++
+ 4 files changed, 155 insertions(+), 15 deletions(-)
+
+diff --git a/engine_media.go b/engine_media.go
+index 5d812db..f2487e0 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -617,6 +617,21 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		}
+ 		return true
+ 	}
++	// moveDirectMedia puts a one-to-one call's media on the channel just opened on the
++	// chosen relay of nextRelay. The caller holds movingRelay.
++	moveDirectMedia := func(next *relay.RelayMediaChannel, nextAllocate []byte, nextRelay *relayData) bool {
++		var pingTx [12]byte
++		_, _ = rand.Read(pingTx[:])
++		consentPing := stun.BuildWhatsappPing(pingTx, log)
++		_, _ = next.Send(consentPing[:])
++		allocateState.Replace(nextAllocate)
++		activeRelay.Store(nextRelay)
++		if !ch.Switch(next, relayRetireDelay) {
++			return false // the media ended meanwhile
++		}
++		e.videoRelayMoved(callID)
++		return true
++	}
+ 	// A relay that answers the allocate but never bridges the peer's media: move to
+ 	// the next relay of the allocation, and end the call when none does
+ 	// (relay_failover.go). Group calls move relays through their own allocations.
+@@ -637,6 +652,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				if groupMode.Load() {
+ 					return // the call became a group call: its own allocations move the relay
+ 				}
++				if movingRelay.Load() {
++					continue // the channel broke and is being opened again
++				}
+ 				e.mu.Lock()
+ 				localAnswered := e.calls[callID] != nil && e.calls[callID].localAnswered
+ 				e.mu.Unlock()
+@@ -648,19 +666,19 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				case relayFailoverMove:
+ 					log.Warn().Str("call_id", callID).Str("to", ep.relayName).
+ 						Msg("relay delivered no media; moving the call to the next relay")
++					if !movingRelay.CompareAndSwap(false, true) {
++						continue
++					}
+ 					next, nextAllocate, moveErr := e.connectAndAllocateEndpoint(ctx, rd, ep, streamSsrcs, inbound)
+ 					if moveErr != nil {
++						movingRelay.Store(false)
+ 						log.Warn().Err(moveErr).Str("call_id", callID).Str("relay_name", ep.relayName).
+ 							Msg("could not move the call to the next relay")
+ 						continue
+ 					}
+-					var pingTx [12]byte
+-					_, _ = rand.Read(pingTx[:])
+-					consentPing := stun.BuildWhatsappPing(pingTx, log)
+-					_, _ = next.Send(consentPing[:])
+-					allocateState.Replace(nextAllocate)
+-					ch.Switch(next, relayRetireDelay)
+-					e.videoRelayMoved(callID)
++					// Not told to the peer: this looks for the relay the peer is on.
++					moveDirectMedia(next, nextAllocate, rd.choosing(ep.relayName))
++					movingRelay.Store(false)
+ 				case relayFailoverGiveUp:
+ 					log.Warn().Str("call_id", callID).
+ 						Msg("no relay delivered any media; ending the call")
+@@ -1058,6 +1076,18 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 					Msg("group relay channel failed; media moved to a new channel")
+ 				continue
+ 			}
++			// The same for an answered one-to-one call, on any relay of its allocation.
++			if relayRecoveries < relayReconnectMaxRuns && !groupMode.Load() && ctx.Err() == nil && !silenced.Load() &&
++				e.callAnswered(callID) &&
++				reconnectDirectRelay(ctx, &movingRelay, activeRelay.Load, func(failed *relayData) bool {
++					log.Warn().Err(err).Str("call_id", callID).Msg("relay channel of the call failed; opening another")
++					next, nextAllocate, nextRelay, dialErr := e.connectFirstRelay(ctx, callID, failed, streamSsrcs, inbound)
++					return dialErr == nil && moveDirectMedia(next, nextAllocate, nextRelay)
++				}) {
++				relayRecoveries++
++				log.Warn().Str("call_id", callID).Int("recovery", relayRecoveries).Msg("the call's media is on a new channel")
++				continue
++			}
+ 			return fmt.Errorf("relay recv: %w", err)
+ 		}
+ 		relayRecoveries = 0
+diff --git a/engine_media_failed.go b/engine_media_failed.go
+index 112cd34..cffda0b 100644
+--- a/engine_media_failed.go
++++ b/engine_media_failed.go
+@@ -61,27 +61,40 @@ func (e *engine) relayReached(callID string, rd *relayData, ep *relayEndpoint, i
+ 	if ep.relayName == relayNameOf(rd, inbound) {
+ 		return rd
+ 	}
+-	reached := *rd
+-	reached.preferred = ep.relayName
++	reached := rd.choosing(ep.relayName)
+ 	e.mu.Lock()
+ 	m := e.calls[callID]
+ 	if m == nil || m.group || m.relay == nil {
+ 		e.mu.Unlock()
+-		return &reached
++		return reached
+ 	}
+-	current := *m.relay
+-	current.preferred = ep.relayName
+-	if relayNameOf(&current, inbound) != ep.relayName {
++	current := m.relay.choosing(ep.relayName)
++	if relayNameOf(current, inbound) != ep.relayName {
+ 		current = reached // newer data without the relay in use
+ 	}
+-	m.relay = &current
++	m.relay = current
+ 	told, to, creator := m.ownRelayLatencySent, m.from, m.creator
+ 	m.ownRelayLatencySent = false
+ 	e.mu.Unlock()
+ 	if told {
+ 		e.reportOwnRelay(callID, to, creator)
+ 	}
+-	return &reached
++	return reached
++}
++
++// choosing is a copy of rd that chooses the relay of that name while it lists it.
++func (rd *relayData) choosing(relayName string) *relayData {
++	copied := *rd
++	copied.preferred = relayName
++	return &copied
++}
++
++// callAnswered reports whether the call is still there and somebody took it.
++func (e *engine) callAnswered(callID string) bool {
++	e.mu.Lock()
++	defer e.mu.Unlock()
++	m := e.calls[callID]
++	return m != nil && !m.unanswered()
+ }
+ 
+ func (e *engine) callIsGroup(callID string) bool {
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index f808b38..ff0aa6e 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -255,3 +255,82 @@ func TestASwitchAfterTheMediaEndedIsRefused(t *testing.T) {
+ 		t.Fatal("took a relay nobody will close")
+ 	}
+ }
++
++// closingFirst makes the relay drop its first channel a moment after it opened.
++func closingFirst(r *loopbackRelay) {
++	r.onOpen = func(n int, conn net.Conn) {
++		if n == 0 {
++			time.AfterFunc(300*time.Millisecond, func() { _ = conn.Close() })
++		}
++	}
++}
++
++func TestAnAnsweredCallGoesOnWhenItsRelayChannelDies(t *testing.T) {
++	quickDials(t)
++	firstRelayDialLimit = 2 * time.Second
++	for _, direction := range []CallDirection{CallDirectionIncoming, CallDirectionOutgoing} {
++		r := newLoopbackRelay(t)
++		closingFirst(r)
++		eng, m, terminates, ended := directCall(t, direction, [][]byte{{1, 2, 3}}, r.port)
++		m.localAnswered = true
++		m.call.markPeerAccepted()
++		eng.maybeStartMedia("CID")
++		eventually(t, "microphone on a new channel", 10*time.Second, func() bool { return r.rtp[1].Load() >= 5 })
++		eventually(t, "keepalive on the new channel", 6*time.Second, func() bool { return r.stun[1].Load() >= 3 })
++		if len(ended) != 0 || terminates.Load() != 0 {
++			t.Fatal("the call was ended")
++		}
++		eng.finishCall("CID", "test")
++	}
++}
++
++// The relay is gone for good: the call changes to another and the peer is told.
++func TestAnAnsweredCallMovesWhenItsRelayIsGone(t *testing.T) {
++	quickDials(t)
++	first, second := newLoopbackRelay(t), newLoopbackRelay(t)
++	closingFirst(first)
++	eng, m, _, _ := directCall(t, CallDirectionIncoming, [][]byte{{1, 2, 3}}, first.port, second.port)
++	first.slow = time.Minute
++	m.localAnswered, m.ownRelayLatencySent = true, true
++	told := make(chan string, 4)
++	eng.sendCallNode = func(_ context.Context, node waBinary.Node) error {
++		if rl := findChild(&node, "relaylatency"); rl != nil {
++			told <- rl.GetChildren()[0].AttrGetter().String("relay_name")
++		}
++		return nil
++	}
++	// The dial of the relay that is up is not raced against a shortened limit.
++	firstRelayDialLimit = 1500 * time.Millisecond
++	eng.maybeStartMedia("CID")
++	eventually(t, "microphone on the second relay", 15*time.Second, func() bool { return second.rtp[0].Load() >= 5 })
++	if len(told) != 1 || <-told != "b" {
++		t.Fatal("the peer was not told the relay in use, once")
++	}
++}
++
++func TestReconnectingADirectCall(t *testing.T) {
++	old, moved := &relayData{}, &relayData{}
++	var inUse atomic.Pointer[relayData]
++	inUse.Store(old)
++	active := inUse.Load
++	var moving atomic.Bool
++	dials := 0
++	dial := func(*relayData) bool { dials++; return dials > 1 }
++	if reconnectDirectRelay(context.Background(), &moving, active, dial) || moving.Load() {
++		t.Fatal("a failed dial counted as reconnected, or kept the turn")
++	}
++	if !reconnectDirectRelay(context.Background(), &moving, active, dial) || dials != 2 {
++		t.Fatal("not reconnected")
++	}
++	// The failover was already moving the media.
++	moving.Store(true)
++	time.AfterFunc(20*time.Millisecond, func() { inUse.Store(moved); moving.Store(false) })
++	if !reconnectDirectRelay(context.Background(), &moving, active, dial) || dials != 2 {
++		t.Fatal("dialed although the media was already moved")
++	}
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if reconnectDirectRelay(ctx, &moving, active, dial) || dials != 2 {
++		t.Fatal("dialed for a call that ended")
++	}
++}
+diff --git a/relay_reconnect.go b/relay_reconnect.go
+index 64d7d57..32d3d32 100644
+--- a/relay_reconnect.go
++++ b/relay_reconnect.go
+@@ -82,3 +82,21 @@ func (e *engine) reconnectGroupRelay(
+ 	}
+ 	return false
+ }
++
++// reconnectDirectRelay opens the media of a one-to-one call again through dial, given the
++// relay data in use when its channel died. A move under way is waited for: when it
++// succeeded there is nothing left to do. relaySilenceLimit ends a call whose relays stay
++// out of reach.
++func reconnectDirectRelay(ctx context.Context, moving *atomic.Bool, active func() *relayData, dial func(failed *relayData) bool) bool {
++	failed := active()
++	for !moving.CompareAndSwap(false, true) {
++		if !waitFor(ctx, relayReconnectBusyWait) {
++			return false
++		}
++	}
++	defer moving.Store(false)
++	if ctx.Err() != nil {
++		return false
++	}
++	return active() != failed || dial(failed)
++}
