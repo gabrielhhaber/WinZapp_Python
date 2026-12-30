@@ -471,7 +471,7 @@ class Pending:
         self._accepted = {}
         self._offers = {}       # id -> ({"groupJid", "isVideo", "isMultiparty"}, when)
         self._remote_busy = {}
-        self._ended = {}        # id -> None, the oldest first
+        self._ended = {}        # id -> its offer or None, the oldest first
         self._lock = threading.RLock()
 
     def remember_remote_call(self, call_id, now, lifetime=REMOTE_BUSY_TTL):
@@ -494,10 +494,17 @@ class Pending:
         """`call_id` no longer rings here, whatever happens to it elsewhere."""
         with self._lock:
             self._remote_busy.pop(call_id, None)
-            self._ended.pop(call_id, None)
-            self._ended[call_id] = None
+            told_before = self._ended.pop(call_id, None)
+            self._ended[call_id] = self.offer_of(call_id) or told_before
             while len(self._ended) > ENDED_KEPT:
                 self._ended.pop(next(iter(self._ended)))
+
+    def ended_offer(self, call_id):
+        """What the offer of a call that is over said (as offer_of), or None. WhatsApp can
+        tell an end twice, and the second must not take a group call for the caller's
+        private one (group_unknown)."""
+        with self._lock:
+            return self._ended.get(call_id)
 
     def accept(self, call_id, server_ts, now):
         """The CallAccept: someone answered on another device. Our own answer
@@ -700,7 +707,7 @@ def register_events(cli, s):
         """The end of a call: a CallTerminate, or an ended offer with its `reason`."""
         try:
             data = end_event(e, time.time(), reason)
-            offer = s.ringing_calls.offer_of(data["id"])
+            offer = s.ringing_calls.offer_of(data["id"]) or s.ringing_calls.ended_offer(data["id"])
             data = with_offer(data, offer)
             placed_media = getattr(s, "call_media", None)
             mine = {msgmap.jid_wpp(getattr(s, "me", "") or ""),

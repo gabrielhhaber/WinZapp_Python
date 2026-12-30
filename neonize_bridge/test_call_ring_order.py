@@ -28,9 +28,10 @@ def wired(monkeypatch):
     monkeypatch.setattr(calls.time, "time", lambda: clock[0])
     monkeypatch.setattr(calls.threading, "Timer",
                         lambda *args: timers.append(args) or N(start=lambda: None))
-    monkeypatch.setattr(calls, "record_end", lambda *args: None)
+    ends = []
+    monkeypatch.setattr(calls, "record_end", lambda s, e, data, *rest: ends.append((data, rest[-1])))
     calls.register_events(client, session)
-    return N(media=media, sent=sent, timers=timers, clock=clock,
+    return N(media=media, sent=sent, ends=ends, timers=timers, clock=clock,
              fire=lambda name, e: handlers[getattr(events, name)](client, e),
              states=lambda: {state for _, _, state in sent})
 
@@ -99,6 +100,17 @@ def test_the_phones_answer_ends_the_ring_when_this_clock_is_behind(wired):
     assert wait == calls.ACCEPT_SETTLE
     end_ring(*args)
     assert "HANDLED_REMOTELY" in wired.states()
+
+
+def test_a_second_end_still_knows_the_group_call_nobody_named(wired, monkeypatch):
+    """Filed without its offer it reads as a private call of the caller."""
+    monkeypatch.setattr(calls, "resolve_multiparty_group", lambda *args: "")
+    wired.fire("CallOfferEv", offer(node("offer", children=[node("group_info")]), ts=START))
+    wired.fire("CallAcceptEv", phone_accept("C1"))
+    for _ in range(3):
+        wired.fire("CallTerminateEv", terminate())
+    assert len(wired.ends) == 3
+    assert all(calls.group_unknown(known, data) for data, known in wired.ends)
 
 
 @pytest.mark.parametrize("server_ts, live", [
