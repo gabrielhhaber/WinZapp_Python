@@ -216,9 +216,9 @@ class _HotkeyCapture(wx.TextCtrl):
 
 
 from core.utils import DEFAULT_SETTINGS, SEARCH_NORMALIZATION_MODES, search_normalization_mode, GROUP_MEDIA_TYPES, AUTO_DOWNLOAD_MEDIA_TYPES
-from core import local_api_port, save_location
+from core import local_api_port, save_location, time_choices
 from core import message_drafts
-from core.locale_format import speed_text
+from core.locale_format import regional_pattern, speed_text
 from core.profile_backup import (
     CLOSE_HOURS_MINIMUM, DEFAULT_CLOSE_HOURS, DEFAULT_LIVE_HOURS, LIVE_HOURS_MINIMUM,
     parse_hours_field, stored_hours,
@@ -2108,6 +2108,13 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self._space_selects_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
         )
 
+        self._schedule_12_hour_cb = wx.CheckBox(
+            self._selection_page, label=i18n.t("ui_schedule_12_hour_time")
+        )
+        selection_sizer.Add(
+            self._schedule_12_hour_cb, 0, wx.LEFT | wx.TOP | wx.RIGHT | wx.BOTTOM, 8
+        )
+
         self._escape_clears_selection_cb = wx.CheckBox(
             self._selection_page, label=i18n.t("ui_escape_clears_selection")
         )
@@ -2931,6 +2938,9 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
         )
         if wanted(unit, "chats"):
             self._space_selects_cb.SetValue(bool(space_selects))
+            self._schedule_12_hour_shown = time_choices.uses_12_hour(
+                self.main_window.settings, regional_pattern(self.main_window.i18n.t, "time"))
+            self._schedule_12_hour_cb.SetValue(self._schedule_12_hour_shown)
 
         escape_clears_selection = self.main_window.settings.get("user_interface", {}).get(
             "escape_clears_selection", True
@@ -4576,6 +4586,10 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             self.main_window.settings.setdefault("user_interface", {})[
                 "space_selects_in_selection_mode"
             ] = self._space_selects_cb.GetValue()
+            time_choices.store_choice(
+                self.main_window.settings, self._schedule_12_hour_shown,
+                self._schedule_12_hour_cb.GetValue())
+            self._schedule_12_hour_shown = self._schedule_12_hour_cb.GetValue()
             self.main_window.settings.setdefault("user_interface", {})[
                 "escape_clears_selection"
             ] = self._escape_clears_selection_cb.GetValue()
@@ -5473,6 +5487,7 @@ class SettingsDialog(LazyUnitsMixin, InputDeviceChoicesMixin, ShortcutsTabMixin,
             confirmations_checklist.relabel(self._confirmations_list, i18n)
         if ready(self, "chats"):
             self._space_selects_cb.SetLabel(i18n.t("ui_space_selects_in_selection_mode"))
+            self._schedule_12_hour_cb.SetLabel(i18n.t("ui_schedule_12_hour_time"))
             self._escape_clears_selection_cb.SetLabel(i18n.t("ui_escape_clears_selection"))
             self._escape_clears_filters_cb.SetLabel(i18n.t("ui_escape_clears_filters"))
             self._escape_clears_message_search_cb.SetLabel(

@@ -157,7 +157,7 @@ def test_a_window_with_date_fields_never_takes_a_format_it_cannot_read(monkeypat
     from ui.dialogs.schedule_dialog import ScheduleMessageDialog
     pin_regional_format(monkeypatch, date="%m/%d/%Y", time=hours)
     window = NS(i18n=_i18n())
-    assert _opened(ScheduleMessageDialog, window)._formats == ("%m/%d/%Y", used)
+    assert _opened(ScheduleMessageDialog, window)._date_fmt == "%m/%d/%Y"
     assert _opened(EventDialog, window)._formats == ("%m/%d/%Y", used)
     pin_regional_format(monkeypatch, date="%m/%d", time=hours)
     assert _opened(ChatExportDialog, None, window, "Ana", None)._date_format == "%d/%m/%Y"
@@ -173,8 +173,9 @@ def test_a_schedule_is_read_in_the_format_it_was_shown_in(monkeypatch):
     from ui.dialogs.schedule_dialog import ScheduleMessageDialog
     when, ended = _future().replace(day=5), []
     pin_regional_format(monkeypatch, date="%m/%d/%Y", time="%I:%M %p")      # changed after it opened
-    dialog = NS(_mw=NS(i18n=_i18n()), _formats=("%d/%m/%Y", "%H:%M"), attachment="",
-                _date=_field(when.strftime("%d/%m/%Y")), _time=_field("17:30"),
+    dialog = NS(_mw=NS(i18n=_i18n()), _date_fmt="%d/%m/%Y", _twelve=False, attachment="",
+                _choosing=False, _date=_field(when.strftime("%d/%m/%Y")),
+                _hour=NS(GetSelection=lambda: 17), _minute=NS(GetSelection=lambda: 30), _meridiem=None,
                 _text=_field("oi"), EndModal=ended.append)
     monkeypatch.setattr("ui.dialogs.schedule_dialog.sm.validate", lambda *args: "")
     ScheduleMessageDialog._on_ok(dialog)
