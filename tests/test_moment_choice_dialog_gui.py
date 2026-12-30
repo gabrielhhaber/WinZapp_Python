@@ -17,7 +17,7 @@ class _I18n:
 def test_the_buttons_are_written_from_the_catalog(wx_app):
     frame = hidden_frame()
     try:
-        dialog = MomentChoiceDialog(frame, _I18n(), "title", [0, 3600], str)
+        dialog = MomentChoiceDialog(frame, _I18n(), "title", [1_825_000_000, 1_825_003_600], str)
         try:
             labels = {c.GetId(): c.GetLabel() for c in dialog.GetChildren()[0].GetChildren()
                       if isinstance(c, wx.Button)}
