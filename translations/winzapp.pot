@@ -21432,6 +21432,12 @@ msgid ""
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
@@ -22602,6 +22608,27 @@ msgstr ""
 #: client/ui/dialogs/transcription_windows.py
 msgctxt "transcription_folders_button"
 msgid "&Models folder and models in other folders..."
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr ""
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

@@ -22699,6 +22699,12 @@ msgstr ""
 "vypněte: v Místním přepisu nebo v Online AI: přepisy a popisy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr "Grafická karta je zaneprázdněná. Přepisy zůstávají ve frontě."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
@@ -22708,7 +22714,7 @@ msgstr "&Automatický přepis přijatých hlasových zpráv a videí:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Nejprve přepisovat zvuk z otevřené &konverzace"
+msgstr "Nejprve přepisovat zvu&k z otevřené &konverzace"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -24000,6 +24006,27 @@ msgstr "Přepis dokončen."
 msgctxt "transcription_folders_button"
 msgid "&Models folder and models in other folders..."
 msgstr "Složk&a modelů a modely v jiných složkách..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr "Použít procesor"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr "Přesto použít grafickou kartu"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr "Když je &grafická karta zaneprázdněná:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
+msgstr "Počkat a ponechat zvuk ve frontě"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"

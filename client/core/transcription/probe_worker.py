@@ -76,12 +76,12 @@ def decode(data) -> device.HardwareProbe:
     return device.HardwareProbe(**values)
 
 
-def probe(popen=subprocess.Popen, clock=time.monotonic) -> device.HardwareProbe:
+def probe(popen=subprocess.Popen, clock=time.monotonic, fresh=False) -> device.HardwareProbe:
     """Measure in a child process, or give a recent answer. Never raises."""
     global _last
     with _probe_lock:
         generation = device.cuda_library_generation()
-        if (_last is not None and _last[1] == generation
+        if (not fresh and _last is not None and _last[1] == generation
                 and clock() - _last[0] < REUSE_SECONDS):
             return _last[2]
         answer, measured = _ask_child(popen)

@@ -22767,6 +22767,12 @@ msgstr ""
 "ve Betimleme bölümünde."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr "Ekran kartı meşgul. Yazıya dökmeler kuyrukta bekliyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
@@ -22776,7 +22782,7 @@ msgstr "Alınan &sesli mesajların ve videoların otomatik dökümü:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Önce açık sohbetin seslerini yazıya &dök"
+msgstr "Ön&ce açık sohbetin seslerini yazıya &dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -22800,7 +22806,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "&Kapatırken kuyruğu sakla ve sonraki açılışta sürdür"
+msgstr "&Kapatırken &kuyruğu sakla ve sonraki açılışta sürdür"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -24082,6 +24088,27 @@ msgstr "Yazıya döküm tamamlandı."
 msgctxt "transcription_folders_button"
 msgid "&Models folder and models in other folders..."
 msgstr "M&odeller klasörü ve diğer klasörlerdeki modeller..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr "İşlemciyi kullan"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr "Yine de ekran kartını kullan"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr "Ekran kartı meşgulken &davranış:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
+msgstr "Bekle ve sesleri kuyrukta tut"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"

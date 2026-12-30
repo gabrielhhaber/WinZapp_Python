@@ -23108,6 +23108,12 @@ msgstr ""
 "trascrizioni e descrizioni."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr "La scheda grafica è occupata. Le trascrizioni restano in coda."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
@@ -23117,7 +23123,7 @@ msgstr "Trascrizione auto&matica di messaggi vocali e video ricevuti:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Trascrivi prima gli audio della chat c&he hai aperta"
+msgstr "Trascrivi prima gli audio della chat c&he &hai aperta"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -23142,7 +23148,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "&Conserva la coda alla chiusura e riprendila al prossimo avvio"
+msgstr "&Conserva la &coda alla chiusura e riprendila al prossimo avvio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -24479,6 +24485,27 @@ msgstr "Trascrizione terminata."
 msgctxt "transcription_folders_button"
 msgid "&Models folder and models in other folders..."
 msgstr "Ca&rtella dei modelli e quelli in altre cartelle..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr "Usa il processore"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr "Usa comunque la scheda grafica"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr "&Quando la scheda grafica è occupata:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
+msgstr "Attendi e tieni gli audio in coda"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"

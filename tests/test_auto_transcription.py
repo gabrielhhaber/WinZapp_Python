@@ -329,6 +329,7 @@ class TestTheNoticeIsNotRepeated:
 class TestAFullMemoryIsNotAWrongSetup:
     def test_no_model_fitting_the_free_memory_neither_pauses_nor_speaks(self, fake_run):
         window = _Window()
+        window.settings.setdefault("transcription", {})["auto_gpu_busy"] = "gpu"
         fake_run.resolution = type("R", (), {
             "model_id": None, "model_none_reason": preferences.MODEL_NONE_NOTHING_FITS})()
         _fail(window, fake_run, errors.MODEL_NOT_INSTALLED)

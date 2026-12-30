@@ -140,7 +140,8 @@ class MessageTranscription:
                  on_phase=None, on_progress=None, on_finished=None,
                  probe=None, list_installed=None, available_backends=None,
                  make_job=None, decrypt=None, clock=None, retry_of=None,
-                 external_references=()):
+                 external_references=(), gpu_gate=None):
+        self._gpu_gate = gpu_gate
         self._msg = msg
         self._settings = settings
         self._key = key
@@ -510,6 +511,7 @@ class MessageTranscription:
         created = self._make_job(
             audio_path, self.ffmpeg, self.models_root, resolution.model_id,
             **({"initial_prompt": prompt} if prompt else {}),
+            **({"gpu_gate": self._gpu_gate} if self._gpu_gate else {}),
             language=resolution.language,
             device_preference=device_preference,
             backend_id=resolution.backend_id,

@@ -81,6 +81,9 @@ STOPPED = "stopped"
 #: What run_one answers for an item that is still owed: its key is not
 #: remembered, so it may be submitted again.
 RETRY = "retry"
+#: Not now: the item goes back to the front and the queue waits LATER_SECONDS.
+LATER = "later"
+LATER_SECONDS = 60.0
 
 #: Settings > Local transcription (both off unless ticked).
 SETTING_RESUME_PENDING = "auto_resume_pending"
@@ -342,6 +345,7 @@ class AutoTranscriptionQueue:
         #: keys already run, oldest first (a dict keeps the order)
         self._done_keys = {}
         self._paused_until = 0.0
+        self._deferred_until = 0.0
         self._stopped = False
         self._thread = None
         if start_worker:
@@ -386,6 +390,8 @@ class AutoTranscriptionQueue:
         """End a pause now: what it was waiting for may have been fixed."""
         with self._lock:
             self._paused_until = 0.0
+            self._deferred_until = 0.0
+            self._ready.notify_all()
 
     @property
     def paused(self) -> bool:
@@ -396,6 +402,11 @@ class AutoTranscriptionQueue:
         with self._lock:
             self._stopped = True
             self._ready.notify_all()
+
+    @property
+    def deferred(self) -> bool:
+        with self._lock:
+            return self._clock() < self._deferred_until
 
     @property
     def stopped(self) -> bool:
@@ -424,8 +435,11 @@ class AutoTranscriptionQueue:
     def _work(self):
         while True:
             with self._lock:
-                while not self._waiting and not self._stopped:
-                    self._ready.wait()
+                while not self._stopped:
+                    left = self._deferred_until - self._clock()
+                    if self._waiting and left <= 0:
+                        break
+                    self._ready.wait(left if left > 0 else None)
                 if self._stopped:
                     return
             entry = self._take()
@@ -436,11 +450,16 @@ class AutoTranscriptionQueue:
         """Run one queued entry. Public so that tests can drive the queue by
         hand; the worker thread is the only other caller."""
         key, item = entry
+        later = False
         try:
             if not self.paused and not self._stopped:
                 answer = self._run_one(item)
+                later = answer == LATER
                 with self._lock:
-                    if answer != RETRY:
+                    if later:
+                        self._waiting.insert(0, entry)
+                        self._deferred_until = self._clock() + LATER_SECONDS
+                    elif answer != RETRY:
                         self._done_keys[key] = None
                     while len(self._done_keys) > REMEMBERED_KEYS:
                         self._done_keys.pop(next(iter(self._done_keys)))
@@ -450,11 +469,12 @@ class AutoTranscriptionQueue:
                             type(exc).__name__)
         finally:
             with self._lock:
-                self._pending_keys.discard(key)
+                if not later:
+                    self._pending_keys.discard(key)
 
     def drain(self) -> None:
         """Process everything queued now (tests, with `start_worker=False`)."""
-        while True:
+        while not self.deferred:
             entry = self._take()
             if entry is None:
                 return

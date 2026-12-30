@@ -22988,6 +22988,13 @@ msgstr ""
 "Transcripciones y Descripciones."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr ""
+"La tarjeta gráfica está ocupada. Las transcripciones quedan en la cola."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
@@ -23021,7 +23028,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "&Guardar la cola al cerrar y reanudarla en el próximo inicio"
+msgstr "&Guardar la cola al cerrar &y reanudarla en el próximo inicio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -24346,6 +24353,27 @@ msgstr "Transcripción terminada."
 msgctxt "transcription_folders_button"
 msgid "&Models folder and models in other folders..."
 msgstr "Carpeta de los modelos &y modelos en otras carpetas..."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr "Usar el procesador"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr "Usar la tarjeta gráfica igualmente"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr "Qué &hacer si la tarjeta gráfica está ocupada:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
+msgstr "Esperar y mantener los audios en la cola"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"

@@ -1493,6 +1493,8 @@ DEFAULT_SETTINGS = {
         # Its queue: kept across a restart, and the open conversation first.
         "auto_resume_pending": False,
         "auto_open_chat_first": False,
+        # A busy graphics card: "wait", "cpu" or "gpu" (gpu_gate).
+        "auto_gpu_busy": "wait",
         # Keep results with the message so they are not redone (on), and the
         # per-model overrides {model id: bool}. See stored.cache_enabled_for().
         "cache_enabled": True,

@@ -57,6 +57,7 @@ import logging
 import threading
 import time
 
+from core.transcription import gpu_gate as gpu_gate_module
 from core.transcription import audio_prep, backend as backend_module, device, errors, precision
 from core.transcription import machine_slot, residency as residency_module
 
@@ -99,7 +100,11 @@ class TranscriptionJob:
                  backend=None, backend_id=None, prepared=None,
                  on_phase=None, on_progress=None, on_finished=None,
                  probe=None, external_references=(),
-                 compute_type_preference=precision.AUTO, initial_prompt=""):
+                 compute_type_preference=precision.AUTO, initial_prompt="",
+                 gpu_gate=None):
+        #: gpu_gate(model_id, backend) -> gpu_gate.GO / WAIT / CPU, asked when
+        #: the run is about to use the card. None (by hand): never asked.
+        self._gpu_gate = gpu_gate
         self._audio_path = audio_path
         # The user's vocabulary (vocabulary.py): handed to the backend, never logged.
         self._initial_prompt = initial_prompt or ""
@@ -289,6 +294,17 @@ class TranscriptionJob:
         self.device, self.device_reason = backend.resolve_device(
             self._device_preference, probe
         )
+        if self._gpu_gate is not None and self.device == device.DEVICE_CUDA:
+            verdict = self._gpu_gate(self._model_id, backend)
+            if verdict == gpu_gate_module.WAIT:
+                # No device: nothing was tried, so no re-run on the processor.
+                self.device = None
+                error = errors.TranscriptionError(errors.INSUFFICIENT_VRAM, "card busy")
+                error.card_busy = True
+                raise error
+            if verdict == gpu_gate_module.CPU:
+                self.device = device.DEVICE_CPU
+                self.device_reason = device.REASON_CPU_REQUESTED
         # Through the backend too: faster-whisper honours the user's
         # precision, whisper.cpp's is the model file.
         self.precision = backend.resolve_compute_type(

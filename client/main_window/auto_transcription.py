@@ -33,6 +33,7 @@ from core.transcription import (
     auto_queue,
     errors as transcription_errors,
     external_models,
+    gpu_gate,
     message_run,
     pending_store,
     preferences as transcription_preferences,
@@ -94,7 +95,10 @@ class AutoTranscriptionMixin:
         keep = auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING)
         queue = self._auto_transcription_queue_get()
         # Keeping the queue means keeping all of it, in this session too.
-        queue.max_pending = pending_store.MAX_ENTRIES if keep else auto_queue.MAX_PENDING
+        # So does waiting for the card: what arrives during a game is not dropped.
+        waiting = gpu_gate.policy(self.settings) == gpu_gate.WAIT
+        queue.max_pending = (pending_store.MAX_ENTRIES if keep or waiting
+                             else auto_queue.MAX_PENDING)
         answer = queue.submit(
             (remote_jid, msg_id), (remote_jid, msg_id, msg))
         # Not DUPLICATE: one already done must not come back on the next start.
@@ -185,8 +189,7 @@ class AutoTranscriptionMixin:
         if remote_jid == statuses.STATUS_JID:
             # A status update shares this queue (one transcription at a time)
             # and nothing else: its own setting, media and store.
-            self._run_status_auto_transcription(msg)
-            return
+            return self._run_status_auto_transcription(msg)
         try:
             # Checked again here: the queue holds several runs of minutes each,
             # and the chat may have been locked, or its box cleared, since.
@@ -215,6 +218,7 @@ class AutoTranscriptionMixin:
             is_online=lambda: bool(getattr(self, "_wa_connected", False)),
             fetch_media=self._auto_fetch_media,
             on_finished=_finished,
+            gpu_gate=self._auto_gpu_gate(),
         )
         with self._auto_transcription_lock_get():
             self._auto_transcription_current = run
@@ -234,6 +238,8 @@ class AutoTranscriptionMixin:
             return auto_queue.RETRY  # Quitting: still owed.
         if error is not None:
             resolution = getattr(run, "resolution", None)
+            if self._auto_card_busy(error, resolution):
+                return auto_queue.LATER
             self._auto_transcription_failed(error, resolution)
             code = getattr(error, "code", None)
             # A card or memory in use (a game) is about the moment: still owed.
@@ -246,10 +252,30 @@ class AutoTranscriptionMixin:
             self._forget_pending_transcription(remote_jid, msg_id)
             return
         self._auto_pause_notices_get().forget()
+        self._gpu_busy_said = False
         if result is None or result.is_empty:
             self._forget_pending_transcription(remote_jid, msg_id)
             return
         wx.CallAfter(self._store_auto_transcription, remote_jid, msg_id, result)
+
+    def _auto_gpu_gate(self):
+        chosen = gpu_gate.policy(self.settings)
+        return lambda model_id, backend: gpu_gate.decide(chosen, model_id, backend)
+
+    def _auto_card_busy(self, error, resolution) -> bool:
+        """Whether to wait for the card and try this same one again. Says so
+        once, until a run works again."""
+        code = getattr(error, "code", None)
+        short = (getattr(error, "card_busy", False)
+                 or code == transcription_errors.INSUFFICIENT_VRAM
+                 or auto_queue.nothing_fits_right_now(code, resolution))
+        if not short or gpu_gate.policy(self.settings) != gpu_gate.WAIT:
+            return False
+        if not getattr(self, "_gpu_busy_said", False):
+            self._gpu_busy_said = True
+            logging.info("[transcription] the card is busy: automatic transcription waits")
+            wx.CallAfter(lambda: self.output(self.i18n.t("transcription_auto_gpu_waiting")))
+        return True
 
     def _auto_transcription_lock_get(self):
         lock = getattr(self, "_auto_transcription_lock", None)

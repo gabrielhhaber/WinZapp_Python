@@ -320,6 +320,7 @@ NAMES = {
         'transcription_auto_any_age_check',
         'transcription_auto_resume_check',
         'transcription_auto_open_first_check',
+        'transcription_gpu_busy_label',
         'transcription_status_caption',
         'transcription_status_clear_btn',
         'transcription_substituted_label',

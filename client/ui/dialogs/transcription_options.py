@@ -16,7 +16,7 @@ import wx
 
 from core import auto_transcription_mode as auto_mode
 from core.checklist_control import ChecklistCtrl, RowSwitch
-from core.transcription import residency, vocabulary
+from core.transcription import gpu_gate, residency, vocabulary
 from core.transcription import stored as stored_transcription
 from core.type_ahead_controls import TypeAheadChoice
 from ui.dialogs.settings_pages import dialog_owner
@@ -61,6 +61,11 @@ STATUS_ROWS = (
     ("enter", "transcription_status_enter_check"),
     ("cache", "transcription_status_cache_check"),
 )
+
+
+#: i18n keys of the busy graphics card choice, in gpu_gate.POLICIES order.
+GPU_BUSY_LABELS = ("transcription_gpu_busy_wait", "transcription_gpu_busy_cpu",
+                   "transcription_gpu_busy_gpu")
 
 
 def any_age_box_shown(auto_on) -> bool:
@@ -132,6 +137,14 @@ class TranscriptionOptionsMixin:
         self._transcription_open_first_check = wx.CheckBox(
             page, label=i18n.t("transcription_auto_open_first_check"))
         sizer.Add(self._transcription_open_first_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._transcription_gpu_busy_label = wx.StaticText(
+            page, label=i18n.t("transcription_gpu_busy_label"))
+        sizer.Add(self._transcription_gpu_busy_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._transcription_gpu_busy_choice = TypeAheadChoice(
+            page, choices=[i18n.t(key) for key in GPU_BUSY_LABELS])
+        self._transcription_gpu_busy_choice.SetSelection(0)
+        self._transcription_gpu_busy_choice.Bind(wx.EVT_CHOICE, self._on_gpu_busy_chosen)
+        sizer.Add(self._transcription_gpu_busy_choice, 0, wx.ALL, 8)
         self._transcription_options_page = page
         # Only an AI page already built: one built later connects itself.
         ai_page = vars(self).get("_ai_page")
@@ -161,6 +174,10 @@ class TranscriptionOptionsMixin:
             wx.EVT_BUTTON, self._on_transcription_clear_status_cache
         )
         sizer.Add(self._transcription_status_clear_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+    def _on_gpu_busy_chosen(self, event) -> None:
+        self._mark_dirty()
+        event.Skip()
 
     def _ask_replace_automatic(self, key) -> bool:
         i18n = self.main_window.i18n
@@ -228,7 +245,9 @@ class TranscriptionOptionsMixin:
         boxes = [box for box in (
             vars(self).get("_transcription_any_age_check"),
             vars(self).get("_transcription_resume_check"),
-            vars(self).get("_transcription_open_first_check")) if box is not None]
+            vars(self).get("_transcription_open_first_check"),
+            vars(self).get("_transcription_gpu_busy_label"),
+            vars(self).get("_transcription_gpu_busy_choice")) if box is not None]
         if not boxes:
             return
         shown = any_age_box_shown(self._transcription_auto_check.GetValue())
@@ -342,6 +361,8 @@ class TranscriptionOptionsMixin:
         self._transcription_open_first_check.SetValue(
             bool(section.get("auto_open_chat_first", False))
         )
+        self._transcription_gpu_busy_choice.SetSelection(
+            gpu_gate.POLICIES.index(gpu_gate.policy(self.main_window.settings)))
         self._refresh_auto_choice()
         self._transcription_no_dialog_check.SetValue(
             bool(section.get("run_without_dialog", False))
@@ -359,6 +380,8 @@ class TranscriptionOptionsMixin:
         section["auto_any_age"] = self._transcription_any_age_check.GetValue()
         section["auto_resume_pending"] = self._transcription_resume_check.GetValue()
         section["auto_open_chat_first"] = self._transcription_open_first_check.GetValue()
+        section["auto_gpu_busy"] = gpu_gate.POLICIES[
+            max(self._transcription_gpu_busy_choice.GetSelection(), 0)]
         section["run_without_dialog"] = self._transcription_no_dialog_check.GetValue()
         # Written only when there is something, or something to clear: a user
         # who never used it keeps a settings file without the key.
@@ -398,6 +421,11 @@ class TranscriptionOptionsMixin:
             i18n.t("transcription_auto_resume_check"))
         self._transcription_open_first_check.SetLabel(
             i18n.t("transcription_auto_open_first_check"))
+        self._transcription_gpu_busy_label.SetLabel(i18n.t("transcription_gpu_busy_label"))
+        busy_selected = self._transcription_gpu_busy_choice.GetSelection()
+        for index, key in enumerate(GPU_BUSY_LABELS):
+            self._transcription_gpu_busy_choice.SetString(index, i18n.t(key))
+        self._transcription_gpu_busy_choice.SetSelection(busy_selected)
         self._transcription_vocabulary_label.SetLabel(
             i18n.t("transcription_vocabulary_label")
         )

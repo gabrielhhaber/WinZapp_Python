@@ -1,6 +1,8 @@
 """The queue's "resume on next start" list and "open conversation first"."""
 
-from core.transcription import auto_queue, pending_store
+import pytest
+
+from core.transcription import auto_queue, gpu_gate, pending_store
 
 
 class _Db:
@@ -130,3 +132,50 @@ def test_resuming_does_nothing_with_the_option_off():
     window._resume_pending_transcriptions()
     assert not window.submitted
     assert not hasattr(window, "_pending_transcriptions")
+
+
+def _probe(free, total=4096):
+    return type("P", (), {"free_vram_mb": free, "total_vram_mb": total})()
+
+
+@pytest.mark.parametrize("policy", gpu_gate.POLICIES)
+def test_a_busy_card_follows_the_choice(policy):
+    answer = gpu_gate.decide(policy, "ggml-large-v3", None, probe_now=lambda: _probe(500),
+                             held=lambda backend: False, sleep=lambda s: None)
+    assert answer == (gpu_gate.GO if policy == gpu_gate.GPU else policy)
+
+
+def test_the_card_of_an_idle_desktop_is_not_busy():
+    for free in (3962, None):  # measured on a 4 GB card; not an NVIDIA one
+        assert gpu_gate.decide("wait", "ggml-large-v3", None,
+                               probe_now=lambda free=free: _probe(free),
+                               held=lambda backend: False) == gpu_gate.GO
+
+
+def test_our_own_loaded_model_is_not_another_program():
+    assert gpu_gate.decide("wait", "ggml-large-v3", None, probe_now=lambda: _probe(0),
+                           held=lambda backend: True) == gpu_gate.GO
+
+
+def test_wait_is_the_default():
+    assert gpu_gate.policy({}) == gpu_gate.WAIT
+    assert gpu_gate.policy({"transcription": {gpu_gate.SETTING: "x"}}) == gpu_gate.WAIT
+
+
+def test_an_item_put_off_stays_in_front_until_the_time_passes():
+    now = [0.0]
+    answers = [auto_queue.LATER]
+    ran = []
+
+    def run(item):
+        ran.append(item)
+        return answers.pop() if answers else None
+
+    queue = _queue(run, clock=lambda: now[0])
+    queue.submit("a", "a")
+    queue.submit("b", "b")
+    queue.drain()
+    assert ran == ["a"] and queue.submit("a", "a") == auto_queue.DUPLICATE
+    now[0] = auto_queue.LATER_SECONDS + 1
+    queue.drain()
+    assert ran == ["a", "a", "b"]
