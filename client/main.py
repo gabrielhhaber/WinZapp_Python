@@ -744,6 +744,7 @@ class MainWindow(
         # stream, so it stops only after the final simultaneous call ends.
         self._active_incoming_calls = {}
         self._incoming_call_details = {}
+        self._silenced_calls = {}       # core/silenced_calls.py
         self._incoming_call_watchdogs = {}
         self._call_action_lock = threading.Lock()
         self._call_audio_session = None

@@ -7,12 +7,13 @@ from unittest.mock import MagicMock
 import pytest
 
 from core import call_tone_player as ctp
+from core import silenced_calls
 from main import MainWindow
 from main_window import call_waiting
 from tests.locales import load_strings, registered_locale_codes
 from tests.test_incoming_call_alert import _MainStub, _offer
 from ui.accessible import split_mnemonic
-from ui.dialogs.incoming_call import IncomingCallDialog
+from ui.dialogs.incoming_call import IncomingCallDialog, first_focus
 
 MARIA = "5511999999999@s.whatsapp.net"
 
@@ -31,6 +32,9 @@ class _Popup:
 class _Window(_MainStub):
     """A window in the call "current", whose requests are answered at once."""
     accept_incoming_call = MainWindow.accept_incoming_call
+    silence_incoming_call = MainWindow.silence_incoming_call
+    _on_stop_incoming_call_bar = MainWindow._on_stop_incoming_call_bar
+    stop_all_incoming_call_alerts = MainWindow.stop_all_incoming_call_alerts
     end_active_call = MainWindow.end_active_call
     _stop_voice_call_audio = MainWindow._stop_voice_call_audio
     _sync_voice_call_bar = MainWindow._sync_voice_call_bar
@@ -174,6 +178,50 @@ def test_with_wppconnect_it_rings_once_when_the_current_call_ends_by_itself(late
     window.on_incoming_call_event(_offer("second"))         # now from the engine
     assert window.call_incoming_sound.play_calls == 1
     assert len(window.announcements) == 1
+
+
+@pytest.mark.parametrize("silence", [
+    lambda window: window.silence_incoming_call("second"),
+    lambda window: window._on_stop_incoming_call_bar(),
+])
+def test_with_wppconnect_one_silenced_while_it_waited_does_not_ring_again(later, silence):
+    window = _with_wppconnect()
+    silence(window)
+    said = list(window.announcements)
+    window._stop_voice_call_audio()
+    later.run()
+    window.on_incoming_call_event(_offer("second"))         # now from the engine
+    assert (window._active_incoming_calls, window.announcements) == ({}, said)
+    window.on_incoming_call_event(_end("second"))           # over: a group may call again
+    window.on_incoming_call_event(_offer("second"))
+    assert window.call_incoming_sound.play_calls == 1
+
+
+def test_what_is_kept_of_the_silenced_calls_is_bounded(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(silenced_calls.time, "monotonic", lambda: now[0])
+    window = SimpleNamespace(_silenced_calls={})
+    for number in range(silenced_calls.KEPT + 5):
+        silenced_calls.silence(window, f"C{number}")
+    assert len(window._silenced_calls) == silenced_calls.KEPT
+    assert silenced_calls.is_silenced(window, "C24") and not silenced_calls.is_silenced(window, "C0")
+    now[0] += silenced_calls.RING_SECONDS
+    assert not silenced_calls.is_silenced(window, "C24")
+
+
+@pytest.mark.parametrize("waiting", [True, False])
+def test_coming_back_to_winzapp_goes_to_answer_only_when_nothing_would_end(later, waiting):
+    window = _Window()
+    window.incoming_call_answer_button.SetFocus = MagicMock()
+    window.settings["calls"]["popup_enabled"] = False
+    window.ring()
+    window._incoming_call_details["second"]["waiting"] = waiting
+    window.background_mode = True
+    window._retry_pending_language_switch = lambda: None
+    window._set_bookmark_zero_hotkey = window._pull_shared_shortcuts = lambda *args: None
+    MainWindow._on_window_activate(window, MagicMock(GetActive=lambda: True))
+    later.run()
+    assert window.incoming_call_answer_button.SetFocus.called is not waiting
 
 
 @pytest.mark.parametrize("enabled, beeps", [(True, 1), (False, 0)])
@@ -320,3 +368,9 @@ def test_the_popup_says_what_the_button_does_and_keeps_its_shortcut(monkeypatch)
     IncomingCallDialog.set_waiting(popup, False)
     assert labels == ["End and answer", "Answer"]
     assert [letter.lower() for letter in letters] == ["a", "a"]
+
+
+@pytest.mark.parametrize("can_answer, waiting, button", [
+    (True, True, "close"), (False, True, "close"), (True, False, "answer"), (False, False, "reject")])
+def test_the_popup_of_a_call_that_waits_never_opens_on_a_button_that_ends_one(can_answer, waiting, button):
+    assert first_focus(can_answer, waiting) == button

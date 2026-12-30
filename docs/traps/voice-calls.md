@@ -901,8 +901,11 @@ different, and easy to get wrong:
   offer before that function. Limits: one call waits at most, and only during a
   call in progress; two that ring together behave as they always did
   (`call_in_progress` is Neonize's). `call/reject` of a waiting call never touches
-  the audio bridge, which belongs to the call in progress, and `call/accept` waits
-  for the engine to have the call.
+  the audio bridge, which belongs to the call in progress, even when the wait ended a
+  moment before, and `call/accept` waits for the engine to have the call. The state poll
+  tells the end of the first call when the second takes `activeCall` before the engine
+  said it was over. The second offer the client then gets must not ring a call that the
+  user silenced (`core/silenced_calls.py`).
 - **`rejectCall()` is gone from WhatsApp Web's voice stack** (seen live on
   2026-12-30); `rejectCallWithEndReason(2)` replaced it. A native name that
   disappears fails at the first use only: look at the method list of
@@ -910,7 +913,10 @@ different, and easy to get wrong:
 - **The others are told when the microphone is muted** (`core/call_mute_state.py`,
   route `call/mute`). With Neonize it is only shown; WinZapp does the silencing. The
   page's engine (WPPConnect, `setCallMute`) also stops sending, so an unmute that
-  fails is tried again and then spoken. For both, the shared desktop audio goes on
+  fails is tried again and then spoken, once. A request that failed may still have been
+  applied (the client gives up before the page does): what the engine holds is then
+  unknown and the next state is always sent. A 404 with `status: "Disconnected"` is
+  such a failure, not an older server without the route. For both, the shared desktop audio goes on
   while the microphone is muted, and then the others are not told it is. `tell_mute_state`
   is called at every change and sends only what they do not know yet.
 - **A WhatsApp drop does not end the call.** Its audio has its own relay.
@@ -919,7 +925,10 @@ different, and easy to get wrong:
   in the bridge too (while still offline the other person is not told; their
   side ends it for lack of media). WPPConnect still ends it at once.
 - **`call/end` names the call** (`call_matching.end_call_payload`), and without
-  an id the bridge ends only a live call, never one that is just ringing.
+  an id the bridge ends only a live call, never one that is just ringing. WhatsApp
+  Web's `endCall()` takes no call: the route checks that the one ringing in the engine
+  is not another, because a call that waited is there about 250 ms after the first one
+  ended, and the client may still be hanging up the first (`handled: false`).
 - No group calls, no video (`call/group/offer`, `call/upgrade-video` and an
   offer with `isVideo` answer 501). An incoming video or group call is answered
   with voice only.

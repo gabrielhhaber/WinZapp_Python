@@ -2799,6 +2799,18 @@ export default class CreateSessionUtil {
 
               activeCallMissingSince = 0;
               if (engineEndProbe !== 'idle') resetEngineEndProbe();
+              // A call that waited (callWaiting.ts) can take the slot before the engine
+              // said that the one before it is over: that end is told here, or the client
+              // stays in it. Only for a call that rings here: a model replaced while
+              // dialling or in a call is the case the grace above is for.
+              const previousId = lastActiveCall ? callIdOf(lastActiveCall) : '';
+              if (previousId && previousId !== callIdOf(activeCall) && isIncomingRingingCall(activeCall)
+                  && callStateOf(lastActiveCall) !== 'INCOMING_RING'
+                  && !TERMINAL_CALL_STATES.has(lastActiveSignature.split('|')[1])) {
+                const previousState = callStateOf(lastActiveCall);
+                emitCallState('ended', lastActiveCall,
+                  TERMINAL_CALL_STATES.has(previousState) ? previousState : 'ENDED');
+              }
               const state = callStateOf(activeCall);
               (window as any).__winzappCallEnds?.seen(callIdOf(activeCall), activeCall, state);
               // isVideo is part of the signature: a voice call upgraded to

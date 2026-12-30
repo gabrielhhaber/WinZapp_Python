@@ -47,11 +47,16 @@ test('a page loaded again gets them again, and a closed one is left alone', asyn
   expect(page.evaluate).toHaveBeenCalledTimes(4);
 });
 
-test('a page that goes away during an install is not an error of the session', async () => {
-  const { page, client } = session(async () => { throw new Error('context destroyed'); });
+test('an error during an install does not end it, and is logged once for each', async () => {
+  let failures = 6;
+  const { page, client } = session(async () => {
+    if ((failures -= 1) >= 0) throw new Error('context destroyed');
+    return true;
+  });
   const logger = { info: jest.fn(), warn: jest.fn() };
   installCallPageHooks(client, logger);
   await jest.advanceTimersByTimeAsync(5000);
-  expect(page.evaluate).toHaveBeenCalledTimes(2);
+  expect(page.evaluate).toHaveBeenCalledTimes(8);
   expect(logger.warn).toHaveBeenCalledTimes(2);
+  expect(logger.info).toHaveBeenCalledTimes(2);
 });

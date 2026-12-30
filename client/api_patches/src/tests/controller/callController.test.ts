@@ -23,6 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete root.__winzappCallWaiting;
+  delete root.__winzappMuteRequests;
   [root.window, root.require, root.WPP] = previous;
   jest.clearAllMocks();
 });
@@ -82,4 +83,23 @@ test('the microphone is muted in the call named, and in no other', async () => {
 test('a refusal of the engine is told', async () => {
   stack.setCallMute = jest.fn(async () => 670028);
   expect((await post(muteCall, { callId: 'A', muted: false })).code).toBeGreaterThanOrEqual(400);
+});
+
+test('declining waits for a call that waited, as answering does', async () => {
+  root.__winzappCallWaiting = { decline: () => false, ready: async () => { active = { id: 'B', getState: () => 3 }; } };
+  expect((await post(rejectCall, { callId: 'B' })).code).toBe(200);
+  expect(stack.rejectCallWithEndReason).toHaveBeenCalledTimes(1);
+  root.__winzappCallWaiting.ready = async () => { throw new Error('The call that was waiting is over'); };
+  expect((await post(rejectCall, { callId: 'C' })).code).toBeGreaterThanOrEqual(400);
+  expect(stack.rejectCallWithEndReason).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['the call changed', () => { active = { id: 'B', getState: () => 6 }; }, 0],
+  ['the microphone was changed again', () => { root.__winzappMuteRequests += 1; }, 0],
+  ['nothing changed', () => undefined, 1],
+])('the microphone waits for the engine, and meanwhile %s', async (_name, change, times) => {
+  root.WPP.whatsapp.functions.getVoipStackInterface = async () => { change(); return stack; };
+  await post(muteCall, { callId: 'A', muted: true });
+  expect(stack.setCallMute).toHaveBeenCalledTimes(times);
 });

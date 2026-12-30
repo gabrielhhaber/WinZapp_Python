@@ -137,6 +137,7 @@ class _MainStub:
     def __init__(self):
         self._active_incoming_calls = {}
         self._incoming_call_details = {}
+        self._silenced_calls = {}
         self._incoming_call_watchdogs = {}
         self._incoming_call_dialogs = {}
         self._active_voice_call = None

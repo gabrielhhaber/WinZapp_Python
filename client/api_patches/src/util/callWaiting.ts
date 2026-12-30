@@ -15,6 +15,7 @@ export function installCallWaitingInPage(): boolean {
   const win = window as any;
   const LIMIT_MS = 90000;       // how long WhatsApp lets a call ring at most
   const FREE_MS = 250;          // the engine is still putting the last call away
+  const HAND_OVER_MS = 15000;   // an engine that has not taken a call by then keeps nobody waiting
   const LATER_MAX = 60;
   const requireWa = (name: string): any => {
     try { return typeof win.require === 'function' ? win.require(name) : null; } catch (_) { return null; }
@@ -22,6 +23,7 @@ export function installCallWaitingInPage(): boolean {
   if (!win.__winzappCallWaiting) {
     let held: any = null;       // the one call that waits
     let handedOver = '';        // the last one the engine was given
+    let handedAt = 0;
     let last = '';              // the last one that ended while it waited
     const calls = () => requireWa('WAWebCallCollection');
     const localState = (): number =>
@@ -63,18 +65,27 @@ export function installCallWaitingInPage(): boolean {
       writeLog(call, outcome);
       tellClient('ended', state, call);
     };
+    const dropFor = (reason: any) => {
+      if (reason === 'accepted_elsewhere') drop('HANDLED_REMOTELY', 'AcceptedElsewhere');
+      else if (reason === 'rejected_elsewhere') drop('REJECTED', 'Rejected');
+      else drop('NOT_ANSWERED', 'Missed');
+    };
+    const deliverLater = async (call: any) => {
+      while (call.later.length) {
+        try { await call.later.shift()(); } catch (_) { /* the next one may still help */ }
+      }
+    };
     const handOver = async () => {
       const call = held;
-      call.leaving = true;      // what comes from now on is still queued behind it
+      call.leaving = Date.now();        // what comes from now on is still queued behind it
       handedOver = call.id;
+      handedAt = Date.now();
       try {
         await call.deliver();
-        while (call.later.length) {
-          try { await call.later.shift()(); } catch (_) { /* the next one may still help */ }
-        }
-        held = null;
+        await deliverLater(call);
+        if (held === call) held = null;
       } catch (_) {
-        drop('FAILED', 'Missed');
+        if (held === call) drop('FAILED', 'Missed');
       }
     };
     const waiting = {
@@ -84,25 +95,26 @@ export function installCallWaitingInPage(): boolean {
         if (!id || offer.type !== typeOf('OFFER')) return false;
         if (held?.id === id) {
           if (held.leaving) held.later.push(deliver);
+          else if (offer.is_call_ended === true) dropFor(offer.terminate_reason);
           else Object.assign(held, { offer, deliver });         // sent again
           return true;
         }
+        if (last === id && offer.is_call_ended !== true) last = '';     // it rings again
         const engineCall = String(requireWa('WAWebVoipLocalCallStateStore')?.getLocalCallId?.() || '');
         if (held || !inProgress() || engineCall === id
             || offer.is_offline === true || offer.is_call_ended === true
-            || offer.silence_reason != null || Number(offer.e) >= 30000) return false;
-        held = { id, offer, deliver, later: [], at: Date.now(), freeSince: 0, leaving: false };
-        tellClient('offer', 'INCOMING_RING', held);
+            || offer.silence_reason != null || Number(offer.e) >= 30000
+            || typeof win.__winzappOnIncomingCall !== 'function') return false;
+        const call = { id, offer, deliver, later: [], at: Date.now(), freeSince: 0, leaving: 0 };
+        tellClient('offer', 'INCOMING_RING', call);     // first: a call nobody is told of must not wait
+        held = call;
         return true;
       },
       /** Any other message of a call. True: it is dealt with here. */
       message: (msg: any, node: any, deliver: () => Promise<any>): boolean => {
         if (!held || String(msg?.call_id || '') !== held.id) return false;
         if (msg.type === typeOf('TERMINATE') && !held.leaving) {
-          const reason = String(node?.maybeAttrString?.('reason') || '');
-          if (reason === 'accepted_elsewhere') drop('HANDLED_REMOTELY', 'AcceptedElsewhere');
-          else if (reason === 'rejected_elsewhere') drop('REJECTED', 'Rejected');
-          else drop('NOT_ANSWERED', 'Missed');
+          dropFor(node?.maybeAttrString?.('reason'));
         } else if (held.later.length < LATER_MAX) {
           held.later.push(deliver);
         }
@@ -112,8 +124,13 @@ export function installCallWaitingInPage(): boolean {
       tick: () => {
         const active = handedOver || held ? calls()?.activeCall : null;
         if (handedOver && text(active?.id) === handedOver) handedOver = '';     // it rings there
-        if (!held || held.leaving) return;
         const now = Date.now();
+        if (held?.leaving && now - held.leaving >= HAND_OVER_MS) {
+          const call = held;
+          held = null;
+          deliverLater(call);
+        }
+        if (!held || held.leaving) return;
         if (now - held.at >= LIMIT_MS) {
           drop('NOT_ANSWERED', 'Missed');
         } else if (!isOver(localState()) || (active && !isOver(Number(active.getState?.() ?? 0)))) {
@@ -136,6 +153,20 @@ export function installCallWaitingInPage(): boolean {
           await new Promise((resolve) => win.setTimeout(resolve, 100));
         }
         throw new Error('The call that was waiting did not reach the call engine');
+      },
+      /** Whether the engine is being given another call than this one, whose model is not
+       * there yet: what is asked of this one would reach the other. */
+      gaveWay: (callId: string): boolean => {
+        const next = held?.leaving ? held.id : handedOver;
+        return !!next && next !== String(callId || '') && !calls()?.activeCall
+          && (!!held?.leaving || Date.now() - handedAt < 3000);
+      },
+      /** Whether this call cannot be ringing in the engine: it ended while it waited here,
+       * or the engine is in another one. */
+      notRinging: (callId: string): boolean => {
+        const id = String(callId || '');
+        const active = text(calls()?.activeCall?.id);
+        return !!id && (last === id || (inProgress() && !!active && active !== id));
       },
       /** Declines a call that waits here. False: it does not, the engine has it. */
       decline: (callId: string): boolean => {

@@ -3,7 +3,8 @@
 ``tell_mute_state`` runs at every change of the call or of the microphone and sends only
 what the others do not know yet. One request at a time, always the newest state: two
 quick presses cannot arrive in the wrong order. A failure is logged and tried again at
-the next change. With Neonize it is only what they are shown. The engine of WhatsApp Web
+the next change; as it may have been applied all the same, the newest state is then sent
+whatever it is. With Neonize it is only what they are shown. The engine of WhatsApp Web
 (WPPConnect) also stops sending the sound, so turning the microphone back on is tried
 ``UNMUTE_TRIES`` times, and the user is told when even that fails: nobody hears them.
 """
@@ -39,6 +40,8 @@ def tell_mute_state(window) -> None:
     with _LOCK:
         state = active.setdefault("mute_state", {"told": False, "sending": False})
         state["wanted"] = shown_as_muted(session)
+        if state["wanted"]:
+            state.pop("said", None)         # a new unmute may be spoken again
         if state["sending"] or state["wanted"] == state["told"]:
             return
         state["sending"] = True
@@ -52,17 +55,23 @@ def _send(window, call: dict, state: dict, pause=time.sleep) -> None:
         wanted = state["wanted"]
         told = _post(window, {**call, "muted": wanted})
         tries = 0 if told or wanted else tries + 1
-        if 0 < tries < UNMUTE_TRIES and _still_silenced(window, call):
+        silenced = tries > 0 and _still_silenced(window, call)
+        if silenced and tries < UNMUTE_TRIES and not state.get("said"):
             pause(RETRY_SECONDS)
             continue
-        if tries and _still_silenced(window, call):
-            wx.CallAfter(window.output, window.i18n.t("voice_call_unmute_failed"), True)
         with _LOCK:
-            if told:
-                state["told"] = wanted
-            if not told or state["wanted"] == wanted:
-                state["sending"] = False
-                return
+            state["told"] = wanted if told else None        # None: nobody knows
+            # changed while the request was on its way
+            more = (state["wanted"] != wanted
+                    and not getattr(window, "_mute_state_unsupported", False))
+            state["sending"] = more
+            say = silenced and not more and not state.get("said")
+            if told or say:
+                state["said"] = say
+        if say:
+            wx.CallAfter(window.output, window.i18n.t("voice_call_unmute_failed"), True)
+        if not more:
+            return
 
 
 def _still_silenced(window, call: dict) -> bool:
@@ -75,12 +84,23 @@ def _still_silenced(window, call: dict) -> bool:
 
 def _post(window, body: dict) -> bool:
     try:
-        status = window._post_call_control("mute", body, timeout=10).status_code
+        response = window._post_call_control("mute", body, timeout=10)
     except Exception as error:
         logging.info("[call] the microphone state was not sent (%s)", type(error).__name__)
         return False
-    if status in (404, 501):
+    if _has_no_route(response):
         window._mute_state_unsupported = True       # an older engine: do not ask again
-    if status >= 400:
-        logging.info("[call] the microphone state was not sent (HTTP %s)", status)
-    return status < 400
+    if response.status_code >= 400:
+        logging.info("[call] the microphone state was not sent (HTTP %s)", response.status_code)
+    return response.status_code < 400
+
+
+def _has_no_route(response) -> bool:
+    """A 404 that says "Disconnected" is of the WPPConnect server, whose page is not
+    answering at the moment (statusConnection.ts): the route is there."""
+    if response.status_code != 404:
+        return response.status_code == 501
+    try:
+        return response.json().get("status") != "Disconnected"
+    except Exception:
+        return True

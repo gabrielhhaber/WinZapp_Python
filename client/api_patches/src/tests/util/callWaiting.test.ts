@@ -88,6 +88,15 @@ test('the engine gets it, and what came after it in order, once the first call i
   expect(states()).toEqual([['offer', 'INCOMING_RING', 'B']]);
 });
 
+test('the engine has a moment to put the first call away, however often the poll runs', async () => {
+  await offer();
+  endFirst();
+  for (let i = 0; i < 5; i += 1) await tick(45);
+  expect(engine).toEqual([]);
+  await tick(100);
+  expect(engine).toEqual(['offer B']);
+});
+
 test('what arrives while the engine takes it stays behind it', async () => {
   let taken: () => void = () => undefined;
   const mod = modules.WAWebHandleVoipCallOffer;
@@ -237,4 +246,47 @@ test('nothing waits before what follows an offer can wait too', async () => {
   modules.WAWebVoipHandleIncomingSignalingMessage = messages;
   expect(install()).toBe(true);
   expect(install()).toBe(true);
+});
+
+test('an offer that says it is over ends the wait', async () => {
+  await offer();
+  await offer('B', { is_call_ended: true, terminate_reason: 'accepted_elsewhere' });
+  expect(states()[1]).toEqual(['ended', 'HANDLED_REMOTELY', 'B']);
+  endFirst();
+  await tick(); await tick();
+  expect(engine).toEqual([]);
+  await offer();                                        // called again: it rings, and can be answered
+  expect(waiting().notRinging('B')).toBe(false);
+});
+
+test.each([
+  ['is not there', () => { delete root.__winzappOnIncomingCall; }],
+  ['fails', () => { root.__winzappOnIncomingCall = () => { throw new Error('gone'); }; }],
+])('a call the client cannot be told of goes to the engine, once: the binding %s', async (_name, change) => {
+  change();
+  await offer();
+  expect(engine).toEqual(['offer B']);
+  endFirst();
+  await tick(); await tick();
+  expect(engine).toEqual(['offer B']);
+});
+
+test('an engine that never answers does not keep the next call from waiting', async () => {
+  delete root.__winzappCallWaiting;
+  modules.WAWebHandleVoipCallOffer = { handleVoipCallOffer: (o: any) => {
+    engine.push(`offer ${o.call_id}`); return new Promise(() => undefined); } };
+  modules.WAWebVoipHandleIncomingSignalingMessage = {
+    handleVoipIncomingSignalingMessage: async (m: any) => { engine.push(`${m.what} ${m.call_id}`); },
+    handleVoipIncomingEncRekey: async () => ({}),
+  };
+  expect(install()).toBe(true);
+  await offer('B');
+  endFirst();
+  await tick(); await tick();
+  for (let i = 0; i < 100; i += 1) await message('B');
+  await tick(15000);
+  expect(engine.length).toBe(61);                       // the offer and the 60 messages kept
+  state = 6;
+  await offer('C');
+  expect(states()[1]).toEqual(['offer', 'INCOMING_RING', 'C']);
 });

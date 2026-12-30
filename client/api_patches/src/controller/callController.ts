@@ -356,7 +356,15 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
         const requestedCallId = String(payload.callId || '');
         const call = findCall(requestedCallId);
         const handledCallId = requestedCallId || callIdOf(call);
+        // endCall() ends whatever the engine holds. When the call named is already over
+        // and the one that waited took its place (callWaiting.ts), that is the wrong one.
+        const isAnother = () => {
+          const active = getCallStore()?.activeCall;
+          return !!requestedCallId && (win.__winzappCallWaiting?.gaveWay?.(requestedCallId) === true
+            || (!!active && !sameCallId(active, requestedCallId) && callStateOf(active) === 'INCOMING_RING'));
+        };
         const result = await runNativeVoipAction(async (voipStack: any) => {
+          if (isAnother()) return { handled: false, via: 'already-over' };
           if (typeof voipStack?.endCall === 'function') {
             if (call) call.userEndedCall = true;
             await voipStack.endCall(2, true);
@@ -372,6 +380,9 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
       // sends no sound while it is muted.
       if (action === 'mute') {
         const muted = payload.muted === true;
+        // one that the client gave up on must not come after the next
+        const mine = (win.__winzappMuteRequests || 0) + 1;
+        win.__winzappMuteRequests = mine;
         const isIt = () => {
           const active = getCallStore()?.activeCall;
           return sameCallId(active, String(payload.callId || '')) && isConnectedCall(active);
@@ -380,6 +391,7 @@ async function evaluateWppCall(req: Request, action: string, payload: CallAction
         return runNativeVoipAction(async (voipStack: any) => {
           // the runtime check above can take seconds, and the call can change
           if (!isIt()) throw new Error('This call is not in progress');
+          if (win.__winzappMuteRequests !== mine) throw new Error('The microphone was changed again');
           if (typeof voipStack?.setCallMute !== 'function') {
             throw new Error('Native VoIP setCallMute is not available');
           }
@@ -712,12 +724,14 @@ export async function enableCallAudio(req: Request, res: Response) {
 export async function rejectCall(req: Request, res: Response) {
   try {
     // One that waits during another call: that call and its sound go on.
-    const waited = await getWhatsappPage(req).evaluate(
-      (callId: string) => (window as any).__winzappCallWaiting?.decline(callId) === true,
-      String(req.body?.callId || '')
-    );
+    // Nor for one that stopped waiting a moment before.
+    const waited = await getWhatsappPage(req).evaluate((callId: string) => {
+      const waiting = (window as any).__winzappCallWaiting;
+      if (waiting?.decline(callId) === true) return 'declined';
+      return waiting?.notRinging?.(callId) === true ? 'over' : '';
+    }, String(req.body?.callId || ''));
     if (waited) {
-      ok(res, { handled: true, via: 'call-waiting' });
+      ok(res, { handled: waited === 'declined', via: 'call-waiting' });
       return;
     }
     await installAudioBridge(req);

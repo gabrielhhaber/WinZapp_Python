@@ -17,12 +17,16 @@ export function installCallPageHooks(client: any, logger: any) {
     const install = async (hook: () => boolean, name: string, attempt = 0): Promise<void> => {
       if (rounds.get(page) !== mine || page.isClosed?.()) return;
       try {
-        if (await page.evaluate(hook)) logger?.info?.(`[${client.session}] ${name} installed`);
-        else setTimeout(() => install(hook, name, attempt + 1), attempt < 60 ? 1000 : 15000);
+        if (await page.evaluate(hook)) {
+          logger?.info?.(`[${client.session}] ${name} installed`);
+          return;
+        }
       } catch (e: any) {
-        // A navigation destroys the context; the load that follows starts over.
-        logger?.warn?.(`[${name}] install failed: ${e?.message || e}`);
+        // A navigation destroys the context, and the load that follows starts over;
+        // after any other error this one goes on.
+        if (attempt === 0) logger?.warn?.(`[${name}] install failed: ${e?.message || e}`);
       }
+      setTimeout(() => install(hook, name, attempt + 1), attempt < 60 ? 1000 : 15000);
     };
     install(installCallEndReasonsInPage, 'call end reasons');
     install(installCallWaitingInPage, 'call waiting');

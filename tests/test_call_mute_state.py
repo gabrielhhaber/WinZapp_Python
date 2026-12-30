@@ -19,7 +19,7 @@ class _Window:
         self._call_audio_session.set_microphone_muted = (
             lambda on: setattr(self._call_audio_session, "microphone_muted", on))
         self.i18n = SimpleNamespace(t=lambda key: key)
-        self.sent, self.said, self.status = [], [], 200
+        self.sent, self.said, self.status, self.answer = [], [], 200, {}
 
     def output(self, text, interrupt=False):
         self.said.append(text)
@@ -29,7 +29,7 @@ class _Window:
         self.sent.append(body)
         if self.status is None:
             raise ConnectionError
-        return SimpleNamespace(status_code=self.status)
+        return SimpleNamespace(status_code=self.status, json=lambda: self.answer)
 
 
 @pytest.fixture(autouse=True)
@@ -181,9 +181,56 @@ def test_with_wppconnect_muted_again_while_it_tries(threads, page):
     assert _unmute(page, threads, 500) == []
 
 
-def test_an_engine_without_it_is_asked_once(threads):
+def test_with_wppconnect_a_page_that_did_not_answer_is_asked_again(threads, page):
+    page.answer = {"status": "Disconnected", "reason": "probe_timeout"}
+    assert _unmute(page, threads, 404) == ["voice_call_unmute_failed"]
+    page.status = 200
+    tell_mute_state(page)           # any change of the call
+    threads()
+    assert _states(page)[-1] is False
+    page.toggle_call_microphone()
+    threads()
+    assert _states(page)[-1] is True
+
+
+def test_with_wppconnect_a_mute_that_failed_may_have_been_applied(threads, page):
+    page.status = None              # the client gave up; the page muted a moment later
+    assert _unmute(page, threads, 200) == []
+    assert _states(page) == [True, False]
+
+
+def test_with_wppconnect_unmuted_while_a_mute_was_failing(threads, page):
+    first = page._post_call_control
+
+    def post(*args, **kw):
+        if not page.sent:
+            page.toggle_call_microphone()
+            page.sent.append(args[1])
+            raise TimeoutError
+        return first(*args, **kw)
+    page._post_call_control = post
+    tell_mute_state(page)
+    threads()
+    assert _states(page) == [True, False]
+
+
+def test_with_wppconnect_the_same_failure_is_said_once(threads, page):
+    assert _unmute(page, threads, 500) == ["voice_call_unmute_failed"]
+    for _ in range(3):              # somebody joins, the call window is refreshed
+        tell_mute_state(page)
+        threads()
+    assert page.said.count("voice_call_unmute_failed") == 1
+    assert _states(page)[-3:] == [False] * 3        # one try each
+    page.toggle_call_microphone()
+    page.toggle_call_microphone()
+    threads()
+    assert page.said.count("voice_call_unmute_failed") == 2
+
+
+@pytest.mark.parametrize("status, answer", [(501, {}), (404, {}), (404, None)])
+def test_an_engine_without_it_is_asked_once(threads, status, answer):
     window = _Window(muted=True)
-    window.status = 501
+    window.status, window.answer = status, answer
     for _ in range(3):
         tell_mute_state(window)
         threads()

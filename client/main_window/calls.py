@@ -42,6 +42,7 @@ from core.call_end_words import (
     call_end_message, forget_call_end, note_call_end, ring_end_message,
 )
 from core.call_mute_state import tell_mute_state
+from core import silenced_calls
 from core.call_tone_player import (
     call_was_connected, play_call_ended_sound, stop_call_tone, update_call_tone,
 )
@@ -152,7 +153,7 @@ class CallsMixin:
             message,
             on_answer=lambda: self.accept_incoming_call(identity),
             on_reject=lambda: self.reject_incoming_call(identity),
-            on_stop=lambda: self.stop_incoming_call_alert(identity),
+            on_stop=lambda: self.silence_incoming_call(identity),
             on_closed=lambda: self._forget_incoming_call_dialog(identity),
             can_answer=can_answer,
             is_video=is_video,
@@ -233,6 +234,8 @@ class CallsMixin:
 
     def _on_stop_incoming_call_bar(self, _event=None):
         """Handle the native in-window silence-alert button."""
+        for identity in self._active_incoming_calls:
+            silenced_calls.silence(self, identity)
         self.stop_all_incoming_call_alerts()
 
     def _sync_incoming_call_bar(self, message: str = ""):
@@ -287,6 +290,11 @@ class CallsMixin:
         if not keep_audio_monitor:
             self._stop_incoming_call_audio_monitor()
         self._sync_incoming_call_bar()
+
+    def silence_incoming_call(self, identity: str):
+        """The user does not want to hear this call any more; the phone keeps ringing."""
+        silenced_calls.silence(self, identity)
+        self.stop_incoming_call_alert(identity)
 
     def stop_incoming_call_alert(
         self, identity: str, *, keep_audio_monitor: bool = False
@@ -2665,6 +2673,7 @@ class CallsMixin:
             # belongs to the group chat, never to the participant that rang;
             # _watch_ended_call_log() deliberately skips @g.us records.
             self._watch_ended_call_log(call_id, group_jid or peer_jid, False)
+            silenced_calls.forget(self, call_id or peer_jid)
             rang = [
                 dict(getattr(self, "_incoming_call_details", {}).get(cid) or {})
                 for cid, jid in self._active_incoming_calls.items()
@@ -2723,7 +2732,8 @@ class CallsMixin:
             return
 
         identity = call_id or peer_jid
-        if not identity or identity in self._active_incoming_calls:
+        if (not identity or identity in self._active_incoming_calls
+                or silenced_calls.is_silenced(self, identity)):
             return
         # A real group JID is required, not merely the isGroup flag. The Node
         # side also infers isGroup from participant count

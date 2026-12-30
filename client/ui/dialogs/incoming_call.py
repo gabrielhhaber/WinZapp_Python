@@ -19,6 +19,15 @@ def _plain(i18n, key):
     return split_mnemonic(i18n.t(key))[0]
 
 
+def first_focus(can_answer, waiting) -> str:
+    """The button the popup opens on. It takes the focus from whatever the user is typing
+    in or from the call window: when another call is in progress, a key pressed right
+    then must not end it."""
+    if waiting:
+        return "close"
+    return "answer" if can_answer else "reject"
+
+
 class IncomingCallDialog(wx.Dialog):
     """Expose answer/reject/silence actions without blocking call events."""
 
@@ -122,11 +131,9 @@ class IncomingCallDialog(wx.Dialog):
         self._answer_button.Enable(bool(can_answer))
         if is_video:
             self._answer_without_video_button.Enable(bool(can_answer))
-        default_button = self._answer_button if can_answer else self._reject_button
-        if waiting:
-            # The popup takes the focus from whatever the user is typing in or from
-            # the call window: a key pressed right then must not end their call.
-            default_button = self._close_button
+        default_button = {
+            "answer": self._answer_button, "reject": self._reject_button,
+            "close": self._close_button}[first_focus(can_answer, waiting)]
         default_button.SetDefault()
         self._default_focus = default_button
         self._accel_ids = {}
