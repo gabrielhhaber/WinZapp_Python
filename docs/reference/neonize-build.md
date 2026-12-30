@@ -399,6 +399,16 @@ What the patches carry today:
   already did (0034). The failover of 0043 records the relay it moved to. The
   log says `relay channel of the call failed; opening another`. Go tests on a
   loopback relay, not seen live yet.
+- **meowcaller 0070**: review of 0069. After a reconnection the media has to come
+  again within 30 s, or the call ends with `relay_no_media`: a relay answers the
+  keepalive for ever after the other side hung up. On another relay than the one
+  the media came from, it goes back there after 6 s (`directMediaWatch`). Only
+  RTP or SRTCP clears the count of reconnections (a relay that answered once and
+  closed was dialed without end). A send that fails closes the channel, since
+  SCTP stops at the first failed write and `Recv` never returns; the dials are
+  repeated for 30 s. A dead channel is closed at once (it leaked a socket when the
+  call ended within 5 s), and a `<relaylatency>` that could not be sent is
+  repeated. Go tests on loopback relays, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
