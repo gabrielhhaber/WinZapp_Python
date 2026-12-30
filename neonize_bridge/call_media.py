@@ -41,6 +41,7 @@ import ongoing_calls
 from call_audio_pcm import PCM48To16
 from call_placement_state import PlacementReplacedError, PlacementStateError, placement_state
 from call_audio_delivery import AudioDelivery, counters
+from call_end import end_reason, end_state
 from call_video import VIDEO_ACCEPT, VIDEO_REQUEST
 from call_media_ingress import MediaIngress
 from call_media_ownership import CallIngressMixin, hang_up_before_closing  # noqa: F401 (server.py)
@@ -90,30 +91,6 @@ class FrameAssembler:
     def clear(self):
         self._pending = b""
         self._resampler.clear()
-
-
-def end_state(reason) -> tuple:
-    """meowcaller's end reason -> (event, state) of `callstate`."""
-    text = str(reason or "").lower()
-    if text.startswith("server:") or text == "offer_failed":
-        return "ended", "FAILED"
-    # no relay brought any media; the media could not start or broke off; the relay
-    # went quiet; a call link's waiting room out of the server's reach
-    if text in ("relay_no_media", "media_failed", "relay_silent", "waiting_room_heartbeat_failed"):
-        return "ended", "FAILED"
-    if "timeout" in text:
-        return "timeout", "NOT_ANSWERED"
-    if "reject" in text or text == "busy":
-        return "ended", "REJECTED"
-    if "accept" in text:            # accepted_elsewhere: answered on another device
-        return "ended", "HANDLED_REMOTELY"
-    return "ended", "ENDED"
-
-
-def end_reason(reason) -> str:
-    """What `endReason` of the last `callstate` says when the state alone would
-    mislead: "busy" is a call the person did not decline (meowcaller 0076)."""
-    return "busy" if str(reason or "").lower() == "busy" else ""
 
 
 def dial_target(to: str, phone_of_lid=None) -> str:

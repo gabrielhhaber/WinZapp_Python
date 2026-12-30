@@ -870,6 +870,7 @@ def test_a_ring_that_lasted_too_long_stops_here_without_refusing_the_call():
     m.remember_offer({"id": "IN1", "peerJid": "5511@c.us"})
     assert m.ring_over("IN1") and fake.hung == []
     assert states(sent) == ["NOT_ANSWERED"]             # the client stops its alert
+    assert "IN1" in m._elsewhere                        # and it can still be joined
     assert not m.knows("IN1") and not m.ring_over("IN1")
     m.handle({"ev": "end", "call": "IN1", "reason": "hangup"})      # the real end, later
     assert states(sent) == ["NOT_ANSWERED"]

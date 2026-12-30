@@ -4,7 +4,7 @@ It receives the offer and the end of a call (CallOffer, CallTerminate) and knows
 how to reject a call that is ringing (RejectCall). With WinZapp's neonize build a
 session also has `call_media` (call_media.py, meowcaller): then `call/offer`,
 `call/group/offer`, `call/upgrade-video`, `call/accept`, `call/end`,
-`call/ensure-ended`, `call/status` and `call/audio/enable` place, answer and
+`call/ensure-ended`, `call/status`, `call/mute` and `call/audio/enable` place, answer and
 carry voice and video calls, one-to-one or to a group. Without it (an older
 build) they answer 501, and so do video (without ffmpeg, or a DLL without
 neonize 0006) and group calls (a DLL without 0007), instead of pretending to
@@ -32,6 +32,7 @@ import msgmap
 import call_log_sync
 import call_trace
 import ongoing_calls
+from call_end import end_reason, end_state
 from redaction import redact
 from call_placement_errors import placement_failure
 from inputs import body_of
@@ -201,11 +202,21 @@ def ring_left(offer_ts, now, limit=RING_LIMIT) -> float:
     return max(0.0, started + limit - now)
 
 
-def drop_if_unanswered(media, call_id, pending=None) -> bool:
+def is_live_signal(server_ts, now) -> bool:
+    """Whether a stanza of this server time is about a call that can still be ringing,
+    and not one replayed later. One that seems to come from the future only says that
+    the clock here is behind."""
+    return server_ts > 0 and now - server_ts < RING_LIMIT
+
+
+def drop_if_unanswered(media, call_id, pending=None, ring=None) -> bool:
     """Stops ringing `call_id` when it still rings unanswered; True when it did.
     Only here: nothing is sent to WhatsApp. The notice that the phone answered
     can be lost or late, and a refusal would then take the phone out of a call
-    that is going on."""
+    that is going on. `ring` (Pending.ring_of) is the only one to stop: the call may
+    have been offered again since, and that ring has its own limit."""
+    if ring is not None and pending.ring_of(call_id) is not ring:
+        return False
     if media is None or not media.ring_over(call_id):
         return False
     if pending is not None:
@@ -255,20 +266,6 @@ def with_own_call(data, mine, placed_peer):
     return {**data, "outgoing": True, "peerJid": msgmap.jid_wpp(placed_peer) if placed_peer else ""}
 
 
-def end_state(reason) -> tuple:
-    """CallTerminate reason -> (event, state) that the client understands. Any
-    state outside ringing already makes the client silence the alert; the
-    refinement only changes what it records."""
-    m = str(reason or "").lower()
-    if "timeout" in m:
-        return "timeout", "NOT_ANSWERED"
-    if "reject" in m or "decline" in m:
-        return "ended", "REJECTED"
-    if "accept" in m:
-        return "ended", "HANDLED_REMOTELY"
-    return "ended", "ENDED"
-
-
 def ended_offer_reason(e) -> str:
     """Why the call of an offer is already over, or "" for an offer that rings.
     WhatsApp tells a device that the call was answered or declined on another
@@ -283,7 +280,9 @@ def end_event(e, now, reason=None) -> dict:
     """neonize CallTerminate (or an ended offer, with its `reason`) -> the `data`
     of `incomingcall` and `callstate`."""
     meta = e.basicCallMeta
-    event, state = end_state(e.reason if reason is None else reason)
+    reason = e.reason if reason is None else reason
+    event, state = end_state(reason)
+    why = end_reason(reason)
     group = msgmap.jid_wpp(attribute(e.data, "group-jid"))
     return {
         "event": event, "state": state,
@@ -292,6 +291,7 @@ def end_event(e, now, reason=None) -> dict:
         "isGroup": bool(group), "groupJid": group,
         "outgoing": False,
         "timestamp": msgmap.seconds(meta.timestamp), "observedAt": int(now),
+        **({"endReason": why} if why else {}),
     }
 
 
@@ -517,7 +517,9 @@ class Pending:
             self._rings = {i: t for i, t in self._rings.items()
                            if now - t[1] < RING_TTL}
             self._rings[call_id] = (creator, now)
-            self._ended.pop(call_id, None)      # offered again: it rings again
+            if call_id in self._ended:          # offered again: it rings again, and the
+                self._ended.pop(call_id)        # answer to its first ring says nothing
+                self._accepted.pop(call_id, None)
             if offer:
                 self._offers = {i: t for i, t in self._offers.items() if now - t[1] < OFFER_TTL}
                 self._offers[call_id] = ({"groupJid": offer.get("groupJid") or "",
@@ -540,10 +542,11 @@ class Pending:
         return found[0] if found else None
 
     def forget(self, call_id):
+        """The call is over. Its CallAccept is kept (`accept` drops the old ones): the
+        call layer tells this same end from another thread, and has to say the same."""
         with self._lock:
             self.over(call_id)
             self._rings.pop(call_id, None)
-            self._accepted.pop(call_id, None)
             self._offers.pop(call_id, None)
 
     def ring_of(self, call_id):
@@ -578,6 +581,9 @@ def register_events(cli, s):
     import neonize.events as nev
 
     s.ringing_calls = Pending()
+    call_media = getattr(s, "call_media", None)
+    if call_media is not None:
+        call_media.answered_elsewhere = lambda call_id: s.ringing_calls.accepted(call_id) is not None
 
     def notify(data):
         # incomingcall opens/closes the alert; callstate follows the call in progress
@@ -605,8 +611,7 @@ def register_events(cli, s):
                 return
             local_call = media.live_call() if media is not None else ""
             recent = (not data["offerReceivedWhileOffline"]
-                      and 0 < data["timestamp"] <= now
-                      and now - data["timestamp"] < RING_LIMIT)
+                      and is_live_signal(data["timestamp"], now))
             if from_this_account(e.basicCallMeta, getattr(s, "me", ""), getattr(s, "lid", "")):
                 if local_call != call_id and recent:
                     s.ringing_calls.remember_remote_call(call_id, now, RING_LIMIT)
@@ -635,7 +640,8 @@ def register_events(cli, s):
             if media is not None:
                 timer = threading.Timer(ring_left(data["timestamp"], time.time()),
                                         drop_if_unanswered,
-                                        (media, data["id"], s.ringing_calls))
+                                        (media, data["id"], s.ringing_calls,
+                                         s.ringing_calls.ring_of(data["id"])))
                 timer.daemon = True
                 timer.start()
         except Exception:
@@ -659,7 +665,7 @@ def register_events(cli, s):
             me, lid = getattr(s, "me", ""), getattr(s, "lid", "")
             own_users = {_user(me), _user(lid)} - {""}
             if sender in own_users or from_this_account(meta, me, lid):
-                if 0 < timestamp <= now and now - timestamp < RING_LIMIT:
+                if is_live_signal(timestamp, now):
                     s.ringing_calls.remember_remote_call(call_id, now)
                     ring = s.ringing_calls.ring_of(call_id)
                     if ring is not None:

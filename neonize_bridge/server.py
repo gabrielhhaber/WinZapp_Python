@@ -971,8 +971,6 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
             # the record of the calls placed here and of those hung up here
             # (on a thread: the store must not hold up the next call event)
             self.call_media.on_finished = self._record_call
-            self.call_media.answered_elsewhere = (
-                lambda call_id: self.ringing_calls.accepted(call_id) is not None)
         # every message to a chat with temporary messages carries its timer
         chat_timers.install(cli, self.chat_timer)
         # a message to Muse whose secret this session lacks brings it (muse.py)

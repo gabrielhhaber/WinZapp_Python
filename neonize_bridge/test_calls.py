@@ -62,11 +62,13 @@ def test_caller_prefers_the_number_over_the_lid():
     assert calls.caller(meta(creator=phone, alternative=jid("888", "lid"))) == "5511999@c.us"
 
 
-def test_the_reason_for_the_end_becomes_event_and_state():
-    assert calls.end_state("timeout") == ("timeout", "NOT_ANSWERED")
-    assert calls.end_state("Rejected") == ("ended", "REJECTED")
-    assert calls.end_state("accepted_elsewhere") == ("ended", "HANDLED_REMOTELY")
-    assert calls.end_state("") == ("ended", "ENDED")
+@pytest.mark.parametrize("reason, state, why", [
+    ("timeout", "NOT_ANSWERED", None), ("Rejected", "REJECTED", None), ("declined", "REJECTED", None),
+    ("busy", "REJECTED", "busy"), ("accepted_elsewhere", "HANDLED_REMOTELY", None), ("", "ENDED", None)])
+def test_the_reason_of_a_terminate_becomes_the_state_the_client_speaks_from(reason, state, why):
+    data = calls.end_event(N(basicCallMeta=meta(), reason=reason, data=node()), 1700000060)
+    assert (data["state"], data.get("endReason")) == (state, why)
+    assert data["event"] == ("timeout" if reason == "timeout" else "ended")
 
 
 def test_end_carries_the_call_id_and_a_state_outside_the_ring():
@@ -217,12 +219,14 @@ def test_duration_uses_the_servers_clock_and_is_never_negative():
     assert calls.call_duration((0, 5000), 0, 4000) == 0
 
 
-def test_pending_forgets_the_accept_along_with_the_ring_and_the_old_accept():
+def test_pending_keeps_the_accept_until_the_call_rings_again_or_it_is_old():
     p = calls.Pending()
+    p.remember("A", "creator", 100)
     p.accept("A", 1, 100)
-    assert p.accepted("A") == (1, 100)
     p.forget("A")
-    assert p.accepted("A") is None
+    assert p.accepted("A") == (1, 100)      # the call layer has not told the end yet
+    p.remember("A", "creator", 200)
+    assert p.accepted("A") is None          # it answered the ring before this one
     p.accept("old", 1, 0)
     p.accept("new", 2, calls.RING_TTL + 1)
     assert p.accepted("old") is None and p.accepted("new") is not None
@@ -806,17 +810,19 @@ def phone_accept(call_id):
 
 @pytest.mark.parametrize("accept_first", [True, False])
 def test_a_call_left_to_the_phone_and_over_lets_the_next_one_ring(monkeypatch, accept_first):
-    """It arrived during another call, so it never rang here: its notice was
+    """It arrived during a call of the phone, so it never rang here: its notice was
     ignored, and the phone's CallAccept kept the next calls quiet for 10 minutes."""
-    now, live = 1700000001, ["mine"]
-    send, emitted, _ = phone_session(monkeypatch, now, live_call=lambda: live[0])
+    now, kept = 1700000001, []
+    send, emitted, _ = phone_session(monkeypatch, now, elsewhere=kept.append)
+    send.accept(phone_accept("phone"))
     send.offer(offer(call_id="left", ts=now))
+    assert kept == ["left"] and emitted == []
+    send.offer(offer(node("offer", {"is_call_ended": "1"}), call_id="phone", ts=now))
     notice = node("offer", {"is_call_ended": "1", "terminate_reason": "accepted_elsewhere"})
     steps = [lambda: send.accept(phone_accept("left")),
              lambda: send.offer(offer(notice, call_id="left", ts=now))]
     for step in steps if accept_first else reversed(steps):
         step()
-    live[0] = ""
     send.offer(offer(call_id="next", ts=now))
     assert ("incomingcall", "next", "INCOMING_RING") in emitted
 

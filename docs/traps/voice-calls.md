@@ -860,11 +860,11 @@ different, and easy to get wrong:
   here as `accepted_elsewhere`, and its CallAccept came 100 ms later
   (2026-12-28): it marked the account busy with a call whose end had passed, and
   nothing rang for 2 hours. `Pending` remembers the calls that are over and
-  ignores a late signal about them. An offer kept silent because of another call
-  is logged (`call received while busy`).
+  ignores a late signal about them. An offer kept silent because of a call on
+  another device is logged (`call received during a call on another device`).
 - **Any one of the phone's signals has to be enough.** Its CallAccept alone ends
   the ring here after `calls.ACCEPT_SETTLE` (both notices of the end can be
-  lost), and the notice of a call that never rang here, because it arrived during
+  lost), and the notice of a call that never rang here, because the phone was in
   another one, still marks it as over: its CallAccept kept the next calls from
   ringing for `REMOTE_BUSY_TTL`. All of them go through `end_ring`.
 - **Why a call ended is chosen in one place**, `core/call_end_words.py`, for the
