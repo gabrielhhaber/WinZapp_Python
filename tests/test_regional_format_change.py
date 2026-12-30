@@ -192,6 +192,7 @@ def test_an_event_is_read_in_the_format_it_was_shown_in(monkeypatch):
                 _end_date=_field(typed), _end_time=_field("18:30"),
                 _name=_field("n"), _description=_field(""), _location=_field(""),
                 _call=NS(GetSelection=lambda: 0), _guests=NS(GetValue=lambda: False), EndModal=ended.append)
+    dialog._options_of = lambda which, d, t: EventDialog._options_of(dialog, which, d, t)
     EventDialog._on_ok(dialog)
     assert (dialog.fields["startTime"], dialog.fields["endTime"]) == (
         int(when.timestamp()), int(when.timestamp()) + 3600) and len(ended) == 1

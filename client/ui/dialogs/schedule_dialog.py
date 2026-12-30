@@ -14,6 +14,7 @@ import time
 
 import wx
 
+from ui.dialogs.moment_choice_dialog import pick_moment
 from ui.optional_button import OptionalButton
 
 from core import scheduled_messages as sm
@@ -45,8 +46,11 @@ class ScheduleMessageDialog(wx.Dialog):
         self.attachment = ""
         self._choosing = False      # Enter is closing a dropped-down list
         now = time.time()
+        opened_when = None
         if when is None or when - now < sm.MIN_SECONDS:     # a new one, or one already due
             when = sm.default_when(now)
+        else:
+            opened_when = int(when)
         date_text = sm.date_text(when, self._date_fmt)
         self._twelve = tc.uses_12_hour(main_window.settings, regional_pattern(t, "time"))
         panel = wx.Panel(self)
@@ -59,6 +63,9 @@ class ScheduleMessageDialog(wx.Dialog):
             self._build_attachment(panel, sizer)
         self._date = self._field(panel, sizer, t("schedule_date_label"), date_text)
         self._hour, self._minute, self._meridiem = self._build_time(panel, sizer, when)
+        # Editing: a message left as it was keeps its own moment (its seconds, and the
+        # second of two equal clock times when the clocks went back), not a re-read one.
+        self._kept = None if opened_when is None else (opened_when, self._picked())
         if target and pick_chats:
             self._summary = wx.TextCtrl(panel, value=self._summary_text(),
                                         style=wx.TE_READONLY | wx.TE_MULTILINE,
@@ -87,6 +94,11 @@ class ScheduleMessageDialog(wx.Dialog):
         self.Fit()
         self.CentreOnParent()
         self._text.SetFocus()
+
+    def _picked(self):
+        """What the date field and the choices show: the date text, the hour, the minute, AM/PM."""
+        return (self._date.GetValue(), self._hour.GetSelection(), self._minute.GetSelection(),
+                self._meridiem.GetSelection() if self._meridiem is not None else None)
 
     def _build_time(self, panel, sizer, when):
         """The hour, the minute and (in the 12-hour picker only) AM/PM: plain
@@ -211,21 +223,44 @@ class ScheduleMessageDialog(wx.Dialog):
         clock = tc.moment_from(
             self._hour.GetSelection(), self._minute.GetSelection(),
             self._meridiem.GetSelection() if self._meridiem is not None else None, self._twelve)
-        when = sm.when_of(self._date.GetValue(), self._date_fmt, clock)
+        # Where the clocks went forward the time may not exist; where they went back
+        # it may be two moments (the first and the second time the clock shows it).
+        now = time.time()
+        options = sm.when_options(self._date.GetValue(), self._date_fmt, clock)
+        kept = getattr(self, "_kept", None)
+        kept_as_it_was = bool(kept and clock is not None and kept[1] == self._picked())
+        if kept_as_it_was:
+            options = [kept[0]]
+
+        def usable(seconds):
+            return sm.MIN_SECONDS <= seconds - int(now) <= sm.MAX_SECONDS
+        good = [seconds for seconds in options if usable(seconds)]
+        when = good[0] if good else (options[0] if options else None)
         text = self._text.GetValue().strip()
-        problem = sm.validate(text, when, time.time(), self.attachment)
+        problem = sm.validate(text, when, now, self.attachment)
         if problem in ("schedule_media_unsupported", "schedule_media_too_large"):
             wx.MessageBox(i18n.t(problem), i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
             return
         if problem:
-            example_date = sm.date_text(time.time(), self._date_fmt)
+            example_date = sm.date_text(now, self._date_fmt)
             if when is None:
-                problem = "schedule_date_invalid"
+                problem = ("time_skipped" if sm.when_skipped(self._date.GetValue(), self._date_fmt, clock)
+                           else "schedule_date_invalid")
             wx.MessageBox(i18n.t(problem).format(date=example_date),
                           i18n.t("schedule_title"), wx.OK | wx.ICON_WARNING, self)
             return
+        if not kept_as_it_was:
+            # Two equal times, both still allowed: the person says which, never us.
+            when = pick_moment(self, i18n, i18n.t("schedule_title"), options, lambda seconds: self._time_text(seconds), usable)
+            if when is None:
+                return
         self.text, self.when = text, when
         self.EndModal(wx.ID_OK)
+
+    def _time_text(self, seconds) -> str:
+        """The time of a moment as this window writes times (the clock the picker uses)."""
+        pattern = tc.time_format(self._mw.settings, regional_pattern(self._mw.i18n.t, "time"))
+        return datetime.datetime.fromtimestamp(seconds).strftime(pattern)
 
 
 class ScheduledMessagesDialog(wx.Dialog):

@@ -22817,10 +22817,39 @@ msgctxt "terms_title"
 msgid "WinZapp | Important notice"
 msgstr "WinZapp | Önemli bildirim"
 
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "time_first_occurrence"
+msgid "First occurrence, {time} ({offset})"
+msgstr "Birinci kez, {time} ({offset})"
+
 #: translations/en-US/LC_MESSAGES/winzapp.po client/core/locale_format.py
 msgctxt "time_fmt"
 msgid "%I:%M %p"
 msgstr "%H:%M"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "time_second_occurrence"
+msgid "Second occurrence, {time} ({offset})"
+msgstr "İkinci kez, {time} ({offset})"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "time_skipped"
+msgid ""
+"This time does not exist because the clocks move forward. Choose another "
+"time."
+msgstr ""
+"Saatler ileri alındığı için bu saat mevcut değil. Başka bir saat seçin."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "time_twice"
+msgid ""
+"This time happens twice because the clocks move back. Choose which one you "
+"mean."
+msgstr ""
+"Saatler geri alındığı için bu saat iki kez yaşanır. Hangisini kastettiğinizi"
+" seçin."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/session_tokens.py
@@ -27972,7 +28001,8 @@ msgctxt "voice_call_unmute_failed"
 msgid ""
 "Your microphone is still muted for the others in the call. Mute it and "
 "unmute it again."
-msgstr "Mikrofonunuz aramadaki diğer kişiler için hâlâ kapalı. Kapatıp yeniden açın."
+msgstr ""
+"Mikrofonunuz aramadaki diğer kişiler için hâlâ kapalı. Kapatıp yeniden açın."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

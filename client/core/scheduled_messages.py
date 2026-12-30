@@ -27,7 +27,7 @@ import mimetypes
 import os
 
 from core.api_client import account_endpoint, api_post
-from core.events import _int, format_moment, parse_moment
+from core.events import _int, format_moment, moment_options, time_skipped
 from core.locale_format import moment_text, regional_pattern
 from core.message_time import timestamp_seconds
 from core.time_choices import time_format
@@ -158,14 +158,17 @@ def date_text(seconds, date_fmt) -> str:
     return format_moment(seconds, date_fmt, "")[0]
 
 
-def when_of(date_text, date_fmt, clock):
-    """Seconds since the epoch of a date typed in the format of the field and *clock*,
-    the (hour 0..23, minute) picked, or None. The time goes through as numbers:
-    written and read back in a format without AM/PM, 13:05 would be sent twelve
-    hours early."""
+def when_options(date_text, date_fmt, clock, tz=None):
+    """Every moment that the date and *clock* can mean, earliest first: none when the
+    date does not read or the clock skipped that time, two when it was shown twice."""
     if clock is None:
-        return None
-    return parse_moment(date_text, "%02d:%02d" % clock, date_fmt, "%H:%M")
+        return []
+    return moment_options(date_text, "%02d:%02d" % clock, date_fmt, "%H:%M", tz)
+
+
+def when_skipped(date_text, date_fmt, clock) -> bool:
+    """Whether the date reads and the picked time does not exist on it (the clocks went forward)."""
+    return clock is not None and time_skipped(date_text, "%02d:%02d" % clock, date_fmt, "%H:%M")
 
 
 # ------------------------------------------------------------------ HTTP

@@ -89,11 +89,13 @@ def test_a_row_reads_the_time_in_the_clock_it_was_picked_in():
 
 
 def test_a_typed_date_and_a_picked_time_are_the_moment_shown():
-    when = sm.when_of("01/05/2030", "%d/%m/%Y", (14, 30))
+    (when,) = sm.when_options("01/05/2030", "%d/%m/%Y", (14, 30))
     assert sm.date_text(when, "%d/%m/%Y") == "01/05/2030"
     assert datetime.datetime.fromtimestamp(when).strftime("%H:%M") == "14:30"
-    assert sm.when_of("32/05/2030", "%d/%m/%Y", (14, 30)) is None
-    assert sm.when_of("01/05/2030", "%d/%m/%Y", None) is None
+    assert sm.when_options("32/05/2030", "%d/%m/%Y", (14, 30)) == []
+    assert sm.when_options("01/05/2030", "%d/%m/%Y", None) == []
+    assert not sm.when_skipped("32/05/2030", "%d/%m/%Y", (14, 30))       # a bad date is not a skipped time
+    assert not sm.when_skipped("01/05/2030", "%d/%m/%Y", None)
 
 
 def _answer(status, body):
