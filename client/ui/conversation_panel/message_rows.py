@@ -49,6 +49,12 @@ def row_text_unchanged(shown: str, wanted: str, limit: int = _LIST_CTRL_TEXT_UNI
     if len(wanted_units) // 2 <= limit:
         return False                    # fully reportable, and it differs
     shown_units = shown.encode("utf-16-le", "surrogatepass")
+    if not limit - 1 <= len(shown_units) // 2 <= limit:
+        # Not cut, so what differs is real, also at the very end (the "selected"
+        # marker, a reaction, a transcription): a shorter row is reported whole
+        # by both controls, a longer one by the list box. Only a list box row of
+        # just this length that grows at its end is still taken for a cut one.
+        return False
     keep = min(len(shown_units), len(wanted_units)) - 2
     return keep > 0 and wanted_units[:keep] == shown_units[:keep]
 

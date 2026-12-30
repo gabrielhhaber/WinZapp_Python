@@ -18,6 +18,7 @@ from ui.conversation_panel.typing_row import (
     sync_typing_row,
 )
 from ui.conversation_panel.head_release import drop_released_head
+from ui.conversation_panel.selection_steps import repaint_rows
 from core.meta_ai import shows_edited_marker
 from ui.conversation_panel.row_signature import row_context_signature
 
@@ -711,7 +712,7 @@ class ListRefreshMixin:
             logging.info("[_repaint_message_rows] list out of step with rows — full path")
             return False
         try:
-            found = self._set_message_row_texts(ids)
+            found = repaint_rows(self, ids)
         except Exception:
             logging.exception("[_repaint_message_rows] failed — full path")
             return False

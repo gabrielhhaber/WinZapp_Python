@@ -264,6 +264,7 @@ class ConversationsPanel(
         self.chat_names = []
         self.selected_chats = set()
         self.selected_messages = set()
+        self._selection_paint = None    # selection_steps.py: marker rows still owed
 
         # Feedback tone for the Ctrl+Space-toggled selection in both lists —
         # the dedicated "selected" cue, not a generic alert tone. load_sound()

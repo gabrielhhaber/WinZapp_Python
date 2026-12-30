@@ -23,6 +23,21 @@ def build_id_index(rows) -> dict:
     return index
 
 
+class RowsById:
+    """build_id_index() made at the first lookup.
+
+    For a pass that writes a few rows out of thousands (the steps of
+    selection_steps.py): most rows quote nothing, and then there is no map."""
+
+    def __init__(self, rows):
+        self._rows, self._index = rows, None
+
+    def get(self, message_id, default=()):
+        if self._index is None:
+            self._index = build_id_index(self._rows)
+        return self._index.get(message_id, default)
+
+
 def messages_with_id(panel, message_id) -> list:
     """The rows of *panel*'s open conversation with *message_id*, in order.
 
