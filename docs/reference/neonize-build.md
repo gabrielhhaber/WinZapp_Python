@@ -381,6 +381,11 @@ What the patches carry today:
   every 10 s, as WhatsApp Web's (it was 15 s), and three in a row that cannot
   be sent end the wait with `waiting_room_heartbeat_failed` instead of leaving
   it open for ever. Upstream PR 67. Go tests only, not seen live yet.
+- **meowcaller 0067**: the MLow encoder builds its FFT and DCT tables once
+  instead of on every frame. Same output bit for bit (200 frames hashed before
+  and after); a 60 ms frame took 5.9 ms and takes 2.7 ms (`go test -bench
+  MlowEncode ./mlow`, 4 runs of 300 frames). Upstream PR 72. PRs 80 to 82, open
+  there, go further and were left out until they are reviewed.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
