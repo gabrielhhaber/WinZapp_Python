@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Wed, 30 Dec 2026 06:42:20 -0300
+Subject: [PATCH] Wait for a slow relay in a one-to-one call too
+
+After a silence each relay but the last is dialed for 5 s, and the silence that ends a
+call cut the last and longest dial short. It is not counted while the call reconnects.
+---
+ engine_media.go             |  8 ++++----
+ engine_media_return_test.go | 21 +++++++++++++++++++++
+ 2 files changed, 25 insertions(+), 4 deletions(-)
+
+diff --git a/engine_media.go b/engine_media.go
+index 2c252c1..b48a4f1 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -1121,6 +1121,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 			}
+ 			recovered := false
+ 			if relayRecoveries < relayReconnectMaxRuns && ctx.Err() == nil && !silenced.Load() {
++				// The silence that ends a call is not counted meanwhile: it cut short a dial
++				// that a slow network was about to finish.
++				traffic.reconnecting.Store(true)
+ 				// An answered one-to-one call goes on on any relay of its allocation.
+ 				if !e.callIsGroup(callID) && e.callAnswered(callID) {
+ 					failed := activeRelay.Load()
+@@ -1139,15 +1142,12 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				// move to a new relay does, before the silence watchdog hangs up. The
+ 				// call may have become one while its old relays were dialed above.
+ 				if !recovered && e.callIsGroup(callID) {
+-					// The silence that ends a call is not counted meanwhile: it cut short a
+-					// dial that a slow network was about to finish.
+-					traffic.reconnecting.Store(true)
+ 					recovered = e.reconnectGroupRelay(ctx, callID, &movingRelay, activeRelay.Load,
+ 						func(update groupCallUpdate, try int) bool {
+ 							return moveGroupRelay(update, try, true)
+ 						})
+-					traffic.reconnecting.Store(false)
+ 				}
++				traffic.reconnecting.Store(false)
+ 			}
+ 			if !recovered {
+ 				return fmt.Errorf("relay recv: %w", err)
+diff --git a/engine_media_return_test.go b/engine_media_return_test.go
+index 61e793a..ae620f9 100644
+--- a/engine_media_return_test.go
++++ b/engine_media_return_test.go
+@@ -265,6 +265,27 @@ func TestAnAnsweredCallOpensAnotherChannelWhenItsOwnGoesSilent(t *testing.T) {
+ 	}
+ }
+ 
++// The network is slow: the relay is reached, but later than the silence ends a call.
++func TestAnAnsweredCallThatWentSilentWaitsForASlowRelay(t *testing.T) {
++	quickDials(t)
++	quickRedial(t)
++	silence := relaySilenceLimit
++	relaySilenceLimit = 3 * time.Second
++	t.Cleanup(func() { relaySilenceLimit = silence })
++	r := newLoopbackRelay(t)
++	r.slow = 4 * time.Second
++	r.greeting = func(int) []byte { return peerReport }
++	eng, m, _, ended := directCall(t, CallDirectionIncoming, [][]byte{{1, 2, 3}}, r.port, deadRelay(t))
++	m.localAnswered = true
++	eng.maybeStartMedia("CID")
++	eventually(t, "microphone on the slow relay", 14*time.Second, func() bool {
++		return len(ended) > 0 || r.rtp[2].Load() >= 1
++	})
++	if len(ended) > 0 {
++		t.Fatalf("the call ended: %s", <-ended)
++	}
++}
++
+ func TestAChannelIsDialedAgainOnlyAfterItsOwnSilence(t *testing.T) {
+ 	const after, tick = 60 * time.Millisecond, 10 * time.Millisecond
+ 	var traffic relayTraffic

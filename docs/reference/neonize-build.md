@@ -475,6 +475,9 @@ What the patches carry today:
   whole 12 s. The 30 s of silence that end a call are not counted meanwhile
   (`relayTraffic.reconnecting`): the reconnection has its own `relayReconnectLimit`,
   and a group call none of whose relays answers ends after about 50 s.
+- **meowcaller 0083**: the same silence is not counted while a one-to-one call
+  reconnects (`reconnectDirectRelay`); one whose relays are all gone ends after 30 to
+  60 s, depending on how many the allocation has.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
