@@ -330,11 +330,13 @@ class AutoTranscriptionQueue:
     """Runs `run_one(item)` for submitted items, one at a time, in order."""
 
     def __init__(self, run_one, max_pending=MAX_PENDING, clock=time.monotonic,
-                 start_worker=True, priority=None):
+                 start_worker=True, priority=None, on_idle=None):
         self._run_one = run_one
         #: priority(item) -> True to run it before the others; asked when the
         #: next one is picked, so it follows the conversation open by then.
         self._priority = priority
+        #: Called when there is nothing to run now (empty, or put off).
+        self._on_idle = on_idle
         #: May be changed by the owner (the resume option lifts the bound).
         self.max_pending = int(max_pending)
         self._clock = clock
@@ -421,11 +423,17 @@ class AutoTranscriptionQueue:
             self._backlog -= dropped
         return keys
 
+    def count(self) -> int:
+        """How many are running or waiting."""
+        with self._lock:
+            return len(self._pending_keys)
+
     def owed(self) -> list:
         """The keys running or waiting."""
         with self._lock:
             waiting = [key for key, _item in self._waiting]
-            return [key for key in self._pending_keys if key not in waiting] + waiting
+            queued = set(waiting)  # Thousands may wait: no list lookups.
+            return [key for key in self._pending_keys if key not in queued] + waiting
 
     @property
     def deferred(self) -> bool:
@@ -458,8 +466,23 @@ class AutoTranscriptionQueue:
             self._waiting.remove(chosen)
         return chosen
 
+    def _idle(self):
+        if self._on_idle is None:
+            return
+        try:
+            self._on_idle()
+        except Exception as exc:
+            logging.warning("[transcription] ending a queue batch failed: %s",
+                            type(exc).__name__)
+
     def _work(self):
+        ran = False
         while True:
+            with self._lock:
+                nothing = not self._waiting or self._clock() < self._deferred_until
+            if ran and nothing:
+                ran = False
+                self._idle()
             with self._lock:
                 while not self._stopped:
                     left = self._deferred_until - self._clock()
@@ -471,6 +494,7 @@ class AutoTranscriptionQueue:
             entry = self._take()
             if entry is not None:
                 self.process(entry)
+                ran = True
 
     def process(self, entry) -> None:
         """Run one queued entry. Public so that tests can drive the queue by
@@ -504,5 +528,6 @@ class AutoTranscriptionQueue:
         while not self.deferred:
             entry = self._take()
             if entry is None:
-                return
+                break
             self.process(entry)
+        self._idle()

@@ -321,6 +321,8 @@ NAMES = {
         'transcription_auto_resume_check',
         'transcription_auto_open_first_check',
         'transcription_gpu_busy_label',
+        'transcription_auto_hold_model_check',
+        'transcription_auto_announce_check',
         'transcription_scan_button',
         'transcription_status_caption',
         'transcription_status_clear_btn',

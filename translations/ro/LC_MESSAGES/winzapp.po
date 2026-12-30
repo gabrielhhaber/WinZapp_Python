@@ -22973,6 +22973,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_announce_check"
+msgid "Announce the queue progress and summari&ze it at the end"
+msgstr "Anun&ță mersul cozii de transcriere"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
 msgstr "T&ranscrie și mesajele sosite târziu, indiferent de vechime"
@@ -22994,6 +23000,12 @@ msgstr ""
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "Placa grafică este ocupată. Transcrierile rămân în coadă."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_hold_model_check"
+msgid "Keep the model in memory while the queue is worked, for ma&ximum speed"
+msgstr "Păstrează modelul în memorie cât timp e&xistă coadă"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23078,6 +23090,24 @@ msgid ""
 msgstr ""
 "Se transcrie. Rezultatul sosește când este gata. Apăsați din nou aceeași "
 "comandă rapidă pentru a anula."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_done"
+msgid "Transcription queue finished: {count} messages processed."
+msgstr "Coada de transcriere s-a încheiat, mesaje procesate: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_progress"
+msgid "{count} messages still to transcribe."
+msgstr "Mesaje rămase de transcris: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_started"
+msgid "Transcribing the queue: {count} messages."
+msgstr "Se transcrie coada, mesaje: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py

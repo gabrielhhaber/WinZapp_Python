@@ -39,6 +39,8 @@ from core.transcription import (
     preferences as transcription_preferences,
     statuses,
     stored as stored_transcription,
+    queue_batch,
+    residency,
 )
 from coord_locks import LockTimeout
 from core import conversation_auto_ai
@@ -238,13 +240,22 @@ class AutoTranscriptionMixin:
         queue = getattr(self, "_auto_transcription_queue", None)
         if queue is None:
             queue = auto_queue.AutoTranscriptionQueue(
-                self._run_auto_transcription, priority=self._auto_transcription_first)
+                self._run_auto_transcription, priority=self._auto_transcription_first,
+                on_idle=self._auto_queue_idle)
             self._auto_transcription_queue = queue
         return queue
 
     # ── On the queue's worker thread ─────────────────────────────────────────
 
     def _run_auto_transcription(self, item):
+        """One queued run, with what concerns the whole batch around it."""
+        self._auto_batch_starting()
+        answer = self._run_one_auto_transcription(item)
+        if answer != auto_queue.LATER:
+            self._auto_batch_get().finished_one()
+        return answer
+
+    def _run_one_auto_transcription(self, item):
         remote_jid, msg_id, msg = item
         if remote_jid == statuses.STATUS_JID:
             # A status update shares this queue (one transcription at a time)
@@ -317,6 +328,41 @@ class AutoTranscriptionMixin:
             self._forget_pending_transcription(remote_jid, msg_id)
             return
         wx.CallAfter(self._store_auto_transcription, remote_jid, msg_id, result)
+
+    # ── A batch: the model held, and what is said about it ──────────────────
+
+    def _auto_batch_get(self):
+        batch = getattr(self, "_auto_batch", None)
+        if batch is None:
+            batch = self._auto_batch = queue_batch.Batch()
+        return batch
+
+    def _auto_batch_starting(self) -> None:
+        queue = getattr(self, "_auto_transcription_queue", None)
+        if not hasattr(queue, "count"):
+            return
+        waiting = queue.count()
+        batch = self._auto_batch_get()
+        if auto_queue.option_on(self.settings, queue_batch.SETTING_HOLD_MODEL):
+            batch.hold(residency.residency, waiting)
+        else:
+            batch.release(residency.residency)
+        if auto_queue.option_on(self.settings, queue_batch.SETTING_ANNOUNCE):
+            self._say_auto_batch(batch.starting(waiting))
+
+    def _auto_queue_idle(self) -> None:
+        queue = self._auto_transcription_queue_get()
+        batch = self._auto_batch_get()
+        batch.release(residency.residency)  # Give the memory back at once.
+        said = batch.idle(queue.count())
+        if auto_queue.option_on(self.settings, queue_batch.SETTING_ANNOUNCE):
+            self._say_auto_batch(said)
+
+    def _say_auto_batch(self, said) -> None:
+        if said is None:
+            return
+        key, count = said
+        wx.CallAfter(lambda: self.output(self.i18n.t(key).format(count=count)))
 
     def _auto_gpu_gate(self):
         chosen = gpu_gate.policy(self.settings)

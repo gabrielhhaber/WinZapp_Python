@@ -148,6 +148,12 @@ class TranscriptionOptionsMixin:
         self._transcription_gpu_busy_choice.SetSelection(0)
         self._transcription_gpu_busy_choice.Bind(wx.EVT_CHOICE, self._on_gpu_busy_chosen)
         sizer.Add(self._transcription_gpu_busy_choice, 0, wx.ALL, 8)
+        self._transcription_hold_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_hold_model_check"))
+        sizer.Add(self._transcription_hold_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._transcription_announce_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_announce_check"))
+        sizer.Add(self._transcription_announce_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         # Only when pressed: old messages are never queued by themselves.
         self._transcription_scan_button = wx.Button(
             page, label=i18n.t("transcription_scan_button"))
@@ -308,7 +314,9 @@ class TranscriptionOptionsMixin:
             vars(self).get("_transcription_open_first_check"),
             vars(self).get("_transcription_gpu_busy_label"),
             vars(self).get("_transcription_gpu_busy_choice"),
-            vars(self).get("_transcription_scan_button")) if box is not None]
+            vars(self).get("_transcription_scan_button"),
+            vars(self).get("_transcription_hold_check"),
+            vars(self).get("_transcription_announce_check")) if box is not None]
         if not boxes:
             return
         shown = any_age_box_shown(self._transcription_auto_check.GetValue())
@@ -422,6 +430,12 @@ class TranscriptionOptionsMixin:
         self._transcription_open_first_check.SetValue(
             bool(section.get("auto_open_chat_first", False))
         )
+        self._transcription_hold_check.SetValue(
+            bool(section.get("auto_hold_model", False))
+        )
+        self._transcription_announce_check.SetValue(
+            bool(section.get("auto_announce_queue", False))
+        )
         self._transcription_gpu_busy_choice.SetSelection(
             gpu_gate.POLICIES.index(gpu_gate.policy(self.main_window.settings)))
         self._refresh_auto_choice()
@@ -441,6 +455,8 @@ class TranscriptionOptionsMixin:
         section["auto_any_age"] = self._transcription_any_age_check.GetValue()
         section["auto_resume_pending"] = self._transcription_resume_check.GetValue()
         section["auto_open_chat_first"] = self._transcription_open_first_check.GetValue()
+        section["auto_hold_model"] = self._transcription_hold_check.GetValue()
+        section["auto_announce_queue"] = self._transcription_announce_check.GetValue()
         section["auto_gpu_busy"] = gpu_gate.POLICIES[
             max(self._transcription_gpu_busy_choice.GetSelection(), 0)]
         section["run_without_dialog"] = self._transcription_no_dialog_check.GetValue()
@@ -488,6 +504,9 @@ class TranscriptionOptionsMixin:
             self._transcription_gpu_busy_choice.SetString(index, i18n.t(key))
         self._transcription_gpu_busy_choice.SetSelection(busy_selected)
         self._transcription_scan_button.SetLabel(i18n.t("transcription_scan_button"))
+        self._transcription_hold_check.SetLabel(i18n.t("transcription_auto_hold_model_check"))
+        self._transcription_announce_check.SetLabel(
+            i18n.t("transcription_auto_announce_check"))
         self._transcription_vocabulary_label.SetLabel(
             i18n.t("transcription_vocabulary_label")
         )

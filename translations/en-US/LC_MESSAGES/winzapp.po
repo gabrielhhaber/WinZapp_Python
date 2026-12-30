@@ -22686,6 +22686,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_announce_check"
+msgid "Announce the queue progress and summari&ze it at the end"
+msgstr "Announce the queue progress and summari&ze it at the end"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
 msgstr "Also transcri&be late arrivals, however old"
@@ -22707,6 +22713,13 @@ msgstr ""
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "The graphics card is busy. The transcriptions stay in the queue."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_hold_model_check"
+msgid "Keep the model in memory while the queue is worked, for ma&ximum speed"
+msgstr ""
+"Keep the model in memory while the queue is worked, for ma&ximum speed"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -22790,6 +22803,24 @@ msgid ""
 msgstr ""
 "It continues in the background. You will be told when it finishes. Press the"
 " same shortcut again to cancel."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_done"
+msgid "Transcription queue finished: {count} messages processed."
+msgstr "Transcription queue finished: {count} messages processed."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_progress"
+msgid "{count} messages still to transcribe."
+msgstr "{count} messages still to transcribe."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_started"
+msgid "Transcribing the queue: {count} messages."
+msgstr "Transcribing the queue: {count} messages."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py

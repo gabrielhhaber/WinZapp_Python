@@ -53,6 +53,8 @@ class ModelResidency:
         self._timer_factory = timer_factory
         self._lock = threading.Lock()
         self._keep = False
+        #: Held for a while by the automatic queue (hold() / let_go()).
+        self._held = False
         #: machine_slot's slot (None: the process-wide one, looked up on first use)
         self._slot = slot
         self._watching = False
@@ -71,6 +73,38 @@ class ModelResidency:
     def keep_loaded(self) -> bool:
         with self._lock:
             return self._keep
+
+    @property
+    def wants_loaded(self) -> bool:
+        """Kept by the setting, or held while a queue is being worked."""
+        with self._lock:
+            return self._keep or self._held
+
+    def hold(self) -> None:
+        """Keep the model loaded until let_go(), whatever the setting says."""
+        with self._lock:
+            self._held = True
+            self._cancel_all_locked()
+
+    def let_go(self) -> None:
+        """End a hold(): idle models are released now, unless the setting keeps
+        them. A backend in use follows the usual idle clock once it ends."""
+        with self._lock:
+            if not self._held:
+                return
+            self._held = False
+            if self._keep:
+                return
+            for key in list(self._loaded):
+                backend = self._backends.get(key)
+                if self._busy.get(key) or backend is None:
+                    continue
+                self._loaded.discard(key)
+                try:
+                    backend.release()
+                except Exception as exc:
+                    logging.warning("[transcription] releasing a held model failed: %s",
+                                    type(exc).__name__)
 
     def configure(self, keep_loaded) -> None:
         """Apply the setting. Turning it on cancels every pending release;
@@ -105,7 +139,7 @@ class ModelResidency:
                 return
             self._busy.pop(key, None)
             self._loaded.add(key)
-            if not self._keep:
+            if not (self._keep or self._held):
                 self._arm_locked(key, backend)
             watch = not self._watching
             self._watching = True
@@ -177,7 +211,7 @@ class ModelResidency:
             if timer is not None and self._timers.get(key) is not timer:
                 return
             self._timers.pop(key, None)
-            if self._keep or self._busy.get(key):
+            if self._keep or self._held or self._busy.get(key):
                 return
             backend = self._backends.get(key)
             if backend is None:

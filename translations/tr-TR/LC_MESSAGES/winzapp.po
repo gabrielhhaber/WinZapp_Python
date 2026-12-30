@@ -22750,6 +22750,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_announce_check"
+msgid "Announce the queue progress and summari&ze it at the end"
+msgstr "Kuyruğun durumunu &haber ver"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
 msgstr "G&eç gelenleri de, ne kadar eski olursa olsun, dök"
@@ -22771,6 +22777,12 @@ msgstr ""
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "Ekran kartı meşgul. Yazıya dökmeler kuyrukta bekliyor."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_hold_model_check"
+msgid "Keep the model in memory while the queue is worked, for ma&ximum speed"
+msgstr "Kuyruk boyun&ca modeli bellekte tut"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -22854,6 +22866,24 @@ msgid ""
 msgstr ""
 "Döküm yapılıyor. Sonuç hazır olduğunda gelecek. İptal etmek için aynı "
 "kısayola yeniden basın."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_done"
+msgid "Transcription queue finished: {count} messages processed."
+msgstr "Yazıya dökme kuyruğu bitti: {count} mesaj işlendi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_progress"
+msgid "{count} messages still to transcribe."
+msgstr "Yazıya dökülecek {count} mesaj kaldı."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_started"
+msgid "Transcribing the queue: {count} messages."
+msgstr "Kuyruk yazıya dökülüyor: {count} mesaj."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py

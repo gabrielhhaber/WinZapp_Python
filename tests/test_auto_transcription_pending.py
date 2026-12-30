@@ -5,7 +5,7 @@ import pathlib
 import polib
 import pytest
 
-from core.transcription import auto_queue, gpu_gate, pending_store
+from core.transcription import auto_queue, gpu_gate, pending_store, queue_batch
 
 
 class _Db:
@@ -249,3 +249,64 @@ def test_the_database_pages_received_media_newest_first(tmp_path):
     finally:
         db.close()
     assert [[msg["key"]["id"] for _jid, msg in page] for page in pages] == [["2"], ["1"], []]
+
+
+class _Residency:
+    def __init__(self):
+        self.calls = []
+
+    def hold(self):
+        self.calls.append("hold")
+
+    def let_go(self):
+        self.calls.append("let_go")
+
+
+def test_the_model_is_held_over_a_batch_and_measured_again_now_and_then():
+    now = [0.0]
+    batch, memory = queue_batch.Batch(clock=lambda: now[0]), _Residency()
+    batch.hold(memory, 1)  # one note alone: nothing to hold
+    assert memory.calls == []
+    batch.hold(memory, 5)
+    batch.hold(memory, 4)
+    now[0] = queue_batch.RECHECK_SECONDS
+    batch.hold(memory, 3)
+    batch.release(memory)
+    assert memory.calls == ["hold", "let_go", "hold", "let_go"]
+
+
+def test_a_batch_is_said_at_the_start_now_and_then_and_at_the_end():
+    now = [0.0]
+    batch = queue_batch.Batch(clock=lambda: now[0])
+    assert batch.starting(2) is None
+    assert batch.starting(4) == (queue_batch.START, 4)
+    batch.finished_one()
+    assert batch.starting(3) is None
+    now[0] = queue_batch.PROGRESS_SECONDS
+    assert batch.starting(3) == (queue_batch.PROGRESS, 3)
+    batch.finished_one()
+    assert batch.idle(2) is None  # put off, not over
+    assert batch.idle(0) == (queue_batch.DONE, 2)
+    assert batch.idle(0) is None
+
+
+def test_a_held_model_is_released_when_let_go():
+    from core.transcription.residency import ModelResidency
+
+    released = []
+    backend = type("B", (), {"release": lambda self: released.append(True)})()
+    memory = ModelResidency(slot=type("S", (), {"release_when_wanted": lambda self, f: None})())
+    memory.hold()
+    with memory.using(backend):
+        assert memory.wants_loaded and not memory.keep_loaded
+    assert released == []
+    memory.let_go()
+    assert released == [True] and not memory.wants_loaded
+
+
+def test_the_queue_says_when_it_has_nothing_left():
+    idle = []
+    queue = _queue(lambda item: None, on_idle=lambda: idle.append(True))
+    queue.submit("a", "a")
+    queue.drain()
+    assert idle == [True]
