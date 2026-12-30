@@ -1,7 +1,7 @@
 """What is spoken when a call ends: why it ended, when WhatsApp says so.
 
 Every place that ends a call asks here (the call in progress, one lost with the
-connection), so the same end always has the same words. No wx.
+connection, one that only rang), so the same end always has the same words. No wx.
 """
 
 #: The most telling of the ends one call reports. Two layers of the bridge can
@@ -38,7 +38,9 @@ def call_end_key(active: dict, connected: bool) -> str:
     if state == "FAILED":
         return "call_end_failed"
     if not active.get("outgoing"):
-        return "voice_call_ended"
+        # answered here a moment after another device
+        return ("call_ring_answered_elsewhere" if state == "HANDLED_REMOTELY"
+                else "voice_call_ended")
     if state in ("REJECTED", "NOT_ANSWERED"):
         if active.get("is_group"):
             return "call_end_group_no_answer"
@@ -50,6 +52,21 @@ def call_end_key(active: dict, connected: bool) -> str:
 
 def call_end_message(i18n, active: dict, connected: bool) -> str:
     return i18n.t(call_end_key(active, connected)).format(name=_spoken_name(i18n, active))
+
+
+def ring_end_key(details: dict, state: str) -> str:
+    """The catalog key of what is said when a received call stops ringing without
+    this user having touched it here: any end but another device's is a missed call."""
+    state = str(state or "").upper()
+    if state in ("HANDLED_REMOTELY", "REMOTE_CALL_IN_PROGRESS"):
+        return "call_ring_answered_elsewhere"
+    if state == "REJECTED":
+        return "call_ring_declined_elsewhere"
+    return "call_ring_missed_group" if details.get("is_group") else "call_ring_missed"
+
+
+def ring_end_message(i18n, details: dict, state: str) -> str:
+    return i18n.t(ring_end_key(details, state)).format(name=_spoken_name(i18n, details))
 
 
 def _spoken_name(i18n, details: dict) -> str:

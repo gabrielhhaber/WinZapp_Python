@@ -867,6 +867,13 @@ different, and easy to get wrong:
   lost), and the notice of a call that never rang here, because it arrived during
   another one, still marks it as over: its CallAccept kept the next calls from
   ringing for `REMOTE_BUSY_TTL`. All of them go through `end_ring`.
+- **Why a call ended is chosen in one place**, `core/call_end_words.py`, for the
+  call in progress, one lost with the connection and one that only rang. The
+  bridge tells one end twice (`incomingcall` and `callstate`, `calls.py` and
+  `call_media.py`, from two threads): whichever reaches the client first ends the
+  ring and speaks, so both must carry the same state (`CallMedia.answered_elsewhere`
+  does for the second what `refine_end` does for the first), and `note_call_end`
+  never lets the plain `ENDED` hide the reason.
 - **A WhatsApp drop does not end the call.** Its audio has its own relay.
   `core/call_teardown.connection_lost` holds it for `HOLD_LIMIT` seconds, asking
   `call/status` (answered while disconnected), and when it does end it, ends it

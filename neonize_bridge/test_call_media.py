@@ -54,6 +54,18 @@ def test_the_end_of_a_call_says_when_the_person_was_busy(reason, said):
     assert sent[-1][1]["data"].get("endReason") == said
 
 
+@pytest.mark.parametrize("ringing, answered, state", [
+    (True, True, "HANDLED_REMOTELY"), (True, False, "ENDED"), (False, True, "ENDED")])
+def test_a_ring_that_ends_after_the_phone_answered_is_not_a_missed_call(ringing, answered, state):
+    m, sent = media()
+    m.answered_elsewhere = lambda call_id: answered
+    m.handle({"ev": "incoming", "call": "IN1", "peer": "5511999990000@s.whatsapp.net"})
+    if not ringing:
+        m.answer("IN1")
+    m.handle({"ev": "end", "call": "IN1", "reason": ""})
+    assert states(sent)[-1] == state
+
+
 def test_dial_target():
     assert cm.dial_target("5511999990000@c.us") == "5511999990000"
     assert cm.dial_target("5511999990000:3@s.whatsapp.net") == "5511999990000"

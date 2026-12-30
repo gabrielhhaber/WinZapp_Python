@@ -36,7 +36,9 @@ from core.call_matching import (
     is_terminal_call_event,
     ringing_calls_ended_by_event,
 )
-from core.call_end_words import call_end_message, forget_call_end, note_call_end
+from core.call_end_words import (
+    call_end_message, forget_call_end, note_call_end, ring_end_message,
+)
 from core.call_tone_player import (
     call_was_connected, play_call_ended_sound, stop_call_tone, update_call_tone,
 )
@@ -2570,6 +2572,7 @@ class CallsMixin:
         if not ended:
             return
         for identity in ended:
+            # on_incoming_call_event says why it stopped, whichever event came first
             details = getattr(self, "_incoming_call_details", {}).get(identity, {})
             logging.info("[incoming_call] ended by callstate state=%s id=%s", state, identity)
             self.on_incoming_call_event({
@@ -2580,7 +2583,7 @@ class CallsMixin:
             # it may have cleared this one too, so only clear what remains.
             if identity in getattr(self, "_active_incoming_calls", {}):
                 self.stop_incoming_call_alert(identity)
-        self.output(self.i18n.t("voice_call_ended"), interrupt=True)
+                self.output(ring_end_message(self.i18n, details, state), interrupt=True)
 
     def on_incoming_call_event(self, event: dict):
         """Announce an incoming call and keep its tone playing until it ends.
@@ -2647,6 +2650,11 @@ class CallsMixin:
             # belongs to the group chat, never to the participant that rang;
             # _watch_ended_call_log() deliberately skips @g.us records.
             self._watch_ended_call_log(call_id, group_jid or peer_jid, False)
+            rang = [
+                dict(getattr(self, "_incoming_call_details", {}).get(cid) or {})
+                for cid, jid in self._active_incoming_calls.items()
+                if (cid == call_id if call_id else jid == peer_jid)
+            ] if is_terminal_call_event(state, event_name) else []
             if call_id:
                 self._active_incoming_calls.pop(call_id, None)
                 getattr(self, "_incoming_call_details", {}).pop(call_id, None)
@@ -2686,6 +2694,8 @@ class CallsMixin:
             if not self._has_answerable_incoming_call():
                 self._stop_incoming_call_audio_monitor()
             self._sync_incoming_call_bar()
+            for details in rang:
+                self.output(ring_end_message(self.i18n, details, state), interrupt=True)
             return
 
         # Keep the call already held by this window, including while it dials.

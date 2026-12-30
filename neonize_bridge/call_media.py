@@ -272,6 +272,9 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
         # a call this engine placed or hung up itself. It may return the thread
         # that writes it, which a closing session waits for (hang_up_ours)
         self.on_finished = lambda info: None
+        # whether another device of the account answered a call that rings here;
+        # the session wires it to what CallAccept told (calls.Pending)
+        self.answered_elsewhere = lambda call_id: False
         # id -> {"groupJid", "isVideo", "at"} of the group calls placed here,
         # for the end event the native layer sends without the group
         self._placed_groups = {}
@@ -428,12 +431,17 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
             return
         if kind == "end":
             event, state = end_state(ev.get("reason"))
+            # as calls.refine_end does for the other notice of this same end: the
+            # client speaks from the first of the two
+            answered_elsewhere = state == "ENDED" and self.answered_elsewhere(call_id)
             self._stop_ring_timer(call_id)
             with self._lock:
                 self._elsewhere.pop(call_id, None)
                 call = self._calls.pop(call_id, None)
                 if call and call.get("unanswered"):
                     event, state = "timeout", "NOT_ANSWERED"
+                elif answered_elsewhere and call and call["state"] == "INCOMING_RING":
+                    state = "HANDLED_REMOTELY"
                 self._audio_readers.pop(call_id, None)
                 data = state_event(call, state=state, event=event) if call else None
                 if data and end_reason(ev.get("reason")):

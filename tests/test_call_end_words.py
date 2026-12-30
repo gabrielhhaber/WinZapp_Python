@@ -31,6 +31,7 @@ PEER = "5511999999999@s.whatsapp.net"
     # answered here and not connected yet
     ({"outgoing": False, "end_state": "FAILED"}, False, "call_end_failed"),
     ({"outgoing": False, "end_state": "REJECTED"}, False, "voice_call_ended"),
+    ({"outgoing": False, "end_state": "HANDLED_REMOTELY"}, False, "call_ring_answered_elsewhere"),
     # a call link has nobody who declines
     ({"is_group": True, "call_link": "x", "end_state": "REJECTED"}, False, "voice_call_ended"),
     # the user hung up: whatever the engine calls it

@@ -86,6 +86,10 @@ class _I18n:
             "voice_call_start_failed": "Falha ao ligar: {error}",
             "voice_call_connected": "Ligação conectada.",
             "voice_call_ended": "Ligação encerrada.",
+            "call_ring_missed": "Ligação perdida de {name}.",
+            "call_ring_missed_group": "Ligação perdida no grupo {name}.",
+            "call_ring_answered_elsewhere": "Atendida em outro dispositivo.",
+            "call_ring_declined_elsewhere": "Recusada em outro dispositivo.",
         }.get(key, key)
 
 
@@ -966,7 +970,10 @@ def test_an_ended_outgoing_call_has_its_call_record_looked_up():
 def test_terminal_callstate_ends_a_ringing_call_declined_on_the_phone():
     """Issue 1145: the page's activeCall poll reports the end as a `callstate`
     only, and with no active voice call it used to be dropped."""
-    for state in ("HANDLED_REMOTELY", "REJECTED", "ENDED"):
+    for state, said in (("HANDLED_REMOTELY", "Atendida em outro dispositivo."),
+                        ("REJECTED", "Recusada em outro dispositivo."),
+                        ("ENDED", "Ligação perdida de Fulano."),
+                        ("NOT_ANSWERED", "Ligação perdida de Fulano.")):
         stub = _MainStub()
         stub.on_incoming_call_event(_offer())
         stub.on_voice_call_state_event(
@@ -974,7 +981,44 @@ def test_terminal_callstate_ends_a_ringing_call_declined_on_the_phone():
              "peerJid": "5511999999999@s.whatsapp.net"})
         assert stub._active_incoming_calls == {}, state
         assert stub.call_incoming_sound.stop_calls == 1, state
-        assert ("Ligação encerrada.", True) in stub.announcements, state
+        assert stub.announcements[1:] == [(said, True)], state
+
+
+def test_the_end_of_a_ring_is_said_once_whichever_event_comes_first():
+    """The bridge tells one end as `incomingcall` and as `callstate`, from two
+    threads; the first used to end the ring in silence."""
+    end = {"event": "ended", "state": "ENDED", "id": "call-1",
+           "peerJid": "5511999999999@s.whatsapp.net"}
+    for first, second in (("on_incoming_call_event", "on_voice_call_state_event"),
+                          ("on_voice_call_state_event", "on_incoming_call_event")):
+        stub = _MainStub()
+        stub.on_incoming_call_event(_offer())
+        getattr(stub, first)(dict(end))
+        getattr(stub, second)(dict(end))
+        assert stub.announcements[1:] == [("Ligação perdida de Fulano.", True)], first
+
+
+def test_a_missed_group_call_names_the_group_and_a_silenced_one_says_nothing():
+    group = "120363427511142886@g.us"
+    stub = _MainStub()
+    stub.chats[group] = {"remoteJid": group, "groupMetadata": {"subject": "Família"}}
+    offer = {**_offer(peer="5511888888888@lid"), "isGroup": True, "groupJid": group}
+    stub.on_incoming_call_event(offer)
+    stub.on_incoming_call_event({"event": "ended", "state": "ENDED", "id": "call-1"})
+    assert stub.announcements[1:] == [("Ligação perdida no grupo Família.", True)]
+
+    silenced = _MainStub()
+    silenced.on_incoming_call_event(_offer())
+    silenced.stop_incoming_call_alert("call-1")
+    silenced.on_incoming_call_event({"event": "ended", "state": "ENDED", "id": "call-1"})
+    assert len(silenced.announcements) == 1
+
+
+def test_a_call_answered_from_the_page_controls_does_not_sound_missed():
+    stub = _MainStub()
+    stub.on_incoming_call_event(_offer())
+    stub.on_incoming_call_event({"event": "state", "state": "ACTIVE", "id": "call-1"})
+    assert stub._active_incoming_calls == {} and len(stub.announcements) == 1
 
 
 def test_terminal_callstate_of_another_call_leaves_the_ring_alone():
