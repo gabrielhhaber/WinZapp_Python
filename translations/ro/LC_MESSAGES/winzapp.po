@@ -28288,7 +28288,9 @@ msgctxt "voice_call_unmute_failed"
 msgid ""
 "Your microphone is still muted for the others in the call. Mute it and "
 "unmute it again."
-msgstr "Microfonul dvs. este în continuare dezactivat pentru ceilalți din apel. Dezactivați-l și activați-l din nou."
+msgstr ""
+"Microfonul dvs. este în continuare dezactivat pentru ceilalți din apel. "
+"Dezactivați-l și activați-l din nou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

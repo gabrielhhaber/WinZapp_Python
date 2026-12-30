@@ -130,7 +130,7 @@ def _id(row):
 
 def rows_of(messages, ids) -> list:
     """Indexes of the rows of *messages* whose id is in *ids*, in order."""
-    return [i for i, m in enumerate(messages) if not is_separator_row(m) and _id(m) in ids]
+    return [i for i, m in enumerate(messages) if _id(m) in ids and not is_separator_row(m)]
 
 
 def repaint_rows(panel, ids, *, schedule=None) -> set:
@@ -160,20 +160,31 @@ def repaint_rows(panel, ids, *, schedule=None) -> set:
     return found
 
 
-def write_row_markers(panel, ids, *, schedule=None) -> None:
-    """Write the row texts of the messages in *ids* (selection markers)."""
+def write_row_markers(panel, ids, *, schedule=None, recheck=False, refresh=False, guard=False) -> None:
+    """Write the row texts of the messages in *ids* (selection markers).
+    *recheck*: a row whose text is right already is not set again (no event for a
+    screen reader); *refresh*: each row set is also repainted (RefreshItem), as the
+    status icons of the receipts need. *guard*: while a sequence of voice messages runs, a
+    row that has focus when its turn comes is left for the sequence to release
+    (core/chain_repaint_guard.py), as the repaint of the receipts always did."""
     ids = set(ids)
     if not ids:
         return
-    if _join_running_chain(panel, ids):
+    guarded = set(ids) if guard else set()
+    if _join_running_chain(panel, ids, refresh, guarded):
         return
+    again = set(ids) if recheck else ()
     queue = rows_of(panel._sorted_messages, ids)
+    if not queue:
+        return              # no such row is shown: nothing to freeze or write
     tries, warned = {}, False
     deferred = False
     if len(queue) <= SMALL_SELECTION_ROWS:
         # also a small selection is under the budget: rows that are slow (or slow
         # for a moment) are finished by a chain, not held for here
-        failed, error, _, unwritten, _ = _write(panel, queue, deadline=_clock() + BLOCK_SECONDS)
+        failed, error, _, unwritten, _ = _write(
+            panel, queue, recheck=again, deadline=_clock() + BLOCK_SECONDS, refresh=refresh,
+            guarded=guarded)
         if not failed and not unwritten:
             return
         # a row that failed is tried again by a chain, so no marker stays stale
@@ -186,14 +197,17 @@ def write_row_markers(panel, ids, *, schedule=None) -> None:
         deferred = True
     else:
         queue = prioritised(panel, queue)
-    _run_chain(panel, queue, ids, tries, warned, schedule or run_when_idle, deferred)
+    _run_chain(panel, queue, ids, tries, warned, schedule or run_when_idle, deferred,
+               recheck=again, refresh=refresh, guarded=guarded)
 
 
-def _join_running_chain(panel, ids) -> bool:
+def _join_running_chain(panel, ids, refresh=False, guarded=()) -> bool:
     """Hand *ids* to the chain that is running for this list, if there is one."""
     chain = getattr(panel, "_selection_paint", None)
     if chain is None:
         return False
+    chain["refresh"] = chain.get("refresh", False) or refresh
+    chain.setdefault("guarded", set()).update(guarded)
     chain["owed"] |= ids            # the running chain takes these too
     # A row owed twice may be right already (selected, then cleared before
     # its turn came): those are compared with the text before they are set.
@@ -253,7 +267,8 @@ def write_owed_row(panel, index) -> None:
     try:
         if message_row_count(panel) != len(rows):
             return      # raised while a row is being added or removed
-        failed = _write(panel, [index], recheck={mid}, maps=_maps(chain, rows))[0]
+        failed = _write(panel, [index], recheck={mid}, maps=_maps(chain, rows),
+                       refresh=chain.get("refresh", False), guarded=chain.get("guarded", ()))[0]
     except RuntimeError as error:       # the list was destroyed meanwhile
         logging.debug("[selection_steps] the list is gone (%s)", error)
         return
@@ -263,10 +278,13 @@ def write_owed_row(panel, index) -> None:
         chain["queue"] = [i for i in chain["queue"] if i != index]
 
 
-def _run_chain(panel, queue, ids, tries, warned, schedule, deferred) -> None:
-    """Write the rows at *queue* in steps (the first now, unless *deferred*)."""
+def _run_chain(panel, queue, ids, tries, warned, schedule, deferred, recheck=(), refresh=False,
+               guarded=()) -> None:
+    """Write the rows at *queue* in steps (the first now, unless *deferred*).
+    The rows in *recheck* are set only when their text differs."""
     chain = panel._selection_paint = {
-        "rows": panel._sorted_messages, "owed": ids, "queue": queue, "recheck": set(),
+        "rows": panel._sorted_messages, "owed": ids, "queue": queue, "recheck": set(recheck),
+        "refresh": refresh, "guarded": set(guarded),
         "focused": _focused(panel),
         "size": FIRST_STEP_ROWS, "tries": tries, "warned": warned, "faults": 0,
         "thaw": 0.0}
@@ -295,7 +313,8 @@ def _run_chain(panel, queue, ids, tries, warned, schedule, deferred) -> None:
                 limit = block + BLOCK_SECONDS - min(chain["thaw"], BLOCK_SECONDS / 2)
                 failed, error, written, unwritten, chain["thaw"] = _write(
                     panel, take, recheck=chain["recheck"], deadline=limit,
-                    maps=_maps(chain, rows))
+                    maps=_maps(chain, rows), refresh=chain["refresh"],
+                    guarded=chain["guarded"])
                 now = _clock()
                 rows = panel._sorted_messages
                 failed_rows, unwritten_rows = set(failed), set(unwritten)
@@ -391,7 +410,27 @@ def _destroyed(lst, exc) -> bool:
     return not lst or "deleted" in str(exc).lower()
 
 
-def _write(panel, indexes, recheck=(), deadline=None, maps=None):
+def _held_rows(panel, lst):
+    """A function (id, index) -> whether that row must not be written now because a
+    sequence of voice messages runs and the row has list focus (or is the one the
+    sequence just left); the row is parked in the guard. None-like when no sequence."""
+    guard = getattr(panel, "_chain_repaint_guard", None)
+    if guard is None or not guard.armed:
+        return None
+    try:
+        focused = lst.GetFocusedItem()
+    except Exception:
+        focused = -1
+
+    def held(msg_id, index):
+        if guard.must_park(msg_id, has_focus=(index == focused)):
+            guard.parked.add(msg_id)
+            return True
+        return False
+    return held
+
+
+def _write(panel, indexes, recheck=(), deadline=None, maps=None, refresh=False, guarded=()):
     """Write the rows at *indexes*. Returns the indexes of the rows that could
     not be rendered, the name of the first error, how many rows were set, the
     indexes not reached because the clock passed *deadline*, and how long the
@@ -413,8 +452,12 @@ def _write(panel, indexes, recheck=(), deadline=None, maps=None):
             # A reply looks its quoted message up, and a sender without a name the
             # newest row that carries one.
             panel._row_id_index, panel._row_push_index = maps["by_id"], maps["names"]
+        hold = _held_rows(panel, lst) if guarded else None
         for position, i in enumerate(indexes):
-            if i < total:
+            if hold is not None and i < total and _id(rows[i]) in guarded \
+                    and hold(_id(rows[i]), i):
+                pass        # parked: the sequence of voice messages hands it back when it is over
+            elif i < total:
                 try:
                     text = panel._render_message_line(rows[i], index=i, total=total)
                 except Exception as exc:
@@ -429,6 +472,11 @@ def _write(panel, indexes, recheck=(), deadline=None, maps=None):
                         if _id(rows[i]) not in recheck or not row_text_unchanged(lst.GetItemText(i), text):
                             lst.SetItemText(i, text)
                             written += 1
+                            if refresh:
+                                try:
+                                    lst.RefreshItem(i)      # the icon of a receipt shows at once
+                                except Exception:
+                                    pass
                     except Exception as exc:
                         # Setting is isolated like rendering: a fault here does not make
                         # the rows already set in this step owed again (and set twice).

@@ -18,7 +18,7 @@ from ui.conversation_panel.typing_row import (
     sync_typing_row,
 )
 from ui.conversation_panel.head_release import drop_released_head
-from ui.conversation_panel.selection_steps import repaint_rows
+from ui.conversation_panel.selection_steps import repaint_rows, write_row_markers
 from core.meta_ai import shows_edited_marker
 from ui.conversation_panel.row_signature import row_context_signature
 
@@ -81,55 +81,23 @@ class ListRefreshMixin:
         if guard is not None:
             ids |= guard.take_parked()
 
-        rows = []
-        for i, msg in enumerate(self._sorted_messages):
-            if self._is_separator(msg):
-                continue
-            if msg.get("key", {}).get("id") in ids:
-                rows.append((i, msg))
-
         # While a voice-note sequence runs, the row that has list focus must
         # not be written, and neither must the one the sequence has just moved
         # focus off — see _release_chain_held_repaints() for the whole
-        # reasoning. Only those are parked (core/chain_repaint_guard.py); every
-        # other row of the conversation is written as usual.
-        if guard is not None and guard.armed and rows:
-            focused = self.messages_list.GetFocusedItem()
-            writable = []
-            for i, msg in rows:
-                msg_id = msg.get("key", {}).get("id")
-                if guard.must_park(msg_id, has_focus=(i == focused)):
-                    guard.parked.add(msg_id)
-                else:
-                    writable.append((i, msg))
-            rows = writable
-        if not rows:
-            return
-
+        # reasoning. That is decided when each row is written (selection_steps
+        # _write, with the guard of core/chain_repaint_guard.py): only those
+        # rows are parked, every other row of the conversation is written as
+        # usual.
         # NOTE: MessageUpdate was already appended by on_message_status_update
         # in main.py before this method is called. Do NOT append again here or
         # the status history grows with duplicates on every update.
-        self.messages_list.Freeze()
-        try:
-            for i, msg in rows:
-                line = self._render_message_line(msg, index=i)
-                try:
-                    if self.messages_list.GetItemText(i) == line:
-                        continue
-                except Exception:
-                    pass
-                self.messages_list.SetItemText(i, line)
-                # RefreshItem ensures the list control repaints this row.
-                # Without it, SetItemText updates the internal data but Windows
-                # may defer the visual update until the next full paint cycle —
-                # making the status icon appear frozen until the user leaves and
-                # re-enters the conversation.
-                try:
-                    self.messages_list.RefreshItem(i)
-                except Exception:
-                    pass
-        finally:
-            self.messages_list.Thaw()
+        # Written by the same steps as the markers of a mass selection
+        # (selection_steps.py): a few rows at once, as before; thousands (the
+        # Regional format changed) in steps under a time budget, never twice
+        # when a selection is being written, and only where the text differs.
+        # RefreshItem keeps the status icon from showing stale until the next
+        # full paint of the list.
+        write_row_markers(self, ids, recheck=True, refresh=True, guard=True)
 
     def _hold_status_repaints_until_chain_ends(self):
         """Arm the hold. Called the moment we know the chain is about to move
