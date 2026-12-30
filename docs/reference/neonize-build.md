@@ -386,6 +386,13 @@ What the patches carry today:
   and after); a 60 ms frame took 5.9 ms and takes 2.7 ms (`go test -bench
   MlowEncode ./mlow`, 4 runs of 300 frames). Upstream PR 72. PRs 80 to 82, open
   there, go further and were left out until they are reviewed.
+- **meowcaller 0068**: review of the whole series. After a refused `<accept>`
+  no path sends a `<terminate>` (the rule moved into `hangupWithReason`); a
+  relay closed on purpose while a group call rings is not reconnected; a
+  repeated `<offer>` of the call in progress is ignored; a `busy` reject ends an
+  outgoing call after 5 s when no other device preaccepted (0055 waited for
+  devices that are switched off); a received call nobody answered whose end
+  never arrived is dropped after 3 min, with nothing sent.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
