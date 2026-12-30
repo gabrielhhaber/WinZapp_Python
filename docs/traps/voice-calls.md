@@ -874,6 +874,15 @@ different, and easy to get wrong:
   ring and speaks, so both must carry the same state (`CallMedia.answered_elsewhere`
   does for the second what `refine_end` does for the first), and `note_call_end`
   never lets the plain `ENDED` hide the reason.
+- **WhatsApp Web's call state never says why a call ended** (WPPConnect). Every
+  end is `CallStateEnding` (13), `None` (0) or just a model that is gone, so the
+  words above would all be "Call ended", and a call declined on the phone would
+  be a missed one. The reason goes to WhatsApp Web's call log
+  (`CallLogResult`, `CALL_TERM_REASON`) and, for a busy person, to the model's
+  `peerBusy`, which is cleared at the end. `api_patches/src/util/callEndReason.ts`
+  reads them there, keeps them by call id and gives the end the state the Neonize
+  bridge would send; as they come before or after the state, a plain end waits up
+  to 750 ms for its reason. An end nobody explains is still sent as `ENDED`.
 - **A call that comes in during another one waits** (Neonize only,
   `main_window/call_waiting.py`). It lives with the other ringing calls, marked
   `waiting`, so its end, popup, bar and keys are theirs. Three things differ on
