@@ -215,6 +215,22 @@ async def test_an_edited_reply_fetched_later_keeps_its_excerpt_in_the_database(t
     assert kept["message"] == _text("edited https://a.com", quote="original")["message"]
 
 
+@pytest.mark.parametrize("one_by_one", [True, False])
+@pytest.mark.asyncio
+async def test_a_record_that_changes_while_it_is_copied_is_still_written(tmp_path, one_by_one):
+    """Another thread adds a key to the record on the screen in the middle of the
+    copy: played by a value that does it when deepcopy() reaches it."""
+    arrived = _text()
+
+    class Changing(str):
+        def __deepcopy__(self, memo):
+            arrived["added_meanwhile"] = True
+            return str(self)
+    arrived["pushName"] = Changing("Ana")
+    kept = await _written(tmp_path, _text(preview=PREVIEW), arrived, one_by_one)
+    assert kept["pushName"] == "Ana" and _ext(kept)["title"] == "Page"
+
+
 @pytest.mark.parametrize("change", [
     _text("other words https://b.com/y"),
     {"key": {"id": "M1"}, "messageType": "protocolMessage", "message": {"protocolMessage": {"type": "REVOKE"}}},
