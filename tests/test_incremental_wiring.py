@@ -3173,10 +3173,13 @@ def test_real_native_timeout_keeps_pending_and_blocks_retry_until_cleanup(send_e
     session = _send_session(controller, frames, worker=types.SimpleNamespace(abort=lambda: None),
                             spool=spool, stream=_FakeStream())
 
+    finish = threading.Event()
+
     def _hanging_drain():
         # Ignores stop/cancel past the (shortened) wait, then self-cleans like
-        # the real drain does (drain_cleaned + slot release).
-        time.sleep(0.8)
+        # the real drain does (drain_cleaned + slot release). It ends when the
+        # test says so: a fixed sleep ran out first on a loaded machine.
+        finish.wait(120)
         session["drain_cleaned"] = True
         controller.release_slot("m1")
 
@@ -3214,6 +3217,7 @@ def test_real_native_timeout_keeps_pending_and_blocks_retry_until_cleanup(send_e
     assert controller._slot_owner == "m1"
     # The drain really finishes and releases: the retry now processes the
     # SAME original bytes and hands off.
+    finish.set()
     drain.join(10)
     assert controller._slot_owner is None
     mw3, announced3 = _retry_mw(controller)

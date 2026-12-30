@@ -12,6 +12,7 @@ synthetic records, and through the real _apply_possible_edit() on a stub.
 """
 
 import copy
+import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -70,6 +71,13 @@ def test_another_text_or_another_message_gives_nothing():
     assert fill_missing_context(stored, _text("edited words", preview=PREVIEW)) is False
     assert fill_missing_context(stored, _text(preview=PREVIEW, mid="OTHER")) is False
     assert stored == _text()
+
+
+def test_an_edited_copy_from_a_sync_keeps_the_excerpt_and_not_the_preview():
+    fetched = _text("edited https://a.com", quote="", _edited=True)
+    stored = _text("answer https://a.com", preview=PREVIEW, quote="original")
+    assert carry_over_known_context([fetched], [stored]) == 1
+    assert fetched == _text("edited https://a.com", quote="original", _edited=True)
 
 
 def test_a_copy_without_a_preview_changes_nothing():
@@ -198,6 +206,14 @@ async def test_an_incomplete_copy_does_not_take_it_from_the_database(tmp_path, f
     assert arrived == bare, "the record of the caller may be on the screen"
 
 
+@pytest.mark.parametrize("one_by_one", [True, False])
+@pytest.mark.asyncio
+async def test_an_edited_reply_fetched_later_keeps_its_excerpt_in_the_database(tmp_path, one_by_one):
+    stored = _text("answer https://a.com", preview=PREVIEW, quote="original")
+    kept = await _written(tmp_path, stored, _text("edited https://a.com", quote="", _edited=True), one_by_one)
+    assert kept["message"] == _text("edited https://a.com", quote="original")["message"]
+
+
 @pytest.mark.parametrize("change", [
     _text("other words https://b.com/y"),
     {"key": {"id": "M1"}, "messageType": "protocolMessage", "message": {"protocolMessage": {"type": "REVOKE"}}},
@@ -234,13 +250,31 @@ def test_a_media_reply_takes_no_quote_of_another_message_or_kind(source):
     assert fetched == _media(quote="")
 
 
-@pytest.mark.parametrize("words", ["a-" * 30_000, "a" * 60_000, "a." * 30_000],
+def _seconds(words):
+    """The thread's own time to look for a link in *words*, 30 times."""
+    started = time.thread_time()
+    for _ in range(30):
+        assert may_lack_context(_text(words)) is False
+    return time.thread_time() - started
+
+
+@pytest.mark.parametrize("words", ["a-" * 30_000 + ".", "a" * 60_000 + ".", "a." * 30_000],
                          ids=["hyphens", "one word", "dots"])
-def test_a_long_text_without_a_link_is_answered(words):
-    """Unbounded, the search took over a minute on the first one, with the
-    window (or the interpreter lock) held."""
-    fetched = _text(words)
-    assert fill_missing_context(fetched, _text(words, preview=PREVIEW)) is False
+def test_no_text_makes_the_search_for_a_link_expensive(words):
+    """The database asks this of every message of a page at once. An expression
+    that read the name before the dot took 20 times longer over the hyphens than
+    over plain words, and a minute for one message with no bound on the name."""
+    assert _seconds(words) < 8 * _seconds("oi tudo bem " * 5_000 + ".")
+
+
+@pytest.mark.parametrize("words", ["see https://localhost", "WWW.x", "a.com/x", "пример.рф", "x@a.com"])
+def test_an_address_in_any_script_may_have_a_preview(words):
+    assert may_lack_context(_text(words)) is True
+
+
+@pytest.mark.parametrize("words", ["Done. Next", "3.14", "v1.2", "wait...", "10:30", ""])
+def test_a_full_stop_or_a_number_is_no_address(words):
+    assert may_lack_context(_text(words)) is False
 
 
 # -- what else the message carries -------------------------------------------
@@ -308,6 +342,16 @@ def test_a_redelivery_with_nothing_new_is_still_a_duplicate():
     stub, persisted = _window()
     MainWindow._apply_possible_edit(stub, _text(preview=PREVIEW), _text(), JID)
     assert persisted == []
+
+
+@pytest.mark.parametrize("kind", MEDIA)
+def test_a_media_reply_delivered_again_gains_the_excerpt_it_lacked(kind):
+    stub, persisted = _window()
+    stored = _media(kind, quote="")
+    MainWindow._apply_possible_edit(stub, stored, _media(kind), JID)
+    assert stored == _media(kind) and persisted == [stored]
+    MainWindow._apply_possible_edit(stub, stored, _media(kind), JID)
+    assert len(persisted) == 1, "nothing new: a duplicate"
 
 
 def test_an_edit_changes_the_words_and_keeps_the_excerpt():

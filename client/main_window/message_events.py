@@ -541,6 +541,10 @@ class MessageEventsMixin:
                 self._persist_and_repaint_edit(existing, remote_jid)
             return
         if old_text is None or new_text is None:
+            # A voice message or photo delivered again with the excerpt its first
+            # copy lacked (never words: those are the caption edit's, above).
+            if fill_missing_context(existing, incoming):
+                self._persist_and_repaint_edit(existing, remote_jid)
             return
 
         before_edit = {"message": existing.get("message")}

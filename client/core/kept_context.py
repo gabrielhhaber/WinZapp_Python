@@ -9,7 +9,7 @@ records with the server's copies, and a live redelivery was dropped as a
 duplicate, so the row lost its preview or its excerpt, or never gained one.
 
 ``fill_missing_context(target, source)`` copies from one copy into the other
-only what the target lacks, and only when both say the same words.
+only what the target lacks: the preview only when both say the same words.
 ``carry_over_known_context()`` is its sync form, shaped like
 ``carry_over_edited_marker()``. It sees only the records in memory, the newest
 of each chat, so ``DatabaseManager._apply_known_local_fields()`` applies the
@@ -21,11 +21,11 @@ row of every message of every sync. Pure, no wx.
 Authority. A second copy is either an INCOMPLETE REDELIVERY (the same id and
 words, fewer fields: a history copy, a copy before the preview resolved) or an
 AUTHORITATIVE CHANGE (an edit, a revoke). Only the first is completed here:
-- other words (an edit, also one that removes the link) are never filled: the
-  edit replaces the message and what it does not restate is gone;
+- other words (an edit, also one that removes the link) take no preview: the
+  edit replaces the message and what it does not restate is gone. They take the
+  quote, live and in a sync alike: an edit never changes what a message answers;
 - a copy WhatsApp marks edited that the other is not marked as is an edit, so
-  the other's preview may be that of the text before it: not restored (the
-  quote is: an edit never changes what a message answers);
+  the other's preview may be that of the text before it: not restored;
 - a revoked record, or one being deleted for everyone, takes and gives nothing;
 - a preview is not restored to words that name no link;
 - a same-words copy WITHOUT a preview never removes the stored one: this module
@@ -40,11 +40,11 @@ from core.reply_context import reply_context as _context_of
 from core.utils import quoted_message_text
 
 _PREVIEW_KEYS = ("title", "description", "canonicalUrl", "matchedText")
-# Something a link preview can be about: an address, or a name with a domain.
-# A label of a domain has 63 characters at most, and the bound matters: without
-# it "a-a-a-..." is read to its end again from each letter, which held the window
-# for a minute on one 60,000 character message.
-_LINKISH = re.compile(r"https?://|www\.|\b[\w-]{1,63}\.[a-z]{2,}\b", re.IGNORECASE)
+# Something a link preview can be about: an address, or a name with a domain (in
+# any script). Read from the dot, with a fixed number of characters on each side:
+# this runs over whole pages of a chat on the database thread, and an expression
+# that reads the name before the dot goes over "a-a-a-..." again from each letter.
+_LINKISH = re.compile(r"https?://|www\.|(?<=\w)\.[^\W\d_]{2}", re.IGNORECASE)
 # A quote that holds only these says nothing the row can read.
 _QUOTE_TEXT_KEYS = frozenset({"conversation", "text", "caption", "body",
                               "mentionedJid", "mentionedJidList"})
@@ -74,7 +74,7 @@ def _names_a_link(text) -> bool:
     """Whether the words name something a preview can be of. The address of the
     preview is no test: it is the page's own (``canonicalUrl``), which may be
     another site than the one typed."""
-    return bool(_LINKISH.search(text))
+    return ("." in text or "://" in text) and bool(_LINKISH.search(text))
 
 
 def _has_content(quoted) -> bool:
@@ -154,10 +154,10 @@ def fill_missing_quote(target, source) -> bool:
 def fill_missing_context(target, source) -> bool:
     """Give *target* the link preview and the quote *source* has and it lacks.
 
-    For two copies of one text message (the same words), or, the quote only, of
-    one voice message, photo, sticker... of the same kind answering the same
-    message; nothing the target already says is replaced, and a quote of another
-    message is never taken. True when *target* changed."""
+    For two copies of one text message (the quote only, when the words differ),
+    or, the quote only, of one voice message, photo, sticker... of the same kind
+    answering the same message; nothing the target already says is replaced, and a
+    quote of another message is never taken. True when *target* changed."""
     if not isinstance(target, dict) or not isinstance(source, dict):
         return False
     if (target.get("key") or {}).get("id") != (source.get("key") or {}).get("id"):
@@ -167,7 +167,7 @@ def fill_missing_context(target, source) -> bool:
     text, source_text = _text_and_holder(target)[0], _text_and_holder(source)[0]
     if text is None and source_text is None:
         return _same_media_reply(target, source) and fill_missing_quote(target, source)
-    if text != source_text:
+    if text is None or source_text is None:
         return False
     changed = _fill_preview(target, source)
     return fill_missing_quote(target, source) or changed

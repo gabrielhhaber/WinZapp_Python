@@ -640,12 +640,17 @@ class TestStartupHooks:
         assert [u for u, _ in calls].count(f"{REGISTRY}/latest") == 1
 
     def test_the_wait_is_bounded_and_the_thread_is_abandoned(self, tree):
-        release = threading.Event()
+        release, fetching = threading.Event(), threading.Event()
 
         def slow(url, max_bytes, timeout=8):
+            fetching.set()
             release.wait(120)
             raise OSError("late")
         wr.start_in_background(tree.nm, tree.state, fetch=slow)
+        # Not before the download: on a loaded machine the wait below could end
+        # first, and its look at the staged package holds the lock of the tree
+        # the thread then finds taken, and ends.
+        assert fetching.wait(60)
         started = time.monotonic()
         wr.wait_for_refresh(timeout=0.2)
         # the fetch blocks until the test releases it (120 s safety net), so a
