@@ -127,6 +127,11 @@ def _player_of(mw) -> CallTonePlayer:
     return player
 
 
+def call_was_connected(mw) -> bool:
+    """Whether the call in progress was already connected: somebody answered."""
+    return getattr(mw, "_voice_call_last_announced_state", "") in ("ACTIVE", "REJOINING")
+
+
 def play_call_ended_sound(mw, active: dict) -> None:
     """The sound a call that was connected makes when it ends, once, on the Neonize
     engine only (with WPPConnect the WhatsApp Web page plays its own). It is the

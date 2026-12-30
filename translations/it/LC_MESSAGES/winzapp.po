@@ -3976,9 +3976,45 @@ msgid "Sharing &volume (%)"
 msgstr "&Volume di condivisione (%)"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_busy"
+msgid "{name} is on another call."
+msgstr "{name} è in un'altra chiamata."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_connection_lost"
+msgid "The call with {name} dropped because the connection was lost."
+msgstr "La chiamata con {name} è caduta perché la connessione è stata persa."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_declined"
+msgid "{name} declined the call."
+msgstr "{name} ha rifiutato la chiamata."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_failed"
+msgid "Could not connect the call with {name}."
+msgstr "Impossibile connettere la chiamata con {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_group_no_answer"
+msgid "Nobody joined the call in the group {name}."
+msgstr "Nessuno si è unito alla chiamata del gruppo {name}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "call_end_hotkey_label"
 msgid "Global hotkey to reject an incoming call or end the call in progress"
 msgstr "Scorciatoia globale per rifiutare o terminare una chiamata"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "call_end_no_answer"
+msgid "{name} did not answer."
+msgstr "{name} non ha risposto."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/ui/dialogs/call_invite.py
 msgctxt "call_invite_add_button"

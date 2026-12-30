@@ -41,10 +41,17 @@ def test_the_assembler_makes_60_ms_frames_at_16_khz_from_20_ms_at_48_khz():
     ("", ("ended", "ENDED")), ("server:503", ("ended", "FAILED")),
     ("offer_failed", ("ended", "FAILED")), ("relay_no_media", ("ended", "FAILED")),
     ("relay_silent", ("ended", "FAILED")), ("waiting_room_heartbeat_failed", ("ended", "FAILED")),
-    ("media_failed", ("ended", "FAILED")),
+    ("media_failed", ("ended", "FAILED")), ("busy", ("ended", "REJECTED")),
 ])
 def test_end_reasons_become_the_clients_terminal_states(reason, expected):
     assert cm.end_state(reason) == expected
+
+
+@pytest.mark.parametrize("reason, said", [("busy", "busy"), ("rejected", None), ("timeout", None)])
+def test_the_end_of_a_call_says_when_the_person_was_busy(reason, said):
+    m, sent = media()
+    m.handle({"ev": "end", "call": m.dial("5511999990000@c.us"), "reason": reason})
+    assert sent[-1][1]["data"].get("endReason") == said
 
 
 def test_dial_target():

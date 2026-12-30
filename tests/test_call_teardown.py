@@ -11,6 +11,12 @@ from core.websocket_client import WebSocketClient
 from main import MainWindow
 
 
+@pytest.fixture(autouse=True)
+def _no_speech(monkeypatch):
+    """What the end says is in tests/test_call_end_words.py."""
+    monkeypatch.setattr(call_teardown, "_say_the_call_ended", lambda *_a: None)
+
+
 class _Window:
     """In a call; `order` is what happened, up to the pairing dialog."""
 

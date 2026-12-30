@@ -103,11 +103,17 @@ def end_state(reason) -> tuple:
         return "ended", "FAILED"
     if "timeout" in text:
         return "timeout", "NOT_ANSWERED"
-    if "reject" in text:
+    if "reject" in text or text == "busy":
         return "ended", "REJECTED"
     if "accept" in text:            # accepted_elsewhere: answered on another device
         return "ended", "HANDLED_REMOTELY"
     return "ended", "ENDED"
+
+
+def end_reason(reason) -> str:
+    """What `endReason` of the last `callstate` says when the state alone would
+    mislead: "busy" is a call the person did not decline (meowcaller 0076)."""
+    return "busy" if str(reason or "").lower() == "busy" else ""
 
 
 def dial_target(to: str, phone_of_lid=None) -> str:
@@ -430,6 +436,8 @@ class CallMedia(CallIngressMixin, CallNativeAudioMixin):
                     event, state = "timeout", "NOT_ANSWERED"
                 self._audio_readers.pop(call_id, None)
                 data = state_event(call, state=state, event=event) if call else None
+                if data and end_reason(ev.get("reason")):
+                    data["endReason"] = end_reason(ev.get("reason"))
                 self._publish_ingress_owner_locked()
             if self.video is not None:
                 self.video.end(call_id)

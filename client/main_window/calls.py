@@ -36,7 +36,10 @@ from core.call_matching import (
     is_terminal_call_event,
     ringing_calls_ended_by_event,
 )
-from core.call_tone_player import play_call_ended_sound, stop_call_tone, update_call_tone
+from core.call_end_words import call_end_message, forget_call_end, note_call_end
+from core.call_tone_player import (
+    call_was_connected, play_call_ended_sound, stop_call_tone, update_call_tone,
+)
 from core.call_participants import active_participants_available
 from core.call_voip_errors import VoipUnavailableError, is_voip_init_failure
 from core.call_placement_errors import CallPlacementError, placement_reason
@@ -1221,7 +1224,9 @@ class CallsMixin:
 
         # Read now, on the UI thread: by the time the worker runs, the grace
         # teardown or a terminal event may already have cleared the record.
-        ended_call_id = str((getattr(self, "_active_voice_call", None) or {}).get("call_id") or "")
+        active = getattr(self, "_active_voice_call", None) or {}
+        active["hung_up"] = True        # its end says "call ended", not why (call_end_words)
+        ended_call_id = str(active.get("call_id") or "")
 
         def _worker():
             with self._call_action_lock:
@@ -2264,6 +2269,7 @@ class CallsMixin:
             update_call_tone(self, active, state)
 
         if call_is_over:
+            note_call_end(active, state, event.get("endReason"))
             self._confirm_call_ended(
                 active, call_id, call_peer_jid, upgraded_to_video=upgraded_to_video)
             return
@@ -2340,6 +2346,7 @@ class CallsMixin:
                 "live (state=%s engine=%s video=%s)",
                 status.get("state"), status.get("engine"), bool(status.get("isVideo")),
             )
+            forget_call_end(active)
             # The event handler already set is_video from the event itself, so
             # the upgrade is carried here explicitly rather than re-derived.
             upgraded = bool(check.get("upgraded"))
@@ -2361,8 +2368,10 @@ class CallsMixin:
         # Here and not on the raw terminal event: this is reached only once the end is
         # confirmed (a call upgraded to video sends a terminal event and goes on).
         play_call_ended_sound(self, active)
+        # before the stop, which can forget that the call was connected
+        message = call_end_message(self.i18n, active, call_was_connected(self))
         self._stop_voice_call_audio(grace_seconds=1.25)
-        self.output(self.i18n.t("voice_call_ended"), interrupt=True)
+        self.output(message, interrupt=True)
         self._watch_ended_call_log(
             call_id, active.get("peer_jid") or peer_jid, bool(active.get("outgoing")))
         # The user has just been told the call is over. If the page still

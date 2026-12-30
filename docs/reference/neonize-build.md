@@ -442,6 +442,10 @@ What the patches carry today:
   every frame shown, as before. The price: at 500 kbit/s about one frame in four
   can be shown, and a path that gets 200 ms longer for good stops the video for up
   to 20 s. At 350 kbit/s the voice still reached 0.5 s, and 1.2 s once.
+- **meowcaller 0076**: an outgoing call that ends because the person is on another
+  call gives `OnEnd` the reason `busy`, not `rejected`. The bridge still records it
+  as declined, and adds `endReason: busy` to the `callstate` the client speaks from
+  (`client/core/call_end_words.py`).
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log

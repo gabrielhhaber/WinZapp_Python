@@ -4,6 +4,9 @@ import logging
 import threading
 import time
 
+import wx
+
+from core.call_end_words import CONNECTION_LOST, call_end_message
 from core.call_matching import end_call_payload
 
 # How long a Neonize call outlives its signaling, and how often the bridge is
@@ -21,7 +24,8 @@ def end_call_without_connection(window, why: str) -> bool:
     over a dead socket, so without this the call window stayed up and
     CallAudioSession went on reading the microphone until the app was restarted.
 
-    connection_lost() and drop_calls() call it."""
+    connection_lost() and drop_calls() call it. Only the first speaks: with
+    drop_calls() the user is leaving the account."""
     if not getattr(window, "_active_voice_call", None):
         return False
     logging.info("[call] ending the active call: %s", why)
@@ -42,6 +46,7 @@ def connection_lost(window, why: str, confirmed: bool = False) -> None:
         return
     if confirmed or not getattr(window, "_uses_neonize", lambda: False)():
         end_call_without_connection(window, why)
+        _say_the_call_ended(window, active, CONNECTION_LOST)
         return
     if getattr(window, "_held_call", None) is active:
         return                          # already being watched
@@ -83,8 +88,11 @@ def _hold_call(window, active, pause=time.sleep, clock=time.monotonic) -> None:
             if (getattr(window, "_shutting_down", False)
                     or getattr(window, "_active_voice_call", None) is not active):
                 return                  # it ended, or another call replaced it
-            if live is False or misses >= HOLD_MISSES:
-                why = "the bridge no longer has it"
+            end = CONNECTION_LOST
+            if live is False:
+                why, end = "the bridge no longer has it", "ENDED"
+            elif misses >= HOLD_MISSES:
+                why = "the bridge does not answer"
             elif getattr(window, "_wa_connected", False):
                 logging.info("[call] connection back; the call goes on")
                 return
@@ -93,10 +101,18 @@ def _hold_call(window, active, pause=time.sleep, clock=time.monotonic) -> None:
             else:
                 continue
             _end_held_call(window, active, why)
+            _say_the_call_ended(window, active, end)
             return
     finally:
         if getattr(window, "_held_call", None) is active:
             window._held_call = None
+
+
+def _say_the_call_ended(window, active, state) -> None:
+    """The end of a call no event will announce. It went in silence, and the
+    user kept talking. From any thread; it does not cut what is being said."""
+    record = {**active, "end_state": state}
+    wx.CallAfter(lambda: window.output(call_end_message(window.i18n, record, True)))
 
 
 def _end_held_call(window, active, why: str) -> None:

@@ -324,6 +324,7 @@
     "65c6584c36b1": "Notificações: o texto da mensagem agora termina com ponto final antes da linha \"",
     "1bd547f76306": "Chamadas (Neonize): depois que você atendia uma chamada no celular, o WinZapp po",
     "5e1352b17f7f": "Chamadas (Neonize): chamadas recebidas que conectavam sem áudio devem agora ter ",
-    "6d5a1fac8798": "Chamadas (Neonize): se a conexão de áudio de uma chamada individual cair no meio"
+    "6d5a1fac8798": "Chamadas (Neonize): se a conexão de áudio de uma chamada individual cair no meio",
+    "a2cb45302590": "Chamadas: quando uma ligação que você fez termina, o leitor de tela diz o motivo"
   }
 }
