@@ -120,6 +120,16 @@ class AutoTranscriptionMixin:
         if store is not None:
             store.remove(remote_jid, msg_id)
 
+    def _keep_waiting_transcriptions(self) -> None:
+        """Write down what was queued before "resume on next start" was ticked."""
+        queue = getattr(self, "_auto_transcription_queue", None)
+        store = self._pending_transcriptions_get()
+        if queue is None or store is None:
+            return
+        for remote_jid, msg_id in queue.owed():
+            if remote_jid != statuses.STATUS_JID:
+                store.add(remote_jid, msg_id)
+
     def _resume_pending_transcriptions(self) -> None:
         """Queue again what was still owed when WinZapp closed (on connecting,
         and when Settings is applied)."""
@@ -131,6 +141,9 @@ class AutoTranscriptionMixin:
 
         def _loaded(keys):
             # On the store's thread: the reads stay off the UI thread.
+            # Counts only, never ids: without this a log cannot tell a resume
+            # that found nothing from one that never ran.
+            logging.info("[transcription] resuming %d pending transcription(s)", len(keys))
             for remote_jid, msg_id in keys:
                 try:
                     msg = self.db.get_message_by_id(remote_jid, msg_id)
@@ -407,6 +420,7 @@ class AutoTranscriptionMixin:
             queue.resume()
         self._auto_pause_notices_get().forget()
         if auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING):
+            self._keep_waiting_transcriptions()
             self._resume_pending_transcriptions()
         else:
             store = self._pending_transcriptions_get()

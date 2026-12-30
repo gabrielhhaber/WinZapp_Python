@@ -22531,7 +22531,7 @@ msgstr "تف&ريغ الرسائل الصوتية ومقاطع الفيديو ا
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "تفري&غ المقاطع الصوتية في المحادثة المفتوحة &أولاً"
+msgstr "تفريغ المقاطع الصوتية في المحادثة المفتوحة &أولاً"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -22554,7 +22554,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "الاحتفاظ بقائمة الانتظار &عند الإغلاق واستئنافها &عند التشغيل التالي"
+msgstr "الاحتفاظ بقائمة الانتظار &عند الإغلاق واستئنافها عند التشغيل التالي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"

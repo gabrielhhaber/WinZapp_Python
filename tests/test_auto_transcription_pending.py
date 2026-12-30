@@ -1,5 +1,8 @@
 """The queue's "resume on next start" list and "open conversation first"."""
 
+import pathlib
+
+import polib
 import pytest
 
 from core.transcription import auto_queue, gpu_gate, pending_store
@@ -179,3 +182,26 @@ def test_an_item_put_off_stays_in_front_until_the_time_passes():
     now[0] = auto_queue.LATER_SECONDS + 1
     queue.drain()
     assert ran == ["a", "a", "b"]
+
+
+def test_ticking_the_option_keeps_what_was_already_waiting():
+    window = _window({}, on=True)
+    queue = _queue(lambda item: None)
+    queue.submit(("a@s.whatsapp.net", "1"), "x")
+    queue.submit(("status@broadcast", "2"), "y")
+    window._auto_transcription_queue = queue
+    window.db = _Db()
+    window._keep_waiting_transcriptions()
+    assert window._pending_transcriptions.flush(5)
+    assert [row[1] for row in window.db.stored] == ["1"]
+
+
+@pytest.mark.parametrize("path", sorted(
+    pathlib.Path(__file__).parents[1].glob("translations/*/LC_MESSAGES/winzapp.po")),
+    ids=lambda path: path.parts[-3])
+def test_each_queue_label_has_exactly_one_alt_key(path):
+    keys = ("transcription_auto_resume_check", "transcription_auto_open_first_check",
+            "transcription_gpu_busy_label")
+    found = {entry.msgctxt: entry.msgstr for entry in polib.pofile(str(path))
+             if entry.msgctxt in keys}
+    assert {key: found[key].count("&") for key in keys} == dict.fromkeys(keys, 1)

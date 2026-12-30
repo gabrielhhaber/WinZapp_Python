@@ -22989,7 +22989,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "&Guardar a &fila ao fechar e retomá-la na próxima abertura"
+msgstr "&Guardar a fila ao fechar e retomá-la na próxima abertura"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"

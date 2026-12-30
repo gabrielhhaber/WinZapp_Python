@@ -403,6 +403,12 @@ class AutoTranscriptionQueue:
             self._stopped = True
             self._ready.notify_all()
 
+    def owed(self) -> list:
+        """The keys running or waiting."""
+        with self._lock:
+            waiting = [key for key, _item in self._waiting]
+            return [key for key in self._pending_keys if key not in waiting] + waiting
+
     @property
     def deferred(self) -> bool:
         with self._lock:

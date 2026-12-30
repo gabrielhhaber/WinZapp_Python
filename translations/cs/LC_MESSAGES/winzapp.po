@@ -22714,7 +22714,7 @@ msgstr "&Automatický přepis přijatých hlasových zpráv a videí:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Nejprve přepisovat zvu&k z otevřené &konverzace"
+msgstr "Nejprve přepisovat zvuk z otevřené &konverzace"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py

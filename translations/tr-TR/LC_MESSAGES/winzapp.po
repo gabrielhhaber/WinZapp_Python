@@ -22782,7 +22782,7 @@ msgstr "Alınan &sesli mesajların ve videoların otomatik dökümü:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Ön&ce açık sohbetin seslerini yazıya &dök"
+msgstr "Önce açık sohbetin seslerini yazıya &dök"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -22806,7 +22806,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "&Kapatırken &kuyruğu sakla ve sonraki açılışta sürdür"
+msgstr "&Kapatırken kuyruğu sakla ve sonraki açılışta sürdür"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -24103,7 +24103,7 @@ msgstr "Yine de ekran kartını kullan"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_gpu_busy_label"
 msgid "&When the graphics card is busy:"
-msgstr "Ekran kartı meşgulken &davranış:"
+msgstr "Ekran kartı meşgulken da&vranış:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_gpu_busy_wait"

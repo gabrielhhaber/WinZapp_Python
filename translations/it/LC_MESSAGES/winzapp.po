@@ -23123,7 +23123,7 @@ msgstr "Trascrizione auto&matica di messaggi vocali e video ricevuti:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Trascrivi prima gli audio della chat c&he &hai aperta"
+msgstr "Trascrivi prima gli audio della chat che &hai aperta"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -23148,7 +23148,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
-msgstr "&Conserva la &coda alla chiusura e riprendila al prossimo avvio"
+msgstr "&Conserva la coda alla chiusura e riprendila al prossimo avvio"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"

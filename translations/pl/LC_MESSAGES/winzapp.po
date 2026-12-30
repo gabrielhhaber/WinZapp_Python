@@ -23076,7 +23076,7 @@ msgstr "Automaty&czna transkrypcja odebranych wiadomości głosowych i filmów:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Na&jp&ierw transkrybuj nagrania z otwartego czatu"
+msgstr "Na&jpierw transkrybuj nagrania z otwartego czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -23101,9 +23101,7 @@ msgstr ""
 msgctxt "transcription_auto_resume_check"
 msgid "Keep the &queue when closing and resume it on the next start"
 msgstr ""
-"Zachowaj kolejkę przy zamykaniu &i wznów &ją przy następnym "
-"uruchomieniuZachowaj kolejkę przy zamykaniu &i wznów ją przy następnym "
-"uruchomieniu"
+"Zachowaj kolejkę przy zamykaniu &i wznów ją przy następnym uruchomieniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
