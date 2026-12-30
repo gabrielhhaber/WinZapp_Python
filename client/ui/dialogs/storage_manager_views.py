@@ -4,6 +4,7 @@ import wx
 from ui.optional_button import OptionalButton
 
 from core import connection_engine
+from core.storage_manager.size_fields import unit_name
 from core.storage_manager.types import CATEGORIES
 from .storage_leftovers import StorageLeftoversPanel
 from .storage_options import StorageOptionsPanel
@@ -100,8 +101,10 @@ def make_files(panel, owner):
     owner.search = wx.TextCtrl(panel, style=wx.TE_PROCESS_ENTER, name=owner.i18n.t("storage_search"))
     filters.Add(wx.StaticText(panel, label=owner.i18n.t("storage_search")), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
     filters.Add(owner.search, 0, wx.ALL, 4)
-    for attr, key in (("minimum", "storage_filter_minimum"), ("days", "storage_filter_days")):
+    for attr, key in (("minimum", "storage_filter_minimum_size"), ("days", "storage_filter_days")):
         label = owner.i18n.t(key)
+        if attr == "minimum":
+            label = label.format(unit=unit_name(owner._size_gb))
         filters.Add(wx.StaticText(panel, label=label), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
         control = wx.TextCtrl(panel, value="0", size=(80, -1), name=label.replace("&", ""))
         setattr(owner, attr, control)

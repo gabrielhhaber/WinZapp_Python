@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.storage_manager.forms import number, portable, imported
+from core.storage_manager.forms import number, number_text, portable, imported
 from core.storage_manager.policy import Preferences, Rule, eligibility
 from core.storage_manager.types import Entry, Root
 from ui.dialogs.storage_options import StorageOptionsPanel
@@ -21,6 +21,20 @@ def test_decimal_comma_and_whole_number_validation():
     assert number("60", integer=True) == 60
     with pytest.raises(ValueError):
         number("1,5", integer=True)
+
+
+@pytest.mark.parametrize("typed, separator", [("1.000", ","), ("2.000", ","), ("1,000", ".")])
+def test_thousands_are_refused_instead_of_read_as_one(typed, separator):
+    with pytest.raises(ValueError):
+        number(typed, separator=separator)
+    with pytest.raises(ValueError):
+        number(typed, integer=True, separator=separator)
+
+
+@pytest.mark.parametrize("separator", [".", ","])
+@pytest.mark.parametrize("stored", [0, 30, 30.0, 2.125, 0.5])
+def test_a_stored_number_is_read_back_as_its_field_shows_it(stored, separator):
+    assert number(number_text(stored, separator), separator=separator) == stored
 
 
 def test_template_does_not_transfer_paths_schedules_or_automatic_consent():

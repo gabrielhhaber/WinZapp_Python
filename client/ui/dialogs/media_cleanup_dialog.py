@@ -1,7 +1,7 @@
 """Media cleanup dialog (Settings > Storage > Clean up downloaded media).
 
 Two steps, as the engine (core/media_cleanup.py): choose conversations, media
-types and a minimum size, read what that matches — files, megabytes — and only
+types and a minimum size, read what that matches — how many files, what size — and only
 then decide whether to delete. The messages stay; the downloaded copy goes.
 """
 
@@ -12,7 +12,9 @@ import wx
 
 from app_paths import data_path, global_dir
 from core import media_cleanup
+from core.storage_manager.size_fields import parse_bytes, unit_name
 from ui.dialogs.chat_picker import ChatCheckList
+from ui.dialogs.storage_presentation import gigabytes_on, size_text, use_gigabytes
 
 #: How much of a chat's history is read for the scan, as in the Media tab.
 _HISTORY_LIMIT = 20000
@@ -25,8 +27,6 @@ _CATEGORY_LABEL_KEYS = {
     "documents": "cleanup_cat_documents",
 }
 
-_MB = 1024 * 1024
-
 
 class MediaCleanupDialog(wx.Dialog):
     def __init__(self, parent, main_window):
@@ -37,6 +37,9 @@ class MediaCleanupDialog(wx.Dialog):
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
         self._i18n = i18n
+        # The unit of the Storage manager: the same file has one size in both.
+        use_gigabytes(main_window.settings)
+        self._size_gb = gigabytes_on()
         self._preview = None
         self._busy = False
         self._alive = True
@@ -56,9 +59,10 @@ class MediaCleanupDialog(wx.Dialog):
             sizer.Add(check, 0, wx.LEFT | wx.RIGHT, 8)
             self._category_checks[category] = check
 
-        sizer.Add(wx.StaticText(panel, label=i18n.t("cleanup_min_size_label")), 0, wx.ALL, 8)
+        min_size_label = i18n.t("cleanup_min_size_label").format(unit=unit_name(self._size_gb))
+        sizer.Add(wx.StaticText(panel, label=min_size_label), 0, wx.ALL, 8)
         self._min_size_field = wx.TextCtrl(
-            panel, value="0", style=wx.TE_DONTWRAP, name=i18n.t("cleanup_min_size_label"))
+            panel, value="0", style=wx.TE_DONTWRAP, name=min_size_label)
         sizer.Add(self._min_size_field, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self._scan_btn = wx.Button(panel, label=i18n.t("cleanup_scan_button"))
@@ -140,10 +144,14 @@ class MediaCleanupDialog(wx.Dialog):
                           wx.OK | wx.ICON_ERROR, self)
             return
         try:
-            min_mb = float(self._min_size_field.GetValue().strip().replace(",", ".") or 0)
+            min_bytes = parse_bytes(self._min_size_field.GetValue().strip() or "0",
+                                    self._size_gb, i18n.t("decimal_separator"))
         except ValueError:
-            min_mb = 0.0
-        min_bytes = int(max(0.0, min_mb) * _MB)
+            # Never 0 instead: that would offer every file for deletion.
+            wx.MessageBox(i18n.t("cleanup_min_size_invalid"), i18n.t("cleanup_title"),
+                          wx.OK | wx.ICON_ERROR, self)
+            self._min_size_field.SetFocus()
+            return
 
         self._preview = None
         self._busy = True
@@ -182,11 +190,11 @@ class MediaCleanupDialog(wx.Dialog):
             return
         lines = [i18n.t("cleanup_summary_header").format(
             chats=preview.chats_affected, files=preview.total_files,
-            mb=preview.total_bytes / _MB), ""]
+            size=size_text(preview.total_bytes, i18n)), ""]
         for category, (count, total) in preview.by_category().items():
             lines.append(i18n.t("cleanup_summary_line").format(
                 category=i18n.t(_CATEGORY_LABEL_KEYS.get(category, category)),
-                files=count, mb=total / _MB))
+                files=count, size=size_text(total, i18n)))
         self._summary.ChangeValue("\n".join(lines))
         self._proceed_btn.Enable()
         self._summary.SetFocus()
@@ -200,7 +208,7 @@ class MediaCleanupDialog(wx.Dialog):
         i18n = self._i18n
         answer = wx.MessageBox(
             i18n.t("cleanup_confirm_msg").format(
-                files=preview.total_files, mb=preview.total_bytes / _MB),
+                files=preview.total_files, size=size_text(preview.total_bytes, i18n)),
             i18n.t("cleanup_confirm_title"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING, self)
         if answer != wx.YES:
             return
@@ -251,7 +259,7 @@ class MediaCleanupDialog(wx.Dialog):
         self._say("")
         self._summary.ChangeValue("")
         message = i18n.t("cleanup_done").format(
-            files=stats.files_deleted, mb=stats.bytes_freed / _MB)
+            files=stats.files_deleted, size=size_text(stats.bytes_freed, i18n))
         if stats.files_failed:
             message += "\n" + i18n.t("cleanup_done_failed").format(files=stats.files_failed)
         if getattr(stats, "files_protected", 0):
