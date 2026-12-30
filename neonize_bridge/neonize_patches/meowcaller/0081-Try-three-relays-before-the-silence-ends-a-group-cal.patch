@@ -1,0 +1,231 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinZapp build <build@winzapp.invalid>
+Date: Wed, 30 Dec 2026 06:18:19 -0300
+Subject: [PATCH] Try three relays before the silence ends a group call
+
+- When the channel of a group call dies, the first two relays are dialed for 5 s
+  each, not 12: with silence noticed after 10 s and the call ended after 30, only
+  one other relay was tried. From the third on a slow network has the whole time.
+- The media tests wait for the media to end before they put back the waits it
+  reads, which the race detector caught once in a while.
+---
+ engine.go                   |  4 ++++
+ engine_media.go             | 25 +++++++++++++++++-------
+ engine_media_failed_test.go |  5 ++++-
+ engine_media_relay_test.go  | 38 +++++++++++++++++++++++++++++++++++--
+ relay_reconnect.go          | 11 +++++++++++
+ relay_reconnect_test.go     | 17 +++++++++++++++++
+ 6 files changed, 90 insertions(+), 10 deletions(-)
+
+diff --git a/engine.go b/engine.go
+index f829690..aa22488 100644
+--- a/engine.go
++++ b/engine.go
+@@ -42,6 +42,10 @@ type engine struct {
+ 	// videoStateIDs maps the id of each <video> state stanza sent to its call, so an
+ 	// error ack naming one can be told from an error ack of the call itself.
+ 	videoStateIDs map[string]string
++
++	// mediaRuns is the media under way. The tests wait for it before they put back the
++	// waits it reads.
++	mediaRuns sync.WaitGroup
+ }
+ 
+ // engineCall is the engine's per-call state: the public Call handle plus the inputs
+diff --git a/engine_media.go b/engine_media.go
+index 23ce938..b11ec1b 100644
+--- a/engine_media.go
++++ b/engine_media.go
+@@ -104,7 +104,9 @@ func (e *engine) maybeStartMedia(callID string) {
+ 	}
+ 	e.c.log.Info().Str("call_id", callID).Msg("starting media")
+ 	e.startGroupHeartbeat(callID)
++	e.mediaRuns.Add(1)
+ 	go func() {
++		defer e.mediaRuns.Done()
+ 		defer clear(callKey)
+ 		if err := e.runMedia(mctx, callID, call, callKey, selfLID, peerLID, rd, inbound); err != nil {
+ 			e.c.log.Warn().Err(err).Str("call_id", callID).Msg("media ended")
+@@ -539,8 +541,14 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 	// forms.
+ 	var movingRelay atomic.Bool
+ 	var lastRelayMove time.Time
+-	moveGroupRelayTo := func(update groupCallUpdate, nextRelay *relayData) bool {
+-		next, _, moveErr := e.connectAndAllocate(ctx, nextRelay, streamSsrcs, inbound)
++	// limit is how long the dial may last, 0 for as long as any.
++	moveGroupRelayTo := func(update groupCallUpdate, nextRelay *relayData, limit time.Duration) bool {
++		dialCtx, cancel := ctx, context.CancelFunc(func() {})
++		if limit > 0 {
++			dialCtx, cancel = context.WithTimeout(ctx, limit)
++		}
++		next, _, moveErr := e.connectAndAllocate(dialCtx, nextRelay, streamSsrcs, inbound)
++		cancel()
+ 		if moveErr != nil {
+ 			log.Warn().Err(moveErr).Str("call_id", callID).Msg("could not open the relay of the new group allocation")
+ 			return false
+@@ -602,10 +610,10 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				return false
+ 			}
+ 			defer movingRelay.Store(false)
+-			return moveGroupRelayTo(update, next)
++			return moveGroupRelayTo(update, next, 0)
+ 		},
+ 	}
+-	moveGroupRelay := func(update groupCallUpdate, try int) bool {
++	moveGroupRelay := func(update groupCallUpdate, try int, limit time.Duration) bool {
+ 		defer movingRelay.Store(false)
+ 		nextRelay, moveErr := groupRelayData(update, inbound)
+ 		if moveErr != nil {
+@@ -614,7 +622,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 		}
+ 		nextRelay = relayToReconnect(nextRelay, relayNameOf(activeRelay.Load(), inbound), inbound, try)
+ 		searching := mediaSearch.begin()
+-		if !moveGroupRelayTo(update, nextRelay) {
++		if !moveGroupRelayTo(update, nextRelay, limit) {
+ 			return false
+ 		}
+ 		if searching {
+@@ -782,7 +790,7 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 							// leaving the current one until the new one is ready.
+ 							if time.Since(lastRelayMove) >= moveRetry && movingRelay.CompareAndSwap(false, true) {
+ 								lastRelayMove = time.Now()
+-								go moveGroupRelay(*update, 0)
++								go moveGroupRelay(*update, 0, 0)
+ 							}
+ 						} else if err != nil {
+ 							log.Warn().Err(err).Str("call_id", callID).Msg("failed to refresh group relay allocation")
+@@ -1126,7 +1134,10 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
+ 				// move to a new relay does, before the silence watchdog hangs up. The
+ 				// call may have become one while its old relays were dialed above.
+ 				if !recovered && e.callIsGroup(callID) {
+-					recovered = e.reconnectGroupRelay(ctx, callID, &movingRelay, activeRelay.Load, moveGroupRelay)
++					recovered = e.reconnectGroupRelay(ctx, callID, &movingRelay, activeRelay.Load,
++						func(update groupCallUpdate, try int) bool {
++							return moveGroupRelay(update, try, groupRedialLimit(try))
++						})
+ 				}
+ 			}
+ 			if !recovered {
+diff --git a/engine_media_failed_test.go b/engine_media_failed_test.go
+index b77e70c..c43f4c0 100644
+--- a/engine_media_failed_test.go
++++ b/engine_media_failed_test.go
+@@ -60,7 +60,10 @@ func directCall(t *testing.T, direction CallDirection, tokens [][]byte, ports ..
+ 	m = &engineCall{call: call, direction: direction, from: peerJID(), creator: creatorJID(), relay: rd,
+ 		callKey: bytes.Repeat([]byte{7}, 32), selfLID: mediaTestJID("100", 1).String(), peerLID: mediaTestJID("200", 2).String()}
+ 	eng.calls["CID"] = m
+-	t.Cleanup(func() { eng.finishCall("CID", "test") })
++	t.Cleanup(func() {
++		eng.finishCall("CID", "test")
++		eng.mediaRuns.Wait()
++	})
+ 	return eng, m, terminates, ended
+ }
+ 
+diff --git a/engine_media_relay_test.go b/engine_media_relay_test.go
+index 39ef1db..13f3955 100644
+--- a/engine_media_relay_test.go
++++ b/engine_media_relay_test.go
+@@ -149,9 +149,16 @@ func startGroupMediaIn(t *testing.T, r *loopbackRelay) (e *engine, cancel contex
+ 		t.Fatal(err)
+ 	}
+ 	ctx, stop := context.WithCancel(context.Background())
+-	t.Cleanup(stop)
+ 	done := make(chan error, 1)
+-	go func() { done <- e.runMedia(ctx, "CID", nil, key, self.String(), peer.String(), rd, false) }()
++	e.mediaRuns.Add(1)
++	go func() {
++		defer e.mediaRuns.Done()
++		done <- e.runMedia(ctx, "CID", nil, key, self.String(), peer.String(), rd, false)
++	}()
++	t.Cleanup(func() {
++		stop()
++		e.mediaRuns.Wait()
++	})
+ 	return e, stop, done
+ }
+ 
+@@ -240,6 +247,33 @@ func TestAGroupCallWhoseRelayGoesSilentLooksForItsMedia(t *testing.T) {
+ 	eventually(t, "microphone on the other relay", 20*time.Second, func() bool { return first.rtp[0].Load() >= 10 })
+ }
+ 
++// The relay in use and the next one are gone. With the whole 12 s for each, the silence of
++// 30 s ended the call before the third was tried.
++func TestAGroupCallReachesTheThirdRelayInTime(t *testing.T) {
++	quickDials(t)
++	pause := groupReconnectPause
++	groupReconnectPause = 10 * time.Millisecond
++	t.Cleanup(func() { groupReconnectPause = pause })
++	inUse, third := newLoopbackRelay(t), newLoopbackRelay(t)
++	inUse.slow = time.Minute
++	inUse.onOpen = func(_ int, conn net.Conn) {
++		time.AfterFunc(300*time.Millisecond, func() { _ = conn.Close() })
++	}
++	e, _, _ := startGroupMediaIn(t, inUse)
++	e.mu.Lock()
++	next := cloneGroupCallUpdate(*e.calls["CID"].groupUpdate)
++	next.TransactionID, next.Relay.TransactionID = 2, 2
++	next.Relay.Endpoints = append(next.Relay.Endpoints,
++		groupCallRelayEndpoint{RelayName: "m-gone", IPv4: "127.0.0.1", Port: deadRelay(t), AuthTokenID: 1},
++		groupCallRelayEndpoint{RelayName: "z-third", IPv4: "127.0.0.1", Port: third.port, AuthTokenID: 1})
++	e.calls["CID"].groupUpdate = &next
++	e.mu.Unlock()
++	eventually(t, "microphone on the third relay", 9*time.Second, func() bool { return third.rtp[0].Load() >= 1 })
++	if n := inUse.channels.Load(); n != 2 {
++		t.Fatalf("the relay in use was opened %d times, not again first", n)
++	}
++}
++
+ // Requests of the relay still wait to be answered when its channel dies.
+ func TestABindingRequestThatCannotBeAnsweredDoesNotEndTheCall(t *testing.T) {
+ 	quickDials(t)
+diff --git a/relay_reconnect.go b/relay_reconnect.go
+index d72b475..f91e80c 100644
+--- a/relay_reconnect.go
++++ b/relay_reconnect.go
+@@ -84,6 +84,17 @@ func (e *engine) reconnectGroupRelay(
+ 	return false
+ }
+ 
++// groupRedialLimit is how long try of a reconnection may dial; 0 is the whole limit of
++// connectAndAllocateEndpoint. A channel that went silent is given up after relayRedialAfter,
++// and relaySilenceLimit ends the call: with 12 s for a relay that is gone only one other was
++// tried before that. From the third on a slow network has the time it may need.
++func groupRedialLimit(try int) time.Duration {
++	if try < 2 {
++		return firstRelayDialLimit
++	}
++	return 0
++}
++
+ // relayToReconnect is allocation choosing the relay for try: the one in use while it is
+ // listed, then the one the allocation gives first, then the others, and round again. The
+ // first of an allocation may answer and bridge nothing, while the one in use delivered.
+diff --git a/relay_reconnect_test.go b/relay_reconnect_test.go
+index 1156ede..4e92c9f 100644
+--- a/relay_reconnect_test.go
++++ b/relay_reconnect_test.go
+@@ -129,6 +129,23 @@ func TestReconnectGroupRelayGoesOnUntilTheLimit(t *testing.T) {
+ 	}
+ }
+ 
++func TestThreeRelaysAreDialedBeforeTheSilenceEndsAGroupCall(t *testing.T) {
++	at := relayRedialAfter
++	for try := 0; try < 2; try++ {
++		limit := groupRedialLimit(try)
++		if limit <= 0 {
++			t.Fatalf("try %d may take the whole limit", try)
++		}
++		at += limit + groupReconnectPause
++	}
++	if left := relaySilenceLimit - at; left < firstRelayDialLimit {
++		t.Fatalf("the third relay has %v", left)
++	}
++	if groupRedialLimit(2) != 0 {
++		t.Fatal("a slow network never has the time it needs")
++	}
++}
++
+ func TestTheRelayInUseIsReconnectedFirstThenTheOthersOfTheAllocation(t *testing.T) {
+ 	allocation := &relayData{relayTokens: [][]byte{{1}}}
+ 	for _, name := range []string{"a", "b", "c"} {

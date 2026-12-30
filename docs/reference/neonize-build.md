@@ -469,6 +469,10 @@ What the patches carry today:
   kept for 5 s, and what the peer began to send there counted as media of the next
   relay: the search ended and the call stayed mute. A group call's search that finds
   nothing goes back to the relay it started from.
+- **meowcaller 0081**: when the channel of a group call dies or goes silent, the first
+  two relays are dialed for 5 s each (`groupRedialLimit`) instead of 12. The silence is
+  noticed after 10 s and ends the call after 30, so only one other relay was tried;
+  now three are. From the third try on a slow network has the whole 12 s.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
