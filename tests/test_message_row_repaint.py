@@ -40,6 +40,12 @@ class _FakeList:
     def SetItemText(self, idx, text):
         self.texts[idx] = text
 
+    def Freeze(self):
+        pass
+
+    def Thaw(self):
+        pass
+
 
 class _Panel:
     _repaint_message_rows = ConversationsPanel._repaint_message_rows

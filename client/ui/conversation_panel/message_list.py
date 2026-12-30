@@ -18,6 +18,7 @@ import wx
 from core.polls import POLL_MESSAGE_TYPES
 from core import channel_invites, group_invites, ui_latency
 from ui.conversation_panel.media_paths import _SAVEABLE_MESSAGE_TYPES, cached_media_path
+from ui.conversation_panel.selection_steps import write_owed_row, write_row_markers
 from core.call_log import (
     call_log_is_video,
     is_returnable_missed_call,
@@ -598,6 +599,9 @@ class MessageListMixin:
             # controls must follow the row that actually has focus.
             idx = self.messages_list.GetFocusedItem()
 
+        # Before the screen reader asks for the row: during a big selection it
+        # would hear the row without its marker, and then the whole row again.
+        write_owed_row(self, idx)
         self._update_focused_row_controls(idx)
         event.Skip()
 
@@ -868,7 +872,7 @@ class MessageListMixin:
         change — SetItemText only, no list rebuild/focus disruption."""
         if not msg_ids:
             return
-        self._set_message_row_texts(set(msg_ids))
+        write_row_markers(self, msg_ids)
 
     def _set_message_row_texts(self, ids: set) -> set:
         """Re-render every rendered row whose message id is in *ids*, and
