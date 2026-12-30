@@ -27623,7 +27623,9 @@ msgctxt "voice_call_unmute_failed"
 msgid ""
 "Your microphone is still muted for the others in the call. Mute it and "
 "unmute it again."
-msgstr "لا يزال الميكروفون مكتومًا لدى الآخرين في المكالمة. اكتمه ثم ألغِ كتمه مرة أخرى."
+msgstr ""
+"لا يزال الميكروفون مكتومًا لدى الآخرين في المكالمة. اكتمه ثم ألغِ كتمه مرة "
+"أخرى."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format

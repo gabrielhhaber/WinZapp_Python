@@ -27877,7 +27877,9 @@ msgctxt "voice_call_unmute_failed"
 msgid ""
 "Your microphone is still muted for the others in the call. Mute it and "
 "unmute it again."
-msgstr "Ostatní v hovoru vás stále neslyší, mikrofon je pro ně ztlumený. Ztlumte ho a znovu zapněte."
+msgstr ""
+"Ostatní v hovoru vás stále neslyší, mikrofon je pro ně ztlumený. Ztlumte ho "
+"a znovu zapněte."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po client/main_window/calls.py
 #, python-brace-format
