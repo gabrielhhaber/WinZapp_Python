@@ -461,7 +461,8 @@ def record_end(s, e, data, was_ringing, now, answered=None, offer=None):
 
 class Pending:
     """Calls that are ringing: id -> the JID of whoever called, EXACTLY as it came
-    in the offer (RejectCall requires that)."""
+    in the offer (RejectCall requires that). The event thread, the timers and the
+    HTTP routes all use it: every access holds the lock."""
 
     def __init__(self):
         self._rings = {}
@@ -469,27 +470,27 @@ class Pending:
         self._offers = {}       # id -> ({"groupJid", "isVideo", "isMultiparty"}, when)
         self._remote_busy = {}
         self._ended = {}        # id -> None, the oldest first
-        self._remote_lock = threading.Lock()
+        self._lock = threading.RLock()
 
     def remember_remote_call(self, call_id, now, lifetime=REMOTE_BUSY_TTL):
         """A live signal from another device using this account. The CallAccept
         of a call answered on the phone can come after its CallTerminate
         ("accepted elsewhere"): that call is over here, no end will follow, and
         it must not keep the next calls from ringing."""
-        with self._remote_lock:
+        with self._lock:
             if call_id in self._ended:
                 return
             self._remote_busy[call_id] = max(self._remote_busy.get(call_id, 0), now + lifetime)
 
     def is_busy_elsewhere(self, call_id, now):
-        with self._remote_lock:
+        with self._lock:
             self._remote_busy = {key: until for key, until in self._remote_busy.items()
                                  if until > now}
             return any(key != call_id for key in self._remote_busy)
 
     def over(self, call_id):
         """`call_id` no longer rings here, whatever happens to it elsewhere."""
-        with self._remote_lock:
+        with self._lock:
             self._remote_busy.pop(call_id, None)
             self._ended.pop(call_id, None)
             self._ended[call_id] = None
@@ -499,47 +500,58 @@ class Pending:
     def accept(self, call_id, server_ts, now):
         """The CallAccept: someone answered on another device. Our own answer
         brings none (CallMedia.answered_here says that one)."""
-        self._accepted = {i: t for i, t in self._accepted.items()
-                          if now - t[1] < RING_TTL}
-        self._accepted[call_id] = (server_ts, now)
+        with self._lock:
+            self._accepted = {i: t for i, t in self._accepted.items()
+                              if now - t[1] < RING_TTL}
+            self._accepted[call_id] = (server_ts, now)
 
     def accepted(self, call_id):
         """(server instant, local instant) of the CallAccept, or None."""
-        return self._accepted.get(call_id)
+        with self._lock:
+            return self._accepted.get(call_id)
 
     def remember(self, call_id, creator, now, offer=None):
-        self._rings = {i: t for i, t in self._rings.items()
-                       if now - t[1] < RING_TTL}
-        self._rings[call_id] = (creator, now)
-        with self._remote_lock:
+        with self._lock:
+            self._rings = {i: t for i, t in self._rings.items()
+                           if now - t[1] < RING_TTL}
+            self._rings[call_id] = (creator, now)
             self._ended.pop(call_id, None)      # offered again: it rings again
-        if offer:
-            self._offers = {i: t for i, t in self._offers.items() if now - t[1] < OFFER_TTL}
-            self._offers[call_id] = ({"groupJid": offer.get("groupJid") or "",
-                                      "isVideo": bool(offer.get("isVideo")),
-                                      "isMultiparty": bool(offer.get("isMultiparty"))}, now)
+            if offer:
+                self._offers = {i: t for i, t in self._offers.items() if now - t[1] < OFFER_TTL}
+                self._offers[call_id] = ({"groupJid": offer.get("groupJid") or "",
+                                          "isVideo": bool(offer.get("isVideo")),
+                                          "isMultiparty": bool(offer.get("isMultiparty"))}, now)
 
     def set_group(self, call_id, group):
         """The group of a call whose offer did not name it."""
-        found = self._offers.get(call_id)
-        if not found:
-            return False                # the call is over: nothing to update
-        self._offers[call_id] = ({**found[0], "groupJid": group}, found[1])
-        return True
+        with self._lock:
+            found = self._offers.get(call_id)
+            if not found:
+                return False                # the call is over: nothing to update
+            self._offers[call_id] = ({**found[0], "groupJid": group}, found[1])
+            return True
 
     def offer_of(self, call_id):
         """{"groupJid", "isVideo", "isMultiparty"} of the call's offer, or None."""
-        found = self._offers.get(call_id)
+        with self._lock:
+            found = self._offers.get(call_id)
         return found[0] if found else None
 
     def forget(self, call_id):
-        self.over(call_id)
-        self._rings.pop(call_id, None)
-        self._accepted.pop(call_id, None)
-        self._offers.pop(call_id, None)
+        with self._lock:
+            self.over(call_id)
+            self._rings.pop(call_id, None)
+            self._accepted.pop(call_id, None)
+            self._offers.pop(call_id, None)
+
+    def ring_of(self, call_id):
+        """What stands for this very ring of `call_id`, or None: another one after
+        the call was offered again."""
+        with self._lock:
+            return self._rings.get(call_id)
 
     def creator_of(self, call_id):
-        found = self._rings.get(call_id)
+        found = self.ring_of(call_id)
         return found[0] if found else None
 
     def to_refuse(self, body) -> list:
@@ -547,9 +559,9 @@ class Pending:
         (empty body, the app only knows a call is ringing) all that ring. Empty
         list if the request matches none."""
         requested = str((body or {}).get("callId") or "")
-        if requested:
-            return [requested] if requested in self._rings else []
-        with self._remote_lock:
+        with self._lock:
+            if requested:
+                return [requested] if requested in self._rings else []
             return [i for i in self._rings if i not in self._ended]
 
 
@@ -647,24 +659,27 @@ def register_events(cli, s):
             if sender in own_users or from_this_account(meta, me, lid):
                 if 0 < timestamp <= now and now - timestamp < RING_LIMIT:
                     s.ringing_calls.remember_remote_call(call_id, now)
-                    if s.ringing_calls.creator_of(call_id) is not None:
+                    ring = s.ringing_calls.ring_of(call_id)
+                    if ring is not None:
                         timer = threading.Timer(ACCEPT_SETTLE, end_ring,
-                                                (e, call_id, "accepted_elsewhere"))
+                                                (e, call_id, "accepted_elsewhere", ring))
                         timer.daemon = True
                         timer.start()
         except Exception:
             log.exception("call answered")
 
-    def end_ring(e, call_id, reason):
+    def end_ring(e, call_id, reason, ring=None):
         """Ends the ring of `call_id` here, over for `reason` on another device; False
-        when it does not ring or was answered here."""
+        when it does not ring or was answered here. `ring` (Pending.ring_of) is the only
+        one to end, for a timer that can find the call offered again."""
         media = getattr(s, "call_media", None)
+        now_ringing = s.ringing_calls.ring_of(call_id)
         # not live_call: the media of a call can start while it still rings
-        if (s.ringing_calls.creator_of(call_id) is None
+        if (now_ringing is None or (ring is not None and now_ringing is not ring)
                 or (media is not None and media.answered_here(call_id))):
             return False
-        if media is not None:
-            media.ring_over(call_id, reason)
+        if media is not None and not media.ring_over(call_id, reason) and media.knows(call_id):
+            return False            # it was being answered here: ring_over waited for that
         finish(e, reason)
         return True
 

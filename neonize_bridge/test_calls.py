@@ -1,5 +1,6 @@
 """Calls: offer/end events in the client's format and the refusal."""
 import asyncio
+import threading
 from types import SimpleNamespace as N
 
 from aiohttp import web
@@ -705,7 +706,7 @@ def test_an_offer_of_a_call_that_is_over_ends_the_ring(monkeypatch, answered_her
     over = []
     # the media of a call can start while it still rings: live_call names it
     media = N(live_call=lambda: "C1" if rings_first else "",
-              ring_over=lambda call_id, reason: over.append((call_id, reason)),
+              ring_over=lambda call_id, reason: over.append((call_id, reason)) or True,
               elsewhere=lambda _: None, placed_peer=lambda _: "",
               answered_here=lambda _: {"at": now, "video": False} if answered_here else None,
               placed_group=lambda _: None, remember_offer=lambda data, creator="": None)
@@ -741,6 +742,7 @@ def phone_session(monkeypatch, now, **media):
                 call_media=N(**{"live_call": lambda: "", "answered_here": lambda _: None,
                                 "elsewhere": lambda _: None, "placed_peer": lambda _: "",
                                 "placed_group": lambda _: None, "ring_over": lambda *_: True,
+                                "knows": lambda _: False,
                                 "remember_offer": lambda data, creator="": None, **media}))
     monkeypatch.setattr(calls.time, "time", lambda: now)
     monkeypatch.setattr(calls.threading, "Timer", lambda *args: timers.append(args) or N(start=lambda: None))
@@ -795,6 +797,66 @@ def test_the_ring_ends_when_only_the_phones_answer_arrives(monkeypatch, answered
     emitted.clear()
     end_ring(*args)
     assert emitted == []                                    # said once
+
+
+@pytest.mark.parametrize("known, ends", [
+    (True, False),      # Answer was pressed here a moment before: the call runs here
+    (False, True),      # the call layer never held it: the client still has to be told
+])
+def test_a_ring_the_call_layer_does_not_end_is_over_only_if_it_does_not_run_here(
+        monkeypatch, known, ends):
+    now = 1700000001
+    send, emitted, timers = phone_session(
+        monkeypatch, now, ring_over=lambda *_: False, knows=lambda _: known)
+    send.offer(offer(ts=now))
+    timers.clear()
+    emitted.clear()
+    send.accept(phone_accept("C1"))
+    (_, end_ring, args), = timers
+    assert end_ring(*args) is ends
+    assert bool(emitted) is ends
+
+
+def test_the_phones_answer_does_not_end_the_ring_of_a_call_offered_again(monkeypatch):
+    now = 1700000001
+    send, emitted, timers = phone_session(monkeypatch, now)
+    send.offer(offer(ts=now))
+    timers.clear()
+    send.accept(phone_accept("C1"))
+    (_, end_ring, args), = timers
+    send.offer(offer(ts=now))       # left on the phone and invited again
+    emitted.clear()
+    assert end_ring(*args) is False
+    assert emitted == []
+
+
+def test_the_ringing_calls_survive_two_threads():
+    """A timer ends rings while offers arrive: a dict changed during the loop that
+    prunes it raised, and that call did not ring."""
+    pending, errors, stop = calls.Pending(), [], threading.Event()
+
+    def end_rings():
+        while not stop.is_set():
+            for i in range(50):
+                pending.accept(f"C{i}", 0, 1)
+                pending.forget(f"C{i}")
+
+    def offers():
+        try:
+            for n in range(4000):
+                pending.remember(f"C{n % 50}", "caller", 1, {"groupJid": ""})
+                pending.to_refuse({})
+        except RuntimeError as e:
+            errors.append(e)
+
+    ender = threading.Thread(target=end_rings)
+    ender.start()
+    try:
+        offers()
+    finally:
+        stop.set()
+        ender.join()
+    assert errors == []
 
 
 def test_the_phones_answer_to_a_call_that_does_not_ring_here_waits_for_nothing(monkeypatch):
