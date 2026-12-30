@@ -419,6 +419,10 @@ What the patches carry today:
   500 kbit/s, 14 and 90 ms before, 40 and 490 ms with the first limit alone, 65
   and 200 ms with both. Below 300 kbit/s the video does not fit in any case: its
   bit rate is fixed.
+- **meowcaller 0072**: review of 0068. A call whose `<accept>` was refused but
+  that got media runs here (0056), so hanging up sends its `<terminate>` again; it
+  is held back only when no media came. Only the phone's `busy` ends an outgoing
+  call after 5 s, not the one of a companion.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
