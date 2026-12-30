@@ -423,6 +423,13 @@ What the patches carry today:
   that got media runs here (0056), so hanging up sends its `<terminate>` again; it
   is held back only when no media came. Only the phone's `busy` ends an outgoing
   call after 5 s, not the one of a companion.
+- **meowcaller 0073**: a relay channel that delivers nothing for 10 s, not even
+  the answers to the keepalive sent every second, is closed, and the reconnection
+  of 0034 (group) or 0069 (one-to-one) opens another. A change of network leaves
+  such a channel, with no error to start them, and the call ended after 30 s
+  (`relay_silent`, still the limit when no relay answers). In a call that still
+  rings the answer starts the media again. The log says `relay delivers nothing any
+  more`. Go tests on a loopback relay, not seen live yet.
 - **meowcaller 0008**: an info-level `audio receive summary` every 5 s while
   relay packets arrive (RTP by kind, payload types, authentication failures,
   packets that released no frame, frames and samples out). A call whose log
