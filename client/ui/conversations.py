@@ -983,6 +983,7 @@ class ConversationsPanel(
         self.message_field.Bind(wx.EVT_CHAR,       self._on_message_field_char)
         self.message_field.Bind(wx.EVT_TEXT_PASTE, self._on_text_field_paste)
         add_message_field(conv_sizer, self.message_field, self.main_window.settings)
+        self._install_schedule_shortcuts()
 
         # Criado (e adicionado ao sizer) antes do botão de emojis de propósito:
         # quando há uma citação ativa, remover a citação é a ação mais imediata,

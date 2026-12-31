@@ -33,6 +33,7 @@ from ui.conversation_panel.typing_row import append_message_row, message_row_cou
 from core.attachment_types import classify_attachment_media_type
 from core.audio_transcode import exceeds_aac_channel_limit
 from app_paths import data_path
+from ui.shortcut_bindings import popup_item_label
 
 
 class AttachmentsMixin:
@@ -55,8 +56,10 @@ class AttachmentsMixin:
         sticker_item = menu.Append(wx.ID_ANY, i18n.t("attachment_sticker"))
         poll_item = menu.Append(wx.ID_ANY, i18n.t("attachment_poll"))
         event_item = menu.Append(wx.ID_ANY, i18n.t("attachment_event"))
-        schedule_item = menu.Append(wx.ID_ANY, i18n.t("attachment_schedule"))
-        scheduled_item = menu.Append(wx.ID_ANY, i18n.t("attachment_scheduled_list"))
+        schedule_item = menu.Append(wx.ID_ANY, popup_item_label(
+            self, i18n.t("attachment_schedule"), "composer.schedule"))
+        scheduled_item = menu.Append(wx.ID_ANY, popup_item_label(
+            self, i18n.t("attachment_scheduled_list"), "composer.scheduled_list"))
         self.Bind(wx.EVT_MENU, self._on_attach_photo_video, pv_item)
         self.Bind(wx.EVT_MENU, self._on_attach_document,    doc_item)
         self.Bind(wx.EVT_MENU, self._on_attach_audio_file,  aud_item)

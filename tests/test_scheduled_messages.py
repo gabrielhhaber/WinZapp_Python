@@ -5,6 +5,7 @@ The WhatsApp Web limits are the ones read over CDP on 2026-12-06: between 600 s
 and 14 days ahead, 30 pending per chat."""
 import datetime
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -215,6 +216,8 @@ def _panel(monkeypatch, jid="1@g.us"):
     field = SimpleNamespace(value="oi", GetValue=lambda: field.value,
                             SetValue=lambda v: setattr(field, "value", v))
     panel = SimpleNamespace(conversation={"remoteJid": jid}, main_window=window, message_field=field)
+    panel._scheduled_list_pending = None
+    panel._scheduled_list_token = 0
     for name in ("_scheduling_jid", "_clear_scheduled_draft", "_run_schedule_action",
                  "_on_attach_scheduled_list", "_show_scheduled_list", "_schedule_to_many"):
         setattr(panel, name, getattr(panel_module.ScheduledMessagesMixin, name).__get__(panel))
@@ -396,3 +399,90 @@ def test_several_chats_say_how_many_were_scheduled_and_where_it_failed(monkeypat
     panel._schedule_to_many(targets, "oi", NOW + 3600, "oi")
     assert spoken[-1] == "schedule_error_limit"
     assert panel.message_field.value == "oi"                    # nothing scheduled: the draft stays
+
+
+# ------------------------------------------------------------ the shortcuts
+def test_schedule_shortcuts_are_the_message_fields_own_and_ship_without_conflicts():
+    from core.keyboard_shortcuts import conflicts, default_binding
+    from core.shortcut_catalog import SHORTCUTS
+    rows = {s.id: s for s in SHORTCUTS}
+    schedule, listing = rows["composer.schedule"], rows["composer.scheduled_list"]
+    assert (schedule.scope, schedule.mod, schedule.key) == ("composer", 6, ord("S"))
+    assert (listing.scope, listing.mod, listing.key) == ("composer", 7, ord("S"))
+    for row in (schedule, listing):
+        # Shipped on top of "save as" / "save selected" on purpose (child wins):
+        # the settings page must not report that as a conflict.
+        assert conflicts(row, default_binding(row, str), {}, SHORTCUTS, str) == []
+
+
+@pytest.mark.parametrize("overrides,schedule_key,list_key", [
+    ({}, "Ctrl+Shift+S", "Ctrl+Alt+Shift+S"),
+    ({"composer.schedule": [6, ord("G")], "composer.scheduled_list": None}, "Ctrl+Shift+G", ""),
+])
+def test_the_attachment_menu_shows_the_schedule_shortcuts(monkeypatch, overrides,
+                                                          schedule_key, list_key):
+    from core.keyboard_shortcuts import SECTION
+    from ui.conversation_panel import attachments
+    labels = []
+
+    class Menu:
+        def Append(self, _id, label):
+            labels.append(label)
+            return MagicMock()
+
+        def Destroy(self):
+            pass
+
+    monkeypatch.setattr(attachments.wx, "Menu", Menu)
+    window = SimpleNamespace(i18n=SimpleNamespace(t=lambda k: k), settings={SECTION: overrides})
+    panel = MagicMock()
+    panel.main_window = window
+    attachments.AttachmentsMixin.on_add_attachment(panel)
+    [schedule] = [l for l in labels if l.split("\t")[0] == "attachment_schedule"]
+    [listing] = [l for l in labels if l.split("\t")[0] == "attachment_scheduled_list"]
+    assert schedule.partition("\t")[2] == schedule_key
+    assert listing.partition("\t")[2] == list_key
+
+
+def test_a_newer_list_request_in_another_chat_supersedes_the_pending_one(monkeypatch):
+    module, panel, spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    started = []
+    monkeypatch.setattr(module.threading, "Thread",
+                        lambda target=None, name=None, daemon=None:
+                        SimpleNamespace(start=lambda: started.append(target)))
+    monkeypatch.setattr(module.sm, "list_pending", lambda c, jid: [])
+    panel._on_attach_scheduled_list()                  # chat A, still loading
+    panel.conversation = {"remoteJid": "2@g.us"}
+    panel._on_attach_scheduled_list()                  # chat B
+    panel.conversation = {"remoteJid": "1@g.us"}
+    panel._on_attach_scheduled_list()                  # back in A: asks again
+    assert len(started) == 3
+    started[0]()                                       # A's first answer: superseded
+    started[1]()
+    assert spoken == []
+    started[2]()
+    assert spoken == ["schedule_list_empty"]
+
+
+def test_a_repeated_list_key_press_asks_once(monkeypatch):
+    module, panel, _spoken = _panel(monkeypatch)
+    monkeypatch.setattr(module, "connection_identity", lambda mw: CONNECTION)
+    started = []
+    monkeypatch.setattr(module.threading, "Thread",
+                        lambda target=None, name=None, daemon=None:
+                        SimpleNamespace(start=lambda: started.append(target)))
+    panel._on_attach_scheduled_list()
+    panel._on_attach_scheduled_list()
+    assert len(started) == 1
+    monkeypatch.setattr(module.sm, "list_pending", lambda c, jid: [])
+    started.pop()()            # it lands, and the next press asks again
+    panel._on_attach_scheduled_list()
+    assert len(started) == 1
+
+
+def test_a_list_that_lands_after_the_chat_changed_is_dropped(monkeypatch):
+    _module, panel, spoken = _panel(monkeypatch)
+    panel.conversation = {"remoteJid": "2@g.us"}
+    panel._show_scheduled_list("1@g.us", [])
+    assert spoken == []

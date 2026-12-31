@@ -342,6 +342,7 @@
     "eb3a0cc6f515": "Chamadas: quando uma ligação recebida para de tocar, o leitor de tela diz o que ",
     "26896ec6b7cd": "Chamadas: quando alguém liga enquanto você já está em uma ligação, o WinZapp toc",
     "ce3205237c44": "Chamadas: quando você silencia o microfone durante uma ligação, o WhatsApp das o",
-    "a3098026e15d": "Chamadas (WPPConnect): o botão \"Recusar\" de uma ligação recebida voltou a recusa"
+    "a3098026e15d": "Chamadas (WPPConnect): o botão \"Recusar\" de uma ligação recebida voltou a recusa",
+    "07632fb3ad3d": "Mensagens agendadas (pedido na issue 1063): no campo de mensagem, Ctrl+Shift+S a"
   }
 }
