@@ -990,6 +990,7 @@ def start_neonize_bridge():
         return None
     from winzapp_tools.background_command import BackgroundCommand
 
+    print("\n  Freezing the Neonize bridge in the background (build/bridge.log)", flush=True)
     # Its own PyInstaller cache folder: the default one is shared, without a lock.
     env = dict(os.environ, PYINSTALLER_CONFIG_DIR=os.path.join(BUILD_DIR, "bridge_pyinstaller"))
     return BackgroundCommand(
@@ -1332,6 +1333,24 @@ def create_portable_zip():
         size_mb = os.path.getsize(PORTABLE_ZIP) / (1024 * 1024)
         print(f"  -> {PORTABLE_ZIP}  ({size_mb:.1f} MB, {count} entries)")
 
+# -- The onedir build, in order --------------------------------------------
+
+def build_onedir():
+    check_tools()                       # may rebuild client/api: before anything runs beside it
+    freezing = start_neonize_bridge()
+    pyinstaller_compile()
+    freeze_neonize_bridge(freezing)
+    assemble_staging()
+    compile_uninstaller()
+    # Two zips of the same finished staging folder; zlib compresses outside
+    # the GIL. result() raises here what stopped the portable one.
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="portable-zip") as pool:
+        portable = pool.submit(create_portable_zip)
+        create_payload_zip()
+        compile_installer_stub()
+        append_zip_to_stub()
+        portable.result()
+
 # -- Main --------------------------------------------------------------------
 
 if __name__ == "__main__":
@@ -1351,20 +1370,7 @@ if __name__ == "__main__":
         print(f"  Portable    : {PORTABLE_ZIP}")
         print(f"{'='*60}\n")
     else:
-        check_tools()
-        freezing = start_neonize_bridge()
-        pyinstaller_compile()
-        freeze_neonize_bridge(freezing)
-        assemble_staging()
-        compile_uninstaller()
-        # Two zips of the same finished staging folder; zlib compresses outside
-        # the GIL. result() raises here what stopped the portable one.
-        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="portable-zip") as pool:
-            portable = pool.submit(create_portable_zip)
-            create_payload_zip()
-            compile_installer_stub()
-            append_zip_to_stub()
-            portable.result()
+        build_onedir()
         print(f"\n{'='*60}")
         print(f"  Build complete!")
         print(f"  Installer  : {INSTALLER_OUT}")

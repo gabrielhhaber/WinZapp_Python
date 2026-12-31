@@ -85,7 +85,8 @@ def test_only_main_keeps_a_go_cache():
                 assert [(r["id"], r["with"]["path"]) for r in restores] == [("go-cache", step["with"]["path"])]
                 kept.add((path.name, name))
     assert kept == {("neonize-dll.yml", "build"), ("neonize-dll.yml", "build-macos"),
-                    ("build-windows.yml", "build"), ("build-linux.yml", "build")}
+                    ("build-windows.yml", "build"), ("build-linux.yml", "build"),
+                    ("build-macos.yml", "build")}
 
 
 @pytest.mark.parametrize("workflow", ["build-linux.yml", "build-macos.yml"])
@@ -100,7 +101,12 @@ def test_the_mac_build_caches_where_its_scripts_write():
     """A cache of a folder nobody fills is only slow, and nothing else says so."""
     steps = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"]["steps"]
     cache, = [s for s in steps if s.get("name") == "Python package caches"]
+    keep, = [s for s in steps if s.get("name") == "Keep the Python package caches"]
+    assert keep["with"]["path"] == cache["with"]["path"]
+    assert keep["if"].startswith("${{ github.ref == 'refs/heads/main' &&")
     folders = cache["with"]["path"].split("\n")
+    # pip's own wheels would hide a PyAudio that no longer compiles
+    assert "~/Library/Caches/pip" not in folders
     freeze = (ROOT / "winzapp_tools" / "bridge_freeze.py").read_text(encoding="utf-8")
     assert "macos/build/bridge-pyinstaller" in folders and '"bridge-pyinstaller"' in freeze
     assert "restore-keys" not in cache["with"]

@@ -205,6 +205,7 @@ jobs:
       # the build (minutes, on Intel) and left two more copies in the
       # repository's cache.
       - name: Go caches
+        id: go-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -213,16 +214,18 @@ jobs:
           key: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
           restore-keys: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-
 
-      # What pip downloads and builds (PyAudio), and the binaries PyInstaller
-      # already prepared and signed for the app and for the bridge. PyInstaller
-      # compares the content of each file before it reuses its copy, and pip still
-      # asks for the newest of what is not pinned. No restore-keys: another
-      # PyInstaller could prepare a file differently.
+      # What pip downloads, and the binaries PyInstaller already prepared and
+      # signed for the app and for the bridge. PyInstaller compares the content of
+      # each file before it reuses its copy, and pip still asks for the newest of
+      # what is not pinned. Not the wheels pip builds: PyAudio's would hide that it
+      # no longer compiles. No restore-keys: another PyInstaller could prepare a
+      # file differently.
       - name: Python package caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: python-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/Library/Caches/pip
+            ~/Library/Caches/pip/http-v2
             ~/Library/Application Support/pyinstaller
             macos/build/bridge-pyinstaller
           key: mac-python-${{ matrix.arch }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt', 'macos/build_app.py', 'neonize_bridge/requirements*') }}
@@ -248,6 +251,38 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0        # a .zip is compressed already
+
+      # They are in the build's own log only once it waited for them.
+      - name: Logs of what ran in the background
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs-macOS-${{ matrix.arch }}
+          path: macos/build/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Only main saves them (docs/reference/ci-workflows.md, "Caches"). Go's too:
+      # with neonize-dll.yml alone, an entry GitHub dropped stayed missing until
+      # the next change to a patch.
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
+      - name: Keep the Python package caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.python-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/pip/http-v2
+            ~/Library/Application Support/pyinstaller
+            macos/build/bridge-pyinstaller
+          key: ${{ steps.python-cache.outputs.cache-primary-key }}
 
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed

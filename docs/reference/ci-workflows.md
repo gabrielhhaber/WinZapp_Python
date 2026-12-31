@@ -99,8 +99,8 @@ A cache saved by a pull request is seen by that pull request only; one saved on
 least recently used entry.
 
 - **Go** (neonize, whatsmeow, SQLite): one key per system and architecture, used by
-  every job that compiles neonize. `neonize-dll.yml`, `build-linux.yml` and the
-  alpha save it, only on `main`: pull requests restore it
+  every job that compiles neonize. `neonize-dll.yml`, the Mac and Linux apps and
+  the alpha save it, only on `main`: pull requests restore it
   (`actions/cache/restore`) and never save. On 2026-12-30 one pull request that
   changed patches held 25 copies of 200 to 370 MB, about 8 of the 10 GB, readable
   by nobody else, and the repository was over the limit. The price is that each
@@ -111,7 +111,9 @@ least recently used entry.
   `client/wpp_minimum_version.txt`.
 - **Python on the Mac**: pip's downloads and the binaries PyInstaller already
   prepared and signed, for the app and for the bridge, keyed by the requirements
-  and `macos/build_app.py`. PyInstaller compares contents before it reuses one.
+  and `macos/build_app.py`, saved only on `main` too. PyInstaller compares contents
+  before it reuses one. The wheels pip builds stay out: PyAudio's would hide that it
+  no longer compiles.
   `build-macos.yml` runs on `main` too (since 2026-12-31), so every pull request
   finds them there.
 - No npm cache on the Mac: the server is built beside PyInstaller, which takes
@@ -132,7 +134,8 @@ soon as it exists.
 - **Mac** (`macos/build_app.py`): Node, ffmpeg and Sparkle download while pip
   installs; the WPPConnect server is built while PyInstaller freezes the app; the
   Neonize bridge is frozen beside all of it. Their logs, `macos/build/api.log` and
-  `bridge.log`, appear when they fail, the server's always.
+  `bridge.log`, appear when they fail, the server's always. A job that fails or
+  runs out of time uploads them (`build-logs-*`), Windows's `bridge.log` included.
 - **Windows** (`build.py`): the bridge is frozen beside the client, on CI only (a
   maintainer's machine also runs WinZapp and a screen reader), and the installer's
   payload and the portable zip are compressed at the same time.

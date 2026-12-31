@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
@@ -135,7 +136,56 @@ class TestTheMacBuild:
         finish_api(SimpleNamespace(finish=lambda name: None))
 
 
+    def test_a_failed_pip_does_not_wait_for_the_downloads_still_queued(self, monkeypatch):
+        main, calls = _mac_main(monkeypatch, broken="python_deps")
+        gate = threading.Event()
+        main.__globals__["node_runtime"] = lambda: gate.wait(30)
+        with pytest.raises(SystemExit, match="python_deps failed"):
+            main()
+        gate.set()
+        for thread in threading.enumerate():
+            if thread.name.startswith("downloads"):
+                thread.join(30)
+        assert not {"fetch_ffmpeg", "fetch_sparkle"} & {call[0] for call in calls}
+
+
 class TestTheWindowsBuild:
+    @staticmethod
+    def _onedir(broken=None):
+        calls = []
+
+        def does(name, result=None):
+            def call(*args):
+                if name == broken:
+                    raise OSError(f"{name} failed")
+                calls.append((name, *args))
+                return result
+            return call
+
+        names = {name: does(name) for name in (
+            "check_tools", "pyinstaller_compile", "freeze_neonize_bridge", "assemble_staging",
+            "compile_uninstaller", "create_payload_zip", "compile_installer_stub",
+            "append_zip_to_stub", "create_portable_zip")}
+        names.update(start_neonize_bridge=does("start_neonize_bridge", "freezing"),
+                     ThreadPoolExecutor=ThreadPoolExecutor)
+        return load_build_function("build.py", "build_onedir", names), calls
+
+    def test_the_bridge_is_collected_before_anything_is_staged(self):
+        build, calls = self._onedir()
+        build()
+        order = [call[0] for call in calls]
+        assert order[:6] == ["check_tools", "start_neonize_bridge", "pyinstaller_compile",
+                             "freeze_neonize_bridge", "assemble_staging", "compile_uninstaller"]
+        assert ("freeze_neonize_bridge", "freezing") in calls
+        assert order.index("create_payload_zip") < order.index("append_zip_to_stub")
+        assert "create_portable_zip" in order[6:]
+
+    @pytest.mark.parametrize("step", ["create_portable_zip", "create_payload_zip"])
+    def test_a_zip_that_fails_fails_the_build(self, step):
+        build, _ = self._onedir(broken=step)
+        with pytest.raises(OSError, match=f"{step} failed"):
+            build()
+
     @staticmethod
     def _start_bridge(monkeypatch, tmp_path, ci, skip=False):
         started = []

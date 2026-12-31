@@ -30,7 +30,8 @@ class BackgroundCommand:
         self.log_path = log_path
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
         with open(log_path, "wb") as out:
-            # its own session: stop() ends what the command started with it
+            # its own session, so stop() ends what the command started too;
+            # Windows has none, and there stop() ends only the command itself
             self.process = popen([str(part) for part in command], stdout=out,
                                  stderr=subprocess.STDOUT, env=env, cwd=cwd,
                                  start_new_session=True)

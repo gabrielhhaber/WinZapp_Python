@@ -854,10 +854,15 @@ def main():
     node, ffmpeg, sparkle = [downloads.submit(fetch) for fetch in
                              (node_runtime, fetch_ffmpeg, fetch_sparkle)]
     downloads.shutdown(wait=False)
-    if not a.no_deps:
-        python_deps()
-    node_dir = node.result()
-    ffmpeg.result()             # PyInstaller collects it from macos/lib
+    try:
+        if not a.no_deps:
+            python_deps()
+        node_dir = node.result()
+        ffmpeg.result()         # PyInstaller collects it from macos/lib
+    except BaseException:
+        # Python waits for the queue before it ends the bridge's freeze.
+        downloads.shutdown(wait=False, cancel_futures=True)
+        raise
     building = None if a.no_api else start_api(node_dir)
     pyinstaller()
     if freezing is not None:
