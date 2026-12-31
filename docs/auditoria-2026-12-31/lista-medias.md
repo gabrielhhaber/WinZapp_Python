@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1185
+# Achados de gravidade média: 1187
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1018
+## Bugs: 1020
 
 ### .serena: 8
 
@@ -937,7 +937,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 58
+### client/ui/dialogs: 60
 
 - [P135-04](achados/P135.md) Enter no campo do número inicia outro pareamento mesmo com um em andamento (confirmado) `client/ui/dialogs/connect.py:607-609`, `client/ui/dialogs/connect.py:1386-1417`
 - [P135-07](achados/P135.md) Depois de um pareamento que deu certo, dispensar a janela de reconexão na mesma execução destrói a sessão que devia ser preservada (confirmado) `client/ui/dialogs/connect.py:1029`, `client/ui/dialogs/connect.py:1515-1516`, `client/ui/dialogs/connect.py:801`, `client/ui/dialogs/connect.py:2212-2217`, `client/ui/dialogs/connect.py:870`
@@ -963,6 +963,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-17](achados/P137.md) Remover, promover ou rebaixar volta para o primeiro participante e não diz que deu certo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1253`, `client/ui/dialogs/conversation_data_dialog.py:2134-2141`
 - [P137-29](achados/P137.md) Enter em um participante pode abrir a conversa com a janela modal ainda ativa (não confirmado) `client/ui/dialogs/conversation_data_dialog.py:2056-2062`, `client/ui/dialogs/common_groups_tab.py:96-104`, `client/ui/dialogs/conversation_starred_tab.py:13-17`, `client/ui/dialogs/conversation_starr
 - [P137-30](achados/P137.md) Salvar, editar ou apagar o contato destrói o botão que tinha o foco (provável) `client/ui/dialogs/conversation_data_dialog.py:1925-1954`, `client/ui/dialogs/conversation_data_dialog.py:1981-1986`, `client/ui/dialogs/conversation_data_dialog.py:2012-2016`, `client/ui/dialogs/conv
+- [P139-01](achados/P139.md) O nome do emoji em português vale menos que um apelido de outro emoji, e "sol", "estrela", "óculos" e "Peru" trazem outra coisa em primeiro (confirmado) `client/ui/dialogs/emoji_picker.py:234-240`, `client/ui/dialogs/emoji_picker.py:36-231`, `client/ui/dialogs/emoji_picker.py:2424-2432`, `client/ui/dialogs/emoji_picker.py:2544-2551`
+- [P139-03](achados/P139.md) Em espanhol e polonês as palavras mais comuns não acham nada ou acham coisa sem relação, e em português de Portugal faltam as palavras locais (confirmado) `client/ui/dialogs/emoji_picker.py:33-231`
 - [P140-02](achados/P140.md) Trocar a categoria com texto na busca não muda nada: a lista continua com os resultados da busca (confirmado) `client/ui/dialogs/emoji_picker.py:2770-2772`, `client/ui/dialogs/emoji_picker.py:2680-2724`, `client/ui/dialogs/emoji_picker.py:2513-2517`
 - [P140-03](achados/P140.md) Enter na categoria insere o primeiro emoji ou manda a reação, em vez de só escolher a categoria (provável) `client/ui/dialogs/emoji_picker.py:2638-2646`, `client/ui/dialogs/emoji_picker.py:2662`, `client/ui/dialogs/emoji_picker.py:2871-2875`, `client/ui/dialogs/event_dialog.py:83-97`
 - [P140-04](achados/P140.md) A busca de emojis não funciona em tcheco, italiano, romeno e árabe, nem com os exemplos da própria dica (confirmado) `client/ui/dialogs/emoji_picker.py:2120-2127`, `client/ui/dialogs/emoji_picker.py:33-36`, `client/ui/dialogs/emoji_picker.py:2622`
@@ -1040,9 +1042,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P172-20](achados/P172.md) Depois de uma oscilação curta da rede, as rotinas periódicas param até a próxima reconexão (confirmado) `neonize_bridge/server.py:857-866`, `neonize_bridge/server.py:1028-1034`, `neonize_bridge/server.py:1870-1884`, `neonize_bridge/server.py:1915-1924`, `neonize_bridge/history_resume.py:215-229`, `neoni
 - [P172-26](achados/P172.md) Valor grande no fim do silêncio pode derrubar a gravação do bloco inteiro (não confirmado) `neonize_bridge/server.py:1673-1674`, `neonize_bridge/store.py:350-364`, `neonize_bridge/chat_settings_events.py:22-34`
 - [P173-02](achados/P173.md) Os laços que buscam mudanças do celular param depois de uma falha curta de conexão e não voltam (confirmado) `neonize_bridge/server.py:1870-1884`, `neonize_bridge/server.py:1915-1924`, `neonize_bridge/server.py:1028-1034`, `neonize_bridge/server.py:890-897`, `neonize_bridge/server.py:857-867`, `neonize_bridg
-- [P173-03](achados/P173.md) Arquivar ou desarquivar uma pessoa pode ser desfeito pelo registro antigo do número (provável) `neonize_bridge/server.py:1941-1983`, `neonize_bridge/chat_aliases.py:33-50`
+- [P173-03](achados/P173.md) Arquivar ou desarquivar uma pessoa pode ser desfeito pelo registro antigo do número (provável) `neonize_bridge/server.py:1941-1983`, `neonize_bridge/chat_aliases.py:28-46`
 - [P173-04](achados/P173.md) Uma conta com o banco danificado impede a ponte de abrir para todas as contas (confirmado) `neonize_bridge/server.py:2501-2509`, `neonize_bridge/server.py:2475-2480`, `neonize_bridge/server.py:2492-2499`, `neonize_bridge/server.py:270-275`
-- [P173-08](achados/P173.md) Arquivar manda ao celular um intervalo de mensagens incompleto, diferente do que as outras ações mandam (provável) `neonize_bridge/server.py:2223-2237`, `neonize_bridge/chat_actions.py:88-165`, `neonize_bridge/chat_actions.py:204-228`
+- [P173-08](achados/P173.md) Arquivar manda ao celular um intervalo de mensagens incompleto, diferente do que as outras ações mandam (provável) `neonize_bridge/server.py:2223-2237`, `neonize_bridge/chat_actions.py:85-160`, `neonize_bridge/chat_actions.py:197-222`
 - [P173-09](achados/P173.md) Uma mensagem de histórico que não pode ser montada descarta o bloco inteiro (provável) `neonize_bridge/server.py:1836-1853`, `neonize_bridge/server.py:1799-1812`, `neonize_bridge/server.py:1433-1438`
 - [P173-15](achados/P173.md) O que uma coleção baixada de novo traz pode nunca chegar às mensagens nem às leituras (não confirmado) `neonize_bridge/server.py:2004-2028`, `neonize_bridge/server.py:1888-1913`, `neonize_bridge/neonize_patches/whatsmeow/0003-appstate-REMOVE-mutations-and-an-event-for-every-mut.patch:27-40`
 - [P173-26](achados/P173.md) Cópia de segurança da ponte sai vazia, com sucesso, quando o caminho tem o sinal de cerquilha (confirmado) `neonize_bridge/session_backup.py:50-60`
@@ -1253,9 +1255,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P172-21](achados/P172.md) Cada recibo de grupo pode fazer uma consulta à rede na thread que entrega todos os eventos (provável) `neonize_bridge/server.py:1418-1429`, `neonize_bridge/group_receipts.py:325-343`, `neonize_bridge/group_receipts.py:378-390`
 - [P172-22](achados/P172.md) Bloco de histórico é gravado na mesma thread que entrega mensagens e chamadas (provável) `neonize_bridge/server.py:1433-1438`, `neonize_bridge/server.py:1633-1653`, `neonize_bridge/server.py:1752-1812`
 - [P173-05](achados/P173.md) Várias rotas ainda leem e gravam o banco dentro do laço do aiohttp, que para enquanto outro trabalho segura a trava (confirmado) `neonize_bridge/server.py:2707-2709`, `neonize_bridge/server.py:2803`, `neonize_bridge/server.py:2836`, `neonize_bridge/server.py:2923-2934`, `neonize_bridge/server.py:2985-2992`, `neonize_bridge/serv
-- [P173-06](achados/P173.md) A verificação de cada minuto consulta o whatsmeow uma vez por conversa e relê a agenda inteira (confirmado) `neonize_bridge/server.py:1877-1882`, `neonize_bridge/server.py:1926-1983`, `neonize_bridge/server.py:2055-2073`, `neonize_bridge/server.py:2678-2680`, `neonize_bridge/store.py:591-617`
+- [P173-06](achados/P173.md) A verificação de cada minuto consulta o whatsmeow uma vez por conversa e relê a agenda inteira (confirmado) `neonize_bridge/server.py:1877-1882`, `neonize_bridge/server.py:1926-1983`, `neonize_bridge/server.py:2055-2073`, `neonize_bridge/server.py:2678-2680`, `neonize_bridge/store.py:521-550`
 - [P173-07](achados/P173.md) A ponte pede ao celular uma cópia do estado a cada cinco minutos, para sempre, mesmo com tudo certo (confirmado) `neonize_bridge/server.py:1886-1924`, `neonize_bridge/server.py:2021-2033`, `neonize_bridge/app_state_recovery.py:1-59`
-- [P173-22](achados/P173.md) A mídia baixada é devolvida inteira da memória e escrita de uma vez no laço (confirmado) `neonize_bridge/server.py:2950-2972`, `neonize_bridge/transfers.py:154-190`, `docs/traps/large-media.md:1-20`
+- [P173-22](achados/P173.md) A mídia baixada é devolvida inteira da memória e escrita de uma vez no laço (confirmado) `neonize_bridge/server.py:2950-2972`, `neonize_bridge/transfers.py:160-192`, `docs/traps/large-media.md:1-20`
 - [P174-05](achados/P174.md) A cada abertura todos os avisos de mensagem apagada são reaplicados, um commit para cada, na thread do laço (confirmado) `neonize_bridge/store.py:687-699`, `neonize_bridge/store.py:645-662`, `neonize_bridge/server.py:270-275`, `neonize_bridge/server.py:2492-2508`, `neonize_bridge/server.py:2524-2526`
 - [P174-06](achados/P174.md) O envio de figurinha grava e lê o banco dentro do laço do aiohttp (confirmado) `neonize_bridge/stickers.py:413`, `neonize_bridge/stickers.py:436-437`, `neonize_bridge/stickers.py:461`, `neonize_bridge/server.py:2979-3014`, `neonize_bridge/server.py:3016-3034`
 - [P175-04](achados/P175.md) Download e upload "pelo disco" ainda carregam o arquivo inteiro na memória da ponte (confirmado) `neonize_bridge/transfers.py:186-187`, `neonize_bridge/transfers.py:90-96`, `neonize_bridge/video_message.py:20-23`, `neonize_bridge/server.py:2968-2971`

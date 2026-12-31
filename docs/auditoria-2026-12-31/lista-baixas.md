@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1986
+# Achados de gravidade baixa: 1997
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1700
+## Bugs: 1711
 
 ### .serena: 8
 
@@ -1541,7 +1541,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 92
+### client/ui/dialogs: 103
 
 - [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
 - [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
@@ -1574,6 +1574,17 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-31](achados/P137.md) Conversa guardada sem o bloco de mensagens impede a janela de abrir (provável) `client/ui/dialogs/conversation_data_dialog.py:1317-1321`, `client/ui/dialogs/conversation_data_dialog.py:826`, `client/main_window/sync.py:684-694`
 - [P137-32](achados/P137.md) Falha ao ler o histórico de mídias passa por lista completa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1499-1511`, `client/ui/dialogs/conversation_data_dialog.py:1541-1552`, `client/ui/dialogs/conversation_data_dialog.py:1302-1321`
 - [P137-34](achados/P137.md) Os dados de um canal do WhatsApp são mostrados como os de uma pessoa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:161-188`, `client/ui/dialogs/conversation_data_dialog.py:954-958`, `client/ui/dialogs/conversation_data_dialog.py:348-357`, `client/core/utils.py:2029-20
+- [P139-02](achados/P139.md) Com a interface em português, palavras de outros idiomas passam na frente: "boné" traz osso e "buquê" traz navio (confirmado) `client/ui/dialogs/emoji_picker.py:36-231`, `client/ui/dialogs/emoji_picker.py:173`, `client/ui/dialogs/emoji_picker.py:2120-2127`, `client/ui/dialogs/emoji_picker.py:2424-2432`
+- [P139-04](achados/P139.md) Quatorze emojis dos dois últimos Unicode não têm nome em inglês, porque o Python 3.13 não os conhece (confirmado) `client/ui/dialogs/emoji_picker.py:17-19`, `client/ui/dialogs/emoji_picker.py:33-35`, `client/ui/dialogs/emoji_picker.py:2151-2156`
+- [P139-05](achados/P139.md) Muitas bandeiras não são achadas pelo nome do país fora do português (confirmado) `client/ui/dialogs/emoji_picker.py:218-230`, `client/ui/dialogs/emoji_picker.py:1850-2117`
+- [P139-06](achados/P139.md) "Inglaterra" leva à bandeira do Reino Unido (confirmado) `client/ui/dialogs/emoji_picker.py:226`, `client/ui/dialogs/emoji_picker.py:2115`
+- [P139-07](achados/P139.md) A categoria "Mais usados" é uma lista fixa que nunca reflete o que a pessoa usa (confirmado) `client/ui/dialogs/emoji_picker.py:17-21`, `client/ui/dialogs/emoji_picker.py:2640-2644`
+- [P139-08](achados/P139.md) O bloco de palavras em português diz "gerado, não edite", mas o gerador do repositório não produz esse bloco (confirmado) `client/ui/dialogs/emoji_picker.py:234-237`, `client/ui/dialogs/emoji_picker.py:2118`, `.github/scripts/generate_emoji_cldr_keywords.py:81-121`
+- [P139-09](achados/P139.md) Hífen e aspas grudados nas palavras fazem a busca falhar: "roda-gigante" não acha nada (confirmado) `client/ui/dialogs/emoji_picker.py:240-2117` (por exemplo 325, 488-493, 644), `client/ui/dialogs/emoji_picker.py:2142-2148`, `client/ui/dialogs/emoji_picker.py:2406`, `client/ui/dialogs/emoji_picker.p
+- [P139-10](achados/P139.md) Palavras comuns de ligação em português fazem a busca dar zero: "eu te amo", "meu coração", "gato no" (confirmado) `client/ui/dialogs/emoji_picker.py:2129-2139`
+- [P139-11](achados/P139.md) Enquanto se digita, a lista cai a zero a cada palavra nova com uma ou duas letras (confirmado) `client/ui/dialogs/emoji_picker.py:2352-2355`, `client/ui/dialogs/emoji_picker.py:2552-2556`
+- [P139-12](achados/P139.md) A busca casa pedaços no meio de palavras, e "cão" anuncia 238 emojis (confirmado) `client/ui/dialogs/emoji_picker.py:37-38`, `client/ui/dialogs/emoji_picker.py:2352-2355`
+- [P139-13](achados/P139.md) A linha tem só o símbolo, e emojis muito novos podem não ser lidos (não confirmado) `client/ui/dialogs/emoji_picker.py:21-30`, `client/ui/dialogs/emoji_picker.py:2704-2705`
 - [P140-05](achados/P140.md) Em inglês a busca não conhece os nomes comuns: "red heart", "poop" e "facepalm" não acham nada (confirmado) `client/ui/dialogs/emoji_picker.py:33-36`, `client/ui/dialogs/emoji_picker.py:2151-2156`, `client/ui/dialogs/emoji_picker.py:2120-2127`
 - [P140-06](achados/P140.md) Em turco, buscar "el" (mão) ou "para" (dinheiro) não traz nada, porque são tidas como palavras de ligação (confirmado) `client/ui/dialogs/emoji_picker.py:2132-2139`, `client/ui/dialogs/emoji_picker.py:2519-2522`
 - [P140-07](achados/P140.md) Colar um emoji com tom de pele, uma família ou um símbolo sem o seletor de variação não encontra nada (confirmado) `client/ui/dialogs/emoji_picker.py:2410-2432`, `client/ui/dialogs/emoji_picker.py:2536-2540`, `client/ui/dialogs/emoji_picker.py:2375-2380`
@@ -1696,10 +1707,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P172-34](achados/P172.md) O log da ponte recebe o nome da sessão e o caminho completo da pasta do usuário (confirmado) `neonize_bridge/server.py:839-840`, `neonize_bridge/session_lifecycle.py:203-210`
 - [P173-10](achados/P173.md) Uma leitura pendente antiga pode ser enviada depois de a pessoa marcar a conversa como não lida (confirmado) `neonize_bridge/server.py:2125-2134`, `neonize_bridge/server.py:2166-2187`, `neonize_bridge/app_state_recovery.py:83-116`
 - [P173-11](achados/P173.md) O recibo de leitura espera o aviso de estado, que pode levar mais de um minuto (confirmado) `neonize_bridge/server.py:2369-2395`, `neonize_bridge/server.py:2470-2473`, `neonize_bridge/server.py:2136-2164`, `neonize_bridge/server.py:2035-2053`
-- [P173-12](achados/P173.md) Marcar como não lida troca a contagem por 1, e as outras mensagens nunca são confirmadas (confirmado) `neonize_bridge/server.py:2355-2358`, `neonize_bridge/read_receipts.py:69-81`, `client/ui/conversation_panel/chat_list_selection.py:448-453`
-- [P173-13](achados/P173.md) Silenciar mudado fora do ar é seguido só pela metade e o cliente não é avisado (confirmado) `neonize_bridge/server.py:1968-1980`, `neonize_bridge/chat_settings_events.py:27-39`
-- [P173-14](achados/P173.md) Conversas fixadas descobertas pela verificação recebem a hora da verificação como hora da fixação (confirmado) `neonize_bridge/server.py:1965-1967`, `docs/reference/pinned-chat-order.md:23-27`
-- [P173-16](achados/P173.md) Sair da conta responde sucesso mesmo quando o aparelho não foi desvinculado (confirmado) `neonize_bridge/server.py:2433-2445`, `neonize_bridge/server.py:2660-2663`, `neonize_bridge/cleanup.py:75-93`
+- [P173-12](achados/P173.md) Marcar como não lida troca a contagem por 1, e as outras mensagens nunca são confirmadas (confirmado) `neonize_bridge/server.py:2355-2358`, `neonize_bridge/read_receipts.py:71-82`, `client/ui/conversation_panel/chat_list_selection.py:448-453`
+- [P173-13](achados/P173.md) Silenciar mudado fora do ar é seguido só pela metade e o cliente não é avisado (confirmado) `neonize_bridge/server.py:1968-1980`, `neonize_bridge/chat_settings_events.py:23-34`
+- [P173-14](achados/P173.md) Conversas fixadas descobertas pela verificação recebem a hora da verificação como hora da fixação (confirmado) `neonize_bridge/server.py:1965-1967`, `docs/reference/pinned-chat-order.md:20-24`
+- [P173-16](achados/P173.md) Sair da conta responde sucesso mesmo quando o aparelho não foi desvinculado (confirmado) `neonize_bridge/server.py:2433-2445`, `neonize_bridge/server.py:2660-2663`, `neonize_bridge/cleanup.py:74-92`
 - [P173-17](achados/P173.md) O QR antigo continua sendo entregue depois de fechar a sessão (confirmado) `neonize_bridge/server.py:2414-2431`, `neonize_bridge/server.py:2603`, `neonize_bridge/server.py:2638-2641`, `neonize_bridge/administration.py:104-113`, `client/ui/dialogs/connect.py:1076-1096`
 - [P173-18](achados/P173.md) Uma tentativa de pareamento interrompida é retomada sozinha pela ponte (confirmado) `neonize_bridge/server.py:2594-2595`, `neonize_bridge/server.py:2482-2509`
 - [P173-19](achados/P173.md) A lista de contas ativas pode se perder em uma gravação interrompida ou concorrente (confirmado) `neonize_bridge/server.py:2475-2490`, `neonize_bridge/server.py:2498`, `neonize_bridge/server.py:880-881`
@@ -2056,7 +2067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P172-24](achados/P172.md) Cópias das minhas listas de transmissão no histórico fazem um commit cada (confirmado) `neonize_bridge/server.py:1801-1814`, `neonize_bridge/store.py:443-452`
 - [P172-25](achados/P172.md) Lote de conversas omitidas é decodificado várias vezes (confirmado) `neonize_bridge/server.py:1639-1651`, `neonize_bridge/server.py:1698`, `neonize_bridge/omitted_history.py:212-248`
 - [P173-29](achados/P173.md) Cópia e restauração trabalham com o zip inteiro na memória, e a ponte pode gerar uma cópia que ela mesma recusa (confirmado) `neonize_bridge/session_backup.py:35`, `neonize_bridge/session_backup.py:63-74`, `neonize_bridge/session_backup.py:148-156`
-- [P173-30](achados/P173.md) A cada conexão, cada grupo é gravado em um commit próprio (confirmado) `neonize_bridge/server.py:2106-2118`, `neonize_bridge/server.py:857`, `neonize_bridge/store.py:398-409`
+- [P173-30](achados/P173.md) A cada conexão, cada grupo é gravado em um commit próprio (confirmado) `neonize_bridge/server.py:2106-2118`, `neonize_bridge/server.py:857`, `neonize_bridge/store.py:286-297`
 - [P174-15](achados/P174.md) O banco da ponte só cresce: status vencidos, recibos e publicações de canal nunca são removidos (confirmado) `neonize_bridge/store.py:47-49`, `neonize_bridge/store.py:58-62`, `neonize_bridge/store.py:68-71`, `neonize_bridge/store.py:874-890`, `neonize_bridge/store.py:1316-1334`, `neonize_bridge/server.py:341
 - [P174-17](achados/P174.md) Busca de publicação de canal por id varre a tabela inteira (confirmado) `neonize_bridge/store.py:861-871`, `neonize_bridge/store.py:918-937`, `neonize_bridge/store.py:58-62`, `neonize_bridge/server.py:556-570`
 - [P174-18](achados/P174.md) Cada página de mensagens agrupa todos os comentários do banco (confirmado) `neonize_bridge/store.py:970-994`, `neonize_bridge/store.py:1048-1053`

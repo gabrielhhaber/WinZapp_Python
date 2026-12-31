@@ -148,7 +148,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P166-08](achados/P166.md) Criar comunidade pode falhar sempre por campo obrigatório não preenchido (não confirmado) `neonize_bridge/communities.py:254-260`
 - [P172-01](achados/P172.md) Item reservado de segurança (provável) `neonize_bridge/server.py`
 - [P172-02](achados/P172.md) Mudança do tempo das mensagens temporárias de um grupo guarda a data antiga, e o cliente apaga mensagens que não eram temporárias (provável) `neonize_bridge/server.py:1172-1175`, `neonize_bridge/chat_timers.py:168-177`, `neonize_bridge/chat_listing.py:97-102`, `client/core/expired_group_messages.py:37-67`, `client/main_window/expired_messa
-- [P173-01](achados/P173.md) Conversa que sai do arquivo por causa de mensagem nova volta sozinha para o arquivo em até um minuto (confirmado) `neonize_bridge/server.py:1926-1983`, `neonize_bridge/server.py:1870-1884`, `neonize_bridge/server.py:2678-2680`, `neonize_bridge/chat_archive.py:92-117`
+- [P173-01](achados/P173.md) Conversa que sai do arquivo por causa de mensagem nova volta sozinha para o arquivo em até um minuto (confirmado) `neonize_bridge/server.py:1926-1983`, `neonize_bridge/server.py:1870-1884`, `neonize_bridge/server.py:2678-2680`, `neonize_bridge/chat_archive.py:95-118`
 - [P174-29](achados/P174.md) Item reservado de segurança (provável) `neonize_bridge/store.py`, `neonize_bridge/server.py`
 
 ## Desempenho: 9
