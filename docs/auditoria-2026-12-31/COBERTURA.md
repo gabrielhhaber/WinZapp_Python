@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 105 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 107 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -543,7 +543,7 @@ Partes concluídas: 105 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/message_time.py` linhas 1-51 de 51
 - `client/core/message_translation.py` linhas 1-474 de 474
 
-### P039 (client/core): [em andamento, 33 achados](achados/P039.md)
+### P039 (client/core): [concluída, 33 achados](achados/P039.md)
 
 - `client/core/meta_ai.py` linhas 1-157 de 157
 - `client/core/misfiled_group_repair.py` linhas 1-160 de 160
@@ -678,7 +678,7 @@ Partes concluídas: 105 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/server_event_journal.py` linhas 1-260 de 260
 - `client/core/session_engine.py` linhas 1-108 de 108
 
-### P045 (client/core): pendente
+### P045 (client/core): [concluída, 15 achados](achados/P045.md)
 
 - `client/core/settings_file.py` linhas 1-78 de 78
 - `client/core/settings_transfer.py` linhas 1-570 de 570

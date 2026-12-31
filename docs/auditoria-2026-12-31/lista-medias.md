@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1036
+# Achados de gravidade média: 1039
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 892
+## Bugs: 895
 
 ### .serena: 8
 
@@ -207,7 +207,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-10](achados/P025.md) Se a inicialização das chamadas nunca responde, todas as chamadas seguintes esperam por ela até a página recarregar (não confirmado) `client/api_patches/src/util/voipInitPolicy.ts:43-70`, `client/api_patches/src/util/callMediaBridge.ts:2251-2256`, `client/api_patches/src/controller/callController.ts:62`
 - [P025-25](achados/P025.md) Um arquivo de token cortado pode impedir a sessão de abrir em todas as tentativas (não confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:58-65`, `client/api_patches/src/util/createSessionUtil.ts:960-985`
 
-### client/core: 181
+### client/core: 184
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -252,7 +252,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P031-08](achados/P031.md) No WPPConnect, a edição recusada de um canal é anunciada como feita (provável) `client/core/channels.py:489-495`, `client/ui/dialogs/channels.py:716-738`, `client/api_patches/src/controller/channelsPanelController.ts:519-525`, `client/api_patches/src/routes/index.ts:1523-1528`
 - [P031-10](achados/P031.md) A conversa vazia com a Meta AI diz que é protegida com criptografia de ponta a ponta (provável) `client/core/chat_notices.py:20-41`, `client/core/chat_notices.py:53-68`, `client/core/contact_safety.py:11-20`, `client/core/meta_ai.py:20-36`, `client/ui/dialogs/conversation_data_dialog.py:987`
 - [P032-01](achados/P032.md) "Grupos em comum" é perguntado ao WhatsApp Web num formato de endereço que ele não usa (provável) `client/core/common_groups.py:54-67`, `client/core/common_groups.py:83-86`, `client/main_window/contact_details.py:20-32`
-- [P032-02](achados/P032.md) No Neonize, os grupos da comunidade em que a pessoa não entrou somem na segunda leitura, e o programa afirma que ela participa de todos (confirmado) `client/core/communities.py:97-113`, `client/ui/dialogs/communities.py:345-370`, `client/ui/dialogs/communities.py:284-312`, `neonize_bridge/communities.py:177-181`, `neonize_bridge/communities.py:283
+- [P032-02](achados/P032.md) No Neonize, os grupos da comunidade em que a pessoa não entrou somem na segunda leitura, e o programa afirma que ela participa de todos (confirmado) `client/core/communities.py:97-113`, `client/ui/dialogs/communities.py:343-365`, `client/ui/dialogs/communities.py:298-319`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:309
 - [P032-04](achados/P032.md) A digitação não encontra pessoas não salvas nas listas que mostram "~" antes do nome (confirmado) `client/core/combo_search.py:23-34`, `client/core/combo_search.py:121-144`, `client/core/list_ctrl_type_ahead.py:16-24`, `client/ui/dialogs/call_invite.py:148`, `client/ui/dialogs/channel_admins.py:67
 - [P032-06](achados/P032.md) Com a caixa de opções aberta, repetir a letra não avança para o próximo item (provável) `client/core/combo_search.py:94-98`, `client/core/combo_search.py:101-118`, `client/core/combo_search.py:141-144`
 - [P032-23](achados/P032.md) Item reservado de segurança (confirmado) `client/core/common_groups.py`, `client/core/communities.py`
@@ -329,6 +329,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P043-07](achados/P043.md) Salvar o perfil enquanto uma sincronização começa deixa o botão desligado e a página em "Salvando", sem nenhuma fala (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:203-220`, `client/ui/dialogs/whatsapp_profile_panel.py:120-142`, `client/core/sync_lifecycle.py:23-33`
 - [P044-01](achados/P044.md) Depois de "Salvar como", a thread da janela pode ficar presa à fila de teclado de outro programa até o WinZapp fechar (provável) `client/core/save_dialog_selection.py:249-260`, `client/core/dialog_foreground.py:91-101`
 - [P044-09](achados/P044.md) Uma reconexão com a tela de privacidade aberta faz "Aplicar" nunca responder e o botão ficar desativado (confirmado) `client/core/remote_privacy_events.py:45-51`, `client/core/remote_privacy_events.py:119-121`, `client/ui/dialogs/whatsapp_privacy_panel.py:259-299`, `client/ui/dialogs/whatsapp_privacy_panel.py:103-13
+- [P045-01](achados/P045.md) Importar um arquivo de configurações pode passar a enviar as mídias de todas as conversas ao provedor de IA (confirmado) `client/core/settings_transfer.py:59`, `client/core/settings_transfer.py:494-500`, `client/core/utils.py:1575`, `client/core/conversation_auto_ai.py:28-48`, `client/main_window/auto_ai_media.py:56-68`
+- [P045-02](achados/P045.md) Gravar settings.json falha com erro na tela quando outro programa está lendo o arquivo naquele instante (provável) `client/core/settings_file.py:50-62`, `client/app_settings.py:356-365`, `client/core/virtual_buffer_accounts.py:88-95`, `client/main_window/virtual_buffer_accounts.py:293-310`, `client/main_window/vir
+- [P045-03](achados/P045.md) O que outra thread grava nas configurações durante uma importação é desfeito (provável) `client/core/settings_transfer.py:435`, `client/main_window/settings.py:1386-1425`, `client/main_window/settings.py:726-734`, `client/core/websocket_client.py:585-588`, `client/main_window/session_tok
 - [P046-03](achados/P046.md) Escolher como saída o aparelho já usado pelos efeitos é recusado como "aparelho inválido" (provável) `client/core/sound_system.py:645-663`, `client/core/sound_system.py:607-614`, `client/ui/dialogs/settings_dialog.py:4272-4281`, `client/main_window/quick_audio_devices.py:125-134`
 - [P046-04](achados/P046.md) O aparelho alternativo aberto no início é fechado logo depois, e o programa fica mudo (confirmado) `client/core/sound_system.py:385-414`, `client/core/sound_system.py:598-613`, `client/main.py:532-540`, `client/main_window/settings.py:1709`
 - [P046-05](achados/P046.md) O toque de chamada reaberto após falha não se repete e não pode ser parado (confirmado) `client/core/sound_system.py:1322-1344`, `client/core/sound_system.py:1238-1239`, `client/main_window/calls.py:2786-2787`, `client/main_window/calls.py:288-289`, `client/core/call_tone_player.py:73-95
@@ -969,7 +972,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P035-08](achados/P035.md) A pesquisa dentro de uma conversa grande ordena a conversa inteira a cada página de 300 (confirmado) `client/core/history_search.py:282-298`, `client/core/history_search_store.py:17-29`
 - [P036-01](achados/P036.md) A busca dentro de uma conversa grande relê a conversa inteira a cada página (confirmado) `client/core/history_search_store.py:18-31`, `client/core/database.py:99-100`, `client/ui/conversation_panel/message_search.py:192-201`
 - [P038-04](achados/P038.md) Um anexo convertido é convertido de novo a cada tentativa (confirmado) `client/core/message_queue.py:417-429`, `client/core/message_queue.py:479-499`, `client/main_window/sending.py:1521-1553`, `client/main_window/sending.py:1718-1728`, `client/core/video_transcode.py:13
-- [P039-25](achados/P039.md) Remover o modelo de redução de ruído roda na thread da janela e pode esperar outra conta por horas (confirmado) `client/core/noise_model.py:75-85`, `client/core/transcription/model_store.py:122`, `client/core/transcription/model_store.py:494-512`, `client/ui/dialogs/noise_reducer_dialog.py:226-239`
+- [P039-25](achados/P039.md) Remover o modelo de redução de ruído roda na thread da janela e pode esperar outra conta por horas (confirmado) `client/core/noise_model.py:75-85`, `client/core/transcription/model_store.py:122`, `client/core/transcription/model_store.py:495-513`, `client/ui/dialogs/noise_reducer_dialog.py:227-239`
 - [P040-11](achados/P040.md) Marcar muitas conversas como lidas ocupa a fila de notificações e atrasa som e aviso (provável) `client/core/notification_manager.py:1776-1780`, `client/core/notification_manager.py:1340-1355`, `client/main_window/read_state.py:144-146`, `client/main_window/read_state.py:307-311`
 - [P041-10](achados/P041.md) Fixar conversa espera o banco na thread da janela, e a trava é segurada durante a gravação (confirmado) `client/core/pinned_chat_order.py:95-137`, `client/main_window/chat_actions.py:935-945`, `client/main_window/chat_actions.py:997`, `client/main_window/chat_list.py:1599-1600`, `client/main_window/chat
 - [P042-09](achados/P042.md) Em disco lento a cópia nunca termina nos 25 segundos, e cada saída gasta esse tempo à toa (confirmado) `client/core/profile_recovery.py:62-76`, `client/core/profile_recovery.py:395-422`, `client/core/profile_recovery.py:577-618`, `client/main_window/session_lifecycle.py:1325-1329`
