@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1309
+# Achados de gravidade média: 1316
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1129
+## Bugs: 1136
 
 ### .: 13
 
@@ -421,12 +421,19 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-06](achados/P057.md) Um arquivo de áudio enviado como documento é marcado como áudio na preparação (não confirmado) `client/core/wppconnect_sender_layer_patch.py:482-497`, `client/main_window/sending.py:1563-1575`, `client/api_patches/src/controller/messageController.ts:418-439`
 - [P057-08](achados/P057.md) Os arquivos remendados são regravados por cima, sem troca atômica e sem trava entre contas (provável) `client/core/wppconnect_wa_js_patch.py:100-109`, `client/ui/dialogs/api_setup.py:756-759`, `client/ui/dialogs/api_setup.py:803-805`, `client/ui/dialogs/api_setup.py:884-886`, `client/main_window/wpp_s
 
-### client/core/ai_media: 4
+### client/core/ai_media: 11
 
 - [P058-01](achados/P058.md) Com a Mistral, "ler recibo", "ler tabela" e a instrução própria em um PDF são descartados, e o texto bruto aparece como se fosse a análise (confirmado) `client/core/ai_media/providers.py:90-94`, `client/core/ai_media/modes.py:12`, `client/core/ai_media/modes.py:79-88`, `client/ui/dialogs/ai_media_modes.py:55-77`
 - [P058-02](achados/P058.md) O limite de tokens não deixa espaço para o raciocínio dos modelos online, e a resposta cortada vira "nenhuma resposta utilizável" (provável) `client/core/ai_media/config.py:149-164`, `client/core/ai_media/providers.py:95`, `client/core/ai_media/providers.py:114`, `client/core/ai_media/providers.py:122`, `client/core/ai_media/providers.py:1
 - [P058-03](achados/P058.md) A transcrição de um áudio longo pela OpenAI pode sair sem o final e ser mostrada como completa (provável) `client/core/ai_media/config.py:69-73`, `client/core/ai_media/providers.py:174-188`, `client/core/ai_media/providers.py:199-200`, `docs/reference/ai-media.md`
 - [P058-08](achados/P058.md) Uma mensagem longa em chinês, hindi, árabe ou russo gera um endereço grande demais para o Google Tradutor (provável) `client/core/ai_media/gtranslate.py:31-33`, `client/core/ai_media/gtranslate.py:82-104`, `client/core/text_translation/services.py:173-181`
+- [P059-01](achados/P059.md) Cancelar não interrompe o pedido enquanto o provedor ainda não respondeu, e duas desistências bloqueiam a IA (confirmado) `client/core/ai_media/service.py:22-29`, `client/core/ai_media/service.py:69-95`, `client/core/ai_media/service.py:144-149`, `client/core/ai_media/service.py:291-296`, `client/ui/dialogs/transcription
+- [P059-03](achados/P059.md) A ajuda de escrita corta em 8.000 caracteres a versão corrigida de um rascunho longo, sem avisar (confirmado) `client/core/ai_media/config.py:134-164`, `client/core/ai_media/providers.py:264-268`, `client/core/ai_media/streaming.py:39`, `client/ui/conversation_panel/ai_writing.py:48-63`, `client/ui/dialogs/ai
+- [P059-04](achados/P059.md) O resumo não diz a que mensagem uma resposta se refere quando a citada é foto, voz, vídeo ou documento (confirmado) `client/core/ai_media/summary_context.py:42-88`, `client/core/utils.py:1826-1880`, `client/core/websocket_client.py:3606-3609`, `client/core/ai_media/context.py:26-44`
+- [P059-05](achados/P059.md) Mensagens de empresa, eventos, pedidos, convites e respostas de botão somem do resumo sem serem contadas (confirmado) `client/core/ai_media/summary.py:37-86`, `client/ui/conversation_panel/summary_actions.py:98-99`, `client/ui/conversation_panel/summary_actions.py:203-210`, `client/ui/conversation_panel/summary_actio
+- [P059-06](achados/P059.md) Menções dentro da citação e da legenda vão ao provedor como número, em vez do nome (confirmado) `client/core/ai_media/summary_context.py:63-88`, `client/ui/conversation_panel/summary_actions.py:255-264`, `client/ui/conversation_panel/message_rendering.py:336-350`, `client/core/ai_media/context.p
+- [P059-07](achados/P059.md) A opção de resumir também as mensagens antigas não funciona em conversas com muitas mensagens de voz (confirmado) `client/core/ai_media/summary_parts.py:131-138`, `client/ui/conversation_panel/summary_actions.py:320-323`, `client/ui/conversation_panel/summary_actions.py:407-418`
+- [P059-08](achados/P059.md) Em vídeo com quadros-chave distantes, a descrição mostra só os primeiros segundos como se fosse o vídeo inteiro (confirmado) `client/core/ai_media/video_frame.py:19-20`, `client/core/ai_media/video_frame.py:121-129`, `client/core/ai_media/video_frame.py:158-171`
 
 ### client/core/local_history_import: 7
 

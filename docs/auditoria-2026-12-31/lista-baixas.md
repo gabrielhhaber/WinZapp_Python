@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2305
+# Achados de gravidade baixa: 2323
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1983
+## Bugs: 1999
 
 ### .: 40
 
@@ -802,7 +802,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:277-309`, `client/main_window/global_settings_writer.py:66-79`
 - [P057-14](achados/P057.md) `field_max_width()` recebe o número de caracteres e não o usa (confirmado) `client/core/wrapped_text.py:51-55`, `client/ui/conversation_panel/composer.py:70-76`
 
-### client/core/ai_media: 23
+### client/core/ai_media: 39
 
 - [P058-04](achados/P058.md) Um erro da Mistral ou de alguns servidores locais nunca é reconhecido como "modelo não existe" (provável) `client/core/ai_media/errors.py:51-79`, `client/core/ai_media/errors.py:112-122`
 - [P058-05](achados/P058.md) Conta do Claude sem crédito aparece como problema no modelo, e a fila automática continua pedindo (provável) `client/core/ai_media/errors.py:51-79`, `client/core/ai_media/errors.py:90-94`, `client/core/ai_media/auto.py:36-37`
@@ -827,6 +827,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P058-25](achados/P058.md) O registro de diagnóstico omite o motivo das falhas de endereço local e de leitura no computador (confirmado) `client/core/ai_media/diagnostics.py:13-18`, `client/core/ai_media/diagnostics.py:34-35`
 - [P058-26](achados/P058.md) A página de referência da IA nega recursos que já existem (confirmado) `docs/reference/ai-media.md:85`, `docs/reference/ai-media.md:264`, `docs/reference/ai-media.md:348`
 - [P058-27](achados/P058.md) Item reservado de segurança (confirmado) `client/core/ai_media/prompts.py`
+- [P059-02](achados/P059.md) No Windows, desligar a conexão não acorda a leitura parada, e uma tentativa pode durar quase o dobro do prazo (confirmado) `client/core/ai_media/service.py:73-95`, `client/core/ai_media/service.py:127-149`
+- [P059-09](achados/P059.md) Servidor local que manda `finish_reason` vazio tem a resposta em fluxo encerrada na primeira palavra (provável) `client/core/ai_media/streaming.py:242-248`
+- [P059-10](achados/P059.md) Na resposta em fluxo, um limite de uso ou uma sobrecarga avisados no meio viram "nenhuma resposta utilizável" (confirmado) `client/core/ai_media/streaming.py:107-112`, `client/core/ai_media/streaming.py:181-182`, `client/core/ai_media/streaming.py:212-214`, `client/core/ai_media/streaming.py:231-233`
+- [P059-11](achados/P059.md) A etapa de fotos do resumo para por causa do motivo do último provedor, mesmo que os outros funcionem (confirmado) `client/core/ai_media/service.py:242-254`, `client/core/ai_media/summary_voice_choice.py:29-32`, `client/ui/conversation_panel/summary_visual.py:184-194`, `client/core/ai_media/auto.py:68-75`
+- [P059-12](achados/P059.md) Depois de oito perguntas, "Gerar de novo" é recusado, embora apague a conversa; a leitura no computador também gasta o limite (confirmado) `client/core/ai_media/session.py:19-33`, `client/ui/dialogs/ai_result_dialog.py:501-503`, `client/ui/dialogs/ai_result_dialog.py:583-585`, `client/ui/dialogs/ai_local_actions.py:27-37`
+- [P059-13](achados/P059.md) Quando a rota de uma tarefa não tem provedor pronto, o aviso diz que nenhum provedor serve (confirmado) `client/core/ai_media/routes.py:11-13`, `client/core/ai_media/config.py:486-498`, `client/ui/conversation_panel/summary_actions.py:57-66`, `client/ui/dialogs/ai_writing_dialog.py:123-129`
+- [P059-14](achados/P059.md) Uma rota só com provedores que a versão não conhece é descartada, e a tarefa volta à ordem geral (provável) `client/core/ai_media/routes.py:28-44`, `client/core/ai_media/routes.py:47-52`, `client/core/ai_media/local_servers.py:55-58`
+- [P059-15](achados/P059.md) Uma única mensagem muito longa ocupa o resumo inteiro e expulsa todas as outras (confirmado) `client/core/ai_media/summary.py:116-137`
+- [P059-16](achados/P059.md) Foto, vídeo ou documento com legenda entra no resumo como se fosse uma mensagem de texto (confirmado) `client/core/ai_media/summary.py:79-86`, `client/core/ai_media/summary_context.py:109-125`, `client/ui/conversation_panel/summary_actions.py:431-432`
+- [P059-17](achados/P059.md) Resposta em mensagem de voz vai para o resumo sem a mensagem a que responde (confirmado) `client/ui/conversation_panel/summary_actions.py:255-264`, `client/core/ai_media/summary_context.py:128-137`
+- [P059-18](achados/P059.md) Documentos, contatos e locais entram no resumo sem nome (confirmado) `client/core/ai_media/summary.py:37-51`, `client/core/websocket_client.py:3193-3278`
+- [P059-19](achados/P059.md) Fotos que nenhum provedor pode descrever ficam fora do resumo sem aviso (confirmado) `client/core/ai_media/summary_visual.py:29-40`, `client/ui/conversation_panel/summary_visual.py:79-87`, `client/ui/conversation_panel/summary_visual.py:118-129`
+- [P059-21](achados/P059.md) Um arquivo `.netrc` com entrada padrão troca a chave do provedor (provável) `client/core/ai_media/service.py:131-146`, `client/core/ai_media/service.py:212-216`
+- [P059-22](achados/P059.md) Uma chave colada com um caractere invisível é aceita, e a falha culpa a resposta do provedor (confirmado) `client/core/ai_media/service.py:164-174`, `client/core/ai_media/service.py:206-224`, `client/core/ai_credentials.py:205-212`
+- [P059-24](achados/P059.md) A documentação diz que a resposta sugerida exige um rascunho, mas ela funciona com o campo vazio (confirmado) `docs/reference/ai-media.md`, `client/core/ai_media/writing.py:52-58`, `client/ui/conversation_panel/ai_writing.py:100-101`, `client/ui/conversation_panel/ai_writing.py:135-136`
+- [P059-25](achados/P059.md) Item reservado de segurança (confirmado) `client/core/ai_media/video_frame.py`
 
 ### client/core/local_history_import: 19
 
@@ -2044,7 +2060,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 322
+## Desempenho: 324
 
 ### .: 4
 
@@ -2189,6 +2205,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P052-15](achados/P052.md) O download do catálogo ocupa o dobro do tamanho em memória (confirmado) `client/core/wa_version_refresh.py:476-492`, `client/core/wa_version_refresh.py:634-649`
 - [P054-20](achados/P054.md) `contacts.update` grava contatos que não mudaram, porque a marca de mudança vale para o lote todo (confirmado) `client/core/websocket_client.py:1935`, `client/core/websocket_client.py:2004-2011`
 - [P055-08](achados/P055.md) A janela de escolha de contatos do status refaz um conjunto inteiro a cada contato (confirmado) `client/core/whatsapp_privacy.py:319`, `client/ui/dialogs/status_audience_dialog.py:112-116`
+
+### client/core/ai_media: 2
+
+- [P059-20](achados/P059.md) Durante a resposta em fluxo, o texto inteiro é remontado a cada pedaço, embora a tela mude uma vez por segundo (confirmado) `client/core/ai_media/streaming.py:134-138`, `client/core/ai_media/streaming.py:288-290`, `client/core/ai_media/streaming.py:300-311`, `client/core/ai_media/streaming.py:327-341`
+- [P059-23](achados/P059.md) A extração de quadros do vídeo não pode ser cancelada (provável) `client/core/ai_media/video_frame.py:106-137`, `client/core/ai_media/video_frame.py:158-171`, `client/ui/dialogs/ai_result_dialog.py:531-534`
 
 ### client/core/local_history_import: 4
 
