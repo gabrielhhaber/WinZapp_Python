@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 31 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 34 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1175,7 +1175,7 @@ Partes concluídas: 31 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/regional_format.py` linhas 1-98 de 98
 - `client/main_window/runtime_setup.py` linhas 1-376 de 376
 
-### P095 (client/main_window): pendente
+### P095 (client/main_window): [concluída, 30 achados](achados/P095.md)
 
 - `client/main_window/sending.py` linhas 1-1819 de 1819
 - `client/main_window/sent_stamp.py` linhas 1-80 de 80
@@ -1201,11 +1201,11 @@ Partes concluídas: 31 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/storage_privacy.py` linhas 1-29 de 29
 - `client/main_window/storage_runtime.py` linhas 1-90 de 90
 
-### P099 (client/main_window): [em andamento, 28 achados](achados/P099.md)
+### P099 (client/main_window): [concluída, 27 achados](achados/P099.md)
 
 - `client/main_window/sync.py` linhas 1-1617 de 2872
 
-### P100 (client/main_window): [em andamento, 30 achados](achados/P100.md)
+### P100 (client/main_window): [concluída, 30 achados](achados/P100.md)
 
 - `client/main_window/sync.py` linhas 1578-2872 de 2872
 - `client/main_window/transcription_background.py` linhas 1-173 de 173

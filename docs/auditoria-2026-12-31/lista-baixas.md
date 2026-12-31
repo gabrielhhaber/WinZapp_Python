@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 538
+# Achados de gravidade baixa: 552
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 453
+## Bugs: 465
 
 ### client: 13
 
@@ -170,7 +170,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-25](achados/P074.md) O fim por erro de `_start_api_under_open_window` fora da thread da janela não fecharia o programa (confirmado) `client/main_window/api_start_behind_window.py:274-284`
 - [P074-26](achados/P074.md) O valor antigo de "mensagens a pular com Page Up/Page Down" é perdido na atualização (provável) `client/data/settings_default.json:123`, `client/data/settings_default.json:140`, `client/core/utils.py:1262`, `client/core/utils.py:1293`, `client/ui/conversation_panel/message_list.py:953`, `client/
 
-### client/main_window: 296
+### client/main_window: 308
 
 - [P075-09](achados/P075.md) A IA automática trabalha com a cópia da mensagem de quando ela chegou (confirmado) `client/main_window/auto_ai_media.py:153-163`, `client/main_window/auto_transcription_queue.py:115-138`
 - [P075-11](achados/P075.md) O limite diário conta pedidos que nunca saíram e conta um só quando vários provedores foram chamados (confirmado) `client/main_window/auto_ai_media.py:106-118`, `client/main_window/auto_ai_media.py:183-193`, `client/core/ai_media/service.py:371-440`
@@ -408,6 +408,19 @@ Cada linha leva ao arquivo com o achado completo.
 - [P094-16](achados/P094.md) A marca de npm saudável é aceita mesmo depois de o npm sumir da pasta (confirmado) `client/main_window/runtime_setup.py:315-320`
 - [P094-17](achados/P094.md) O log de início grava o nome de usuário do Windows dentro do caminho da pasta de dados (confirmado) `client/main_window/runtime_setup.py:81-85`, `client/main_window/runtime_setup.py:135-137`
 - [P094-18](achados/P094.md) O número rápido procura a conversa por uma regra mais fraca que o resto do programa e pode dizer que ela não está disponível (provável) `client/main_window/quick_chats.py:56-66`, `client/main_window/chats_store.py:598-613`, `client/main_window/chat_list.py:95-119`, `client/main_window/identity.py:102-152`
+- [P095-13](achados/P095.md) Os termos da Meta AI só são pedidos para texto (confirmado) `client/main_window/sending.py:121-131`, `client/main_window/sending.py:764-769`, `client/ui/conversation_panel/text_sending.py:80`, `client/main_window/virtual_buffer_compose.py:196`, `client/core/me
+- [P095-15](achados/P095.md) Arquivo muito grande em conexão comum estoura o teto de 30 minutos e é dado como não confirmado (provável) `client/main_window/sending.py:1605-1606`, `client/main_window/sending.py:1633-1638`
+- [P095-16](achados/P095.md) Gravação longa em computador lento passa dos 60 segundos do ffmpeg e a voz não é enviada (provável) `client/main_window/sending.py:850-874`, `client/main_window/sending.py:900-919`, `client/core/voice_size_fit.py:64-110`
+- [P095-17](achados/P095.md) O .ogg pela metade fica na pasta temporária quando o ffmpeg falha ou estoura o tempo (confirmado) `client/main_window/sending.py:850-874`, `client/core/transcription/temp_sweep.py:25-41`, `client/ui/conversation_panel/voice_recording.py:2570`
+- [P095-19](achados/P095.md) Anexo apagado ou movido antes do envio falha com um motivo sem sentido (confirmado) `client/main_window/sending.py:1494-1498`, `client/main_window/sending.py:1462-1467`, `client/core/message_queue.py:543-552`
+- [P095-20](achados/P095.md) O erro de conversão de áudio fala em formato Opus, mas a conversão é para AAC (confirmado) `client/main_window/sending.py:1521-1528`, `client/core/audio_transcode.py:289-293`, `client/ui/conversation_panel/voice_recording.py:2605-2606`
+- [P095-21](achados/P095.md) O limite de 1 GB é cobrado antes da conversão que deixaria o arquivo pequeno (confirmado) `client/main_window/sending.py:1502-1514`, `client/main_window/sending.py:1586-1604`, `client/ui/conversation_panel/attachments.py:405-419`
+- [P095-22](achados/P095.md) O arquivo convertido vai com o nome interno do temporário (não confirmado) `client/main_window/sending.py:1531-1533`, `client/main_window/sending.py:1550-1552`, `client/core/audio_transcode.py:314-318`, `client/core/video_transcode.py:134`
+- [P095-23](achados/P095.md) Contato em grupo que cita mensagem sem remoteJid monta um id de citação inválido (confirmado) `client/main_window/sending.py:1760-1776`, `client/main_window/sending.py:379-397`, `client/main_window/sending.py:1024-1097`
+- [P095-24](achados/P095.md) O participante que o eco grava em mensagem própria de grupo não é usado para montar o id (não confirmado) `client/main_window/sending.py:1071-1081`, `client/main_window/message_events.py:1085-1097`, `client/main_window/sending.py:1012-1015`
+- [P095-26](achados/P095.md) Erro ao guardar o áudio enviado vai para print e se perde (confirmado) `client/main_window/sending.py:1231-1254`
+- [P095-28](achados/P095.md) Com o relógio do PC adiantado, a conversa em que se escreveu fica presa acima das outras (confirmado) `client/main_window/sent_stamp.py:67-80`, `client/core/sent_stamp.py:17-36`, `client/ui/conversation_panel/text_sending.py:474-478`, `client/main_window/chat_list.py:1562-1586`, `client/main_window/me
+- [P095-30](achados/P095.md) A segunda tentativa de texto, no número antigo, vai sem a descrição da mensagem citada (confirmado) `client/main_window/sending.py:662-689`, `client/main_window/sending.py:568-575`, `client/main_window/sending.py:596-599`
 - [P098-03](achados/P098.md) A contagem de falhas de envio inclui conversas trancadas, que a contagem de não lidas exclui (confirmado) `client/main_window/status_bar.py:255-280`, `client/core/status_bar.py:252-260`
 - [P098-04](achados/P098.md) "Última sincronização" mostra só a hora, mesmo quando foi em outro dia (confirmado) `client/core/status_bar.py:93-96`, `client/core/status_bar.py:126-130`, `client/main_window/status_bar.py:188-190`, `client/main_window/sync.py:622`
 - [P098-08](achados/P098.md) O progresso de um envio que falhou continua entrando na porcentagem enquanto houver outro envio (confirmado) `client/main_window/status_bar.py:204-213`, `client/core/status_bar.py:306-321`, `client/main_window/sending.py:1730-1736`
@@ -419,29 +432,28 @@ Cada linha leva ao arquivo com o achado completo.
 - [P098-17](achados/P098.md) Baixar um modelo ou componente faz toda a mídia aparecer como "em uso" (confirmado) `client/main_window/storage_management.py:108-110`, `client/main_window/transcription_background.py:54-73`, `client/ui/dialogs/neteq_component_dialog.py:119`, `client/ui/dialogs/noise_model_section.py
 - [P098-19](achados/P098.md) A avaliação de armazenamento na partida pode começar antes de a lista de conversas existir (provável) `client/main_window/storage_runtime.py:14-22`, `client/main_window/storage_runtime.py:70-80`, `client/main_window/storage_management.py:50-70`, `client/main_window/chat_list.py:541-556`, `client/main.
 - [P098-20](achados/P098.md) O resultado da regra automática é falado a cada intervalo mesmo quando nada foi removido (confirmado) `client/main_window/storage_runtime.py:41-63`, `client/core/storage_manager/transactions.py:118-132`
-- [P099-10](achados/P099.md) A marca de download de mídias não tem dono, e duas varreduras podem correr juntas (confirmado) `client/main_window/sync.py:78-108`, `client/main_window/sync.py:2196-2274`, `client/main_window/backfill.py:1559-1594`
-- [P099-14](achados/P099.md) Uma falha dentro do F5 não é dita a quem o pediu (confirmado) `client/main_window/sync.py:395-411`, `client/main_window/chats_store.py:436-446`, `client/main_window/chats_store.py:556-557`
+- [P099-10](achados/P099.md) A marca de download de mídias não tem dono, e duas varreduras podem correr juntas (confirmado) `client/main_window/sync.py:78-108`, `client/main_window/sync.py:2201-2274`, `client/main_window/backfill.py:1559-1594`
+- [P099-14](achados/P099.md) Uma falha dentro do F5 não é dita a quem o pediu (confirmado) `client/main_window/sync.py:404-419`, `client/main_window/chats_store.py:419-427`, `client/main_window/chats_store.py:557`
 - [P099-17](achados/P099.md) F5 e a troca de número levam o foco para a lista principal mesmo com outro painel na tela (provável) `client/main_window/sync.py:350-354`, `client/ui/conversation_panel/conversation_navigation.py:812-843`, `client/ui/conversation_panel/conversation_navigation.py:850-885`
-- [P099-19](achados/P099.md) Shift+F5 remove mensagens de uma conversa fechada sem corrigir a prévia e a posição na lista (confirmado) `client/main_window/sync.py:305-312`, `client/ui/conversation_panel/message_actions.py:281-297`, `client/main_window/chat_list.py:1014-1074`
-- [P099-20](achados/P099.md) Shift+F5 diz que ressincronizou, mas a remoção se perde se a conversa for fechada no último instante (confirmado) `client/main_window/sync.py:296-304`, `client/main_window/sync.py:318-322`, `client/main_window/conversation_sync.py:1689-1700`
+- [P099-19](achados/P099.md) Shift+F5 remove mensagens de uma conversa fechada sem corrigir a prévia e a posição na lista (confirmado) `client/main_window/sync.py:305-312`, `client/ui/conversation_panel/message_actions.py:265-287`, `client/main_window/chat_list.py:1014-1074`
+- [P099-20](achados/P099.md) Shift+F5 diz que ressincronizou, mas a remoção se perde se a conversa for fechada no último instante (confirmado) `client/main_window/sync.py:295-304`, `client/main_window/sync.py:313-324`, `client/main_window/conversation_sync.py:1689-1700`
 - [P099-21](achados/P099.md) Mensagem que chega durante a remoção do Shift+F5 pode sumir da memória (provável) `client/main_window/sync.py:305-310`
-- [P099-22](achados/P099.md) Shift+F5 sempre falha em uma conversa aberta que não está na lista (provável) `client/main_window/sync.py:255-275`, `client/core/conversation_resync.py:113-125`
-- [P099-23](achados/P099.md) A caixa de erro da lista de conversas aparece depois de a pessoa entrar offline, com texto técnico ou "None" (confirmado) `client/main_window/sync.py:793-802`, `client/main_window/sync.py:1330-1365`, `client/main_window/sync.py:1591-1595`, `client/main_window/chats_store.py:799-803`, `client/main_window/chats_store.py:15
-- [P099-25](achados/P099.md) Uma rodada de sincronização que termina incompleta não tem nenhum anúncio de fim (confirmado) `client/main_window/sync.py:1226-1251`, `client/main_window/sync.py:1990-2010`, `client/main_window/sync.py:2064-2089`
-- [P099-26](achados/P099.md) O maior número de conversas já visto continua valendo depois de trocar de conta (confirmado) `client/main_window/sync.py:1392-1401`, `client/main_window/sync.py:1429-1441`, `client/main.py:680`, `client/main_window/chats_store.py:301-434`
-- [P099-27](achados/P099.md) Acertar o relógio do Windows para trás impede novas tentativas de sincronização (confirmado) `client/main_window/sync.py:783-789`, `client/main_window/sync.py:830`, `client/main_window/sync.py:866`
-- [P099-28](achados/P099.md) Constante e explicações sobre a reconstrução da página continuam no código sem uso (confirmado) `client/main_window/sync.py:924-930`, `client/main_window/sync.py:1108-1121`, `client/main_window/sync.py:723-732`
+- [P099-22](achados/P099.md) Shift+F5 sempre falha em uma conversa aberta que não está na lista (provável) `client/main_window/sync.py:255-277`, `client/core/conversation_resync.py:109-110`
+- [P099-23](achados/P099.md) A caixa de erro da lista de conversas aparece depois de a pessoa entrar offline, com texto técnico ou "None" (confirmado) `client/main_window/sync.py:793-802`, `client/main_window/sync.py:1334-1364`, `client/main_window/sync.py:1591-1595`, `client/main_window/chats_store.py:814-822`, `client/main_window/chats_store.py:15
+- [P099-25](achados/P099.md) Uma rodada de sincronização que termina incompleta não tem nenhum anúncio de fim (confirmado) `client/main_window/sync.py:1221-1245`, `client/main_window/sync.py:1975-2011`, `client/main_window/sync.py:2085-2102`
+- [P099-26](achados/P099.md) O maior número de conversas já visto continua valendo depois de trocar de conta (confirmado) `client/main_window/sync.py:1392-1401`, `client/main_window/sync.py:1423-1441`, `client/main.py:680`, `client/main_window/chats_store.py:301-434`
+- [P099-27](achados/P099.md) Acertar o relógio do Windows para trás impede novas tentativas de sincronização (confirmado) `client/main_window/sync.py:783-789`, `client/main_window/sync.py:825`, `client/main_window/sync.py:853`
 - [P100-02](achados/P100.md) Falhas de conversas fora do lote são apagadas do registro sem nunca serem repetidas (confirmado) `client/main_window/sync.py:2808-2817`, `client/main_window/sync.py:2783-2793`
 - [P100-07](achados/P100.md) Mídias de uma conversa que passou de @lid para número durante a rodada não são baixadas (confirmado) `client/main_window/sync.py:1818-1825`, `client/main_window/sync.py:1887-1890`, `client/main_window/sync.py:2208-2215`, `client/main_window/backfill.py:1636-1640`, `client/main_window/chats_store.py:1
 - [P100-10](achados/P100.md) O status "Sincronizando conversas: X de Y" pode ser escrito depois da queda e ficar parado no título (não confirmado) `client/main_window/sync.py:2761-2767`, `client/main_window/sync.py:1975-1979`, `client/main_window/sync.py:854-857`, `client/main_window/window_chrome.py:1562-1590`
-- [P100-12](achados/P100.md) Uma marca de atividade em milissegundos faz o registro de atividade verificada parar de avançar (não confirmado) `client/main_window/sync.py:2419-2425`, `client/main_window/message_events.py:1688-1690`, `client/core/incremental_sync.py:93-95`
+- [P100-12](achados/P100.md) Uma marca de atividade em milissegundos faz o registro de atividade verificada parar de avançar (não confirmado) `client/main_window/sync.py:2419-2425`, `client/main_window/message_events.py:1688-1690`, `client/core/incremental_sync.py:111`
 - [P100-13](achados/P100.md) Conversa sem `remoteJid` é escolhida pelo planejamento e depois recusada, ou derruba o lote (não confirmado) `client/main_window/sync.py:2512-2518`, `client/main_window/sync.py:2693-2701`, `client/main_window/sync.py:2785-2789`
 - [P100-15](achados/P100.md) Mensagens guardadas sob a outra forma brasileira do número ficam fora do salvar e do apagar transcrição (confirmado) `client/main_window/transcription_store.py:158-172`, `client/ui/conversation_panel/history_loading.py:112-119`
 - [P100-16](achados/P100.md) Fechar o programa logo depois de salvar ou apagar uma transcrição pode perder a decisão (provável) `client/main_window/transcription_store.py:114-137`, `client/main_window/transcription_store.py:281`, `client/main.py:1108-1119`
 - [P100-18](achados/P100.md) Falha ao iniciar um download de transcrição não é dita, ou é dita como "já há outro em andamento" (confirmado) `client/main_window/transcription_background.py:67-75`, `client/main_window/transcription_background.py:95-105`, `client/ui/dialogs/transcription_background.py:68-75`, `client/ui/dialogs/transcription
 - [P100-19](achados/P100.md) Cancelar no instante em que um download da fila termina faz o programa anunciar a fila como concluída (confirmado) `client/main_window/transcription_background.py:77-93`, `client/main_window/transcription_background.py:119-148`
 - [P100-20](achados/P100.md) Cancelar de outra thread pode deixar o download em segundo plano marcado como ativo para sempre (não confirmado) `client/main_window/transcription_background.py:87`, `client/main_window/transcription_background.py:126`, `client/main_window/transcription_background.py:149`, `client/main_window/transcription_backg
-- [P100-21](achados/P100.md) O som de digitação tem um corte a cada 10 segundos enquanto a pessoa continua digitando (provável) `client/main_window/typing_feedback.py:146-147`, `client/core/typing_feedback.py:13`, `client/core/typing_feedback.py:95-134`, `client/main_window/chat_events.py:602-606`
+- [P100-21](achados/P100.md) O som de digitação tem um corte a cada 10 segundos enquanto a pessoa continua digitando (provável) `client/main_window/typing_feedback.py:146-147`, `client/core/typing_feedback.py:13`, `client/core/typing_feedback.py:95-134`, `client/main_window/chat_events.py:598-602`
 - [P100-22](achados/P100.md) O som de digitação não é retomado ao voltar para a janela se ainda não tinha tocado nesta execução (confirmado) `client/main_window/typing_feedback.py:90-126`, `client/main_window/typing_feedback.py:131-145`
 - [P100-25](achados/P100.md) Depois de cancelar ou desfazer a atualização, nada diz que a WPPConnect voltou a funcionar (confirmado) `client/main_window/updates.py:354-374`, `client/main_window/updates.py:398-408`, `client/main_window/updates.py:229-230`
 - [P100-27](achados/P100.md) Pedir a reinstalação da WPPConnect enquanto outra atualização está parando ou validando não dá nenhuma resposta (confirmado) `client/main_window/updates.py:201-204`, `client/main_window/updates.py:194-200`, `client/updater.py:2715-2724`
@@ -469,7 +481,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-35](achados/P104.md) Conta sem registro continua presa à ponte do Neonize que ocupa a porta (provável) `client/main_window/wpp_server.py:1117-1119`, `client/main_window/wpp_server.py:921-926`, `client/main_window/wpp_server.py:1814-1823`
 - [P104-36](achados/P104.md) Condição repetida no fim da instalação nunca é verdadeira (confirmado) `client/main_window/wpp_server.py:514`, `client/main_window/wpp_server.py:625-629`
 
-## Desempenho: 85
+## Desempenho: 87
 
 ### client: 2
 
@@ -498,7 +510,7 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P074-19](achados/P074.md) A thread da janela testa a porta fechada do Node logo depois de a janela aparecer (provável) `client/main_window/api_start_behind_window.py:183-198`, `client/main_window/api_start_behind_window.py:121`, `client/main_window/wpp_server.py:1121-1131`, `client/main_window/wpp_server.py:1822-1845`
 
-### client/main_window: 67
+### client/main_window: 69
 
 - [P075-10](achados/P075.md) Cada mídia recebida lê arquivos de configuração do disco na thread da janela, mesmo com as opções desligadas (confirmado) `client/main_window/auto_ai_media.py:71-91`, `client/main_window/auto_ai_media.py:48-50`, `client/app_settings.py:268-343`, `client/core/ai_credentials.py:155-203`, `client/main_window/auto_transcript
 - [P075-14](achados/P075.md) Sair do WinZapp espera 2 segundos à toa quando a transcrição automática está aguardando um download, e tira esse tempo das outras (confirmado) `client/main_window/auto_transcription.py:305-320`, `client/main_window/auto_transcription.py:236-285`
@@ -553,6 +565,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-34](achados/P090.md) `stderr.log` e `stdout.log` crescem sem limite entre execuções (confirmado) `client/main_window/log_files.py:38-44`, `client/main_window/chats_store.py:588-596`, `client/core/log_rotation.py:11-31`
 - [P091-20](achados/P091.md) Ouvir de novo a mesma mensagem de voz regrava o estado e manda outro recibo a cada vez (confirmado) `client/main_window/message_actions.py:572-602`, `client/main_window/chat_events.py:46-60`, `client/main_window/chat_events.py:109-111`
 - [P094-11](achados/P094.md) Os registros de leitura seguram conversas antigas inteiras na memória e passam de uma conta para outra (confirmado) `client/main_window/read_state.py:205-227`, `client/main_window/read_state.py:250-257`, `client/main_window/read_state.py:107-115`, `client/core/read_state.py:8-28`, `client/main_window/chats_store.py
+- [P095-25](achados/P095.md) Resposta recusada por falta da citação é gravada no banco pela thread da janela (confirmado) `client/main_window/sending.py:1412-1436`
+- [P095-27](achados/P095.md) Cada envio cria uma thread e uma ida ao banco para uma troca de id que quase nunca tem o que trocar (confirmado) `client/main_window/sending.py:1221-1227`, `client/core/unsent_rows.py:57-61`, `client/core/message_insert.py:63-86`
 - [P098-05](achados/P098.md) A cada segundo a barra recalcula todos os valores, inclusive de itens desligados e com a janela minimizada (confirmado) `client/main_window/status_bar.py:153-168`, `client/main_window/status_bar.py:181-253`, `client/ui/conversation_panel/status_bar_context.py:12-73`
 - [P098-06](achados/P098.md) Cada atualização do título agenda uma nova varredura da barra, sem juntar pedidos e mesmo na bandeja (confirmado) `client/main_window/status_bar.py:132-137`, `client/main_window/window_chrome.py:1477-1479`
 - [P098-07](achados/P098.md) Uma mudança em um campo regrava a barra inteira, uma vez por segundo durante áudio ou gravação (provável) `client/main_window/status_bar.py:170-177`
@@ -562,7 +576,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P100-04](achados/P100.md) O horário da última leitura de cada conversa só é gravado uma vez por execução, no fim da sincronização inicial (confirmado) `client/main_window/sync.py:2453-2486`, `client/main_window/sync.py:2652-2658`, `client/main_window/sync.py:2076`, `client/main_window/contacts.py:474-560`
 - [P100-11](achados/P100.md) O estado do histórico é consultado duas vezes seguidas no fim da rodada (confirmado) `client/main_window/sync.py:2114`, `client/main_window/sync.py:2129`, `client/main_window/backfill.py:251`, `client/main_window/backfill.py:1346`, `client/main_window/backfill.py:1312-1326`
 - [P100-17](achados/P100.md) Limpar as transcrições percorre na thread da janela todas as mensagens de todas as conversas, duas vezes (confirmado) `client/main_window/transcription_store.py:283-297`, `client/main_window/transcription_store.py:325-347`
-- [P100-26](achados/P100.md) Se o servidor antigo não puder ser parado, a versão já construída em segundo plano fica ocupando o disco (confirmado) `client/main_window/updates.py:330-333`, `client/main_window/updates.py:364-370`, `client/main_window/wpp_background_update.py:168-179`
+- [P100-26](achados/P100.md) Se o servidor antigo não puder ser parado, a versão já construída em segundo plano fica ocupando o disco (confirmado) `client/main_window/updates.py:330-333`, `client/main_window/updates.py:364-370`, `client/main_window/wpp_background_update.py:166-179`
 - [P103-13](achados/P103.md) O estado online é mandado ao servidor a cada 20 segundos mesmo quando não mudou e o último envio deu certo (confirmado) `client/main_window/window_lifecycle.py:261-307`, `client/core/online_presence.py:17-52`
 - [P103-14](achados/P103.md) Cada ativação da janela lê o registro de contas na thread da interface, com espera de até 10 segundos por outro processo (provável) `client/main_window/window_lifecycle.py:247-255`, `client/main_window/window_chrome.py:675-700`, `client/accounts.py:214-224`, `client/coord_locks.py:114-163`
 - [P104-11](achados/P104.md) O conserto de pacotes usa opções diferentes da instalação normal (confirmado) `client/main_window/wpp_server.py:555-580`, `client/ui/dialogs/api_setup.py:1240-1273`, `client/core/api_dependencies.py:62-119`
