@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2465
+# Achados de gravidade baixa: 2473
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2130
+## Bugs: 2138
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 58
+### client/core/transcription: 66
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -1031,6 +1031,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P071-11](achados/P071.md) Uma pasta do whisper.cpp só com a versão da placa é aceita e anunciada como em uso, mas o componente continua indisponível (confirmado) `client/core/transcription/reused_runtimes.py:85-105`, `client/core/transcription/reused_runtimes.py:127-136`, `client/core/transcription/whisper_cpp_backend.py:117-129`
 - [P071-12](achados/P071.md) Uma medição pedida com o programa fechando deixa um arquivo vazio na pasta temporária (confirmado) `client/core/transcription/probe_worker.py:106-118`
 - [P071-13](achados/P071.md) Na lista de idiomas, "čeština" e "íslenska" ficam depois de todos os nomes em alfabeto latino (confirmado) `client/core/transcription/preferences.py:753-771`
+- [P072-04](achados/P072.md) A marca de "apagado pela pessoa" de uma categoria some quando o texto novo é montado sem ela (confirmado) `client/core/transcription/stored.py:410-428`, `client/core/transcription/stored.py:431-454`, `client/core/transcription/stored.py:221-225`
+- [P072-05](achados/P072.md) Uma nova transcrição pode herdar "mostrar na linha" de um texto antigo, e não do último (confirmado) `client/core/transcription/stored.py:685-693`, `client/core/transcription/stored.py:450-454`, `client/core/transcription/stored.py:311-327`
+- [P072-09](achados/P072.md) Se o WinZapp cai ou é finalizado, o whisper-cli continua rodando sozinho (confirmado) `client/core/transcription/whisper_cpp_backend.py:425-488`, `client/core/transcription/whisper_cpp_server.py:177-228`
+- [P072-10](achados/P072.md) Um whisper-cli travado segura para sempre a transcrição automática e a vez de todas as contas (provável) `client/core/transcription/whisper_cpp_backend.py:455-481`, `client/core/transcription/whisper_cpp_server.py:327-365`, `client/core/transcription/audio_prep.py:197-230`
+- [P072-11](achados/P072.md) Uma lista de vocabulário dentro dos 300 caracteres do campo perde os últimos termos sem aviso (confirmado) `client/core/transcription/vocabulary.py:43-44`, `client/core/transcription/vocabulary.py:65-78`, `client/ui/dialogs/transcription_options.py:105-109`
+- [P072-12](achados/P072.md) Vocabulário separado com a vírgula árabe ou japonesa vira um termo só (confirmado) `client/core/transcription/vocabulary.py:46`, `client/core/transcription/vocabulary.py:51-62`, `client/core/transcription/vocabulary.py:87-91`
+- [P072-13](achados/P072.md) O vocabulário deixa de valer depois do começo de um áudio longo (confirmado) `client/core/transcription/vocabulary.py:16-18`, `client/core/transcription/faster_whisper_backend.py:441-450`, `client/core/transcription/whisper_cpp_cli.py:147-148`
+- [P072-14](achados/P072.md) Depois de limpar as transcrições, o botão dos áudios antigos não oferece os áudios limpos, mas oferece os vídeos com descrição (confirmado) `client/core/transcription/stored.py:476-487`, `client/core/transcription/stored.py:394-407`, `client/main_window/auto_transcription_queue.py:138-179`
 
 ### client/data: 12
 

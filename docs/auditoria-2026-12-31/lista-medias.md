@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1381
+# Achados de gravidade média: 1387
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1190
+## Bugs: 1196
 
 ### .: 13
 
@@ -489,7 +489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 23
+### client/core/transcription: 29
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
@@ -514,6 +514,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P071-01](achados/P071.md) Desligar "Manter o modelo carregado" com o whisper.cpp faz cada transcrição carregar uma segunda cópia, com a primeira ainda na memória (confirmado) `client/core/transcription/residency.py:109-143`, `client/core/transcription/residency.py:77-81`, `client/core/transcription/whisper_cpp_backend.py:192-207`, `client/core/transcription/whisper_cpp_bac
 - [P071-02](achados/P071.md) Com o componente em "Automático", um modelo que não serve esconde o do outro componente que serviria, e a transcrição diz que não há modelo (confirmado) `client/core/transcription/preferences.py:836-862`, `client/core/transcription/device.py:504-539`, `client/core/transcription/message_run.py:429-448`
 - [P071-03](achados/P071.md) Quando a medição da placa falha, a precisão escolhida para a placa vai para o processador, que a recusa, e a transcrição falha (confirmado) `client/core/transcription/precision.py:30-35`, `client/core/transcription/precision.py:146-153`, `client/core/transcription/precision.py:190-195`, `client/core/transcription/probe_worker.py:144-150`,
+- [P072-01](achados/P072.md) Apagar uma transcrição, ou limpar as de um modelo, pode destruir também o texto que devia ficar (confirmado) `client/core/transcription/stored.py:431-454`, `client/core/transcription/stored.py:805-861`, `client/main_window/transcription_store.py:209-216`, `client/main_window/transcription_store.py:332-338`, 
+- [P072-02](achados/P072.md) Ao unir duas cópias da mesma mensagem, só os textos da cópia mais recente ficam (confirmado) `client/core/transcription/stored.py:805-818`, `client/core/transcription/stored.py:846-853`, `client/core/transcription/stored.py:901-921`, `client/core/database.py:693`, `client/core/misfiled_group_
+- [P072-03](achados/P072.md) Desligar "Salvar as transcrições" faz a descrição automática da IA enviar a mídia, gastar o limite e jogar o texto fora sem avisar (confirmado) `client/core/transcription/stored.py:639-644`, `client/main_window/transcription_store.py:95-96`, `client/main_window/auto_ai_media.py:227-233`, `client/core/ai_media/auto.py:75-117`, `client/ui/dialo
+- [P072-06](achados/P072.md) A limpeza da partida apaga um arquivo que a pessoa abriu pelo WinZapp e editou, mesmo que tenha salvado agora há pouco (confirmado) `client/core/transcription/temp_sweep.py:88-97`, `client/core/transcription/temp_sweep.py:28-29`, `client/core/external_open.py:42-48`, `client/ui/conversation_panel/media_files.py:435-445`
+- [P072-07](achados/P072.md) Um áudio que o ffmpeg não consegue converter esvazia a fila inteira de transcrições na linha (confirmado) `client/core/transcription/waiting_runs.py:37-47`, `client/core/transcription/audio_prep.py:227-230`, `client/core/transcription/audio_prep.py:243-256`, `client/ui/transcription_flow.py:624-626`, `cli
+- [P072-08](achados/P072.md) Modelo do whisper.cpp em pasta com acento provavelmente não abre, e a pessoa ouve só "erro interno" (provável) `client/core/transcription/whisper_cpp_backend.py:394-410`, `client/core/transcription/whisper_cpp_cli.py:152-178`, `client/core/transcription/whisper_cpp_server.py:253-259`, `client/core/transcriptio
 
 ### client/data: 8
 

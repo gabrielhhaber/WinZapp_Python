@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 150 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 151 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1005,7 +1005,7 @@ Partes concluídas: 150 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/transcription/segment_list.py` linhas 1-73 de 73
 - `client/core/transcription/statuses.py` linhas 1-169 de 169
 
-### P072 (client/core/transcription): pendente
+### P072 (client/core/transcription): [concluída, 14 achados](achados/P072.md)
 
 - `client/core/transcription/stored.py` linhas 1-1026 de 1026
 - `client/core/transcription/temp_sweep.py` linhas 1-168 de 168
