@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 25 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 28 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1032,7 +1032,7 @@ Partes concluídas: 25 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/account_merge_ui.py` linhas 1-89 de 89
 - `client/main_window/api_start_behind_window.py` linhas 1-381 de 381
 
-### P075 (client/main_window): pendente
+### P075 (client/main_window): [concluída, 21 achados](achados/P075.md)
 
 - `client/main_window/appearance.py` linhas 1-158 de 158
 - `client/main_window/auto_ai_media.py` linhas 1-253 de 253
@@ -1168,7 +1168,7 @@ Partes concluídas: 25 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/profile_presence.py` linhas 1-110 de 110
 - `client/main_window/quick_audio_devices.py` linhas 1-200 de 200
 
-### P094 (client/main_window): pendente
+### P094 (client/main_window): [concluída, 18 achados](achados/P094.md)
 
 - `client/main_window/quick_chats.py` linhas 1-102 de 102
 - `client/main_window/read_state.py` linhas 1-535 de 535
@@ -1191,7 +1191,7 @@ Partes concluídas: 25 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/shortcut_sharing.py` linhas 1-195 de 195
 - `client/main_window/shortcuts.py` linhas 1-429 de 429
 
-### P098 (client/main_window): pendente
+### P098 (client/main_window): [concluída, 21 achados](achados/P098.md)
 
 - `client/main_window/start_hidden.py` linhas 1-19 de 19
 - `client/main_window/status_bar.py` linhas 1-280 de 280

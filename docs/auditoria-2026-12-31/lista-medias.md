@@ -1,8 +1,8 @@
-# Achados de gravidade média: 284
+# Achados de gravidade média: 307
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 227
+## Bugs: 246
 
 ### client: 12
 
@@ -85,8 +85,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-17](achados/P074.md) Depois de atualizar o WPPConnect, um Node que morre na partida só é percebido em 5 minutos (confirmado) `client/main_window/api_start_behind_window.py:286-296`, `client/main_window/api_start_behind_window.py:233-239`, `client/main_window/wpp_update_validation.py:37-46`, `client/main_window/wpp_update_va
 - [P074-23](achados/P074.md) O alerta de "WhatsApp Web sem versão fixada" é procurado antes de poder existir, e o log diz que está tudo certo (provável) `client/main_window/api_start_behind_window.py:222`, `client/main_window/api_start_behind_window.py:291`, `client/main_window/wpp_server.py:1387-1427`, `client/api_patches/config.json:3`
 
-### client/main_window: 155
+### client/main_window: 174
 
+- [P075-01](achados/P075.md) Trocar de conta não esvazia a fila da IA online: mensagens da conta anterior ainda são enviadas ao provedor (confirmado) `client/main_window/auto_transcription_queue.py:299-311`, `client/main_window/auto_ai_media.py:97-102`, `client/main_window/chats_store.py:394-396`
+- [P075-02](achados/P075.md) Uma falha passageira faz a IA automática desistir da mensagem para sempre (confirmado) `client/main_window/auto_ai_media.py:168-201`, `client/core/transcription/auto_queue.py:602-626`
+- [P075-03](achados/P075.md) Um 429 de "muitos pedidos por minuto" pausa a IA automática por uma hora e joga fora a fila (confirmado) `client/main_window/auto_ai_media.py:195-201`, `client/main_window/auto_ai_media.py:129-135`, `client/core/ai_media/auto.py:33-37`, `client/core/ai_media/errors.py:86-87`, `client/core/transcription/a
+- [P075-06](achados/P075.md) As filas automáticas baixam mídia mesmo com os downloads automáticos pausados por falta de espaço, e sem limite de tamanho (confirmado) `client/main_window/auto_transcription.py:316-320`, `client/main_window/auto_ai_media.py:168-177`, `client/main_window/media.py:265-267`, `client/core/ai_media/auto.py:107-113`
+- [P075-07](achados/P075.md) O texto pago da IA automática é descartado quando a mensagem não está na memória (confirmado) `client/main_window/auto_ai_media.py:208-216`, `client/main_window/auto_transcription.py:374-378`, `client/main_window/auto_transcription.py:450-479`
+- [P075-08](achados/P075.md) A IA automática não acompanha a conversa que passa de @lid para o número: não redesenha a linha e cria uma cópia solta no banco (confirmado) `client/main_window/auto_ai_media.py:91`, `client/main_window/auto_ai_media.py:210-228`, `client/main_window/auto_ai_media.py:236-242`, `client/main_window/transcription_store.py:113-136`, `client/mai
+- [P075-16](achados/P075.md) Assistir a um vídeo ou gravar um status de voz conta como ausência (confirmado) `client/main_window/away.py:103-112`, `client/main_window/default_audio_devices.py:52-67`, `client/ui/media_viewer.py:174`, `client/core/video_player.py:286`, `client/status_tab/status_voice.py:212`
+- [P075-17](achados/P075.md) Quem volta da ausência por outra janela do WinZapp fica com a conversa aberta sem ler (confirmado) `client/main_window/away.py:130-147`, `client/main_window/away.py:90-94`, `client/main_window/window_lifecycle.py:241-246`, `client/main_window/virtual_buffer.py:91-93`
 - [P076-02](achados/P076.md) Uma conversa curta já aberta pelo usuário segura a resolução de nomes e o histórico profundo de toda a conta (confirmado) `client/main_window/backfill.py:135-146`, `client/main_window/backfill.py:966-969`, `client/main_window/backfill.py:996-1011`, `client/main_window/backfill.py:1217`
 - [P076-03](achados/P076.md) Uma falha passageira tira da fila a conversa que ainda estava com o histórico incompleto (confirmado) `client/main_window/backfill.py:433-467`, `client/main_window/conversation_sync.py:541`, `client/main_window/conversation_sync.py:579-581`, `client/main_window/conversation_sync.py:1002-1007`
 - [P076-04](achados/P076.md) A resposta "probe_timeout" do WPPConnect é lida como sessão encerrada (confirmado) `client/main_window/backfill.py:1326-1334`, `client/main_window/backfill.py:201-227`, `client/main_window/backfill.py:252-258`, `client/main_window/backfill.py:329-335`, `client/api_patches/src/middle
@@ -234,16 +242,27 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-31](achados/P090.md) "Reconectar agora" pode dizer "Conectado ao WhatsApp" com o servidor local parado (confirmado) `client/main_window/manual_reconnect.py:62-68`, `client/main_window/connection.py:2318-2357`, `client/main_window/account_link.py:121`
 - [P090-33](achados/P090.md) `stderr.log` e `stdout.log` recebem texto sem mascarar números e vão na exportação de registros (confirmado) `client/main_window/log_files.py:46-61`, `client/main_window/chats_store.py:594-596`, `client/core/log_export.py:33-49`
 - [P090-37](achados/P090.md) "Não sei se sou administrador" vira "não sou" e pode fechar o campo de mensagem de um administrador (provável) `client/main_window/identity_rules.py:211-218`, `client/main_window/groups.py:85-93`, `client/main_window/groups.py:121-142`, `client/core/remote_group_events.py:32-34`
-- [P091-01](achados/P091.md) O encaminhamento é repetido depois de uma falha ambígua e a mensagem pode chegar duas vezes (confirmado) `client/main_window/message_actions.py:423-441`, `client/api_patches/src/util/forwardRuntime.ts:405-419`, `neonize_bridge/forward_inflight.py:44-55`, `neonize_bridge/responses.py:79-92`
+- [P091-01](achados/P091.md) O encaminhamento é repetido depois de uma falha ambígua e a mensagem pode chegar duas vezes (confirmado) `client/main_window/message_actions.py:423-441`, `client/api_patches/src/util/forwardRuntime.ts:397-411`, `neonize_bridge/forward_inflight.py:44-55`, `neonize_bridge/responses.py:79-92`
 - [P091-02](achados/P091.md) Resultado desconhecido do encaminhamento é anunciado como "não foi possível encaminhar" (confirmado) `client/main_window/message_actions.py:437-443`, `client/main_window/message_actions.py:529-538`, `client/ui/conversation_panel/forwarding.py:48-70`
-- [P091-03](achados/P091.md) No Neonize, desmarcar "Manter legenda da mídia" não tira a legenda (confirmado) `client/main_window/message_actions.py:377-392`, `client/ui/conversation_panel/forwarding.py:599-603`, `neonize_bridge/server.py:570-585`
+- [P091-03](achados/P091.md) No Neonize, desmarcar "Manter legenda da mídia" não tira a legenda (confirmado) `client/main_window/message_actions.py:377-392`, `client/ui/conversation_panel/forwarding.py:496-503`, `neonize_bridge/server.py:570-585`
 - [P091-06](achados/P091.md) Mídia removida pela limpeza não pode ser encaminhada com legenda, embora o encaminhamento comum funcione (confirmado) `client/main_window/message_actions.py:480-490`, `client/main_window/media.py:405-407`
-- [P091-07](achados/P091.md) A cópia decifrada para encaminhar fica para sempre na pasta de mídia se o programa for encerrado no meio (confirmado) `client/main_window/message_actions.py:525-548`, `client/core/video_transcode.py:131`, `client/core/transcription/temp_sweep.py:26-46`, `client/main.py:517`
+- [P091-07](achados/P091.md) A cópia decifrada para encaminhar fica para sempre na pasta de mídia se o programa for encerrado no meio (confirmado) `client/main_window/message_actions.py:525-548`, `client/core/video_transcode.py:135`, `client/core/transcription/temp_sweep.py:26-46`, `client/main.py:517`
 - [P091-08](achados/P091.md) Dois encaminhamentos da mesma mídia ao mesmo tempo usam o mesmo arquivo temporário (confirmado) `client/main_window/message_actions.py:525-548`, `client/ui/conversation_panel/forwarding.py:499-503`
 - [P091-12](achados/P091.md) A duração guardada para uma cópia encaminhada fica na fila quando o eco já traz a duração e é aplicada à mídia seguinte (confirmado) `client/main_window/message_actions.py:317-335`, `client/main_window/message_actions.py:266-306`
 - [P091-15](achados/P091.md) Editar mensagem que o WhatsApp Web não encontra deixa o texto novo na tela como se tivesse sido enviado (provável) `client/main_window/message_actions.py:104-117`, `client/ui/conversation_panel/text_sending.py:241-250`, `client/api_patches/src/controller/messageController.ts:328-335`
+- [P094-01](achados/P094.md) Uma leitura atrasada marca como lidas mensagens que chegaram depois e que ninguém viu (confirmado) `client/main_window/read_state.py:317-321`, `client/main_window/read_state.py:390-439`, `client/core/bulk_read_state.py:75-118`, `client/main_window/chat_events.py:991-1046`
+- [P094-02](achados/P094.md) Marcar como não lida não cancela uma leitura em andamento, e o celular pode terminar com o estado contrário (confirmado) `client/main_window/read_state.py:317-321`, `client/main_window/read_state.py:371-388`, `client/main_window/read_state.py:481-512`
+- [P094-03](achados/P094.md) Fechar o WinZapp antes de o WhatsApp confirmar perde a leitura, e ela nunca é reenviada sozinha (confirmado) `client/main_window/read_state.py:174-197`, `client/main_window/read_state.py:317-339`, `client/main_window/read_state.py:371-388`, `client/main_window/window_lifecycle.py:900-935`, `client/main_windo
+- [P094-06](achados/P094.md) Carregar o histórico da conversa impede que o não lido volte quando o WhatsApp recusa a leitura (confirmado) `client/main_window/read_state.py:286-287`, `client/main_window/read_state.py:258-273`, `client/core/read_state.py:40-50`, `client/ui/conversation_panel/history_loading.py:314`
+- [P094-07](achados/P094.md) Recusa definitiva do servidor é tratada como falha passageira (confirmado) `client/main_window/read_state.py:390-439`, `client/main_window/read_state.py:317-335`, `client/core/bulk_read_state.py:41`, `client/core/bulk_read_state.py:93-117`, `neonize_bridge/server.py:2861-286
+- [P094-08](achados/P094.md) A falha ao marcar uma conversa é desfeita em silêncio, depois de o leitor de telas dizer que deu certo (confirmado) `client/main_window/read_state.py:441-479`, `client/main_window/read_state.py:514-535`, `client/ui/conversation_panel/chat_menu.py:222-232`
+- [P094-14](achados/P094.md) Se a mudança da sessão antiga falha uma vez, a próxima abertura desiste dela e o aparelho precisa ser vinculado de novo (confirmado) `client/main_window/runtime_setup.py:104-145`, `client/main_window/wpp_server.py:1251-1270`
+- [P094-15](achados/P094.md) Um Node que demora mais de 5 segundos para responder é dado como velho, e o início automático encerra o WinZapp em silêncio (provável) `client/main_window/runtime_setup.py:292-310`, `client/main_window/wpp_server.py:457-489`
+- [P098-01](achados/P098.md) Campo da barra de status que não cabe na largura é cortado, e o leitor de telas lê o texto cortado (provável) `client/main_window/status_bar.py:68`, `client/main_window/status_bar.py:173-177`, `client/ui/theme.py:540-558`
+- [P098-02](achados/P098.md) Os totais de não lidas da barra incluem entradas que a lista de conversas não mostra (confirmado) `client/main_window/status_bar.py:234-241`, `client/core/unread_badge.py:72-108`, `client/main_window/window_chrome.py:1429-1440`
+- [P098-11](achados/P098.md) Apagar transcrição de status diz que apagou antes de gravar no banco; se a gravação falha, o texto volta (confirmado) `client/main_window/status_transcription.py:117-133`, `client/main_window/status_transcription.py:135-162`, `client/main_window/status_transcription.py:62-77`, `client/main_window/transcription_store.
 
-## Desempenho: 57
+## Desempenho: 61
 
 ### client: 1
 
@@ -266,8 +285,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-11](achados/P074.md) Mesclar outra cópia da conta roda inteiro na thread principal, antes da janela, sem aviso de progresso (confirmado) `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-446`, `client/core/account_merge.py:157-181`, `client/core/account_merge.py:218-283`, `client/core/account_merge.py:405-
 - [P074-18](achados/P074.md) Atualizar o WPPConnect com o WinZapp iniciado em segundo plano trava a thread da janela até o Node responder (confirmado) `client/main_window/api_start_behind_window.py:245-249`, `client/main_window/wpp_server.py:1852-1872`, `client/main_window/wpp_update_validation.py:23-31`
 
-### client/main_window: 45
+### client/main_window: 49
 
+- [P075-04](achados/P075.md) As filas automáticas esperam 45 segundos por um download que o programa já decidiu não fazer (confirmado) `client/main_window/auto_transcription.py:305-315`, `client/main_window/media.py:249-341`, `client/main_window/media.py:383-386`
+- [P075-05](achados/P075.md) Na IA online a espera de 45 segundos conta da vez da mensagem, e não da chegada dela (confirmado) `client/main_window/auto_ai_media.py:170`, `client/main_window/auto_transcription.py:128-134`, `client/main_window/auto_transcription.py:298-315`
 - [P076-07](achados/P076.md) Abrir uma conversa curta grava no banco pela thread da janela e espera a gravação (confirmado) `client/main_window/backfill.py:67-71`, `client/main_window/backfill.py:614-634`, `client/main_window/backfill.py:686-696`, `client/ui/conversation_panel/conversation_navigation.py:393-397`, `client/c
 - [P078-05](achados/P078.md) Cada ligação recebida abre o alto-falante na thread da janela, antes de dizer quem está ligando (provável) `client/main_window/calls.py:456-478`, `client/main_window/calls.py:480-491`, `client/main_window/calls.py:2781-2783`, `client/main_window/calls.py:117-118`, `client/main_window/calls.py:313-314`, `cl
 - [P079-19](achados/P079.md) Excluir uma conversa regrava todas as outras no banco (confirmado) `client/main_window/chat_actions.py:609`, `client/main_window/chats_store.py:2183-2193`
@@ -310,6 +331,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-05](achados/P090.md) Áudio enviado como arquivo é baixado em base64 e com 60 segundos fixos (confirmado) `client/main_window/media.py:527-535`
 - [P090-09](achados/P090.md) Falhas de mídia que não são 403 ou 410 não são lembradas e se repetem a cada varredura (confirmado) `client/main_window/media.py:383-388`, `client/main_window/media.py:756`, `client/main_window/message_rules.py:223-268`
 - [P090-11](achados/P090.md) A mesma mídia pode ser baixada duas ou três vezes ao mesmo tempo (confirmado) `client/main_window/media.py:390-435`, `client/main_window/media.py:505-535`, `client/main_window/media.py:42-57`
-- [P091-04](achados/P091.md) No Neonize, manter a legenda baixa, decifra e envia o arquivo de novo sem necessidade (confirmado) `client/main_window/message_actions.py:445-548`, `client/ui/conversation_panel/forwarding.py:645-651`, `neonize_bridge/server.py:577-585`
-- [P091-05](achados/P091.md) Encaminhar mídia com legenda para várias conversas repete todo o trabalho para cada uma e segura o arquivo inteiro na memória (confirmado) `client/main_window/message_actions.py:493-534`, `client/ui/conversation_panel/forwarding.py:645-651`, `client/core/video_transcode.py:102-157`
+- [P091-04](achados/P091.md) No Neonize, manter a legenda baixa, decifra e envia o arquivo de novo sem necessidade (confirmado) `client/main_window/message_actions.py:445-548`, `client/ui/conversation_panel/forwarding.py:615-624`, `neonize_bridge/server.py:577-585`
+- [P091-05](achados/P091.md) Encaminhar mídia com legenda para várias conversas repete todo o trabalho para cada uma e segura o arquivo inteiro na memória (confirmado) `client/main_window/message_actions.py:493-534`, `client/ui/conversation_panel/forwarding.py:615-624`, `client/core/video_transcode.py:102-157`
 - [P091-16](achados/P091.md) Editar um texto com link sem menção não desliga a prévia automática da wa-js (provável) `client/main_window/message_actions.py:72-88`, `client/main_window/sending.py:486-498`, `client/core/link_preview.py:1-20`
+- [P094-04](achados/P094.md) Marcar várias conversas como não lidas dispara duas threads e uma recomputação da lista inteira por conversa (confirmado) `client/main_window/read_state.py:481-512`, `client/ui/conversation_panel/chat_list_selection.py:448-453`, `client/main_window/chat_list.py:541-556`
+- [P098-09](achados/P098.md) Transcrição automática roda à toa quando guardar está desligado e o modelo é "automático" (confirmado) `client/main_window/status_transcription.py:190-194`, `client/main_window/status_transcription.py:91-92`, `client/main_window/auto_transcription_queue.py:54-57`, `client/core/transcription/statuses.py
