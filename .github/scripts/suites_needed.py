@@ -5,7 +5,7 @@ change the result of, from the paths it changes.
 
 prints `wppconnect=true` or `false` and `neonize=true` or `false` for
 $GITHUB_OUTPUT: the WPPConnect Server's Jest suite (job `wppconnect-jest`) and
-the Neonize bridge's build and tests (job `neonize-bridge`).
+the Neonize bridge's build and tests (jobs `neonize-bridge` and `neonize-native`).
 
 A suite depends on the folders and files it watches, plus every module of this
 repository its Python reaches. Those modules are read from the source each time
@@ -48,10 +48,9 @@ SUITES = {
         entries=("setup_api.py",)),
     # The whole bridge folder (code, tests, patches, pins, locks, documents) and
     # the Rust and Go sources its build compiles; the client modules its tests
-    # check the two ends of a contract with; the ffmpeg they convert with.
+    # check the two ends of a contract with.
     "neonize": Suite(
-        watched=("neonize_bridge/", "native/", "requirements-dev.txt",
-                 "client/lib/ffmpeg.exe"),
+        watched=("neonize_bridge/", "native/", "requirements-dev.txt"),
         # reply_failure.py is loaded by its path (test_responses.py), so no import
         # names it.
         entries=("neonize_bridge/*.py", "client/core/reply_failure.py")),

@@ -48,26 +48,17 @@ def parse_shard(value):
     return index, count
 
 
-#: Mixed into the hash only to even the shards out. Unsalted, 4 shards held
-#: 7,471 / 4,846 / 4,626 / 5,644 tests (the slowest one sets CI's time); this
-#: one, the best of 200 tried on 2026-10-18, gives 5,427 / 6,029 / 5,649 /
-#: 5,482. Changing it moves files between shards and leaves none out.
-SHARD_SALT = "22"
-
-
-#: {shards: {module: shard}}: what the hash alone places badly. One fixture of
-#: this module stores a whole account for ~155 s, more than any other shard's
-#: worker has to do; the hash put it on shard 2, already the fullest. Over ten
-#: runs (2026-12-30) the shards took 152 / 228 / 157 / 147 s; it goes to the last.
-PINNED = {4: {"test_large_account_database_load.py": 4}}
+#: Mixed into the hash only to even the shards out: the slowest one sets CI's
+#: time. This one is the best of 4,000 tried on 2026-12-31 with the seconds each
+#: module took in two runs (the end of every shard's log, time_report): the
+#: longest shard came to 122 s where "22", chosen by the number of tests, gave
+#: 135. Changing it moves files between shards and leaves none out.
+SHARD_SALT = "1068"
 
 
 def shard_of(module_name, count) -> int:
     """The shard (1-based) a test module belongs to, out of *count*. Stable:
     the same file always lands on the same shard, on every machine."""
-    pinned = PINNED.get(count, {}).get(module_name)
-    if pinned is not None:
-        return pinned
     return zlib.crc32((SHARD_SALT + module_name).encode("utf-8")) % count + 1
 
 
@@ -78,7 +69,7 @@ def creates_real_windows(source) -> bool:
 
 def time_report(durations, on_the_desktop) -> list:
     """The lines a shard ends its log with: the seconds each test module took, the
-    slowest first, from (node id, seconds) pairs. It is what PINNED is decided by.
+    slowest first, from (node id, seconds) pairs. It is what SHARD_SALT is chosen by.
     The modules that share one worker (``on_the_desktop(name)``) are marked and
     added up: however many workers there are, the shard takes at least that long."""
     seconds = {}

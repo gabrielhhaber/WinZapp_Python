@@ -71,14 +71,16 @@ def tree(root: Path) -> list:
     return [tuple(reversed(entry.split("\t", 1))) for entry in listing.split("\0") if entry]
 
 
-def inputs(name: str, root: Path = suites_needed.ROOT) -> str:
+def inputs(name: str, commit: list, root: Path = suites_needed.ROOT) -> str:
+    """*commit*: what tree() lists."""
     depends = rule(name, root)
-    files = [f"{path}\0{blob}" for path, blob in sorted(tree(root)) if depends(path)]
+    files = [f"{path}\0{blob}" for path, blob in sorted(commit) if depends(path)]
     if not files:
         raise SystemExit(f"{name}: depends on nothing in this commit")
     return hashlib.sha256("\n".join(files).encode("utf-8")).hexdigest()
 
 
 if __name__ == "__main__":
+    checked_out = tree(suites_needed.ROOT)
     for argument in sys.argv[1:]:
-        print(f"{argument}_inputs={inputs(argument)}")
+        print(f"{argument}_inputs={inputs(argument, checked_out)}")

@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 from tests import conftest
-from tests.ci_shards import (PINNED, SHARD_SALT, WX_DESKTOP_GROUP, creates_real_windows, parse_shard,
+from tests.ci_shards import (SHARD_SALT, WX_DESKTOP_GROUP, creates_real_windows, parse_shard,
                              shard_of, time_report)
 from tests.workflow_steps import flat_steps
 
@@ -57,15 +57,7 @@ class TestEveryModuleRunsOnce:
     def test_the_shard_of_a_module_never_changes(self):
         """Stable across machines and runs: crc32, not Python's salted hash()."""
         assert shard_of("test_database.py", 4) == shard_of("test_database.py", 4)
-        assert SHARD_SALT == "22"
-
-    def test_a_pinned_module_exists_and_lands_where_it_says(self):
-        """A renamed module would go back to its hash without a word."""
-        names = {path.name for path in TESTS.rglob("test_*.py")}
-        for count, modules in PINNED.items():
-            for name, shard in modules.items():
-                assert name in names and 1 <= shard <= count
-                assert shard_of(name, count) == shard
+        assert SHARD_SALT == "1068"
 
     def test_what_is_not_a_test_module_is_left_to_pytest(self):
         config = SimpleNamespace(getoption=lambda name: "1/4")

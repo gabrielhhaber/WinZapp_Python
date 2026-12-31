@@ -66,7 +66,6 @@ def test_a_change_to_what_the_server_is_made_of_runs_its_suite(script, reached, 
     "client/core/whatsapp_privacy.py",
     "client/core/api_client.py",            # only through commerce.py
     "client/core/__init__.py",
-    "client/lib/ffmpeg.exe",
     "requirements-dev.txt",
     ".python-version",
     ".gitattributes",                       # the patches are applied byte for byte
