@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 89
+# Achados de gravidade alta: 92
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 82
+## Bugs: 85
 
 ### .serena: 5
 
@@ -17,13 +17,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P008-01](achados/P008.md) Link do WhatsApp que abre o WinZapp fechado é perdido: o código que o abriria só roda depois do laço da janela (confirmado) `client/main.py:2168-2174`, `client/main.py:1288`, `client/main.py:1697`, `client/main_window/group_invitation_links.py:44`
 - [P012-01](achados/P012.md) O foco da janela de atualização começa em "Sim", embora o código queira proteger com "Não" (provável) `client/updater.py:1547-1573`, `client/updater.py:2185-2191`, `tests/test_update_dialog_default_button.py:35`
 
-### client/api_patches: 8
+### client/api_patches: 11
 
 - [P013-01](achados/P013.md) Mensagem de vídeo gravada pela câmera (`ptv`) é decifrada com a chave de áudio e vira lixo, sem erro (provável) `client/api_patches/decrypt.js:73-90`, `client/api_patches/decrypt.js:161`, `client/api_patches/src/controller/sessionController.ts:725`, `client/core/utils.py:1884-1926`
 - [P013-18](achados/P013.md) Item reservado de segurança (confirmado) `client/api_patches/start.js`, `client/api_patches/src/config.ts`, `client/api_patches/src/util/sessionUtil.ts`
 - [P014-01](achados/P014.md) Atender ou recusar uma chamada age sobre qualquer outra que esteja tocando (provável) `client/api_patches/src/controller/callController.ts:167-188`, `client/api_patches/src/controller/callController.ts:307-326`, `client/api_patches/src/controller/callController.ts:328-353`, `client/api
 - [P015-01](achados/P015.md) Uma falha ao ler a lista de bloqueados pode derrubar o processo Node inteiro (provável) `client/api_patches/src/controller/deviceController.ts:931-946`, `client/main_window/contacts.py:471`, `client/main_window/sync.py:1907`
 - [P017-18](achados/P017.md) Item reservado de segurança (confirmado) `client/api_patches/src/controller/messageController.ts`
+- [P018-01](achados/P018.md) Mensagens de vídeo redondas (tipo "ptv") são decifradas com a chave de áudio e salvas como ruído, sem erro (confirmado) `client/api_patches/src/controller/sessionController.ts:725`, `client/api_patches/src/controller/sessionController.ts:641`, `client/api_patches/decrypt.js:74-91`
+- [P018-02](achados/P018.md) Um segundo close-session durante o primeiro mata o Chrome que ainda estava gravando o perfil (confirmado) `client/api_patches/src/controller/sessionController.ts:258-288`, `client/api_patches/src/util/createSessionUtil.ts:867-901`, `client/main_window/session_lifecycle.py:758-782`
+- [P018-03](achados/P018.md) Fechar durante a inicialização mata o Chrome de uma conta pareada sem pedir que ele se feche (provável) `client/api_patches/src/controller/sessionController.ts:268-288`, `client/api_patches/src/util/createSessionUtil.ts:202-248`, `client/api_patches/src/util/createSessionUtil.ts:1000-1052`
 - [P019-01](achados/P019.md) Item reservado de segurança (confirmado) `client/api_patches/src/middleware/errorHandler.ts`
 - [P020-01](achados/P020.md) No servidor Linux remoto, a ponte silencia no navegador o mesmo som que o PulseAudio deveria capturar (provável) `client/api_patches/src/util/callMediaBridge.ts:524-527`, `client/api_patches/src/util/callMediaBridge.ts:546-547`, `client/api_patches/src/util/callMediaBridge.ts:1878-1897`, `client/api_patches/src/
 - [P023-01](achados/P023.md) Uma segunda ligação durante outra nunca é avisada no WPPConnect: a marca `waiting` se perde no cliente (confirmado) `client/api_patches/src/util/createSessionUtil.ts:2010-2026`, `client/core/websocket_client.py:2693-2715`, `client/main_window/call_waiting.py:32-40`, `client/main_window/calls.py:2727-2729`

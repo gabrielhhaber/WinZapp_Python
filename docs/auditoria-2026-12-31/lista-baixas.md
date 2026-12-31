@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1217
+# Achados de gravidade baixa: 1236
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1034
+## Bugs: 1050
 
 ### .serena: 8
 
@@ -119,7 +119,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P012-27](achados/P012.md) A verificação automática para até reiniciar se algo inesperado falhar depois da busca (não confirmado) `client/updater.py:1916-2076`, `client/updater.py:2519-2587`
 - [P012-28](achados/P012.md) Se a trava estiver ocupada ao devolver a reserva do aviso, ela fica presa neste processo (provável) `client/updater.py:1667-1679`, `client/updater.py:2417-2428`, `client/coord_locks.py:335-341`
 
-### client/api_patches: 103
+### client/api_patches: 119
 
 - [P013-08](achados/P013.md) O WPPConnect recusa a resposta aos botões e linhas de lista a partir da décima terceira posição (confirmado) `client/api_patches/src/controller/buttonReplyController.ts:152`, `client/core/business_buttons.py:31`, `client/core/business_buttons.py:229-232`, `neonize_bridge/chat_interactive.py:33`
 - [P013-09](achados/P013.md) No Windows, a reserva que instala o navegador perde o Node embutido do PATH (provável) `client/api_patches/start.js:240-263`, `client/core/npm_environment.py:110-117`
@@ -172,6 +172,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P017-23](achados/P017.md) Erro de menção e de "reproduzida" chega ao log sem o motivo (confirmado) `client/api_patches/src/controller/messageController.ts:1765-1772`, `client/api_patches/src/controller/messageController.ts:2127-2134`
 - [P017-24](achados/P017.md) Status de voz não acorda a conversa de status antes de postar, como os outros tipos fazem (não confirmado) `client/api_patches/src/controller/messageController.ts:1190-1228`, `client/api_patches/src/controller/statusController.ts:35-76`
 - [P017-25](achados/P017.md) O acompanhamento do envio pode se prender a outra mensagem para o mesmo contato (confirmado) `client/api_patches/src/controller/messageController.ts:143-185`, `client/core/message_queue.py:77-114`, `client/core/wppconnect_sender_layer_patch.py:237-292`
+- [P018-12](achados/P018.md) A preparação antes de publicar um status pode prender o envio por minutos (confirmado) `client/api_patches/src/controller/statusController.ts:34-76`, `client/api_patches/src/controller/statusController.ts:145`
+- [P018-13](achados/P018.md) O começo do texto do status publicado vai para o log (confirmado) `client/api_patches/src/controller/statusController.ts:163-168`
+- [P018-17](achados/P018.md) A recuperação ainda chama loadEarlierMessages(), que o próprio projeto registra como quebrada (confirmado) `client/api_patches/src/controller/sessionController.ts:961-972`, `client/api_patches/src/services/messageResolver.ts:89-107`
+- [P018-18](achados/P018.md) A recuperação tenta abrir a conversa na página, com argumentos incompletos (não confirmado) `client/api_patches/src/controller/sessionController.ts:1011-1013`
+- [P018-22](achados/P018.md) Um tipo de arquivo com caractere fora do latim faz o download válido ser tratado como falha (confirmado) `client/api_patches/src/controller/sessionController.ts:758-775`, `client/api_patches/src/controller/sessionController.ts:946-953`
+- [P018-26](achados/P018.md) O fechamento forçado pode levar 10 s, igual ao prazo do cliente, e não os 5 s prometidos (confirmado) `client/api_patches/src/controller/sessionController.ts:273-283`, `client/api_patches/src/util/createSessionUtil.ts:215-264`
+- [P018-27](achados/P018.md) Depois de conectar, status-session continua gerando e devolvendo o QR antigo (confirmado) `client/api_patches/src/controller/sessionController.ts:1096-1118`, `client/api_patches/src/controller/sessionController.ts:1143-1163`, `client/api_patches/src/util/createSessionUtil.ts:3001`
+- [P018-30](achados/P018.md) A verificação não acusa justamente a perda de identificador que a motivou (confirmado) `client/api_patches/src/dto/sync.ts:62-81`
+- [P018-31](achados/P018.md) O motivo real das falhas se perde: erros são gravados e respondidos como objeto vazio (confirmado) `client/api_patches/src/controller/statusController.ts:6-11`, `client/api_patches/src/controller/statusController.ts:194`, `client/api_patches/src/controller/sessionController.ts:392`, `client/api_pat
+- [P018-32](achados/P018.md) Falhas ao mudar a presença online não deixam registro no servidor (confirmado) `client/api_patches/src/controller/sessionController.ts:1374-1381`, `client/api_patches/src/controller/sessionController.ts:1445-1451`
+- [P018-33](achados/P018.md) Encerrar uma sessão cujo início falhou pode derrubar o processo Node (provável) `client/api_patches/src/controller/sessionController.ts:450-453`, `client/api_patches/src/controller/sessionController.ts:379-382`, `client/api_patches/src/util/functions.ts:143-149`
+- [P018-34](achados/P018.md) logout-session apaga a pasta do perfil sem fechar o navegador antes (não confirmado) `client/api_patches/src/controller/sessionController.ts:416-448`, `client/api_patches/src/util/sessionUtil.ts:57-86`
+- [P018-35](achados/P018.md) Uma sessão já pareada iniciada com waitQrCode fica sem resposta (confirmado) `client/api_patches/src/controller/sessionController.ts:236-242`, `client/api_patches/src/controller/sessionController.ts:1102-1119`
+- [P018-37](achados/P018.md) Uma figurinha com som pode sair depois de o cliente ter desistido (confirmado) `client/api_patches/src/controller/stickersController.ts:27-30`, `client/api_patches/src/controller/stickersController.ts:140-163`, `client/api_patches/src/util/stickersRuntime.ts:307-334`
+- [P018-38](achados/P018.md) "Status não encontrado" pode ser respondido quando a página apenas não conseguiu carregar mais (não confirmado) `client/api_patches/src/controller/statusDeleteController.ts:56-75`, `client/api_patches/src/controller/statusViewersController.ts:57-73`, `client/status_tab/status_dialogs.py:380-405`
+- [P018-40](achados/P018.md) Condições que nunca mudam e código sem uso confundem quem lê (confirmado) `client/api_patches/src/controller/sessionController.ts:66`, `client/api_patches/src/controller/sessionController.ts:88`, `client/api_patches/src/controller/sessionController.ts:141-145`, `client/api_
 - [P019-02](achados/P019.md) Item reservado de segurança (confirmado) `client/api_patches/src/routes/index.ts`
 - [P019-10](achados/P019.md) O pedido abandonado pelo cliente continua e a mensagem pode sair depois de dada como não confirmada (confirmado) `client/api_patches/src/middleware/statusConnection.ts:22-25`, `client/api_patches/src/middleware/statusConnection.ts:86-91`, `client/api_patches/src/middleware/statusConnection.ts:131-169`
 - [P019-11](achados/P019.md) Respostas do middleware em português fixo chegam a usuários de outros idiomas (confirmado) `client/api_patches/src/middleware/statusConnection.ts:35`, `client/api_patches/src/middleware/statusConnection.ts:145`, `client/api_patches/src/middleware/statusConnection.ts:153`, `client/main_windo
@@ -1059,7 +1075,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-## Desempenho: 183
+## Desempenho: 186
 
 ### .serena: 1
 
@@ -1084,7 +1100,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P012-30](achados/P012.md) Baixa e compara o histórico de mudanças inteiro a cada verificação, mesmo quando ninguém vai vê-lo (confirmado) `client/updater.py:2041-2071`, `client/updater.py:1971-1974`, `client/core/release_notes.py:36-46`
 - [P012-31](achados/P012.md) A pergunta da WPPConnect espera travas entre processos na thread da janela (confirmado) `client/updater.py:2606`, `client/updater.py:2613`, `client/updater.py:2664`, `client/updater.py:2676-2679`, `client/updater.py:2208`, `client/core/wa_version_refresh.py:836`, `client/node_coord.py:17
 
-### client/api_patches: 30
+### client/api_patches: 33
 
 - [P013-15](achados/P013.md) A busca do documento ao vivo nunca traz nada que possa ser usado e atrasa a abertura (provável) `client/api_patches/start.js:882-926`, `client/api_patches/start.js:1178-1201`
 - [P013-16](achados/P013.md) As opções do Chrome sobre cache foram tiradas de uma lista e continuam valendo pela outra (não confirmado) `client/api_patches/src/config.ts:132-138`, `client/api_patches/start.js:391-433`
@@ -1099,6 +1115,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P016-19](achados/P016.md) Cada "digitando" vira aviso no log do Node, a cada 10 segundos (confirmado) `client/api_patches/src/controller/deviceController.ts:4094-4096`, `client/api_patches/src/controller/deviceController.ts:4183-4185`, `client/core/chatstate_keepalive.py:18`
 - [P017-16](achados/P017.md) Voz gravada continua na memória da página quando o envio é interrompido (confirmado) `client/api_patches/src/controller/messageController.ts:573-649`, `client/api_patches/src/controller/messageController.ts:1192-1247`
 - [P017-17](achados/P017.md) A voz ainda atravessa para a página em um único argumento, ao contrário do que o comentário diz (confirmado) `client/api_patches/src/controller/messageController.ts:570-587`, `client/api_patches/src/controller/messageController.ts:1181-1198`, `client/core/wppconnect_sender_layer_patch.py:48-62`
+- [P018-23](achados/P018.md) As recuperações pela página devolvem base64 em JSON mesmo quando o cliente pediu bytes, e param em 8 s (confirmado) `client/api_patches/src/controller/sessionController.ts:922-932`, `client/api_patches/src/controller/sessionController.ts:1014-1030`, `client/api_patches/src/controller/sessionController.ts:1044-1056`
+- [P018-29](achados/P018.md) A verificação de formato percorre listas inteiras e repete o aviso a cada pedido (confirmado) `client/api_patches/src/dto/sync.ts:92-216`, `client/api_patches/src/controller/deviceController.ts:634`, `client/api_patches/src/controller/deviceController.ts:2949`, `client/api_patches/src/controll
+- [P018-36](achados/P018.md) Arquivo de status enviado por upload fica no disco (confirmado) `client/api_patches/src/controller/statusController.ts:231-256`, `client/api_patches/src/controller/statusController.ts:290-319`
 - [P019-09](achados/P019.md) Consulta de existência feita um por um atrasa a inclusão de muitos membros até estourar o tempo do cliente (provável) `client/api_patches/src/middleware/statusConnection.ts:110-164`, `client/main_window/groups.py:732`
 - [P019-17](achados/P019.md) Mídia de conversa fora da memória dispara a listagem completa de conversas (confirmado) `client/api_patches/src/services/messageResolver.ts:229-259`, `client/api_patches/src/middleware/instrumentation.ts:61-66`, `client/main_window/media.py:682-684`
 - [P019-23](achados/P019.md) As métricas padrão ficam medindo o tempo todo sem ninguém para ler (provável) `client/api_patches/src/middleware/instrumentation.ts:32-35`, `client/api_patches/src/routes/index.ts:1553-1555`

@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 75 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 76 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -176,7 +176,7 @@ Partes concluídas: 75 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/controller/privacyController.ts` linhas 1-165 de 165
 - `client/api_patches/src/controller/scheduleController.ts` linhas 1-97 de 97
 
-### P018 (client/api_patches): pendente
+### P018 (client/api_patches): [concluída, 42 achados](achados/P018.md)
 
 - `client/api_patches/src/controller/sessionController.ts` linhas 1-1452 de 1452
 - `client/api_patches/src/controller/statusController.ts` linhas 1-449 de 449

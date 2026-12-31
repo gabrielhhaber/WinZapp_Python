@@ -1,8 +1,8 @@
-# Achados de gravidade média: 794
+# Achados de gravidade média: 814
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 684
+## Bugs: 699
 
 ### .serena: 8
 
@@ -92,7 +92,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P012-13](achados/P012.md) Erro de verificação pergunta "Deseja tentar novamente?" em uma caixa que só tem OK (confirmado) `client/updater.py:1943-1945`, `client/updater.py:2095`, `client/updater.py:2104`, `client/updater.py:2113`, `client/updater.py:2140-2145`, `translations/pt-BR/LC_MESSAGES/winzapp.po` (`update_error_m
 - [P012-14](achados/P012.md) A confirmação de reinstalar a WPPConnect abre com "Sim" como padrão (confirmado) `client/updater.py:2715-2724`, `client/updater.py:2682-2692`
 
-### client/api_patches: 88
+### client/api_patches: 103
 
 - [P013-02](achados/P013.md) A decifragem de mídia não confere a assinatura do arquivo, então conteúdo cortado ou errado é guardado como bom (confirmado) `client/api_patches/decrypt.js:98-119`, `client/api_patches/decrypt.js:121-143`, `client/api_patches/decrypt.js:159-199`, `client/api_patches/src/controller/sessionController.ts:722-731`
 - [P013-03](achados/P013.md) Quando o tamanho não é informado, o arquivo decifrado fica com 1 a 16 bytes a mais (provável) `client/api_patches/decrypt.js:114-118`, `client/api_patches/decrypt.js:121-143`, `client/api_patches/src/controller/sessionController.ts:844-853`, `client/api_patches/src/services/messageResolver.ts:
@@ -138,6 +138,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P017-14](achados/P017.md) Uma única mensagem fixada que não pode ser lida esconde todas as fixadas da conversa (confirmado) `client/api_patches/src/controller/pinnedMessagesController.ts:35-44`, `client/main_window/message_pins.py:27-38`, `client/ui/conversation_panel/pinned_messages.py:178-200`
 - [P017-19](achados/P017.md) Item reservado de segurança (confirmado) `client/api_patches/src/controller/messageController.ts`
 - [P017-20](achados/P017.md) Item reservado de segurança (confirmado) `client/api_patches/src/routes/index.ts`
+- [P018-04](achados/P018.md) Quando o fechamento passa de 8 s, o encerramento forçado procura a página no marcador e nunca no cliente real, e ninguém espera por ele (confirmado) `client/api_patches/src/controller/sessionController.ts:343-376`, `client/api_patches/src/util/createSessionUtil.ts:874-900`
+- [P018-05](achados/P018.md) O status de texto que demora mais de 10 s é anunciado como publicado, mesmo que falhe depois (confirmado) `client/api_patches/src/controller/statusController.ts:144-192`, `client/status_tab/status_composer.py:235-292`
+- [P018-06](achados/P018.md) Foto e vídeo de status recusados pelo WhatsApp são anunciados como publicados (confirmado) `client/api_patches/src/controller/statusController.ts:245-253`, `client/api_patches/src/controller/statusController.ts:303-317`, `client/status_tab/status_composer.py:467-496`
+- [P018-07](achados/P018.md) Vídeo de status acima de uns 39 MB sempre falha, porque vai em base64 num JSON limitado a 50 MB (confirmado) `client/status_tab/status_composer.py:437-469`, `client/api_patches/src/index.ts:74`, `client/api_patches/src/controller/statusController.ts:258-320`
+- [P018-08](achados/P018.md) O status visto é procurado com o endereço do contato numa forma que o WhatsApp Web não usa (provável) `client/api_patches/src/controller/statusSeenController.ts:17-25`, `client/status_tab/status_viewer.py:366-376`, `client/core/websocket_client.py:3503-3515`
+- [P018-09](achados/P018.md) Uma página de status que falha ao carregar faz o WinZapp apagar do banco status próprios que ainda existem (provável) `client/api_patches/src/controller/statusController.ts:355-383`, `client/status_tab/status_loading.py:95-134`
+- [P018-10](achados/P018.md) Os status próprios são lidos antes de a página acordar o armazenamento de status (provável) `client/api_patches/src/controller/statusController.ts:371-397`, `client/status_tab/status_loading.py:41-52`
+- [P018-14](achados/P018.md) Arquivos baixados com o endereço no pedido ficam com 1 a 16 bytes a mais no fim (provável) `client/api_patches/src/controller/sessionController.ts:841-853`, `client/api_patches/src/controller/sessionController.ts:725`, `client/main_window/media.py:602-660`, `client/api_patches/decrypt.js:98
+- [P018-15](achados/P018.md) A mídia baixada nunca tem a assinatura conferida, e um arquivo errado é guardado como bom (confirmado) `client/api_patches/src/controller/sessionController.ts:722-732`, `client/api_patches/src/controller/sessionController.ts:641`, `client/api_patches/decrypt.js:98-121`
+- [P018-16](achados/P018.md) A recuperação de mídia de grupo procura a mensagem sem o participante e não a encontra (provável) `client/api_patches/src/controller/sessionController.ts:831-836`, `client/api_patches/src/controller/sessionController.ts:898-901`, `client/api_patches/src/controller/sessionController.ts:956-972`, `c
+- [P018-25](achados/P018.md) O pedido de reconexão responde sucesso mesmo quando o comando não existe na página (confirmado) `client/api_patches/src/controller/sessionController.ts:552-572`, `client/main_window/connection.py:1367-1407`, `client/main_window/connection.py:2096-2117`
+- [P018-28](achados/P018.md) Erros comuns do navegador não são reconhecidos e fazem o envio ser descartado como incerto (provável) `client/api_patches/src/errors/domain.ts:103-131`, `client/api_patches/src/middleware/statusConnection.ts:170-205`, `client/core/send_contract.py:123-160`
+- [P018-39](achados/P018.md) Se a página falha depois de mostrar o QR, a sessão fica presa em QRCODE e novos inícios são ignorados (provável) `client/api_patches/src/util/createSessionUtil.ts:932-943`, `client/api_patches/src/util/createSessionUtil.ts:1424-1455`, `client/api_patches/src/controller/sessionController.ts:193-242`
+- [P018-41](achados/P018.md) Item reservado de segurança (confirmado) `client/api_patches/src/middleware/auth.ts`
+- [P018-42](achados/P018.md) Item reservado de segurança (confirmado) `client/api_patches/src/routes/index.ts`, `client/api_patches/src/controller/statusController.ts`
 - [P019-03](achados/P019.md) Arquivo enviado enquanto o WhatsApp está desconectado fica para sempre na pasta de uploads (confirmado) `client/api_patches/src/routes/index.ts:310-343`, `client/api_patches/src/routes/index.ts:581-587`, `client/api_patches/src/routes/index.ts:1146-1159`, `client/api_patches/src/routes/index.ts:1329-133
 - [P019-04](achados/P019.md) Falha antes de o envio começar é respondida com 5xx, e o cliente descarta a mensagem como não confirmada (confirmado) `client/api_patches/src/middleware/statusConnection.ts:139-146`, `client/api_patches/src/middleware/statusConnection.ts:170-205`, `client/api_patches/src/errors/domain.ts:107-131`, `client/core/send_c
 - [P019-05](achados/P019.md) Conversa de um número que saiu do WhatsApp não pode ser desbloqueada, apagada, limpa nem ter mensagem apagada no celular (confirmado) `client/api_patches/src/middleware/statusConnection.ts:131-155`, `client/api_patches/src/routes/index.ts:727-768`, `client/api_patches/src/routes/index.ts:844-861`, `client/api_patches/src/routes/inde
@@ -709,7 +724,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-## Desempenho: 110
+## Desempenho: 115
 
 ### client: 8
 
@@ -722,13 +737,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P011-01](achados/P011.md) A limpeza da pasta temporária e dos arquivos antigos atrasa a reabertura do WinZapp depois de toda atualização (confirmado) `client/updater.py:856-864`, `client/updater.py:665-679`, `client/core/update_recovery.py:80-110`, `installer/update_guard.c:204-240`
 - [P011-02](achados/P011.md) A cópia da atualização não roda em prioridade baixa: a proteção contra o congelamento do computador ficou só no caminho que ninguém usa (confirmado) `client/updater.py:1149-1157`, `client/updater.py:1102-1110`, `client/core/update_guard_launch.py:55-66`, `installer/update_guard.c:123-126`, `client/core/background_priority.py:1-15`
 
-### client/api_patches: 6
+### client/api_patches: 11
 
 - [P013-04](achados/P013.md) Decifrar uma mídia faz três cópias do arquivo inteiro na memória e para o servidor enquanto trabalha (confirmado) `client/api_patches/decrypt.js:99`, `client/api_patches/decrypt.js:114`, `client/api_patches/decrypt.js:142`, `client/api_patches/src/controller/sessionController.ts:724`
 - [P013-05](achados/P013.md) Toda resposta JSON é montada, desmontada e montada de novo antes de sair (confirmado) `client/api_patches/src/index.ts:84-117`
 - [P014-13](achados/P014.md) Abrir um canal pode pedir milhares de atualizações uma a uma, sem o limite que a página antiga tem (provável) `client/api_patches/src/controller/channelsPanelController.ts:301-323`, `client/api_patches/src/controller/channelsPanelController.ts:139-170`
 - [P016-08](achados/P016.md) Pedir os contatos serializa a lista inteira de conversas só para saber os ids (provável) `client/api_patches/src/controller/deviceController.ts:4323-4328`, `client/api_patches/src/controller/deviceController.ts:200-222`
 - [P017-05](achados/P017.md) Cada envio de arquivo pode deixar na página ouvintes que nunca são retirados (provável) `client/api_patches/src/controller/messageController.ts:143-185`, `client/core/websocket_client.py:2441-2474`, `client/ui/conversation_panel/media_files.py:1203-1244`
+- [P018-11](achados/P018.md) A lista de status percorre até 40 páginas de cada contato, todos ao mesmo tempo, com o cliente desistindo aos 15 s (confirmado) `client/api_patches/src/controller/statusController.ts:355-435`, `client/status_tab/status_loading.py:181-200`
+- [P018-19](achados/P018.md) O download de mídia não tem prazo nem é cancelado quando o cliente desiste (confirmado) `client/api_patches/src/controller/sessionController.ts:699-731`, `client/api_patches/src/controller/sessionController.ts:805-1079`, `client/main_window/media.py:686-706`
+- [P018-20](achados/P018.md) Qualquer falha faz o arquivo inteiro ser baixado de novo, até quatro vezes (confirmado) `client/api_patches/src/controller/sessionController.ts:722-732`, `client/api_patches/src/controller/sessionController.ts:946-987`
+- [P018-21](achados/P018.md) A decifração mantém cerca de cinco cópias do arquivo na memória e trava o Node enquanto roda (confirmado) `client/api_patches/src/controller/sessionController.ts:722-725`, `client/api_patches/decrypt.js:98-145`
+- [P018-24](achados/P018.md) Toda figurinha recebida é baixada e gravada sem cifra em uma pasta que ninguém lê nem limpa (confirmado) `client/api_patches/src/controller/sessionController.ts:57-116`, `client/api_patches/src/util/createSessionUtil.ts:3091-3093`, `client/api_patches/src/util/functions.ts:437-446`
 - [P020-09](achados/P020.md) No servidor Linux, um `pacat` ou `parec` que sai logo faz o Node criar dois processos por quadro de microfone (confirmado) `client/api_patches/src/util/callMediaBridge.ts:132-168`, `client/api_patches/src/util/callMediaBridge.ts:2514`
 
 ### client/core: 8
