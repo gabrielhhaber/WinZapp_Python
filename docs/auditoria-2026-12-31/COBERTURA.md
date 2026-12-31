@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 126 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 128 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1734,7 +1734,7 @@ Partes concluídas: 126 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/wa_views/row_data.py` linhas 1-240 de 240
 - `client/ui/wa_views/rows.py` linhas 1-393 de 393
 
-### P155 (installer): pendente
+### P155 (installer): [concluída, 43 achados](achados/P155.md)
 
 - `installer/installer.c` linhas 1-771 de 771
 - `installer/installer.manifest` linhas 1-17 de 17
@@ -1890,7 +1890,7 @@ Partes concluídas: 126 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/call_log_sync.py` linhas 1-91 de 91
 - `neonize_bridge/call_media.py` linhas 1-1211 de 1211
 
-### P164 (neonize_bridge): pendente
+### P164 (neonize_bridge): [concluída, 32 achados](achados/P164.md)
 
 - `neonize_bridge/call_media_ingress.py` linhas 1-151 de 151
 - `neonize_bridge/call_media_ownership.py` linhas 1-248 de 248

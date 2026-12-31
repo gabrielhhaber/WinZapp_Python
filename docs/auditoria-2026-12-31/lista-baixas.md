@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2038
+# Achados de gravidade baixa: 2080
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1745
+## Bugs: 1781
 
 ### .serena: 8
 
@@ -1647,8 +1647,47 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-23](achados/P152.md) A pasta nova só é registrada depois que todos os modelos foram movidos, e nada do resto de Configurações foi salvo até lá (confirmado) `client/ui/dialogs/transcription_tab.py:1873-1876`, `client/ui/dialogs/settings_dialog.py:4982-5007`
 - [P152-24](achados/P152.md) Depois de trocar o idioma e aplicar, o botão OK das janelas de pastas, CUDA e whisper.cpp fica no idioma antigo (confirmado) `client/ui/dialogs/transcription_tab.py:1928`, `client/ui/dialogs/transcription_windows.py:115-119`, `client/ui/dialogs/settings_pages.py:86-89`
 
-### neonize_bridge: 135
+### installer: 20
 
+- [P155-13](achados/P155.md) Esc não faz nada nas janelas do instalador e do desinstalador (confirmado) `installer/installer.c:672-720`, `installer/uninstaller.c:462-481`, `installer/resource.h:8`, `installer/installer.rc:27`, `installer/uninstaller.rc:14`
+- [P155-14](achados/P155.md) Nenhum controle do instalador e do desinstalador tem letra de atalho (confirmado) `installer/installer.c:42-240`, `installer/uninstaller.c:31-138`, `installer/installer.rc:10-28`, `installer/uninstaller.rc:10-15`
+- [P155-17](achados/P155.md) Um sinal de porcentagem no caminho da instalação faz o desinstalador agir em outra pasta (confirmado) `installer/uninstaller.c:331-343`, `installer/uninstaller.c:406-415`
+- [P155-18](achados/P155.md) A pasta da instalação pode sobrar vazia porque é a pasta atual do roteiro de limpeza (provável) `installer/uninstaller.c:437`
+- [P155-20](achados/P155.md) Sobram no registro o início automático e o cadastro de notificações (confirmado) `installer/uninstaller.c:278-307`, `client/autostart.py:66-80`, `client/core/notification_manager.py:1173-1195`
+- [P155-22](achados/P155.md) A versão mostrada em Aplicativos é sempre 0.0.0 (confirmado) `installer/installer.c:462-468`, `installer/installer.c:504-505`, `build.py:1260-1276`
+- [P155-24](achados/P155.md) Reinstalar volta para todos os sons sem perguntar (confirmado) `installer/installer.c:666`, `installer/installer.c:327-335`
+- [P155-25](achados/P155.md) Instalado na raiz de uma unidade, a escolha de sons é ignorada (confirmado) `installer/installer.c:331-347`, `installer/zipextract.c:450-460`, `installer/zipextract.c:755-756`, `installer/zipextract.c:806`
+- [P155-27](achados/P155.md) A conferência de espaço exige o tamanho total mesmo ao instalar por cima (confirmado) `installer/zipextract.c:758-764`, `installer/zipextract.c:464-473`
+- [P155-29](achados/P155.md) A pasta digitada não é conferida: caminho relativo, de rede ou entre aspas passa adiante (confirmado) `installer/installer.c:689-712`, `installer/installer.c:548-549`, `installer/zipextract.c:349-382`, `client/core/install_location.py:1-60`
+- [P155-30](achados/P155.md) Falha ao criar atalho, registro ou lista de arquivos é escondida (confirmado) `installer/installer.c:439-458`, `installer/installer.c:493-494`, `installer/installer.c:524-536`, `installer/installer.c:584-608`
+- [P155-31](achados/P155.md) Se faltar memória ou a linha de trabalho não puder ser criada, o instalador fica parado para sempre (confirmado) `installer/installer.c:704-713`
+- [P155-33](achados/P155.md) Um arquivo instalado marcado como somente leitura faz a reinstalação falhar (confirmado) `installer/zipextract.c:842-881`, `installer/uninstaller.c:243-244`
+- [P155-34](achados/P155.md) O instalador fica borrado em telas com ampliação (confirmado) `installer/installer.manifest:1-17`, `installer/update_guard.manifest:1-18`
+- [P155-35](achados/P155.md) Em árabe as janelas ficam da esquerda para a direita (confirmado) `installer/installer.rc:6-9`, `installer/uninstaller.rc:6-9`, `installer/installer.c:733-746`, `installer/uninstaller.c:473-474`, `installer/update_guard.c:277-278`
+- [P155-36](achados/P155.md) A janela Procurar é aberta sem iniciar o COM na linha da janela (não confirmado) `installer/installer.c:674-686`, `installer/installer.c:759-771`
+- [P155-37](achados/P155.md) Depois do lote, o guardião espera sem limite que todos os processos morram, segurando a trava (provável) `installer/update_guard.c:140-149`, `installer/update_guard.c:218-230`
+- [P155-38](achados/P155.md) Quem já tinha a entrada por usuário pode ver dois WinZapp em Aplicativos (não confirmado) `installer/installer.c:487-494`
+- [P155-39](achados/P155.md) A entrada em Aplicativos não tem tamanho nem ícone (confirmado) `installer/installer.c:496-511`
+- [P155-43](achados/P155.md) Item reservado de segurança (não confirmado) `installer/installer.c`
+
+### neonize_bridge: 151
+
+- [P164-08](achados/P164.md) Ligação recusada no WinZapp pode ficar sem registro, porque ela é esquecida antes de o fim chegar (não confirmado) `neonize_bridge/calls.py:786`, `neonize_bridge/calls.py:723`, `neonize_bridge/calls.py:348-360`
+- [P164-09](achados/P164.md) Se a primeira recusa falha, as outras chamadas que tocam nem são tentadas, e o texto da falha nativa volta ao cliente (confirmado) `neonize_bridge/calls.py:778-789`, `neonize_bridge/calls.py:810-814`
+- [P164-10](achados/P164.md) Corpo que não é objeto derruba a rota de recusa com erro 500 (confirmado) `neonize_bridge/calls.py:764-773`, `neonize_bridge/calls.py:573`
+- [P164-14](achados/P164.md) Se a câmera não consegue abrir o ffmpeg, a ponte tenta dez vezes por segundo e não diz por quê (confirmado) `neonize_bridge/call_video.py:87-97`, `neonize_bridge/call_media_ingress.py:88-96`
+- [P164-16](achados/P164.md) A rotação da imagem é a do momento do envio, não a do quadro (provável) `neonize_bridge/call_video.py:190-209`
+- [P164-18](achados/P164.md) Depois do primeiro contador, a fila de mídia grava o mesmo aviso no log a cada 5 segundos até o fim da sessão (confirmado) `neonize_bridge/call_media_ingress.py:97-105`, `neonize_bridge/call_media_ingress.py:32-42`
+- [P164-19](achados/P164.md) Religar a câmera sem sucesso não é percebido por ninguém (confirmado) `neonize_bridge/call_media_ownership.py:131-135`, `neonize_bridge/call_media_ownership.py:225-241`, `neonize_bridge/call_video.py:124-128`
+- [P164-20](achados/P164.md) Fechar a sessão não cancela o temporizador que encerra uma ligação não atendida (confirmado) `neonize_bridge/call_media_ownership.py:185-194`, `neonize_bridge/call_media.py:911-949`
+- [P164-22](achados/P164.md) Ligação feita daqui que falha não deixa registro nenhum (confirmado) `neonize_bridge/calls.py:348-360`, `neonize_bridge/call_end.py:17-23`
+- [P164-23](achados/P164.md) O aceite de qualquer pessoa conta como "atendida em outro aparelho" (não confirmado) `neonize_bridge/calls.py:667`, `neonize_bridge/calls.py:592-593`, `neonize_bridge/calls.py:298-308`
+- [P164-25](achados/P164.md) Canal renomeado continua com o nome antigo na lista de conversas da ponte (confirmado) `neonize_bridge/channel_admin.py:98-104`, `neonize_bridge/channels.py:41-55`, `neonize_bridge/store.py:454-467`, `neonize_bridge/channel_events.py:29-33`
+- [P164-27](achados/P164.md) Produto criado sem moeda sai sempre em real, qualquer que seja o país da conta (confirmado) `neonize_bridge/catalog_admin.py:138`, `neonize_bridge/interactive_send.py:297`
+- [P164-28](achados/P164.md) Apagar a descrição, o link ou os sites não muda nada e responde sucesso (confirmado) `neonize_bridge/catalog_admin.py:57-60`, `neonize_bridge/catalog_admin.py:216-230`, `neonize_bridge/biz_iq.py:103-114`
+- [P164-29](achados/P164.md) Mudança do perfil aceita pelo WhatsApp é relatada como falha se a releitura seguinte falhar (confirmado) `neonize_bridge/catalog_admin.py:227-230`, `neonize_bridge/catalog_admin.py:240-243`, `client/core/commerce.py:364-377`
+- [P164-31](achados/P164.md) Código de erro não numérico do catálogo escapa do tratamento e pula a segunda via (não confirmado) `neonize_bridge/catalog_graphql.py:46-49`, `neonize_bridge/catalog_graphql.py:175-181`, `neonize_bridge/commerce_common.py:92-98`
+- [P164-32](achados/P164.md) Limite de unidades vindo como texto é ignorado e vira 99 (não confirmado) `neonize_bridge/catalog_graphql.py:91-99`, `neonize_bridge/biz_iq.py:138-146`
 - [P166-10](achados/P166.md) Uma mensagem de botão com JSON inesperado derruba as ações de pedido da conversa inteira (confirmado) `neonize_bridge/commerce_orders.py:103-109`, `neonize_bridge/commerce_orders.py:128-152`, `neonize_bridge/commerce_orders.py:200-206`, `neonize_bridge/commerce_orders.py:252-254`
 - [P166-11](achados/P166.md) Pedido com mais de 300 mensagens depois dele não pode mais ser confirmado (confirmado) `neonize_bridge/commerce_orders.py:128-135`, `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:240-251`
 - [P166-12](achados/P166.md) Pedido respondido pelo celular continua aguardando resposta no WinZapp (não confirmado) `neonize_bridge/commerce_orders.py:58-69`, `neonize_bridge/commerce_orders.py:208-238`
@@ -1666,21 +1705,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P167-08](achados/P167.md) Resposta ou edição de evento próprio em conversa individual pelo número mistura LID e número na cifra (provável) `neonize_bridge/events.py:110-116`, `neonize_bridge/events.py:276-289`, `neonize_bridge/events.py:316-317`, `neonize_bridge/events.py:374-375`, `neonize_bridge/events.py:100-101`
 - [P167-09](achados/P167.md) Mudar ou cancelar um evento apaga as coordenadas do local (confirmado) `neonize_bridge/events.py:82-97`, `neonize_bridge/events.py:250-269`
 - [P167-10](achados/P167.md) Edição de evento atrasada desfaz a mais nova, inclusive um cancelamento, e a que chega sem segredo some sem registro (provável) `neonize_bridge/events.py:161-163`, `neonize_bridge/events.py:185-193`
-- [P167-11](achados/P167.md) Local com nome e endereço é encaminhado sem o endereço (confirmado) `neonize_bridge/forwarding.py:69-77`, `neonize_bridge/msgmap.py:360-364`
+- [P167-11](achados/P167.md) Local com nome e endereço é encaminhado sem o endereço (confirmado) `neonize_bridge/forwarding.py:69-77`, `neonize_bridge/msgmap.py:361-365`
 - [P167-12](achados/P167.md) Nome do contato no cartão encaminhado sai cortado ou com barras (confirmado) `neonize_bridge/forwarding.py:17-18`, `neonize_bridge/forwarding.py:42-44`, `neonize_bridge/forwarding.py:83-88`
 - [P167-13](achados/P167.md) GIF de canal encaminhado vira vídeo comum (confirmado) `neonize_bridge/forwarding.py:184-185`, `neonize_bridge/video_message.py:15-34`
-- [P167-14](achados/P167.md) Conversa acrescentada a uma lista é dada como não confirmada quando só a ponte conhece o LID (confirmado) `neonize_bridge/custom_lists.py:118-129`, `neonize_bridge/custom_lists.py:175-185`, `client/core/chat_lists.py:112-118`, `client/core/chat_list_transport.py:15-40`
-- [P167-15](achados/P167.md) A trava das listas é uma só para todas as contas (confirmado) `neonize_bridge/custom_lists.py:255-265`, `neonize_bridge/app_state_mirror.py:246-277`
+- [P167-14](achados/P167.md) Conversa acrescentada a uma lista é dada como não confirmada quando só a ponte conhece o LID (confirmado) `neonize_bridge/custom_lists.py:118-129`, `neonize_bridge/custom_lists.py:175-185`, `client/core/chat_lists.py:108-113`, `client/core/chat_list_transport.py:15-40`
+- [P167-15](achados/P167.md) A trava das listas é uma só para todas as contas (confirmado) `neonize_bridge/custom_lists.py:255-265`, `neonize_bridge/app_state_mirror.py:258-279`
 - [P167-16](achados/P167.md) Apagar contato responde que ele já não existia quando a consulta falha ou quando a agenda usa a outra forma do número (confirmado) `neonize_bridge/contact_removal.py:64-68`, `neonize_bridge/contact_removal.py:82-83`, `client/core/phone_contacts.py:40`, `client/core/phone_contacts.py:345`
 - [P167-17](achados/P167.md) Cartão de contato sai com o número no lugar do nome quando o nome está na outra forma do número (provável) `neonize_bridge/contacts.py:604-606`, `neonize_bridge/contacts.py:81-93`
 - [P167-21](achados/P167.md) Duas trocas de foto seguidas, ou uma troca e uma remoção, podem terminar com a foto antiga no programa (provável) `neonize_bridge/contact_events.py:145-165`, `neonize_bridge/contact_events.py:270-278`
 - [P167-23](achados/P167.md) Corpo inesperado nas rotas de contato sai como erro interno (confirmado) `neonize_bridge/contacts.py:438`, `neonize_bridge/contacts.py:506`, `neonize_bridge/contacts.py:578-588`
 - [P167-24](achados/P167.md) A mesma identificação de contato é aceita para salvar e recusada para apagar (confirmado) `neonize_bridge/contact_removal.py:34`, `neonize_bridge/contact_removal.py:40-45`, `neonize_bridge/contacts.py:326-332`, `neonize_bridge/contacts.py:48-62`
-- [P167-25](achados/P167.md) Grupo em que a conta acabou de entrar fica sem nome na ponte até a próxima conexão (provável) `neonize_bridge/group_events.py:160-180`, `neonize_bridge/system_messages.py:213-223`, `neonize_bridge/server.py:1170-1171`, `neonize_bridge/server.py:2106-2118`
-- [P167-26](achados/P167.md) Entrar em uma comunidade com a ponte ligada cria uma conversa para a própria comunidade (provável) `neonize_bridge/group_events.py:160-180`, `neonize_bridge/system_messages.py:213-223`, `neonize_bridge/server.py:1164-1171`, `neonize_bridge/server.py:2108-2115`
+- [P167-25](achados/P167.md) Grupo em que a conta acabou de entrar fica sem nome na ponte até a próxima conexão (provável) `neonize_bridge/group_events.py:160-180`, `neonize_bridge/system_messages.py:214-231`, `neonize_bridge/server.py:1170-1171`, `neonize_bridge/server.py:2106-2118`
+- [P167-26](achados/P167.md) Entrar em uma comunidade com a ponte ligada cria uma conversa para a própria comunidade (provável) `neonize_bridge/group_events.py:160-180`, `neonize_bridge/system_messages.py:214-231`, `neonize_bridge/server.py:1164-1171`, `neonize_bridge/server.py:2108-2115`
 - [P167-28](achados/P167.md) Uma pessoa pode constar duas vezes nas respostas de um evento, pelo número e pelo LID (não confirmado) `neonize_bridge/events.py:145`, `neonize_bridge/events.py:152-154`, `neonize_bridge/store.py:785-791`
 - [P167-29](achados/P167.md) Uma falha parcial na consulta do contato é guardada por dez minutos como se ele não fosse empresa (não confirmado) `neonize_bridge/contact_details.py:63-74`, `neonize_bridge/contact_details.py:95-106`
-- [P167-30](achados/P167.md) O segredo de um evento pode não ser lido quando a mensagem vem dentro do envelope de mensagem temporária (não confirmado) `neonize_bridge/events.py:122-127`, `neonize_bridge/msgmap.py:57-75`
+- [P167-30](achados/P167.md) O segredo de um evento pode não ser lido quando a mensagem vem dentro do envelope de mensagem temporária (não confirmado) `neonize_bridge/events.py:122-127`, `neonize_bridge/msgmap.py:58-75`
 - [P168-06](achados/P168.md) Progresso do histórico de um pareamento anterior vale para o novo pareamento da mesma sessão (provável) `neonize_bridge/history_progress.py:71-75`, `neonize_bridge/history_resume.py:164-168`, `neonize_bridge/recent_conversations.py:91-100`, `neonize_bridge/server.py:2433-2445`
 - [P168-13](achados/P168.md) No macOS a memória da ponte é informada 1.024 vezes maior e, fora do Windows, nunca diminui (confirmado) `neonize_bridge/maintenance.py:60-61`
 - [P168-14](achados/P168.md) A leitura de memória no Windows usa um identificador de processo de 32 bits (não confirmado) `neonize_bridge/maintenance.py:55-59`, `client/core/process_census.py:55-62`
@@ -1785,7 +1824,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 293
+## Desempenho: 299
 
 ### .serena: 1
 
@@ -2077,13 +2116,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 
-### neonize_bridge: 36
+### installer: 2
 
+- [P155-19](achados/P155.md) O desinstalador trava a própria janela enquanto apaga os arquivos (confirmado) `installer/uninstaller.c:462-476`, `installer/uninstaller.c:204-255`
+- [P155-32](achados/P155.md) Criar as pastas de novo para cada arquivo custa uma chamada ao disco por nível (confirmado) `installer/zipextract.c:366-382`, `installer/zipextract.c:820-822`
+
+### neonize_bridge: 40
+
+- [P164-15](achados/P164.md) Abrir o ffmpeg ou mudar o estado da câmera segura a trava do vídeo, e um evento da chamada que a espere para o áudio (provável) `neonize_bridge/call_video.py:81-98`, `neonize_bridge/call_video.py:119-128`, `neonize_bridge/call_video.py:168-173`, `neonize_bridge/call_video.py:201-209`, `neonize_bridge/call_media.py:337-380`, `n
+- [P164-17](achados/P164.md) A leitura do vídeo reserva e copia 1 MB por quadro, inclusive em chamada só de voz (confirmado) `neonize_bridge/call_video.py:158-166`, `neonize_bridge/neonize_patches/neonize/0006-calls-video-and-group-calls-through-meowcaller.patch:423-433`
+- [P164-24](achados/P164.md) Foto do canal é convertida dentro do laço principal da ponte (confirmado) `neonize_bridge/channel_admin.py:94-97`, `neonize_bridge/loop_threads.py:5-9`
+- [P164-30](achados/P164.md) Um produto apagado faz a consulta de uma lista virar um pedido por produto, em fila (confirmado) `neonize_bridge/catalog_graphql.py:184-201`, `neonize_bridge/catalog_graphql.py:218-231`
 - [P166-15](achados/P166.md) Rotas de carrinho e de comentários leem disco e banco no laço de eventos da ponte (confirmado) `neonize_bridge/comment_routes.py:93`, `neonize_bridge/comment_routes.py:102-122`, `neonize_bridge/comment_routes.py:189-190`, `neonize_bridge/commerce_cart.py:182-215`, `neonize_bridge/commerce_cart.
 - [P166-16](achados/P166.md) Cada comentário recebido relê e ordena todos os comentários do grupo (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:1055-1061`, `neonize_bridge/store.py:55`
 - [P166-23](achados/P166.md) Decodificação de arquivo em base64 roda no laço de eventos (confirmado) `neonize_bridge/chat_sending.py:89-93`, `neonize_bridge/chat_sending.py:128-164`, `neonize_bridge/authentication.py:35`
 - [P166-27](achados/P166.md) Cada mensagem de conversa temporária regrava o mesmo tempo com a trava do banco presa (confirmado) `neonize_bridge/chat_timers.py:168-183`, `neonize_bridge/chat_aliases.py:66-88`, `neonize_bridge/server.py:1127-1158`
-- [P167-19](achados/P167.md) Cada mensagem recebida regrava o apelido e faz até três consultas ao whatsmeow com a trava do banco presa (confirmado) `neonize_bridge/contact_events.py:280-298`, `neonize_bridge/contact_events.py:127-144`, `neonize_bridge/server.py:1111-1113`, `neonize_bridge/store.py:503-511`, `neonize_bridge/store.py:423-441`
+- [P167-19](achados/P167.md) Cada mensagem recebida regrava o apelido e faz até três consultas ao whatsmeow com a trava do banco presa (confirmado) `neonize_bridge/contact_events.py:281-304`, `neonize_bridge/contact_events.py:127-144`, `neonize_bridge/server.py:1111-1113`, `neonize_bridge/store.py:503-511`, `neonize_bridge/store.py:423-441`
 - [P167-20](achados/P167.md) Cada troca de foto avisada abre uma thread própria (confirmado) `neonize_bridge/contact_events.py:168-176`, `neonize_bridge/contact_events.py:270-278`, `neonize_bridge/contact_events.py:48-51`
 - [P167-22](achados/P167.md) Rotas de eventos e de contatos leem e gravam o banco dentro do laço da ponte (confirmado) `neonize_bridge/events.py:295-299`, `neonize_bridge/events.py:310`, `neonize_bridge/events.py:323`, `neonize_bridge/events.py:349-350`, `neonize_bridge/events.py:361`, `neonize_bridge/events.py:382`, 
 - [P167-27](achados/P167.md) Entrada em massa em um grupo consulta o whatsmeow várias vezes por pessoa na thread dos eventos (confirmado) `neonize_bridge/group_events.py:105-115`, `neonize_bridge/group_events.py:123-151`, `neonize_bridge/system_messages.py:150-172`

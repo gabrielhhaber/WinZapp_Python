@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 120
+# Achados de gravidade alta: 126
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 111
+## Bugs: 117
 
 ### .serena: 5
 
@@ -141,8 +141,17 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-01](achados/P137.md) Aba Mídia de uma conversa que não está aberta responde, reage e favorita na conversa que está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1814`, `client/ui/dialogs/conversation_data_dialog.py:1851-1862`, `client/ui/conversation_panel/message_menu.py:801-814`, `client/ui/conversation_pa
 - [P137-02](achados/P137.md) Ao abrir os dados de um contato, o foco é levado para a Visão geral mesmo se a pessoa já está em outra aba (confirmado) `client/ui/dialogs/conversation_data_dialog.py:989-990`, `client/ui/dialogs/conversation_data_dialog.py:217-220`, `client/ui/dialogs/conversation_data_dialog.py:1962`, `client/ui/dialogs/conversation_
 
-### neonize_bridge: 7
+### installer: 5
 
+- [P155-03](achados/P155.md) O desinstalador apaga a instalação que está no registro, e não aquela em que ele próprio está (confirmado) `installer/uninstaller.c:160-181`, `installer/uninstaller.c:453-459`, `installer/installer.c:470-512`
+- [P155-04](achados/P155.md) Desinstalar apaga contas, mensagens e mídia sem dizer isso e sem oferecer guardar (confirmado) `installer/uninstaller.c:31-138`, `installer/uninstaller.c:462-476`, `installer/uninstaller.c:406-415`, `installer/uninstaller.rc:13`
+- [P155-05](achados/P155.md) Instalado em Arquivos de Programas, o WinZapp não consegue abrir (provável) `installer/installer.c:541-610`, `installer/installer.c:689-712`, `client/app_paths.py:122-134`, `client/main.py:1998-2004`
+- [P155-06](achados/P155.md) Com senha de outro administrador, tudo é instalado no perfil errado e a pessoa não consegue abrir (confirmado) `installer/installer.manifest:6`, `installer/installer.c:657-662`, `installer/installer.c:584-596`, `installer/uninstaller.c:263-273`, `installer/uninstaller.c:278-307`
+- [P155-09](achados/P155.md) Instalar por cima com o WinZapp, o Node ou a ponte abertos falha no meio, sem dizer o que fechar (confirmado) `installer/installer.c:541-576`, `installer/zipextract.c:842-881`
+
+### neonize_bridge: 8
+
+- [P164-01](achados/P164.md) O grupo de uma ligação nunca é lido do convite, porque o código só olha o campo de texto do atributo (provável) `neonize_bridge/calls.py:77-87`, `neonize_bridge/calls.py:136`, `neonize_bridge/calls.py:286`, `neonize_bridge/call_trace.py:41-47`, `neonize_bridge/call_trace.py:110-116`, `neonize_bridge/test_call_t
 - [P166-01](achados/P166.md) Mensagem enviada ao @lid sai permanente em conversa temporária quando a linha do @lid ainda não tem o tempo (confirmado) `neonize_bridge/chat_timers.py:156-166`, `neonize_bridge/store.py:299-305`, `neonize_bridge/store.py:443-452`, `neonize_bridge/server.py:2982-2989`
 - [P166-02](achados/P166.md) Mudança do tempo de um grupo mantém a data antiga da configuração, e o cliente pode apagar mensagens permanentes (confirmado) `neonize_bridge/chat_timers.py:168-177`, `neonize_bridge/server.py:1172-1175`, `neonize_bridge/chat_listing.py:97-102`, `client/core/expired_group_messages.py:37-72`
 - [P166-08](achados/P166.md) Criar comunidade pode falhar sempre por campo obrigatório não preenchido (não confirmado) `neonize_bridge/communities.py:254-260`
