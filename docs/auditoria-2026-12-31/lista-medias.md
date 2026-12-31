@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1266
+# Achados de gravidade média: 1273
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1090
+## Bugs: 1096
 
 ### .serena: 8
 
@@ -1034,8 +1034,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-41](achados/P155.md) Item reservado de segurança (confirmado) `installer/uninstaller.c`
 - [P155-42](achados/P155.md) Item reservado de segurança (provável) `installer/installer.c`
 
-### neonize_bridge: 102
+### neonize_bridge: 108
 
+- [P163-01](achados/P163.md) Durante todo o toque da ligação feita daqui, a pessoa ouve "conectando", e não que o telefone está chamando (confirmado) `neonize_bridge/call_media.py:381-393`, `neonize_bridge/call_media.py:1001-1004`, `client/main_window/calls.py:2277-2285`, `client/core/call_logic.py:52-64`, `client/core/call_tone_player.py:24-30`
+- [P163-03](achados/P163.md) Quem é admitido da sala de espera só entra de verdade quando chega o primeiro áudio de outra pessoa (provável) `neonize_bridge/call_media.py:381-393`, `neonize_bridge/call_media.py:737-747`, `neonize_bridge/call_media.py:1107-1111`, `neonize_bridge/call_audio_native.py:16-20`, `client/main_window/call_links.py
+- [P163-04](achados/P163.md) Desistir de entrar por link enquanto a entrada demora termina com a pessoa dentro da chamada e o microfone aberto (provável) `neonize_bridge/call_media.py:1109-1112`, `client/main_window/calls.py:1925-1960`, `client/main_window/calls.py:2217-2241`, `client/main_window/calls.py:2306-2315`
+- [P163-05](achados/P163.md) Sessão encerrada no meio da ligação continua dizendo que a ligação está viva (confirmado) `neonize_bridge/call_media_ownership.py:185-194`, `neonize_bridge/call_media.py:582-584`, `neonize_bridge/call_media.py:1204-1208`, `neonize_bridge/call_media.py:330-334`, `neonize_bridge/server.py:91
+- [P163-13](achados/P163.md) Conversa de empresa guardada pelo @lid nunca oferece o catálogo (confirmado) `neonize_bridge/business.py:105-122`, `client/main_window/commerce.py:63-67`, `client/api_patches/src/controller/commerceController.ts:154-159`
+- [P163-18](achados/P163.md) Mensagem de empresa com botões perde o título, o rodapé e o aviso de que tinha anexo (confirmado) `neonize_bridge/buttons.py:129-132`, `neonize_bridge/buttons.py:83-112`, `neonize_bridge/template_messages.py:58-68`, `client/core/business_message_content.py:36-43`
 - [P164-02](achados/P164.md) Com o relógio do computador adiantado mais de 2 minutos e meio, toda ligação recebida para de tocar na hora (confirmado) `neonize_bridge/calls.py:198-209`, `neonize_bridge/calls.py:620-621`, `neonize_bridge/calls.py:648-653`, `neonize_bridge/calls.py:675`
 - [P164-03](achados/P164.md) Ligação feita enquanto a internet estava fora é anunciada como se tocasse agora, e cortada em seguida (provável) `neonize_bridge/calls.py:146-147`, `neonize_bridge/calls.py:620-653`, `client/main_window/calls.py:2630-2654`
 - [P164-04](achados/P164.md) Chamada perdida cujo aviso de fim não chega não deixa registro na conversa (confirmado) `neonize_bridge/calls.py:212-225`, `neonize_bridge/calls.py:348-360`, `neonize_bridge/calls.py:378-386`, `neonize_bridge/call_media.py:1173-1183`
@@ -1139,7 +1145,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 176
+## Desempenho: 177
 
 ### client: 8
 
@@ -1339,8 +1345,9 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P155-16](achados/P155.md) Enquanto a mensagem de sucesso da desinstalação está aberta, um roteiro oculto ocupa um núcleo do processador (confirmado) `installer/uninstaller.c:406-415`, `installer/uninstaller.c:471-475`
 
-### neonize_bridge: 17
+### neonize_bridge: 18
 
+- [P163-02](achados/P163.md) Entrar por link ou em chamada de grupo segura a trava de todas as chamadas por até 30 segundos (confirmado) `neonize_bridge/call_media.py:1052-1072`, `neonize_bridge/call_media.py:1083-1112`, `neonize_bridge/call_media.py:1011-1027`, `neonize_bridge/call_media.py:297-317`, `neonize_bridge/calls.py:635-642`
 - [P165-19](achados/P165.md) Rotas de conversa leem e apagam no banco dentro do laço que serve todas as contas (confirmado) `neonize_bridge/chat_actions.py:315-317`, `neonize_bridge/chat_actions.py:331-337`, `neonize_bridge/chat_actions.py:348-349`, `neonize_bridge/chat_actions.py:460-477`, `neonize_bridge/chat_actions.py:
 - [P166-14](achados/P166.md) Falha no catálogo leva a uma segunda consulta que o WhatsApp não responde mais, por 30 segundos (confirmado) `neonize_bridge/commerce_common.py:88-99`, `neonize_bridge/commerce_cart.py:139-148`, `neonize_bridge/business.py:65-74`, `client/core/commerce.py:219-228`, `client/core/commerce.py:276-281`
 - [P166-26](achados/P166.md) Abrir uma comunidade baixa de novo todos os grupos da conta com todos os participantes (provável) `neonize_bridge/communities.py:309-338`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:145-162`, `client/core/communities.py:97-113`

@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2164
+# Achados de gravidade baixa: 2178
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1854
+## Bugs: 1867
 
 ### .serena: 8
 
@@ -1718,8 +1718,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-39](achados/P155.md) A entrada em Aplicativos não tem tamanho nem ícone (confirmado) `installer/installer.c:496-511`
 - [P155-43](achados/P155.md) Item reservado de segurança (não confirmado) `installer/installer.c`
 
-### neonize_bridge: 182
+### neonize_bridge: 195
 
+- [P163-06](achados/P163.md) Ligação que acaba porque a sessão terminou não entra no histórico (confirmado) `neonize_bridge/call_media.py:338-341`, `neonize_bridge/call_media.py:433-444`, `neonize_bridge/call_media.py:561-584`, `neonize_bridge/call_media_ownership.py:185-194`
+- [P163-07](achados/P163.md) Uma falha ao atender o convite guardado impede entrar na chamada nas tentativas seguintes (confirmado) `neonize_bridge/call_media.py:1120-1138`, `neonize_bridge/call_media.py:1052-1061`
+- [P163-08](achados/P163.md) Ligação feita daqui que falha não deixa registro nenhum (confirmado) `neonize_bridge/call_end.py:14-19`, `neonize_bridge/calls.py:354-360`, `neonize_bridge/calls.py:435-436`, `neonize_bridge/call_log_sync.py:29-30`, `client/core/call_log.py:39`
+- [P163-09](achados/P163.md) Ligação de grupo que ninguém atende não tem limite de toque (não confirmado) `neonize_bridge/call_media.py:62-66`, `neonize_bridge/call_media.py:897-909`, `neonize_bridge/call_media.py:911-921`
+- [P163-10](achados/P163.md) O temporizador de toque sobrevive ao fechamento da sessão (confirmado) `neonize_bridge/call_media.py:911-949`, `neonize_bridge/call_media_ownership.py:185-194`
+- [P163-11](achados/P163.md) O log acusa leitor de áudio parado com a chamada viva no fim de ligações normais (provável) `neonize_bridge/call_media.py:655-664`, `neonize_bridge/call_media.py:693-699`, `neonize_bridge/neonize_patches/neonize/0015-fix-calls-reconcile-native-call-placement-lifecycle.patch`
+- [P163-12](achados/P163.md) Contadores de microfone recusado nunca contam no caminho real (confirmado) `neonize_bridge/call_media.py:742-762`, `neonize_bridge/call_media.py:234`, `neonize_bridge/call_media.py:436`, `neonize_bridge/call_audio_delivery.py:14-17`, `neonize_bridge/call_media_ownership.py:6
+- [P163-14](achados/P163.md) Durante uma reconexão, o app passa a tratar a conta como sem comércio por cinco minutos (confirmado) `neonize_bridge/business.py:144-152`, `neonize_bridge/business.py:99-103`, `client/main_window/commerce.py:30-54`
+- [P163-15](achados/P163.md) A lista de empresas fica guardada por dez minutos mesmo vazia, com falha ou de outra conta (confirmado) `neonize_bridge/business.py:94`, `neonize_bridge/business.py:105-122`
+- [P163-17](achados/P163.md) Catálogo com mais de cem produtos aparece cortado e sem aviso (confirmado) `neonize_bridge/business.py:135-142`, `neonize_bridge/business.py:186`, `neonize_bridge/business.py:209`, `client/api_patches/src/controller/commerceController.ts:167`
+- [P163-19](achados/P163.md) Rust instalado sem o compilador da Microsoft derruba a compilação inteira do neonize (confirmado) `neonize_bridge/build_neteq.py:101-108`, `neonize_bridge/build_neteq.py:112-115`, `neonize_bridge/build_neonize.py:504-511`
+- [P163-20](achados/P163.md) O Rust portátil é ignorado quando existe outro cargo no PATH, e nada no projeto o instala (confirmado) `neonize_bridge/build_neteq.py:96-105`
+- [P163-21](achados/P163.md) Pedido de admissão sem a escolha explícita deixa a pessoa entrar (confirmado) `neonize_bridge/call_links.py:157-163`
 - [P164-08](achados/P164.md) Ligação recusada no WinZapp pode ficar sem registro, porque ela é esquecida antes de o fim chegar (não confirmado) `neonize_bridge/calls.py:786`, `neonize_bridge/calls.py:723`, `neonize_bridge/calls.py:348-360`
 - [P164-09](achados/P164.md) Se a primeira recusa falha, as outras chamadas que tocam nem são tentadas, e o texto da falha nativa volta ao cliente (confirmado) `neonize_bridge/calls.py:778-789`, `neonize_bridge/calls.py:810-814`
 - [P164-10](achados/P164.md) Corpo que não é objeto derruba a rota de recusa com erro 500 (confirmado) `neonize_bridge/calls.py:764-773`, `neonize_bridge/calls.py:573`
@@ -1903,7 +1916,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 310
+## Desempenho: 311
 
 ### .serena: 1
 
@@ -2212,8 +2225,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-19](achados/P155.md) O desinstalador trava a própria janela enquanto apaga os arquivos (confirmado) `installer/uninstaller.c:462-476`, `installer/uninstaller.c:204-255`
 - [P155-32](achados/P155.md) Criar as pastas de novo para cada arquivo custa uma chamada ao disco por nível (confirmado) `installer/zipextract.c:366-382`, `installer/zipextract.c:820-822`
 
-### neonize_bridge: 45
+### neonize_bridge: 46
 
+- [P163-16](achados/P163.md) Achar as empresas lê todas as conversas inteiras e consulta o contato de cada uma (confirmado) `neonize_bridge/business.py:110-119`, `neonize_bridge/store.py:469-499`
 - [P164-15](achados/P164.md) Abrir o ffmpeg ou mudar o estado da câmera segura a trava do vídeo, e um evento da chamada que a espere para o áudio (provável) `neonize_bridge/call_video.py:81-98`, `neonize_bridge/call_video.py:119-128`, `neonize_bridge/call_video.py:168-173`, `neonize_bridge/call_video.py:201-209`, `neonize_bridge/call_media.py:337-380`, `n
 - [P164-17](achados/P164.md) A leitura do vídeo reserva e copia 1 MB por quadro, inclusive em chamada só de voz (confirmado) `neonize_bridge/call_video.py:158-166`, `neonize_bridge/neonize_patches/neonize/0006-calls-video-and-group-calls-through-meowcaller.patch:423-433`
 - [P164-24](achados/P164.md) Foto do canal é convertida dentro do laço principal da ponte (confirmado) `neonize_bridge/channel_admin.py:94-97`, `neonize_bridge/loop_threads.py:5-9`
