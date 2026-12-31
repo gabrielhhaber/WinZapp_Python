@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1354
+# Achados de gravidade média: 1357
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1167
+## Bugs: 1169
 
 ### .: 13
 
@@ -488,6 +488,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-10](achados/P065.md) Uma tradução offline não tem prazo e espera a anterior sem poder ser cancelada, ocupando as duas vagas de toda a IA (confirmado) `client/core/text_translation/local_engine.py:361-368`, `client/core/message_translation.py:453-457`, `client/core/ai_media/service.py:22-30`
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
+
+### client/core/transcription: 2
+
+- [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
+- [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
 
 ### client/data: 8
 
@@ -1234,7 +1239,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 187
+## Desempenho: 188
 
 ### .: 2
 
@@ -1319,6 +1324,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-03](achados/P064.md) Aplicar uma prévia regrava o diário inteiro três vezes por arquivo: 500 arquivos gravam centenas de megabytes (confirmado) `client/core/storage_manager/transactions.py:57-69`, `client/core/storage_manager/transactions.py:96-138`
 - [P064-05](achados/P064.md) A leitura dos históricos continua depois de já estar perdida, e o limite de 100 mil só é descoberto no meio (confirmado) `client/core/storage_manager/references.py:53-106`
 - [P064-06](achados/P064.md) Cada arquivo varrido é comparado com todas as raízes, e os modelos externos acrescentam centenas delas (confirmado) `client/core/storage_manager/scan.py:41-45`, `client/core/storage_manager/scan.py:71`, `client/core/storage_manager/types.py:27-31`, `client/core/storage_manager/model_roots.py:10-25`
+
+### client/core/transcription: 1
+
+- [P066-03](achados/P066.md) Com a placa de vídeo ocupada, a fila decifra e converte o mesmo áudio a cada minuto, e baixa o mesmo status de novo (confirmado) `client/core/transcription/auto_queue.py:101`, `client/core/transcription/auto_queue.py:606-609`, `client/core/transcription/job.py:250-259`, `client/core/transcription/job.py:292-312`, `client/core/t
 
 ### client/data: 3
 

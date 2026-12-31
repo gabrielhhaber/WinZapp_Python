@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2402
+# Achados de gravidade baixa: 2413
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2072
+## Bugs: 2083
 
 ### .: 40
 
@@ -970,6 +970,20 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-23](achados/P065.md) Os modelos de tradução aparecem em "outros" no gerenciador de armazenamento (confirmado) `client/core/storage_manager/roots.py:37-39`, `client/core/text_translation/local_store.py:17`
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
+
+### client/core/transcription: 11
+
+- [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
+- [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
+- [P066-06](achados/P066.md) No lote e no resumo, falta de memória de momento interrompe tudo e diz que o modelo não está instalado (confirmado) `client/core/transcription/auto_queue.py:297-321`, `client/ui/conversation_panel/bulk_transcription.py:285-288`, `client/ui/conversation_panel/summary_voice.py:283-286`
+- [P066-07](achados/P066.md) Baixar o que faltava não acaba com a pausa da transcrição automática (confirmado) `client/core/transcription/auto_queue.py:481-510`, `client/main_window/auto_transcription_queue.py:280-297`, `client/ui/dialogs/transcription_options.py:463-467`, `client/main_window/transcription_bac
+- [P066-08](achados/P066.md) Gravação cortada é transcrita só até o corte, sem nenhum aviso (confirmado) `client/core/transcription/audio_prep.py:140-154`, `client/core/transcription/audio_prep.py:69-79`, `client/core/transcription/audio_prep.py:244-256`
+- [P066-09](achados/P066.md) Uma falha do ffmpeg leva para o log o título, o autor e o comentário do arquivo de áudio (confirmado) `client/core/transcription/audio_prep.py:239-256`, `client/core/transcription/audio_prep.py:318-334`, `client/core/transcription/job.py:386-399`
+- [P066-10](achados/P066.md) Remover ou reparar as bibliotecas CUDA manda reiniciar o WinZapp por causa do modelo que ele mesmo mantém carregado (confirmado) `client/core/transcription/cuda_runtime.py:399-424`, `client/core/transcription/cuda_runtime.py:474-502`, `client/core/transcription/management.py:633-649`, `client/core/transcription/faster_whisper_b
+- [P066-11](achados/P066.md) Bibliotecas CUDA instaladas por uma conta não valem nas outras contas abertas, que dizem que estão instaladas (confirmado) `client/core/transcription/cuda_runtime.py:287-309`, `client/main.py:503-506`, `client/core/transcription/probe_worker.py:110-111`, `client/core/model_process.py:91-92`, `client/ui/dialogs/transcripti
+- [P066-12](achados/P066.md) O pacote de 553 MB que não pôde ser apagado no fim da instalação fica no disco sem ninguém ver (confirmado) `client/core/transcription/cuda_runtime.py:681`, `client/core/transcription/cuda_runtime.py:221-273`, `client/core/transcription/cuda_runtime.py:360`
+- [P066-13](achados/P066.md) A verificação das bibliotecas CUDA não usa a trava e pode dizer que estão danificadas enquanto outra conta as troca (confirmado) `client/core/transcription/cuda_runtime.py:435-461`
+- [P066-14](achados/P066.md) Colchetes no caminho da instalação escondem os downloads incompletos das bibliotecas CUDA (confirmado) `client/core/transcription/cuda_runtime.py:870-883`, `client/core/transcription/cuda_runtime.py:234-240`
 
 ### client/data: 12
 
