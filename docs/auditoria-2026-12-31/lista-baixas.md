@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1826
+# Achados de gravidade baixa: 1856
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1567
+## Bugs: 1593
 
 ### .serena: 8
 
@@ -1525,7 +1525,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 61
+### client/ui/dialogs: 73
 
 - [P137-19](achados/P137.md) Participante sem número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1093-1106`, `client/ui/dialogs/conversation_data_dialog.py:1229`, `client/main_window/identity.py:1079-1083`
 - [P137-20](achados/P137.md) O nome da pessoa ou do grupo é anunciado com o rótulo Conversas (confirmado) `client/ui/dialogs/conversation_data_dialog.py:956`, `client/ui/dialogs/conversation_data_dialog.py:1174`, `client/ui/dialogs/conversation_data_dialog.py:659`
@@ -1544,10 +1544,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P140-06](achados/P140.md) Em turco, buscar "el" (mão) ou "para" (dinheiro) não traz nada, porque são tidas como palavras de ligação (confirmado) `client/ui/dialogs/emoji_picker.py:2132-2139`, `client/ui/dialogs/emoji_picker.py:2519-2522`
 - [P140-07](achados/P140.md) Colar um emoji com tom de pele, uma família ou um símbolo sem o seletor de variação não encontra nada (confirmado) `client/ui/dialogs/emoji_picker.py:2410-2432`, `client/ui/dialogs/emoji_picker.py:2536-2540`, `client/ui/dialogs/emoji_picker.py:2375-2380`
 - [P140-08](achados/P140.md) Emojis da categoria "Mais usados" somem quando se busca pelo nome da categoria verdadeira (confirmado) `client/ui/dialogs/emoji_picker.py:2530-2536`
-- [P140-09](achados/P140.md) A quantidade de resultados e o "Nenhum emoji encontrado" não são falados (provável) `client/ui/dialogs/emoji_picker.py:2697-2705`, `client/ui/dialogs/emoji_picker.py:2785-2794`, `client/ui/dialogs/emoji_picker.py:2872-2876`
-- [P140-10](achados/P140.md) Os atalhos de tom de pele trocados nas Configurações não valem na lista de reações rápidas (confirmado) `client/ui/dialogs/emoji_picker.py:2828-2842`, `client/ui/conversation_panel/reactions.py:104-120`, `client/core/shortcut_catalog.py:405-406`
-- [P140-11](achados/P140.md) Em italiano a categoria "Bandeiras" dos emojis se chama "Note speciali" (confirmado) `translations/it/LC_MESSAGES/winzapp.po:9237-9239`, `client/ui/dialogs/emoji_picker.py:2633-2636`
-- [P140-14](achados/P140.md) No Neonize, editar ou cancelar um evento desmarca "Permitir acompanhantes" (provável) `neonize_bridge/events.py:252-272`, `neonize_bridge/events.py:392-394`, `client/ui/dialogs/event_dialog.py:89-93`
+- [P140-09](achados/P140.md) A quantidade de resultados e o "Nenhum emoji encontrado" não são falados (provável) `client/ui/dialogs/emoji_picker.py:2707-2713`, `client/ui/dialogs/emoji_picker.py:2785-2794`, `client/ui/dialogs/emoji_picker.py:2871-2875`
+- [P140-10](achados/P140.md) Os atalhos de tom de pele trocados nas Configurações não valem na lista de reações rápidas (confirmado) `client/ui/dialogs/emoji_picker.py:2825-2842`, `client/ui/conversation_panel/reactions.py:104-120`, `client/core/shortcut_catalog.py:405-406`
+- [P140-11](achados/P140.md) Em italiano a categoria "Bandeiras" dos emojis se chama "Note speciali" (confirmado) `translations/it/LC_MESSAGES/winzapp.po:9237-9239`, `client/ui/dialogs/emoji_picker.py:2640-2643`
+- [P140-14](achados/P140.md) No Neonize, editar ou cancelar um evento desmarca "Permitir acompanhantes" (provável) `neonize_bridge/events.py:250-269`, `neonize_bridge/events.py:381-383`, `client/ui/dialogs/event_dialog.py:89-93`
 - [P140-15](achados/P140.md) O erro de data do evento não diz qual dos quatro campos está errado, e a mensagem do início vazio nunca aparece (confirmado) `client/ui/dialogs/event_dialog.py:123-141`, `client/ui/dialogs/event_dialog.py:107-110`, `client/core/events.py:268-269`
 - [P140-16](achados/P140.md) A janela do evento diz que não leu as respostas e, logo depois, que ninguém vai (confirmado) `client/ui/dialogs/event_dialog.py:242-247`
 - [P140-17](achados/P140.md) O número de quem vai é um na linha da conversa e outro na janela do evento (confirmado) `client/ui/dialogs/event_dialog.py:234-247`, `client/core/events.py:109-116`, `client/core/events.py:151-154`
@@ -1588,9 +1588,35 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-16](achados/P147.md) O aviso de reinício aparece de novo ao voltar à opção que está em uso (confirmado) `client/ui/dialogs/settings_dialog.py:4399-4404`, `client/ui/dialogs/settings_dialog.py:5693-5702`, `client/core/connection_engine.py:172-174`
 - [P147-17](achados/P147.md) Na primeira configuração do servidor personalizado, mudar uma opção que repinta a lista faz o OK falhar (confirmado) `client/ui/dialogs/settings_dialog.py:5055-5060`, `client/ui/dialogs/settings_dialog.py:5071-5090`, `client/main_window/settings.py:114-130`, `client/main.py:783`, `client/main.py:1453`, `client/main_
 - [P147-19](achados/P147.md) Boa parte da validação nunca pode recusar nada (confirmado) `client/ui/dialogs/settings_dialog.py:4057-4103`, `client/ui/dialogs/settings_dialog.py:4127-4199`, `client/ui/dialogs/settings_dialog.py:5632-5635`, `client/ui/dialogs/numeric_fields.py:67-71`
+- [P152-12](achados/P152.md) Depois de cancelar, falhar ou responder Não, ninguém devolve o foco ao botão, que foi desligado no meio do caminho (não confirmado) `client/ui/dialogs/transcription_tab.py:1389-1395`, `client/ui/dialogs/transcription_tab.py:1425-1429`, `client/ui/dialogs/transcription_whisper_cpp.py:354-356`
+- [P152-13](achados/P152.md) Perguntas sobre as bibliotecas CUDA e o whisper.cpp ignoram as cópias que já vêm de outro lugar (confirmado) `client/ui/dialogs/transcription_tab.py:1282-1291`, `client/ui/dialogs/transcription_tab.py:1087-1099`, `client/ui/dialogs/transcription_tab.py:1318`, `client/ui/dialogs/transcription_whisper_cpp.py:3
+- [P152-14](achados/P152.md) Aplicar com um download em andamento esconde o botão Aplicar, embora a pasta nova continue pendente (confirmado) `client/ui/dialogs/transcription_tab.py:1839-1851`, `client/ui/dialogs/settings_dialog.py:5629-5645`
+- [P152-15](achados/P152.md) Falta de espaço para o CUDA ou o whisper.cpp manda escolher outra pasta para os modelos, o que não muda nada (confirmado) `client/ui/dialogs/transcription_tab.py:221-224`
+- [P152-16](achados/P152.md) A recusa por falta de espaço pode dizer que são necessários 3,0 GB e há 3,0 GB livres (confirmado) `client/ui/dialogs/transcription_tab.py:220-224`, `client/ui/dialogs/transcription_tab.py:277-279`, `client/ui/dialogs/transcription_queue.py:50-54`
+- [P152-17](achados/P152.md) Os avisos da aba podem falar do componente errado quando o modelo escolhido é próprio e o componente está em automático (confirmado) `client/ui/dialogs/transcription_tab.py:1004-1013`, `client/core/transcription/message_run.py:384-399`
+- [P152-18](achados/P152.md) O campo de avisos é reescrito mesmo sem mudança, o que leva o cursor de volta ao começo durante a leitura (provável) `client/ui/dialogs/transcription_tab.py:1076-1085`, `client/ui/dialogs/transcription_tab.py:1098`, `client/ui/dialogs/transcription_tab.py:1515-1522`
+- [P152-19](achados/P152.md) O aviso de que o modelo guardado não existe mais continua na tela depois que a pessoa escolhe outro (confirmado) `client/ui/dialogs/transcription_tab.py:944-953`, `client/ui/dialogs/transcription_tab.py:1066`, `client/ui/dialogs/transcription_tab.py:1161-1168`, `client/ui/dialogs/transcription_whisper_cpp.py:130
+- [P152-20](achados/P152.md) Um modelo, versão ou biblioteca achado danificado continua aparecendo como "instalado" (confirmado) `client/ui/dialogs/transcription_tab.py:303-308`, `client/ui/dialogs/transcription_tab.py:776-781`, `client/ui/dialogs/transcription_tab.py:1089-1098`, `client/ui/dialogs/transcription_whisper_cpp.py:
+- [P152-21](achados/P152.md) A marca de danificado se perde ao fechar Configurações e não acompanha a pasta (confirmado) `client/ui/dialogs/transcription_tab.py:430-433`, `client/ui/dialogs/transcription_tab.py:1108-1109`, `client/ui/dialogs/transcription_whisper_cpp.py:144-146`
+- [P152-22](achados/P152.md) Aplicar enquanto a medição de uma instalação roda abre duas ações uma dentro da outra (provável) `client/ui/dialogs/transcription_tab.py:1378-1395`, `client/ui/dialogs/transcription_tab.py:1259-1291`, `client/ui/dialogs/transcription_tab.py:1852-1876`, `client/ui/dialogs/transcription_whisper_cpp
+- [P152-23](achados/P152.md) A pasta nova só é registrada depois que todos os modelos foram movidos, e nada do resto de Configurações foi salvo até lá (confirmado) `client/ui/dialogs/transcription_tab.py:1873-1876`, `client/ui/dialogs/settings_dialog.py:4982-5007`
 
-### neonize_bridge: 15
+### neonize_bridge: 29
 
+- [P166-10](achados/P166.md) Uma mensagem de botão com JSON inesperado derruba as ações de pedido da conversa inteira (confirmado) `neonize_bridge/commerce_orders.py:103-109`, `neonize_bridge/commerce_orders.py:128-152`, `neonize_bridge/commerce_orders.py:200-206`, `neonize_bridge/commerce_orders.py:252-254`
+- [P166-11](achados/P166.md) Pedido com mais de 300 mensagens depois dele não pode mais ser confirmado (confirmado) `neonize_bridge/commerce_orders.py:128-135`, `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:240-251`
+- [P166-12](achados/P166.md) Pedido respondido pelo celular continua aguardando resposta no WinZapp (não confirmado) `neonize_bridge/commerce_orders.py:58-69`, `neonize_bridge/commerce_orders.py:208-238`
+- [P166-13](achados/P166.md) Envio do carrinho não é protegido contra repetição nem contra mudança durante o envio (confirmado) `neonize_bridge/commerce_cart.py:150-168`, `neonize_bridge/commerce_cart.py:217-229`
+- [P166-17](achados/P166.md) Comentário próprio é guardado com o relógio do computador, não com a hora do servidor (confirmado) `neonize_bridge/comments.py:263-271`, `neonize_bridge/comment_routes.py:184-190`
+- [P166-18](achados/P166.md) Comentário só com foto, figurinha ou áudio aparece como linha sem conteúdo (confirmado) `neonize_bridge/comments.py:182-193`, `neonize_bridge/comments.py:274-303`, `client/ui/dialogs/community_comments.py:155-161`
+- [P166-19](achados/P166.md) A contagem de respostas muda depois de abrir a janela, porque os dois lados contam as apagadas de modo diferente (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:997`, `neonize_bridge/comment_routes.py:120-122`, `client/ui/dialogs/community_comments.py:78-94`, `client/ui/dialogs/community_comments.
+- [P166-20](achados/P166.md) Apagamento de comentário é ignorado quando o autor chega na outra forma do endereço (não confirmado) `neonize_bridge/comments.py:339-349`, `neonize_bridge/group_receipts.py:66-80`
+- [P166-21](achados/P166.md) Rotas de envio em base64 mandam a resposta sem a citação quando a mensagem citada não está guardada (confirmado) `neonize_bridge/chat_sending.py:105-107`, `neonize_bridge/chat_sending.py:139-164`, `neonize_bridge/server.py:3135-3152`
+- [P166-22](achados/P166.md) Corpo inesperado e falhas definidas saem com a resposta errada nas rotas de envio (confirmado) `neonize_bridge/chat_sending.py:76-80`, `neonize_bridge/chat_sending.py:86-103`, `neonize_bridge/communities.py:244-251`, `neonize_bridge/communities.py:288-296`, `neonize_bridge/communities.py:388-39
+- [P166-24](achados/P166.md) Texto com metade de emoji não é limpo em comentários, notas de pedido e localização (provável) `neonize_bridge/comment_routes.py:164`, `neonize_bridge/comments.py:239-242`, `neonize_bridge/commerce_cart.py:159-164`, `neonize_bridge/commerce_orders.py:186-190`, `neonize_bridge/chat_sending.py:11
+- [P166-25](achados/P166.md) Pedir algo à ponte durante a exclusão recria a conta e pode impedir a limpeza (confirmado) `neonize_bridge/cleanup.py:97-113`, `neonize_bridge/cleanup.py:74-91`, `neonize_bridge/server.py:2523-2534`
+- [P166-28](achados/P166.md) Lista de participantes da comunidade diz que não há administradores quando a consulta falha (confirmado) `neonize_bridge/communities.py:376-380`
+- [P166-29](achados/P166.md) Retirar pedido de entrada é dado como feito quando a resposta não confirma ninguém (não confirmado) `neonize_bridge/community_membership.py:81-85`, `neonize_bridge/community_membership.py:128-133`
 - [P174-07](achados/P174.md) Reação, voto, resposta a evento e fixação gravam a que chega por último, não a mais nova (provável) `neonize_bridge/store.py:701-722`, `neonize_bridge/store.py:739-749`, `neonize_bridge/store.py:785-791`, `neonize_bridge/server.py:317-331`, `neonize_bridge/server.py:603-615`
 - [P174-08](achados/P174.md) A mesma pessoa pode ter duas reações ou dois votos, um pelo número e outro pelo LID (não confirmado) `neonize_bridge/store.py:44-46`, `neonize_bridge/store.py:36-38`, `neonize_bridge/server.py:327-331`, `neonize_bridge/server.py:612-615`, `neonize_bridge/server.py:633-655`
 - [P174-11](achados/P174.md) Configuração de status sem modo definido é lida como 'compartilhar somente com' (não confirmado) `neonize_bridge/status_privacy.py:68-75`, `neonize_bridge/status_privacy.py:108-111`, `neonize_bridge/app_state_mirror.py:331-341`
@@ -1607,7 +1633,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P174-27](achados/P174.md) Mensagens do mesmo segundo vindas do histórico podem ficar em ordem invertida (não confirmado) `neonize_bridge/store.py:960-968`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/store.py:568-577`
 - [P174-28](achados/P174.md) Falha real ao acrescentar uma coluna na abertura é tratada como coluna que já existe (provável) `neonize_bridge/store.py:222-277`
 
-## Desempenho: 259
+## Desempenho: 263
 
 ### .serena: 1
 
@@ -1897,8 +1923,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 
-### neonize_bridge: 4
+### neonize_bridge: 8
 
+- [P166-15](achados/P166.md) Rotas de carrinho e de comentários leem disco e banco no laço de eventos da ponte (confirmado) `neonize_bridge/comment_routes.py:93`, `neonize_bridge/comment_routes.py:102-122`, `neonize_bridge/comment_routes.py:189-190`, `neonize_bridge/commerce_cart.py:182-215`, `neonize_bridge/commerce_cart.
+- [P166-16](achados/P166.md) Cada comentário recebido relê e ordena todos os comentários do grupo (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:1055-1061`, `neonize_bridge/store.py:55`
+- [P166-23](achados/P166.md) Decodificação de arquivo em base64 roda no laço de eventos (confirmado) `neonize_bridge/chat_sending.py:89-93`, `neonize_bridge/chat_sending.py:128-164`, `neonize_bridge/authentication.py:38`
+- [P166-27](achados/P166.md) Cada mensagem de conversa temporária regrava o mesmo tempo com a trava do banco presa (confirmado) `neonize_bridge/chat_timers.py:168-183`, `neonize_bridge/chat_aliases.py:76-86`, `neonize_bridge/server.py:1110-1158`
 - [P174-15](achados/P174.md) O banco da ponte só cresce: status vencidos, recibos e publicações de canal nunca são removidos (confirmado) `neonize_bridge/store.py:47-49`, `neonize_bridge/store.py:58-62`, `neonize_bridge/store.py:68-71`, `neonize_bridge/store.py:874-890`, `neonize_bridge/store.py:1316-1334`, `neonize_bridge/server.py:341
 - [P174-17](achados/P174.md) Busca de publicação de canal por id varre a tabela inteira (confirmado) `neonize_bridge/store.py:861-871`, `neonize_bridge/store.py:918-937`, `neonize_bridge/store.py:58-62`, `neonize_bridge/server.py:556-570`
 - [P174-18](achados/P174.md) Cada página de mensagens agrupa todos os comentários do banco (confirmado) `neonize_bridge/store.py:970-994`, `neonize_bridge/store.py:1048-1053`

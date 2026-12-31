@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 109
+# Achados de gravidade alta: 112
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 101
+## Bugs: 104
 
 ### .serena: 5
 
@@ -137,8 +137,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-01](achados/P137.md) Aba Mídia de uma conversa que não está aberta responde, reage e favorita na conversa que está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1814`, `client/ui/dialogs/conversation_data_dialog.py:1851-1862`, `client/ui/conversation_panel/message_menu.py:801-814`, `client/ui/conversation_pa
 - [P137-02](achados/P137.md) Ao abrir os dados de um contato, o foco é levado para a Visão geral mesmo se a pessoa já está em outra aba (confirmado) `client/ui/dialogs/conversation_data_dialog.py:989-990`, `client/ui/dialogs/conversation_data_dialog.py:217-220`, `client/ui/dialogs/conversation_data_dialog.py:1962`, `client/ui/dialogs/conversation_
 
-### neonize_bridge: 1
+### neonize_bridge: 4
 
+- [P166-01](achados/P166.md) Mensagem enviada ao @lid sai permanente em conversa temporária quando a linha do @lid ainda não tem o tempo (confirmado) `neonize_bridge/chat_timers.py:156-166`, `neonize_bridge/store.py:299-305`, `neonize_bridge/store.py:478-488`, `neonize_bridge/server.py:2982-2989`
+- [P166-02](achados/P166.md) Mudança do tempo de um grupo mantém a data antiga da configuração, e o cliente pode apagar mensagens permanentes (confirmado) `neonize_bridge/chat_timers.py:168-177`, `neonize_bridge/server.py:1172-1175`, `neonize_bridge/chat_listing.py:97-102`, `client/core/expired_group_messages.py:36-66`
+- [P166-08](achados/P166.md) Criar comunidade pode falhar sempre por campo obrigatório não preenchido (não confirmado) `neonize_bridge/communities.py:254-260`
 - [P174-29](achados/P174.md) Item reservado de segurança (provável) `neonize_bridge/store.py`, `neonize_bridge/server.py`
 
 ## Desempenho: 8

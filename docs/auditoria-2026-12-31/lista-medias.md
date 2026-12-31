@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1092
+# Achados de gravidade média: 1111
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 939
+## Bugs: 955
 
 ### .serena: 8
 
@@ -930,7 +930,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 36
+### client/ui/dialogs: 46
 
 - [P137-03](achados/P137.md) Responder na aba Mídia da conversa aberta entra em modo de resposta atrás da janela, sem aviso (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1783-1789`, `client/ui/dialogs/conversation_data_dialog.py:85-92`, `client/ui/conversation_panel/message_menu.py:801-814`
 - [P137-04](achados/P137.md) Falha ao buscar os dados do grupo é mostrada como grupo com 0 participantes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:843-850`, `client/ui/dialogs/conversation_data_dialog.py:903-904`, `client/ui/dialogs/conversation_data_dialog.py:1160-1206`, `client/main_window/groups.
@@ -944,17 +944,17 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-17](achados/P137.md) Remover, promover ou rebaixar volta para o primeiro participante e não diz que deu certo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1253`, `client/ui/dialogs/conversation_data_dialog.py:2134-2141`
 - [P137-29](achados/P137.md) Enter em um participante pode abrir a conversa com a janela modal ainda ativa (não confirmado) `client/ui/dialogs/conversation_data_dialog.py:2056-2062`, `client/ui/dialogs/common_groups_tab.py:96-104`, `client/ui/dialogs/conversation_starred_tab.py:13-17`, `client/ui/dialogs/conversation_starr
 - [P137-30](achados/P137.md) Salvar, editar ou apagar o contato destrói o botão que tinha o foco (provável) `client/ui/dialogs/conversation_data_dialog.py:1925-1954`, `client/ui/dialogs/conversation_data_dialog.py:1981-1986`, `client/ui/dialogs/conversation_data_dialog.py:2012-2016`, `client/ui/dialogs/conv
-- [P140-02](achados/P140.md) Trocar a categoria com texto na busca não muda nada: a lista continua com os resultados da busca (confirmado) `client/ui/dialogs/emoji_picker.py:2765-2767`, `client/ui/dialogs/emoji_picker.py:2669-2716`, `client/ui/dialogs/emoji_picker.py:2513-2517`
-- [P140-03](achados/P140.md) Enter na categoria insere o primeiro emoji ou manda a reação, em vez de só escolher a categoria (provável) `client/ui/dialogs/emoji_picker.py:2634-2640`, `client/ui/dialogs/emoji_picker.py:2654`, `client/ui/dialogs/emoji_picker.py:2872-2876`, `client/ui/dialogs/event_dialog.py:83-97`
+- [P140-02](achados/P140.md) Trocar a categoria com texto na busca não muda nada: a lista continua com os resultados da busca (confirmado) `client/ui/dialogs/emoji_picker.py:2770-2772`, `client/ui/dialogs/emoji_picker.py:2680-2724`, `client/ui/dialogs/emoji_picker.py:2513-2517`
+- [P140-03](achados/P140.md) Enter na categoria insere o primeiro emoji ou manda a reação, em vez de só escolher a categoria (provável) `client/ui/dialogs/emoji_picker.py:2638-2646`, `client/ui/dialogs/emoji_picker.py:2662`, `client/ui/dialogs/emoji_picker.py:2871-2875`, `client/ui/dialogs/event_dialog.py:83-97`
 - [P140-04](achados/P140.md) A busca de emojis não funciona em tcheco, italiano, romeno e árabe, nem com os exemplos da própria dica (confirmado) `client/ui/dialogs/emoji_picker.py:2120-2127`, `client/ui/dialogs/emoji_picker.py:33-36`, `client/ui/dialogs/emoji_picker.py:2622`
-- [P140-12](achados/P140.md) No Neonize não dá para editar um evento que tem ligação sem perder a ligação (confirmado) `client/ui/dialogs/event_dialog.py:86-87`, `client/ui/dialogs/event_dialog.py:157-165`, `neonize_bridge/events.py:371-372`, `neonize_bridge/events.py:270-271`
-- [P140-13](achados/P140.md) No Neonize a janela oferece evento com ligação, que é sempre recusado depois de fechar, e o texto se perde (confirmado) `client/ui/dialogs/event_dialog.py:82-88`, `client/ui/dialogs/event_dialog.py:157-169`, `client/ui/conversation_panel/event_messages.py:36-45`, `neonize_bridge/events.py:326-327`
+- [P140-12](achados/P140.md) No Neonize não dá para editar um evento que tem ligação sem perder a ligação (confirmado) `client/ui/dialogs/event_dialog.py:86-87`, `client/ui/dialogs/event_dialog.py:157-165`, `neonize_bridge/events.py:357-358`, `neonize_bridge/events.py:267-268`
+- [P140-13](achados/P140.md) No Neonize a janela oferece evento com ligação, que é sempre recusado depois de fechar, e o texto se perde (confirmado) `client/ui/dialogs/event_dialog.py:82-88`, `client/ui/dialogs/event_dialog.py:157-169`, `client/ui/conversation_panel/event_messages.py:36-45`, `neonize_bridge/events.py:333-334`
 - [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
 - [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
 - [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`
 - [P145-05](achados/P145.md) O campo do atalho global não diz nada ao gravar, recusar ou apagar, e engole o Enter (provável) `client/ui/dialogs/settings_dialog.py:151-215`, `client/main_window/settings.py:258-287`, `client/ui/dialogs/shortcut_capture.py:97-122`
 - [P145-06](achados/P145.md) A prévia do som de alerta toca o pacote salvo, e não o pacote escolhido na tela (confirmado) `client/ui/dialogs/settings_dialog.py:1362-1373`, `client/ui/dialogs/settings_dialog.py:3821-3834`, `client/ui/dialogs/settings_dialog.py:3252-3266`, `client/main_window/settings.py:1194-1199`, `clien
-- [P146-01](achados/P146.md) Depois de Aplicar, mudar os sons de eventos vale na hora e Cancelar não desfaz (confirmado) `client/ui/dialogs/settings_dialog.py:3718-3731`, `client/ui/dialogs/settings_dialog.py:3733-3749`, `client/ui/dialogs/settings_dialog.py:4935`, `client/core/sound_system.py:1267-1274`
+- [P146-01](achados/P146.md) Depois de Aplicar, mudar os sons de eventos vale na hora e Cancelar não desfaz (confirmado) `client/ui/dialogs/settings_dialog.py:3718-3731`, `client/ui/dialogs/settings_dialog.py:3733-3749`, `client/ui/dialogs/settings_dialog.py:4935`, `client/core/sound_system.py:1274-1278`
 - [P146-02](achados/P146.md) Reabrir as Configurações antes de reiniciar troca a porta do servidor personalizado pela porta antiga (confirmado) `client/ui/dialogs/settings_dialog.py:3087-3091`, `client/ui/dialogs/settings_dialog.py:4739-4748`, `client/main_window/wpp_server.py:1005-1007`
 - [P146-03](achados/P146.md) Mudar o endereço do servidor personalizado leva os pedidos para o servidor novo e deixa o canal de eventos no antigo (confirmado) `client/ui/dialogs/settings_dialog.py:2543-2573`, `client/ui/dialogs/settings_dialog.py:4747-4748`, `client/main_window/settings.py:1517-1534`, `client/main_window/connection.py:1202`
 - [P146-04](achados/P146.md) Só passar por outro pacote de sons apaga em silêncio o toque de alerta escolhido (confirmado) `client/ui/dialogs/settings_dialog.py:3485-3492`, `client/ui/dialogs/settings_dialog.py:3245-3272`, `client/ui/dialogs/settings_dialog.py:4941-4948`
@@ -968,9 +968,25 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-04](achados/P147.md) Ter um aparelho, pasta ou arquivo salvo que não está presente impede salvar qualquer outra mudança (confirmado) `client/ui/dialogs/settings_dialog.py:4037-4055`, `client/ui/dialogs/settings_dialog.py:4209-4253`, `client/ui/dialogs/settings_dialog.py:4270-4294`, `client/ui/dialogs/settings_dialog.py:4298-4301`, 
 - [P147-05](achados/P147.md) Abrir a página Áudio e dar OK desfaz a troca rápida de aparelhos (confirmado) `client/ui/dialogs/settings_dialog.py:4270-4285`, `client/ui/dialogs/settings_dialog.py:4767-4775`, `client/ui/dialogs/settings_lazy.py:119-126`, `client/main_window/quick_audio_devices.py:62-74`
 - [P147-06](achados/P147.md) Depois de Aplicar, o que se muda nos sons vale na hora e Cancelar não desfaz (confirmado) `client/ui/dialogs/settings_dialog.py:4935`, `client/ui/dialogs/settings_dialog.py:3718-3749`, `client/ui/dialogs/settings_dialog.py:3110-3111`, `client/core/sound_system.py:1274-1278`
+- [P152-01](achados/P152.md) Com o componente em "Automático", a aba mostra os modelos do faster-whisper mesmo quando a transcrição usa o whisper.cpp (confirmado) `client/ui/dialogs/transcription_whisper_cpp.py:111-121`, `client/ui/dialogs/transcription_tab.py:772-782`, `client/ui/dialogs/transcription_precision.py:113-117`, `client/core/transcription/preferenc
+- [P152-02](achados/P152.md) OK em uma janela de Configurações aberta antes desfaz a pasta dos modelos escolhida em outra conta e move os arquivos de volta (confirmado) `client/ui/dialogs/transcription_tab.py:1838-1876`, `client/ui/dialogs/transcription_tab.py:1221-1230`, `client/ui/dialogs/transcription_tab.py:1624`
+- [P152-03](achados/P152.md) Perguntas, avisos e progresso abertos das janelas de CUDA, whisper.cpp e pastas usam a janela desabilitada como dona, e o foco se perde ao fechar (provável) `client/ui/dialogs/transcription_tab.py:1304-1306`, `client/ui/dialogs/transcription_tab.py:1319-1322`, `client/ui/dialogs/transcription_tab.py:1378-1395`, `client/ui/dialogs/transcription_tab.py:2010
+- [P152-04](achados/P152.md) Instalar o CUDA ou o whisper.cpp em segundo plano deixa o foco em um botão desligado, sem Cancelar por perto (provável) `client/ui/dialogs/transcription_tab.py:480-487`, `client/ui/dialogs/transcription_tab.py:1291`, `client/ui/dialogs/transcription_whisper_cpp.py:325-330`, `client/ui/dialogs/transcription_background.p
+- [P152-05](achados/P152.md) A aba já montada não percebe um download em segundo plano iniciado em outra página, e "Sim" para baixar não faz nada (confirmado) `client/ui/dialogs/transcription_tab.py:663-664`, `client/ui/dialogs/transcription_tab.py:1259-1291`, `client/ui/dialogs/transcription_background.py:68-76`, `client/ui/dialogs/transcription_queue.py:1
+- [P152-06](achados/P152.md) Depois de um reparo cancelado ou que falhou, Baixar fica desligado e só resta Reparar, que apaga o que já tinha sido baixado (confirmado) `client/ui/dialogs/transcription_tab.py:1103-1116`, `client/ui/dialogs/transcription_tab.py:1443-1467`, `client/ui/dialogs/transcription_tab.py:156-170`, `client/ui/dialogs/transcription_whisper_cpp.p
+- [P152-08](achados/P152.md) Escolher uma pasta que já tem outras coisas faz a aba listar e ler em voz alta todas as subpastas e sugerir apagá-las (confirmado) `client/ui/dialogs/transcription_tab.py:244-254`, `client/ui/dialogs/transcription_tab.py:738`, `client/ui/dialogs/transcription_tab.py:1715`, `client/ui/dialogs/transcription_tab.py:1737-1744`, `clie
+- [P152-09](achados/P152.md) Passar pelas opções do componente com as setas apaga em silêncio o modelo escolhido e as marcas de download (confirmado) `client/ui/dialogs/transcription_whisper_cpp.py:123-134`, `client/ui/dialogs/transcription_tab.py:790-805`, `client/ui/dialogs/transcription_tab.py:893-904`, `client/ui/dialogs/transcription_model_mar
+- [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
+- [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
 
-### neonize_bridge: 7
+### neonize_bridge: 13
 
+- [P166-03](achados/P166.md) O tempo das mensagens temporárias aceita informação velha por cima da nova (confirmado) `neonize_bridge/chat_timers.py:168-187`
+- [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1303-1326`
+- [P166-05](achados/P166.md) Pedidos procuram e gravam por um endereço só, sem considerar o outro da mesma conversa (provável) `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:235-238`, `neonize_bridge/commerce_orders.py:240-251`, `client/main_window/sending.py:996-1060`
+- [P166-06](achados/P166.md) O carrinho muda de lugar quando o app aprende o @lid do vendedor (confirmado) `neonize_bridge/commerce_cart.py:123-137`, `neonize_bridge/commerce_cart.py:155-158`, `neonize_bridge/business.py:131`, `client/main_window/commerce.py:71-77`
+- [P166-07](achados/P166.md) Reação em grupo de avisos sai sem cifra se a janela de respostas não foi usada antes (provável) `neonize_bridge/comment_routes.py:75-100`, `neonize_bridge/server.py:719-733`
+- [P166-09](achados/P166.md) Recusar um pedido envia duas mensagens e, se a segunda falha, nada fica registrado (confirmado) `neonize_bridge/commerce_orders.py:221-238`, `neonize_bridge/commerce_orders.py:260-262`, `neonize_bridge/commerce_orders.py:300-303`
 - [P174-01](achados/P174.md) Página anterior de mensagens pula ou repete as que têm o mesmo segundo da âncora (confirmado) `neonize_bridge/store.py:949-967`
 - [P174-02](achados/P174.md) Aviso de mensagem apagada ocupa o lugar de uma mensagem não lida, que fica sem confirmação de leitura (confirmado) `neonize_bridge/store.py:1063-1087`, `neonize_bridge/store.py:1222-1227`, `neonize_bridge/store.py:157`, `neonize_bridge/unread_rule.py:14-21`, `neonize_bridge/chat_listing.py:162-169`, `neonize_bridg
 - [P174-03](achados/P174.md) Bloco de histórico regrava por cima de mensagem já editada, apagada ou reproduzida (confirmado) `neonize_bridge/store.py:568-592`, `neonize_bridge/server.py:1748-1812`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/server.py:472-481`, `neonize_bridge/server.py:270-275`
@@ -979,7 +995,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P174-10](achados/P174.md) Quem vê meu status pode aparecer como 'meus contatos' em conta pareada antes de a ponte guardar essa configuração (não confirmado) `neonize_bridge/status_privacy.py:100-112`, `neonize_bridge/app_state_mirror.py:16-21`, `neonize_bridge/app_state_mirror.py:194-201`, `neonize_bridge/chat_archive.py:106`, `neonize_bridge/chat_archive
 - [P174-25](achados/P174.md) Fixadas são procuradas só pelo endereço pedido, não pelos dois da conversa (provável) `neonize_bridge/server.py:3783-3785`, `neonize_bridge/store.py:724-730`, `neonize_bridge/server.py:410-416`, `neonize_bridge/server.py:448`
 
-## Desempenho: 153
+## Desempenho: 156
 
 ### client: 8
 
@@ -1153,16 +1169,19 @@ Cada linha leva ao arquivo com o achado completo.
 - [P125-22](achados/P125.md) "Continuar de onde parou" pode fazer a abertura ler até cinco mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/reading_position.py:64-68`, `client/core/reading_position.py:37-39`, `client/core/reading_position.py:137-152`, `client/ui/conversation_panel/conversation_navigation.py:2
 - [P128-15](achados/P128.md) Iniciar o PortAudio na primeira gravação trava a janela (confirmado) `client/ui/conversation_panel/voice_recording.py:274-287`, `client/core/portaudio_session.py:18-43`
 
-### client/ui/dialogs: 6
+### client/ui/dialogs: 7
 
 - [P137-06](achados/P137.md) A lista de mídias inteira é refeita na thread da janela, mesmo com a aba fechada (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1323-1368`, `client/ui/dialogs/conversation_data_dialog.py:1541-1553`, `client/ui/dialogs/conversation_data_dialog.py:1416-1420`, `client/ui/dialogs/conv
 - [P137-07](achados/P137.md) Marcar um tipo de mídia com Espaço ou Enter refaz a lista duas vezes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1447-1480`, `client/core/media_tab_status.py:19-21`
 - [P137-08](achados/P137.md) Pesquisar e montar linhas da aba Mídia varre a conversa aberta para cada remetente sem nome (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1331-1345`, `client/ui/dialogs/conversation_media_search.py:10-21`, `client/ui/conversation_panel/message_rendering.py:88-116`, `client/core/message_id_i
 - [P137-15](achados/P137.md) Trocar o nome do grupo, promover ou editar um contato relê todo o histórico de mídias do banco (confirmado) `client/ui/dialogs/conversation_data_dialog.py:838-843`, `client/ui/dialogs/conversation_data_dialog.py:883-887`, `client/ui/dialogs/conversation_data_dialog.py:1489-1514`, `client/core/group_media_hi
 - [P137-18](achados/P137.md) A lista de participantes é montada e repintada por inteiro na thread da janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1235`, `client/ui/dialogs/conversation_data_dialog.py:1121-1149`, `client/ui/dialogs/conversation_data_dialog.py:1062-1082`
-- [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2769-2771`
+- [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
+- [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
-### neonize_bridge: 2
+### neonize_bridge: 4
 
+- [P166-14](achados/P166.md) Falha no catálogo leva a uma segunda consulta que o WhatsApp não responde mais, por 30 segundos (confirmado) `neonize_bridge/commerce_common.py:88-99`, `neonize_bridge/commerce_cart.py:139-148`, `neonize_bridge/business.py:71-79`, `client/core/commerce.py:258-280`
+- [P166-26](achados/P166.md) Abrir uma comunidade baixa de novo todos os grupos da conta com todos os participantes (provável) `neonize_bridge/communities.py:309-338`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:145-162`, `client/core/communities.py:94-114`
 - [P174-05](achados/P174.md) A cada abertura todos os avisos de mensagem apagada são reaplicados, um commit para cada, na thread do laço (confirmado) `neonize_bridge/store.py:687-699`, `neonize_bridge/store.py:645-662`, `neonize_bridge/server.py:270-275`, `neonize_bridge/server.py:2492-2508`, `neonize_bridge/server.py:2524-2526`
 - [P174-06](achados/P174.md) O envio de figurinha grava e lê o banco dentro do laço do aiohttp (confirmado) `neonize_bridge/stickers.py:413`, `neonize_bridge/stickers.py:436-437`, `neonize_bridge/stickers.py:461`, `neonize_bridge/server.py:2979-3014`, `neonize_bridge/server.py:3016-3034`
