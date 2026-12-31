@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1394
+# Achados de gravidade baixa: 1436
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1186
+## Bugs: 1223
 
 ### .serena: 8
 
@@ -268,7 +268,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-26](achados/P025.md) Lista de opções do Chrome, lista de sessões e função de remoção que ninguém usa (confirmado) `client/api_patches/src/util/sessionUtil.ts:20-50`, `client/api_patches/src/util/sessionUtil.ts:53`, `client/api_patches/src/util/sessionUtil.ts:88-92`
 - [P025-27](achados/P025.md) O comentário e o registro do token atribuem a perda do pareamento ao arquivo errado (confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:5-34`, `client/main_window/session_lifecycle.py:718-729`, `docs/traps/profile-recovery.md`
 
-### client/core: 223
+### client/core: 251
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -313,10 +313,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P030-16](achados/P030.md) Ligação que cai por falta de conexão termina sem o som de fim (confirmado) `client/core/call_teardown.py:23-37`, `client/core/call_teardown.py:120-131`, `client/core/call_tone_player.py:148-162`
 - [P030-17](achados/P030.md) Uma segunda queda logo depois da volta pode deixar a ligação sem vigia (provável) `client/core/call_teardown.py:52-57`, `client/core/call_teardown.py:97-110`
 - [P030-18](achados/P030.md) Um servidor antigo desliga o aviso de microfone mudo até o WinZapp ser reiniciado (provável) `client/core/call_mute_state.py:34`, `client/core/call_mute_state.py:91-92`
-- [P030-19](achados/P030.md) Se o aparelho de som falha, o toque de espera deixa de repetir e não pode ser parado (confirmado) `client/core/call_tone_player.py:75-95`, `client/core/sound_system.py:1296-1340`
+- [P030-19](achados/P030.md) Se o aparelho de som falha, o toque de espera deixa de repetir e não pode ser parado (confirmado) `client/core/call_tone_player.py:75-95`, `client/core/sound_system.py:1304-1345`
 - [P030-21](achados/P030.md) O cache de tons não muda quando a síntese muda (confirmado) `client/core/call_tones.py:42-46`, `client/core/call_tone_player.py:65-73`
 - [P030-22](achados/P030.md) Duas linhas da tabela de toques têm a marca de modulação que parece trocada (não confirmado) `client/core/call_tone_data.py:48`, `client/core/call_tone_data.py:156`, `client/core/call_tone_data.py:112`
 - [P030-25](achados/P030.md) Um resumo de novidades em árabe sem letras latinas minúsculas seria lido como título de seção (confirmado) `client/core/changelog_diff.py:69-71`, `client/core/changelog_diff.py:94-98`
+- [P031-05](achados/P031.md) Convite de administrador pendente desaparece quando a pessoa segue o canal com outro tipo de endereço (não confirmado) `client/core/channels.py:140-152`, `client/ui/dialogs/channel_admins.py:186`
+- [P031-06](achados/P031.md) Quando a leitura das pessoas do canal falha, a lista mostra só "Você" em vez de dizer que falhou (confirmado) `client/core/channels.py:150-151`, `client/ui/dialogs/channel_admins.py:182-199`
+- [P031-09](achados/P031.md) A validade do convite de canal ou de grupo é guardada e nunca é mostrada (confirmado) `client/core/channel_invites.py:46-50`, `client/core/channel_invites.py:65-71`, `client/core/invite_fields.py:20-26`, `client/core/group_invites.py:43`
+- [P031-11](achados/P031.md) A conversa vazia com empresa atendida pela Meta ou por um parceiro traz o aviso que os dados do contato evitam (confirmado) `client/core/chat_notices.py:28-41`, `client/core/chat_notices.py:53-68`, `client/ui/conversation_panel/message_rendering.py:1341-1350`
+- [P031-12](achados/P031.md) Lista personalizada com filtro diz "Nenhuma conversa nesta lista" quando a lista tem conversas (confirmado) `client/core/chat_list_placeholder.py:23-29`, `client/main_window/chat_list.py:2043-2045`
+- [P031-13](achados/P031.md) A exportação fica muda enquanto pula mensagens (confirmado) `client/core/chat_export.py:192-206`, `client/core/sync_progress.py:42-55`
+- [P031-14](achados/P031.md) "N mensagens não lidas" nas linhas de conversa usa uma forma só de plural (confirmado) `client/core/chat_row_text.py:16-24`, `translations/pl/LC_MESSAGES/winzapp.po`, `translations/cs/LC_MESSAGES/winzapp.po`, `translations/ro/LC_MESSAGES/winzapp.po`, `translations/ar/LC_MESSAGES/winzapp
+- [P031-16](achados/P031.md) A opção "Média (SpeexDSP)" é oferecida onde a biblioteca não existe (confirmado) `client/core/classic_noise_reduction.py:42-93`, `client/ui/dialogs/noise_reducer_dialog.py:79-82`, `build.py:1063-1072`, `.github/workflows/build-windows.yml:110-114`
+- [P031-17](achados/P031.md) O redutor SpeexDSP atrasa o áudio em 20 ms e perde o fim da gravação (provável) `client/core/classic_noise_reduction.py:99-115`
+- [P031-18](achados/P031.md) Baixar os sons antigos não registra a causa da falha e sempre culpa a internet (confirmado) `client/core/classic_sounds_download.py:173-201`, `client/ui/dialogs/settings_dialog.py:3455-3483`
+- [P031-19](achados/P031.md) O download dos sons antigos não pode ser cancelado e não tem prazo total (confirmado) `client/core/classic_sounds_download.py:229-246`, `client/core/classic_sounds_download.py:132-138`, `client/ui/dialogs/settings_dialog.py:3455-3472`
+- [P031-21](achados/P031.md) Uma falha no meio da instalação dos sons antigos deixa parte dos arquivos trocada (confirmado) `client/core/classic_sounds_download.py:204-226`, `client/core/classic_sounds_download.py:229-240`
+- [P031-23](achados/P031.md) Classe de espera do PIN que ninguém usa, ao lado da que vale (confirmado) `client/core/chat_lock_vault.py:342-367`, `client/core/chat_lock_vault.py:287-319`
 - [P033-06](achados/P033.md) O salvamento de reserva pode apagar da próxima abertura o vínculo entre o @lid e o número (confirmado) `client/core/database.py:1768-1793`, `client/core/database.py:2054-2060`, `client/main_window/identity.py:405-421`, `client/core/account_merge.py:253-275`, `client/core/local_history_import/importer.p
 - [P033-07](achados/P033.md) O salvamento completo não protege a estrela nem a etiqueta que só o banco conhece (confirmado) `client/core/database.py:2015-2035`, `client/core/database.py:1198`, `client/core/database.py:1240`, `client/main_window/chats_store.py:1953-1986`
 - [P033-08](achados/P033.md) Linha que não se decifra some da página em silêncio e trava a busca de histórico antigo da conversa (confirmado) `client/core/database.py:393-418`, `client/core/database.py:819-826`, `client/core/database.py:918-940`, `client/main_window/history.py:63-75`, `client/main_window/history.py:118-124`
@@ -386,6 +399,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P036-21](achados/P036.md) flush() pode voltar sem gravar uma mudança que chegou no intervalo (confirmado) `client/core/latest_metadata.py:104-110`, `client/core/event_writes.py:41-54`, `client/core/database_bridge.py:307-314`
 - [P036-25](achados/P036.md) Uma falha passageira ao ler o catálogo deixa a interface com as chaves cruas até a troca de idioma (confirmado) `client/core/i18n.py:39-43`, `client/core/i18n.py:104-107`, `client/core/translation_catalog.py:44-70`
 - [P036-26](achados/P036.md) Os campos de um convite falham quando o corpo da mensagem é texto ou a validade é um número infinito (não confirmado) `client/core/invite_fields.py:20-34`
+- [P038-02](achados/P038.md) Uma mensagem que falha e é repetida chega depois das que foram escritas mais tarde (confirmado) `client/core/message_queue.py:370-376`, `client/core/message_queue.py:543-568`, `client/core/send_refusal.py:114-115`, `client/main_window/sending.py:971-979`
+- [P038-05](achados/P038.md) O fechamento pode achar que não há envio em curso no instante em que um começa (confirmado) `client/core/message_queue.py:248-260`, `client/core/message_queue.py:376-400`
+- [P038-06](achados/P038.md) Cancelar um texto, voz, contato ou enquete não impede a segunda tentativa que o próprio envio faz (confirmado) `client/core/message_queue.py:411-444`, `client/main_window/sending.py:652-728`, `client/main_window/sending.py:959-971`, `client/main_window/sending.py:1806-1812`, `client/main_window/poll_sending.py
+- [P038-07](achados/P038.md) `owns_media_path` e `custom_filename` da fila não são usados por ninguém, e metade da limpeza de gravações nunca roda (confirmado) `client/core/message_queue.py:44-64`, `client/core/message_queue.py:428`, `tests/test_stereo_voice_messages.py:372-387`
+- [P038-08](achados/P038.md) A marca de mensagem fixada não vence: o prazo é guardado e nunca é lido (confirmado) `client/core/message_pin_state.py:5-11`, `client/ui/conversation_panel/message_rendering.py:235`, `client/ui/conversation_panel/message_menu.py:434`, `client/ui/conversation_panel/pinned_messages.py:2
+- [P038-09](achados/P038.md) A mensagem antiga entregue de novo aparece sem o rótulo, e às vezes sem a estrela, embora o banco os tenha (confirmado) `client/core/message_insert.py:41-56`, `client/main_window/message_stars.py:27-51`, `client/core/message_stars.py:138-144`, `client/main_window/message_events.py:1205`, `client/main_window/message_eve
+- [P038-10](achados/P038.md) A gravação que preserva estrelas é feita em dois passos, e um apagar para todos ou uma edição no meio é desfeito no banco (provável) `client/main_window/message_stars.py:27-33`, `client/core/message_insert.py:47-58`, `client/core/database.py:878-880`, `client/core/database.py:1187-1215`, `client/main_window/message_events.py:115-12
+- [P038-12](achados/P038.md) Uma gravação que passa dos 20 segundos pula a conferência de exclusão e pode trazer de volta a mensagem apagada (confirmado) `client/core/message_insert.py:47-56`, `client/core/database_bridge.py:219-233`, `client/main_window/conversation_sync.py:1175-1190`, `client/main_window/history.py:649-678`, `client/ui/conversation_p
+- [P038-13](achados/P038.md) "Rótulo salvo" é dito antes de gravar, e o rótulo se perde se o programa fecha com as threads ocupadas (confirmado) `client/ui/conversation_panel/message_labels.py:50-68`, `client/main_window/message_stars.py:53-65`, `client/main_window/window_lifecycle.py:887-950`
+- [P038-14](achados/P038.md) O prazo para editar é medido com o relógio do computador, e um relógio adiantado tira a opção de editar (confirmado) `client/core/message_edit.py:78-94`, `client/ui/conversation_panel/message_menu.py:575`, `client/ui/conversation_panel/message_actions.py:331`, `client/core/message_translation.py:188-193`
+- [P038-15](achados/P038.md) Uma estrela observada com o relógio adiantado não pode mais ser retirada depois que o relógio é corrigido (confirmado) `client/core/message_stars.py:14-19`, `client/core/message_stars.py:41-48`, `client/core/message_stars.py:77-85`, `client/core/star_storage.py:44-64`
+- [P038-18](achados/P038.md) Em "OpenAI Compatible" e "Anthropic Compatible", modelos com espaço, caminho ou "@" são recusados e somem da lista (confirmado) `client/core/message_translation.py:275-280`, `client/core/message_translation.py:354-375`, `client/core/message_translation.py:395-401`, `client/core/ai_media/config.py:352-368`
+- [P038-19](achados/P038.md) Um texto longo traduzido por Gemini ou Claude pode ser cobrado e terminar em "nenhuma resposta aproveitável" (não confirmado) `client/core/message_translation.py:34`, `client/core/message_translation.py:412-421`, `client/core/ai_media/providers.py:209-226`
+- [P038-20](achados/P038.md) A opção de guardar rascunhos depois de reiniciar não faz nada no modo "manter no campo", e a janela não diz (confirmado) `client/core/message_drafts.py:61-66`, `client/ui/dialogs/settings_dialog.py:2073-2095`
+- [P038-21](achados/P038.md) "A conexão nem foi aberta" tem duas regras, e a figurinha usa a que esquece o tempo esgotado de conexão (confirmado) `client/core/message_edit.py:114-126`, `client/core/send_refusal.py:130-135`, `client/main_window/sticker_api.py:109-112`, `client/main_window/message_actions.py:114-129`, `client/main_window/message_
 - [P040-12](achados/P040.md) A fala de uma menção sai com a frase quebrada (confirmado) `client/core/notification_manager.py:476-479`, `client/core/notification_manager.py:694-695`, `client/core/notification_manager.py:762-769`
 - [P040-13](achados/P040.md) Reação e edição são faladas como "Nova mensagem de" quando a notificação não pode ser mostrada (confirmado) `client/core/notification_manager.py:1466-1479`, `client/core/notification_manager.py:831-833`, `client/core/notification_manager.py:1535-1536`, `client/core/notification_manager.py:1712-1713`
 - [P040-14](achados/P040.md) A conversa aberta fala os dígitos internos do @lid como se fossem o nome (confirmado) `client/core/notification_manager.py:467-473`, `client/core/notification_manager.py:649-668`
@@ -899,7 +927,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-35](achados/P104.md) Conta sem registro continua presa à ponte do Neonize que ocupa a porta (provável) `client/main_window/wpp_server.py:1117-1119`, `client/main_window/wpp_server.py:921-926`, `client/main_window/wpp_server.py:1814-1823`
 - [P104-36](achados/P104.md) Condição repetida no fim da instalação nunca é verdadeira (confirmado) `client/main_window/wpp_server.py:514`, `client/main_window/wpp_server.py:625-629`
 
-### client/ui: 18
+### client/ui: 27
 
 - [P107-03](achados/P107.md) Enquanto o link de ligação é criado, o botão com o foco é desabilitado e o foco vai para outro controle (provável) `client/ui/call_link_dialog.py:90-108`, `client/ui/dialogs/call_participants.py:30-32`
 - [P107-04](achados/P107.md) O envio do link de ligação diz que falhou quando o resultado é desconhecido, e a pessoa pode mandar duas vezes (confirmado) `client/ui/call_link_dialog.py:31-36`, `client/ui/call_link_dialog.py:134-140`, `client/main_window/sending.py:359-376`, `client/main_window/sending.py:738-748`
@@ -919,6 +947,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P107-20](achados/P107.md) Trocar o idioma durante uma ligação deixa a janela e o botão das legendas no idioma antigo (confirmado) `client/ui/call_captions_window.py:48-76`, `client/main_window/shortcuts.py:276-296`, `client/main_window/call_captions.py:67-92`, `client/ui/call_waiting_room_dialog.py:20-37`
 - [P107-22](achados/P107.md) A demonstração manual de IA não fecha: o fechamento e o teste de cofre chamam métodos que ela não tem (confirmado) `client/ui/ai_media_demo.py:55`, `client/ui/ai_media_demo.py:185-195`, `client/ui/conversation_panel/ai_actions.py:248-262`, `client/ui/conversation_panel/summary_actions.py:372`, `client/ui/conversat
 - [P107-23](achados/P107.md) A demonstração manual de IA sempre abre em turco (confirmado) `client/ui/ai_media_demo.py:117-119`, `docs/reference/ai-media.md:34`
+- [P108-11](achados/P108.md) Sair de um grupo dá certo em silêncio (confirmado) `client/ui/group_actions.py:8-26`
+- [P108-12](achados/P108.md) Pedir para sair do mesmo grupo duas vezes seguidas pode terminar em erro, embora a saída tenha dado certo (provável) `client/ui/group_actions.py:21-26`, `client/main_window/groups.py:643-664`
+- [P108-13](achados/P108.md) Vários controles da conversa ficam no idioma antigo depois de trocar o idioma (confirmado) `client/ui/conversations.py:1261-1366`, `client/ui/conversations.py:657-663`, `client/ui/conversations.py:761-767`, `client/ui/conversations.py:793-797`, `client/ui/conversations.py:948-951`, `client/
+- [P108-14](achados/P108.md) Trocar o tipo da lista de mensagens esconde as opções da enquete em foco e não as mostra de novo (confirmado) `client/ui/conversations.py:1241-1259`, `client/ui/accessible.py:664-673`, `client/ui/conversation_panel/poll_inline.py:78-107`
+- [P108-15](achados/P108.md) Uma mensagem que não pode ser desenhada deixa a troca do tipo de lista pela metade (confirmado) `client/ui/conversations.py:1224-1244`, `client/ui/conversations.py:1200-1210`
+- [P108-16](achados/P108.md) Um valor desconhecido no tipo da lista de mensagens impede o WinZapp de abrir (confirmado) `client/ui/conversations.py:725-736`, `client/main_window/settings.py:555-572`
+- [P108-17](achados/P108.md) No macOS e no Linux, linhas longas seguem o limite de 511 caracteres da lista do Windows, que ali não existe (confirmado) `client/ui/conversations.py:246-251`, `client/ui/listbox_list_ctrl.py:1-15`, `client/ui/conversation_panel/message_rendering.py:1382-1400`, `client/ui/conversation_panel/message_list.py:726-751`, `cli
+- [P108-18](achados/P108.md) No menu do campo de mensagem, Colar fica desativado quando o que foi copiado é um arquivo ou uma imagem (provável) `client/ui/field_editing.py:48-60`, `client/ui/field_editing.py:15-45`, `client/ui/conversation_panel/composer.py:214-221`
+- [P108-19](achados/P108.md) Em italiano, a lista de sugestões de menção se chama "Nenhuma sugestão de menção" (confirmado) `translations/it/LC_MESSAGES/winzapp.po:13070-13072`, `client/ui/conversations.py:948-951`
 
 ### client/ui/conversation_panel: 291
 
@@ -1214,7 +1251,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-## Desempenho: 208
+## Desempenho: 213
 
 ### .serena: 1
 
@@ -1281,7 +1318,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-15](achados/P025.md) Um aviso de foto de qualquer contato joga fora a foto que está sendo baixada para outro (fora da parte) (confirmado) `client/ui/wa_views/avatars.py:121-128`, `client/ui/wa_views/avatars.py:213-242`, `client/ui/wa_views/avatars.py:249-252`
 - [P025-16](achados/P025.md) O aviso de foto apaga arquivos e espera uma trava de disco na thread da janela (fora da parte) (confirmado) `client/core/remote_profile_picture.py:59`, `client/core/remote_profile_picture.py:15-17`, `client/ui/wa_views/avatars.py:129-134`
 
-### client/core: 28
+### client/core: 33
 
 - [P026-06](achados/P026.md) Cópia inteira do banco fica na pasta temporária se o programa morrer durante a mescla (confirmado) `client/core/account_merge.py:163`, `client/core/account_merge.py:233`, `client/core/transcription/temp_sweep.py:25-41`, `client/update_temp_sweep.py:44`
 - [P026-17](achados/P026.md) Registro de sessões de digitação não tem limite (confirmado) `client/core/activity_session.py:21-35`, `client/main_window/chat_events.py:601-610`
@@ -1293,6 +1330,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P030-20](achados/P030.md) O tom é calculado amostra por amostra na thread da janela na primeira vez (confirmado) `client/core/call_tones.py:77-114`, `client/core/call_tone_player.py:65-73`, `client/main_window/calls.py:2292`
 - [P030-23](achados/P030.md) Fluxos de voz de um grupo só são fechados quando outra pessoa fala (confirmado) `client/core/call_neteq_buffer.py:126-136`, `client/core/call_neteq_buffer.py:176-190`
 - [P030-24](achados/P030.md) A thread do som pode esperar uma gravação no log (confirmado) `client/core/call_neteq_buffer.py:143-163`, `client/core/call_neteq_buffer.py:192-198`
+- [P031-04](achados/P031.md) A lista completa de canais seguidos é pedida ao WhatsApp a cada minuto (confirmado) `client/core/channel_chats.py:36-52`, `client/main_window/chats_store.py:877-882`, `client/main_window/contacts.py:475`, `client/core/channels.py:349-350`
+- [P031-20](achados/P031.md) O limite de transferência dos sons antigos não vale se o servidor ignorar o pedido parcial (confirmado) `client/core/classic_sounds_download.py:125-138`
+- [P031-22](achados/P031.md) "Novidades desde a última vez" compara os textos na thread da janela e pode travá-la por segundos (confirmado) `client/core/changelog_seen.py:70-84`, `client/main_window/whats_new_since.py:26-47`, `client/core/changelog_diff.py:163-196`
 - [P033-11](achados/P033.md) Limpar transcrições recomeça a varredura do índice desde o início a cada bloco (confirmado) `client/core/database.py:1521-1532`
 - [P033-19](achados/P033.md) Cada linha do lote vira uma ida e volta à thread do SQLite, e a cifra ocupa o laço do banco (confirmado) `client/core/database.py:18-20`, `client/core/database.py:576-593`, `client/core/database.py:1242-1259`, `client/core/database.py:1741-1764`, `client/core/database.py:1987-2089`
 - [P034-19](achados/P034.md) O vigia dos sons cria e desfaz o COM e o enumerador de aparelhos a cada segundo durante toda a execução (provável) `client/core/default_audio_endpoints.py:83-108`, `client/core/default_audio_endpoints.py:192-197`, `client/main_window/default_audio_devices.py:26-48`
@@ -1303,6 +1343,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P036-22](achados/P036.md) Procurar pela letra na lista de conversas lê e trata todas as linhas a cada tecla (confirmado) `client/core/list_ctrl_type_ahead.py:40-42`, `client/core/combo_search.py:26-37`
 - [P036-23](achados/P036.md) Soltar teclas globais espera uma thread por vez na thread da janela (confirmado) `client/core/hotkey_sync.py:18-22`, `client/core/hotkey_sync.py:35-41`, `client/main_window/win32_helpers.py:153-166`, `client/main_window/virtual_buffer.py:67-85`
 - [P036-24](achados/P036.md) Cada tecla global mantém uma thread que acorda cinco vezes por segundo (confirmado) `client/core/hotkey_sync.py:23-27`, `client/main_window/win32_helpers.py:105-115`
+- [P038-11](achados/P038.md) Cada mensagem recebida com o campo de estrela lê e decifra a linha guardada duas vezes (confirmado) `client/main_window/message_stars.py:27-33`, `client/core/message_insert.py:49-52`, `client/core/database.py:1194-1199`, `client/core/star_storage.py:15-42`
+- [P038-16](achados/P038.md) "Tentar enviar novamente" consulta o disco na thread da janela, e um arquivo em rede desligada trava o menu (confirmado) `client/core/message_resend.py:41-58`, `client/ui/conversation_panel/message_menu.py:591`, `client/ui/conversation_panel/message_actions.py:405`, `client/ui/conversation_panel/message_actions.py:444`
 - [P043-17](achados/P043.md) Cada mensagem apagada em outro aparelho grava duas mudanças no diário e refaz o trabalho inteiro, uma a uma (confirmado) `client/core/remote_message_delete.py:18-40`, `client/ui/conversation_panel/message_actions.py:251-285`, `client/core/server_event_journal.py` (`append`)
 - [P050-15](achados/P050.md) Uma conversa que desce na lista custa duas operações por linha ultrapassada, ou refaz a lista inteira (confirmado) `client/core/utils.py:2376-2396`, `client/main_window/chat_list.py:1836-1866`
 - [P050-16](achados/P050.md) A limpeza "única" de citações antigas roda em todo início, na thread principal, antes da janela (confirmado) `client/core/utils.py:1929-1945`, `client/main_window/sync.py:675-682`

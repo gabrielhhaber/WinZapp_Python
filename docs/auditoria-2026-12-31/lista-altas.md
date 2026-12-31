@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 92
+# Achados de gravidade alta: 93
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 85
+## Bugs: 86
 
 ### .serena: 5
 
@@ -81,6 +81,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-02](achados/P104.md) No Mac e no Linux, depois de uma atualização do WPPConnect a volta à versão anterior falha e a saída não encerra mais o servidor (confirmado) `macos/winzapp_mac/server_mac.py:95-119`, `linux/winzapp_linux/server_linux.py:170-187`, `client/main_window/wpp_update_validation.py:94-114`, `client/main_window/updates.py:258-268`
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
+
+### client/ui: 1
+
+- [P108-01](achados/P108.md) No macOS e no Linux, marcar com Espaço muda só o desenho em várias listas: a escolha não é guardada (confirmado) `client/ui/listbox_list_ctrl.py:441-447`, `client/core/checklist_control.py:110-129`, `client/ui/dialogs/checked_order_list.py:52-75`, `client/ui/dialogs/schedule_chats_dialog.py:90-118`, `client/ui/d
 
 ### client/ui/conversation_panel: 25
 

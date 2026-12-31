@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 88 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -367,7 +367,7 @@ Partes concluídas: 88 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/chain_repaint_guard.py` linhas 1-70 de 70
 - `client/core/changelog_diff.py` linhas 1-260 de 260
 
-### P031 (client/core): pendente
+### P031 (client/core): [concluída, 23 achados](achados/P031.md)
 
 - `client/core/changelog_seen.py` linhas 1-93 de 93
 - `client/core/channel_chats.py` linhas 1-52 de 52
@@ -523,7 +523,7 @@ Partes concluídas: 88 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/message_copy_format.py` linhas 1-93 de 93
 - `client/core/message_delete_policy.py` linhas 1-141 de 141
 
-### P038 (client/core): pendente
+### P038 (client/core): [concluída, 21 achados](achados/P038.md)
 
 - `client/core/message_delete_texts.py` linhas 1-47 de 47
 - `client/core/message_drafts.py` linhas 1-168 de 168
@@ -1279,7 +1279,7 @@ Partes concluídas: 88 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/clipboard_text.py` linhas 1-17 de 17
 - `client/ui/contacts_panel.py` linhas 1-264 de 264
 
-### P108 (client/ui): pendente
+### P108 (client/ui): [concluída, 19 achados](achados/P108.md)
 
 - `client/ui/conversations.py` linhas 1-1370 de 1370
 - `client/ui/debounced_search.py` linhas 1-44 de 44
