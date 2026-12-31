@@ -85,24 +85,52 @@ jobs:
               go-version: ${{ env.GO_VERSION }}
               cache: false
 
-          - name: Go caches
-            id: go-cache
-            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: |
-                ~/.cache/go-build
-                ~/go/pkg/mod
-              key: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-              restore-keys: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-
+      # As in build-windows.yml: the neonize main compiled, or Go's caches to compile it.
+      - name: What neonize is made of
+        id: neonize
+        run: python neonize_bridge/build_neonize.py inputs >> "$GITHUB_OUTPUT"
+
+      - name: Neonize, already compiled
+        id: neonize-build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            neonize_bridge/neonize_build/dist/neonize
+            neonize_bridge/neonize_build/dist/BUILD_INFO.json
+            neonize_bridge/neonize_build/dist/SHA256SUMS.txt
+            neonize_bridge/neonize_build/dist/INPUTS.sha256
+          key: neonize-built-${{ runner.os }}-${{ steps.neonize.outputs.inputs }}
+
+      - name: Go caches
+        id: go-cache
+        if: ${{ steps.neonize-build.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+          restore-keys: go-linux-app-${{ runner.arch }}-${{ env.GO_VERSION }}-
 
       - name: Build WinZapp for Linux
         run: python linux/build_app.py --tarball
 
-      # Only main saves it: every commit of a pull request that changes a patch left
+      # Only main saves them: every commit of a pull request that changes a patch left
       # copies of 200 to 370 MB that only itself could read, and they pushed main's
       # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the compiled neonize
+        if: ${{ github.ref == 'refs/heads/main' && steps.neonize-build.outputs.cache-hit != 'true' && hashFiles('neonize_bridge/neonize_build/dist/INPUTS.sha256') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            neonize_bridge/neonize_build/dist/neonize
+            neonize_bridge/neonize_build/dist/BUILD_INFO.json
+            neonize_bridge/neonize_build/dist/SHA256SUMS.txt
+            neonize_bridge/neonize_build/dist/INPUTS.sha256
+          key: ${{ steps.neonize-build.outputs.cache-primary-key }}
+
       - name: Keep the Go caches
-        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.neonize-build.outputs.cache-hit != 'true' && steps.go-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |

@@ -15,6 +15,8 @@ from tests.workflow_steps import flat_steps
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+#: The builds of the apps, which carry neonize's compiled library.
+APPS = ("build-linux.yml", "build-macos.yml", "build-windows.yml")
 
 
 def _tracked(pattern=None):
@@ -36,7 +38,8 @@ def _path_filters():
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.stem)
 def test_a_cache_key_is_made_of_files_that_exist(path):
     """The Windows build hashed client/api/package.json, which is cloned later."""
-    for call in re.findall(r"hashFiles\(([^)]*)\)", path.read_text(encoding="utf-8")):
+    keys = "\n".join(re.findall(r"^\s*key: (.*)$", path.read_text(encoding="utf-8"), re.M))
+    for call in re.findall(r"hashFiles\(([^)]*)\)", keys):
         for pattern in re.findall(r"'([^']+)'", call):
             assert _tracked(pattern), f"{path.name}: nothing matches {pattern}"
 
@@ -81,7 +84,9 @@ def test_only_main_keeps_a_go_cache():
             saves = [s for s in steps if s["uses"].startswith("actions/cache/save@")]
             assert len(steps) == len(restores) + len(saves), f"{path.name} {name}: actions/cache saves everywhere"
             for step in saves:
-                assert step["if"] == ("${{ github.ref == 'refs/heads/main' && "
+                # an app that found neonize compiled restored no Go cache
+                compiled = "steps.neonize-build.outputs.cache-hit != 'true' && " * (path.name in APPS)
+                assert step["if"] == ("${{ github.ref == 'refs/heads/main' && " + compiled +
                                       "steps.go-cache.outputs.cache-hit != 'true' }}")
                 assert step["with"]["key"] == "${{ steps.go-cache.outputs.cache-primary-key }}"
                 assert [(r["id"], r["with"]["path"]) for r in restores] == [("go-cache", step["with"]["path"])]
@@ -89,6 +94,57 @@ def test_only_main_keeps_a_go_cache():
     assert kept == {("neonize-dll.yml", "build"), ("neonize-dll.yml", "build-macos"),
                     ("build-windows.yml", "build"), ("build-linux.yml", "build"),
                     ("build-macos.yml", "build")}
+
+
+def _app_steps(workflow):
+    return flat_steps(_load(ROOT / ".github" / "workflows" / workflow)["jobs"]["build"])
+
+
+@pytest.mark.parametrize("workflow", APPS)
+def test_an_app_takes_the_neonize_main_compiled(workflow):
+    """Its key holds everything the package is made of (neonize_bridge/neonize_reuse.py),
+    so an entry with nearly the same name is never taken. main keeps what it had to
+    compile, only when that is a build the next one may install."""
+    steps = _app_steps(workflow)
+    at = {step.get("id") or step.get("name"): index for index, step in enumerate(steps)}
+    made_of, taken, go, keep = (steps[at[name]] for name in (
+        "neonize", "neonize-build", "go-cache", "Keep the compiled neonize"))
+    # Go's version and the C compiler's are in the answer: the ones of the build
+    tools = [index for index, step in enumerate(steps) if "/setup-go@" in str(step.get("uses"))
+             or re.search(r"ucrt64/bin\)|intel_on_apple_silicon", str(step.get("run")))]
+    assert max(tools) < at["neonize"] < at["neonize-build"] < at["go-cache"]
+    assert made_of["run"].startswith("python neonize_bridge/build_neonize.py inputs >>")
+    assert taken["with"]["key"] == "neonize-built-${{ runner.os }}-${{ steps.neonize.outputs.inputs }}"
+    assert "restore-keys" not in taken["with"]
+    assert go["if"] == "${{ steps.neonize-build.outputs.cache-hit != 'true' }}"
+    source = (ROOT / "neonize_bridge" / "neonize_reuse.py").read_text(encoding="utf-8")
+    record = re.search(r'^RECORD = "(.+)"$', source, re.M)[1]
+    dist = "neonize_bridge/neonize_build/dist/"
+    assert taken["with"]["path"].split() == [
+        dist + name for name in ("neonize", "BUILD_INFO.json", "SHA256SUMS.txt", record)]
+    assert keep["with"] == {"path": taken["with"]["path"],
+                            "key": "${{ steps.neonize-build.outputs.cache-primary-key }}"}
+    assert keep["if"] == ("${{ github.ref == 'refs/heads/main' && "
+                          "steps.neonize-build.outputs.cache-hit != 'true' && "
+                          f"hashFiles('{dist}{record}') != '' }}}}")
+
+
+def test_a_stable_release_compiles_its_own_neonize():
+    """docs/traps/release-integrity.md: no cache decides what a stable release carries."""
+    asked = {path.name: (job.get("with") or {}).get("compile-neonize", "false")
+             for path in WORKFLOWS for job in _load(path)["jobs"].values()
+             if job.get("uses") == "./.github/workflows/build-windows.yml"}
+    assert asked == {"release.yml": "true", "alpha-release.yml": "false", "test-build.yml": "false"}
+    steps = {step.get("id"): step for step in _app_steps("build-windows.yml")}
+    assert steps["neonize"]["if"] == steps["neonize-build"]["if"] == "${{ !inputs.compile-neonize }}"
+
+
+def test_the_windows_build_sets_up_the_server_without_a_chrome():
+    """build.py runs setup_api.py beside PyInstaller: npm would fetch 680 MB nobody ships."""
+    steps = _app_steps("build-windows.yml")
+    build, = [step for step in steps if step.get("run") == "uv run python build.py"]
+    assert build["env"]["PUPPETEER_SKIP_DOWNLOAD"] == "1"
+    assert not [step for step in steps if "setup_api.py" in step.get("run", "")]
 
 
 @pytest.mark.parametrize("workflow", ["build-linux.yml", "build-macos.yml"])

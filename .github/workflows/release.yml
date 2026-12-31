@@ -131,6 +131,8 @@ jobs:
       version: ${{ github.ref_name }}
       strip-version-prefix: true
       artifact-name: winzapp-release
+      # Alphas take the library main compiled (docs/traps/release-integrity.md).
+      compile-neonize: true
 
   publish:
     name: Upload assets into a draft release

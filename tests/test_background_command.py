@@ -3,6 +3,7 @@ waits for whom in each build script. Nothing is built: the scripts' functions
 are loaded by AST (importing build.py downloads native assets)."""
 
 import argparse
+import ast
 import io
 import os
 import signal
@@ -15,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.test_gettext_build import load_build_function
+from tests.test_gettext_build import ROOT, load_build_function
 from winzapp_tools import background_command as bc
 from winzapp_tools import bridge_build
 
@@ -280,7 +281,8 @@ class TestTheLinuxBuild:
 
 class TestTheWindowsBuild:
     @staticmethod
-    def _onedir(broken=None):
+    def _onedir(broken=None, server=None):
+        """build_onedir() with its steps recorded; *server* is on its way already."""
         calls = []
 
         def does(name, result=None):
@@ -292,22 +294,102 @@ class TestTheWindowsBuild:
             return call
 
         names = {name: does(name) for name in (
-            "check_tools", "pyinstaller_compile", "freeze_neonize_bridge", "assemble_staging",
-            "compile_uninstaller", "create_payload_zip", "compile_installer_stub",
-            "append_zip_to_stub", "create_portable_zip")}
-        names.update(start_neonize_bridge=does("start_neonize_bridge", "freezing"),
+            "check_tools", "check_server", "pyinstaller_compile", "freeze_neonize_bridge",
+            "assemble_staging", "compile_uninstaller", "create_payload_zip",
+            "compile_installer_stub", "append_zip_to_stub", "create_portable_zip")}
+        names.update(start_server=does("start_server", server),
+                     start_neonize_bridge=does("start_neonize_bridge", "freezing"),
                      ThreadPoolExecutor=ThreadPoolExecutor)
         return load_build_function("build.py", "build_onedir", names), calls
 
-    def test_the_bridge_is_collected_before_anything_is_staged(self):
+    def test_the_server_and_the_bridge_are_collected_before_anything_is_staged(self):
+        build, calls = self._onedir(server="building")
+        build()
+        assert calls[:8] == [
+            ("check_tools",), ("start_server",), ("start_neonize_bridge",), ("pyinstaller_compile",),
+            ("check_server", "building"), ("freeze_neonize_bridge", "freezing"),
+            ("assemble_staging",), ("compile_uninstaller",)]
+        order = [call[0] for call in calls]
+        assert order.index("create_payload_zip") < order.index("append_zip_to_stub")
+        assert "create_portable_zip" in order[8:]
+
+    def test_a_server_that_is_there_is_checked_before_anything_runs_beside_it(self):
+        """Checking it can build it again (a patch edited since), which rewrites client/api."""
         build, calls = self._onedir()
         build()
-        order = [call[0] for call in calls]
-        assert order[:6] == ["check_tools", "start_neonize_bridge", "pyinstaller_compile",
-                             "freeze_neonize_bridge", "assemble_staging", "compile_uninstaller"]
-        assert ("freeze_neonize_bridge", "freezing") in calls
-        assert order.index("create_payload_zip") < order.index("append_zip_to_stub")
-        assert "create_portable_zip" in order[6:]
+        assert calls[:4] == [("check_tools",), ("start_server",), ("check_server",),
+                             ("start_neonize_bridge",)]
+        assert [call[0] for call in calls].count("check_server") == 1
+
+    @staticmethod
+    def _start_server(monkeypatch, ci, built):
+        started = []
+        monkeypatch.setattr(bc, "BackgroundCommand",
+                            lambda command, log, **kw: started.append((command, log, kw)) or "building")
+        start = load_build_function("build.py", "start_server", {
+            "os": os, "PYTHON_CMD": "py", "ROOT_DIR": "root", "BUILD_DIR": "build",
+            "side_by_side": lambda: ci, "server_is_built": lambda: built})
+        return start(), started
+
+    def test_ci_builds_the_server_beside_the_client(self, monkeypatch):
+        result, [(command, log, kw)] = self._start_server(monkeypatch, ci=True, built=False)
+        assert result == "building"
+        assert command == ["py", "-u", os.path.join("root", "setup_api.py")]
+        assert (log, kw) == (os.path.join("build", "api.log"), {"cwd": "root"})
+
+    @pytest.mark.parametrize("ci, built", [(False, False), (True, True)])
+    def test_a_local_build_and_a_server_that_is_there_start_nothing(self, monkeypatch, ci, built):
+        assert self._start_server(monkeypatch, ci, built) == (None, [])
+
+    @staticmethod
+    def _check_server(tmp_path, drifted=(), built=True):
+        calls = []
+        (tmp_path / "api").mkdir()
+        check = load_build_function("build.py", "check_server", {
+            "os": os, "sys": sys, "API_DIR": str(tmp_path / "api"),
+            "_api_patches_out_of_sync": lambda: calls.append("compared") or list(drifted),
+            "_resync_api_patches": lambda paths: calls.append(("built again", paths)),
+            "server_is_built": lambda: built})
+        return check, calls
+
+    def test_the_server_is_compared_with_the_patches_once_it_ended(self, tmp_path):
+        check, calls = self._check_server(tmp_path)
+        check(SimpleNamespace(finish=lambda name: calls.append("waited")))
+        assert calls == ["waited", "compared"]
+
+    def test_a_server_from_other_patches_is_built_again(self, tmp_path):
+        check, calls = self._check_server(tmp_path, drifted=["start.js"])
+        check()
+        assert calls == ["compared", ("built again", ["start.js"])]
+
+    def test_a_build_without_the_server_stops(self, tmp_path, capsys):
+        check, _ = self._check_server(tmp_path, built=False)
+        with pytest.raises(SystemExit) as stop:
+            check()
+        assert stop.value.code == 1 and "server.js" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("ci, onefile, first", [
+        (False, False, True), (False, True, True), (True, True, True), (True, False, False)])
+    def test_only_the_onedir_build_on_ci_starts_without_the_server(self, ci, onefile, first):
+        """The onefile one embeds it as PyInstaller runs."""
+        ran = []
+        load_build_function("build.py", "ensure_build_assets", {
+            "os": os, "shutil": SimpleNamespace(which=lambda tool: tool), "ONEFILE": onefile,
+            "GCC_CMD": "gcc", "WINDRES_CMD": "windres", "check_static_zlib": lambda: None,
+            "portable_node_version": lambda exe: "22", "NODE_DIR": "node", "NODE_VERSION": "22",
+            "portable_node_needs_replacing": lambda installed, wanted: False,
+            "server_is_built": lambda: False, "side_by_side": lambda: ci,
+            "run": ran.append, "PYTHON_CMD": "py", "ROOT_DIR": "root"})()
+        assert ran == ([["py", os.path.join("root", "setup_api.py")]] if first else [])
+
+    def test_ffmpeg_is_looked_for_when_it_is_bundled(self):
+        """It comes with the server's packages. Asked for as build.py loads, before the
+        server is there on CI, the answer would be another ffmpeg and nothing would say so."""
+        tree = ast.parse((ROOT / "build.py").read_text(encoding="utf-8"))
+        callers = {statement.name if isinstance(statement, ast.FunctionDef) else "the module"
+                   for statement in tree.body for node in ast.walk(statement)
+                   if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "ffmpeg_exe"}
+        assert callers == {"pyinstaller_compile", "assemble_staging"}
 
     @pytest.mark.parametrize("step", ["create_portable_zip", "create_payload_zip"])
     def test_a_zip_that_fails_fails_the_build(self, step):
@@ -326,7 +408,8 @@ class TestTheWindowsBuild:
             monkeypatch.delenv("CI", raising=False)
         start = load_build_function("build.py", "start_neonize_bridge", {
             "args": SimpleNamespace(skip_bridge=skip), "os": os, "PYTHON_CMD": "py",
-            "ROOT_DIR": "root", "BUILD_DIR": str(tmp_path), "BRIDGE_OUTDIR": "out"})
+            "ROOT_DIR": "root", "BUILD_DIR": str(tmp_path), "BRIDGE_OUTDIR": "out",
+            "side_by_side": load_build_function("build.py", "side_by_side", {"os": os})})
         return start(), started
 
     def test_ci_freezes_the_bridge_beside_the_client(self, monkeypatch, tmp_path):

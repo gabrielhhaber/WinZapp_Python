@@ -302,8 +302,9 @@ def _find_opus_dll():
 OPUS_DLL = _find_opus_dll()
 
 
-def _prepare_ffmpeg():
-    """Find or download ffmpeg.exe and place it in client/lib/ for bundling."""
+def ffmpeg_exe():
+    """Find or download ffmpeg.exe and place it in client/lib/ for bundling. Asked
+    for when it is bundled and not before: it comes with the server's packages."""
     lib_dir = os.path.join(CLIENT_DIR, "lib")
     os.makedirs(lib_dir, exist_ok=True)
     dst = os.path.join(lib_dir, "ffmpeg.exe")
@@ -335,8 +336,6 @@ def _prepare_ffmpeg():
         shutil.copy2(ffmpeg_src, dst)
         return dst
     return None
-
-FFMPEG_EXE = _prepare_ffmpeg()
 
 # Directories inside api/ that must NOT be copied
 API_EXCLUDE_DIRS  = {
@@ -564,6 +563,17 @@ def _download_portable_node():
     print(f"  [bootstrap] Portable Node.js ready at {NODE_DIR}")
 
 
+def side_by_side() -> bool:
+    """Whether the steps that share nothing run at the same time: on CI. On a
+    maintainer's machine npm, a Go build and two PyInstallers at once leave too
+    little for the screen reader."""
+    return bool(os.environ.get("CI"))
+
+
+def server_is_built() -> bool:
+    return os.path.isfile(os.path.join(API_DIR, "dist", "server.js"))
+
+
 def ensure_build_assets():
     """Prepare generated runtime inputs that a local build should not require manually."""
     # Checked before the bootstrap below, which can spend minutes downloading
@@ -587,7 +597,8 @@ def ensure_build_assets():
                 f"the homologated runtime is v{NODE_VERSION}."
             )
         _download_portable_node()
-    if not os.path.isfile(os.path.join(API_DIR, "dist", "server.js")):
+    # The onefile build embeds the server; the onedir one can wait for it (start_server).
+    if not server_is_built() and (ONEFILE or not side_by_side()):
         print("  [bootstrap] WPPConnect API is missing; running setup_api.py...")
         run([PYTHON_CMD, os.path.join(ROOT_DIR, "setup_api.py")])
 
@@ -645,24 +656,6 @@ def check_tools():
             f"extract to {NODE_DIR})"
         )
 
-    # If client/api/ already exists, catch it having drifted from
-    # client/api_patches/ (a patch edited but setup_api.py never re-run)
-    # before checking dist/server.js below — re-running setup_api.py here
-    # both restores the patches AND rebuilds dist/server.js from them,
-    # closing the gap that let a stale/reverted patch ship silently.
-    if os.path.isdir(API_DIR):
-        out_of_sync = _api_patches_out_of_sync()
-        if out_of_sync:
-            _resync_api_patches(out_of_sync)
-
-    api_main = os.path.join(API_DIR, "dist", "server.js")
-    if not os.path.isfile(api_main):
-        missing.append(
-            "client/api/dist/server.js  -- WPPConnect Server API not built,\n"
-            "    even after running setup_api.py. Check its output above, then\n"
-            "    retry with:  uv run setup-api  (or: python setup_api.py)"
-        )
-
     if OPUS_DLL:
         print(f"  [opus] libopus found: {OPUS_DLL}")
     else:
@@ -679,6 +672,42 @@ def check_tools():
         sys.exit(1)
 
     print("  All tools and assets found.")
+
+
+def start_server():
+    """On CI, starts building client/api beside the two freezes, which do not read
+    it, and returns it for check_server() to collect. None when it is there already
+    (ensure_build_assets() builds it first anywhere else)."""
+    if server_is_built() or not side_by_side():
+        return None
+    from winzapp_tools.background_command import BackgroundCommand
+
+    print("\n  Building the WPPConnect server in the background (build/api.log)", flush=True)
+    return BackgroundCommand([PYTHON_CMD, "-u", os.path.join(ROOT_DIR, "setup_api.py")],
+                             os.path.join(BUILD_DIR, "api.log"), cwd=ROOT_DIR)
+
+
+def check_server(building=None):
+    """client/api is there and is what client/api_patches/ makes. *building* is
+    start_server()'s, already on its way."""
+    if building is not None:
+        building.finish("Setting up the WPPConnect server")
+    # Catch client/api/ having drifted from client/api_patches/ (a patch edited
+    # but setup_api.py never re-run) before checking dist/server.js below —
+    # re-running setup_api.py here both restores the patches AND rebuilds
+    # dist/server.js from them, closing the gap that let a stale/reverted patch
+    # ship silently.
+    if os.path.isdir(API_DIR):
+        out_of_sync = _api_patches_out_of_sync()
+        if out_of_sync:
+            _resync_api_patches(out_of_sync)
+    if not server_is_built():
+        print(
+            "\n[ERROR] client/api/dist/server.js  -- WPPConnect Server API not built,\n"
+            "    even after running setup_api.py. Check its output above, then\n"
+            "    retry with:  uv run setup-api  (or: python setup_api.py)"
+        )
+        sys.exit(1)
 
 # -- Step 2: PyInstaller compile --------------------------------------------
 
@@ -937,8 +966,9 @@ def pyinstaller_compile():
         # libopus DLL must be bundled as a binary so ctypes can load it at runtime
         if OPUS_DLL:
             cmd += ["--add-binary", f"{OPUS_DLL};lib"]
-        if FFMPEG_EXE:
-            cmd += ["--add-binary", f"{FFMPEG_EXE};lib"]
+        ffmpeg = ffmpeg_exe()
+        if ffmpeg:
+            cmd += ["--add-binary", f"{ffmpeg};lib"]
 
     # Multi-account modules that may be reached only via lazy imports — pin them
     # as hidden imports so PyInstaller always bundles them even if a top-level
@@ -984,9 +1014,8 @@ def stages_node(bridge_staged: bool) -> bool:
 def start_neonize_bridge():
     """On CI, starts freezing the bridge beside the client's own PyInstaller and
     returns it for freeze_neonize_bridge() to collect: neither reads what the
-    other writes. None anywhere else: on a maintainer's machine a Go build and
-    two PyInstallers at once leave too little for the screen reader."""
-    if args.skip_bridge or not os.environ.get("CI"):
+    other writes. None anywhere else (side_by_side)."""
+    if args.skip_bridge or not side_by_side():
         return None
     from winzapp_tools.background_command import BackgroundCommand
 
@@ -1109,8 +1138,9 @@ def assemble_staging():
         print("  [WARN] bassopus.dll not found in client/lib — OGG Opus audio playback will fail")
 
     # Copy ffmpeg binary to staging/lib/ to support audio conversion on remote API setups
-    if FFMPEG_EXE:
-        shutil.copy2(FFMPEG_EXE, os.path.join(lib_dir, "ffmpeg.exe"))
+    ffmpeg = ffmpeg_exe()
+    if ffmpeg:
+        shutil.copy2(ffmpeg, os.path.join(lib_dir, "ffmpeg.exe"))
         print(f"  -> lib/ffmpeg.exe")
     else:
         print("  [WARN] ffmpeg binary not found — remote API setups will not be able to convert audio messages")
@@ -1336,9 +1366,14 @@ def create_portable_zip():
 # -- The onedir build, in order --------------------------------------------
 
 def build_onedir():
-    check_tools()                       # may rebuild client/api: before anything runs beside it
+    check_tools()
+    server = start_server()
+    if server is None:
+        check_server()                  # may rebuild it: before anything runs beside it
     freezing = start_neonize_bridge()
     pyinstaller_compile()
+    if server is not None:
+        check_server(server)            # the staging is the first to read it
     freeze_neonize_bridge(freezing)
     assemble_staging()
     compile_uninstaller()
@@ -1362,6 +1397,7 @@ if __name__ == "__main__":
 
     if ONEFILE:
         check_tools()
+        check_server()
         pyinstaller_compile()
         create_portable_zip()
         print(f"\n{'='*60}")
