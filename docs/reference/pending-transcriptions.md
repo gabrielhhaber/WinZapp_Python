@@ -30,8 +30,8 @@ With "open conversation first", its messages go before all of them.
 All ask `_auto_transcription_wanted_in()`: the conversation's choice, the locks, and a
 model that keeps its results. It is asked again when the turn comes, and the message is
 read again then, so one deleted, withdrawn or transcribed by hand meanwhile costs no
-run. Only ids wait: the message itself is carried by the first hundred arrivals alone,
-which may not be in the database yet.
+run. Only ids wait: the message itself is carried by an arrival with fewer than a
+hundred arrivals ahead of it, which may not be in the database yet.
 
 The key is the conversation's phone JID when it is known, and the message is looked for
 under its `@lid` too.
@@ -43,12 +43,23 @@ under its `@lid` too.
 | `LATER` | the card is busy and the choice is to wait | to the front; tried again every minute, without end; said once |
 | `LATER` | WhatsApp is offline | to the front; tried on reconnecting (or after 15 minutes) |
 | `LATER` | nothing is set up (`SETUP_FAILURES`) | to the front; the queue pauses 15 minutes, or until Settings is applied |
-| `LATER` | the message is not in the database during a full resync | to the front, until the resync ends |
+| `LATER` | the message is not in the database during a full resync | to the front, until the first pass of the resync ends |
+| `RETRY` | an arrival is not in the database yet | to the end; given up after 3 tries, kept on the list |
 | `RETRY` | not enough memory, no model fits | to the end; given up after 3 tries |
 | `SKIPPED` | locked, gone, decided meanwhile | off the queue and off the list |
 | none | done, no speech, or a failure of this message alone | off the queue and off the list |
 
 A queue that waits runs nothing and releases a model it held.
+
+**What "busy" is.** Free video memory below what the model needs (its file plus
+working memory, never more than 85% of the card). With the model on "Automatic" the
+question is about the model a free card would run (`idle_probe()`), because the
+choice is made by the free memory: asked about the model chosen, a game had already
+turned it into a smaller one, or moved it to the processor, and nothing waited. When
+the card is not that short of memory, the automatic choice stands, smaller model
+included. "Use the card anyway" changes nothing for the automatic model: it still runs
+what fits. A model this process holds on the card is not another program: it is used
+again. Only NVIDIA cards are measured; any other is never busy.
 
 ## What survives a restart
 
@@ -72,6 +83,8 @@ message or its text.
 ## What is not kept
 
 - **Statuses.** They expire in a day and are not in the message table.
-- **A message given up for want of memory** leaves the queue but stays on the list, so
-  the next start tries it again.
+- **A message given up for want of memory, or whose run raised**, leaves the queue but
+  stays on the list, so the next start tries it again.
+- **After F5**, a message the first pass of the resync has not brought back when its
+  turn comes is taken for gone and leaves the list; the button finds it later.
 - With the option off, everything that waits when WinZapp closes.

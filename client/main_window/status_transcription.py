@@ -194,7 +194,7 @@ class StatusTranscriptionMixin:
                 return
             msg_id = statuses.status_id(status)
             self._auto_transcription_queue_get().submit(
-                (statuses.STATUS_JID, msg_id), (statuses.STATUS_JID, msg_id, status))
+                (statuses.STATUS_JID, msg_id), (statuses.STATUS_JID, msg_id, status, None))
         except Exception as exc:
             # Whatever this does must never cost the arrival of a status.
             logging.warning("[transcription] could not queue an automatic status "

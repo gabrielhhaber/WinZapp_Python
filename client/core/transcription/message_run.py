@@ -74,6 +74,7 @@ from core.transcription import (
     errors,
     external_ggml,
     external_models,
+    gpu_gate,
     job as job_module,
     management,
     message_audio,
@@ -142,6 +143,7 @@ class MessageTranscription:
                  make_job=None, decrypt=None, clock=None, retry_of=None,
                  external_references=(), gpu_gate=None):
         self._gpu_gate = gpu_gate
+        self._gate_model_id = None
         self._msg = msg
         self._settings = settings
         self._key = key
@@ -371,18 +373,25 @@ class MessageTranscription:
         probe = self._probe()
         self.models_root = preferences.resolve_models_dir(self._stored_models_dir)
         installed = tuple(self._list_installed(self.models_root))
-        resolution = preferences.resolve(
-            self._settings, probe, installed,
-            ui_language=self._ui_language,
-            available_backends=self._available_backends(),
-            # Not known is "not measured" to resolve(): a custom choice stays
-            # what it is rather than being reported as retired.
-            custom_model_ids=(
-                external_models.custom_reference_backends(self._external_references)
-                if self._external_references_known else None
-            ),
-            whisper_cpp_cuda_installed=_whisper_cpp_cuda_installed(),
-        )
+        backends, cuda_build = self._available_backends(), _whisper_cpp_cuda_installed()
+
+        def _resolved(measured):
+            return preferences.resolve(
+                self._settings, measured, installed,
+                ui_language=self._ui_language,
+                available_backends=backends,
+                # Not known is "not measured" to resolve(): a custom choice stays
+                # what it is rather than being reported as retired.
+                custom_model_ids=(
+                    external_models.custom_reference_backends(self._external_references)
+                    if self._external_references_known else None
+                ),
+                whisper_cpp_cuda_installed=cuda_build,
+            )
+
+        resolution = _resolved(probe)
+        if self._gpu_gate is not None:
+            resolution = self._with_the_card_free(resolution, probe, _resolved)
         self.resolution = resolution
         # Catalogue names and codes only, never the message's. Without this
         # line a run that stops at "no model is ready" left nothing in log.log
@@ -496,6 +505,23 @@ class MessageTranscription:
         self.media_status = MEDIA_FAILED
         raise errors.TranscriptionError(errors.MEDIA_NOT_DOWNLOADED, "media fetch: failed")
 
+    def _with_the_card_free(self, resolution, probe, resolved):
+        """What a gated run goes by when a free card would run another model."""
+        idle = gpu_gate.idle_probe(probe)
+        wanted = resolved(idle) if idle is not None else None
+        if (wanted is None or wanted.model_id is None
+                or (wanted.model_id, wanted.device_preference)
+                == (resolution.model_id, resolution.device_preference)):
+            return resolution
+        self._gate_model_id = wanted.model_id
+        # The memory is taken by the model this process kept for the next
+        # message: that is the one to use, not a smaller one beside it. And
+        # with nothing fitting now, the gate says whether to wait.
+        if resolution.model_id is None or gpu_gate.model_held(
+                backend_module.resolve_backend(wanted.backend_id)):
+            return wanted
+        return resolution
+
     def _run_job(self, audio_path, prepared, device_preference):
         """Run the TranscriptionJob to its end on its own thread, and wait for it."""
         resolution = self.resolution
@@ -511,7 +537,8 @@ class MessageTranscription:
         created = self._make_job(
             audio_path, self.ffmpeg, self.models_root, resolution.model_id,
             **({"initial_prompt": prompt} if prompt else {}),
-            **({"gpu_gate": self._gpu_gate} if self._gpu_gate else {}),
+            **({"gpu_gate": self._gpu_gate, "gate_model_id": self._gate_model_id}
+               if self._gpu_gate else {}),
             language=resolution.language,
             device_preference=device_preference,
             backend_id=resolution.backend_id,

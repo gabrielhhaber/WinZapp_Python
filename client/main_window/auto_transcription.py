@@ -104,7 +104,7 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
 
     def _run_one_auto_transcription(self, item):
         """Transcribe one queued message; what the queue is told (auto_queue)."""
-        remote_jid, msg_id, msg = item
+        remote_jid, msg_id, msg, arrived = item
         if remote_jid == statuses.STATUS_JID:
             # A status update shares this queue (one transcription at a time)
             # and nothing else: its own setting, media and store.
@@ -113,7 +113,7 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
             # Checked again here: the queue holds several runs of minutes each,
             # and the chat may have been locked, or its box cleared, since.
             if self._auto_transcription_wanted_in(remote_jid):
-                msg, answer = self._auto_message_now(remote_jid, msg_id, msg)
+                msg, answer = self._auto_message_now(remote_jid, msg_id, msg, arrived)
             else:
                 msg, answer = None, auto_queue.SKIPPED
         except Exception as exc:
@@ -124,8 +124,13 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
             if answer == auto_queue.SKIPPED:
                 self._forget_pending_transcription(remote_jid, msg_id)
             return answer
+        # The automatic download is waited for only by what has just arrived:
+        # nobody started one for an old message, and each stood 45 s idle.
+        wait = 0.0 if arrived is None else max(
+            0.0, arrived + _DOWNLOAD_WAIT_SECONDS - time.monotonic())
         answer, result = self._auto_run(
-            msg, data_path("voice_messages"), data_path("media"), self._auto_fetch_media)
+            msg, data_path("voice_messages"), data_path("media"),
+            lambda wanted, path: self._auto_fetch_media(wanted, path, wait))
         if result is not None:
             wx.CallAfter(self._store_auto_transcription, remote_jid, msg_id, result)
         elif answer is None:
@@ -178,13 +183,15 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
             return auto_queue.LATER, None  # Quitting: still owed.
         error = outcome.get("error")
         if error is not None:
-            return self._auto_run_failed(error, getattr(run, "resolution", None)), None
+            return self._auto_run_failed(
+                error, getattr(run, "resolution", None),
+                offline=getattr(run, "media_status", None) == message_run.MEDIA_OFFLINE), None
         self._auto_pause_notices_get().forget()
         self._gpu_busy_said = False
         result = outcome.get("result")
         return None, None if result is None or result.is_empty else result
 
-    def _auto_run_failed(self, error, resolution):
+    def _auto_run_failed(self, error, resolution, offline=False):
         """What the queue is told about a run that ended with *error*."""
         if getattr(error, "card_busy", False):
             # Only the gate's own answer (gpu_gate): a load that failed on the
@@ -194,9 +201,13 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
         self._auto_transcription_failed(error, resolution)
         if auto_queue.pauses_the_queue(error, resolution):
             return auto_queue.LATER
-        if not getattr(self, "_wa_connected", False):
+        if offline or not getattr(self, "_wa_connected", False):
             # Most likely the audio could not be fetched; judged when it can.
-            self._auto_transcription_queue_get().defer(_OFFLINE_SECONDS)
+            queue = self._auto_transcription_queue_get()
+            queue.defer(_OFFLINE_SECONDS)
+            if getattr(self, "_wa_connected", False):
+                # Back before the wait began: its wake found nothing to wake.
+                queue.wake()
             return auto_queue.LATER
         code = getattr(error, "code", None)
         if (code in (transcription_errors.INSUFFICIENT_VRAM,
@@ -283,13 +294,14 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
         references, known = external_models.read_references(app_settings)
         return stored_models_dir, references if known else None
 
-    def _auto_fetch_media(self, msg, media_path) -> bool:
-        """Make the audio available on disk; whether it is."""
+    def _auto_fetch_media(self, msg, media_path, wait=_DOWNLOAD_WAIT_SECONDS) -> bool:
+        """Make the audio available on disk, giving an automatic download
+        `wait` seconds to do it first; whether it is."""
         will_be_fetched = (
             auto_download_enabled(self.settings) and auto_download_allows(self.settings, msg)
         )
         if will_be_fetched:
-            deadline = time.monotonic() + _DOWNLOAD_WAIT_SECONDS
+            deadline = time.monotonic() + wait
             while time.monotonic() < deadline:
                 if is_usable_cache_file(media_path):
                     return True

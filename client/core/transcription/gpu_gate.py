@@ -11,6 +11,7 @@ catalogue's minimums: those are safe figures for choosing a download, and
 large-v3 (listed far above 4 GB) does run on a 4 GB card.
 """
 
+import dataclasses
 import sys
 import time
 
@@ -52,6 +53,17 @@ def busy(model_id, probe) -> bool:
     NVIDIA card, a probe that failed) is not busy."""
     free = probe.free_vram_mb
     return free is not None and free < needed_mb(model_id, probe.total_vram_mb)
+
+
+def idle_probe(probe):
+    """`probe` as it would be with nothing else on the card, or None when that
+    is how it is, or nobody measured. For the automatic model: it is chosen by
+    the free memory, so a busy card had already changed the choice (a smaller
+    model, or the processor) before anybody asked whether the card was busy."""
+    free, total = probe.free_vram_mb, probe.total_vram_mb
+    if free is None or not total or free >= int(total * _MAX_SHARE):
+        return None
+    return dataclasses.replace(probe, free_vram_mb=int(total * _MAX_SHARE))
 
 
 def fresh_probe():

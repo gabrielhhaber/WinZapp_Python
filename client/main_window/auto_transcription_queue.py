@@ -5,10 +5,12 @@ the arrivals, the ones still owed from the last session (pending_store.py), the
 old messages the user asks for in Settings, and what is done over a whole batch
 (queue_batch.py). auto_transcription.py runs one message and stores its text.
 
-* **Ids, not messages.** Only an arrival carries its message, and only while
-  few wait: it may not be in the database yet. The rest is read when its turn
-  comes, which is also when it is judged again (deleted, decided by hand, chat
-  locked meanwhile).
+* **Ids, not messages.** An item is (jid, message id, message, arrived). Only an
+  arrival carries its message, and only while few arrivals wait: it may not be
+  in the database yet. The rest is read when its turn comes, which is also when
+  it is judged again (deleted, decided by hand, chat locked meanwhile).
+  `arrived` is None for an old message: only one that has just arrived may not
+  be in the database yet, or be downloading.
 * **One rule for every way in** (`_auto_transcription_wanted_in()`): an
   arrival, the button in Settings, the resume and the turn itself ask it.
 * Everything here but `_auto_queue_connected()` and
@@ -17,6 +19,7 @@ old messages the user asks for in Settings, and what is done over a whole batch
 
 import logging
 import math
+import time
 
 import wx
 
@@ -79,9 +82,10 @@ class AutoTranscriptionQueueMixin:
         queue = self._auto_transcription_queue_get()
         # Keeping the queue means keeping all of it, in this session too.
         queue.max_pending = pending_store.MAX_ENTRIES if keep else auto_queue.MAX_PENDING
-        # Far behind the others it is in the database by its turn.
-        carried = msg if queue.pending < auto_queue.MAX_PENDING else None
-        answer = queue.submit(key, (*key, carried))
+        # Behind this many it is most likely in the database by its turn. Not
+        # `pending`: an arrival goes ahead of the old messages.
+        carried = msg if queue.arrivals < auto_queue.MAX_PENDING else None
+        answer = queue.submit(key, (*key, carried, time.monotonic()))
         # Not DUPLICATE: one already done must not come back on the next start.
         if keep and answer in (auto_queue.ACCEPTED, auto_queue.FULL):
             store = self._pending_transcriptions_get()
@@ -103,7 +107,7 @@ class AutoTranscriptionQueueMixin:
 
     # ── The message, when its turn comes (worker thread) ─────────────────────
 
-    def _auto_message_now(self, remote_jid: str, msg_id: str, carried):
+    def _auto_message_now(self, remote_jid: str, msg_id: str, carried, arrived=None):
         """(message or None, answer) for a queued message: what to transcribe,
         or what the queue is told instead."""
         records = [carried] if carried else []
@@ -118,7 +122,9 @@ class AutoTranscriptionQueueMixin:
             # until it ends, not found does not mean gone.
             if getattr(self, "_initial_sync_running", False):
                 return None, auto_queue.LATER
-            return None, auto_queue.SKIPPED
+            # An arrival is written by a pool that also downloads media, and
+            # "open conversation first" can take it before that: a few tries.
+            return None, auto_queue.SKIPPED if arrived is None else auto_queue.RETRY
         # Any copy of it withdrawn or decided meanwhile is the answer for all.
         if not all(auto_queue.eligible(record, max_age=math.inf) for record in records):
             return None, auto_queue.SKIPPED
@@ -168,7 +174,7 @@ class AutoTranscriptionQueueMixin:
     def queue_untranscribed(self, keys) -> int:
         """Queue them behind whatever arrives; how many were added."""
         added = self._auto_transcription_queue_get().submit_backlog(
-            (key, (*key, None)) for key in keys)
+            (key, (*key, None, None)) for key in keys)
         if auto_queue.option_on(self.settings, auto_queue.SETTING_RESUME_PENDING):
             store = self._pending_transcriptions_get()
             if store is not None:
@@ -226,7 +232,7 @@ class AutoTranscriptionQueueMixin:
             # On the store's thread. Counts only, never ids: without this a
             # log cannot tell a resume that found nothing from one that never
             # ran. Behind what arrives from now on: these are older.
-            added = queue.submit_backlog((key, (*key, None)) for key in keys)
+            added = queue.submit_backlog((key, (*key, None, None)) for key in keys)
             logging.info("[transcription] resuming %d pending transcription(s)", len(added))
 
         store.load(_loaded)

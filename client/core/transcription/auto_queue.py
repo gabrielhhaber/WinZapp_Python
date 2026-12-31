@@ -437,6 +437,12 @@ class AutoTranscriptionQueue:
         with self._lock:
             return len(self._pending_keys)
 
+    @property
+    def arrivals(self) -> int:
+        """`pending` without the old messages, which run after all of these."""
+        with self._lock:
+            return len(self._pending_keys) - len(self._backlog)
+
     def owed(self) -> list:
         """The keys running or waiting."""
         with self._lock:

@@ -399,6 +399,53 @@ def test_a_failure_offline_waits_for_the_connection():
     assert _failed(window, errors.FFMPEG_FAILED) is None
 
 
+@pytest.mark.parametrize("connected_again", ["before", "during"])
+def test_a_reconnection_while_a_run_is_judged_is_not_missed(connected_again):
+    from core.transcription import errors
+
+    window = _window({(CHAT, "1"): _audio("1")})
+    window._wa_connected = connected_again == "before"
+    defer = window.queue.defer
+
+    def back(seconds):
+        defer(seconds)
+        window._wa_connected = True
+
+    window.queue.defer = back
+    error = errors.TranscriptionError(errors.FFMPEG_FAILED, "x")
+    assert window._auto_run_failed(error, None, offline=True) == auto_queue.LATER
+    window._submit_auto_transcription(CHAT, _audio("1"))
+    window.queue.drain()
+    assert window.ran == ["1"]
+
+
+def test_an_arrival_not_written_yet_is_not_taken_for_gone(monkeypatch):
+    monkeypatch.setattr(auto_queue, "MAX_PENDING", 1)
+    window = _window({(CHAT, str(n)): _audio(str(n)) for n in range(3)}, **KEEP)
+    window.queue_untranscribed([(CHAT, str(n)) for n in range(3)])
+    window._submit_auto_transcription(CHAT, _audio("new"))  # ahead of the old: carried
+    window._submit_auto_transcription(CHAT, _audio("late"))  # one arrival ahead: not
+    window.queue.drain()
+    assert window.ran == ["new"]  # "late" not found: put off
+    window.rows[(CHAT, "late")] = _audio("late")
+    window.now += auto_queue.LATER_SECONDS
+    window.queue.drain()
+    assert "late" in window.ran and len(window.ran) == 5
+    assert window.saved() == []
+
+
+def test_only_what_has_just_arrived_waits_for_the_automatic_download():
+    from main_window import auto_transcription
+
+    window, waits = _window({(CHAT, "old"): _audio("old")}), []
+    window._auto_fetch_media = lambda msg, path, wait: waits.append(wait)
+    window._auto_run = lambda msg, voice, media, fetch: (fetch(msg, "p"), None)
+    window._submit_auto_transcription(CHAT, _audio("new"))
+    window.queue_untranscribed([(CHAT, "old")])
+    window.queue.drain()
+    assert 0 < waits[0] <= auto_transcription._DOWNLOAD_WAIT_SECONDS and waits[1] == 0
+
+
 def test_a_converted_audio_handed_over_is_deleted(monkeypatch, tmp_path):
     from core.transcription import errors, message_run
     from main_window import auto_transcription
@@ -514,16 +561,19 @@ def test_a_model_on_the_processor_does_not_hold_the_card(monkeypatch):
         assert gpu_gate.model_held(backend) is on_card
 
 
-@pytest.mark.parametrize("verdict, device_used", [
-    (gpu_gate.GO, "cuda"), (gpu_gate.CPU, "cpu"), (gpu_gate.WAIT, None)])
-def test_the_run_asks_the_gate_before_it_uses_the_card(tmp_path, verdict, device_used):
+@pytest.mark.parametrize("landing, wanted, verdict, device_used", [
+    ("cuda", None, gpu_gate.GO, "cuda"), ("cuda", None, gpu_gate.CPU, "cpu"),
+    ("cuda", None, gpu_gate.WAIT, None), ("cpu", "medium", gpu_gate.WAIT, None),
+    ("cpu", "medium", gpu_gate.GO, "cpu"), ("cuda", "medium", gpu_gate.WAIT, None)])
+def test_the_run_asks_the_gate_before_it_uses_the_card(
+        tmp_path, landing, wanted, verdict, device_used):
     from core.transcription import audio_prep, backend as backend_module, device, job
 
     class _Backend(backend_module.TranscriptionBackend):
         used = None
 
         def resolve_device(self, preference, probe):
-            return device.DEVICE_CUDA, "x"
+            return landing, "x"
 
         def resolve_compute_type(self, preference, chosen, probe):
             return types.SimpleNamespace(compute_type="int8", replaced=False)
@@ -549,10 +599,10 @@ def test_the_run_asks_the_gate_before_it_uses_the_card(tmp_path, verdict, device
         prepared=audio_prep.PreparedAudio(path="x.wav", duration_seconds=1.0),
         on_finished=lambda result, error: ended.append(error),
         probe=lambda: device.HardwareProbe(total_ram_mb=16384, available_ram_mb=8192),
-        gpu_gate=gate)
+        gpu_gate=gate, gate_model_id=wanted)
     run.start()
     run.join(30)
-    assert asked == [("tiny", backend)] and backend.used == device_used
+    assert asked == [(wanted or "tiny", backend)] and backend.used == device_used
     assert bool(getattr(ended[0], "card_busy", False)) is (verdict == gpu_gate.WAIT)
 
 
@@ -568,7 +618,7 @@ def test_a_status_waits_for_the_card_like_a_message(monkeypatch, tmp_path):
     monkeypatch.setattr(status_transcription._fileops, "private_temp_dir",
                         lambda prefix: contextlib.nullcontext(str(tmp_path)))
     window.answers = [(auto_queue.LATER, None)]
-    window.queue.submit(("status@broadcast", "s"), ("status@broadcast", "s", _audio("s")))
+    window.queue.submit(("status@broadcast", "s"), ("status@broadcast", "s", _audio("s"), None))
     window.queue.drain()
     assert window.queue.pending == 1
     window.now += auto_queue.LATER_SECONDS
@@ -583,6 +633,42 @@ def test_quitting_writes_the_list_within_the_time_of_the_runs():
     window.stop_transcription_runs(timeout=5)
     assert [row[1] for row in window.db.stored] == ["1", "2"]
     assert window.queue.stopped
+
+
+# -- The automatic model on a busy card ---------------------------------------
+
+def _decided(monkeypatch, free, held=False, ram=16384, gate=True):
+    """What a run with the automatic model settles on, on a 6 GB card."""
+    from core.transcription import device, message_run
+
+    monkeypatch.setattr(message_run, "_whisper_cpp_cuda_installed", lambda: False)
+    monkeypatch.setattr(message_run.backend_module, "resolve_backend", lambda name: None)
+    monkeypatch.setattr(gpu_gate, "model_held", lambda backend: held)
+    run = message_run.MessageTranscription(
+        _audio("1"), {"transcription": {"model": "auto"}}, b"", "", "",
+        on_finished=lambda *a: None, gpu_gate=(lambda *a: None) if gate else None,
+        list_installed=lambda root: ("tiny", "medium"),
+        available_backends=lambda: ("faster_whisper",),
+        probe=lambda: device.HardwareProbe(
+            cuda_available=True, cuda_device_count=1, compute_capability=(8, 6),
+            cuda_libraries_ok=True,
+            total_vram_mb=6144, free_vram_mb=free, total_ram_mb=16384, available_ram_mb=ram))
+    run._decide()
+    return run.resolution.model_id, run._gate_model_id
+
+
+def test_the_gate_is_asked_about_the_model_a_free_card_would_run(monkeypatch):
+    assert _decided(monkeypatch, 5800) == ("medium", None)
+    assert _decided(monkeypatch, 2300) == ("tiny", "medium")
+    assert _decided(monkeypatch, 700)[1] == "medium"
+    # Nothing fits anywhere now: the gate says whether that is the card.
+    assert _decided(monkeypatch, 100, ram=100) == ("medium", "medium")
+    # By hand nothing changes, and nobody waits.
+    assert _decided(monkeypatch, 2300, gate=False) == ("tiny", None)
+
+
+def test_a_model_kept_for_the_queue_is_used_again_not_a_smaller_one(monkeypatch):
+    assert _decided(monkeypatch, 2300, held=True)[0] == "medium"
 
 
 def test_wait_is_the_default():
@@ -611,8 +697,8 @@ def test_an_item_put_off_stays_in_front_until_the_time_passes():
 
 def test_applying_the_settings_keeps_what_already_waits_or_forgets_it_all():
     window = _window({(CHAT, "1"): _audio("1")}, **KEEP)
-    window.queue.submit((CHAT, "1"), (CHAT, "1", None))
-    window.queue.submit(("status@broadcast", "2"), ("status@broadcast", "2", {}))
+    window.queue.submit((CHAT, "1"), (CHAT, "1", None, None))
+    window.queue.submit(("status@broadcast", "2"), ("status@broadcast", "2", {}, None))
     window.transcription_settings_applied()
     assert window.saved() == ["1"]
     window.settings["transcription"][auto_queue.SETTING_RESUME_PENDING] = False

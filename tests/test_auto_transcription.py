@@ -42,7 +42,7 @@ class _Queue:
         self.paused = []
         self.resumed = 0
         self.stopped = False
-        self.pending = 0
+        self.pending = self.arrivals = 0
         self.deferred = []
         self.lifted = 0
 
@@ -131,7 +131,8 @@ class TestQueueing:
         window = _Window()
         msg = _msg()
         window._maybe_auto_transcribe(JID, msg)
-        assert window.queue.submitted == [((JID, "M1"), (JID, "M1", msg))]
+        [(key, item)] = window.queue.submitted
+        assert key == (JID, "M1") and item[:3] == (JID, "M1", msg)
 
     def test_nothing_happens_while_the_setting_is_off(self):
         window = _Window(enabled=False)
@@ -220,7 +221,7 @@ class TestTheRun:
         window.records = [msg]
         fake_run.outcome = (_result("bom dia"), None)
 
-        window._run_auto_transcription((JID, "M1", msg))
+        window._run_auto_transcription((JID, "M1", msg, 0.0))
 
         [(jid, msg_id, value)] = window.stored
         assert (jid, msg_id) == (JID, "M1")
@@ -228,14 +229,15 @@ class TestTheRun:
         assert stored_transcription.is_inline(value)
         assert window.spoken == []
 
-    def test_it_runs_with_the_arrivals_own_hooks(self, fake_run):
+    def test_it_runs_with_the_arrivals_own_hooks(self, fake_run, monkeypatch):
         window = _Window()
         msg = _msg()
         window.records = [msg]
         fake_run.outcome = (_result(), None)
-        window._run_auto_transcription((JID, "M1", msg))
+        window._run_auto_transcription((JID, "M1", msg, 0.0))
         kwargs = fake_run.built[0].kwargs
-        assert kwargs["fetch_media"] == window._auto_fetch_media
+        monkeypatch.setattr(window, "_auto_fetch_media", lambda *a: a, raising=False)
+        assert kwargs["fetch_media"](msg, "path") == (msg, "path", 0.0)
         assert kwargs["is_online"]() is True
         assert "on_phase" not in kwargs and "on_progress" not in kwargs
 
@@ -244,7 +246,7 @@ class TestTheRun:
         msg = _msg()
         window.records = [msg]
         fake_run.outcome = (_result(""), None)
-        window._run_auto_transcription((JID, "M1", msg))
+        window._run_auto_transcription((JID, "M1", msg, 0.0))
         assert window.stored == []
 
     def test_a_message_the_user_already_decided_about_is_left_alone(self, fake_run):
@@ -252,32 +254,32 @@ class TestTheRun:
         msg = _msg(**{KEY: stored_transcription.tombstone(5.0)})
         window.records = [msg]
         fake_run.outcome = (_result(), None)
-        window._run_auto_transcription((JID, "M1", msg))
+        window._run_auto_transcription((JID, "M1", msg, 0.0))
         assert window.stored == []
 
     def test_a_message_that_left_memory_is_not_stored(self, fake_run):
         window = _Window()
         fake_run.outcome = (_result(), None)
-        window._run_auto_transcription((JID, "M1", _msg()))
+        window._run_auto_transcription((JID, "M1", _msg(), 0.0))
         assert window.stored == []
 
     def test_turning_the_setting_off_meanwhile_stops_it(self, fake_run):
         window = _Window(enabled=False)
-        window._run_auto_transcription((JID, "M1", _msg()))
+        window._run_auto_transcription((JID, "M1", _msg(), 0.0))
         assert fake_run.built == []
 
     def test_a_setup_fault_pauses_and_says_so_once(self, fake_run):
         window = _Window()
         fake_run.outcome = (None, errors.TranscriptionError(errors.MODEL_NOT_INSTALLED, "x"))
-        window._run_auto_transcription((JID, "M1", _msg("M1")))
-        window._run_auto_transcription((JID, "M2", _msg("M2")))
+        window._run_auto_transcription((JID, "M1", _msg("M1"), 0.0))
+        window._run_auto_transcription((JID, "M2", _msg("M2"), 0.0))
         assert window.spoken == ["transcription_auto_paused"]
         assert len(window.queue.paused) == 2
 
     def test_a_fault_of_one_message_says_nothing(self, fake_run):
         window = _Window()
         fake_run.outcome = (None, errors.TranscriptionError(errors.FFMPEG_FAILED, "x"))
-        window._run_auto_transcription((JID, "M1", _msg()))
+        window._run_auto_transcription((JID, "M1", _msg(), 0.0))
         assert window.spoken == [] and window.queue.paused == []
 
 
@@ -292,7 +294,7 @@ class _EveryPauseIsNew(_Queue):
 
 def _fail(window, fake_run, code, msg_id="M1"):
     fake_run.outcome = (None, errors.TranscriptionError(code, "x"))
-    window._run_auto_transcription((JID, msg_id, _msg(msg_id)))
+    window._run_auto_transcription((JID, msg_id, _msg(msg_id), 0.0))
 
 
 class TestTheNoticeIsNotRepeated:
@@ -319,7 +321,7 @@ class TestTheNoticeIsNotRepeated:
         window.queue = window._auto_transcription_queue = _EveryPauseIsNew()
         _fail(window, fake_run, errors.MODEL_NOT_INSTALLED, "M1")
         fake_run.outcome = (_result(""), None)
-        window._run_auto_transcription((JID, "M2", _msg("M2")))
+        window._run_auto_transcription((JID, "M2", _msg("M2"), 0.0))
         _fail(window, fake_run, errors.MODEL_NOT_INSTALLED, "M3")
         assert window.spoken == ["transcription_auto_paused"] * 2
 
@@ -415,13 +417,13 @@ class TestAStatusFollowsTheSameRule:
         window.queue = window._auto_transcription_queue = _EveryPauseIsNew()
         status = _msg("S1")
         fake_run.outcome = (None, errors.TranscriptionError(errors.MODEL_NOT_INSTALLED, "x"))
-        window._run_auto_transcription((statuses.STATUS_JID, "S1", status))
-        window._run_auto_transcription((statuses.STATUS_JID, "S2", status))
+        window._run_auto_transcription((statuses.STATUS_JID, "S1", status, None))
+        window._run_auto_transcription((statuses.STATUS_JID, "S2", status, None))
         assert window.spoken == ["transcription_auto_paused"]
         fake_run.outcome = (_result(""), None)
-        window._run_auto_transcription((statuses.STATUS_JID, "S3", status))
+        window._run_auto_transcription((statuses.STATUS_JID, "S3", status, None))
         fake_run.outcome = (None, errors.TranscriptionError(errors.MODEL_NOT_INSTALLED, "x"))
-        window._run_auto_transcription((statuses.STATUS_JID, "S4", status))
+        window._run_auto_transcription((statuses.STATUS_JID, "S4", status, None))
         assert window.spoken == ["transcription_auto_paused"] * 2
 
 
@@ -502,7 +504,7 @@ class TestTheLockIsCheckedAgainBeforeARun:
     def test_a_chat_locked_while_queued_is_not_run(self, fake_run):
         window = _Window()
         window._locked = True
-        window._run_auto_transcription((JID, "M1", _msg()))
+        window._run_auto_transcription((JID, "M1", _msg(), 0.0))
         assert fake_run.built == []
 
     def test_a_lock_check_that_raises_runs_nothing(self, fake_run):
@@ -512,7 +514,7 @@ class TestTheLockIsCheckedAgainBeforeARun:
             raise RuntimeError("vault")
 
         window.is_chat_locked = boom
-        window._run_auto_transcription((JID, "M1", _msg()))
+        window._run_auto_transcription((JID, "M1", _msg(), 0.0))
         assert fake_run.built == []
 
 
@@ -557,7 +559,7 @@ class TestQuitting:
         window.records = [msg]
         window.queue.stopped = True
         fake_run.outcome = (None, None)
-        window._run_auto_transcription((JID, "M1", msg))
+        window._run_auto_transcription((JID, "M1", msg, 0.0))
         assert fake_run.built[0].cancelled is True
         assert window._auto_transcription_current is None
 

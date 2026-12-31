@@ -101,11 +101,15 @@ class TranscriptionJob:
                  on_phase=None, on_progress=None, on_finished=None,
                  probe=None, external_references=(),
                  compute_type_preference=precision.AUTO, initial_prompt="",
-                 gpu_gate=None):
+                 gpu_gate=None, gate_model_id=None):
         #: gpu_gate(model_id, backend, wait) -> gpu_gate.GO / WAIT / CPU, asked
         #: when the run is about to use the card; wait(seconds) returns early
         #: when the run is cancelled. None (by hand): never asked.
         self._gpu_gate = gpu_gate
+        #: The model a free card would run, when a busy one made the automatic
+        #: choice another: the gate is asked about this one, wherever the run
+        #: would land.
+        self._gate_model_id = gate_model_id
         self._audio_path = audio_path
         # The user's vocabulary (vocabulary.py): handed to the backend, never logged.
         self._initial_prompt = initial_prompt or ""
@@ -295,8 +299,10 @@ class TranscriptionJob:
         self.device, self.device_reason = backend.resolve_device(
             self._device_preference, probe
         )
-        if self._gpu_gate is not None and self.device == device.DEVICE_CUDA:
-            verdict = self._gpu_gate(self._model_id, backend, self._cancelled.wait)
+        if self._gpu_gate is not None and (
+                self._gate_model_id or self.device == device.DEVICE_CUDA):
+            verdict = self._gpu_gate(self._gate_model_id or self._model_id, backend,
+                                     self._cancelled.wait)
             self._check_cancel()
             if verdict == gpu_gate_module.WAIT:
                 # No device: nothing was tried, so no re-run on the processor.
@@ -304,7 +310,7 @@ class TranscriptionJob:
                 error = errors.TranscriptionError(errors.INSUFFICIENT_VRAM, "card busy")
                 error.card_busy = True
                 raise error
-            if verdict == gpu_gate_module.CPU:
+            if verdict == gpu_gate_module.CPU and self.device == device.DEVICE_CUDA:
                 self.device = device.DEVICE_CPU
                 self.device_reason = device.REASON_CPU_REQUESTED
         # Through the backend too: faster-whisper honours the user's
