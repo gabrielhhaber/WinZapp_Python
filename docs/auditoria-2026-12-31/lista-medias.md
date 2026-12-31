@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1116
+# Achados de gravidade média: 1128
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 959
+## Bugs: 967
 
 ### .serena: 8
 
@@ -979,7 +979,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
 - [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
 
-### neonize_bridge: 17
+### neonize_bridge: 25
 
 - [P166-03](achados/P166.md) O tempo das mensagens temporárias aceita informação velha por cima da nova (confirmado) `neonize_bridge/chat_timers.py:168-187`
 - [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1311-1325`
@@ -987,6 +987,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P166-06](achados/P166.md) O carrinho muda de lugar quando o app aprende o @lid do vendedor (confirmado) `neonize_bridge/commerce_cart.py:123-137`, `neonize_bridge/commerce_cart.py:155-158`, `neonize_bridge/business.py:141`, `client/main_window/commerce.py:69-75`
 - [P166-07](achados/P166.md) Reação em grupo de avisos sai sem cifra se a janela de respostas não foi usada antes (provável) `neonize_bridge/comment_routes.py:75-100`, `neonize_bridge/server.py:719-733`
 - [P166-09](achados/P166.md) Recusar um pedido envia duas mensagens e, se a segunda falha, nada fica registrado (confirmado) `neonize_bridge/commerce_orders.py:221-238`, `neonize_bridge/commerce_orders.py:260-262`, `neonize_bridge/commerce_orders.py:300-303`
+- [P168-01](achados/P168.md) Entrar por convite em grupo que exige aprovação é anunciado como entrada feita (provável) `neonize_bridge/groups.py:84-102`, `neonize_bridge/groups.py:284-297`, `neonize_bridge/community_membership.py:66-69`
+- [P168-02](achados/P168.md) Pessoa adicionada pode ser anunciada como recusada quando o grupo responde só com o LID (provável) `neonize_bridge/groups.py:53-78`, `client/core/group_operations.py:126-151`, `client/main_window/groups.py:735-760`
+- [P168-03](achados/P168.md) Quem entrou no grupo depois da mensagem volta a segurar o visto depois que a ponte reinicia (confirmado) `neonize_bridge/group_receipts.py:125-142`, `neonize_bridge/group_receipts.py:182-187`, `neonize_bridge/group_receipts.py:349-403`, `neonize_bridge/chat_actions.py:487-499`
+- [P168-04](achados/P168.md) O histórico é dado como completo no primeiro bloco que chega a 100%, antes de a parte completa começar (provável) `neonize_bridge/history_progress.py:48-59`, `neonize_bridge/server.py:1643-1654`, `client/main_window/history_transfer.py:15-16`, `client/main_window/backfill.py:327-349`
+- [P168-05](achados/P168.md) Um bloco sem progresso depois do fim faz o histórico ficar incompleto por mais 10 minutos (provável) `neonize_bridge/history_progress.py:41-59`, `neonize_bridge/server.py:1643-1654`, `neonize_bridge/server.py:1835`
+- [P168-25](achados/P168.md) Uma queda no meio da troca de nomes separa o banco antigo do seu arquivo WAL (confirmado) `neonize_bridge/legacy_layout.py:26-46`, `neonize_bridge/pairing_repair.py:24-26`
+- [P168-26](achados/P168.md) Se a troca de nomes falha uma vez, a conta abre vazia e a troca nunca mais é tentada (provável) `neonize_bridge/legacy_layout.py:30-45`, `neonize_bridge/server.py:2458`, `neonize_bridge/server.py:2501-2505`
+- [P168-39](achados/P168.md) Pausa normal de um minuto entre blocos é anunciada como transferência parada (provável) `neonize_bridge/history_resume.py:39-43`, `neonize_bridge/history_resume.py:78-96`, `neonize_bridge/history_progress.py:19-23`, `client/main_window/history_transfer.py:68-74`
 - [P174-01](achados/P174.md) Página anterior de mensagens pula ou repete as que têm o mesmo segundo da âncora (confirmado) `neonize_bridge/store.py:949-967`
 - [P174-02](achados/P174.md) Aviso de mensagem apagada ocupa o lugar de uma mensagem não lida, que fica sem confirmação de leitura (confirmado) `neonize_bridge/store.py:1063-1087`, `neonize_bridge/store.py:1222-1227`, `neonize_bridge/store.py:157`, `neonize_bridge/unread_rule.py:14-21`, `neonize_bridge/chat_listing.py:162-169`, `neonize_bridg
 - [P174-03](achados/P174.md) Bloco de histórico regrava por cima de mensagem já editada, apagada ou reproduzida (confirmado) `neonize_bridge/store.py:568-592`, `neonize_bridge/server.py:1748-1812`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/server.py:472-481`, `neonize_bridge/server.py:270-275`
@@ -999,7 +1007,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 157
+## Desempenho: 161
 
 ### client: 8
 
@@ -1183,10 +1191,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
-### neonize_bridge: 5
+### neonize_bridge: 9
 
 - [P166-14](achados/P166.md) Falha no catálogo leva a uma segunda consulta que o WhatsApp não responde mais, por 30 segundos (confirmado) `neonize_bridge/commerce_common.py:88-99`, `neonize_bridge/commerce_cart.py:139-148`, `neonize_bridge/business.py:65-74`, `client/core/commerce.py:219-228`, `client/core/commerce.py:276-281`
 - [P166-26](achados/P166.md) Abrir uma comunidade baixa de novo todos os grupos da conta com todos os participantes (provável) `neonize_bridge/communities.py:309-338`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:145-162`, `client/core/communities.py:97-113`
+- [P168-07](achados/P168.md) Cada recibo de grupo refaz a conta de todos os membros e de todos os recibos da mensagem (confirmado) `neonize_bridge/group_receipts.py:208-256`, `neonize_bridge/group_receipts.py:343-358`, `neonize_bridge/server.py:1417-1430`
+- [P168-09](achados/P168.md) Falha ao buscar os membros do grupo é repetida a cada recibo e a cada id, segurando a fila de eventos (confirmado) `neonize_bridge/group_receipts.py:325-340`, `neonize_bridge/server.py:1417-1423`
+- [P168-11](achados/P168.md) Todas as operações demoradas de todas as contas dividem poucas threads (confirmado) `neonize_bridge/loop_threads.py:5-9`, `neonize_bridge/media_retry.py:38-46`, `neonize_bridge/app_state_mirror.py:38`, `neonize_bridge/server.py:2468-2473`
+- [P168-32](achados/P168.md) Ver os grupos em comum baixa do WhatsApp todos os grupos da conta, até duas vezes (confirmado) `neonize_bridge/groups.py:317-335`, `client/core/common_groups.py:70-97`, `neonize_bridge/group_receipts.py:308-316`
 - [P174-05](achados/P174.md) A cada abertura todos os avisos de mensagem apagada são reaplicados, um commit para cada, na thread do laço (confirmado) `neonize_bridge/store.py:687-699`, `neonize_bridge/store.py:645-662`, `neonize_bridge/server.py:270-275`, `neonize_bridge/server.py:2492-2508`, `neonize_bridge/server.py:2524-2526`
 - [P174-06](achados/P174.md) O envio de figurinha grava e lê o banco dentro do laço do aiohttp (confirmado) `neonize_bridge/stickers.py:413`, `neonize_bridge/stickers.py:436-437`, `neonize_bridge/stickers.py:461`, `neonize_bridge/server.py:2979-3014`, `neonize_bridge/server.py:3016-3034`
 - [P175-04](achados/P175.md) Download e upload "pelo disco" ainda carregam o arquivo inteiro na memória da ponte (confirmado) `neonize_bridge/transfers.py:186-187`, `neonize_bridge/transfers.py:90-96`, `neonize_bridge/video_message.py:20-23`, `neonize_bridge/server.py:2968-2971`
