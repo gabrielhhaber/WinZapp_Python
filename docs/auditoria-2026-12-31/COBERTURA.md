@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 69 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 72 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1346,7 +1346,7 @@ Partes concluídas: 69 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/chat_lists.py` linhas 1-138 de 138
 - `client/ui/conversation_panel/chat_menu.py` linhas 1-445 de 445
 
-### P115 (client/ui/conversation_panel): pendente
+### P115 (client/ui/conversation_panel): [concluída, 33 achados](achados/P115.md)
 
 - `client/ui/conversation_panel/chat_selection.py` linhas 1-172 de 172
 - `client/ui/conversation_panel/closed_release.py` linhas 1-129 de 129
@@ -1385,7 +1385,7 @@ Partes concluídas: 69 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/ui/conversation_panel/list_refresh.py` linhas 1-1430 de 1430
 
-### P119 (client/ui/conversation_panel): pendente
+### P119 (client/ui/conversation_panel): [concluída, 45 achados](achados/P119.md)
 
 - `client/ui/conversation_panel/media_files.py` linhas 1-1366 de 1366
 - `client/ui/conversation_panel/media_paths.py` linhas 1-260 de 260
@@ -1427,7 +1427,7 @@ Partes concluídas: 69 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/prepend_steps.py` linhas 1-275 de 275
 - `client/ui/conversation_panel/reactions.py` linhas 1-705 de 705
 
-### P125 (client/ui/conversation_panel): [em andamento, 29 achados](achados/P125.md)
+### P125 (client/ui/conversation_panel): [concluída, 29 achados](achados/P125.md)
 
 - `client/ui/conversation_panel/reading_position.py` linhas 1-91 de 91
 - `client/ui/conversation_panel/row_order.py` linhas 1-65 de 65

@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 79
+# Achados de gravidade alta: 88
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 73
+## Bugs: 81
 
 ### .serena: 5
 
@@ -78,16 +78,24 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
-### client/ui/conversation_panel: 17
+### client/ui/conversation_panel: 25
 
 - [P112-04](achados/P112.md) Letras maiúsculas feitas com AltGr+Shift disparam as ações em massa em vez de serem escritas (provável) `client/ui/conversation_panel/accelerators.py:109-113`, `client/ui/conversation_panel/accelerators.py:312-314`, `client/ui/conversation_panel/accelerators.py:365`, `client/ui/conversation_panel/accele
 - [P113-01](achados/P113.md) Conversa aberta por trás do seletor de arquivos faz o anexo ser preparado para a pessoa errada (provável) `client/ui/conversation_panel/attachments.py:72-133`, `client/ui/conversation_panel/attachments.py:140-144`, `client/ui/conversation_panel/attachments.py:333-352`
 - [P113-02](achados/P113.md) Apagar um anexo enquanto o arquivo ainda está sendo copiado para o cache não impede o envio (confirmado) `client/ui/conversation_panel/attachments.py:534-538`, `client/core/message_queue.py:231-243`, `client/ui/conversation_panel/pending_cancel.py:52-90`
+- [P115-01](achados/P115.md) Cartão de contato com número sem código do país abre conversa com outra pessoa, com o nome do contato (confirmado) `client/ui/conversation_panel/contact_messages.py:43-55`, `client/ui/conversation_panel/contact_messages.py:180-203`, `client/ui/conversation_panel/message_list.py:188-196`, `client/ui/conversation_pa
+- [P115-05](achados/P115.md) Item reservado de segurança (confirmado) `contact_messages.py`
 - [P117-01](achados/P117.md) A página antiga que chega do servidor puxa o foco de volta, mesmo que a pessoa já esteja lendo outra mensagem ou escrevendo (confirmado) `client/ui/conversation_panel/history_loading.py:690-701`, `client/ui/conversation_panel/history_loading.py:457-465`, `client/ui/conversation_panel/message_rows.py:66-93`
 - [P118-01](achados/P118.md) Depois de uma sincronização, a lista continua presa aos registros antigos: edição, lida e entregue deixam de aparecer na conversa aberta (confirmado) `client/ui/conversation_panel/list_refresh.py:834-890`, `client/ui/conversation_panel/list_refresh.py:979-1093`, `client/ui/conversation_panel/list_refresh.py:1113-1122`, `client/main_window/backfill.
 - [P118-02](achados/P118.md) Convites de grupo e de canal nunca ficam na conversa: a linha aparece ao vivo e some, ou não aparece (confirmado) `client/ui/conversation_panel/message_rendering.py:785-830`, `client/ui/conversation_panel/list_refresh.py:1265-1267`, `client/core/group_invites.py:25-26`, `client/core/channel_invites.py:25-27`, `cl
 - [P118-03](achados/P118.md) Uma edição em qualquer conversa regrava todas as linhas da conversa aberta, e o leitor de telas pode reler a mensagem em foco (provável) `client/ui/conversation_panel/list_refresh.py:253-280`, `client/main_window/message_events.py:462-468`, `client/ui/conversation_panel/message_list.py:882-890`, `client/main_window/old_sticker_packs.py
-- [P120-01](achados/P120.md) Editar uma mensagem com link coloca o título e a descrição da prévia dentro do texto, e salvar manda isso para o contato (confirmado) `client/ui/conversation_panel/message_actions.py:359-363`, `client/ui/conversation_panel/message_actions.py:389`, `client/ui/conversation_panel/message_rendering.py:492-512`, `client/core/utils.py:984
+- [P119-01](achados/P119.md) Depois de inserir uma menção em texto com emoji ou quebra de linha, o cursor fica no lugar errado e o que se digita entra no meio do nome (confirmado) `client/ui/conversation_panel/mentions.py:261-264`, `client/ui/conversation_panel/mentions.py:398-404`, `client/core/emoticons.py:125-165`, `client/ui/dialogs/quick_composer.py:205-221`
+- [P119-02](achados/P119.md) Legenda com ponto vira a extensão do arquivo: a foto não abre, é salva com extensão errada ou o visualizador falha (confirmado) `client/ui/conversation_panel/media_files.py:629-645`, `client/ui/conversation_panel/media_files.py:702-717`, `client/ui/conversation_panel/media_files.py:217-220`, `client/ui/conversation_panel/media
+- [P119-04](achados/P119.md) Apagar à mão uma menção escolhida não a retira: a pessoa, ou o grupo inteiro, é notificada mesmo assim (confirmado) `client/ui/conversation_panel/mentions.py:358-386`, `client/ui/conversation_panel/mentions.py:388-408`, `client/ui/conversation_panel/text_sending.py:289-296`, `client/ui/conversation_panel/text_sendi
+- [P119-05](achados/P119.md) Escolher Todos antes de os participantes carregarem envia "@todos" sem mencionar ninguém, sem aviso (confirmado) `client/ui/conversation_panel/mentions.py:328-349`, `client/ui/conversation_panel/mentions.py:374-408`, `client/core/mention_suggestions.py:33-60`, `client/core/remote_group_events.py:42-47`
+- [P119-10](achados/P119.md) Duração descoberta ao tocar um vídeo pode gravar a mensagem em outra conversa (confirmado) `client/ui/conversation_panel/media_files.py:478-496`, `client/ui/conversation_panel/media_files.py:547-551`, `client/ui/conversation_panel/message_actions.py:64-90`, `client/core/database.py:1187-121
+- [P119-41](achados/P119.md) Item reservado de segurança (confirmado) `client/ui/conversation_panel/media_files.py`
+- [P120-01](achados/P120.md) Editar uma mensagem com link coloca o título e a descrição da prévia dentro do texto, e salvar manda isso para o contato (confirmado) `client/ui/conversation_panel/message_actions.py:359-363`, `client/ui/conversation_panel/message_actions.py:389`, `client/ui/conversation_panel/message_rendering.py:480-496`, `client/core/utils.py:984
 - [P121-01](achados/P121.md) Chegar à primeira linha por um salto deixa o foco numa mensagem e a seleção em outra, e o próximo comando age na mensagem errada (confirmado) `client/ui/conversation_panel/message_list.py:1081-1085`, `client/ui/conversation_panel/message_list.py:994-997`, `client/ui/conversation_panel/message_list.py:1170-1172`, `client/ui/conversation_pane
 - [P121-02](achados/P121.md) Shift+Seta para cima até a primeira linha marca uma mensagem antiga que a pessoa não ouviu, no lugar da mensagem em foco (confirmado) `client/ui/conversation_panel/message_list.py:896-910`, `client/ui/conversation_panel/message_list.py:1024-1028`, `client/ui/conversation_panel/message_list.py:591-600`
 - [P121-03](achados/P121.md) No modo caixa de lista, os saltos feitos pelo WinZapp não atualizam links, botões, reações, leitura nem histórico (confirmado) `client/ui/conversation_panel/message_list.py:900-902`, `client/ui/conversation_panel/message_list.py:995-997`, `client/ui/conversation_panel/message_list.py:1083-1091`, `client/ui/conversation_panel/
@@ -98,7 +106,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-01](achados/P128.md) Microfone ligado depois da primeira gravação não é usado, e tirar o microfone padrão pode impedir gravar até reiniciar (provável) `client/ui/conversation_panel/voice_recording.py:274-276`, `client/ui/conversation_panel/voice_recording.py:400-425`, `client/core/portaudio_session.py:40-43`, `client/status_tab/status_voice.py:103-1
 - [P129-01](achados/P129.md) Falha ao gravar o WAV temporário deixa a mensagem de voz "enviando" para sempre, sem aviso (confirmado) `client/ui/conversation_panel/voice_recording.py:2567-2591`, `client/ui/conversation_panel/voice_recording.py:2712-2719`, `client/core/ordered_dispatch.py:62-66`
 
-## Desempenho: 6
+## Desempenho: 7
 
 ### .serena: 1
 
@@ -111,3 +119,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-02](achados/P090.md) Downloads de mídia ao vivo ocupam as mesmas quatro threads que gravam as mensagens no banco (confirmado) `client/main_window/message_events.py:1316`, `client/main.py:1105-1107`, `client/core/message_insert.py:58`, `client/main_window/media.py:346-388`
 - [P102-03](achados/P102.md) Trocar para uma conta que está fechada trava a janela por mais de 3 segundos (confirmado) `client/main_window/window_chrome.py:620-652`, `client/main_window/window_chrome.py:728-730`, `client/account_launcher.py:59-73`, `client/ipc.py:569-585`, `client/ipc.py:658-667`
 - [P104-03](achados/P104.md) O download do navegador e o conserto do npm rodam antes da janela, na thread principal, sem diálogo nem fala, por até 30 minutos ou sem limite (confirmado) `client/main_window/wpp_server.py:317-326`, `client/main_window/wpp_server.py:571-580`, `client/main_window/wpp_server.py:349-358`, `client/main.py:840-846`
+
+### client/ui/conversation_panel: 1
+
+- [P119-06](achados/P119.md) Mencionar todos cria dois controles por membro do grupo no painel de menções pendentes (confirmado) `client/ui/conversation_panel/mentions.py:410-446`, `client/core/mention_suggestions.py:50-55`, `client/ui/conversation_panel/message_actions.py:371-385`, `client/ui/conversation_panel/message_drafts.
