@@ -41,7 +41,7 @@ def test_the_tools_it_leaves_in_the_path_run_and_compile_for_intel(tmp_path):
     assert all(os.path.isfile(os.path.join("/usr/bin", name)) for name in os.listdir(tools))
 
 
-@pytest.mark.skipif(not (sys.platform == "darwin" and rosetta.translated()),
+@pytest.mark.skipif(not (sys.platform == "darwin" and rosetta.python_can_be_native()),
                     reason="an Intel process on Apple Silicon")
 def test_a_native_process_of_the_same_python():
     assert platform.machine() == "x86_64"

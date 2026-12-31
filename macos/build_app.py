@@ -16,6 +16,8 @@ Steps
      build's own once it ends. An Intel build on Apple Silicon does this with
      an Apple Silicon Node, downloaded for it alone (main()).
   4. PyInstaller -> macos/dist/WinZapp.app (runtime hook installs winzapp_mac).
+     An Intel build on Apple Silicon has Rosetta translate the largest
+     libraries right after step 1 (translate_ahead()).
   4b. The Neonize bridge, frozen, into Contents/Resources/neonize_bridge
      (bridge_bundle.py: neonize's dylib is compiled from source, so this needs
      Go; --no-bridge leaves the Neonize engine out of a quick local build).
@@ -430,6 +432,22 @@ def start_server(node_dir, builder=None, build=True):
 
 
 # 4 ------------------------------------------------------------------------
+# What PyInstaller waits for longest: PyAV alone takes as long as the others together.
+TRANSLATED_AHEAD = (["av"],
+                    ["wx", "socketio", "cryptography.hazmat.bindings._rust", "livekit.rtc",
+                     "AppKit", "UserNotifications", "Intents"])
+
+
+def translate_ahead():
+    """In an Intel build on Apple Silicon, loads the app's largest libraries now, each
+    group in a process of its own. PyInstaller loads every package it collects, and the
+    first load of a library waits for Rosetta to translate it. Nothing waits for these."""
+    if rosetta.translated():
+        for packages in TRANSLATED_AHEAD:
+            BackgroundCommand([sys.executable, "-s", "-S", "-c", rosetta.LOAD, *packages],
+                              os.path.join(BUILD, f"translate-{packages[0]}.log"), env=env_with_pydeps())
+
+
 def make_icon():
     icns = os.path.join(BUILD, "WinZapp.icns")
     if os.path.isfile(icns):
@@ -479,12 +497,16 @@ def mac_libs():
 
 
 def pyinstaller():
-    # Build the same MO-only resources as Windows before bundling any assets.
     language_resources = os.path.join(BUILD, "languages")
-    run(rosetta.native([sys.executable, "-m", "winzapp_tools.translations", "compile",
-                        "--mo-dir", language_resources]), cwd=ROOT, env=env_with_pydeps())
+    with ThreadPoolExecutor() as pool:      # none of the three needs another
+        # Build the same MO-only resources as Windows before bundling any assets.
+        catalogs = pool.submit(
+            run, rosetta.native([sys.executable, "-m", "winzapp_tools.translations", "compile",
+                                 "--mo-dir", language_resources]), cwd=ROOT, env=env_with_pydeps())
+        libs, icon = pool.submit(mac_libs), pool.submit(make_icon)
+    catalogs.result()       # raises here what stopped it
+    libdir = libs.result()
     step("PyInstaller -> macos/dist/WinZapp.app")
-    libdir = mac_libs()
     # sound_lib and accessible_output2 ship Windows/Linux/i386 binaries that
     # PyInstaller cannot process on arm64: take their code only, and the
     # universal dylibs from macos/lib (placed where sound_lib looks).
@@ -498,7 +520,7 @@ def pyinstaller():
     # into the bundle.
     cmd = [sys.executable, "-s", "-S", "-m", "PyInstaller", "--noconfirm", "--windowed", "--onedir",
            "--name", "WinZapp", "--osx-bundle-identifier", BUNDLE_ID,
-           "--icon", make_icon(),
+           "--icon", icon.result(),
            "--distpath", DIST, "--workpath", os.path.join(BUILD, "pyinstaller"),
            "--specpath", BUILD,
            "--paths", CLIENT, "--paths", HERE,
@@ -815,6 +837,7 @@ def main():
     try:
         if not a.no_deps:
             python_deps()
+        translate_ahead()
         serving = early.result() if early else server()
         ffmpeg.result()         # PyInstaller collects it from macos/lib
     except BaseException:

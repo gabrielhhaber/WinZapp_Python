@@ -104,9 +104,10 @@ least recently used entry.
   (`actions/cache/restore`) and never save. On 2026-12-30 one pull request that
   changed patches held 25 copies of 200 to 370 MB, about 8 of the 10 GB, readable
   by nobody else, and the repository was over the limit. The price is that each
-  commit of such a pull request compiles its changed packages again. Until 2026-12-29 the Mac app used a key of its own, which `main` never
-  saved: each pull request compiled everything from nothing, at the same time as
-  the rest of the build, and left two copies of 214 MB.
+  commit of such a pull request compiles its changed packages again. Until 2026-12-29
+  the Mac app used a key of its own, which `main` never saved: each pull request
+  compiled everything from nothing, at the same time as the rest of the build, and left
+  two copies of 214 MB.
 - **neonize, compiled** (9 MB): making it takes a minute or more on Windows, and gives
   the same library until something it is made of changes, which 12 of December 2026's
   337 merges did. `main` keeps the package it compiled under one value of everything
@@ -127,8 +128,8 @@ least recently used entry.
   uv's: PyAudio's would hide that it no longer compiles.
   `build-macos.yml` runs on `main` too (since 2026-12-31), so every pull request
   finds them there.
-- No npm cache on the Mac: the server is built beside PyInstaller, and on Intel the
-  two end within two seconds of each other. A faster server alone gains nothing.
+- No npm cache on the Mac: the server is built beside PyInstaller and ends before it. A
+  faster one gains nothing.
 
 `tests/test_workflow_inputs.py` checks that a key names files that exist and that
 the Go keys are the same everywhere.
@@ -192,6 +193,10 @@ soon as it exists.
   written out. CI ends its process there, so the log names it, and the other workers go
   on (tried 6 times; once they stood still until the job's own limit). A shard has 15
   minutes, where GitHub would give it 6 hours.
+- The Mac layer tests run in two processes, beside the other checks of the app: 27 to 34 s
+  on Apple Silicon as Intel processes, where one took 50 to 56. Which files go in which is
+  fixed by their names. Many of them install the Mac layer in their process for good, so
+  what ran before a file matters: given to whichever process was free, one test failed.
 - A test waits for the threads it starts, while its own stand-ins are in place. What one
   left running posts with `wx.CallAfter` runs in the next test that handles events, in
   the same process: a message of the pairing flow opened there and nobody closed it. It
@@ -249,10 +254,17 @@ So only what loads the app's own packages is an Intel process:
   (`macos/server_runtime.py --build-with`), and npm is asked for the Intel packages
   (`npm_config_cpu`). Translated, the Intel Node broke down inside `npm install` in 1
   build of 11 on 2026-12-31 (`async hook stack has become corrupted`), never on one of
-  GitHub's Intel machines. The build stops when a compiled package of the app's
-  processor is not there (`macos/runtime_prune.py`): no import names those, so nothing
-  else would notice.
+  GitHub's Intel machines. The server was compared, file by file, with the one an Intel
+  machine builds. Only what changes from run to run differed: the order of the keys in
+  `api/package.json`, and bytecode that npm's own tools leave in Node's folder. At the
+  end the app's own Node loads the packages with compiled code, from the copy the app
+  gets (`check_it_loads`): nothing else starts that Node, and npm can leave out in
+  silence what sharp loads for its processor.
+- Rosetta translates a library when an Intel process first loads it, and keeps the
+  result: 20 s for PyAV's, 54 to 58 s for those of all the app's packages. PyInstaller
+  loads every package it collects, so `translate_ahead()` in `macos/build_app.py` loads
+  the largest beside the steps before it. Its analysis of the app took 103 and 115 s,
+  against 139 and 149 without.
 
-With these and the steps side by side the job took 291 s instead of 824, and the
-Intel dylib of `neonize-dll.yml` 142 instead of 381. PyInstaller and the server now
-end together, after 205 s on the machine's three processors.
+With these and the steps side by side the job took 233 and 256 s instead of 824, and the
+Intel dylib of `neonize-dll.yml` 142 instead of 381. What it waits for is PyInstaller.

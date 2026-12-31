@@ -9,6 +9,7 @@ import ast
 import os
 import shutil
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,7 @@ def test_macos_compiles_the_same_catalogs_before_pyinstaller(tmp_path):
     namespace = {
         "os": os, "sys": sys, "BUILD": str(tmp_path / "macos/build"), "rosetta": rosetta,
         "ROOT": str(tmp_path), "run": run, "env_with_pydeps": lambda: {"PYTHONPATH": ".pydeps"},
+        "ThreadPoolExecutor": ThreadPoolExecutor, "mac_libs": lambda: "lib", "make_icon": lambda: "icon",
     }
     function = load_build_function("macos/build_app.py", "pyinstaller", namespace)
     with pytest.raises(StopAfterCompilation):

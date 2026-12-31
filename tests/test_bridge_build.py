@@ -102,7 +102,7 @@ def test_a_current_environment_is_not_prepared_again(tmp_path):
 
 def test_an_intel_build_on_apple_silicon_freezes_in_a_native_process(tmp_path, monkeypatch):
     root = _repo(tmp_path)
-    monkeypatch.setattr(bb.rosetta, "translated", lambda: True)
+    monkeypatch.setattr(bb.rosetta, "python_can_be_native", lambda: True)
     run = _Runner(root)
     with pytest.raises(bb.BridgeBuildError):      # the runner knows PyInstaller by its -m
         _build(root, tmp_path, run)

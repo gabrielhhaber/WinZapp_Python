@@ -86,8 +86,8 @@ def _mac_main(monkeypatch, argv=(), broken=None, ci=True, app="app", translated=
         return call
 
     names = {name: does(name) for name in (
-        "python_deps", "fetch_ffmpeg", "pyinstaller", "bundle_runtime", "embed_sparkle",
-        "finish_bundle", "notarize", "write_provenance", "sparkle_plist", "step", "install")}
+        "python_deps", "translate_ahead", "fetch_ffmpeg", "pyinstaller", "bundle_runtime",
+        "embed_sparkle", "finish_bundle", "notarize", "write_provenance", "sparkle_plist", "step", "install")}
     names.update(
         argparse=argparse, os=os, sys=sys, ThreadPoolExecutor=ThreadPoolExecutor,
         BUILD="build", APP=app, ARCH="arm64", release_source=lambda: None, build_env=_pinned(ci),
@@ -109,6 +109,8 @@ class TestTheMacBuild:
         order = [call[0] for call in calls]
         for first, then in (
                 ("node_runtime", "start_server"),
+                ("python_deps", "translate_ahead"),
+                ("translate_ahead", "pyinstaller"),
                 ("fetch_ffmpeg", "pyinstaller"),    # collected from macos/lib
                 ("start_server", "pyinstaller"),
                 ("pyinstaller", "bundle_runtime"),  # PyInstaller starts by deleting the app
@@ -158,6 +160,21 @@ class TestTheMacBuild:
         assert started == [([sys.executable, "-u", os.path.join("macos", "server_runtime.py"),
                              "node-dir", "runtime", *extra], os.path.join("build", "api.log"),
                             {"env": {"PYTHONPATH": ".pydeps"}, "cwd": "root"})]
+
+    @pytest.mark.parametrize("translated", [True, False])
+    def test_rosetta_has_the_largest_libraries_before_pyinstaller_loads_them(self, translated):
+        started = []
+        translate_ahead = load_build_function("macos/build_app.py", "translate_ahead", {
+            "os": os, "sys": sys, "BUILD": "build", "TRANSLATED_AHEAD": (["av"], ["wx", "AppKit"]),
+            "rosetta": SimpleNamespace(translated=lambda: translated, LOAD="load"),
+            "env_with_pydeps": lambda: {"PYTHONPATH": ".pydeps"},
+            "BackgroundCommand": lambda command, log, **kw: started.append((command, log, kw))})
+        translate_ahead()
+        python = [sys.executable, "-s", "-S", "-c", "load"]     # as PyInstaller's children load them
+        assert started == ([
+            ([*python, *packages], os.path.join("build", log), {"env": {"PYTHONPATH": ".pydeps"}})
+            for packages, log in ((["av"], "translate-av.log"), (["wx", "AppKit"], "translate-wx.log"))
+        ] if translated else [])
 
     def test_the_app_takes_the_finished_runtime(self, tmp_path):
         runtime, app = tmp_path / "runtime", tmp_path / "WinZapp.app"
@@ -222,7 +239,7 @@ class TestTheMacBuild:
         load_build_function("macos/server_runtime.py", "main", {
             "argparse": argparse, "time": time, "build": lambda *args: calls.append(("build", *args)),
             "stage": lambda *args: calls.append(("stage", *args))})(["node-dir", "runtime", *extra])
-        assert calls == [("build", builder)] * built + [("stage", "node-dir", "runtime", builder)]
+        assert calls == [("build", builder)] * built + [("stage", "node-dir", "runtime")]
 
     def test_npm_is_asked_for_the_apps_processor_and_no_chrome(self, tmp_path):
         """The Node that runs it may be of the other, and the app downloads its own Chrome."""

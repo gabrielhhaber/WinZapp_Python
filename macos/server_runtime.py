@@ -30,6 +30,8 @@ import runtime_prune     # noqa: E402
 ROOT = os.path.dirname(HERE)
 CLIENT = os.path.join(ROOT, "client")
 NODE_ARCH = {"arm64": "arm64", "x86_64": "x64"}.get(platform.machine())
+# The server's packages that load compiled code, their own or another package's.
+COMPILED = ("bcrypt", "sharp", "@wppconnect-team/wppconnect")
 
 # api/ entries the server writes at run time, or that a runtime never needs
 # (upstream's git hooks and editor settings included).
@@ -58,9 +60,9 @@ def build(node_dir):
         sys.exit("setup_api.py did not produce client/api/dist")
 
 
-def stage(node_dir, destination, builder):
+def stage(node_dir, destination):
     """Copies the runtime, with the Node in *node_dir*, to *destination*, replacing what
-    is there. The Node in *builder* looks for what the server imports in it."""
+    is there."""
     if os.path.exists(destination):
         shutil.rmtree(destination)
     os.makedirs(os.path.join(destination, "node"))
@@ -80,10 +82,11 @@ def stage(node_dir, destination, builder):
     # Development packages stay out of the copy only: client/api keeps them for
     # the next build (runtime_prune.py).
     left_out, missing = runtime_prune.bundle_node_modules(
-        api_src, os.path.join(destination, "api"), os.path.join(builder, "bin", "node"), NODE_ARCH)
+        api_src, os.path.join(destination, "api"), os.path.join(node_dir, "bin", "node"), NODE_ARCH)
     if missing:
         sys.exit(f"the pruned runtime cannot load: {', '.join(missing)}")
     print(f"   {left_out} packages left out", flush=True)
+    check_it_loads(destination)
     trimmed = runtime_prune.trim_wa_catalogue(os.path.join(destination, "api"))
     print(f"   {trimmed} older WhatsApp Web documents left out", flush=True)
     # Identifies this runtime: the app reinstalls it into Application Support
@@ -101,6 +104,18 @@ def stage(node_dir, destination, builder):
         fh.write(f"{head[:12]}-{h.hexdigest()[:16]}\n")
 
 
+def check_it_loads(destination):
+    """The app's Node loads the packages with compiled code, from the copy the app gets.
+    Another Node may have done the work, and then nothing else starts this one; and no
+    import names what sharp loads for its processor, which npm can leave out in silence."""
+    load = "for (const name of process.argv.slice(1)) require(name); process.exit()"
+    tried = subprocess.run([os.path.join(destination, "node", "node"), "-e", load, *COMPILED],
+                           cwd=os.path.join(destination, "api"), capture_output=True, text=True)
+    if tried.returncode != 0:
+        sys.exit("the app's Node does not load the server's packages (with --no-api, client/api "
+                 f"may be another processor's):\n{tried.stderr[-3000:]}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("node_dir")
@@ -108,13 +123,12 @@ def main(argv=None):
     parser.add_argument("--build-with", metavar="NODE_DIR", help="default: node_dir")
     parser.add_argument("--no-build", action="store_true", help="take client/api as it is")
     a = parser.parse_args(argv)
-    builder = a.build_with or a.node_dir
     # The log of a child process has no times of its own.
     began = time.monotonic()
     if not a.no_build:
-        build(builder)
+        build(a.build_with or a.node_dir)
     built = time.monotonic()
-    stage(a.node_dir, a.destination, builder)
+    stage(a.node_dir, a.destination)
     print(f"   client/api: {built - began:.0f} s, its copy for the app: {time.monotonic() - built:.0f} s",
           flush=True)
 

@@ -3,6 +3,7 @@
 A cache key made of a file that is not there gives every build the same key,
 and two keys for one cache fill it twice and share nothing: both went unnoticed
 for months, because a build with a useless cache is only slow."""
+import fnmatch
 import importlib.util
 import re
 import subprocess
@@ -420,6 +421,16 @@ def test_a_pull_request_builds_for_intel_macs_in_intel_processes():
         intel, = [leg["arch"] for leg in job["strategy"]["matrix"]["include"] if leg[process] == "x86_64"]
         assert instead["if"] == "${{ matrix.arch == '%s' && runner.arch == 'ARM64' }}" % intel
         assert homebrew["if"] == "${{ matrix.arch != '%s' || runner.arch != 'ARM64' }}" % intel
+
+
+def test_every_file_of_the_mac_tests_runs_in_one_of_the_two_halves():
+    build = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"]
+    left_out = [re.search(r"--ignore-glob='([^']+)'", step["run"])[1] for step in flat_steps(build)
+                if "pytest macos/tests" in step.get("run", "")]
+    halves = [[path for path in _tracked("macos/tests/test_*.py") if not fnmatch.fnmatchcase(path, glob)]
+              for glob in left_out]
+    assert len(halves) == 2 and all(halves)
+    assert sorted(halves[0] + halves[1]) == sorted(_tracked("macos/tests/test_*.py"))
 
 
 def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():

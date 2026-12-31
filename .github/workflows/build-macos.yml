@@ -273,10 +273,18 @@ jobs:
           - name: The bundled Neonize bridge starts
             run: macos/dist/WinZapp.app/Contents/Resources/neonize_bridge/neonize_bridge --help
 
-          - name: macOS layer tests
+          # In two halves, which in one process took twice as long as the steps above.
+          # By name, and not as the workers get free: many of these tests install the
+          # Mac layer in their process, so each one runs after the same others.
+          - name: macOS layer tests, files A to L
             env:
               PYTHONPATH: .pydeps
-            run: python -m pytest macos/tests -q -p no:cacheprovider --rootdir macos/tests -c /dev/null --run-wx-gui
+            run: python -m pytest macos/tests --ignore-glob='*/test_[!a-l]*.py' -q -p no:cacheprovider --rootdir macos/tests -c /dev/null --run-wx-gui
+
+          - name: macOS layer tests, the other files
+            env:
+              PYTHONPATH: .pydeps
+            run: python -m pytest macos/tests --ignore-glob='*/test_[a-l]*.py' -q -p no:cacheprovider --rootdir macos/tests -c /dev/null --run-wx-gui
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
