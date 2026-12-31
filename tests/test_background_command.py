@@ -5,6 +5,7 @@ are loaded by AST (importing build.py downloads native assets)."""
 import argparse
 import io
 import os
+import signal
 import subprocess
 import sys
 import tarfile
@@ -45,6 +46,16 @@ class TestTheCommand:
         assert process is step.process and process.poll() is None
         end(process)
         assert process.poll() is not None
+
+    def test_what_it_started_ends_with_it(self):
+        """The Go build and PyInstaller of the bridge's freeze share its session.
+        A command that already ended is left alone."""
+        signals = []
+        running = SimpleNamespace(pid=7, poll=lambda: None, wait=lambda timeout: 0)
+        ended = SimpleNamespace(pid=8, poll=lambda: 0)
+        for process in (running, ended):
+            bc.stop(process, killpg=lambda pid, sig: signals.append((pid, sig)))
+        assert signals == [(7, signal.SIGTERM)]
 
     def test_a_log_is_written_as_it_is(self, monkeypatch):
         """A runner's cp1252 console refuses npm's arrows and check marks."""

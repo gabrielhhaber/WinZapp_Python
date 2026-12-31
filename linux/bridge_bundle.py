@@ -11,7 +11,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from winzapp_tools.bridge_freeze import (  # noqa: E402,F401
-    EXECUTABLE, FOLDER, LOG_TAIL, BridgeBundle, Freezing, stop)
+    EXECUTABLE, FOLDER, LOG_TAIL, BridgeBundle, Freezing)
 
 NEONIZE_ARCH = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
 

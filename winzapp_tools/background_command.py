@@ -8,10 +8,29 @@ collects them, so two steps never mix their output.
 
 import atexit
 import os
+import signal
 import subprocess
 import sys
 
-from winzapp_tools.bridge_freeze import stop
+
+def stop(process, *, killpg=getattr(os, "killpg", None)) -> None:
+    """Ends a command still running (the build stopped before it needed it),
+    with every process it started."""
+    if process.poll() is not None:
+        return
+    for sig, wait in ((signal.SIGTERM, 10), (getattr(signal, "SIGKILL", signal.SIGTERM), None)):
+        try:
+            if killpg is not None:
+                killpg(process.pid, sig)
+            else:
+                process.terminate()
+        except OSError:
+            return
+        try:
+            process.wait(timeout=wait)
+            return
+        except subprocess.TimeoutExpired:
+            continue
 
 
 def show(output: bytes) -> None:

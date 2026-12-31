@@ -11,10 +11,11 @@ as scripts for the background freeze.
 import atexit
 import os
 import shutil
-import signal
 import subprocess
 import sys
 from typing import NamedTuple
+
+from winzapp_tools.background_command import BackgroundCommand
 
 FOLDER = "neonize_bridge"
 EXECUTABLE = "neonize_bridge"
@@ -27,26 +28,6 @@ class Freezing(NamedTuple):
     process: object
     log_path: str
     frozen: str
-
-
-def stop(process, *, killpg=getattr(os, "killpg", None)) -> None:
-    """Ends a freeze still running (the build stopped before it needed it),
-    with every process it started."""
-    if process.poll() is not None:
-        return
-    for sig, wait in ((signal.SIGTERM, 10), (getattr(signal, "SIGKILL", signal.SIGTERM), None)):
-        try:
-            if killpg is not None:
-                killpg(process.pid, sig)
-            else:
-                process.terminate()
-        except OSError:
-            return
-        try:
-            process.wait(timeout=wait)
-            return
-        except subprocess.TimeoutExpired:
-            continue
 
 
 def _freezer(freezer):
@@ -130,18 +111,13 @@ class BridgeBundle:
         shared per Python, with no lock, and the app's freeze collects the
         same libraries at the same time. It sits beside ``bridge/``, which
         bridge_build.build deletes on every run."""
-        os.makedirs(build_dir, exist_ok=True)
-        log_path = os.path.join(build_dir, "bridge.log")
         env = dict(os.environ,
                    PYINSTALLER_CONFIG_DIR=os.path.join(build_dir, "bridge-pyinstaller"))
-        with open(log_path, "wb") as out:
-            # its own session: stop() ends the Go build and PyInstaller with it
-            process = popen([python, os.path.abspath(self.script), "freeze", build_dir],
-                            stdout=out, stderr=subprocess.STDOUT, env=env,
-                            start_new_session=True)
-        # a build that stops early does not leave the freeze running
-        at_exit(stop, process)
-        return Freezing(process, log_path, os.path.join(build_dir, "bridge", "dist", FOLDER))
+        child = BackgroundCommand([python, os.path.abspath(self.script), "freeze", build_dir],
+                                  os.path.join(build_dir, "bridge.log"), env=env,
+                                  popen=popen, at_exit=at_exit)
+        return Freezing(child.process, child.log_path,
+                        os.path.join(build_dir, "bridge", "dist", FOLDER))
 
     def finish(self, freezing: Freezing, app: str, arch: str, *, log=print,
                freezer=None) -> str:
