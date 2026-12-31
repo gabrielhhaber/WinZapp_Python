@@ -74,3 +74,20 @@ def shard_of(module_name, count) -> int:
 def creates_real_windows(source) -> bool:
     """Whether a test module's source puts real wx windows up."""
     return bool(_REAL_WINDOWS.search(source))
+
+
+def time_report(durations, on_the_desktop) -> list:
+    """The lines a shard ends its log with: the seconds each test module took, the
+    slowest first, from (node id, seconds) pairs. It is what PINNED is decided by.
+    The modules that share one worker (``on_the_desktop(name)``) are marked and
+    added up: however many workers there are, the shard takes at least that long."""
+    seconds = {}
+    for nodeid, duration in durations:
+        name = nodeid.split("::")[0].rpartition("/")[2]
+        seconds[name] = seconds.get(name, 0.0) + duration
+    marks = {name: " *" if on_the_desktop(name) else "" for name in seconds}
+    desktop = sum(taken for name, taken in seconds.items() if marks[name])
+    return (["::group::Seconds of each test module (* one after another, on one worker)"]
+            + [f"{taken:7.1f} {name}{marks[name]}"
+               for name, taken in sorted(seconds.items(), key=lambda item: (-item[1], item[0]))]
+            + ["::endgroup::", f"modules: {sum(seconds.values()):.0f} s of work, {desktop:.0f} s of it on one worker"])

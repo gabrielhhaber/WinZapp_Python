@@ -15,7 +15,7 @@ import yaml
 
 from tests import conftest
 from tests.ci_shards import (PINNED, SHARD_SALT, WX_DESKTOP_GROUP, creates_real_windows, parse_shard,
-                             shard_of)
+                             shard_of, time_report)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
@@ -77,6 +77,29 @@ class TestEveryModuleRunsOnce:
         for name in _modules():
             loads[shard_of(name, 4) - 1] += 1
         assert min(loads) > 0 and max(loads) <= 2 * min(loads), loads
+
+
+class TestTheTimeOfEachModule:
+    #: setup and call of one test, a second test, and another folder's module
+    DURATIONS = [("tests/test_a.py::test_x", 1.0), ("tests/test_a.py::test_x", 2.0),
+                 ("tests/test_a.py::TestY::test_y[p::q]", 4.0), ("tests/load/test_b.py::test_z", 9.0),
+                 ("tests/test_c.py::test_w", 0.5)]
+
+    def test_the_slowest_comes_first_and_the_shared_worker_is_added_up(self):
+        lines = time_report(self.DURATIONS, lambda name: name in ("test_a.py", "test_c.py"))
+        assert lines[1:-2] == ["    9.0 test_b.py", "    7.0 test_a.py *", "    0.5 test_c.py *"]
+        assert lines[-1] == "modules: 16 s of work, 8 s of it on one worker"
+
+    @pytest.mark.parametrize("shard, lines", [(None, 0), ("1/4", 4)])
+    def test_only_a_shard_writes_it(self, shard, lines):
+        written = []
+        report = SimpleNamespace(nodeid="tests/test_ci_shards.py::test_x", duration=1.0)
+        terminal = SimpleNamespace(stats={"": [report], "passed": [report], "warnings": [object()]},
+                                   write_line=written.append)
+        config = SimpleNamespace(getoption=lambda name: shard, rootpath=ROOT)
+        conftest.pytest_terminal_summary(terminal, config)
+        assert len(written) == lines
+        assert not lines or written[1] == "    2.0 test_ci_shards.py *"
 
 
 class TestTheWorkflowsRunEveryShard:
