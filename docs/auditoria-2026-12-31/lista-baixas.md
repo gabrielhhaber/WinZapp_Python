@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2445
+# Achados de gravidade baixa: 2456
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2113
+## Bugs: 2123
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 41
+### client/core/transcription: 51
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -1014,6 +1014,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P069-13](achados/P069.md) Depois de instalar o whisper.cpp, a busca do filtro de voz segura o resultado, e cancelar nela diz que a instalação foi cancelada (confirmado) `client/core/transcription/management_whisper_cpp.py:216-221`, `client/core/transcription/management_whisper_cpp.py:189-193`, `client/core/transcription/management_whisper_cpp.py:234-254`, `client/cor
 - [P069-14](achados/P069.md) A conta de espaço do reparo não considera o que o próprio reparo apaga, e a tela recusa um reparo que caberia (confirmado) `client/core/transcription/management.py:360-363`, `client/core/transcription/management_whisper_cpp.py:102-106`, `client/core/transcription/management_whisper_cpp.py:120-133`, `client/core/transcript
 - [P069-15](achados/P069.md) O aviso "não cabe na memória" antes de baixar um modelo conta o modelo que o WinZapp mantém carregado (confirmado) `client/core/transcription/management.py:377-394`, `client/core/transcription/device.py:542-556`, `client/ui/dialogs/transcription_tab.py:239-240`, `client/core/transcription/model_queue.py:109-127`
+- [P070-04](achados/P070.md) Cancelar um download de modelo pode levar até cinco minutos com a rede parada, e dezenas de segundos em conexão lenta (confirmado) `client/core/transcription/model_store.py:97-103`, `client/core/transcription/model_store.py:964-989`, `client/core/transcription/model_store.py:1071-1073`, `client/ui/dialogs/transcription_progress.p
+- [P070-05](achados/P070.md) Uma página de bloqueio recebida no lugar do arquivo apaga o que já tinha sido baixado (provável) `client/core/transcription/model_store.py:968-989`, `client/core/transcription/model_store.py:1071`, `client/core/transcription/model_store.py:680-687`
+- [P070-07](achados/P070.md) Ao retomar um download grande, o progresso mostra perto de zero e fica parado enquanto o parcial é relido (confirmado) `client/core/transcription/model_store.py:643-646`, `client/core/transcription/model_store.py:958-961`, `client/core/transcription/model_store.py:1014-1048`, `client/core/transcription/model_store.py:
+- [P070-08](achados/P070.md) Um erro de leitura durante a verificação é anunciado como modelo corrompido (confirmado) `client/core/transcription/model_store.py:1124-1139`, `client/ui/dialogs/transcription_tab.py:1443-1467`
+- [P070-09](achados/P070.md) Cancelar a mudança da pasta dos modelos deixa arquivos soltos na pasta nova (confirmado) `client/core/transcription/model_store.py:834-866`, `client/core/transcription/model_store.py:725-731`
+- [P070-10](achados/P070.md) A mudança de pasta pode trocar um arquivo completo do destino por um incompleto da origem (confirmado) `client/core/transcription/model_store.py:795-810`, `client/core/transcription/model_store.py:842-847`, `client/core/transcription/model_store.py:786-791`
+- [P070-11](achados/P070.md) Um áudio que derruba o programa pode ser tentado de novo a cada abertura (não confirmado) `client/core/transcription/pending_store.py:122-140`, `client/main_window/auto_transcription_queue.py:263-281`, `client/core/transcription/faster_whisper_backend.py:285-307`
+- [P070-12](achados/P070.md) A soma da fila de downloads conta o filtro de voz uma vez para cada modelo do whisper.cpp (confirmado) `client/core/transcription/model_queue.py:107-123`, `client/core/transcription/management_whisper_cpp.py:87-88`
+- [P070-13](achados/P070.md) O log guarda o caminho completo da pasta dos modelos, com o nome de usuário do Windows (confirmado) `client/core/transcription/model_store.py:369-373`, `client/core/transcription/model_store.py:544-545`, `client/core/transcription/model_store.py:698`, `client/core/transcription/model_store.py:782`, 
+- [P070-14](achados/P070.md) `model_catalog.total_bytes()` não é usada pelo programa, e o comentário diz que ela protege a conta de espaço (confirmado) `client/core/transcription/model_catalog.py:708-718`
 
 ### client/data: 12
 
@@ -2183,7 +2193,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 332
+## Desempenho: 333
 
 ### .: 4
 
@@ -2355,10 +2365,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-26](achados/P064.md) Registros de operação e temporários de gravação se acumulam sem limite (confirmado) `client/core/storage_manager/transactions.py:90-94`, `client/core/storage_manager/transactions.py:142-147`, `client/core/storage_manager/journals.py:11-41`, `client/core/storage_manager/recovery.py:88
 - [P064-29](achados/P064.md) A chave de cada arquivo é recalculada a cada uso, na thread da janela (confirmado) `client/core/storage_manager/types.py:77-83`, `client/core/storage_manager/policy.py:178-196`, `client/core/storage_manager/transactions.py:44-54`, `client/ui/dialogs/storage_manager.py:96-139`, `clie
 
-### client/core/transcription: 2
+### client/core/transcription: 3
 
 - [P067-10](achados/P067.md) Ditado e legendas passam pelo ffmpeg um áudio que já está no formato final (confirmado) `client/core/transcription/dictation_run.py:54-60`, `client/core/call_captions_transcriber.py:43-47`, `client/core/transcription/job.py:250-254`, `client/core/transcription/audio_prep.py:115-153`
 - [P067-11](achados/P067.md) Um modelo do whisper.cpp guardado em rede fora do ar atrasa toda transcrição, mesmo a que não o usa (provável) `client/core/transcription/external_ggml.py:176-190`, `client/core/transcription/message_run.py:369-382`, `client/core/transcription/external_models.py:889-913`
+- [P070-06](achados/P070.md) Cada áudio que chega ou termina regrava a lista inteira de transcrições pendentes (confirmado) `client/core/transcription/pending_store.py:106-110`, `client/core/transcription/pending_store.py:134-146`, `client/core/database.py:459-461`, `client/main_window/auto_transcription_queue.py:208-218`
 
 ### client/data: 1
 

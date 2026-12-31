@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1374
+# Achados de gravidade média: 1377
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1184
+## Bugs: 1187
 
 ### .: 13
 
@@ -489,7 +489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 17
+### client/core/transcription: 20
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
@@ -508,6 +508,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P069-05](achados/P069.md) Reparar um modelo cujo arquivo está em uso anuncia que ele foi baixado de novo sem baixar nada, e Remover diz que não havia nada ou que foi removido (confirmado) `client/core/transcription/management.py:828-838`, `client/core/transcription/model_store.py:409-434`, `client/core/transcription/model_store.py:495-510`, `client/core/transcription/_fileops.py:32-40`
 - [P069-06](achados/P069.md) Com "Manter o modelo carregado", remover ou reparar o whisper.cpp esbarra no servidor do próprio WinZapp e deixa o programa pela metade (confirmado) `client/core/transcription/management_whisper_cpp.py:194-218`, `client/core/transcription/management_whisper_cpp.py:270-275`, `client/core/transcription/whisper_cpp_runtime.py:357-382`, `client/core/t
 - [P069-07](achados/P069.md) Áudios e vídeos em MPEG, TS, FLV, CAF, WavPack, AU e MP3 com zeros no começo são recusados, embora o ffmpeg do programa os converta (confirmado) `client/core/transcription/message_audio.py:294-357`, `client/core/transcription/message_audio.py:462-466`, `client/core/attachment_types.py:34`, `client/core/attachment_types.py:40`
+- [P070-01](achados/P070.md) Um download que chegou inteiro mas não pôde ser publicado é jogado fora, e até 3 GB são baixados de novo (confirmado) `client/core/transcription/model_store.py:1090-1110`, `client/core/transcription/model_store.py:913-926`, `client/core/transcription/model_store.py:958-961`, `client/core/transcription/model_store.py:
+- [P070-02](achados/P070.md) Enquanto outra conta usa a pasta dos modelos, a janela fica muda por até 12 horas, sem dizer que está esperando (confirmado) `client/core/transcription/model_store.py:110-123`, `client/core/transcription/model_store.py:607-637`, `client/core/transcription/model_store.py:640-646`, `client/ui/dialogs/transcription_progress.py
+- [P070-03](achados/P070.md) Com a pasta dos modelos fora do ar ou sem permissão de escrita, o programa diz que o modelo não está instalado e culpa a conexão (confirmado) `client/core/transcription/model_store.py:194-214`, `client/core/transcription/model_store.py:309-325`, `client/core/transcription/model_store.py:354-367`, `client/core/transcription/model_store.py:66
 
 ### client/data: 8
 
