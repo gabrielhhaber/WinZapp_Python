@@ -10,7 +10,7 @@ suites a pull request can change the result of:
 
 | Suite | Job | Depends on |
 | --- | --- | --- |
-| Neonize bridge: build, Go, Rust and Python tests | `neonize-bridge` | `neonize_bridge/`, `native/`, ffmpeg, `requirements-dev.txt`, and every client module the bridge's Python imports |
+| Neonize bridge: build, Go, Rust and Python tests | `neonize-bridge` (Python) and `neonize-native` (Go, Rust), side by side; `neonize` gives the verdict, under the name the ruleset asks for | `neonize_bridge/`, `native/`, ffmpeg, `requirements-dev.txt`, and every client module the bridge's Python imports |
 | WPPConnect Server (Jest) | `wppconnect-jest` | `client/api_patches/`, the pinned versions, `setup_api.py` and what it imports |
 
 - Imported modules are read from the source on each run, so a new import needs no
@@ -22,8 +22,8 @@ suites a pull request can change the result of:
   cannot fall behind the tests.
 - The guard sees what Python opens. It does not see what a child process reads or
   the listing of a folder; the folders the build reads are listed whole.
-- On Windows the bridge's tests run one at a time: with one worker per CPU a test
-  that waits two seconds for another thread failed on a loaded runner.
+- The bridge's tests run with one worker per CPU, so a test that waits for another
+  thread waits up to 30 seconds: two were not enough on a loaded runner.
 - A suite is skipped only on a plain `false`. A failed decision job, or a diff
   with no path, runs both. A skipped job counts as passed for the branch ruleset.
 - The root `tests/` always run whole, the ones that compare the client with the
@@ -42,7 +42,7 @@ that only touches a text. So the jobs below record what they passed with:
 
 | Workflow | Jobs |
 | --- | --- |
-| `ci.yml` | `neonize-bridge`, `wppconnect-jest` |
+| `ci.yml` | `neonize-bridge`, `neonize-native`, `wppconnect-jest` |
 | `neonize-dll.yml` | the Windows DLL, the two macOS dylibs |
 | `build-macos.yml` | the two apps |
 
@@ -109,15 +109,15 @@ least recently used entry.
   the rest of the build, and left two copies of 214 MB.
 - **`node_modules`** (Windows build): keyed by `client/api_patches/package.json` and
   `client/wpp_minimum_version.txt`.
-- **Python on the Mac**: pip's downloads and the binaries PyInstaller already
-  prepared and signed, for the app and for the bridge, keyed by the requirements
-  and `macos/build_app.py`, saved only on `main` too. PyInstaller compares contents
-  before it reuses one. The wheels pip builds stay out: PyAudio's would hide that it
-  no longer compiles.
+- **Python on the Mac**: what pip downloads for the bridge, and the binaries
+  PyInstaller already prepared and signed for it and for the app, keyed by the
+  requirements and `macos/build_app.py`, saved only on `main` too. PyInstaller
+  compares contents before it reuses one. The wheels a build makes stay out, also
+  uv's: PyAudio's would hide that it no longer compiles.
   `build-macos.yml` runs on `main` too (since 2026-12-31), so every pull request
   finds them there.
-- No npm cache on the Mac: the server is built beside PyInstaller, which takes
-  longer, so restoring one would only delay both.
+- No npm cache on the Mac: the server is built beside PyInstaller, and on Intel the
+  two end within two seconds of each other. A faster server alone gains nothing.
 
 `tests/test_workflow_inputs.py` checks that a key names files that exist and that
 the Go keys are the same everywhere.
@@ -131,19 +131,40 @@ soon as it exists.
 
 ## Steps that run beside each other
 
-- **Mac** (`macos/build_app.py`): Node, ffmpeg and Sparkle download while pip
-  installs; the WPPConnect server is built while PyInstaller freezes the app; the
-  Neonize bridge is frozen beside all of it. Their logs, `macos/build/api.log` and
+- **In the workflows**: the steps of a `parallel` group run at the same time, and the
+  job goes on when all of them ended. What a step puts out, or adds to the PATH, is
+  there only after the group (`tests/test_workflow_inputs.py` fails when one asks
+  another). The tools and caches of every build are one group: on the Mac they took
+  147 s for the Intel app and now take 7. The checks after a build are another.
+- **Mac** (`macos/build_app.py`): Node, ffmpeg and Sparkle download while the
+  packages are installed; the WPPConnect server is built, pruned and copied in one
+  process (`macos/server_runtime.py`) while PyInstaller freezes the app; the Neonize
+  bridge is frozen beside all of it. Their logs, `macos/build/api.log` and
   `bridge.log`, appear when they fail, the server's always. A job that fails or
   runs out of time uploads them (`build-logs-*`), Windows's `bridge.log` included.
+- On CI the Mac and Linux builds start the server before the packages are there. It
+  is then the pinned release, which takes Node and the standard library; elsewhere
+  `setup_api.py` first asks which releases are approved, and that takes one of the
+  packages (`builds_the_pinned_server` in `winzapp_tools/build_env.py`).
 - **Windows** (`build.py`): the bridge is frozen beside the client, on CI only (a
   maintainer's machine also runs WinZapp and a screen reader), and the installer's
   payload and the portable zip are compressed at the same time.
 - **Linux**: `pigz` writes the `.tar.gz` on every CPU. Python's own took 122 of
   the build's 261 s.
 - An artifact that is already compressed is uploaded with `compression-level: 0`.
-- `tests/ci_shards.py` pins the one module the hash placed badly: a fixture of
-  ~155 s on the fullest shard kept it at 228 s against 147 to 157 s for the others.
+
+## The tests
+
+- The tests write their temporary files on the work folder's disk (`TEMP` and `TMP`
+  name `runner.temp`). The disk Windows' own `TEMP` is on takes several times longer
+  to commit a database: `test_message_page_query.py` went from 144 to 3 s, with its
+  database filled once, and `test_global_settings_reconcile.py` from 71 to 18 s.
+- A module that prepares something expensive in a module fixture carries an
+  `xdist_group`. Without one its tests are spread over the workers, and each worker
+  prepares it again.
+- Each shard ends its log with the seconds of every module. `SHARD_SALT` in
+  `tests/ci_shards.py` is chosen by them, so that no shard takes much longer than the
+  others: the one chosen by the number of tests left the longest 13 s behind.
 
 ## Why the Intel Mac build was slow
 
@@ -164,4 +185,36 @@ the build itself) and 271 s on Apple Silicon.
 On 2026-12-30 it took 958 s on Intel and 372 s on Apple Silicon. On Intel:
 PyInstaller 323 s, the server 220 s, the macOS tests 66 s, compressing the app 57 s,
 pip 53 s, Sparkle 34 s, one after the other. That is what the section above
-overlaps. PyInstaller is now what sets the time.
+overlaps.
+
+## The Intel app of a pull request
+
+It is built on an Apple Silicon machine, by processes Apple's Rosetta translates; `main`
+and a run by hand use one of GitHub's Intel machines. The change of machine alone
+gained nothing (824 s against 828). What the translation costs was measured on
+2026-12-31, the same work as an Intel process and as the machine's own:
+
+| Work | Translated | Native |
+| --- | --- | --- |
+| The first call of clang, and of the linker | 34.8 s, 18.5 s | 0.4 s, 0.2 s |
+| Compiling PyAudio | 53.2 s | 6.1 s |
+| Freezing the bridge with PyInstaller | 187.6 s | 62.8 s |
+| The catalogues and PyInstaller, for the app | 256.2 s | 158.9 s |
+| Signing the app | 7.7 s | 1.5 s |
+
+So only what loads the app's own packages is an Intel process:
+
+- `winzapp_tools/rosetta.py` runs PyInstaller itself natively and tells it that the
+  machine is an Intel one. Its children, which import the packages, stay Intel. The
+  app was compared with one frozen by an Intel PyInstaller: the same 1773 entries.
+- `macos/intel_on_apple_silicon.sh` puts Apple's tools in the PATH as native
+  processes, the compiler told to compile for Intel, and installs PortAudio or
+  libmagic from Homebrew's own Intel packages, pinned by SHA-256. A second Homebrew
+  took 39 to 100 s for the same two files.
+- uv installs the app's packages (`winzapp_tools/app_packages.py`): 9.6 s against
+  pip's 30.1 for Intel, 5.9 against 17.8 for Apple Silicon, the same versions. pip
+  still does it on a machine without uv.
+
+With these and the steps side by side the job took 291 s instead of 824, and the
+Intel dylib of `neonize-dll.yml` 142 instead of 381. PyInstaller and the server now
+end together, after 205 s on the machine's three processors.

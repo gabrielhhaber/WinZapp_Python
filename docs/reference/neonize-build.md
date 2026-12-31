@@ -690,7 +690,10 @@ rm windows-pins.txt
 
 (uv's hashes cover every wheel of each version, Intel's included.) Nobody on the team needs a Mac for it:
 `neonize-dll.yml`'s `build-macos` job builds and tests both architectures on
-GitHub's macOS runners, and keeps each build as an artifact.
+GitHub's macOS runners, and keeps each build as an artifact. In a pull request the
+Intel one is built under Rosetta too, with libmagic and a native compiler from
+`macos/intel_on_apple_silicon.sh` (`ci-workflows.md`, "The Intel app of a pull
+request").
 
 ### Linux
 
