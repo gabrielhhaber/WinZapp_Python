@@ -23,7 +23,7 @@ import time
 import wx
 
 from core.revoked_record import is_revoked_record
-from core.transcription import _fileops, message_run, statuses
+from core.transcription import _fileops, statuses
 from core.transcription import stored as stored_transcription
 from core.utils import encrypt
 from status_tab.status_rules import _download_status_media
@@ -201,57 +201,16 @@ class StatusTranscriptionMixin:
                             "transcription: %s", type(exc).__name__)
 
     def _run_status_auto_transcription(self, status: dict):
-        """One automatic run, on the queue's worker thread."""
+        """One automatic run, on the queue's worker thread; what the queue is
+        told (auto_queue)."""
         from core.transcription import auto_queue
         if not statuses.auto_enabled(self.settings):
-            return
-        outcome = {}
-
-        def _finished(result, error):
-            outcome["result"] = result
-            outcome["error"] = error
-
-        stored_models_dir, references = self._auto_install_wide_models()
+            return auto_queue.SKIPPED
         with _fileops.private_temp_dir(statuses.TEMP_PREFIX) as folder:
-            run = message_run.MessageTranscription(
-                status,
-                self.settings,
-                self.key,
-                folder,
-                folder,
-                stored_models_dir=stored_models_dir,
-                ui_language=getattr(self.i18n, "language", ""),
-                external_references=references,
-                find_ffmpeg=self._find_api_ffmpeg,
-                is_online=lambda: bool(getattr(self, "_wa_connected", False)),
-                fetch_media=self._fetch_status_media,
-                on_finished=_finished,
-                gpu_gate=self._auto_gpu_gate(),
-            )
-            with self._auto_transcription_lock_get():
-                self._auto_transcription_current = run
-            queue = getattr(self, "_auto_transcription_queue", None)
-            if queue is not None and queue.stopped:
-                # Quitting got here first: its cancel missed this run.
-                run.cancel()
-            try:
-                run.start()
-                run.join()
-            finally:
-                with self._auto_transcription_lock_get():
-                    self._auto_transcription_current = None
-        error = outcome.get("error")
-        result = outcome.get("result")
-        if error is not None:
-            resolution = getattr(run, "resolution", None)
-            if self._auto_card_busy(error, resolution):
-                return auto_queue.LATER
-            self._auto_transcription_failed(error, resolution)
-            return
-        self._auto_pause_notices_get().forget()
-        if result is None or result.is_empty:
-            return
-        wx.CallAfter(self._store_status_auto_transcription, status, result)
+            answer, result = self._auto_run(status, folder, folder, self._fetch_status_media)
+        if result is not None:
+            wx.CallAfter(self._store_status_auto_transcription, status, result)
+        return answer
 
     def _store_status_auto_transcription(self, status: dict, result) -> None:
         """Keep `result` as the status's inline transcription and redraw its row."""

@@ -221,6 +221,13 @@ class TestAnAccountSwitchClearsTheMetadataInMemoryToo:
         assert not stub._unnamed_contacts.is_recent("5511999999999@s.whatsapp.net", {})
 
     @pytest.mark.parametrize("wipe_metadata", [False, True])
+    def test_the_waiting_transcriptions_go_only_with_the_account(self, wipe_metadata):
+        stub, seen = _Stub(), []
+        stub._forget_auto_transcriptions = lambda: seen.append(True)
+        stub.clear_local_data(wipe_metadata=wipe_metadata)
+        assert seen == ([True] if wipe_metadata else [])
+
+    @pytest.mark.parametrize("wipe_metadata", [False, True])
     def test_list_cache_is_invalidated_before_f5_or_account_wipe(self, wipe_metadata):
         stub, seen = _Stub(), []
         stub._invalidate_wa_lists = lambda: seen.append(bool(stub.chats))

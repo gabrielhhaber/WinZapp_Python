@@ -184,6 +184,10 @@ class FasterWhisperBackend(TranscriptionBackend):
 
     # ── Model cache ──────────────────────────────────────────────────────────
 
+    def holds_card_memory(self) -> bool:
+        with self._lock:
+            return self._model is not None and self._key[1] == device.DEVICE_CUDA
+
     def load_model(self, request, should_cancel=None) -> None:
         """Load `request`'s model if it is not already the one in hand.
 

@@ -1,0 +1,77 @@
+# The queue of the automatic transcription
+
+The automatic local transcription (Settings > Local Transcription) runs one message
+at a time from a queue in memory. This page says what enters it, when it waits, and
+what survives a restart. Traps of the runs themselves: `docs/traps/transcription.md`.
+
+| Module | Holds |
+|---|---|
+| `core/transcription/auto_queue.py` | who is eligible; the queue and what a run may answer |
+| `core/transcription/pending_store.py` | the list kept for the next start |
+| `core/transcription/gpu_gate.py` | whether the graphics card is busy |
+| `core/transcription/queue_batch.py` | the model held and the progress said over a batch |
+| `main_window/auto_transcription_queue.py` | the glue: ways in, resume, scan, account change |
+| `main_window/auto_transcription.py` | one run, and storing its text |
+
+Tests: `tests/test_auto_transcription_pending.py`, `tests/test_auto_transcription.py`,
+`tests/test_transcription_auto_queue.py`.
+
+## What enters
+
+| From | Order | Bound |
+|---|---|---|
+| a message that arrives | first | 100 (`MAX_PENDING`); 100,000 while the queue waits for the card, or with "keep the queue" |
+| the list of the last session | behind the arrivals | 100,000 |
+| the button "queue audio with no transcription" | behind the arrivals | what the database holds |
+| a status | with the arrivals | the arrivals' bound |
+
+With "open conversation first", its messages go before all of them.
+
+All ask `_auto_transcription_wanted_in()`: the conversation's choice, the locks, and a
+model that keeps its results. It is asked again when the turn comes, and the message is
+read again then, so one deleted, withdrawn or transcribed by hand meanwhile costs no
+run. Only ids wait: the message itself is carried by the first hundred arrivals alone,
+which may not be in the database yet.
+
+The key is the conversation's phone JID when it is known, and the message is looked for
+under its `@lid` too.
+
+## When it waits
+
+| Answer of a run | Reason | What happens |
+|---|---|---|
+| `LATER` | the card is busy and the choice is to wait | to the front; tried again every minute, without end; said once |
+| `LATER` | WhatsApp is offline | to the front; tried on reconnecting (or after 15 minutes) |
+| `LATER` | nothing is set up (`SETUP_FAILURES`) | to the front; the queue pauses 15 minutes, or until Settings is applied |
+| `LATER` | the message is not in the database during a full resync | to the front, until the resync ends |
+| `RETRY` | not enough memory, no model fits | to the end; given up after 3 tries |
+| `SKIPPED` | locked, gone, decided meanwhile | off the queue and off the list |
+| none | done, no speech, or a failure of this message alone | off the queue and off the list |
+
+A queue that waits runs nothing and releases a model it held.
+
+## What survives a restart
+
+With "keep the queue" on, `[jid, message id, time]` of each waiting message is kept
+under `pending_auto_transcriptions` in the account's own `system_metadata`. Never the
+message or its text.
+
+- **Additions are written at once**, removals within 15 seconds (each write is the
+  whole list). A removal lost to a crash offers the message again, and its turn finds
+  it done.
+- **A message leaves the list when its text is on disk**, behind that write on the same
+  one-thread queue. A write that failed leaves it there.
+- **An addition waits for a list that cannot be read yet**; it is not dropped.
+- **Quitting** waits for the list within the 2 seconds the running transcriptions have
+  (`_SHUTDOWN_JOIN_SECONDS`), not on top of them.
+- **It is read once per session**, when WhatsApp is connected and the database is open,
+  and again when Settings is applied. Unticking the option empties it.
+- **Another account's list never reaches this one**: `clear_local_data()` empties the
+  queue, cancels the run and resets the list (`_forget_auto_transcriptions()`). F5 keeps it.
+
+## What is not kept
+
+- **Statuses.** They expire in a day and are not in the message table.
+- **A message given up for want of memory** leaves the queue but stays on the list, so
+  the next start tries it again.
+- With the option off, everything that waits when WinZapp closes.

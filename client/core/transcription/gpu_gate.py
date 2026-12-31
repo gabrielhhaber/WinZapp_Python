@@ -63,9 +63,11 @@ def fresh_probe():
 
 
 def model_held(backend) -> bool:
-    """Whether this process's own model is what occupies the memory."""
+    """Whether this process's own model is what occupies the card's memory. One
+    loaded on the processor is not: counted, it sent the second audio of a
+    queue told to use the processor to the busy card."""
     from core.transcription import whisper_cpp_server
-    return whisper_cpp_server.running() or getattr(backend, "_model", None) is not None
+    return whisper_cpp_server.running_on_card() or backend.holds_card_memory()
 
 
 def decide(chosen, model_id, backend, probe_now=None, held=None, sleep=time.sleep) -> str:

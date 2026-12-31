@@ -1,6 +1,7 @@
 """The queue's "resume on next start" list and "open conversation first"."""
 
 import pathlib
+import types
 
 import polib
 import pytest
@@ -11,6 +12,14 @@ from core.transcription import auto_queue, gpu_gate, pending_store, queue_batch
 class _Db:
     def __init__(self, stored=None):
         self.stored = stored
+        self.rows, self.written = {}, []
+
+    def get_message_by_id(self, jid, msg_id):
+        return self.rows.get((jid, msg_id))
+
+    def set_message_transcription(self, jids, msg_id, value):
+        self.written.append((jids, msg_id, value))
+        return True
 
     def get_metadata_json(self, key, default=None):
         return default if self.stored is None else self.stored
@@ -42,11 +51,51 @@ def test_without_priority_the_order_of_arrival_holds():
     assert ran == [0, 1, 2]
 
 
-def test_a_run_still_owed_may_be_submitted_again():
-    queue = _queue(lambda item: auto_queue.RETRY)
-    queue.submit("k", "k")
+def test_a_message_that_never_fits_is_given_up_and_may_be_submitted_again():
+    now, ran = [0.0], []
+
+    def run(item):
+        ran.append(item)
+        return auto_queue.RETRY if item == "big" else None
+
+    queue = _queue(run, clock=lambda: now[0])
+    queue.submit("big", "big")
+    queue.submit("small", "small")
+    for _ in range(5):
+        queue.drain()
+        now[0] += auto_queue.LATER_SECONDS
+    assert ran == ["big", "small", "big", "big"]
+    assert queue.submit("big", "big") == auto_queue.ACCEPTED
+
+
+def test_a_pause_keeps_what_waits_and_what_arrives():
+    now, ran = [0.0], []
+    queue = _queue(ran.append, clock=lambda: now[0], waits_in_pause=True)
+    queue.submit(1, 1)
+    queue.pause(60)
+    assert queue.submit(2, 2) == auto_queue.ACCEPTED
+    queue.wake()  # a reconnection does not end it
     queue.drain()
-    assert queue.submit("k", "k") == auto_queue.ACCEPTED
+    assert ran == [] and queue.pending == 2
+    now[0] = 61
+    queue.drain()
+    assert ran == [1, 2]
+
+
+def test_the_lifted_bound_lasts_until_the_queue_is_empty():
+    queue = _queue(lambda item: None, max_pending=1, lifted_limit=3)
+    queue.lift_limit()
+    assert [queue.submit(n, n) for n in range(4)] == [auto_queue.ACCEPTED] * 3 + [auto_queue.FULL]
+    queue.drain()
+    assert [queue.submit(n, n) for n in (5, 6)] == [auto_queue.ACCEPTED, auto_queue.FULL]
+
+
+@pytest.mark.parametrize("forget", ["drop_backlog", "clear"])
+def test_one_dropped_while_it_runs_does_not_come_back(forget):
+    queue = _queue(lambda item: getattr(queue, forget)() and None or auto_queue.LATER)
+    queue.submit_backlog([("a", "a")])
+    queue.drain()
+    assert queue.pending == 0 and queue.owed() == []
 
 
 def test_the_options_are_off_unless_ticked():
@@ -54,6 +103,34 @@ def test_the_options_are_off_unless_ticked():
     assert auto_queue.option_on({}, name) is False
     assert auto_queue.option_on({"transcription": {name: "yes"}}, name) is False
     assert auto_queue.option_on({"transcription": {name: True}}, name) is True
+
+
+def test_an_addition_waits_for_a_list_that_cannot_be_read_yet():
+    db = _Db([["a", "old", 1.0]])
+    answers = [OSError("busy"), OSError("busy")]
+    read = db.get_metadata_json
+
+    def busy(key, default=None):
+        if answers:
+            raise answers.pop()
+        return read(key, default)
+
+    db.get_metadata_json = busy
+    store = pending_store.PendingStore(db, sleep=lambda seconds: None)
+    store.add("a", "new")
+    assert store.flush(5)
+    assert [row[1] for row in db.stored] == ["old", "new"]
+
+
+def test_removals_are_written_together():
+    db = _Db([["a", str(number), 1.0] for number in range(100)])
+    store = pending_store.PendingStore(db)
+    writes = []
+    db.set_metadata_json = lambda key, value: writes.append(len(value))
+    for number in range(50):
+        store.remove("a", str(number))
+    assert store.flush(5)
+    assert writes == [50]
 
 
 def _loaded(store):
@@ -100,41 +177,300 @@ def test_the_list_can_be_cleared():
     assert db.stored == []
 
 
-def _window(records, on=True):
+def _audio(msg_id, **extra):
+    return {"key": {"id": msg_id}, "messageType": "audioMessage", "messageTimestamp": 1,
+            "message": {"audioMessage": {"seconds": 5}}, **extra}
+
+
+CHAT, LID = "5511999999999@s.whatsapp.net", "77@lid"
+
+
+class _Now:
+    """The transcription write queue, run at once."""
+
+    def submit(self, work):
+        work()
+
+
+def _window(rows=(), owed=(), **options):
+    """The glue over the real queue (no worker thread) and a database of
+    `rows` {(jid, message id): message}; `run` is what each run answers."""
     from main_window.auto_transcription import AutoTranscriptionMixin
 
     class _Window(AutoTranscriptionMixin):
-        settings = {"transcription": {auto_queue.SETTING_RESUME_PENDING: on,
-                                      "auto_transcribe_received": True}}
+        conversations_panel = None
+        _wa_connected = True
+        _gpu_busy_said = False
+        _lid_to_phone = {LID: CHAT}
 
-    window = _Window()
-    window.db = _Db([["a@s.whatsapp.net", msg_id, 9e12] for msg_id in records])
-    window.db.get_message_by_id = lambda jid, msg_id: records[msg_id]
-    window.submitted = []
-    window._submit_auto_transcription = (
-        lambda jid, msg, backlog=False: window.submitted.append(msg["key"]["id"]))
-    return window
+        def __init__(self):
+            self.settings = {"transcription": {
+                auto_queue.SETTING_AUTO_TRANSCRIBE: True, **options}}
+            self.db = _Db([[*key, 9e12] for key in owed])
+            self.rows = self.db.rows = dict(rows)
+            self.locked, self.ran, self.said, self.answers = set(), [], [], []
+            self._transcription_write_queue = _Now()
+            self.now = 0.0
+            self._auto_transcription_queue = auto_queue.AutoTranscriptionQueue(
+                self._run_auto_transcription, start_worker=False, clock=lambda: self.now,
+                on_idle=self._auto_queue_idle, waits_in_pause=True,
+                lifted_limit=pending_store.MAX_ENTRIES)
+            self.queue = self._auto_transcription_queue
+
+        def is_chat_locked(self, jid):
+            return jid in self.locked
+
+        def is_chat_hidden_by_vault(self, jid):
+            return False
+
+        def _transcription_copies(self, jid, msg_id):
+            return []
+
+        def _transcription_storage_jids(self, jid):
+            return [jid, LID] if jid == CHAT else [jid]
+
+        @staticmethod
+        def _normalize_jid(jid):
+            return jid
+
+        def output(self, text, interrupt=False):
+            self.said.append(text)
+
+        class i18n:
+            language = "en-US"
+            t = staticmethod(lambda key: key + " {count}" if "batch" in key else key)
+
+        def _auto_run(self, msg, *_hooks):
+            self.ran.append(msg["key"]["id"])
+            return self.answers.pop(0) if self.answers else (None, None)
+
+        def saved(self):
+            assert self._pending_transcriptions_get().flush(5)
+            return [row[1] for row in self.db.stored or []]
+
+    return _Window()
 
 
-def test_resuming_queues_old_audio_and_drops_what_is_gone(monkeypatch):
+@pytest.fixture(autouse=True)
+def _inline_call_after(monkeypatch):
     from main_window import auto_transcription
 
     monkeypatch.setattr(auto_transcription.wx, "CallAfter", lambda f, *a: f(*a))
-    old = {"key": {"id": "1"}, "messageType": "audioMessage", "messageTimestamp": 1,
-           "message": {"audioMessage": {"seconds": 5}}}
-    window = _window({"1": old, "2": None})
-    window._resume_pending_transcriptions()
-    assert window._pending_transcriptions.flush(5)
-    assert window._pending_transcriptions.flush(5)
-    assert window.submitted == ["1"]
-    assert [row[1] for row in window.db.stored] == ["1"]
+    monkeypatch.setattr(auto_transcription, "data_path", lambda *parts: "/".join(parts))
+
+
+KEEP = {auto_queue.SETTING_RESUME_PENDING: True}
+
+
+def test_resuming_queues_old_audio_and_drops_what_is_gone():
+    window = _window({(CHAT, "1"): _audio("1")}, owed=[(CHAT, "1"), (CHAT, "2")], **KEEP)
+    window._auto_queue_connected()
+    assert window.saved() == ["1", "2"]
+    assert window.queue.backlog_waiting() == 2
+    window.queue.drain()
+    assert window.ran == ["1"] and window.saved() == []
+
+
+def test_the_list_is_read_once_per_session_and_not_before_the_database_is_open():
+    window = _window({(CHAT, "1"): _audio("1")}, owed=[(CHAT, "1")], **KEEP)
+    db, window.db = window.db, None
+    window._auto_queue_connected()  # connected first
+    window.db = db
+    window._auto_queue_connected()  # the database opened
+    window.saved()
+    assert window.queue.pending == 1
+    window.queue.clear()
+    window._auto_queue_connected()  # a reconnection
+    window.saved()
+    assert window.queue.pending == 0
+
+
+def test_a_message_not_found_during_a_resync_is_not_gone():
+    window = _window(owed=[(CHAT, "1")], **KEEP)
+    window._initial_sync_running = True
+    window._auto_queue_connected()
+    window.saved()
+    window.queue.drain()
+    assert window.queue.pending == 1 and window.saved() == ["1"]
+    window._initial_sync_running, window.rows[(CHAT, "1")] = False, _audio("1")
+    window.now += auto_queue.LATER_SECONDS
+    window.queue.drain()
+    assert window.ran == ["1"]
 
 
 def test_resuming_does_nothing_with_the_option_off():
-    window = _window({"1": None}, on=False)
-    window._resume_pending_transcriptions()
-    assert not window.submitted
+    window = _window(owed=[(CHAT, "1")])
+    window._auto_queue_connected()
+    assert window.queue.pending == 0
     assert not hasattr(window, "_pending_transcriptions")
+
+
+def test_the_previous_accounts_list_never_reaches_the_next_one():
+    window = _window({(CHAT, "1"): _audio("1")}, owed=[(CHAT, "1")], **KEEP)
+    window._auto_queue_connected()
+    window.saved()
+    window._forget_auto_transcriptions()
+    window._submit_auto_transcription("new@s.whatsapp.net", _audio("9"))
+    assert window.saved() == ["9"]
+    window.queue.drain()
+    assert window.ran == ["9"]
+
+
+def test_a_message_is_judged_again_at_its_turn():
+    from core.transcription import stored
+
+    withdrawn = dict(_audio("w"), messageType="protocolMessage")
+    decided = _audio("d", **{stored.TRANSCRIPTION_KEY: stored.tombstone(5.0)})
+    window = _window({(CHAT, "w"): withdrawn, (CHAT, "d"): decided,
+                      ("locked@g.us", "l"): _audio("l"), (CHAT, "ok"): _audio("ok")}, **KEEP)
+    window.queue_untranscribed([(CHAT, "w"), (CHAT, "d"), ("locked@g.us", "l"), (CHAT, "ok")])
+    window.locked.add("locked@g.us")
+    window.queue.drain()
+    assert window.ran == ["ok"] and window.saved() == []
+
+
+def test_a_message_under_its_lid_has_one_key_and_is_found_there():
+    window = _window({(LID, "1"): _audio("1")}, **KEEP)
+    window._submit_auto_transcription(LID, _audio("1"))
+    assert window._submit_auto_transcription(CHAT, _audio("1")) == auto_queue.DUPLICATE
+    assert window.db.stored is None or window.saved() == ["1"]
+    window.queue.clear()
+    window.queue_untranscribed([(CHAT, "1")])
+    window.queue.drain()
+    assert window.ran == ["1"]
+
+
+def test_only_the_first_arrivals_carry_their_message(monkeypatch):
+    monkeypatch.setattr(auto_queue, "MAX_PENDING", 2)
+    window = _window(**KEEP)
+    for number in range(4):
+        window._submit_auto_transcription(CHAT, _audio(str(number)))
+    assert [item[2] is None for _key, item in window.queue._waiting] == [
+        False, False, True, True]
+
+
+def test_the_bound_holds_unless_the_user_asked_to_keep_the_queue(monkeypatch):
+    monkeypatch.setattr(auto_queue, "MAX_PENDING", 2)
+    for options, accepted in (({}, 2), (KEEP, 5)):
+        window = _window(**options)
+        for number in range(5):
+            window._submit_auto_transcription(CHAT, _audio(str(number)))
+        assert window.queue.pending == accepted
+
+
+# -- What the queue is told about a run that failed ---------------------------
+
+def _failed(window, code, resolution=None, **marks):
+    from core.transcription import errors
+
+    error = errors.TranscriptionError(code, "x")
+    vars(error).update(marks)
+    return window._auto_run_failed(error, resolution)
+
+
+def test_only_the_gate_says_the_card_is_busy_and_only_once():
+    from core.transcription import errors, preferences
+
+    window = _window()
+    nothing_fits = type("R", (), {"model_id": None,
+                                  "model_none_reason": preferences.MODEL_NONE_NOTHING_FITS})()
+    assert _failed(window, errors.INSUFFICIENT_VRAM) == auto_queue.RETRY
+    assert _failed(window, errors.INSUFFICIENT_RAM) == auto_queue.RETRY
+    assert _failed(window, errors.MODEL_NOT_INSTALLED, nothing_fits) == auto_queue.RETRY
+    assert window.said == []
+    for _ in range(2):
+        assert _failed(window, errors.INSUFFICIENT_VRAM, card_busy=True) == auto_queue.LATER
+    assert window.said == ["transcription_auto_gpu_waiting"]
+
+
+def test_a_failure_offline_waits_for_the_connection():
+    from core.transcription import errors
+
+    window = _window({(CHAT, "1"): _audio("1")})
+    window._wa_connected = False
+    assert _failed(window, errors.FFMPEG_FAILED) == auto_queue.LATER
+    window._submit_auto_transcription(CHAT, _audio("1"))
+    window.queue.drain()
+    assert window.ran == []
+    window._wa_connected = True
+    window._auto_queue_connected()
+    window.queue.drain()
+    assert window.ran == ["1"]
+    assert _failed(window, errors.FFMPEG_FAILED) is None
+
+
+def test_a_converted_audio_handed_over_is_deleted(monkeypatch, tmp_path):
+    from core.transcription import errors, message_run
+    from main_window import auto_transcription
+    from main_window.auto_transcription import AutoTranscriptionMixin
+
+    made = []
+
+    class _Run:
+        resolution = None
+
+        def __init__(self, *_args, on_finished, **_kwargs):
+            self._finished = on_finished
+
+        def start(self):
+            self.prepared_handover = tmp_path / f"{len(made)}.wav"
+            self.prepared_handover.write_bytes(b"x")
+            made.append(self.prepared_handover)
+            self._finished(None, errors.TranscriptionError(errors.INSUFFICIENT_VRAM, "x"))
+
+        def join(self, timeout=None):
+            pass
+
+    monkeypatch.setattr(message_run, "MessageTranscription", _Run)
+    monkeypatch.setattr(auto_transcription.audio_prep, "discard", lambda made: made.unlink())
+    window = _window()
+    window.key = b""
+    window._auto_install_wide_models = lambda: ("", ())
+    window._find_api_ffmpeg = window._auto_fetch_media = lambda *a: ""
+    for _ in range(3):
+        assert AutoTranscriptionMixin._auto_run(
+            window, _audio("1"), "", "", None) == (auto_queue.RETRY, None)
+    assert len(made) == 3 and list(tmp_path.iterdir()) == []
+
+
+# -- Storing ------------------------------------------------------------------
+
+def _text():
+    from core.transcription.backend import TranscriptionResult
+
+    return TranscriptionResult(
+        text="oi", language="pt", language_probability=0.9, duration_seconds=5.0,
+        segments=(), vad_used=True, backend="faster_whisper", model_id="base",
+        device="cpu", compute_type="int8")
+
+
+def test_a_message_only_the_database_holds_is_written_off_the_ui_thread():
+    window = _window({(LID, "1"): _audio("1")}, owed=[(CHAT, "1")], **KEEP)
+    waiting = []
+    window._transcription_write_queue = type("Q", (), {"submit": staticmethod(waiting.append)})()
+    window.saved()
+    window.db.get_message_by_id = None  # no database call here
+    window._store_auto_transcription(CHAT, "1", _text())
+    del window.db.get_message_by_id
+    assert window.db.written == [] and window.saved() == ["1"]
+    waiting.pop()()
+    [(jids, msg_id, value)] = window.db.written
+    assert (jids, msg_id, value["text"]) == ([CHAT, LID], "1", "oi")
+    assert window.saved() == []
+
+
+def test_a_text_that_did_not_reach_the_disk_stays_owed():
+    from core.transcription import stored
+
+    window = _window({(CHAT, "1"): _audio("1")}, owed=[(CHAT, "1")], **KEEP)
+    window._transcription_copies = lambda jid, msg_id: [_audio("1")]
+    window.store_message_transcription = lambda *a, **k: stored.SAVE_STORED
+    window.saved()
+    window._store_auto_transcription(CHAT, "1", _text())
+    assert window.saved() == ["1"]
+    window.rows[(CHAT, "1")] = _audio("1", **{stored.TRANSCRIPTION_KEY: {"text": "oi", "at": 1.0}})
+    window._store_auto_transcription(CHAT, "1", _text())
+    assert window.saved() == []
 
 
 def _probe(free, total=4096):
@@ -158,6 +494,95 @@ def test_the_card_of_an_idle_desktop_is_not_busy():
 def test_our_own_loaded_model_is_not_another_program():
     assert gpu_gate.decide("wait", "ggml-large-v3", None, probe_now=lambda: _probe(0),
                            held=lambda backend: True) == gpu_gate.GO
+
+
+def test_a_model_on_the_processor_does_not_hold_the_card(monkeypatch):
+    from core.transcription import whisper_cpp_server
+    from core.transcription.faster_whisper_backend import FasterWhisperBackend
+
+    backend = FasterWhisperBackend(model_factory=object)
+    assert not gpu_gate.model_held(backend)
+    backend._model, backend._key = object(), ("d", "cpu", "int8")
+    assert not gpu_gate.model_held(backend)
+    backend._key = ("d", "cuda", "float16")
+    assert gpu_gate.model_held(backend)
+    backend._model = None
+    for on_card in (False, True):
+        server = types.SimpleNamespace(
+            config=types.SimpleNamespace(use_gpu=on_card), alive=lambda: True)
+        monkeypatch.setattr(whisper_cpp_server, "_current", server)
+        assert gpu_gate.model_held(backend) is on_card
+
+
+@pytest.mark.parametrize("verdict, device_used", [
+    (gpu_gate.GO, "cuda"), (gpu_gate.CPU, "cpu"), (gpu_gate.WAIT, None)])
+def test_the_run_asks_the_gate_before_it_uses_the_card(tmp_path, verdict, device_used):
+    from core.transcription import audio_prep, backend as backend_module, device, job
+
+    class _Backend(backend_module.TranscriptionBackend):
+        used = None
+
+        def resolve_device(self, preference, probe):
+            return device.DEVICE_CUDA, "x"
+
+        def resolve_compute_type(self, preference, chosen, probe):
+            return types.SimpleNamespace(compute_type="int8", replaced=False)
+
+        def load_model(self, request, should_cancel=None):
+            self.used = request.device
+
+        def is_available(self):
+            return True
+
+        def transcribe(self, request, progress=None, should_cancel=None):
+            return None
+
+    asked, ended, backend = [], [], _Backend()
+
+    def gate(model_id, own_backend, wait):
+        asked.append((model_id, own_backend))
+        assert wait(0) is False  # not cancelled
+        return verdict
+
+    run = job.TranscriptionJob(
+        audio_path="", ffmpeg="", models_root=str(tmp_path), model_id="tiny", backend=backend,
+        prepared=audio_prep.PreparedAudio(path="x.wav", duration_seconds=1.0),
+        on_finished=lambda result, error: ended.append(error),
+        probe=lambda: device.HardwareProbe(total_ram_mb=16384, available_ram_mb=8192),
+        gpu_gate=gate)
+    run.start()
+    run.join(30)
+    assert asked == [("tiny", backend)] and backend.used == device_used
+    assert bool(getattr(ended[0], "card_busy", False)) is (verdict == gpu_gate.WAIT)
+
+
+def test_a_status_waits_for_the_card_like_a_message(monkeypatch, tmp_path):
+    import contextlib
+
+    from main_window import status_transcription
+
+    window = _window(auto_transcribe_statuses=True)
+    window._run_status_auto_transcription = types.MethodType(
+        status_transcription.StatusTranscriptionMixin._run_status_auto_transcription, window)
+    window._fetch_status_media = None
+    monkeypatch.setattr(status_transcription._fileops, "private_temp_dir",
+                        lambda prefix: contextlib.nullcontext(str(tmp_path)))
+    window.answers = [(auto_queue.LATER, None)]
+    window.queue.submit(("status@broadcast", "s"), ("status@broadcast", "s", _audio("s")))
+    window.queue.drain()
+    assert window.queue.pending == 1
+    window.now += auto_queue.LATER_SECONDS
+    window.queue.drain()
+    assert window.ran == ["s", "s"] and window.queue.pending == 0
+
+
+def test_quitting_writes_the_list_within_the_time_of_the_runs():
+    window = _window(owed=[(CHAT, "1")], **KEEP)
+    window._auto_queue_connected()
+    window._submit_auto_transcription(CHAT, _audio("2"))
+    window.stop_transcription_runs(timeout=5)
+    assert [row[1] for row in window.db.stored] == ["1", "2"]
+    assert window.queue.stopped
 
 
 def test_wait_is_the_default():
@@ -184,16 +609,15 @@ def test_an_item_put_off_stays_in_front_until_the_time_passes():
     assert ran == ["a", "a", "b"]
 
 
-def test_ticking_the_option_keeps_what_was_already_waiting():
-    window = _window({}, on=True)
-    queue = _queue(lambda item: None)
-    queue.submit(("a@s.whatsapp.net", "1"), "x")
-    queue.submit(("status@broadcast", "2"), "y")
-    window._auto_transcription_queue = queue
-    window.db = _Db()
-    window._keep_waiting_transcriptions()
-    assert window._pending_transcriptions.flush(5)
-    assert [row[1] for row in window.db.stored] == ["1"]
+def test_applying_the_settings_keeps_what_already_waits_or_forgets_it_all():
+    window = _window({(CHAT, "1"): _audio("1")}, **KEEP)
+    window.queue.submit((CHAT, "1"), (CHAT, "1", None))
+    window.queue.submit(("status@broadcast", "2"), ("status@broadcast", "2", {}))
+    window.transcription_settings_applied()
+    assert window.saved() == ["1"]
+    window.settings["transcription"][auto_queue.SETTING_RESUME_PENDING] = False
+    window.transcription_settings_applied()
+    assert window.saved() == []
 
 
 @pytest.mark.parametrize("path", sorted(
@@ -210,45 +634,88 @@ def test_each_queue_label_has_exactly_one_alt_key(path):
 def test_what_arrives_goes_before_the_old_ones_and_those_can_be_dropped():
     ran = []
     queue = _queue(ran.append, max_pending=1)
-    for key in ("old1", "old2"):
-        assert queue.submit(key, key, backlog=True) == auto_queue.ACCEPTED
+    assert queue.submit_backlog([("old1", 1), ("old2", 2), ("old1", 1)]) == ["old1", "old2"]
     assert queue.submit("new", "new") == auto_queue.ACCEPTED  # no room taken
     assert queue.backlog_waiting() == 2
-    queue._take()  # "new" is picked first
-    assert queue.drop_backlog() == ["old1", "old2"]
+    assert queue._take()[0] == "new"
+    assert sorted(queue.drop_backlog()) == ["old1", "old2"]
     queue.drain()
     assert ran == []
 
 
-def test_the_scan_reads_every_page_and_skips_what_has_no_need():
-    def audio(msg_id):
-        return {"key": {"id": msg_id}, "messageType": "audioMessage",
-                "messageTimestamp": 1, "message": {"audioMessage": {"seconds": 5}}}
-
-    rows = [("a@s.whatsapp.net", audio(str(n))) for n in range(700)]
-    rows += [("b@lid", audio("0")), ("a@s.whatsapp.net", {})]
-    window = _window({})
-    window.db.get_messages_of_types = (
-        lambda types, limit, offset: rows[offset:offset + limit])
-    assert len(window.find_untranscribed()) == 700
-
-
-def test_the_database_pages_received_media_newest_first(tmp_path):
+def _database(tmp_path):
     from cryptography.fernet import Fernet
 
     from core.database_bridge import DatabaseBridge
 
-    db = DatabaseBridge(str(tmp_path / "d.db"), Fernet.generate_key())
+    return DatabaseBridge(str(tmp_path / "d.db"), Fernet.generate_key())
+
+
+def _insert(db, jid, msg_id, at, **extra):
+    db.insert_message(jid, dict(_audio(msg_id, messageTimestamp=at, **extra),
+                                key={"id": msg_id, "remoteJid": jid, "fromMe": False}))
+
+
+def test_the_scan_finds_the_old_audio_of_the_chats_that_want_it(tmp_path):
+    from core.transcription import stored
+
+    window = _window()
+    window.db = _database(tmp_path)
     try:
-        for number, mine in ((1, False), (2, False), (3, True)):
-            db.insert_message("a@s.whatsapp.net", {
-                "key": {"id": str(number), "remoteJid": "a@s.whatsapp.net", "fromMe": mine},
-                "messageType": "audioMessage", "messageTimestamp": number,
-                "message": {"audioMessage": {"seconds": 5}}})
-        pages = [db.get_messages_of_types(("audioMessage",), 1, offset) for offset in (0, 1, 2)]
+        for number in range(450):  # three pages, several sharing a second
+            _insert(window.db, CHAT, f"m{number:03}", 1000 + number // 7)
+        _insert(window.db, LID, "m000", 1000)  # the same one under its @lid
+        _insert(window.db, "g@g.us", "v", 5000, messageType="videoMessage",
+                message={"videoMessage": {"seconds": 5}})
+        _insert(window.db, "locked@g.us", "l", 6000)
+        _insert(window.db, "status@broadcast", "s", 6000)
+        # Transcribed under one JID only: not offered again for the other.
+        _insert(window.db, CHAT, "done", 7000)
+        _insert(window.db, LID, "done", 7000,
+                **{stored.TRANSCRIPTION_KEY: {"text": "oi", "at": 1.0}})
+        window.locked.add("locked@g.us")
+        found = window.find_untranscribed()
     finally:
-        db.close()
-    assert [[msg["key"]["id"] for _jid, msg in page] for page in pages] == [["2"], ["1"], []]
+        window.db.close()
+    assert found[0] == ("g@g.us", "v") and len(found) == len(set(found)) == 451
+    assert found[1][1] > found[-1][1]  # newest first
+    assert {jid for jid, _msg_id in found} == {"g@g.us", CHAT}
+
+
+def test_the_scan_never_sorts_the_whole_history(tmp_path):
+    import sqlite3
+
+    _database(tmp_path).close()
+    plans = []
+    conn = sqlite3.connect(tmp_path / "d.db")
+
+    class _Conn:
+        async def execute(self, sql, values):
+            plans.extend(row[3] for row in conn.execute("EXPLAIN QUERY PLAN " + sql, values))
+            return self
+
+        async def fetchall(self):
+            return []
+
+    import asyncio
+
+    from core.database import DatabaseManager
+
+    async def _conn():
+        return _Conn()
+
+    asyncio.run(DatabaseManager.get_received_rows_of_type(
+        types.SimpleNamespace(_ensure_conn=_conn), "audioMessage"))
+    conn.close()
+    assert plans and not [plan for plan in plans if "TEMP B-TREE" in plan], plans
+
+
+def test_the_button_does_not_queue_for_a_model_that_keeps_nothing():
+    window = _window({(CHAT, "1"): _audio("1")}, model="base", cache_enabled=False)
+    assert window._auto_wanted_or_not(CHAT) is False
+    window.queue_untranscribed([(CHAT, "1")])
+    window.queue.drain()
+    assert window.ran == []
 
 
 class _Residency:
@@ -280,14 +747,27 @@ def test_a_batch_is_said_at_the_start_now_and_then_and_at_the_end():
     batch = queue_batch.Batch(clock=lambda: now[0])
     assert batch.starting(2) is None
     assert batch.starting(4) == (queue_batch.START, 4)
-    batch.finished_one()
-    assert batch.starting(3) is None
+    assert batch.finished_one(3) is None
     now[0] = queue_batch.PROGRESS_SECONDS
-    assert batch.starting(3) == (queue_batch.PROGRESS, 3)
-    batch.finished_one()
+    assert batch.starting(3) is None  # tried again, nothing progressed
+    assert batch.finished_one(2) == (queue_batch.PROGRESS, 2)
     assert batch.idle(2) is None  # put off, not over
     assert batch.idle(0) == (queue_batch.DONE, 2)
     assert batch.idle(0) is None
+
+
+def test_waiting_for_the_card_says_no_progress_and_counts_nothing():
+    rows = {(CHAT, str(number)): _audio(str(number)) for number in range(4)}
+    window = _window(rows, **{queue_batch.SETTING_ANNOUNCE: True})
+    window._auto_batch = queue_batch.Batch(clock=lambda: window.now)
+    window.answers = [(auto_queue.LATER, None)] * 9
+    window.queue_untranscribed(list(rows))
+    for _ in range(9):
+        window.queue.drain()
+        window.now += auto_queue.LATER_SECONDS
+    assert window.said == ["transcription_batch_started 4"]
+    window.queue.drain()
+    assert window.said[1:] == ["transcription_batch_progress 3", "transcription_batch_done 4"]
 
 
 def test_a_held_model_is_released_when_let_go():

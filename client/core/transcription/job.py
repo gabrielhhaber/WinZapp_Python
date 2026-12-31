@@ -102,8 +102,9 @@ class TranscriptionJob:
                  probe=None, external_references=(),
                  compute_type_preference=precision.AUTO, initial_prompt="",
                  gpu_gate=None):
-        #: gpu_gate(model_id, backend) -> gpu_gate.GO / WAIT / CPU, asked when
-        #: the run is about to use the card. None (by hand): never asked.
+        #: gpu_gate(model_id, backend, wait) -> gpu_gate.GO / WAIT / CPU, asked
+        #: when the run is about to use the card; wait(seconds) returns early
+        #: when the run is cancelled. None (by hand): never asked.
         self._gpu_gate = gpu_gate
         self._audio_path = audio_path
         # The user's vocabulary (vocabulary.py): handed to the backend, never logged.
@@ -295,7 +296,8 @@ class TranscriptionJob:
             self._device_preference, probe
         )
         if self._gpu_gate is not None and self.device == device.DEVICE_CUDA:
-            verdict = self._gpu_gate(self._model_id, backend)
+            verdict = self._gpu_gate(self._model_id, backend, self._cancelled.wait)
+            self._check_cancel()
             if verdict == gpu_gate_module.WAIT:
                 # No device: nothing was tried, so no re-run on the processor.
                 self.device = None

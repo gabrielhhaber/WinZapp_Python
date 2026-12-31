@@ -195,7 +195,6 @@ class TranscriptionOptionsMixin:
 
     def _on_scan_untranscribed(self, event) -> None:
         main = self.main_window
-        i18n = main.i18n
         if not auto_queue.enabled(main.settings):
             self._scan_message("transcription_scan_apply_first")
             return
@@ -204,8 +203,11 @@ class TranscriptionOptionsMixin:
             if self._scan_question("transcription_scan_remove", count=waiting):
                 main.drop_untranscribed()
             return
-        self._transcription_scan_button.Disable()
-        main.output(i18n.t("transcription_scan_searching"))
+        main.output(main.i18n.t("transcription_scan_searching"))
+        # Not disabled meanwhile: the focus is on it, and would be lost.
+        if vars(self).get("_scanning_untranscribed"):
+            return
+        self._scanning_untranscribed = True
 
         def _search():
             try:
@@ -222,11 +224,10 @@ class TranscriptionOptionsMixin:
     def _on_untranscribed_found(self, found) -> None:
         if not self:
             return  # Settings was closed meanwhile.
-        self._transcription_scan_button.Enable()
+        self._scanning_untranscribed = False
         if found is None:
             self._scan_message("transcription_scan_failed")
             return
-        found = self.main_window.wanted_untranscribed(found)
         logging.info("[transcription] %d old message(s) without a transcription", len(found))
         if not found:
             self._scan_message("transcription_scan_none")

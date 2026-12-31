@@ -42,9 +42,18 @@ class _Queue:
         self.paused = []
         self.resumed = 0
         self.stopped = False
+        self.pending = 0
+        self.deferred = []
+        self.lifted = 0
 
     def resume(self):
         self.resumed += 1
+
+    def defer(self, seconds):
+        self.deferred.append(seconds)
+
+    def lift_limit(self):
+        self.lifted += 1
 
     def stop(self):
         self.stopped = True
@@ -107,6 +116,9 @@ class _Window(AutoTranscriptionMixin):
 
     def handle_audio_message(self, msg):
         return False
+
+    def _transcription_storage_jids(self, jid):
+        return [jid]
 
 
 @pytest.fixture(autouse=True)
@@ -329,11 +341,11 @@ class TestTheNoticeIsNotRepeated:
 class TestAFullMemoryIsNotAWrongSetup:
     def test_no_model_fitting_the_free_memory_neither_pauses_nor_speaks(self, fake_run):
         window = _Window()
-        window.settings.setdefault("transcription", {})["auto_gpu_busy"] = "gpu"
         fake_run.resolution = type("R", (), {
             "model_id": None, "model_none_reason": preferences.MODEL_NONE_NOTHING_FITS})()
         _fail(window, fake_run, errors.MODEL_NOT_INSTALLED)
         assert window.spoken == [] and window.queue.paused == []
+        assert window.queue.lifted == 0  # nor is it a busy card
 
     def test_nothing_installed_and_unmeasured_still_pauses(self, fake_run):
         window = _Window()

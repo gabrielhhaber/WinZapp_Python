@@ -43,25 +43,28 @@ class Batch:
             residency.let_go()
 
     def starting(self, waiting: int):
-        """(i18n key, count) to say before a run, or None."""
-        now = self._clock()
+        """(i18n key, count) to say before the first run, or None."""
+        if self._said_at is not None or waiting < MIN_BATCH:
+            return None
+        self._said_at, self._done = self._clock(), 0
+        return START, waiting
+
+    def finished_one(self, waiting: int):
+        """(i18n key, count) to say after a message was dealt with, or None.
+        Said here and not before a run: while the queue waits for a busy card
+        it tries again every minute, and nothing progresses."""
         if self._said_at is None:
-            if waiting < MIN_BATCH:
-                return None
-            self._said_at, self._done = now, 0
-            return START, waiting
-        if now - self._said_at >= PROGRESS_SECONDS:
+            return None
+        self._done += 1
+        now = self._clock()
+        if waiting and now - self._said_at >= PROGRESS_SECONDS:
             self._said_at = now
             return PROGRESS, waiting
         return None
 
-    def finished_one(self) -> None:
-        if self._said_at is not None:
-            self._done += 1
-
     def idle(self, waiting: int):
-        """(i18n key, count) once the batch is over. One put off (a busy card)
-        is not over."""
+        """(i18n key, count) once the batch is over. One put off (a busy card,
+        a pause) is not over."""
         if self._said_at is None or waiting:
             return None
         self._said_at = None

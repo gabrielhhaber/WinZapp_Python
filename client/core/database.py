@@ -895,27 +895,25 @@ class DatabaseManager:
         row = await cursor.fetchone()
         return (recognise(self._decrypt_json(row["message_json"])) or None) if row else None
 
-    async def get_messages_of_types(
-        self, message_types, limit: int = 500, offset: int = 0
-    ) -> list[tuple[str, dict]]:
-        """One page of the stored messages of these types in every chat, newest
-        first, as ``(remote_jid, msg)``. Paged: the caller reads off the UI
-        thread and other database work runs between pages."""
+    async def get_received_rows_of_type(
+        self, message_type: str, place=None, limit: int = 200
+    ) -> list:
+        """A page of still-encrypted rows of the received messages of one type,
+        in every chat, newest first: ``(remote_jid, message_json, timestamp,
+        rowid)``. *place* is the ``(timestamp, rowid)`` of the last row already
+        read; None starts. One type at a time and by key, so that idx_msgs_type_ts
+        gives the order: sorting them all for each page held the connection
+        every reader shares for seconds on a large history."""
         conn = await self._ensure_conn()
-        types = list(message_types)
-        placeholders = ",".join("?" for _ in types)
+        timestamp, rowid = place or (2 ** 62, 0)
         cursor = await conn.execute(
-            f"""SELECT remote_jid, message_json FROM messages
-               WHERE message_type IN ({placeholders}) AND from_me = 0
-               ORDER BY timestamp DESC, message_id, remote_jid
-               LIMIT ? OFFSET ?""",
-            (*types, int(limit), int(offset)),
+            """SELECT remote_jid, message_json, timestamp, rowid FROM messages
+               WHERE message_type = ? AND from_me = 0 AND timestamp <= ?
+                 AND (timestamp < ? OR rowid > ?)
+               ORDER BY timestamp DESC, rowid LIMIT ?""",
+            (message_type, timestamp, timestamp, rowid, int(limit)),
         )
-        rows = await cursor.fetchall()
-        # An unreadable row stays in the page (as {}), so the page's length
-        # still says whether there is a next one.
-        return [(row["remote_jid"], recognise(self._decrypt_json(row["message_json"])) or {})
-                for row in rows]
+        return [tuple(row) for row in await cursor.fetchall()]
 
     async def get_call_logs(self, limit: int = 1000) -> list[tuple[str, dict]]:
         """Every stored call record of every chat, newest first, as
