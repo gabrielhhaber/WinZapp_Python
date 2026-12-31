@@ -2,18 +2,19 @@
 
 Commit revisado: `8b35d4efcb6b965d498a16b1f54226cfcf30e965` (main, 31/12/2026). Esta branch só acrescenta esta pasta: nenhum código do programa foi alterado.
 
-Situação: 0 de 190 partes do código revisadas, 0 achados registrados.
+Situação: 24 de 190 partes do código e 0 de 40 passadas temáticas concluídas, 720 achados registrados.
 
 ## Por onde começar
 
-- [Gravidade crítica](lista-criticas.md): 0 bugs e 0 de desempenho
-- [Gravidade alta](lista-altas.md): 0 bugs e 0 de desempenho
-- [Gravidade média](lista-medias.md): 0 bugs e 0 de desempenho
-- [Gravidade baixa](lista-baixas.md): 0 bugs e 0 de desempenho
+- [Gravidade crítica](lista-criticas.md): 2 bugs e 0 de desempenho
+- [Gravidade alta](lista-altas.md): 26 bugs e 3 de desempenho
+- [Gravidade média](lista-medias.md): 219 bugs e 54 de desempenho
+- [Gravidade baixa](lista-baixas.md): 353 bugs e 63 de desempenho
 
 ## Outros arquivos
 
 - [COBERTURA.md](COBERTURA.md): cada arquivo do repositório, em que parte foi lido, e o que ficou de fora com o motivo.
+- [RETOMAR.md](RETOMAR.md): como continuar a auditoria em outra sessão.
 - [METODO.md](METODO.md): como a revisão foi feita, e o que significa cada gravidade e cada grau de certeza.
 - [CONHECIDOS.md](CONHECIDOS.md): issues e PRs que já estavam abertas.
 - `achados/P...`: achados de cada parte do código. `achados/T-...`: achados das passadas temáticas, que seguem um assunto pelo programa inteiro.

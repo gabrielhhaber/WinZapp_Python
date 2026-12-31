@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 24 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -85,7 +85,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/installed_account_copy.py` linhas 1-388 de 388
 - `client/ipc.py` linhas 1-776 de 776
 
-### P008 (client): pendente
+### P008 (client): [concluída, 29 achados](achados/P008.md)
 
 - `client/main.py` linhas 1-2210 de 2210
 
@@ -270,7 +270,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/api_patches/src/util/voipInitPolicy.ts` linhas 1-73 de 73
 - `client/api_patches/src/util/tokenStore/fileTokenStory.ts` linhas 1-68 de 68
 
-### P026 (client/core): pendente
+### P026 (client/core): [concluída, 31 achados](achados/P026.md)
 
 - `client/core/__init__.py` linhas 1-1 de 1
 - `client/core/abrupt_exit.py` linhas 1-96 de 96
@@ -420,7 +420,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/copied_count.py` linhas 1-23 de 23
 - `client/core/database.py` linhas 1-2147 de 2147
 
-### P034 (client/core): pendente
+### P034 (client/core): [concluída, 24 achados](achados/P034.md)
 
 - `client/core/database_bridge.py` linhas 1-639 de 639
 - `client/core/debounce.py` linhas 1-59 de 59
@@ -438,7 +438,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/emoticons.py` linhas 1-170 de 170
 - `client/core/end_signal.py` linhas 1-166 de 166
 
-### P035 (client/core): pendente
+### P035 (client/core): [concluída, 34 achados](achados/P035.md)
 
 - `client/core/engine_census.py` linhas 1-207 de 207
 - `client/core/environment_report.py` linhas 1-304 de 304
@@ -469,7 +469,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/help_guide.py` linhas 1-49 de 49
 - `client/core/history_search.py` linhas 1-314 de 314
 
-### P036 (client/core): pendente
+### P036 (client/core): [concluída, 26 achados](achados/P036.md)
 
 - `client/core/history_search_store.py` linhas 1-31 de 31
 - `client/core/hotkey_sync.py` linhas 1-41 de 41
@@ -560,7 +560,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/noise_model_text.py` linhas 1-51 de 51
 - `client/core/notification_burst.py` linhas 1-262 de 262
 
-### P040 (client/core): pendente
+### P040 (client/core): [concluída, 28 achados](achados/P040.md)
 
 - `client/core/notification_decision.py` linhas 1-254 de 254
 - `client/core/notification_ids.py` linhas 1-81 de 81
@@ -761,7 +761,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/update_recovery.py` linhas 1-114 de 114
 - `client/core/update_space.py` linhas 1-33 de 33
 
-### P050 (client/core): pendente
+### P050 (client/core): [concluída, 25 achados](achados/P050.md)
 
 - `client/core/utils.py` linhas 1-2421 de 2421
 
@@ -795,11 +795,11 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/wasapi_capture.py` linhas 1-396 de 396
 - `client/core/wasapi_process_capture.py` linhas 1-706 de 706
 
-### P053 (client/core): pendente
+### P053 (client/core): [concluída, 19 achados](achados/P053.md)
 
 - `client/core/websocket_client.py` linhas 1-1640 de 3652
 
-### P054 (client/core): pendente
+### P054 (client/core): [concluída, 25 achados](achados/P054.md)
 
 - `client/core/websocket_client.py` linhas 1601-3652 de 3652
 - `client/core/whatsapp_chat_link.py` linhas 1-94 de 94
@@ -1022,7 +1022,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/core/transcription/whisper_cpp_server.py` linhas 1-504 de 504
 - `client/core/transcription/whisper_cpp_store.py` linhas 1-100 de 100
 
-### P074 (client/data): pendente
+### P074 (client/data): [concluída, 26 achados](achados/P074.md)
 
 - `client/data/settings_default.json` linhas 1-322 de 322
 - `client/languages/language_map.json` linhas 1-12 de 12
@@ -1040,7 +1040,7 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/main_window/auto_transcription_queue.py` linhas 1-363 de 363
 - `client/main_window/away.py` linhas 1-147 de 147
 
-### P076 (client/main_window): pendente
+### P076 (client/main_window): [concluída, 31 achados](achados/P076.md)
 
 - `client/main_window/backfill.py` linhas 1-1752 de 1752
 - `client/main_window/backlog_flood.py` linhas 1-281 de 281
@@ -1057,42 +1057,42 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/main_window/call_translation.py` linhas 1-166 de 166
 - `client/main_window/call_waiting.py` linhas 1-128 de 128
 
-### P078 (client/main_window): pendente
+### P078 (client/main_window): [concluída, 39 achados](achados/P078.md)
 
 - `client/main_window/calls.py` linhas 1-1448 de 2796
 
-### P079 (client/main_window): pendente
+### P079 (client/main_window): [concluída, 39 achados](achados/P079.md)
 
 - `client/main_window/calls.py` linhas 1409-2796 de 2796
 - `client/main_window/chat_actions.py` linhas 1-1006 de 1006
 
-### P080 (client/main_window): pendente
+### P080 (client/main_window): [concluída, 22 achados](achados/P080.md)
 
 - `client/main_window/chat_aliases.py` linhas 1-50 de 50
 - `client/main_window/chat_events.py` linhas 1-1119 de 1119
 
-### P081 (client/main_window): pendente
+### P081 (client/main_window): [concluída, 35 achados](achados/P081.md)
 
 - `client/main_window/chat_list.py` linhas 1-2268 de 2268
 
-### P082 (client/main_window): pendente
+### P082 (client/main_window): [concluída, 31 achados](achados/P082.md)
 
 - `client/main_window/chat_lists.py` linhas 1-165 de 165
 - `client/main_window/chat_lock.py` linhas 1-614 de 614
 - `client/main_window/chat_row_position.py` linhas 1-169 de 169
 
-### P083 (client/main_window): pendente
+### P083 (client/main_window): [concluída, 36 achados](achados/P083.md)
 
 - `client/main_window/chats_store.py` linhas 1-2254 de 2254
 
-### P084 (client/main_window): pendente
+### P084 (client/main_window): [concluída, 22 achados](achados/P084.md)
 
 - `client/main_window/close_action.py` linhas 1-203 de 203
 - `client/main_window/commerce.py` linhas 1-108 de 108
 - `client/main_window/community_comments.py` linhas 1-107 de 107
 - `client/main_window/connection.py` linhas 1-1180 de 2359
 
-### P085 (client/main_window): pendente
+### P085 (client/main_window): [concluída, 34 achados](achados/P085.md)
 
 - `client/main_window/connection.py` linhas 1141-2359 de 2359
 - `client/main_window/contact_details.py` linhas 1-34 de 34
@@ -1100,14 +1100,14 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/main_window/contact_safety.py` linhas 1-60 de 60
 - `client/main_window/contacts.py` linhas 1-720 de 720
 
-### P086 (client/main_window): pendente
+### P086 (client/main_window): [concluída, 26 achados](achados/P086.md)
 
 - `client/main_window/content_panels.py` linhas 1-82 de 82
 - `client/main_window/conversation_sync.py` linhas 1-1699 de 1699
 - `client/main_window/default_audio_devices.py` linhas 1-127 de 127
 - `client/main_window/edit_alerts.py` linhas 1-165 de 165
 
-### P087 (client/main_window): pendente
+### P087 (client/main_window): [concluída, 32 achados](achados/P087.md)
 
 - `client/main_window/exit_helpers.py` linhas 1-53 de 53
 - `client/main_window/exit_other_accounts.py` linhas 1-128 de 128
@@ -1120,18 +1120,18 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 - `client/main_window/group_membership.py` linhas 1-105 de 105
 - `client/main_window/groups.py` linhas 1-832 de 832
 
-### P088 (client/main_window): pendente
+### P088 (client/main_window): [concluída, 35 achados](achados/P088.md)
 
 - `client/main_window/history.py` linhas 1-758 de 758
 - `client/main_window/history_boundary.py` linhas 1-98 de 98
 - `client/main_window/history_transfer.py` linhas 1-123 de 123
 - `client/main_window/http_pool.py` linhas 1-23 de 23
 
-### P089 (client/main_window): pendente
+### P089 (client/main_window): [concluída, 32 achados](achados/P089.md)
 
 - `client/main_window/identity.py` linhas 1-1998 de 1998
 
-### P090 (client/main_window): pendente
+### P090 (client/main_window): [concluída, 39 achados](achados/P090.md)
 
 - `client/main_window/identity_rules.py` linhas 1-229 de 229
 - `client/main_window/incoming_notification.py` linhas 1-326 de 326
@@ -2289,6 +2289,49 @@ Partes revisadas: 0 de 190. "Lido" quer dizer que o revisor da parte declarou te
 ### P190 (winzapp_tools): pendente
 
 - `winzapp_tools/god_split/verify_split.py` linhas 1-73 de 73
+
+## Passadas temáticas: 0 de 40 concluídas
+
+- T01 Interface fora da thread principal: pendente
+- T02 Esperas na thread da janela: pendente
+- T03 Travas e corridas: pendente
+- T04 Vida de threads, timers e executores: pendente
+- T05 Arquivos temporários, processos e handles: pendente
+- T06 Caches e mapas que só crescem: pendente
+- T07 Banco SQLite: consultas e esquema: pendente
+- T08 Gravação e perda de dados: pendente
+- T09 Contrato cliente e servidor WPPConnect: pendente
+- T10 Contrato cliente e ponte Neonize: pendente
+- T11 Eventos em tempo real: pendente
+- T12 Identidade: @lid, telefone e nono dígito: pendente
+- T13 Envio de ponta a ponta: pendente
+- T14 Recebimento de ponta a ponta: pendente
+- T15 Edição, exclusão, reação, estrela, fixação e limpeza: pendente
+- T16 Sincronização e histórico: pendente
+- T17 Pareamento, saída e troca de conta: pendente
+- T18 Abrir e fechar o programa: pendente
+- T19 Exceções que escondem falhas: pendente
+- T20 Desempenho: conversa aberta: pendente
+- T21 Desempenho: muitas conversas e busca: pendente
+- T22 Leitor de telas: fala e foco: pendente
+- T23 Teclado e nomes dos controles: pendente
+- T24 Configurações: pendente
+- T25 Textos e traduções: pendente
+- T26 Chamadas de ponta a ponta: pendente
+- T27 Gravação e reprodução de áudio: pendente
+- T28 Transcrição, IA e tradução: pendente
+- T29 Atualização e instalação: pendente
+- T30 Datas, fusos e tempos: pendente
+- T31 Unicode, tamanhos e formatação: pendente
+- T32 Nomes que não existem e código morto: pendente
+- T33 Servidor Node e página: pendente
+- T34 Go: bibliotecas do Neonize: pendente
+- T35 Segurança e privacidade: pendente
+- T36 Regras repetidas que divergiram: pendente
+- T37 Mídia: baixar, enviar e guardar: pendente
+- T38 Status, canais, comunidades e extras: pendente
+- T39 macOS e Linux: pendente
+- T40 Testes que não provam o que dizem: pendente
 
 ## O que ficou de fora da leitura linha por linha
 

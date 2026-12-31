@@ -1,7 +1,51 @@
-# Achados de gravidade alta: 0
+# Achados de gravidade alta: 29
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 0
+## Bugs: 26
 
-## Desempenho: 0
+### client: 1
+
+- [P008-01](achados/P008.md) Link do WhatsApp que abre o WinZapp fechado é perdido: o código que o abriria só roda depois do laço da janela (confirmado) `client/main.py:2168-2174`, `client/main.py:1288`, `client/main.py:1697`, `client/main_window/group_invitation_links.py:44`
+
+### client/core: 4
+
+- [P035-34](achados/P035.md) Item reservado de segurança (confirmado) `client/core/external_open.py`
+- [P040-01](achados/P040.md) Resposta escrita na notificação não vira mensagem na conversa, e a falha de envio é silenciosa (confirmado) `client/core/notification_manager.py:1893-1905`, `client/core/message_queue.py:48-51`, `client/core/websocket_client.py:1626-1636`, `client/main_window/sending.py:1438-1465`, `client/main_window/sendi
+- [P050-02](achados/P050.md) O texto das mensagens interativas de empresas é apagado antes de ser guardado (confirmado) `client/core/utils.py:1884-1891`, `client/core/utils.py:1923-1925`, `client/core/websocket_client.py:3308`, `client/core/business_message_content.py:42-47`, `client/main_window/message_events.py:1189`
+- [P053-01](achados/P053.md) Desvincular pelo celular pode abrir dois avisos, e o segundo a ser fechado apaga o pareamento que a pessoa acabou de refazer (provável) `client/core/websocket_client.py:728-824`, `client/main_window/account_link.py:981-1055`, `client/main_window/connection.py:2242-2311`, `client/connection_state.py:83`
+
+### client/data: 2
+
+- [P074-01](achados/P074.md) Item reservado de segurança (confirmado) `client/data/settings_default.json`
+- [P074-04](achados/P074.md) Se a limpeza do banco falha na troca de número, a sincronização completa da conta nova começa mesmo assim por cima dos dados da antiga (confirmado) `client/main_window/account_link.py:434-469`, `client/main_window/account_link.py:582-609`, `client/main_window/account_link.py:904-923`, `client/main_window/chats_store.py:419-428`, `client/core/data
+
+### client/main_window: 19
+
+- [P076-01](achados/P076.md) Uma conversa que nunca consegue enviar o pedido ao celular ocupa para sempre a única vaga por passada (provável) `client/main_window/backfill.py:1165-1245`, `client/main_window/backfill.py:1540-1547`, `client/core/sync_lifecycle.py:57-65`, `client/api_patches/src/controller/deviceController.ts:3216-3223`
+- [P078-01](achados/P078.md) A câmera do usuário liga e transmite sozinha quando a ligação é adotada por um evento da página (provável) `client/main_window/calls.py:2405-2413`, `client/main_window/calls.py:841-958`, `client/main_window/calls.py:1149-1160`, `client/main_window/calls.py:2217-2241`
+- [P079-30](achados/P079.md) Ao adotar uma chamada de vídeo atendida fora do WinZapp, a câmera liga e transmite sem o usuário pedir (provável) `client/main_window/calls.py:2219-2241`, `client/main_window/calls.py:2306-2314`, `client/main_window/calls.py:2405-2413`, `client/main_window/calls.py:841-858`, `client/main_window/calls.py:1993-1997
+- [P082-01](achados/P082.md) Item reservado de segurança (confirmado) `client/main_window/chat_lock.py`
+- [P082-02](achados/P082.md) Item reservado de segurança (confirmado) `client/main_window/chat_lock.py`
+- [P083-01](achados/P083.md) A fusão de @lid ignora a proteção de identidade e pode juntar a conversa de outra pessoa com a do próprio usuário (confirmado) `client/main_window/chats_store.py:1791-1849`, `client/core/jid_alias_guard.py:24-44`
+- [P083-02](achados/P083.md) Trocar de conta não apaga os cortes de "limpar conversa" nem outros ajustes por contato que ficam em settings.json (confirmado) `client/main_window/chats_store.py:208-219`, `client/main_window/chats_store.py:306-417`, `client/main_window/chat_actions.py:644`, `client/main_window/chat_actions.py:896-905`, `client/core/settings_
+- [P084-01](achados/P084.md) Nome de usuário do Windows com ü, É, ł, ś e outras letras faz a consulta dos processos do Chrome falhar, e o fechamento para antes de encerrar o Node (provável) `client/main_window/connection.py:375-402`, `client/main_window/connection.py:525-534`, `client/main_window/wpp_server.py:1639-1690`, `client/main_window/updates.py:264-272`, `client/main_window/sessi
+- [P084-02](achados/P084.md) A detecção de sessão "zumbi" depois da suspensão quase nunca roda, porque a marca de conectado fica verdadeira (confirmado) `client/main_window/connection.py:78-89`, `client/main_window/connection.py:134-153`, `client/main_window/connection.py:207-208`, `client/main_window/connection.py:1814-1824`, `client/connection_state
+- [P085-01](achados/P085.md) Sessão aceita pelo celular mas ainda sem a marca `paired` tem o banco apagado na primeira leitura de QR ou de 401 (provável) `client/main_window/connection.py:1914-1919`, `client/main_window/connection.py:2243`, `client/main_window/connection.py:2307-2317`, `client/ui/dialogs/connect.py:113-121`, `client/ui/dialogs/connect.
+- [P085-03](achados/P085.md) A consulta periódica troca `self.chats` inteiro por uma cópia antiga e perde o que mudou durante a busca (confirmado) `client/main_window/contacts.py:475-481`, `client/main_window/chats_store.py:1030-1055`, `client/main_window/message_events.py:943-968`, `client/main_window/identity.py:147-150`, `client/main_window/c
+- [P086-01](achados/P086.md) Uma única mensagem recebida ao vivo faz a sincronização incremental não perceber um buraco no histórico (confirmado) `client/main_window/conversation_sync.py:453-499`, `client/main_window/conversation_sync.py:633-639`, `client/core/incremental_sync.py:222-227`, `client/main_window/message_rules.py:693`
+- [P086-02](achados/P086.md) O marcador de buraco no histórico é apagado na busca seguinte, com o buraco ainda aberto (confirmado) `client/main_window/conversation_sync.py:626-678`, `client/main_window/backfill.py:481-530`, `client/main_window/backfill.py:1187-1190`, `client/core/gap_phone_repair.py:1-40`
+- [P087-01](achados/P087.md) Item reservado de segurança (confirmado) `client/main_window/group_invitation_links.py`
+- [P087-03](achados/P087.md) Com duas pessoas digitando em um grupo, o anúncio se repete e muda a cada poucos segundos (confirmado) `client/main_window/group_activity.py:85-122`, `client/main_window/chat_events.py:565-585`, `client/main_window/chat_events.py:645-659`, `client/core/activity_session.py:3-16`
+- [P089-01](achados/P089.md) Uma pessoa que o WhatsApp não sabe nomear deixa a conversa aberta redesenhando para sempre, uma vez por segundo (confirmado) `client/main_window/identity.py:1711-1723`, `client/main_window/identity.py:1488-1510`, `client/main_window/identity.py:1073-1078`, `client/ui/conversation_panel/message_rendering.py:1482-1487`, `clie
+- [P089-03](achados/P089.md) A varredura das mensagens antigas pode trocar o número da própria conta pelo número de outra pessoa (provável) `client/main_window/identity.py:638-647`, `client/main_window/identity.py:1262-1267`, `client/main_window/identity.py:1096-1103`
+- [P089-29](achados/P089.md) Mensagem recebida pode ligar o @lid de quem escreve ao número de outra pessoa (não confirmado) `client/main_window/identity.py:371-383`, `client/main_window/message_events.py:792-805`
+- [P090-01](achados/P090.md) Limite de tamanho do download automático não vale para vídeo, foto nem áudio, só para documento (confirmado) `client/main_window/media.py:320-342`, `client/core/media_tab_order.py:15-20`, `client/core/websocket_client.py:3136-3192`, `client/core/websocket_client.py:3224`
+
+## Desempenho: 3
+
+### client/main_window: 3
+
+- [P079-02](achados/P079.md) Arquivar e desarquivar fazem a chamada de rede na thread da janela (confirmado) `client/main_window/chat_actions.py:534-566`, `client/ui/conversation_panel/chat_menu.py:338-342`, `client/ui/conversation_panel/chat_selection.py:168-169`, `client/ui/conversation_panel/archived_pane
+- [P081-05](achados/P081.md) Montar a lista faz uma chamada HTTP de até 10 segundos para cada grupo sem nome, em toda reconstrução (confirmado) `client/main_window/chat_list.py:327-340`, `client/main_window/groups.py:164-192`, `client/main_window/groups.py:511-523`
+- [P090-02](achados/P090.md) Downloads de mídia ao vivo ocupam as mesmas quatro threads que gravam as mensagens no banco (confirmado) `client/main_window/message_events.py:1316`, `client/main.py:1105-1107`, `client/core/message_insert.py:58`, `client/main_window/media.py:346-388`

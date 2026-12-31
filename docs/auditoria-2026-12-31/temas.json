@@ -1,0 +1,202 @@
+[
+ {
+  "id": "T01",
+  "tema": "Interface fora da thread principal",
+  "instrucao": "Uso de wx fora da thread da janela, wx.CallAfter/CallLater que chega depois de a janela ser destruída, resultado velho aplicado a outra conversa ou conta, callbacks de threads, Socket.IO, executores e áudio."
+ },
+ {
+  "id": "T02",
+  "tema": "Esperas na thread da janela",
+  "instrucao": "Tudo que bloqueia a thread da janela: HTTP, banco além de leitura pontual, arquivos grandes, subprocess, Future.result, join, Event.wait, sleep, locks disputados. Rode winzapp_tools/risky_patterns.py com python3 e siga também as chamadas indiretas que ele não vê."
+ },
+ {
+  "id": "T03",
+  "tema": "Travas e corridas",
+  "instrucao": "Inventário de Lock, RLock, Condition, Queue e estado compartilhado: ordem de aquisição, trava segurada durante rede ou banco, impasse, leitura e escrita sem trava, iteração de dict alterado por outra thread."
+ },
+ {
+  "id": "T04",
+  "tema": "Vida de threads, timers e executores",
+  "instrucao": "Cada Thread, Timer, wx.Timer, CallLater, executor, task asyncio: quem para, o que acontece em erro, repetição, troca de conta e saída. Threads por evento, timers duplicados."
+ },
+ {
+  "id": "T05",
+  "tema": "Arquivos temporários, processos e handles",
+  "instrucao": "tempfile, cópias decifradas de mídia, subprocess, arquivos abertos, sockets, handles do Windows, objetos GDI/USER, streams BASS: liberação em sucesso, erro, cancelamento e saída."
+ },
+ {
+  "id": "T06",
+  "tema": "Caches e mapas que só crescem",
+  "instrucao": "Dicts, sets, listas e filas por mensagem, conversa ou conta, sem limite ou sem invalidação (edição, exclusão, logout, troca de conta). Use winzapp_tools/growth_candidates.py como ponto de partida."
+ },
+ {
+  "id": "T07",
+  "tema": "Banco SQLite: consultas e esquema",
+  "instrucao": "Todas as consultas SQL do cliente e da ponte: índices usados (confira com EXPLAIN QUERY PLAN num banco sintético criado com o esquema real), ordenação, paginação, transações, migrações, cursores, conversão de tipos, decifrar para filtrar."
+ },
+ {
+  "id": "T08",
+  "tema": "Gravação e perda de dados",
+  "instrucao": "Do evento ou ação do usuário até o banco: filas de gravação, agrupamento, ordem, erro ignorado, fechamento no meio, gravação velha por cima de nova, settings.json, journals."
+ },
+ {
+  "id": "T09",
+  "tema": "Contrato cliente e servidor WPPConnect",
+  "instrucao": "Cada rota chamada pelo cliente Python contra client/api_patches/src/routes/index.ts e os controllers: método, caminho, nomes e tipos dos campos, códigos de erro, tempos limite dos dois lados, o que o cliente faz com cada erro."
+ },
+ {
+  "id": "T10",
+  "tema": "Contrato cliente e ponte Neonize",
+  "instrucao": "Cada rota chamada pelo cliente contra a ponte Neonize: rotas que só existem num motor, diferença de formato entre os dois motores, erros, tempos limite, recursos que falham sem aviso no Neonize."
+ },
+ {
+  "id": "T11",
+  "tema": "Eventos em tempo real",
+  "instrucao": "Cada evento Socket.IO emitido pelos dois motores contra cada handler do cliente: nomes sem par, campos diferentes, eventos perdidos na reconexão, fora de ordem ou duplicados."
+ },
+ {
+  "id": "T12",
+  "tema": "Identidade: @lid, telefone e nono dígito",
+  "instrucao": "O caminho de cada JID em gravação, busca, envio, exibição, exclusão, estrela, silêncio, arquivo e bloqueio: lugares que comparam sem normalizar, juntam conversas erradas ou deixam duplicadas."
+ },
+ {
+  "id": "T13",
+  "tema": "Envio de ponta a ponta",
+  "instrucao": "Texto, mídia, voz, encaminhamento, resposta, enquete, figurinha, localização: destinatário certo, duplicação por nova tentativa, id provisório e definitivo, confirmação, falha avisada, fila sem conexão, fechamento durante envio."
+ },
+ {
+  "id": "T14",
+  "tema": "Recebimento de ponta a ponta",
+  "instrucao": "Mensagem nova até memória, banco, lista, contador, som, notificação e fala, com a conversa aberta ou não, em segundo plano, silenciada, arquivada, trancada, e durante a sincronização."
+ },
+ {
+  "id": "T15",
+  "tema": "Edição, exclusão, reação, estrela, fixação e limpeza",
+  "instrucao": "Cada uma dessas ações, feita aqui e feita em outro aparelho: memória, banco, lista visível, prévia, busca, notificação já mostrada, volta depois de sincronizar."
+ },
+ {
+  "id": "T16",
+  "tema": "Sincronização e histórico",
+  "instrucao": "Primeira sincronização, incremental, backfill, pedidos ao celular, conversas apagadas ou arquivadas, retomada depois de queda, conclusão falsa ou nunca atingida, repetição sem fim."
+ },
+ {
+  "id": "T17",
+  "tema": "Pareamento, saída e troca de conta",
+  "instrucao": "QR, código, logout, sessão perdida, restauração, várias contas ao mesmo tempo, mescla de contas: mistura de dados, banco apagado, portas, processos deixados."
+ },
+ {
+  "id": "T18",
+  "tema": "Abrir e fechar o programa",
+  "instrucao": "Da execução à janela pronta, e do pedido de sair ao fim do processo: ordem, falha no meio, segunda instância, desligamento do Windows, trabalho perdido, demora, processos órfãos."
+ },
+ {
+  "id": "T19",
+  "tema": "Exceções que escondem falhas",
+  "instrucao": "Todos os except amplos ou vazios (Python, TypeScript) que engolem erro com efeito para o usuário: sucesso anunciado sem ser verdade, estado pela metade, laço que morre calado."
+ },
+ {
+  "id": "T20",
+  "tema": "Desempenho: conversa aberta",
+  "instrucao": "Abrir, rolar, paginar, receber e editar em conversas de 1000 a 50000 mensagens: consultas, renderização, chamadas ao controle por linha, varreduras, assinaturas, temporizadores que redesenham."
+ },
+ {
+  "id": "T21",
+  "tema": "Desempenho: muitas conversas e busca",
+  "instrucao": "Conta com milhares de conversas e contatos: montar e atualizar a lista, ordenar, título e contadores, filtros, busca global, busca de nomes, tarefas periódicas."
+ },
+ {
+  "id": "T22",
+  "tema": "Leitor de telas: fala e foco",
+  "instrucao": "speak_output e eventos de foco e seleção: anúncio repetido, atrasado, errado ou ausente; foco movido sem ação; seleção perdida em atualização; diálogos que fecham e deixam o foco solto."
+ },
+ {
+  "id": "T23",
+  "tema": "Teclado e nomes dos controles",
+  "instrucao": "Controles sem nome acessível, ordem de Tab, letras de atalho repetidas, aceleradores em conflito, atalhos que não funcionam em algum foco, Esc e Enter, menus de contexto, telas só acessíveis com mouse."
+ },
+ {
+  "id": "T24",
+  "tema": "Configurações",
+  "instrucao": "Cada chave de settings: padrão, tipo, leitura, gravação, migração, validação de valor inválido, efeito sem reiniciar, chaves lidas e nunca gravadas ou o contrário, configuração por conta e geral."
+ },
+ {
+  "id": "T25",
+  "tema": "Textos e traduções",
+  "instrucao": "Com scripts sobre translations/ e o código: chaves usadas que não existem, chaves montadas em tempo de execução, marcadores {x} diferentes entre idioma e código, plural, texto vazio, frase cortada, textos fixos no código. Confira também coerência dos catálogos."
+ },
+ {
+  "id": "T26",
+  "tema": "Chamadas de ponta a ponta",
+  "instrucao": "Fazer, receber, atender, recusar, transferir entre aparelhos, grupo, vídeo, compartilhar som, reconexão e fim, nos dois motores: estado preso, toque que continua, microfone ou câmera ligados sem querer, áudio mudo."
+ },
+ {
+  "id": "T27",
+  "tema": "Gravação e reprodução de áudio",
+  "instrucao": "Mensagem de voz, player, velocidade, avanço, troca e remoção de dispositivo, BASS, PortAudio, conversão, sons do programa: recursos, corridas, formatos, volume."
+ },
+ {
+  "id": "T28",
+  "tema": "Transcrição, IA e tradução",
+  "instrucao": "Filas, modelos, processos, cancelamento, privacidade das opções, erros dos provedores, resultado aplicado à mensagem errada, custo de memória e disco."
+ },
+ {
+  "id": "T29",
+  "tema": "Atualização e instalação",
+  "instrucao": "Verificação, download, troca de arquivos, retorno em falha, várias contas abertas, instalador em C, permissão, disco cheio, versão alfa e estável."
+ },
+ {
+  "id": "T30",
+  "tema": "Datas, fusos e tempos",
+  "instrucao": "Segundos e milissegundos, fuso, horário de verão, relógio que muda, time.time onde deveria ser monotonic, formatos por idioma, expiração, ordenação por horário igual."
+ },
+ {
+  "id": "T31",
+  "tema": "Unicode, tamanhos e formatação",
+  "instrucao": "Emojis e pares substitutos, normalização, posição de cursor, truncamento, nomes de arquivo inválidos no Windows, caminhos longos, RTL, quebras de linha, expressões regulares lentas."
+ },
+ {
+  "id": "T32",
+  "tema": "Nomes que não existem e código morto",
+  "instrucao": "Análise estática: métodos e atributos usados em self/main_window que nenhuma classe ou mixin define, imports quebrados, assinaturas incompatíveis, métodos repetidos entre mixins que se escondem, condições impossíveis, funções nunca chamadas. Use ast e o ruff já instalado (só leitura, com --no-cache)."
+ },
+ {
+  "id": "T33",
+  "tema": "Servidor Node e página",
+  "instrucao": "TypeScript e patches do wa-js: ouvintes registrados duas vezes, promessas sem tratamento, vazamento na página, page.evaluate sem limite, laços, sessão antiga, respostas duplas."
+ },
+ {
+  "id": "T34",
+  "tema": "Go: bibliotecas do Neonize",
+  "instrucao": "Patches de neonize, whatsmeow e meowcaller: goroutines presas, canais, travas, contextos, erro ignorado, índices, corrida, incoerência entre patches que mexem no mesmo código."
+ },
+ {
+  "id": "T35",
+  "tema": "Segurança e privacidade",
+  "instrucao": "API local, tokens, permissões de arquivos, links e arquivos recebidos, cofre de conversas trancadas, atualização, logs com dados pessoais, segredos em disco. Tudo o que for explorável vai só para a área reservada."
+ },
+ {
+  "id": "T36",
+  "tema": "Regras repetidas que divergiram",
+  "instrucao": "A mesma regra escrita em mais de um lugar (Python, TypeScript, ponte, macOS, Linux) com resultado diferente: nome exibido, não lidas, tipo de mensagem, silêncio, horários, limites, tamanhos."
+ },
+ {
+  "id": "T37",
+  "tema": "Mídia: baixar, enviar e guardar",
+  "instrucao": "Download automático e manual, arquivos grandes, cancelamento, espaço em disco, hash, nova tentativa, mídia vencida, miniaturas, pasta por conta, limpeza de armazenamento."
+ },
+ {
+  "id": "T38",
+  "tema": "Status, canais, comunidades e extras",
+  "instrucao": "Status, canais, comunidades, enquetes, eventos, catálogos, listas, figurinhas, mensagens agendadas e temporárias: fluxos completos, estados e erros."
+ },
+ {
+  "id": "T39",
+  "tema": "macOS e Linux",
+  "instrucao": "O que o código comum supõe do Windows e quebra nas outras plataformas, adaptadores que substituem funções que mudaram de nome ou assinatura, recursos sem equivalente e sem aviso."
+ },
+ {
+  "id": "T40",
+  "tema": "Testes que não provam o que dizem",
+  "instrucao": "Em tests/: testes que passam sem verificar nada, que copiam a regra em vez de chamá-la, que dependem de tempo ou ordem, que verificam o texto do código, áreas importantes sem teste. Registre só o que esconde ou pode esconder um defeito real."
+ }
+]

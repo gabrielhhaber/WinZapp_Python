@@ -1,7 +1,15 @@
-# Achados de gravidade crítica: 0
+# Achados de gravidade crítica: 2
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 0
+## Bugs: 2
+
+### client/core: 1
+
+- [P050-01](achados/P050.md) Item reservado de segurança (provável) `client/core/utils.py`
+
+### client/main_window: 1
+
+- [P079-01](achados/P079.md) Limpar conversa mantendo as favoritas apaga do banco as favoritas que não estavam carregadas (confirmado) `client/main_window/chat_actions.py:630-672`, `client/core/server_event_journal.py:51-52`, `client/core/database.py:1649-1681`, `client/core/remote_chat_clear.py:102-116`
 
 ## Desempenho: 0
