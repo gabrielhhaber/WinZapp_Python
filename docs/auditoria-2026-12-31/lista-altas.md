@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 126
+# Achados de gravidade alta: 129
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 117
+## Bugs: 120
 
 ### .serena: 5
 
@@ -43,6 +43,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P050-02](achados/P050.md) O texto das mensagens interativas de empresas é apagado antes de ser guardado (confirmado) `client/core/utils.py:1884-1891`, `client/core/utils.py:1923-1925`, `client/core/websocket_client.py:3308`, `client/core/business_message_content.py:42-47`, `client/main_window/message_events.py:1189`
 - [P051-01](achados/P051.md) Tocar um GIF ou vídeo sem som reinicia a saída de áudio, e quem escolheu um aparelho ouve que ele falhou e perde a escolha (confirmado) `client/core/video_player.py:492-561`, `client/core/video_player.py:305-338`, `client/core/sound_system.py:774-831`, `client/core/sound_system.py:480-494`, `client/core/sound_system.py:737-762`
 - [P053-01](achados/P053.md) Desvincular pelo celular pode abrir dois avisos, e o segundo a ser fechado apaga o pareamento que a pessoa acabou de refazer (provável) `client/core/websocket_client.py:728-824`, `client/main_window/account_link.py:981-1055`, `client/main_window/connection.py:2242-2311`, `client/connection_state.py:83`
+
+### client/core/local_history_import: 3
+
+- [P062-01](achados/P062.md) Com WhatsApp e WhatsApp Business no mesmo iPhone, só o Business é lido, sem aviso (confirmado) `client/core/local_history_import/ios_backup_crypto.py:594-609`, `client/core/local_history_import/ios_backup_crypto.py:656-657`, `client/core/local_history_import/ios_backup_crypto.py:677-679`
+- [P062-02](achados/P062.md) O WAL de um aplicativo pode ser aplicado ao banco do outro e pôr mensagens no contato errado (confirmado) `client/core/local_history_import/ios_backup_crypto.py:645-665`, `client/core/local_history_import/ios_backup_crypto.py:685-721`, `client/core/local_history_import/ios_backup_crypto.py:726-749`
+- [P062-03](achados/P062.md) Um único arquivo de mídia com problema derruba a importação inteira (confirmado) `client/core/local_history_import/importer.py:1269-1282`, `client/core/local_history_import/importer.py:1079-1082`, `client/core/local_history_import/importer.py:1126-1129`, `client/core/local_history
 
 ### client/data: 2
 

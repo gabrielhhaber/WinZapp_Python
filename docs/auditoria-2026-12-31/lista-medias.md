@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1256
+# Achados de gravidade média: 1266
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1083
+## Bugs: 1090
 
 ### .serena: 8
 
@@ -394,6 +394,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-02](achados/P057.md) A espera pelas conversas não percebe que o navegador morreu e, numa conta já pareada, nunca termina (provável) `client/core/wppconnect_pairing_completion_patch.py:154-184`, `client/core/wppconnect_pairing_completion_patch.py:204-206`, `client/core/wppconnect_pairing_completion_patch.py:313`, `client/core/wppco
 - [P057-06](achados/P057.md) Um arquivo de áudio enviado como documento é marcado como áudio na preparação (não confirmado) `client/core/wppconnect_sender_layer_patch.py:482-497`, `client/main_window/sending.py:1563-1575`, `client/api_patches/src/controller/messageController.ts:418-439`
 - [P057-08](achados/P057.md) Os arquivos remendados são regravados por cima, sem troca atômica e sem trava entre contas (provável) `client/core/wppconnect_wa_js_patch.py:100-109`, `client/ui/dialogs/api_setup.py:756-759`, `client/ui/dialogs/api_setup.py:803-805`, `client/ui/dialogs/api_setup.py:884-886`, `client/main_window/wpp_s
+
+### client/core/local_history_import: 7
+
+- [P062-04](achados/P062.md) Qualquer erro do SQLite ao desfazer troca a remoção seletiva pela volta total e apaga mensagens novas (provável) `client/core/local_history_import/importer.py:1418-1423`, `client/core/local_history_import/importer.py:1669-1696`
+- [P062-05](achados/P062.md) Importação interrompida deixa uma cópia que parece desfazer, mas apaga mensagens (confirmado) `client/core/local_history_import/importer.py:813-830`, `client/core/local_history_import/importer.py:1194-1220`, `client/core/local_history_import/importer.py:1488-1499`, `client/core/local_history_i
+- [P062-07](achados/P062.md) Desfazer não remove as mensagens de conversas que mudaram de @lid para o número (confirmado) `client/core/local_history_import/importer.py:1389-1409`, `client/core/database.py:616-727`, `client/core/local_history_import/importer.py:1116`
+- [P062-11](achados/P062.md) A volta total descarta o -wal sem conferir e pode misturar o banco restaurado com um -wal antigo (provável) `client/core/local_history_import/importer.py:1682-1692`, `client/core/local_history_import/importer.py:1437-1442`
+- [P062-17](achados/P062.md) Fechar a janela durante a leitura deixa o banco decifrado do iPhone na pasta temporária (confirmado) `client/core/local_history_import/ios_backup_crypto.py:72-109`, `client/core/local_history_import/ios_backup_crypto.py:531`, `client/core/local_history_import/ios_backup_crypto.py:705-721`, `client/co
+- [P062-22](achados/P062.md) Ler backup sem senha cria arquivos dentro do backup da Apple e falha em pasta somente leitura (confirmado) `client/core/local_history_import/ios_backup_crypto.py:590`, `client/core/local_history_import/ios_backup_crypto.py:695-700`, `client/core/local_history_import/ios_backup_crypto.py:734-735`, `client/c
+- [P062-36](achados/P062.md) Item reservado de segurança (confirmado) `client/core/local_history_import/importer.py`
 
 ### client/core/storage_manager: 4
 
@@ -1129,7 +1139,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 173
+## Desempenho: 176
 
 ### client: 8
 
@@ -1187,6 +1197,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P052-18](achados/P052.md) Cada leitor de processo acorda até 500 vezes por segundo, mesmo pausado, e nunca usa o evento que criou (confirmado) `client/core/wasapi_process_capture.py:576-614`, `client/core/wasapi_process_capture.py:372-373`, `client/core/wasapi_process_capture.py:135-140`
 - [P053-06](achados/P053.md) O logout apaga o banco e milhares de arquivos de mídia no fio da janela (confirmado) `client/core/websocket_client.py:784-808`, `client/main_window/chats_store.py:423-497`, `client/main_window/window_chrome.py:1262-1268`
 - [P057-05](achados/P057.md) Um arquivo grande fica guardado em pedaços na página durante todo o envio, além da cópia montada (confirmado) `client/core/wppconnect_sender_layer_patch.py:246-291`
+
+### client/core/local_history_import: 3
+
+- [P062-18](achados/P062.md) Decifrar o backup e copiar o banco não têm progresso nem cancelamento durante a importação (confirmado) `client/core/local_history_import/importer.py:789-830`, `client/core/local_history_import/importer.py:963-965`, `client/core/local_history_import/ios_backup_crypto.py:339-392`, `client/core/local_hist
+- [P062-20](achados/P062.md) Cada mídia é carregada inteira na memória, com pico de quase quatro vezes o tamanho (confirmado) `client/core/local_history_import/ios_backup_crypto.py:327-336`, `client/core/local_history_import/ios_backup_crypto.py:505-519`, `client/core/local_history_import/importer.py:1269-1279`
+- [P062-21](achados/P062.md) Filtrar por conversas escolhidas reconstrói o índice de @lid para cada conversa (confirmado) `client/core/local_history_import/importer.py:652-654`, `client/core/local_history_import/importer.py:905-907`, `client/core/local_history_import/filters.py:204-217`, `client/core/local_history_import
 
 ### client/core/storage_manager: 3
 

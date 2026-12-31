@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 131 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 132 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -895,7 +895,7 @@ Partes concluídas: 131 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/local_history_import/canonical.py` linhas 1-156 de 156
 - `client/core/local_history_import/filters.py` linhas 1-366 de 366
 
-### P062 (client/core/local_history_import): pendente
+### P062 (client/core/local_history_import): [concluída, 36 achados](achados/P062.md)
 
 - `client/core/local_history_import/importer.py` linhas 1-1696 de 1696
 - `client/core/local_history_import/ios_backup_crypto.py` linhas 1-953 de 953

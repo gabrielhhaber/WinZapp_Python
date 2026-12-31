@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2141
+# Achados de gravidade baixa: 2164
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1835
+## Bugs: 1854
 
 ### .serena: 8
 
@@ -721,6 +721,28 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-12](achados/P057.md) Se a thread de gravação não puder ser criada, a fila daquele arquivo não grava mais até fechar (confirmado) `client/core/write_behind.py:105-115`
 - [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:277-309`, `client/main_window/global_settings_writer.py:66-79`
 - [P057-14](achados/P057.md) `field_max_width()` recebe o número de caracteres e não o usa (confirmado) `client/core/wrapped_text.py:51-55`, `client/ui/conversation_panel/composer.py:70-76`
+
+### client/core/local_history_import: 19
+
+- [P062-06](achados/P062.md) Falha ao gravar o manifesto é escondida e muda o que o desfazer faz (confirmado) `client/core/local_history_import/importer.py:1211-1220`, `client/core/local_history_import/importer.py:1326-1328`
+- [P062-08](achados/P062.md) Desfazer apaga também mensagens que o WhatsApp entregou depois com o mesmo id (confirmado) `client/core/local_history_import/importer.py:1393-1403`, `client/core/database.py:1209`, `client/core/database.py:1253`
+- [P062-09](achados/P062.md) Desfazer mantém os vínculos de @lid que a importação trouxe (confirmado) `client/core/local_history_import/importer.py:892-897`, `client/core/local_history_import/importer.py:1313-1324`, `client/core/local_history_import/importer.py:1402-1416`
+- [P062-12](achados/P062.md) Importações que não trazem nada novo empurram para fora a cópia que desfaz a importação real (confirmado) `client/core/local_history_import/importer.py:813-822`, `client/core/local_history_import/importer.py:1211-1220`
+- [P062-13](achados/P062.md) Arquivos -wal e -shm de uma cópia são listados como cópias e contam no limite de três (confirmado) `client/core/local_history_import/importer.py:1552-1577`, `client/core/local_history_import/importer.py:1580-1598`, `client/core/local_history_import/importer.py:1653-1661`
+- [P062-15](achados/P062.md) Conversa gravada sem nome e fora do arquivo quando o backup tem duas sessões da mesma pessoa (confirmado) `client/core/local_history_import/importer.py:943-953`, `client/core/local_history_import/importer.py:437-448`
+- [P062-16](achados/P062.md) A lista de conversas do backup troca o nome que a pessoa usa no WinZapp pelo do backup (provável) `client/core/local_history_import/importer.py:334-354`, `client/core/local_history_import/importer.py:415-419`, `client/core/local_history_import/importer.py:444-448`
+- [P062-23](achados/P062.md) A estimativa de espaço ignora o -wal, o manifesto e a pasta temporária (confirmado) `client/core/local_history_import/importer.py:113-138`, `client/core/local_history_import/importer.py:83-84`
+- [P062-24](achados/P062.md) Falta de espaço na pasta temporária manda liberar espaço na unidade errada (confirmado) `client/core/local_history_import/importer.py:389-392`, `client/core/local_history_import/importer.py:585-588`, `client/core/local_history_import/importer.py:798-801`, `client/core/local_history_impor
+- [P062-25](achados/P062.md) A regra de disco cheio daqui conhece menos casos que a do resto do programa (confirmado) `client/core/local_history_import/importer.py:103-110`, `client/core/media_save.py:29-42`
+- [P062-26](achados/P062.md) Backup incompleto ou danificado aparece como erro genérico (confirmado) `client/core/local_history_import/ios_backup_crypto.py:407-408`, `client/core/local_history_import/ios_backup_crypto.py:373`, `client/core/local_history_import/ios_backup_crypto.py:472`, `client/core/
+- [P062-27](achados/P062.md) A lista de backups detectados inclui pastas que não podem ser abertas (confirmado) `client/core/local_history_import/ios_backup_crypto.py:162-196`, `client/core/local_history_import/ios_backup_crypto.py:401-404`
+- [P062-28](achados/P062.md) No macOS os backups locais do iPhone nunca são detectados (provável) `client/core/local_history_import/ios_backup_crypto.py:125-141`
+- [P062-29](achados/P062.md) Reimportar com mídia devolve ao disco o anexo de mensagem apagada para todos (confirmado) `client/core/local_history_import/importer.py:1063-1084`, `client/main_window/message_events.py:95-130`
+- [P062-30](achados/P062.md) O resultado não diz quantas mídias foram puladas e pode afirmar que todas já estavam lá (confirmado) `client/core/local_history_import/importer.py:1252-1271`, `client/core/local_history_import/importer.py:1226-1234`, `client/main_window/local_history_import_ui.py:351-366`
+- [P062-31](achados/P062.md) A decifração do Manifest.db pode cortar o último byte do banco (não confirmado) `client/core/local_history_import/ios_backup_crypto.py:373-382`, `client/core/local_history_import/ios_backup_crypto.py:472`
+- [P062-32](achados/P062.md) Senha do backup com espaço no começo ou no fim nunca é aceita (confirmado) `client/ui/dialogs/local_history_import_dialog.py:629-633`, `client/ui/dialogs/local_history_import_dialog.py:760-764`, `client/core/local_history_import/ios_backup_crypto.py:249`
+- [P062-33](achados/P062.md) O desfazer apaga linhas sem o apagamento seguro que o banco usa (confirmado) `client/core/local_history_import/importer.py:1385-1417`, `client/core/database.py:307-310`
+- [P062-35](achados/P062.md) Pasta temporária, modo de índice e resumo da última importação que ninguém usa (confirmado) `client/core/local_history_import/ios_backup_crypto.py:440-451`, `client/core/local_history_import/ios_backup_crypto.py:577`, `client/core/local_history_import/ios_backup_crypto.py:629-638`, `client/c
 
 ### client/core/storage_manager: 23
 
@@ -1881,7 +1903,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 306
+## Desempenho: 310
 
 ### .serena: 1
 
@@ -2011,6 +2033,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P052-15](achados/P052.md) O download do catálogo ocupa o dobro do tamanho em memória (confirmado) `client/core/wa_version_refresh.py:476-492`, `client/core/wa_version_refresh.py:634-649`
 - [P054-20](achados/P054.md) `contacts.update` grava contatos que não mudaram, porque a marca de mudança vale para o lote todo (confirmado) `client/core/websocket_client.py:1935`, `client/core/websocket_client.py:2004-2011`
 - [P055-08](achados/P055.md) A janela de escolha de contatos do status refaz um conjunto inteiro a cada contato (confirmado) `client/core/whatsapp_privacy.py:319`, `client/ui/dialogs/status_audience_dialog.py:112-116`
+
+### client/core/local_history_import: 4
+
+- [P062-10](achados/P062.md) Desfazer exige que a cópia inteira esteja boa mesmo quando não vai usá-la (confirmado) `client/core/local_history_import/importer.py:1652-1679`
+- [P062-14](achados/P062.md) Restos .tmp com o banco inteiro ficam na pasta da conta para sempre (confirmado) `client/core/local_history_import/importer.py:230-246`, `client/core/local_history_import/importer.py:1682-1684`, `client/core/local_history_import/importer.py:1274-1283`, `client/core/local_history_i
+- [P062-19](achados/P062.md) A senha do backup é derivada de novo a cada prévia, lista ou importação (confirmado) `client/core/local_history_import/ios_backup_crypto.py:245-273`, `client/core/local_history_import/ios_backup_crypto.py:413-439`
+- [P062-34](achados/P062.md) As listas de tudo que foi inserido crescem na memória durante a importação e no desfazer (confirmado) `client/core/local_history_import/importer.py:839`, `client/core/local_history_import/importer.py:1116`, `client/core/local_history_import/importer.py:1313-1324`, `client/core/local_history_import/imp
 
 ### client/core/storage_manager: 2
 
