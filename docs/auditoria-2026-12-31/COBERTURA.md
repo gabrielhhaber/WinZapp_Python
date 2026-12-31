@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 34 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1227,7 +1227,7 @@ Partes concluídas: 34 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/whatsapp_profile.py` linhas 1-145 de 145
 - `client/main_window/win32_helpers.py` linhas 1-215 de 215
 
-### P102 (client/main_window): pendente
+### P102 (client/main_window): [concluída, 24 achados](achados/P102.md)
 
 - `client/main_window/window_chrome.py` linhas 1-1602 de 1602
 
@@ -1325,7 +1325,7 @@ Partes concluídas: 34 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/ai_writing.py` linhas 1-151 de 151
 - `client/ui/conversation_panel/archived_panel.py` linhas 1-730 de 730
 
-### P113 (client/ui/conversation_panel): pendente
+### P113 (client/ui/conversation_panel): [concluída, 44 achados](achados/P113.md)
 
 - `client/ui/conversation_panel/attachments.py` linhas 1-557 de 557
 - `client/ui/conversation_panel/audio_playback.py` linhas 1-1500 de 1500

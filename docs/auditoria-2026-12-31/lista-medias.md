@@ -1,8 +1,8 @@
-# Achados de gravidade média: 370
+# Achados de gravidade média: 396
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 300
+## Bugs: 322
 
 ### client: 12
 
@@ -85,7 +85,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-17](achados/P074.md) Depois de atualizar o WPPConnect, um Node que morre na partida só é percebido em 5 minutos (confirmado) `client/main_window/api_start_behind_window.py:286-296`, `client/main_window/api_start_behind_window.py:233-239`, `client/main_window/wpp_update_validation.py:37-46`, `client/main_window/wpp_update_va
 - [P074-23](achados/P074.md) O alerta de "WhatsApp Web sem versão fixada" é procurado antes de poder existir, e o log diz que está tudo certo (provável) `client/main_window/api_start_behind_window.py:222`, `client/main_window/api_start_behind_window.py:291`, `client/main_window/wpp_server.py:1387-1427`, `client/api_patches/config.json:3`
 
-### client/main_window: 228
+### client/main_window: 233
 
 - [P075-01](achados/P075.md) Trocar de conta não esvazia a fila da IA online: mensagens da conta anterior ainda são enviadas ao provedor (confirmado) `client/main_window/auto_transcription_queue.py:299-311`, `client/main_window/auto_ai_media.py:97-102`, `client/main_window/chats_store.py:394-396`
 - [P075-02](achados/P075.md) Uma falha passageira faz a IA automática desistir da mensagem para sempre (confirmado) `client/main_window/auto_ai_media.py:168-201`, `client/core/transcription/auto_queue.py:602-626`
@@ -295,6 +295,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P100-09](achados/P100.md) Uma sincronização completa que não termina não diz nada à pessoa (confirmado) `client/main_window/sync.py:1996-2010`, `client/main_window/sync.py:2085-2102`, `client/main_window/sync.py:1217-1231`
 - [P100-14](achados/P100.md) Uma transcrição salva ou apagada depois que a conversa mudou de @lid para número vai para a linha errada do banco (confirmado) `client/main_window/transcription_store.py:158-172`, `client/main_window/transcription_store.py:119-127`, `client/main_window/transcription_store.py:218`, `client/main_window/transcription_store.py:26
 - [P100-24](achados/P100.md) Um erro inesperado durante a instalação encerra a atualização sem religar o servidor (provável) `client/main_window/updates.py:379-387`, `client/main_window/updates.py:419-422`, `client/main_window/updates.py:299-318`, `client/main_window/updates.py:289-297`
+- [P102-07](achados/P102.md) Com o modo offline automático, o item "Modo offline" aparece marcado, e desmarcá-lo liga o modo offline manual (confirmado) `client/main_window/window_chrome.py:183`, `client/core/tray_manager.py:211`, `client/main_window/window_chrome.py:1491-1511`, `client/main_window/window_chrome.py:1540-1545`
+- [P102-08](achados/P102.md) Salvar as Configurações derruba a tecla global de abrir o WinZapp por cerca de 15 segundos (confirmado) `client/main_window/window_chrome.py:1352-1365`, `client/main_window/window_chrome.py:1367-1375`, `client/main_window/win32_helpers.py:52-70`, `client/main_window/win32_helpers.py:145-163`, `client/ui
+- [P102-14](achados/P102.md) O ícone da bandeja é removido e recriado a cada mudança de não lidas com a janela visível, contra o que o código diz fazer (confirmado) `client/main_window/window_chrome.py:1475-1476`, `client/main_window/chat_list.py:517-521`, `client/main.py:1526-1528`, `client/core/tray_manager.py:87-119`
+- [P102-15](achados/P102.md) Ao sair por outra conta, a janela desta conta continua aberta e aceitando mensagens que nunca serão enviadas (confirmado) `client/main_window/window_chrome.py:902-949`, `client/main_window/window_lifecycle.py:800-888`, `client/core/message_queue.py:248-270`
+- [P102-16](achados/P102.md) A confirmação de Desconectar, que apaga o histórico local, tem "Sim" como botão padrão (confirmado) `client/main_window/window_chrome.py:1206-1222`
 - [P103-01](achados/P103.md) O atalho global tira o foco de onde a pessoa estava quando a janela só estava atrás de outro programa ou minimizada (confirmado) `client/main_window/window_lifecycle.py:481-492`, `client/main_window/window_lifecycle.py:588-637`, `client/core/tray_restore_focus.py:42-48`
 - [P103-03](achados/P103.md) Voltar pelo atalho com uma caixa de mensagem nativa aberta traz a janela desativada e a caixa fica sem foco (provável) `client/main_window/window_lifecycle.py:525-549`, `client/main_window/window_lifecycle.py:573-590`, `client/core/dialog_foreground.py:105-125`, `client/core/dialog_foreground.py:137-160`
 - [P103-04](achados/P103.md) O foco enfileirado por `restore_window()` atropela o que a chamou para abrir outra coisa (provável) `client/main_window/window_lifecycle.py:584-590`, `client/core/notification_manager.py:1924-1937`, `client/main_window/calls.py:137-167`, `client/ui/dialogs/incoming_call.py:241-255`, `client/main_win
@@ -316,7 +321,27 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-29](achados/P104.md) No desligamento do Windows, uma consulta só para o log pode gastar todo o tempo reservado para fechar a sessão (confirmado) `client/main_window/wpp_server.py:1471-1495`, `client/main_window/wpp_server.py:1517-1536`, `client/main_window/connection.py:348-362`, `client/main_window/session_lifecycle.py:65`
 - [P104-37](achados/P104.md) Item reservado de segurança (confirmado) `client/main_window/wpp_server.py`
 
-## Desempenho: 70
+### client/ui/conversation_panel: 17
+
+- [P113-03](achados/P113.md) Fechar o programa enquanto o anexo é copiado para o cache perde o envio sem aviso (confirmado) `client/ui/conversation_panel/attachments.py:526-538`, `client/main_window/close_action.py:38-62`, `client/main_window/session_lifecycle.py:1481`
+- [P113-04](achados/P113.md) Vários anexos enviados juntos podem sair fora da ordem da lista (confirmado) `client/ui/conversation_panel/attachments.py:346-348`, `client/ui/conversation_panel/attachments.py:534-538`, `client/core/message_queue.py:112-116`, `client/core/message_queue.py:330-345`
+- [P113-07](achados/P113.md) Arquivo grande demais some do painel junto com a legenda e a resposta (confirmado) `client/ui/conversation_panel/attachments.py:342-357`, `client/ui/conversation_panel/attachments.py:422-429`, `client/ui/conversation_panel/attachments.py:553-557`
+- [P113-08](achados/P113.md) Anexar durante a edição de uma mensagem leva o texto editado para a legenda e deixa a edição aberta (confirmado) `client/ui/conversation_panel/attachments.py:238-262`, `client/ui/conversation_panel/attachments.py:309-327`, `client/ui/conversation_panel/composer.py:737-787`, `client/ui/conversation_panel/text_sen
+- [P113-09](achados/P113.md) Menção escrita no campo perde o efeito quando o texto vira legenda (confirmado) `client/ui/conversation_panel/attachments.py:253-262`, `client/ui/conversation_panel/attachments.py:482-525`, `client/ui/conversation_panel/text_sending.py:289-309`, `client/core/mention_suggestions.p
+- [P113-11](achados/P113.md) O atalho de anexar funciona em conversa onde não se pode escrever (confirmado) `client/ui/conversation_panel/attachments.py:45-70`, `client/ui/conversation_panel/attachments.py:309-327`, `client/ui/conversation_panel/attachments.py:333-357`, `client/ui/conversation_panel/acceler
+- [P113-13](achados/P113.md) Remover um anexo destrói o botão com foco e não diz para onde o foco foi (provável) `client/ui/conversation_panel/attachments.py:264-307`, `client/ui/conversation_panel/attachments.py:309-327`
+- [P113-15](achados/P113.md) Trocar de conversa joga fora os anexos preparados sem avisar (confirmado) `client/ui/conversation_panel/attachments.py:309-311`, `client/ui/conversation_panel/conversation_navigation.py:435`, `client/ui/conversation_panel/conversation_navigation.py:726`, `client/ui/conversa
+- [P113-20](achados/P113.md) Um download antigo que termina interrompe o áudio que a pessoa escolheu depois (confirmado) `client/ui/conversation_panel/audio_playback.py:274-346`, `client/ui/conversation_panel/audio_playback.py:451-478`
+- [P113-21](achados/P113.md) Áudio baixado enquanto se troca de conversa é atribuído à conversa errada (confirmado) `client/ui/conversation_panel/audio_playback.py:451-478`, `client/ui/conversation_panel/audio_playback.py:502-512`, `client/ui/conversation_panel/audio_playback.py:624-626`, `client/ui/conversation_pa
+- [P113-22](achados/P113.md) Áudio ouvido até o fim depois de trocar de conversa recomeça do meio na próxima vez (confirmado) `client/ui/conversation_panel/conversation_navigation.py:416-427`, `client/ui/conversation_panel/audio_playback.py:844-850`, `client/ui/conversation_panel/audio_playback.py:628-637`
+- [P113-23](achados/P113.md) Mensagem de voz que termina fora da conversa aberta nunca é marcada como reproduzida (confirmado) `client/ui/conversation_panel/audio_playback.py:825-831`, `client/ui/conversation_panel/audio_playback.py:877-889`, `client/ui/dialogs/starred_row_actions.py:125-126`
+- [P113-24](achados/P113.md) Mensagem de voz e vídeo podem tocar juntos, e o fim da voz só é notado quando o vídeo acaba (confirmado) `client/ui/conversation_panel/audio_playback.py:787-802`, `client/ui/conversation_panel/audio_playback.py:126-157`, `client/ui/conversation_panel/media_files.py:465-520`, `client/ui/conversation_panel
+- [P113-28](achados/P113.md) Retomar um áudio pausado depois de perder o aparelho de som falha na primeira vez (provável) `client/ui/conversation_panel/audio_playback.py:385-420`, `client/ui/conversation_panel/audio_playback.py:159-170`, `client/ui/conversation_panel/audio_playback.py:227-238`, `client/ui/conversation_pa
+- [P113-30](achados/P113.md) Avançar ou voltar com o áudio pausado deixa a barra na posição antiga, e mexer nela desfaz o avanço (confirmado) `client/ui/conversation_panel/audio_playback.py:1317-1331`, `client/ui/conversation_panel/audio_playback.py:1367-1376`, `client/ui/conversation_panel/audio_playback.py:1257-1284`, `client/ui/conversat
+- [P113-42](achados/P113.md) O marcador se perde quando a conversa muda de @lid para telefone (confirmado) `client/ui/conversation_panel/bookmarks.py:101-121`, `client/ui/conversation_panel/bookmarks.py:170`, `client/main_window/identity.py:102-150`, `client/main_window/chats_store.py:598-613`
+- [P113-44](achados/P113.md) Saltar para um marcador a partir de Status, Ligações ou Arquivadas põe o foco em um painel escondido (confirmado) `client/ui/conversation_panel/bookmarks.py:113-132`, `client/main_window/window_chrome.py:358-388`, `client/main_window/chat_list.py:128-172`, `client/main_window/shortcuts.py:360-395`, `client/ui/con
+
+## Desempenho: 74
 
 ### client: 1
 
@@ -339,7 +364,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-11](achados/P074.md) Mesclar outra cópia da conta roda inteiro na thread principal, antes da janela, sem aviso de progresso (confirmado) `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-446`, `client/core/account_merge.py:157-181`, `client/core/account_merge.py:218-283`, `client/core/account_merge.py:405-
 - [P074-18](achados/P074.md) Atualizar o WPPConnect com o WinZapp iniciado em segundo plano trava a thread da janela até o Node responder (confirmado) `client/main_window/api_start_behind_window.py:245-249`, `client/main_window/wpp_server.py:1852-1872`, `client/main_window/wpp_update_validation.py:23-31`
 
-### client/main_window: 58
+### client/main_window: 60
 
 - [P075-04](achados/P075.md) As filas automáticas esperam 45 segundos por um download que o programa já decidiu não fazer (confirmado) `client/main_window/auto_transcription.py:305-315`, `client/main_window/media.py:249-341`, `client/main_window/media.py:383-386`
 - [P075-05](achados/P075.md) Na IA online a espera de 45 segundos conta da vez da mensagem, e não da chegada dela (confirmado) `client/main_window/auto_ai_media.py:170`, `client/main_window/auto_transcription.py:128-134`, `client/main_window/auto_transcription.py:298-315`
@@ -396,6 +421,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P099-07](achados/P099.md) A primeira exibição da lista espera a busca de contatos, que pode levar minutos (confirmado) `client/main_window/sync.py:1604-1620`, `client/main_window/contacts.py:287-313`
 - [P100-03](achados/P100.md) Conversa que falhou como @lid e depois virou número é buscada de novo a cada minuto, para sempre (confirmado) `client/main_window/sync.py:2521-2538`, `client/main_window/sync.py:2841-2847`, `client/main_window/sync.py:575-579`, `client/main_window/backfill.py:594-602`, `client/main_window/backfill.py:765-779`
 - [P100-05](achados/P100.md) A sondagem do início pede a lista completa de conversas com 5 segundos de limite, até 13 vezes, e empilha trabalho na página (provável) `client/main_window/sync.py:2293-2322`, `client/main_window/sync.py:2344-2350`, `client/main_window/chats_store.py:793-806`, `client/api_patches/src/controller/deviceController.ts:202-240`
+- [P102-05](achados/P102.md) Fechar a conta atual espera uma trava entre processos na thread da janela, e a espera esgotada vira a pergunta errada (confirmado) `client/main_window/window_chrome.py:523-535`, `client/main_window/window_chrome.py:563-573`, `client/main_window/window_chrome.py:592`, `client/node_coord.py:176-180`
+- [P102-10](achados/P102.md) Cada atualização do título lê accounts.json do disco, sob uma trava entre processos, na thread da janela (confirmado) `client/main_window/window_chrome.py:58-84`, `client/main_window/window_chrome.py:1466`, `client/main_window/window_chrome.py:1475-1476`, `client/main_window/window_chrome.py:684-690`, `client/core/tr
 - [P103-12](achados/P103.md) Contas com muitas conversas pedem histórico ao celular em todas as aberturas, até o pedido de 2000 conversas com 50 mensagens (provável) `client/main_window/wpp_recent_conversations.py:24-43`, `client/main_window/wpp_recent_conversations.py:70-115`, `client/main_window/sync.py:2115-2116`
 - [P104-12](achados/P104.md) Se o ffmpeg nunca puder ser instalado, o `npm install` roda em toda abertura (confirmado) `client/main_window/wpp_server.py:510-533`
 - [P104-17](achados/P104.md) Atualizar o servidor pode congelar a janela por até 20 segundos antes de criar o Node (confirmado) `client/main_window/wpp_update_validation.py:24-26`, `client/main_window/wpp_server.py:1100-1119`, `client/main_window/wpp_server.py:1813-1846`, `client/main_window/wpp_server.py:945-961`, `client/cor
+
+### client/ui/conversation_panel: 2
+
+- [P113-05](achados/P113.md) Cada anexo abre uma thread que lê e cifra o arquivo inteiro na memória, todas ao mesmo tempo (confirmado) `client/ui/conversation_panel/attachments.py:207-218`, `client/ui/conversation_panel/attachments.py:534-538`, `docs/traps/large-media.md`
+- [P113-06](achados/P113.md) A duração e os canais do anexo são lidos na thread da janela, arquivo por arquivo (provável) `client/ui/conversation_panel/attachments.py:398`, `client/ui/conversation_panel/attachments.py:417`, `client/ui/conversation_panel/attachments.py:466-481`, `client/ui/conversation_panel/media_paths.p
