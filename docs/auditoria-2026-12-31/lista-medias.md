@@ -1,8 +1,18 @@
-# Achados de gravidade média: 1283
+# Achados de gravidade média: 1291
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1105
+## Bugs: 1112
+
+### .: 7
+
+- [P001-01](achados/P001.md) `build_zip_only.py` falha depois de compilar tudo, ou leva uma ponte Neonize velha (confirmado) `build_zip_only.py:58-60`, `build.py:983-989`, `build.py:1130-1154`
+- [P001-02](achados/P001.md) Depois de uma falha ao recompilar o servidor, a segunda tentativa de `build.py` empacota o servidor antigo sem avisar (confirmado) `build.py:465-510`, `build.py:652-663`, `build.py:589-591`, `setup_api.py:1111-1113`, `setup_api.py:1304-1326`
+- [P001-03](achados/P001.md) `clear_sessions.py` apaga todas as mensagens, chaves e configurações de todas as contas, sem perguntar (confirmado) `clear_sessions.py:58-78`, `client/app_paths.py:103-121`
+- [P001-04](achados/P001.md) Os scripts de parada fecham à força o Chrome pessoal de quem os roda (confirmado) `kill_api.py:37-50`, `clear_sessions.py:36-56`
+- [P001-07](achados/P001.md) Na versão de arquivo único, dois arquivos viram pastas e a versão fixada do servidor nunca é lida (confirmado) `build.py:918-934`, `client/core/wpp_runtime.py:20-52`, `client/main_window/wpp_server.py:699-702`, `client/ui/dialogs/api_setup.py:1086-1103`, `client/updater.py:2473`
+- [P001-08](achados/P001.md) A versão de arquivo único sai sem partes que o pacote normal tem, entre elas o decodificador de áudio novo (confirmado) `build.py:916-940`, `build.py:1003-1015`, `build.py:1063-1087`, `build.py:1125-1128`, `build.py:1186-1190`, `client/core/sound_system.py:36-40`, `client/core/sound_system.py:251-262`
+- [P001-31](achados/P001.md) Item reservado de segurança (confirmado) `build.py`
 
 ### .serena: 8
 
@@ -1157,7 +1167,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 178
+## Desempenho: 179
+
+### .: 1
+
+- [P001-09](achados/P001.md) O executável único embute e extrai a cada abertura `node_modules`, `.git` e o navegador (confirmado) `build.py:918-934`, `build.py:341-358`
 
 ### client: 8
 

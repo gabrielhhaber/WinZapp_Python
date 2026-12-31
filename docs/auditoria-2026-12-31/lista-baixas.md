@@ -1,8 +1,34 @@
-# Achados de gravidade baixa: 2199
+# Achados de gravidade baixa: 2223
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1886
+## Bugs: 1909
+
+### .: 23
+
+- [P001-05](achados/P001.md) A busca pela porta 6300 pega processos alheios e falha em Windows de alguns idiomas (provável) `kill_api.py:8-35`, `clear_sessions.py:9-34`
+- [P001-06](achados/P001.md) `kill_api.py` não encerra o navegador que o WinZapp usa hoje e procura um processo que não existe (confirmado) `kill_api.py:44-64`, `clear_sessions.py:47-56`, `client/api_patches/start.js:75-100`
+- [P001-10](achados/P001.md) A lista de fontes corrigidos que `build.py` copia ficou 53 arquivos atrás da lista real (confirmado) `build.py:360-412`, `build.py:1173-1184`, `setup_api.py:119-272`
+- [P001-11](achados/P001.md) `build_api.py` diz que compilou com as correções atuais mesmo quando elas falharam (confirmado) `build_api.py:92-106`, `build_api.py:160-162`, `setup_api.py:592-613`
+- [P001-12](achados/P001.md) `build_api.py` muda as dependências no `package.json` e não as instala (confirmado) `build_api.py:125-158`, `setup_api.py:804-837`
+- [P001-13](achados/P001.md) `build.py` não percebe que `client/api` é de outra versão do servidor (confirmado) `build.py:465-497`, `build.py:647-655`, `build.py:1120-1123`
+- [P001-14](achados/P001.md) A libopus que o pacote carrega não é usada por nada, e a falta dela gera avisos falsos (confirmado) `build.py:169-301`, `build.py:665-672`, `build.py:936-938`, `build.py:1056-1062`, `client/main.py:4-9`, `client/core/sound_system.py:308-317`
+- [P001-15](achados/P001.md) O download automático da libopus nunca funciona (confirmado) `build.py:259-277`
+- [P001-16](achados/P001.md) `client/lib/bass_opus.dll` é um arquivo vazio, e `build.py` o aceitaria como decodificador (confirmado) `build.py:1074-1087`, `client/core/sound_system.py:464-465`
+- [P001-17](achados/P001.md) Um atalho de ffmpeg do Chocolatey seria embutido no lugar do ffmpeg e mantido para sempre (provável) `build.py:304-336`, `client/main_window/sending.py:777-794`
+- [P001-18](achados/P001.md) Um download interrompido deixa um `ffmpeg.exe` pela metade que as próximas compilações aceitam (confirmado) `build.py:309-331`, `build.py:272-274`
+- [P001-19](achados/P001.md) `build.py --help` ou uma opção errada baixam arquivos antes de responder (confirmado) `build.py:301`, `build.py:338`, `build.py:414-428`
+- [P001-21](achados/P001.md) A pasta de idiomas da compilação nunca é limpa (confirmado) `build.py:794`, `build.py:1022`, `build.py:1103-1104`, `winzapp_tools/translation_build.py:26-43`
+- [P001-22](achados/P001.md) O ZIP de `build_zip_only.py` sai sem o guardião da atualização e sem conferir as correções do servidor (confirmado) `build_zip_only.py:4-9`, `build_zip_only.py:36-60`, `build.py:1223-1242`, `client/core/update_guard_process.py:39-47`
+- [P001-23](achados/P001.md) Os dois modos de compilação gravam o mesmo `dist/WinZapp.zip` (confirmado) `build.py:159-160`, `build.py:1292-1312`, `build.py:1323-1331`
+- [P001-24](achados/P001.md) Pastas soltas de `client/api` entram no instalador, porque a lista diz só o que fica de fora (confirmado) `build.py:340-358`, `build.py:1156-1166`
+- [P001-25](achados/P001.md) `.env.example` descreve variáveis que ninguém lê e omite as que valem (confirmado) `.env.example:1-29`, `client/config.py:35-37`, `setup_api.py:9-18`
+- [P001-26](achados/P001.md) `settings.example` é um modelo morto, com nomes de chaves que o programa não conhece (confirmado) `settings.example:1-29`, `client/data/settings_default.json:4-12`
+- [P001-27](achados/P001.md) Um arquivo chamado `a`, com a palavra "abort", foi gravado por engano na raiz do repositório (confirmado) `a:1`
+- [P001-28](achados/P001.md) Um PulseAudio que não responde prende os scripts que param e iniciam o servidor (provável) `pulse_audio_lifecycle.py:49-82`, `kill_api.py:44-46`, `clear_sessions.py:43-46`, `start_api.py:30-31`
+- [P001-29](achados/P001.md) O pacote do Windows não leva o texto de nenhuma licença (confirmado) `build.py:347-357`, `build.py:1018-1203`
+- [P001-30](achados/P001.md) O `WinZapp.exe` sai com o ícone padrão do PyInstaller (confirmado) `build.py:882-891`, `client/core/tray_manager.py:43-52`
+- [P001-32](achados/P001.md) Item reservado de segurança (confirmado) `build.py`
 
 ### .serena: 8
 
@@ -1938,7 +1964,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 313
+## Desempenho: 314
+
+### .: 1
+
+- [P001-20](achados/P001.md) Os catálogos de tradução são validados e compilados duas vezes em cada compilação (confirmado) `build.py:790-794`, `build.py:1018-1022`, `winzapp_tools/translation_build.py:17-44`
 
 ### .serena: 1
 

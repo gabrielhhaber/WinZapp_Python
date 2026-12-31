@@ -1,10 +1,10 @@
 # Cobertura
 
-Partes concluídas: 134 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 135 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
-### P001 (.): pendente
+### P001 (.): [concluída, 32 achados](achados/P001.md)
 
 - `.env.example` linhas 1-29 de 29
 - `.mcp.json` linhas 1-24 de 24
