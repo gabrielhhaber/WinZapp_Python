@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1236
+# Achados de gravidade baixa: 1249
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1050
+## Bugs: 1062
 
 ### .serena: 8
 
@@ -241,7 +241,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-26](achados/P023.md) `callWebHook()` lê a configuração fora do `try` e pode falhar em um cliente sem `config` (provável) `client/api_patches/src/util/functions.ts:143-161`, `client/api_patches/src/util/createSessionUtil.ts:3270-3279`, `client/api_patches/src/controller/sessionController.ts:379`, `client/api_patches/src/
 - [P023-27](achados/P023.md) A tomada de volta da sessão em conflito não é conferida nem repetida (provável) `client/api_patches/src/util/createSessionUtil.ts:3012-3019`
 
-### client/core: 132
+### client/core: 144
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -375,6 +375,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P054-23](achados/P054.md) Se o servidor recusar o novo limite de tamanho de arquivo, ninguém fica sabendo (confirmado) `client/core/websocket_client.py:2108-2135`
 - [P054-24](achados/P054.md) O número da própria conta é guardado sem normalizar, sem gravar e sem conferir se a sessão ainda é a mesma (provável) `client/core/websocket_client.py:2082-2106`, `client/main_window/connection.py:2130-2150`, `client/core/notification_manager.py:158`
 - [P054-25](achados/P054.md) Envio do microfone pelo `WebSocketClient` é código morto, e o aviso de parada que dependia dele sai sem dono (confirmado) `client/core/websocket_client.py:2756-2793`, `client/main_window/calls.py:658-662`, `client/core/call_audio_transport.py:60-83`, `neonize_bridge/call_media_ownership.py:85-94`
+- [P055-02](achados/P055.md) F5 pode dizer que não há conexão, e a sincronização pode desistir, quando a verificação que fariam é descartada (confirmado) `client/core/wpp_connection_recovery.py:14-15`, `client/main_window/sync.py:124-177`, `client/main_window/sync.py:1164-1183`
+- [P055-05](achados/P055.md) Depois de uma mudança não confirmada, voltar ao valor antigo é tratado como "nada mudou" (provável) `client/core/whatsapp_privacy.py:91-107`, `client/core/whatsapp_privacy.py:259-305`, `client/ui/dialogs/whatsapp_privacy_panel.py:271-286`, `client/ui/dialogs/whatsapp_privacy_panel.py:302-311`, `clie
+- [P055-06](achados/P055.md) A regra do nono dígito trata telefone fixo como celular e pode trocar a pessoa na lista do status (confirmado) `client/core/whatsapp_privacy.py:206-235`, `client/core/phone_variants.py:19-22`, `client/core/phone_contacts.py:123-126`, `client/core/reaction_echo.py:53-56`, `client/core/utils.py:2099-2101`, `clie
+- [P055-07](achados/P055.md) Lista de status com mais de 2.000 pessoas é lida, mas nunca pode ser alterada (não confirmado) `client/core/whatsapp_privacy.py:164-178`, `client/core/whatsapp_privacy.py:259-284`, `client/api_patches/src/controller/privacyController.ts:25-27`, `client/api_patches/src/controller/privacyControll
+- [P055-09](achados/P055.md) Quando só o recado ou só a foto não pode ser lido, a tela de perfil mostra como se estivesse vazio (confirmado) `client/core/whatsapp_profile.py:59-74`, `client/ui/dialogs/whatsapp_profile_panel.py:138-158`, `neonize_bridge/profile_privacy.py:129-135`
+- [P055-10](achados/P055.md) Foto de perfil em `.jfif` é recusada como se não fosse JPG (confirmado) `client/core/whatsapp_profile.py:19-23`, `client/core/whatsapp_profile.py:110-113`, `client/core/attachment_types.py:13`
+- [P056-04](achados/P056.md) Quando o código falha de vez, o cliente não é avisado de que acabou e a pessoa espera até o fim dos 90 s (confirmado) `client/core/wppconnect_host_layer_patch.py:1397-1407`, `client/core/wppconnect_host_layer_patch.py:1455-1469`, `client/core/websocket_client.py:2238-2247`, `client/api_patches/src/util/createSessionU
+- [P056-05](achados/P056.md) Cada falha do primeiro código é relatada duas vezes, e a versão genérica pode esconder o nome real do erro (provável) `client/core/wppconnect_host_layer_patch.py:1460-1469`, `client/core/wppconnect_host_layer_patch.py:1660-1684`, `client/core/websocket_client.py:2212-2216`, `client/ui/dialogs/connect.py:1652-1656`
+- [P056-06](achados/P056.md) O limite de "30 s" da espera pelo pareamento não vale quando a página trava, porque o relógio só começa depois da primeira falha (provável) `client/core/wppconnect_host_layer_patch.py:967-1002`, `client/api_patches/src/util/createSessionUtil.ts:984-997`
+- [P056-07](achados/P056.md) Se a imagem do QR não puder ser gerada, segue um QR vazio e a pessoa não ouve nenhum erro (provável) `client/core/wppconnect_host_layer_patch.py:902-909`, `client/api_patches/src/util/createSessionUtil.ts:1613-1635`, `client/ui/dialogs/connect.py:1180-1186`
+- [P056-09](achados/P056.md) O remendo dos canais diz que deu certo mesmo quando só uma das duas correções foi aplicada (confirmado) `client/core/wppconnect_newsletter_chat_patch.py:77-104`, `client/core/wppconnect_wa_js_patch.py:85-116`
+- [P056-12](achados/P056.md) Item reservado de segurança (provável) `client/core/wppconnect_host_layer_patch.py`
 
 ### client/data: 12
 
@@ -1075,7 +1087,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-## Desempenho: 186
+## Desempenho: 187
 
 ### .serena: 1
 
@@ -1136,7 +1148,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-22](achados/P023.md) A limpeza do texto de diagnóstico da ligação cresce com o quadrado do tamanho e trava o Node (provável) `client/api_patches/src/util/createSessionUtil.ts:2083-2095`
 - [P023-28](achados/P023.md) Quando o módulo de encaminhar não carrega, cada tentativa baixa e executa os mesmos arquivos de novo (confirmado) `client/api_patches/src/util/forwardRuntime.ts:139-185`, `client/main_window/message_actions.py:423-447`
 
-### client/core: 15
+### client/core: 16
 
 - [P026-06](achados/P026.md) Cópia inteira do banco fica na pasta temporária se o programa morrer durante a mescla (confirmado) `client/core/account_merge.py:163`, `client/core/account_merge.py:233`, `client/core/transcription/temp_sweep.py:25-41`, `client/update_temp_sweep.py:44`
 - [P026-17](achados/P026.md) Registro de sessões de digitação não tem limite (confirmado) `client/core/activity_session.py:21-35`, `client/main_window/chat_events.py:601-610`
@@ -1153,6 +1165,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P050-15](achados/P050.md) Uma conversa que desce na lista custa duas operações por linha ultrapassada, ou refaz a lista inteira (confirmado) `client/core/utils.py:2376-2396`, `client/main_window/chat_list.py:1836-1866`
 - [P050-16](achados/P050.md) A limpeza "única" de citações antigas roda em todo início, na thread principal, antes da janela (confirmado) `client/core/utils.py:1929-1945`, `client/main_window/sync.py:675-682`
 - [P054-20](achados/P054.md) `contacts.update` grava contatos que não mudaram, porque a marca de mudança vale para o lote todo (confirmado) `client/core/websocket_client.py:1935`, `client/core/websocket_client.py:2004-2011`
+- [P055-08](achados/P055.md) A janela de escolha de contatos do status refaz um conjunto inteiro a cada contato (confirmado) `client/core/whatsapp_privacy.py:319`, `client/ui/dialogs/status_audience_dialog.py:112-116`
 
 ### client/data: 1
 

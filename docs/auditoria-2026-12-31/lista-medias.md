@@ -1,8 +1,8 @@
-# Achados de gravidade média: 814
+# Achados de gravidade média: 823
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 699
+## Bugs: 708
 
 ### .serena: 8
 
@@ -198,7 +198,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-09](achados/P023.md) Encaminhar com o cartão do link conta como enviado sem conferir o resultado do envio (confirmado) `client/api_patches/src/util/forwardRuntime.ts:294-307`, `client/api_patches/src/controller/deviceController.ts:2164-2196`, `client/api_patches/src/controller/messageController.ts:65-106`
 - [P023-24](achados/P023.md) Item reservado de segurança (confirmado) `client/api_patches/src/util/createSessionUtil.ts`
 
-### client/core: 52
+### client/core: 61
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -252,6 +252,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P054-02](achados/P054.md) Eventos do Socket.IO rodam cada um em uma thread, e nada garante que cheguem à janela na ordem em que foram emitidos (provável) `client/core/websocket_client.py:1636`, `client/core/websocket_client.py:1667`, `client/core/websocket_client.py:1732`, `client/core/websocket_client.py:1914`, `client/core/websocket_client.py:2393-24
 - [P054-03](achados/P054.md) O vigia do pareamento e a detecção de pareamento que falhou nunca funcionam, porque o próprio aviso de conexão apaga o estado que eles consultam (confirmado) `client/core/websocket_client.py:2065-2078`, `client/core/websocket_client.py:606-607`, `client/core/websocket_client.py:642-646`, `client/core/websocket_client.py:690-693`, `client/core/websocket_cli
 - [P054-05](achados/P054.md) Link de conversa com mensagem longa é recusado inteiro e sem aviso, porque o limite conta o texto codificado (confirmado) `client/core/whatsapp_chat_link.py:27-34`, `client/core/whatsapp_chat_link.py:50-51`, `client/ipc.py:489`, `client/main.py:1993`
+- [P055-01](achados/P055.md) "Reconectar agora" pode reiniciar uma sessão que já está boa, porque a verificação de conexão é descartada em silêncio quando outra está em curso (provável) `client/core/wpp_connection_recovery.py:12-15`, `client/main_window/manual_reconnect.py:62-68`, `client/core/manual_reconnect.py:39-48`, `client/core/websocket_client.py:480-496`, `client/main_window/
+- [P055-03](achados/P055.md) Trocar entre "Meus contatos, exceto..." e "Compartilhar só com..." reaproveita a lista escolhida para o caso oposto (confirmado) `client/core/whatsapp_privacy.py:259-284`, `client/ui/dialogs/whatsapp_privacy_panel.py:71`, `client/ui/dialogs/whatsapp_privacy_panel.py:193-217`, `client/ui/dialogs/whatsapp_privacy_panel.py:243-246
+- [P055-04](achados/P055.md) "Meus contatos, exceto..." sem ninguém é aceito e pode apagar a lista de exceções que o WhatsApp guardava (provável) `client/core/whatsapp_privacy.py:273-290`, `client/api_patches/src/util/privacyRuntime.ts:83-95`, `client/ui/dialogs/whatsapp_privacy_panel.py:193-201`
+- [P056-01](achados/P056.md) Se a página recarrega com o código de pareamento na tela e o novo código falha, a pessoa fica com um código morto e nenhum aviso (confirmado) `client/core/wppconnect_host_layer_patch.py:1377-1379`, `client/core/wppconnect_host_layer_patch.py:1397-1407`, `client/core/wppconnect_host_layer_patch.py:1460-1481`, `client/core/wppconnect_host_lay
+- [P056-02](achados/P056.md) O orçamento de tempo do código de pareamento conta voltas em vez de relógio e ignora o tempo de abrir o navegador, então passa dos 90 s que o cliente espera (confirmado) `client/core/wppconnect_host_layer_patch.py:1317-1328`, `client/core/wppconnect_host_layer_patch.py:1347-1357`, `client/core/wppconnect_host_layer_patch.py:1380-1396`, `client/core/wppconnect_host_lay
+- [P056-03](achados/P056.md) A segunda tentativa de gerar o código não confere nada antes de pedir, e pode trocar o código que está na tela ou insistir depois de uma recusa por limite (confirmado) `client/core/wppconnect_host_layer_patch.py:1408-1411`, `client/core/wppconnect_host_layer_patch.py:1452-1455`, `client/core/wppconnect_host_layer_patch.py:1482-1484`, `client/core/wppconnect_host_lay
+- [P056-08](achados/P056.md) A leitura do QR deixou de depender da imagem pintada na página, mas o aviso que dispara a leitura pode ter passado a depender dela (não confirmado) `client/core/wppconnect_host_layer_patch.py:782-812`, `client/core/wppconnect_host_layer_patch.py:826-840`, `client/core/wppconnect_host_layer_patch.py:872-910`
+- [P056-10](achados/P056.md) Fixar a função de envio dos canais pelo nome do módulo desfaz a alternativa que o wa-js 4.8 passou a ter (não confirmado) `client/core/wppconnect_newsletter_chat_patch.py:58-68`, `client/core/wppconnect_newsletter_chat_patch.py:83-85`
+- [P056-11](achados/P056.md) O arquivo remendado é escrito por cima do original, e um corte no meio deixa o servidor sem abrir (confirmado) `client/ui/dialogs/api_setup.py:880-886`, `setup_api.py:596-602`, `client/core/wppconnect_wa_js_patch.py:97-113`, `client/core/wppconnect_host_layer_patch.py:1739-1762`
 
 ### client/data: 8
 

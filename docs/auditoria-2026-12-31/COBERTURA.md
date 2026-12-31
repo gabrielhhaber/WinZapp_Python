@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 76 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 78 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -805,7 +805,7 @@ Partes concluídas: 76 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/whatsapp_chat_link.py` linhas 1-94 de 94
 - `client/core/whatsapp_link_association.py` linhas 1-184 de 184
 
-### P055 (client/core): pendente
+### P055 (client/core): [concluída, 10 achados](achados/P055.md)
 
 - `client/core/whatsapp_privacy.py` linhas 1-356 de 356
 - `client/core/whatsapp_profile.py` linhas 1-127 de 127
@@ -817,7 +817,7 @@ Partes concluídas: 76 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/wpp_upstream.py` linhas 1-60 de 60
 - `client/core/wppconnect_browser_layer_patch.py` linhas 1-131 de 131
 
-### P056 (client/core): pendente
+### P056 (client/core): [concluída, 12 achados](achados/P056.md)
 
 - `client/core/wppconnect_host_layer_patch.py` linhas 1-2114 de 2114
 - `client/core/wppconnect_newsletter_chat_patch.py` linhas 1-104 de 104
