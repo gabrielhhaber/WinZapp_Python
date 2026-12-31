@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1720
+# Achados de gravidade baixa: 1741
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1474
+## Bugs: 1491
 
 ### .serena: 8
 
@@ -268,7 +268,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-26](achados/P025.md) Lista de opções do Chrome, lista de sessões e função de remoção que ninguém usa (confirmado) `client/api_patches/src/util/sessionUtil.ts:20-50`, `client/api_patches/src/util/sessionUtil.ts:53`, `client/api_patches/src/util/sessionUtil.ts:88-92`
 - [P025-27](achados/P025.md) O comentário e o registro do token atribuem a perda do pareamento ao arquivo errado (confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:5-34`, `client/main_window/session_lifecycle.py:718-729`, `docs/traps/profile-recovery.md`
 
-### client/core: 434
+### client/core: 451
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -595,6 +595,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P046-27](achados/P046.md) O corretor que falha ao abrir uma vez fica desligado até reiniciar (confirmado) `client/core/spell_checker.py:516-542`
 - [P046-28](achados/P046.md) O som de erro pode tocar no meio de endereços e e-mails (não confirmado) `client/core/spell_checker.py:410-433`, `client/core/spell_checker.py:649-662`
 - [P046-30](achados/P046.md) Plural romeno errado para 101, 201 e semelhantes (confirmado) `client/core/spoken_duration.py:42-47`, `client/core/copied_count.py:15-24`
+- [P047-04](achados/P047.md) A mesma favorita guardada sob o @lid e sob o telefone aparece duas vezes na lista (provável) `client/core/star_storage.py:136-152`, `client/core/starred_list.py:60-63`, `client/ui/conversation_panel/message_stars.py:70-76`
+- [P047-05](achados/P047.md) Favoritas além das 2.000 mais novas somem sem aviso, e o total anunciado é o do corte (confirmado) `client/core/star_storage.py:136-152`, `client/ui/dialogs/starred_messages.py:31`, `client/ui/dialogs/starred_messages.py:137-151`
+- [P047-06](achados/P047.md) A ordem das favoritas do mesmo segundo depende de qual linha foi regravada por último (confirmado) `client/core/star_storage.py:77-78`, `client/core/star_storage.py:144-146`
+- [P047-07](achados/P047.md) Mudar a estrela ou o rótulo de uma linha que não pôde ser decifrada apaga o conteúdo dela (confirmado) `client/core/star_storage.py:50-56`, `client/core/database.py:409-420`
+- [P047-08](achados/P047.md) As gravações da estrela não desfazem a transação quando falham no meio (confirmado) `client/core/star_storage.py:41-57`, `client/core/star_storage.py:99-115`
+- [P047-09](achados/P047.md) Com o relógio do computador atrasado, tirar a estrela é confirmado mas a mensagem continua favorita (confirmado) `client/core/message_stars.py:39-44`, `client/core/message_stars.py:77-78`, `client/core/star_storage.py:51`, `client/ui/conversation_panel/message_stars.py:102-105`
+- [P047-11](achados/P047.md) Comandos de seleção em lote apertados na janela de favoritas fecham a janela à toa (confirmado) `client/core/starred_actions.py:111-121`, `client/core/pinned_list.py:36-48`
+- [P047-12](achados/P047.md) Salvar um contato favoritado diz que não há nada para salvar (confirmado) `client/core/starred_actions.py:37`, `client/core/starred_actions.py:49-51`, `client/ui/dialogs/starred_row_actions.py:142-151`, `client/ui/conversation_panel/media_files.py:827-833`
+- [P047-13](achados/P047.md) Uma entrada inválida na configuração da barra de status apaga a barra inteira e enche o log (confirmado) `client/core/status_bar.py:66-74`, `client/main_window/status_bar.py:160-167`
+- [P047-14](achados/P047.md) Dois pedidos do mesmo arquivo ao mesmo tempo: o fim do primeiro apaga o segundo da barra de status (não confirmado) `client/core/status_bar.py:283-321`, `client/main_window/media.py:42-60`, `client/main_window/media.py:567`
+- [P047-15](achados/P047.md) Uma resposta estranha da loja de figurinhas aparece como pacote vazio, sem erro e sem nova tentativa (confirmado) `client/core/sticker_store.py:64-82`, `client/core/sticker_store.py:101-130`, `client/core/sticker_store.py:158-160`, `client/ui/dialogs/sticker_picker.py:109-135`
+- [P047-16](achados/P047.md) Metade dos contratos de sincronização nunca é conferida, e a contagem prometida nunca vai para o log (confirmado) `client/core/sync_contracts.py:85-108`, `client/core/sync_contracts.py:196-199`, `client/main_window/chats_store.py:876`, `client/core/websocket_client.py:2979`
+- [P047-18](achados/P047.md) Uma mudança nos registros durante a cópia derruba a conferência de exclusões daquele minuto (provável) `client/core/sync_lifecycle.py:43-54`, `client/main_window/conversation_sync.py:1578`, `client/main_window/contacts.py:565-567`
+- [P047-20](achados/P047.md) Numa gravação longa, a voz do microfone vai ficando atrasada em relação ao som do computador (confirmado) `client/core/system_audio_capture.py:103-126`
+- [P047-21](achados/P047.md) Um travamento de mais de um segundo e meio encerra a gravação que deveria continuar com um trecho perdido (confirmado) `client/core/system_audio_capture.py:76-80`, `client/core/system_audio_capture.py:205-209`, `client/core/system_audio_capture.py:547-558`
+- [P047-22](achados/P047.md) Um microfone sem fio que demora mais de dois segundos para começar interrompe a gravação (não confirmado) `client/core/system_audio_capture.py:498-502`, `client/core/system_audio_capture.py:552-555`
+- [P047-24](achados/P047.md) O parâmetro de tolerância a atraso do misturador não tem efeito nenhum (confirmado) `client/core/system_audio_capture.py:23`, `client/core/system_audio_capture.py:38-46`, `client/core/system_audio_capture.py:461-462`, `client/core/system_audio_capture.py:500`, `client/core/system_aud
 - [P048-05](achados/P048.md) O som de digitação repete antes do intervalo escolhido quando o prazo da digitação vence no meio (confirmado) `client/core/typing_feedback.py:108-131`
 - [P048-06](achados/P048.md) Resposta de botão, resposta de lista e aviso de pedido contam como não lidas, mas o separador não as reconhece (confirmado) `client/core/unread_types.py:38-53`, `client/main_window/chat_list.py:957-973`, `client/main_window/message_rules.py:149-172`, `client/core/unread_types.py:97-112`
 - [P048-07](achados/P048.md) Tipos que chegam com o nome cru do WhatsApp são tratados como mensagem que soma não lidas (não confirmado) `client/core/unread_types.py:56-62`, `client/core/unread_types.py:78-86`, `client/core/websocket_client.py:3413-3442`, `neonize_bridge/unread_rule.py:12-14`
@@ -1508,7 +1525,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-## Desempenho: 246
+## Desempenho: 250
 
 ### .serena: 1
 
@@ -1575,7 +1592,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-15](achados/P025.md) Um aviso de foto de qualquer contato joga fora a foto que está sendo baixada para outro (fora da parte) (confirmado) `client/ui/wa_views/avatars.py:121-128`, `client/ui/wa_views/avatars.py:213-242`, `client/ui/wa_views/avatars.py:249-252`
 - [P025-16](achados/P025.md) O aviso de foto apaga arquivos e espera uma trava de disco na thread da janela (fora da parte) (confirmado) `client/core/remote_profile_picture.py:59`, `client/core/remote_profile_picture.py:15-17`, `client/ui/wa_views/avatars.py:129-134`
 
-### client/core: 57
+### client/core: 61
 
 - [P026-06](achados/P026.md) Cópia inteira do banco fica na pasta temporária se o programa morrer durante a mescla (confirmado) `client/core/account_merge.py:163`, `client/core/account_merge.py:233`, `client/core/transcription/temp_sweep.py:25-41`, `client/update_temp_sweep.py:44`
 - [P026-17](achados/P026.md) Registro de sessões de digitação não tem limite (confirmado) `client/core/activity_session.py:21-35`, `client/main_window/chat_events.py:601-610`
@@ -1624,6 +1641,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P044-18](achados/P044.md) Depois da primeira suspensão, cada verificação periódica varre todas as mensagens de todas as conversas mais uma vez (confirmado) `client/core/resume_message_sync.py:19-55`, `client/core/resume_message_sync.py:66-69`, `client/core/incremental_sync.py:46-68`, `client/main_window/sync.py:2563-2568`, `client/connection_state.py:272
 - [P046-22](achados/P046.md) A importação de pacote de sons extrai e copia tudo na thread da janela (confirmado) `client/core/sound_system.py:1161-1215`, `client/ui/dialogs/settings_dialog.py:3585-3607`
 - [P046-29](achados/P046.md) Cada sugestão de ortografia lida do Windows deixa memória sem liberar (provável) `client/core/spell_checker.py:235-249`, `client/core/spell_checker.py:606-635`
+- [P047-03](achados/P047.md) O preenchimento das favoritas só anota o progresso no fim, então fechar no meio joga tudo fora (confirmado) `client/core/star_storage.py:96-121`, `client/core/database_bridge.py:353-355`, `client/core/database_bridge.py:57`
+- [P047-17](achados/P047.md) A conferência de exclusões copia todas as mensagens da conversa aberta pelo menos três vezes por minuto (confirmado) `client/core/sync_lifecycle.py:41-54`, `client/main_window/conversation_sync.py:1400-1410`, `client/main_window/conversation_sync.py:1578-1581`, `client/main_window/conversation_sync.py:1614-1631`, `c
+- [P047-19](achados/P047.md) Com o volume do computador ou do NVDA abaixo de 100, cada amostra de som é multiplicada uma a uma em Python (confirmado) `client/core/system_audio_capture.py:437-449`
+- [P047-23](achados/P047.md) A gravação pausada continua consultando todos os dispositivos duzentas vezes por segundo (confirmado) `client/core/system_audio_capture.py:508-565`
 - [P048-12](achados/P048.md) A bandeja e o título fazem todas as consultas caras antes de olhar se a conversa tem mensagem não lida (confirmado) `client/core/tray_manager.py:133-157`, `client/main_window/window_chrome.py:1429-1441`, `client/main_window/identity.py:919-938`
 - [P048-15](achados/P048.md) Oferecer outro provedor de tradução lê e decifra o cofre de chaves várias vezes na thread da janela (confirmado) `client/core/translation_fallback.py:59-81`, `client/ui/conversation_panel/translation_actions.py:225-245`, `client/ui/conversation_panel/translation_actions.py:291-307`, `client/core/ai_credentials.p
 - [P048-16](achados/P048.md) Procurar emoji partido percorre caractere por caractere qualquer texto com acento (confirmado) `client/core/text_surrogates.py:25-33`, `client/core/text_surrogates.py:44-60`

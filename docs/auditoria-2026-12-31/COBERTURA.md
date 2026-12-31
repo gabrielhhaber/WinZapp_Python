@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 107 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 108 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -700,7 +700,7 @@ Partes concluídas: 107 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/spell_checker.py` linhas 1-681 de 681
 - `client/core/spoken_duration.py` linhas 1-112 de 112
 
-### P047 (client/core): pendente
+### P047 (client/core): [concluída, 24 achados](achados/P047.md)
 
 - `client/core/stall_diagnostics.py` linhas 1-70 de 70
 - `client/core/star_storage.py` linhas 1-152 de 152

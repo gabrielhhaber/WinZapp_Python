@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1039
+# Achados de gravidade média: 1041
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 895
+## Bugs: 896
 
 ### .serena: 8
 
@@ -207,7 +207,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-10](achados/P025.md) Se a inicialização das chamadas nunca responde, todas as chamadas seguintes esperam por ela até a página recarregar (não confirmado) `client/api_patches/src/util/voipInitPolicy.ts:43-70`, `client/api_patches/src/util/callMediaBridge.ts:2251-2256`, `client/api_patches/src/controller/callController.ts:62`
 - [P025-25](achados/P025.md) Um arquivo de token cortado pode impedir a sessão de abrir em todas as tentativas (não confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:58-65`, `client/api_patches/src/util/createSessionUtil.ts:960-985`
 
-### client/core: 184
+### client/core: 185
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -339,6 +339,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P046-07](achados/P046.md) A recuperação do áudio pode rodar fora da thread da janela, sem trava e sobre o aparelho errado (provável) `client/core/sound_system.py:774-831`, `client/core/sound_system.py:534-625`, `client/main_window/connection.py:1047`, `client/main_window/connection.py:1178`, `client/main_window/connection.py:823`
 - [P046-08](achados/P046.md) Pacote de sons importado na versão de arquivo único some ao fechar o programa (confirmado) `client/core/sound_system.py:1148-1215`, `client/ui/dialogs/settings_dialog.py:3587-3589`, `client/main.py:521`, `client/app_paths.py:81-86`
 - [P046-10](achados/P046.md) Sem o dicionário do idioma da interface, o corretor usa o de outro idioma e apita em quase toda palavra (provável) `client/core/spell_checker.py:390-399`, `client/core/spell_checker.py:531-539`
+- [P047-10](achados/P047.md) Mudar a velocidade do áudio na janela de favoritas fecha a janela e abre a conversa (confirmado) `client/core/starred_actions.py:111-121`, `client/core/pinned_list.py:34-35`, `client/ui/dialogs/starred_row_actions.py:234-237`, `client/ui/conversation_panel/audio_playback.py:1184-1208`
 - [P048-02](achados/P048.md) Offline ou durante uma nova sincronização, a bandeja diz "nenhuma mensagem não lida" mesmo havendo mensagens não lidas (confirmado) `client/core/tray_manager.py:117-158`, `client/core/tray_manager.py:182-183`, `client/main_window/window_chrome.py:1418`, `client/main_window/connection.py:1080`, `client/core/websocket_client.py:518`
 - [P048-03](achados/P048.md) A bandeja lê números internos como nome quando a conversa ainda não tem nome (confirmado) `client/core/tray_manager.py:148-157`, `client/main_window/identity.py:940-953`, `client/main_window/chat_list.py:325-389`
 - [P048-04](achados/P048.md) O download do servidor WPPConnect e a loja de figurinhas não usam os certificados do Windows (confirmado) `client/ui/dialogs/api_setup.py:516`, `client/core/sticker_store.py:135`, `client/core/tls_trust.py:91-129`, `tests/test_tls_trust.py:41-62`
@@ -929,7 +930,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-## Desempenho: 144
+## Desempenho: 145
 
 ### client: 8
 
@@ -956,7 +957,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P018-24](achados/P018.md) Toda figurinha recebida é baixada e gravada sem cifra em uma pasta que ninguém lê nem limpa (confirmado) `client/api_patches/src/controller/sessionController.ts:57-116`, `client/api_patches/src/util/createSessionUtil.ts:3091-3093`, `client/api_patches/src/util/functions.ts:437-446`
 - [P020-09](achados/P020.md) No servidor Linux, um `pacat` ou `parec` que sai logo faz o Node criar dois processos por quadro de microfone (confirmado) `client/api_patches/src/util/callMediaBridge.ts:132-168`, `client/api_patches/src/util/callMediaBridge.ts:2514`
 
-### client/core: 28
+### client/core: 29
 
 - [P026-05](achados/P026.md) A cópia de segurança da mescla nunca é apagada nem aparece em lugar nenhum (confirmado) `client/core/account_merge.py:52`, `client/core/account_merge.py:182-193`, `client/core/account_merge.py:247`, `client/core/local_history_import/importer.py:1535-1562`
 - [P026-07](achados/P026.md) Contagem e mescla rodam na thread principal, antes da janela, sem nenhum aviso (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:218-283`, `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-445`
@@ -978,6 +979,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P042-09](achados/P042.md) Em disco lento a cópia nunca termina nos 25 segundos, e cada saída gasta esse tempo à toa (confirmado) `client/core/profile_recovery.py:62-76`, `client/core/profile_recovery.py:395-422`, `client/core/profile_recovery.py:577-618`, `client/main_window/session_lifecycle.py:1325-1329`
 - [P044-07](achados/P044.md) Abrir um diálogo de salvar pode congelar a janela quando a pasta lembrada está numa unidade de rede fora do ar (provável) `client/core/save_location.py:86-100`, `client/core/save_location.py:103-131`, `client/ui/conversation_panel/media_files.py:905`, `client/ui/conversation_panel/bulk_messages.py:269`, `client/ui/media_
 - [P046-09](achados/P046.md) O cálculo da posição de cada erro de ortografia percorre o texto inteiro e congela a janela (confirmado) `client/core/spell_checker.py:557-586`, `client/core/spell_checker.py:649-681`, `client/core/emoticons.py:143-159`
+- [P047-02](achados/P047.md) Cada abertura das favoritas, ou dos dados de uma conversa, volta a decifrar todas as mensagens regravadas desde a última vez (confirmado) `client/core/star_storage.py:89-122`, `client/core/star_storage.py:141`, `client/core/database.py:1203-1213`, `client/core/database.py:1252-1258`, `client/ui/dialogs/conversation_starred_tab.py:95-115
 - [P049-01](achados/P049.md) Quando o guardião falha na hora, o programa ainda espera um minuto inteiro antes de avisar (confirmado) `client/core/update_install_guard.py:70-105`, `client/core/update_guard_launch.py:56-89`, `installer/update_guard.c:215-217`
 - [P051-04](achados/P051.md) O visualizador amplia cada quadro do vídeo até a tela na thread da janela, até 24 vezes por segundo (provável) `client/core/video_player.py:882-915`, `client/ui/media_viewer.py:40-51`, `client/ui/media_viewer.py:66-88`
 - [P051-07](achados/P051.md) A conversão de um status de áudio para WAV prende a janela por até um minuto (confirmado) `client/core/video_player.py:312-333`, `client/core/video_player.py:562`, `client/core/audio_transcode.py:46-63`, `client/core/audio_transcode.py:84-90`, `client/status_tab/status_media.py:69-70`, `cl
