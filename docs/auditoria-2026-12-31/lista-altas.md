@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 64
+# Achados de gravidade alta: 67
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 58
+## Bugs: 61
 
 ### .serena: 5
 
@@ -16,9 +16,11 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P008-01](achados/P008.md) Link do WhatsApp que abre o WinZapp fechado é perdido: o código que o abriria só roda depois do laço da janela (confirmado) `client/main.py:2168-2174`, `client/main.py:1288`, `client/main.py:1697`, `client/main_window/group_invitation_links.py:44`
 
-### client/api_patches: 2
+### client/api_patches: 4
 
+- [P015-01](achados/P015.md) Uma falha ao ler a lista de bloqueados pode derrubar o processo Node inteiro (provável) `client/api_patches/src/controller/deviceController.ts:931-946`, `client/main_window/contacts.py:471`, `client/main_window/sync.py:1907`
 - [P017-18](achados/P017.md) Item reservado de segurança (confirmado) `client/api_patches/src/controller/messageController.ts`
+- [P019-01](achados/P019.md) Item reservado de segurança (confirmado) `client/api_patches/src/middleware/errorHandler.ts`
 - [P020-01](achados/P020.md) No servidor Linux remoto, a ponte silencia no navegador o mesmo som que o PulseAudio deveria capturar (provável) `client/api_patches/src/util/callMediaBridge.ts:524-527`, `client/api_patches/src/util/callMediaBridge.ts:546-547`, `client/api_patches/src/util/callMediaBridge.ts:1878-1897`, `client/api_patches/src/
 
 ### client/core: 4
@@ -72,7 +74,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
-### client/ui/conversation_panel: 8
+### client/ui/conversation_panel: 9
 
 - [P113-01](achados/P113.md) Conversa aberta por trás do seletor de arquivos faz o anexo ser preparado para a pessoa errada (provável) `client/ui/conversation_panel/attachments.py:72-133`, `client/ui/conversation_panel/attachments.py:140-144`, `client/ui/conversation_panel/attachments.py:333-352`
 - [P113-02](achados/P113.md) Apagar um anexo enquanto o arquivo ainda está sendo copiado para o cache não impede o envio (confirmado) `client/ui/conversation_panel/attachments.py:534-538`, `client/core/message_queue.py:231-243`, `client/ui/conversation_panel/pending_cancel.py:52-90`
@@ -82,6 +84,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P118-03](achados/P118.md) Uma edição em qualquer conversa regrava todas as linhas da conversa aberta, e o leitor de telas pode reler a mensagem em foco (provável) `client/ui/conversation_panel/list_refresh.py:253-280`, `client/main_window/message_events.py:462-468`, `client/ui/conversation_panel/message_list.py:882-890`, `client/main_window/old_sticker_packs.py
 - [P122-01](achados/P122.md) “Ir para a mensagem citada” chama um método do banco que não existe e nunca acha uma mensagem fora da lista (confirmado) `client/ui/conversation_panel/message_menu.py:860-867`, `client/core/database_bridge.py:344`, `tests/test_goto_quoted_history.py:13-20`
 - [P122-26](achados/P122.md) Item reservado de segurança (confirmado) `client/ui/conversation_panel/message_menu.py`
+- [P128-01](achados/P128.md) Microfone ligado depois da primeira gravação não é usado, e tirar o microfone padrão pode impedir gravar até reiniciar (provável) `client/ui/conversation_panel/voice_recording.py:274-276`, `client/ui/conversation_panel/voice_recording.py:400-425`, `client/core/portaudio_session.py:44-47`, `client/status_tab/status_voice.py:103-1
 
 ## Desempenho: 6
 

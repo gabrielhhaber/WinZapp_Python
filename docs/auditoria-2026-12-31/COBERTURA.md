@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -79,7 +79,7 @@ Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/connection_state.py` linhas 1-686 de 686
 - `client/coord_locks.py` linhas 1-429 de 429
 
-### P007 (client): pendente
+### P007 (client): [concluída, 28 achados](achados/P007.md)
 
 - `client/countries.py` linhas 1-497 de 497
 - `client/installed_account_copy.py` linhas 1-388 de 388
@@ -147,7 +147,7 @@ Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/controller/chatListsController.ts` linhas 1-39 de 39
 - `client/api_patches/src/controller/commerceController.ts` linhas 1-356 de 356
 
-### P015 (client/api_patches): pendente
+### P015 (client/api_patches): [concluída, 31 achados](achados/P015.md)
 
 - `client/api_patches/src/controller/communityAdminController.ts` linhas 1-61 de 61
 - `client/api_patches/src/controller/communityCommentsController.ts` linhas 1-41 de 41
@@ -165,7 +165,7 @@ Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/controller/groupMembershipRequestsController.ts` linhas 1-109 de 109
 - `client/api_patches/src/controller/groupOperationsController.ts` linhas 1-125 de 125
 
-### P017 (client/api_patches): [concluída, 24 achados](achados/P017.md)
+### P017 (client/api_patches): [concluída, 25 achados](achados/P017.md)
 
 - `client/api_patches/src/controller/memberTagsController.ts` linhas 1-119 de 119
 - `client/api_patches/src/controller/messageController.ts` linhas 1-2135 de 2135
@@ -188,7 +188,7 @@ Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/errors/domain.ts` linhas 1-131 de 131
 - `client/api_patches/src/middleware/auth.ts` linhas 1-185 de 185
 
-### P019 (client/api_patches): pendente
+### P019 (client/api_patches): [concluída, 24 achados](achados/P019.md)
 
 - `client/api_patches/src/middleware/errorHandler.ts` linhas 1-68 de 68
 - `client/api_patches/src/middleware/instrumentation.ts` linhas 1-226 de 226
@@ -1332,7 +1332,7 @@ Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/audio_seek.py` linhas 1-100 de 100
 - `client/ui/conversation_panel/bookmarks.py` linhas 1-272 de 272
 
-### P114 (client/ui/conversation_panel): [em andamento, 37 achados](achados/P114.md)
+### P114 (client/ui/conversation_panel): [concluída, 37 achados](achados/P114.md)
 
 - `client/ui/conversation_panel/bulk_copy_files.py` linhas 1-127 de 127
 - `client/ui/conversation_panel/bulk_copy_plan.py` linhas 1-63 de 63
@@ -1463,7 +1463,7 @@ Partes concluídas: 53 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/typing_row.py` linhas 1-315 de 315
 - `client/ui/conversation_panel/unread_separator.py` linhas 1-337 de 337
 
-### P128 (client/ui/conversation_panel): pendente
+### P128 (client/ui/conversation_panel): [concluída, 29 achados](achados/P128.md)
 
 - `client/ui/conversation_panel/voice_recording.py` linhas 1-1508 de 2799
 
