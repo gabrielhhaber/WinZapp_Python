@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2425
+# Achados de gravidade baixa: 2435
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2093
+## Bugs: 2103
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 21
+### client/core/transcription: 31
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -994,6 +994,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P067-15](achados/P067.md) "Procurar" lista como modelos de transcrição arquivos do cache que não são (provável) `client/core/transcription/external_ggml.py:258-284`
 - [P067-16](achados/P067.md) Durante a carga de teste a barra de progresso fica parada em zero (confirmado) `client/core/transcription/external_job.py:208-252`, `client/core/transcription/external_job.py:270-273`, `client/ui/dialogs/transcription_progress.py:127-129`, `client/ui/dialogs/transcription_progre
 - [P067-17](achados/P067.md) Cancelar o teste de um modelo na placa só vale quando a carga termina, embora ela rode em um processo que pode ser encerrado (confirmado) `client/core/transcription/external_job.py:155-157`, `client/core/transcription/external_job.py:248-252`, `client/core/transcription/faster_whisper_backend.py:335-343`, `client/core/model_process.py:4
+- [P068-06](achados/P068.md) Outros erros da placa viram "erro interno" e não oferecem o processador (confirmado) `client/core/transcription/faster_whisper_backend.py:78-122`, `client/core/transcription/faster_whisper_backend.py:491-523`, `client/core/transcription/device.py:121-125`
+- [P068-08](achados/P068.md) A conta da placa ocupada ignora a precisão escolhida (confirmado) `client/core/transcription/gpu_gate.py:42-56`, `client/core/transcription/gpu_gate.py:109-126`, `client/core/transcription/job.py:302-321`
+- [P068-09](achados/P068.md) Para um modelo personalizado, a conta da placa ocupada usa sempre 2 GB (confirmado) `client/core/transcription/gpu_gate.py:28`, `client/core/transcription/gpu_gate.py:42-48`
+- [P068-10](achados/P068.md) Quando a placa fica livre durante a espera curta, a mensagem ainda roda no modelo menor ou no processador (confirmado) `client/core/transcription/message_run.py:515-538`, `client/core/transcription/job.py:302-315`, `client/core/transcription/gpu_gate.py:109-126`
+- [P068-11](achados/P068.md) "Usar o processador" pode carregar um modelo que já se sabe não caber na memória (confirmado) `client/core/transcription/message_run.py:527-532`, `client/core/transcription/job.py:313-321`, `client/core/transcription/preferences.py:925-952`
+- [P068-13](achados/P068.md) Dois modelos de outras pastas com o mesmo nome são lidos iguais nas listas e nas perguntas (confirmado) `client/core/transcription/external_view.py:152-168`, `client/core/transcription/external_view.py:208-226`, `client/core/transcription/external_view.py:256-272`, `client/core/transcription/external_mo
+- [P068-14](achados/P068.md) Transcrições em chinês, japonês e tailandês ganham espaços no meio das frases (confirmado) `client/core/transcription/faster_whisper_backend.py:384-390`, `client/core/transcription/faster_whisper_backend.py:409-410`, `client/core/transcription/whisper_cpp_backend.py:227`
+- [P068-15](achados/P068.md) Um modelo personalizado só de inglês transcreve qualquer idioma como inglês, sem aviso (confirmado) `client/core/transcription/external_models.py:67-73`, `client/core/transcription/external_models.py:761-767`, `client/core/transcription/faster_whisper_backend.py:341-343`, `client/core/transcription/
+- [P068-16](achados/P068.md) Um processo de modelo que já morreu ainda conta como modelo na placa (confirmado) `client/core/transcription/faster_whisper_backend.py:187-189`, `client/core/transcription/faster_whisper_backend.py:478-481`, `client/core/transcription/gpu_gate.py:113-117`
+- [P068-17](achados/P068.md) Cancelar no começo da transcrição de um áudio longo só vale depois de o arquivo inteiro ser analisado (provável) `client/core/transcription/faster_whisper_backend.py:370-383`, `client/core/transcription/faster_whisper_backend.py:437-451`, `client/core/transcription/job.py:23-32`
 
 ### client/data: 12
 

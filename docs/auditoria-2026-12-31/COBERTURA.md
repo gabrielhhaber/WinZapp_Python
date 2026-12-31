@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 146 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 147 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -966,7 +966,7 @@ Partes concluídas: 146 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/transcription/external_ggml.py` linhas 1-310 de 310
 - `client/core/transcription/external_job.py` linhas 1-355 de 355
 
-### P068 (client/core/transcription): pendente
+### P068 (client/core/transcription): [concluída, 17 achados](achados/P068.md)
 
 - `client/core/transcription/external_models.py` linhas 1-1333 de 1333
 - `client/core/transcription/external_view.py` linhas 1-323 de 323

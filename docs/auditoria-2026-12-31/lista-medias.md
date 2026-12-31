@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1362
+# Achados de gravidade média: 1369
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1174
+## Bugs: 1180
 
 ### .: 13
 
@@ -489,7 +489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 7
+### client/core/transcription: 13
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
@@ -498,6 +498,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P067-03](achados/P067.md) Sem o ctranslate2 funcionando, o whisper.cpp nunca usa a placa de vídeo e diz que não há placa (confirmado) `client/core/transcription/device.py:333-366`, `client/core/transcription/device.py:651-672`, `client/core/transcription/whisper_cpp_builds.py:270-286`
 - [P067-04](achados/P067.md) No macOS a memória nunca é medida, e a escolha automática fica no menor modelo instalado (provável) `client/core/transcription/device.py:1177-1182`, `client/core/transcription/device.py:525-532`, `client/core/transcription/preferences.py:1031-1042`
 - [P067-05](achados/P067.md) Testar um modelo personalizado carrega um segundo modelo ao lado do que está na memória, e a falta de memória é atribuída ao modelo novo (confirmado) `client/core/transcription/external_job.py:208-252`, `client/core/transcription/external_ggml.py:163-166`, `client/core/transcription/faster_whisper_backend.py:327-341`, `client/core/transcription/job
+- [P068-01](achados/P068.md) No modo automático, o modelo que o próprio WinZapp deixou na memória faz a transcrição seguinte escolher um modelo menor, ou dizer que não há modelo (confirmado) `client/core/transcription/message_run.py:167`, `client/core/transcription/message_run.py:378-402`, `client/core/transcription/message_run.py:515-538`, `client/core/transcription/gpu_gate.py:59-70`, `
+- [P068-02](achados/P068.md) Depois de trocar os arquivos de um modelo externo e verificar de novo, as transcrições continuam com o modelo antigo (confirmado) `client/core/transcription/faster_whisper_backend.py:237-255`, `client/core/transcription/external_models.py:760-767`, `client/core/transcription/whisper_cpp_server.py:89-97`, `client/core/transcripti
+- [P068-03](achados/P068.md) Ao trocar de modelo, o novo é carregado com o antigo ainda na memória, e a falta de memória é atribuída ao novo (provável) `client/core/transcription/faster_whisper_backend.py:257-283`, `client/core/transcription/job.py:356-362`
+- [P068-04](achados/P068.md) Trocar de componente deixa o modelo do outro carregado, e a fila automática espera sem fim pela placa que o próprio WinZapp ocupa (confirmado) `client/core/transcription/gpu_gate.py:81-106`, `client/core/transcription/gpu_gate.py:113-126`, `client/core/transcription/backend.py:198-200`, `client/core/transcription/whisper_cpp_backend.py:153-1
+- [P068-05](achados/P068.md) Um erro da placa durante a transcrição deixa o modelo com defeito guardado, e todas as seguintes falham (provável) `client/core/transcription/faster_whisper_backend.py:360-368`, `client/core/transcription/faster_whisper_backend.py:252-254`, `client/core/transcription/faster_whisper_backend.py:398-404`, `client/cor
+- [P068-07](achados/P068.md) Um modelo personalizado sem `preprocessor_config.json` passa no teste, fica "pronto" e falha em toda transcrição (provável) `client/core/transcription/external_models.py:386-419`, `client/core/transcription/external_models.py:502-525`, `client/core/transcription/faster_whisper_backend.py:335-347`
 
 ### client/data: 8
 
@@ -1244,7 +1250,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 188
+## Desempenho: 189
 
 ### .: 2
 
@@ -1330,9 +1336,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-05](achados/P064.md) A leitura dos históricos continua depois de já estar perdida, e o limite de 100 mil só é descoberto no meio (confirmado) `client/core/storage_manager/references.py:53-106`
 - [P064-06](achados/P064.md) Cada arquivo varrido é comparado com todas as raízes, e os modelos externos acrescentam centenas delas (confirmado) `client/core/storage_manager/scan.py:41-45`, `client/core/storage_manager/scan.py:71`, `client/core/storage_manager/types.py:27-31`, `client/core/storage_manager/model_roots.py:10-25`
 
-### client/core/transcription: 1
+### client/core/transcription: 2
 
 - [P066-03](achados/P066.md) Com a placa de vídeo ocupada, a fila decifra e converte o mesmo áudio a cada minuto, e baixa o mesmo status de novo (confirmado) `client/core/transcription/auto_queue.py:101`, `client/core/transcription/auto_queue.py:606-609`, `client/core/transcription/job.py:250-259`, `client/core/transcription/job.py:292-312`, `client/core/t
+- [P068-12](achados/P068.md) No processador, o faster-whisper usa só quatro linhas de execução, qualquer que seja o computador (provável) `client/core/transcription/faster_whisper_backend.py:309-312`, `client/core/transcription/whisper_cpp_cli.py:38-42`, `client/core/text_translation/local_engine.py:219-220`
 
 ### client/data: 3
 
