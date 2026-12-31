@@ -135,7 +135,13 @@ class TestTheDefaultsAreOneThing:
                                          preferences.SETTING_AUTO_MAX_AGE_MINUTES,
                                          # A checkbox: no age limit for the
                                          # local automatic transcription.
-                                         preferences.SETTING_AUTO_ANY_AGE}
+                                         preferences.SETTING_AUTO_ANY_AGE,
+                                         # The automatic queue's checkboxes:
+                                         # each one is on or off.
+                                         preferences.SETTING_AUTO_RESUME_PENDING,
+                                         preferences.SETTING_AUTO_OPEN_CHAT_FIRST,
+                                         preferences.SETTING_AUTO_HOLD_MODEL,
+                                         preferences.SETTING_AUTO_ANNOUNCE_QUEUE}
         ), "a third setting became an exception without saying why"
 
     def test_keeping_the_model_loaded_is_a_bool_and_starts_off(self):
