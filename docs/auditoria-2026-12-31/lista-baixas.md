@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2622
+# Achados de gravidade baixa: 2634
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2272
+## Bugs: 2282
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 222
+### client/ui/dialogs: 232
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2026,6 +2026,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-31](achados/P137.md) Conversa guardada sem o bloco de mensagens impede a janela de abrir (provável) `client/ui/dialogs/conversation_data_dialog.py:1317-1321`, `client/ui/dialogs/conversation_data_dialog.py:826`, `client/main_window/sync.py:684-694`
 - [P137-32](achados/P137.md) Falha ao ler o histórico de mídias passa por lista completa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1499-1511`, `client/ui/dialogs/conversation_data_dialog.py:1541-1552`, `client/ui/dialogs/conversation_data_dialog.py:1302-1321`
 - [P137-34](achados/P137.md) Os dados de um canal do WhatsApp são mostrados como os de uma pessoa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:161-188`, `client/ui/dialogs/conversation_data_dialog.py:954-958`, `client/ui/dialogs/conversation_data_dialog.py:348-357`, `client/core/utils.py:2029-20
+- [P138-03](achados/P138.md) Depois de uma falha de leitura, digitar na pesquisa faz a aba dizer que não há favoritas (confirmado) `client/ui/dialogs/conversation_starred_tab.py:118-128`, `client/ui/dialogs/conversation_starred_tab.py:151-170`, `client/ui/dialogs/starred_messages.py:140-145`, `client/ui/dialogs/starred_messages.p
+- [P138-04](achados/P138.md) Tirar uma favorita durante uma pesquisa troca a contagem dos resultados pela do total (confirmado) `client/ui/dialogs/conversation_starred_tab.py:181-185`, `client/ui/dialogs/conversation_starred_tab.py:229-238`, `client/ui/dialogs/starred_messages.py:225-234`
+- [P138-05](achados/P138.md) Marcar, desmarcar ou apagar na aba Mídia não atualiza a aba Favoritas da mesma janela (confirmado) `client/ui/dialogs/conversation_starred_tab.py:94-95`, `client/ui/dialogs/conversation_data_dialog.py:90`, `client/ui/dialogs/conversation_data_dialog.py:1847-1875`, `client/ui/conversation_panel/mess
+- [P138-06](achados/P138.md) Tirar a estrela de uma favorita guardada no outro endereço da conversa não atualiza a conversa aberta (provável) `client/ui/dialogs/conversation_starred_tab.py:220-227`, `client/ui/conversation_panel/message_stars.py:86-113`, `client/core/star_storage.py:136-152`
+- [P138-07](achados/P138.md) A pesquisa de mídias não encontra palavras que a própria linha lê (confirmado) `client/ui/dialogs/conversation_media_search.py:19-25`, `client/ui/conversation_panel/message_rendering.py:443-466`, `client/core/utils.py:409-417`, `client/core/utils.py:467`
+- [P138-09](achados/P138.md) Um toque que sumiu aparece como "Padrão", mas toca mesmo com o evento desligado (confirmado) `client/ui/dialogs/conversation_edit_alerts.py:41-47`, `client/ui/dialogs/conversation_edit_alerts.py:147-153`, `client/ui/dialogs/conversation_edit_alerts.py:168-172`, `client/core/edit_alerts.py:130
+- [P138-10](achados/P138.md) Passar pelas opções de som com as setas apaga o caminho do arquivo personalizado (confirmado) `client/ui/dialogs/conversation_edit_alerts.py:147-153`, `client/ui/dialogs/conversation_edit_alerts.py:168-177`, `client/core/edit_alerts.py:120-127`, `client/ui/dialogs/conversation_data_dialog.py:5
+- [P138-11](achados/P138.md) Mostrar e esconder o campo de arquivo não reorganiza os controles da janela de avisos de edição (provável) `client/ui/dialogs/conversation_edit_alerts.py:125-131`, `client/ui/dialogs/conversation_edit_alerts.py:155-166`, `client/ui/dialogs/conversation_data_dialog.py:549-555`
+- [P138-12](achados/P138.md) O som próprio das edições fica com a versão antiga do arquivo até reiniciar (não confirmado) `client/ui/dialogs/conversation_edit_alerts.py:168-172`, `client/main_window/edit_alerts.py:73-83`, `client/ui/dialogs/conversation_data_dialog.py:588-590`
+- [P138-13](achados/P138.md) Desmarcar todos os campos do formato de cópia copia tudo, sem avisar (confirmado) `client/ui/dialogs/copy_format_dialog.py:63-64`, `client/ui/dialogs/copy_format_dialog.py:69-96`, `client/core/message_copy_format.py:24-37`
 - [P139-02](achados/P139.md) Com a interface em português, palavras de outros idiomas passam na frente: "boné" traz osso e "buquê" traz navio (confirmado) `client/ui/dialogs/emoji_picker.py:36-231`, `client/ui/dialogs/emoji_picker.py:173`, `client/ui/dialogs/emoji_picker.py:2120-2127`, `client/ui/dialogs/emoji_picker.py:2424-2432`
 - [P139-04](achados/P139.md) Quatorze emojis dos dois últimos Unicode não têm nome em inglês, porque o Python 3.13 não os conhece (confirmado) `client/ui/dialogs/emoji_picker.py:17-19`, `client/ui/dialogs/emoji_picker.py:33-35`, `client/ui/dialogs/emoji_picker.py:2151-2156`
 - [P139-05](achados/P139.md) Muitas bandeiras não são achadas pelo nome do país fora do português (confirmado) `client/ui/dialogs/emoji_picker.py:219-231`, `client/ui/dialogs/emoji_picker.py:1855-2117`
@@ -2342,7 +2352,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 350
+## Desempenho: 352
 
 ### .: 4
 
@@ -2679,7 +2689,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 16
+### client/ui/dialogs: 18
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2694,6 +2704,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P136-27](achados/P136.md) A lista de contatos é refeita linha por linha na thread da janela a cada pesquisa (confirmado) `client/ui/dialogs/contact_list_picker.py:158-191`, `client/core/utils.py:137-170`
 - [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
+- [P138-02](achados/P138.md) Cada menção a alguém desconhecido em uma favorita abre uma thread de consulta (confirmado) `client/ui/dialogs/starred_messages.py:42-46`, `client/ui/dialogs/conversation_starred_tab.py:129`, `client/ui/conversation_panel/message_rendering.py:368-387`, `client/ui/conversation_panel/message_r
+- [P138-08](achados/P138.md) A janela de avisos de edição confere o arquivo no disco a cada tecla digitada no caminho (confirmado) `client/ui/dialogs/conversation_edit_alerts.py:155-166`, `client/ui/dialogs/conversation_edit_alerts.py:185-187`, `client/core/alert_tones.py:79-94`, `client/ui/dialogs/conversation_data_dialog.py:599
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`

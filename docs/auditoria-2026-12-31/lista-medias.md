@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1444
+# Achados de gravidade média: 1446
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1251
+## Bugs: 1252
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 111
+### client/ui/dialogs: 112
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1144,6 +1144,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-17](achados/P137.md) Remover, promover ou rebaixar volta para o primeiro participante e não diz que deu certo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1253`, `client/ui/dialogs/conversation_data_dialog.py:2134-2141`
 - [P137-29](achados/P137.md) Enter em um participante pode abrir a conversa com a janela modal ainda ativa (não confirmado) `client/ui/dialogs/conversation_data_dialog.py:2056-2062`, `client/ui/dialogs/common_groups_tab.py:96-104`, `client/ui/dialogs/conversation_starred_tab.py:13-17`, `client/ui/dialogs/conversation_starr
 - [P137-30](achados/P137.md) Salvar, editar ou apagar o contato destrói o botão que tinha o foco (provável) `client/ui/dialogs/conversation_data_dialog.py:1925-1954`, `client/ui/dialogs/conversation_data_dialog.py:1981-1986`, `client/ui/dialogs/conversation_data_dialog.py:2012-2016`, `client/ui/dialogs/conv
+- [P138-14](achados/P138.md) Item reservado de segurança (confirmado) `client/ui/dialogs/conversation_starred_tab.py`
 - [P139-01](achados/P139.md) O nome do emoji em português vale menos que um apelido de outro emoji, e "sol", "estrela", "óculos" e "Peru" trazem outra coisa em primeiro (confirmado) `client/ui/dialogs/emoji_picker.py:234-240`, `client/ui/dialogs/emoji_picker.py:36-231`, `client/ui/dialogs/emoji_picker.py:2424-2432`, `client/ui/dialogs/emoji_picker.py:2544-2551`
 - [P139-03](achados/P139.md) Em espanhol e polonês as palavras mais comuns não acham nada ou acham coisa sem relação, e em português de Portugal faltam as palavras locais (confirmado) `client/ui/dialogs/emoji_picker.py:33-231`
 - [P140-02](achados/P140.md) Trocar a categoria com texto na busca não muda nada: a lista continua com os resultados da busca (confirmado) `client/ui/dialogs/emoji_picker.py:2770-2772`, `client/ui/dialogs/emoji_picker.py:2680-2724`, `client/ui/dialogs/emoji_picker.py:2513-2517`
@@ -1321,7 +1322,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 193
+## Desempenho: 194
 
 ### .: 2
 
@@ -1529,7 +1530,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P125-22](achados/P125.md) "Continuar de onde parou" pode fazer a abertura ler até cinco mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/reading_position.py:64-68`, `client/core/reading_position.py:37-39`, `client/core/reading_position.py:137-152`, `client/ui/conversation_panel/conversation_navigation.py:2
 - [P128-15](achados/P128.md) Iniciar o PortAudio na primeira gravação trava a janela (confirmado) `client/ui/conversation_panel/voice_recording.py:274-287`, `client/core/portaudio_session.py:18-43`
 
-### client/ui/dialogs: 9
+### client/ui/dialogs: 10
 
 - [P130-21](achados/P130.md) O texto de um PDF inteiro, sem limite de tamanho, é entregue ao leitor de telas em uma única fala (provável) `client/ui/dialogs/ai_local_actions.py:72-87`, `client/core/ai_media/local_text.py:155-175`, `client/core/accessible_speech.py:105-126`
 - [P134-11](achados/P134.md) Percorrer as comunidades com as setas dispara uma thread e um pedido por linha, e cada resposta refaz as duas listas (confirmado) `client/ui/dialogs/communities.py:318-335`, `client/ui/dialogs/communities.py:343-365`, `client/ui/dialogs/communities.py:298-316`, `client/ui/dialogs/background_work.py:52-68`
@@ -1538,6 +1539,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-08](achados/P137.md) Pesquisar e montar linhas da aba Mídia varre a conversa aberta para cada remetente sem nome (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1331-1345`, `client/ui/dialogs/conversation_media_search.py:10-21`, `client/ui/conversation_panel/message_rendering.py:88-116`, `client/core/message_id_i
 - [P137-15](achados/P137.md) Trocar o nome do grupo, promover ou editar um contato relê todo o histórico de mídias do banco (confirmado) `client/ui/dialogs/conversation_data_dialog.py:838-843`, `client/ui/dialogs/conversation_data_dialog.py:883-887`, `client/ui/dialogs/conversation_data_dialog.py:1489-1514`, `client/core/group_media_hi
 - [P137-18](achados/P137.md) A lista de participantes é montada e repintada por inteiro na thread da janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1235`, `client/ui/dialogs/conversation_data_dialog.py:1121-1149`, `client/ui/dialogs/conversation_data_dialog.py:1062-1082`
+- [P138-01](achados/P138.md) Todas as favoritas da conversa são montadas de uma vez na thread da janela, mesmo que ninguém abra a aba (provável) `client/ui/dialogs/conversation_starred_tab.py:92-95`, `client/ui/dialogs/conversation_starred_tab.py:114-133`, `client/ui/dialogs/starred_messages.py:34-60`, `client/ui/conversation_panel/message_ren
 - [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
