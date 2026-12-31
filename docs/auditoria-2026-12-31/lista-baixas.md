@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1953
+# Achados de gravidade baixa: 1968
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1672
+## Bugs: 1684
 
 ### .serena: 8
 
@@ -1636,7 +1636,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-23](achados/P152.md) A pasta nova só é registrada depois que todos os modelos foram movidos, e nada do resto de Configurações foi salvo até lá (confirmado) `client/ui/dialogs/transcription_tab.py:1873-1876`, `client/ui/dialogs/settings_dialog.py:4982-5007`
 - [P152-24](achados/P152.md) Depois de trocar o idioma e aplicar, o botão OK das janelas de pastas, CUDA e whisper.cpp fica no idioma antigo (confirmado) `client/ui/dialogs/transcription_tab.py:1928`, `client/ui/dialogs/transcription_windows.py:115-119`, `client/ui/dialogs/settings_pages.py:86-89`
 
-### neonize_bridge: 73
+### neonize_bridge: 85
 
 - [P166-10](achados/P166.md) Uma mensagem de botão com JSON inesperado derruba as ações de pedido da conversa inteira (confirmado) `neonize_bridge/commerce_orders.py:103-109`, `neonize_bridge/commerce_orders.py:128-152`, `neonize_bridge/commerce_orders.py:200-206`, `neonize_bridge/commerce_orders.py:252-254`
 - [P166-11](achados/P166.md) Pedido com mais de 300 mensagens depois dele não pode mais ser confirmado (confirmado) `neonize_bridge/commerce_orders.py:128-135`, `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:240-251`
@@ -1682,6 +1682,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P170-19](achados/P170.md) Instalação interrompida deixa a marca dizendo que o neonize está em dia (confirmado) `neonize_bridge/prepare.py:203-209`, `neonize_bridge/build_neonize.py:578-595`, `winzapp_tools/bridge_build.py:97-104`
 - [P170-20](achados/P170.md) Rodar o preparo de novo não conserta um ambiente virtual incompleto (confirmado) `neonize_bridge/prepare.py:18-20`, `neonize_bridge/prepare.py:182-187`
 - [P170-21](achados/P170.md) Eventos já a caminho podem entrar na fila guardada depois de ela ser esvaziada na desconexão da conta (provável) `neonize_bridge/pending_events.py:64-79`, `neonize_bridge/server.py:772-777`, `neonize_bridge/server.py:865-875`, `neonize_bridge/server.py:2433-2445`
+- [P172-08](achados/P172.md) Status das últimas 24 horas enviados pelo telefone no pareamento são ignorados (provável) `neonize_bridge/server.py:1687-1834`, `neonize_bridge/history_resume.py:152`
+- [P172-11](achados/P172.md) Exclusão no telefone que cobre só parte das mensagens não remove nada (confirmado) `neonize_bridge/server.py:1298-1307`
+- [P172-16](achados/P172.md) Menções na edição de legenda são ignoradas no envio (confirmado) `neonize_bridge/server.py:518-534`, `client/main_window/message_actions.py:75-91`
+- [P172-17](achados/P172.md) Edição de mensagem que chega cifrada é descartada sem registro (não confirmado) `neonize_bridge/server.py:1063-1076`, `neonize_bridge/events.py:157-172`, `neonize_bridge/msgmap.py:418-420`
+- [P172-27](achados/P172.md) Reação, voto ou edição mais antiga que chega atrasada substitui a mais nova (confirmado) `neonize_bridge/server.py:330-331`, `neonize_bridge/server.py:498-501`, `neonize_bridge/server.py:615`, `neonize_bridge/store.py:701-710`, `neonize_bridge/store.py:739-749`
+- [P172-28](achados/P172.md) A mesma pessoa pode aparecer duas vezes nas reações e nos votos (provável) `neonize_bridge/server.py:328-331`, `neonize_bridge/server.py:610-615`, `neonize_bridge/server.py:758-765`
+- [P172-29](achados/P172.md) Autoria da mensagem alvo de uma reação é deduzida errada em grupo (confirmado) `neonize_bridge/server.py:298-310`
+- [P172-30](achados/P172.md) Mensagem apagada para todos continua podendo ser encaminhada com a mídia (confirmado) `neonize_bridge/server.py:555-587`, `neonize_bridge/server.py:403`, `neonize_bridge/store.py:645-662`
+- [P172-31](achados/P172.md) Vídeo redondo encaminhado vira vídeo comum, e a contagem de encaminhamentos volta a 1 (confirmado) `neonize_bridge/server.py:570-587`, `neonize_bridge/msgmap.py:108-137`, `neonize_bridge/forwarding.py:118-128`
+- [P172-32](achados/P172.md) Fechar a conta logo ao abrir pode deixar um cliente sem dono gerando QR (provável) `neonize_bridge/server.py:1440-1447`, `neonize_bridge/server.py:1500-1504`, `neonize_bridge/server.py:824-831`
+- [P172-33](achados/P172.md) Conversas fixadas em outro aparelho recebem a hora em que a ponte soube, e a ordem se perde (confirmado) `neonize_bridge/server.py:1262-1272`, `neonize_bridge/server.py:1965-1967`
+- [P172-34](achados/P172.md) O log da ponte recebe o nome da sessão e o caminho completo da pasta do usuário (confirmado) `neonize_bridge/server.py:839-840`, `neonize_bridge/session_lifecycle.py:182-192`
 - [P174-07](achados/P174.md) Reação, voto, resposta a evento e fixação gravam a que chega por último, não a mais nova (provável) `neonize_bridge/store.py:701-722`, `neonize_bridge/store.py:739-749`, `neonize_bridge/store.py:785-791`, `neonize_bridge/server.py:317-331`, `neonize_bridge/server.py:603-615`
 - [P174-08](achados/P174.md) A mesma pessoa pode ter duas reações ou dois votos, um pelo número e outro pelo LID (não confirmado) `neonize_bridge/store.py:44-46`, `neonize_bridge/store.py:36-38`, `neonize_bridge/server.py:327-331`, `neonize_bridge/server.py:612-615`, `neonize_bridge/server.py:633-655`
 - [P174-11](achados/P174.md) Configuração de status sem modo definido é lida como 'compartilhar somente com' (não confirmado) `neonize_bridge/status_privacy.py:68-75`, `neonize_bridge/status_privacy.py:108-111`, `neonize_bridge/app_state_mirror.py:331-341`
@@ -1712,7 +1724,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 281
+## Desempenho: 284
 
 ### .serena: 1
 
@@ -2004,7 +2016,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 
-### neonize_bridge: 24
+### neonize_bridge: 27
 
 - [P166-15](achados/P166.md) Rotas de carrinho e de comentários leem disco e banco no laço de eventos da ponte (confirmado) `neonize_bridge/comment_routes.py:93`, `neonize_bridge/comment_routes.py:102-122`, `neonize_bridge/comment_routes.py:189-190`, `neonize_bridge/commerce_cart.py:182-215`, `neonize_bridge/commerce_cart.
 - [P166-16](achados/P166.md) Cada comentário recebido relê e ordena todos os comentários do grupo (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:1055-1061`, `neonize_bridge/store.py:55`
@@ -2024,6 +2036,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P170-14](achados/P170.md) Blocos do histórico são serializados de novo e lidos mais de uma vez só para procurar campos ausentes (confirmado) `neonize_bridge/omitted_history.py:125-142`, `neonize_bridge/omitted_history.py:169-183`, `neonize_bridge/omitted_history.py:212-247`, `neonize_bridge/server.py:1639-1651`, `neonize_bridge/server.py:1
 - [P170-22](achados/P170.md) A leitura do próprio perfil faz três consultas em fila, e uma lenta faz perder as que deram certo (confirmado) `neonize_bridge/profile_privacy.py:146-165`, `client/main_window/whatsapp_profile.py:28-29`
 - [P170-23](achados/P170.md) A digitação em grupos é guardada mas nunca lida (confirmado) `neonize_bridge/presence.py:261-266`, `neonize_bridge/presence.py:103-105`, `neonize_bridge/presence.py:138-141`
+- [P172-23](achados/P172.md) Cada reconexão refaz a carga completa de grupos, nomes e coleções (confirmado) `neonize_bridge/server.py:857-858`, `neonize_bridge/server.py:1858-1868`, `neonize_bridge/server.py:2106-2123`
+- [P172-24](achados/P172.md) Cópias das minhas listas de transmissão no histórico fazem um commit cada (confirmado) `neonize_bridge/server.py:1801-1814`, `neonize_bridge/store.py:443-452`
+- [P172-25](achados/P172.md) Lote de conversas omitidas é decodificado várias vezes (confirmado) `neonize_bridge/server.py:1639-1651`, `neonize_bridge/server.py:1698`, `neonize_bridge/omitted_history.py:215-257`
 - [P174-15](achados/P174.md) O banco da ponte só cresce: status vencidos, recibos e publicações de canal nunca são removidos (confirmado) `neonize_bridge/store.py:47-49`, `neonize_bridge/store.py:58-62`, `neonize_bridge/store.py:68-71`, `neonize_bridge/store.py:874-890`, `neonize_bridge/store.py:1316-1334`, `neonize_bridge/server.py:341
 - [P174-17](achados/P174.md) Busca de publicação de canal por id varre a tabela inteira (confirmado) `neonize_bridge/store.py:861-871`, `neonize_bridge/store.py:918-937`, `neonize_bridge/store.py:58-62`, `neonize_bridge/server.py:556-570`
 - [P174-18](achados/P174.md) Cada página de mensagens agrupa todos os comentários do banco (confirmado) `neonize_bridge/store.py:970-994`, `neonize_bridge/store.py:1048-1053`

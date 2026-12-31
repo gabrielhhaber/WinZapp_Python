@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 121 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 122 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2031,7 +2031,7 @@ Partes concluídas: 121 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/security_code.py` linhas 1-136 de 136
 - `neonize_bridge/send_log.py` linhas 1-32 de 32
 
-### P172 (neonize_bridge): pendente
+### P172 (neonize_bridge): [concluída, 34 achados](achados/P172.md)
 
 - `neonize_bridge/server.py` linhas 1-1857 de 3926
 
