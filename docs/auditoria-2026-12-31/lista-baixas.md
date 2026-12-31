@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2492
+# Achados de gravidade baixa: 2512
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2153
+## Bugs: 2171
 
 ### .: 40
 
@@ -1874,8 +1874,26 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 103
+### client/ui/dialogs: 121
 
+- [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
+- [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
+- [P130-09](achados/P130.md) Shift+Insert não cola no campo de telefone, e o caractere recusado some sem aviso (confirmado) `client/ui/dialogs/add_member_dialog.py:170-192`
+- [P130-10](achados/P130.md) Quando só parte das pessoas entra no grupo, a mensagem diz que houve erro e não conta quem entrou (confirmado) `client/ui/dialogs/add_member_dialog.py:252-276`, `client/main_window/groups.py:745-771`
+- [P130-11](achados/P130.md) A lista para adicionar membros mostra a própria pessoa e quem já está no grupo (confirmado) `client/ui/dialogs/add_member_dialog.py:109`, `client/ui/dialogs/contact_list_picker.py:54-64`
+- [P130-14](achados/P130.md) Na escolha do grupo, confirmar sem seleção não diz nada, e uma falha deixa o foco perdido (confirmado) `client/ui/dialogs/add_member_dialog.py:296-300`, `client/ui/dialogs/add_member_dialog.py:357-365`, `client/ui/dialogs/add_member_dialog.py:381-388`
+- [P130-15](achados/P130.md) O filtro de conversas apagadas na escolha do grupo lê um lugar que não é mais usado (confirmado) `client/ui/dialogs/add_member_dialog.py:330-333`, `client/main_window/sync.py:470-475`, `client/main_window/chat_actions.py:586-602`
+- [P130-16](achados/P130.md) Uma porta inválida digitada para o outro motor impede o OK e o aviso leva ao campo errado (confirmado) `client/ui/dialogs/advanced_tab.py:234-254`, `client/ui/dialogs/settings_dialog.py:3617-3634`
+- [P130-23](achados/P130.md) Esc com a lista de análises aberta fecha a janela inteira e apaga a resposta (provável) `client/ui/dialogs/ai_result_dialog.py:433-444`, `client/ui/dialogs/ai_result_dialog.py:706-724`, `client/core/type_ahead_controls.py:31-40`
+- [P130-24](achados/P130.md) Cancelar um pedido não diz que foi cancelado (confirmado) `client/ui/dialogs/ai_result_dialog.py:628-636`
+- [P130-26](achados/P130.md) A leitura de texto no computador usa a cópia reduzida feita para os provedores (confirmado) `client/ui/dialogs/ai_local_actions.py:103-112`, `client/core/ai_media/image_input.py:36-45`
+- [P130-27](achados/P130.md) Lendo um PDF só no computador, não há botão para tentar de novo depois de falhar ou cancelar (confirmado) `client/ui/dialogs/ai_result_dialog.py:266-314`, `client/ui/dialogs/ai_result_dialog.py:331-332`, `client/ui/dialogs/ai_media_modes.py:79-83`
+- [P130-28](achados/P130.md) Recusar o envio da legenda impede também a descrição sem ela (confirmado) `client/ui/dialogs/ai_result_dialog.py:486-499`, `client/ui/dialogs/ai_media_modes.py:85-109`
+- [P130-29](achados/P130.md) O consentimento da janela vale como sim ou não, sem dizer para quais provedores (provável) `client/ui/dialogs/ai_result_dialog.py:390-407`, `client/ui/dialogs/ai_media_modes.py:91-94`, `client/ui/dialogs/ai_full_video.py:150-152`
+- [P130-30](achados/P130.md) A janela de consentimento fala em mídia mesmo quando o que vai ser enviado é texto (confirmado) `client/ui/dialogs/ai_result_dialog.py:104-109`, `client/ui/dialogs/ai_result_dialog.py:122-129`, `client/ui/dialogs/ai_text_result_dialog.py:119`
+- [P130-32](achados/P130.md) Buscar modelos, testar a conexão e ocultar a chave não dizem nada ao começar (confirmado) `client/ui/dialogs/ai_provider_models.py:83-89`, `client/ui/dialogs/ai_local_provider_dialog.py:230-238`, `client/ui/dialogs/ai_local_provider_dialog.py:288-300`
+- [P130-33](achados/P130.md) A chave do servidor local pode voltar ou sumir ao mudar o endereço e desfazer a mudança (confirmado) `client/ui/dialogs/ai_local_provider_dialog.py:61-68`, `client/ui/dialogs/ai_local_provider_dialog.py:264-274`, `client/ui/dialogs/ai_local_settings.py:44-60`
+- [P130-34](achados/P130.md) A referência da IA diz que recusar o consentimento fecha a janela, e não fecha (confirmado) `docs/reference/ai-media.md:380-381`, `client/ui/dialogs/ai_result_dialog.py:494-497`
 - [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
 - [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
 - [P135-10](achados/P135.md) Depois do erro ao iniciar o QR, a janela diz que está gerando o código e 25 segundos depois avisa outra falha (confirmado) `client/ui/dialogs/connect.py:1108-1110`, `client/ui/dialogs/connect.py:934-962`
@@ -2223,7 +2241,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 339
+## Desempenho: 341
 
 ### .: 4
 
@@ -2560,8 +2578,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 5
+### client/ui/dialogs: 7
 
+- [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
+- [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
 - [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`

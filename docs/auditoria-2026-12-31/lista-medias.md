@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1391
+# Achados de gravidade média: 1404
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1200
+## Bugs: 1212
 
 ### .: 13
 
@@ -1067,8 +1067,20 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 60
+### client/ui/dialogs: 72
 
+- [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
+- [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
+- [P130-04](achados/P130.md) Enter sobre um contato ou um grupo da lista não faz nada (provável) `client/ui/dialogs/add_member_dialog.py:109`, `client/ui/dialogs/add_member_dialog.py:115-121`, `client/ui/dialogs/add_member_dialog.py:309-313`, `client/ui/dialogs/add_member_dialog.py:324`, `client/
+- [P130-05](achados/P130.md) Fechar a janela antes da resposta esconde o resultado de adicionar membros (confirmado) `client/ui/dialogs/add_member_dialog.py:248-276`, `client/ui/dialogs/add_member_dialog.py:367-388`, `client/ui/conversation_panel/chat_menu.py:440-445`, `client/ui/dialogs/conversation_data_dialog.py:
+- [P130-07](achados/P130.md) Um número colado com o código de outro país recebe também o código do país escolhido na lista (confirmado) `client/ui/dialogs/add_member_dialog.py:30-60`, `client/ui/dialogs/call_invite.py:41-52`
+- [P130-12](achados/P130.md) "Adicionar a um grupo" oferece grupos de que a pessoa saiu ou em que não pode adicionar, sem ordem nem pesquisa (confirmado) `client/ui/dialogs/add_member_dialog.py:327-355`, `client/main_window/group_membership.py:32-33`
+- [P130-13](achados/P130.md) Item reservado de segurança (confirmado) `client/ui/dialogs/add_member_dialog.py`
+- [P130-17](achados/P130.md) O texto lido no computador ou a resposta a uma pergunta pode ser gravado na mensagem como se fosse a descrição (confirmado) `client/ui/dialogs/ai_result_dialog.py:428-431`, `client/ui/dialogs/ai_result_dialog.py:587-595`, `client/ui/dialogs/ai_result_dialog.py:638-647`, `client/ui/dialogs/ai_result_dialog.py:649-673`, `cli
+- [P130-18](achados/P130.md) Depois de "Entender o vídeo completo", escolher "Descrever" repete o vídeo completo, com a fala (confirmado) `client/ui/dialogs/ai_result_dialog.py:457-466`, `client/ui/dialogs/ai_media_modes.py:63-65`, `client/ui/dialogs/ai_local_actions.py:72-87`
+- [P130-19](achados/P130.md) "Executar novamente" depois de uma análise rápida faz uma descrição, e não a mesma análise (confirmado) `client/ui/dialogs/ai_result_dialog.py:457-466`, `client/ui/dialogs/ai_result_dialog.py:468-475`, `client/ui/dialogs/ai_media_modes.py:55-77`
+- [P130-20](achados/P130.md) Ao ler um PDF no computador, o aviso de páginas sem texto ou não lidas não é falado (confirmado) `client/ui/dialogs/ai_local_actions.py:180-186`, `client/ui/dialogs/ai_local_actions.py:72-87`, `client/ui/dialogs/ai_result_dialog.py:610-618`
+- [P130-22](achados/P130.md) O botão acionado é desativado com o foco nele, e nada devolve o foco quando a resposta chega (provável) `client/ui/dialogs/ai_result_dialog.py:409-431`, `client/ui/dialogs/ai_result_dialog.py:562-618`, `client/ui/dialogs/ai_local_actions.py:26-40`, `client/ui/dialogs/ai_provider_models.py:33-46`, `clien
 - [P135-04](achados/P135.md) Enter no campo do número inicia outro pareamento mesmo com um em andamento (confirmado) `client/ui/dialogs/connect.py:607-609`, `client/ui/dialogs/connect.py:1386-1417`
 - [P135-07](achados/P135.md) Depois de um pareamento que deu certo, dispensar a janela de reconexão na mesma execução destrói a sessão que devia ser preservada (confirmado) `client/ui/dialogs/connect.py:1029`, `client/ui/dialogs/connect.py:1515-1516`, `client/ui/dialogs/connect.py:801`, `client/ui/dialogs/connect.py:2212-2217`, `client/ui/dialogs/connect.py:870`
 - [P135-09](achados/P135.md) Falha do WebSocket no modo QR abre uma segunda janela de conexão dentro da primeira, e a primeira nunca fecha (confirmado) `client/ui/dialogs/connect.py:1069-1075`, `client/ui/dialogs/connect.py:949-962`, `client/ui/dialogs/connect.py:551`, `client/core/websocket_client.py:885-897`
@@ -1270,7 +1282,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 191
+## Desempenho: 192
 
 ### .: 2
 
@@ -1478,8 +1490,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P125-22](achados/P125.md) "Continuar de onde parou" pode fazer a abertura ler até cinco mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/reading_position.py:64-68`, `client/core/reading_position.py:37-39`, `client/core/reading_position.py:137-152`, `client/ui/conversation_panel/conversation_navigation.py:2
 - [P128-15](achados/P128.md) Iniciar o PortAudio na primeira gravação trava a janela (confirmado) `client/ui/conversation_panel/voice_recording.py:274-287`, `client/core/portaudio_session.py:18-43`
 
-### client/ui/dialogs: 7
+### client/ui/dialogs: 8
 
+- [P130-21](achados/P130.md) O texto de um PDF inteiro, sem limite de tamanho, é entregue ao leitor de telas em uma única fala (provável) `client/ui/dialogs/ai_local_actions.py:72-87`, `client/core/ai_media/local_text.py:155-175`, `client/core/accessible_speech.py:105-126`
 - [P137-06](achados/P137.md) A lista de mídias inteira é refeita na thread da janela, mesmo com a aba fechada (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1323-1368`, `client/ui/dialogs/conversation_data_dialog.py:1541-1553`, `client/ui/dialogs/conversation_data_dialog.py:1416-1420`, `client/ui/dialogs/conv
 - [P137-07](achados/P137.md) Marcar um tipo de mídia com Espaço ou Enter refaz a lista duas vezes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1447-1480`, `client/core/media_tab_status.py:19-21`
 - [P137-08](achados/P137.md) Pesquisar e montar linhas da aba Mídia varre a conversa aberta para cada remetente sem nome (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1331-1345`, `client/ui/dialogs/conversation_media_search.py:10-21`, `client/ui/conversation_panel/message_rendering.py:88-116`, `client/core/message_id_i
