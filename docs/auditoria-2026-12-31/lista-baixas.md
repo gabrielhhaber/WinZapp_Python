@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1904
+# Achados de gravidade baixa: 1922
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1631
+## Bugs: 1649
 
 ### .serena: 8
 
@@ -1525,8 +1525,26 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 74
+### client/ui/dialogs: 92
 
+- [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
+- [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
+- [P135-10](achados/P135.md) Depois do erro ao iniciar o QR, a janela diz que está gerando o código e 25 segundos depois avisa outra falha (confirmado) `client/ui/dialogs/connect.py:1108-1110`, `client/ui/dialogs/connect.py:934-962`
+- [P135-11](achados/P135.md) O aviso de "QR não foi gerado" continua armado depois de trocar para telefone ou sair do modo QR (confirmado) `client/ui/dialogs/connect.py:1247-1287`, `client/ui/dialogs/connect.py:840-901`, `client/ui/dialogs/connect.py:2221-2258`
+- [P135-12](achados/P135.md) O limite de 25 segundos para o QR é menor que o tempo normal de abertura do Chrome que o próprio arquivo registra (provável) `client/ui/dialogs/connect.py:1241-1245`, `client/ui/dialogs/connect.py:2084-2091`, `client/ui/dialogs/connect.py:485-489`
+- [P135-13](achados/P135.md) A espera de cortesia antes de fechar funciona só uma vez por execução, e não uma vez por janela (confirmado) `client/ui/dialogs/connect.py:2145-2162`, `client/ui/dialogs/connect.py:522-546`
+- [P135-14](achados/P135.md) O fechamento adiado não confere se a janela é a mesma nem se o pareamento terminou durante a espera (confirmado) `client/ui/dialogs/connect.py:2170-2180`, `client/ui/dialogs/connect.py:2223-2224`, `client/ui/dialogs/connect.py:2283-2285`
+- [P135-16](achados/P135.md) Fechar pelo X ou por Alt+F4 roda os dois tratamentos de saída, um em cima do outro (provável) `client/ui/dialogs/connect.py:638-644`, `client/ui/dialogs/connect.py:2221-2258`, `client/ui/dialogs/connect.py:2281-2325`
+- [P135-21](achados/P135.md) No telefone, falha ao gerar o token é ignorada e o pareamento segue com um token inválido (confirmado) `client/ui/dialogs/connect.py:1501-1512`, `client/ui/dialogs/connect.py:993-1007`
+- [P135-22](achados/P135.md) Uma mensagem de erro que contenha "active" ou "already" é tratada como sucesso ao iniciar a sessão (confirmado) `client/ui/dialogs/connect.py:194-211`
+- [P135-24](achados/P135.md) A mesma limpeza não separa as sessões por motor de conexão (confirmado) `client/ui/dialogs/connect.py:240`, `client/session_store.py:139-150`, `client/main_window/session_tokens.py:604`
+- [P135-28](achados/P135.md) Dígitos de outros alfabetos e sobrescritos passam como número (confirmado) `client/ui/dialogs/connect.py:1400-1402`, `client/ui/dialogs/connect.py:1857`, `client/ui/dialogs/connect.py:1320-1323`, `client/ui/dialogs/connect.py:1735`
+- [P135-29](achados/P135.md) Shift+Insert e as teclas de edição do teclado numérico são ignoradas no campo do número (provável) `client/ui/dialogs/connect.py:1801-1831`
+- [P135-30](achados/P135.md) Escape não cancela a janela do código de pareamento (provável) `client/ui/dialogs/connect.py:1907-1916`
+- [P135-32](achados/P135.md) Quem pede para sair ouve "Conectando..." e a janela continua aberta por até 30 segundos (confirmado) `client/ui/dialogs/connect.py:2163-2168`
+- [P135-33](achados/P135.md) O erro de conexão mostra o rastro completo do Python para o usuário (confirmado) `client/ui/dialogs/connect.py:1108-1110`
+- [P135-34](achados/P135.md) Um QR que falhou ao ser desenhado não é tentado de novo quando o mesmo código chega outra vez (confirmado) `client/ui/dialogs/connect.py:1171-1186`, `client/ui/dialogs/connect.py:1234-1239`
+- [P135-35](achados/P135.md) Condição sempre verdadeira e restos que já não fazem nada (confirmado) `client/ui/dialogs/connect.py:1667-1674`, `client/ui/dialogs/connect.py:789`, `client/ui/dialogs/connect.py:799`, `client/ui/dialogs/connect.py:213`, `client/ui/dialogs/connect.py:1420-1424`
 - [P137-19](achados/P137.md) Participante sem número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1093-1106`, `client/ui/dialogs/conversation_data_dialog.py:1229`, `client/main_window/identity.py:1079-1083`
 - [P137-20](achados/P137.md) O nome da pessoa ou do grupo é anunciado com o rótulo Conversas (confirmado) `client/ui/dialogs/conversation_data_dialog.py:956`, `client/ui/dialogs/conversation_data_dialog.py:1174`, `client/ui/dialogs/conversation_data_dialog.py:659`
 - [P137-21](achados/P137.md) A aba Participantes não diz que está carregando nem que falhou (confirmado) `client/ui/dialogs/conversation_data_dialog.py:653-673`, `client/ui/dialogs/conversation_data_dialog.py:1251-1253`, `client/ui/dialogs/conversation_data_dialog.py:903-906`, `client/ui/dialogs/conversa
@@ -1628,16 +1646,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-19](achados/P168.md) PNG transparente vira foto com o fundo que estava escondido (confirmado) `neonize_bridge/groups_extra.py:158`, `neonize_bridge/profile_privacy.py:118-126`
 - [P168-20](achados/P168.md) Foto de grupo que não é quadrada é enviada sem recorte (não confirmado) `neonize_bridge/groups_extra.py:27`, `neonize_bridge/groups_extra.py:159`
 - [P168-21](achados/P168.md) Etiqueta nova pode herdar as conversas de uma etiqueta apagada (confirmado) `neonize_bridge/labels.py:52-54`, `neonize_bridge/labels.py:225-234`, `neonize_bridge/label_events.py:24-41`, `neonize_bridge/custom_lists.py:91-94`
-- [P168-22](achados/P168.md) Etiquetar uma conversa usa o número, e o telefone procura pelo LID (confirmado) `neonize_bridge/labels.py:204-209`, `neonize_bridge/chat_aliases.py:29-46`, `neonize_bridge/custom_lists.py:236-247`
+- [P168-22](achados/P168.md) Etiquetar uma conversa usa o número, e o telefone procura pelo LID (confirmado) `neonize_bridge/labels.py:204-209`, `neonize_bridge/chat_aliases.py:29-46`, `neonize_bridge/custom_lists.py:118-129`
 - [P168-28](achados/P168.md) O aviso de falhas de leitura pode se perder e só voltar depois de seis horas (provável) `neonize_bridge/key_health.py:73-80`, `neonize_bridge/key_health.py:89-110`, `neonize_bridge/server.py:2465-2466`
 - [P168-29](achados/P168.md) Qualquer erro com a palavra prekey conta como chave estragada, até falha de rede (não confirmado) `neonize_bridge/key_health.py:28-49`
 - [P168-30](achados/P168.md) Depois de o computador dormir, o log acusa a ponte de ter ficado parada por horas (provável) `neonize_bridge/loop_watch.py:22-37`
 - [P168-34](achados/P168.md) Um único participante enviado como texto é dividido em letras (confirmado) `neonize_bridge/groups.py:187-190`, `neonize_bridge/groups.py:204-208`, `neonize_bridge/groups.py:381`
 - [P168-35](achados/P168.md) Linhas de seções diferentes de uma lista recebem o mesmo identificador (confirmado) `neonize_bridge/interactive_send.py:113-121`
 - [P168-36](achados/P168.md) Quantidade ou preço inválido em um pedido responde erro interno em vez de dizer o que está errado (confirmado) `neonize_bridge/interactive_send.py:167`, `neonize_bridge/interactive_send.py:187-203`, `neonize_bridge/interactive_send.py:241-253`
-- [P168-37](achados/P168.md) Recusa do servidor em um pedido ou botão não é distinguida de um envio incerto (confirmado) `neonize_bridge/interactive_send.py:249-253`, `neonize_bridge/interactive_send.py:323-325`, `neonize_bridge/responses.py:79-99`, `client/ui/dialogs/order_create_dialog.py:178-190`
+- [P168-37](achados/P168.md) Recusa do servidor em um pedido ou botão não é distinguida de um envio incerto (confirmado) `neonize_bridge/interactive_send.py:249-253`, `neonize_bridge/interactive_send.py:323-325`, `neonize_bridge/responses.py:79-99`, `client/ui/dialogs/order_create_dialog.py:176-189`
 - [P168-38](achados/P168.md) Um erro no meio de vários destinos responde falha e esconde os que já receberam (confirmado) `neonize_bridge/interactive_send.py:224-253`, `neonize_bridge/interactive_send.py:318-325`, `neonize_bridge/groups_extra.py:243-248`, `neonize_bridge/groups_extra.py:262-268`, `neonize_bridge/groups_e
-- [P168-40](achados/P168.md) Depois de reiniciar a ponte, um histórico parado no meio passa a constar como completo (confirmado) `neonize_bridge/history_progress.py:52-55`, `neonize_bridge/history_resume.py:131-143`, `neonize_bridge/history_resume.py:161-166`
+- [P168-40](achados/P168.md) Depois de reiniciar a ponte, um histórico parado no meio passa a constar como completo (confirmado) `neonize_bridge/history_progress.py:52-55`, `neonize_bridge/history_resume.py:60-68`, `neonize_bridge/history_resume.py:78-96`
 - [P168-41](achados/P168.md) Dois acessos ao mesmo tempo podem criar dois controles do histórico e perder a contagem (confirmado) `neonize_bridge/history_progress.py:71-75`, `neonize_bridge/history_resume.py:164-168`
 - [P168-42](achados/P168.md) Uma reconexão no instante errado deixa a conta sem quem retome o histórico (confirmado) `neonize_bridge/history_resume.py:215-229`, `neonize_bridge/server.py:865`
 - [P168-43](achados/P168.md) Falha de rede ao ler um grupo ou um convite responde que ele não existe (confirmado) `neonize_bridge/groups.py:247-251`, `neonize_bridge/groups.py:279-282`, `neonize_bridge/groups_extra.py:181-186`
@@ -1971,9 +1989,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-10](achados/P168.md) Recibos de quem saiu do grupo consultam o neonize de novo a cada avaliação (confirmado) `neonize_bridge/group_receipts.py:190-205`, `neonize_bridge/group_receipts.py:357-358`, `neonize_bridge/chat_aliases.py:66-87`
 - [P168-12](achados/P168.md) Depois de cada sincronização grande o programa manda a ponte Neonize fazer uma coleta de lixo que para tudo (confirmado) `neonize_bridge/maintenance.py:66-69`, `neonize_bridge/maintenance.py:111-113`, `client/core/page_heap.py:128-155`
 - [P168-23](achados/P168.md) As rotas de etiquetas leem banco e arquivo no laço de eventos (confirmado) `neonize_bridge/labels.py:165-173`, `neonize_bridge/labels.py:183-192`, `neonize_bridge/labels.py:213-223`, `neonize_bridge/labels.py:241`
-- [P168-24](achados/P168.md) Cada conversa marcada em uma lista refaz a leitura de todas as listas e associações (confirmado) `neonize_bridge/label_events.py:62-80`, `neonize_bridge/label_events.py:12-42`, `neonize_bridge/labels.py:89-97`, `neonize_bridge/app_state_mirror.py:277-288`
+- [P168-24](achados/P168.md) Cada conversa marcada em uma lista refaz a leitura de todas as listas e associações (confirmado) `neonize_bridge/label_events.py:62-80`, `neonize_bridge/label_events.py:12-42`, `neonize_bridge/labels.py:89-97`, `neonize_bridge/app_state_mirror.py:280-288`
 - [P168-27](achados/P168.md) Rajada de falhas de leitura custa o quadrado do número de linhas de log (confirmado) `neonize_bridge/key_health.py:66-80`
-- [P168-31](achados/P168.md) Uma verificação de link que não respondeu faz o programa mandar o arquivo inteiro sem precisar (confirmado) `neonize_bridge/media_links.py:82-100`, `neonize_bridge/media_links.py:168-182`, `client/core/forward_copy.py:71-84`
+- [P168-31](achados/P168.md) Uma verificação de link que não respondeu faz o programa mandar o arquivo inteiro sem precisar (confirmado) `neonize_bridge/media_links.py:82-100`, `neonize_bridge/media_links.py:168-182`, `client/core/forward_copy.py:71-82`
 - [P168-33](achados/P168.md) A lista de pedidos de entrada consulta cada pessoa em fila e lê o banco no laço de eventos (confirmado) `neonize_bridge/groups.py:349-364`
 - [P174-15](achados/P174.md) O banco da ponte só cresce: status vencidos, recibos e publicações de canal nunca são removidos (confirmado) `neonize_bridge/store.py:47-49`, `neonize_bridge/store.py:58-62`, `neonize_bridge/store.py:68-71`, `neonize_bridge/store.py:874-890`, `neonize_bridge/store.py:1316-1334`, `neonize_bridge/server.py:341
 - [P174-17](achados/P174.md) Busca de publicação de canal por id varre a tabela inteira (confirmado) `neonize_bridge/store.py:861-871`, `neonize_bridge/store.py:918-937`, `neonize_bridge/store.py:58-62`, `neonize_bridge/server.py:556-570`

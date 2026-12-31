@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1128
+# Achados de gravidade média: 1140
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 967
+## Bugs: 979
 
 ### .serena: 8
 
@@ -930,8 +930,20 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 46
+### client/ui/dialogs: 58
 
+- [P135-04](achados/P135.md) Enter no campo do número inicia outro pareamento mesmo com um em andamento (confirmado) `client/ui/dialogs/connect.py:607-609`, `client/ui/dialogs/connect.py:1386-1417`
+- [P135-07](achados/P135.md) Depois de um pareamento que deu certo, dispensar a janela de reconexão na mesma execução destrói a sessão que devia ser preservada (confirmado) `client/ui/dialogs/connect.py:1029`, `client/ui/dialogs/connect.py:1515-1516`, `client/ui/dialogs/connect.py:801`, `client/ui/dialogs/connect.py:2212-2217`, `client/ui/dialogs/connect.py:870`
+- [P135-09](achados/P135.md) Falha do WebSocket no modo QR abre uma segunda janela de conexão dentro da primeira, e a primeira nunca fecha (confirmado) `client/ui/dialogs/connect.py:1069-1075`, `client/ui/dialogs/connect.py:949-962`, `client/ui/dialogs/connect.py:551`, `client/core/websocket_client.py:885-897`
+- [P135-15](achados/P135.md) O botão "Cancelar" e a tecla Escape fecham o programa inteiro sem dizer isso (confirmado) `client/ui/dialogs/connect.py:638-641`, `client/ui/dialogs/connect.py:2281-2325`, `translations/pt-BR/LC_MESSAGES/winzapp.po` (chave `connect_dialog_cancel`)
+- [P135-17](achados/P135.md) Cancelar um pareamento novo sai por `sys.exit()`, sem o encerramento organizado, e deixa a janela parada na tela (confirmado) `client/ui/dialogs/connect.py:2315-2325`, `client/ui/dialogs/connect.py:828-836`, `client/main_window/window_lifecycle.py:719`
+- [P135-19](achados/P135.md) Recusa do `/start-session` com resposta em JSON não encerra a espera, e a pessoa aguarda 90 segundos por nada (confirmado) `client/ui/dialogs/connect.py:1584-1607`, `client/ui/dialogs/connect.py:1617-1656`, `client/api_patches/src/controller/sessionController.ts:48-55`
+- [P135-20](achados/P135.md) Falha ao conectar o WebSocket no pareamento por telefone é engolida, e a espera segue sem canal para receber o código (confirmado) `client/ui/dialogs/connect.py:1611-1619`, `client/main_window/connection.py:1181`
+- [P135-23](achados/P135.md) A limpeza de sessões abandonadas do pareamento apaga o registro sem desvincular o aparelho nem remover o perfil (confirmado) `client/ui/dialogs/connect.py:245-268`, `client/main_window/session_tokens.py:520-650`, `client/main_window/session_tokens.py:177`
+- [P135-25](achados/P135.md) Fechamento abrupto no meio de um pareamento apaga na abertura seguinte o histórico que tinha sido preservado (confirmado) `client/ui/dialogs/connect.py:363-391`, `client/ui/dialogs/connect.py:455-472`, `client/ui/dialogs/connect.py:1028`, `client/main_window/window_chrome.py:1241-1264`
+- [P135-26](achados/P135.md) Colar o número completo repete o código do país (confirmado) `client/ui/dialogs/connect.py:1833-1837`, `client/ui/dialogs/connect.py:1845-1863`, `client/ui/dialogs/connect.py:1865-1896`
+- [P135-27](achados/P135.md) Corrigir um dígito no meio do número joga o cursor para o fim (confirmado) `client/ui/dialogs/connect.py:1855-1861`
+- [P135-31](achados/P135.md) O foco fica sem destino ao pressionar Continuar e ao trocar para o modo QR (não confirmado) `client/ui/dialogs/connect.py:1415`, `client/ui/dialogs/connect.py:931-933`, `client/ui/dialogs/connect.py:895-901`
 - [P137-03](achados/P137.md) Responder na aba Mídia da conversa aberta entra em modo de resposta atrás da janela, sem aviso (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1783-1789`, `client/ui/dialogs/conversation_data_dialog.py:85-92`, `client/ui/conversation_panel/message_menu.py:801-814`
 - [P137-04](achados/P137.md) Falha ao buscar os dados do grupo é mostrada como grupo com 0 participantes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:843-850`, `client/ui/dialogs/conversation_data_dialog.py:903-904`, `client/ui/dialogs/conversation_data_dialog.py:1160-1206`, `client/main_window/groups.
 - [P137-05](achados/P137.md) Depois de adicionar ou editar um contato local, a janela continua mostrando o nome ou o número antigo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:935-956`, `client/ui/dialogs/conversation_data_dialog.py:1964-1986`, `client/ui/dialogs/conversation_data_dialog.py:1988-2016`, `client/ui/dialogs/conver
@@ -988,7 +1000,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P166-07](achados/P166.md) Reação em grupo de avisos sai sem cifra se a janela de respostas não foi usada antes (provável) `neonize_bridge/comment_routes.py:75-100`, `neonize_bridge/server.py:719-733`
 - [P166-09](achados/P166.md) Recusar um pedido envia duas mensagens e, se a segunda falha, nada fica registrado (confirmado) `neonize_bridge/commerce_orders.py:221-238`, `neonize_bridge/commerce_orders.py:260-262`, `neonize_bridge/commerce_orders.py:300-303`
 - [P168-01](achados/P168.md) Entrar por convite em grupo que exige aprovação é anunciado como entrada feita (provável) `neonize_bridge/groups.py:84-102`, `neonize_bridge/groups.py:284-297`, `neonize_bridge/community_membership.py:66-69`
-- [P168-02](achados/P168.md) Pessoa adicionada pode ser anunciada como recusada quando o grupo responde só com o LID (provável) `neonize_bridge/groups.py:53-78`, `client/core/group_operations.py:126-151`, `client/main_window/groups.py:735-760`
+- [P168-02](achados/P168.md) Pessoa adicionada pode ser anunciada como recusada quando o grupo responde só com o LID (provável) `neonize_bridge/groups.py:53-78`, `client/core/group_operations.py:112-137`, `client/main_window/groups.py:735-760`
 - [P168-03](achados/P168.md) Quem entrou no grupo depois da mensagem volta a segurar o visto depois que a ponte reinicia (confirmado) `neonize_bridge/group_receipts.py:125-142`, `neonize_bridge/group_receipts.py:182-187`, `neonize_bridge/group_receipts.py:349-403`, `neonize_bridge/chat_actions.py:487-499`
 - [P168-04](achados/P168.md) O histórico é dado como completo no primeiro bloco que chega a 100%, antes de a parte completa começar (provável) `neonize_bridge/history_progress.py:48-59`, `neonize_bridge/server.py:1643-1654`, `client/main_window/history_transfer.py:15-16`, `client/main_window/backfill.py:327-349`
 - [P168-05](achados/P168.md) Um bloco sem progresso depois do fim faz o histórico ficar incompleto por mais 10 minutos (provável) `neonize_bridge/history_progress.py:41-59`, `neonize_bridge/server.py:1643-1654`, `neonize_bridge/server.py:1835`
