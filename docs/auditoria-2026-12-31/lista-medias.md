@@ -1,8 +1,8 @@
-# Achados de gravidade média: 852
+# Achados de gravidade média: 867
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 733
+## Bugs: 745
 
 ### .serena: 8
 
@@ -202,7 +202,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P025-10](achados/P025.md) Se a inicialização das chamadas nunca responde, todas as chamadas seguintes esperam por ela até a página recarregar (não confirmado) `client/api_patches/src/util/voipInitPolicy.ts:43-70`, `client/api_patches/src/util/callMediaBridge.ts:2251-2256`, `client/api_patches/src/controller/callController.ts:62`
 - [P025-25](achados/P025.md) Um arquivo de token cortado pode impedir a sessão de abrir em todas as tentativas (não confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:58-65`, `client/api_patches/src/util/createSessionUtil.ts:960-985`
 
-### client/core: 82
+### client/core: 94
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -216,6 +216,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P029-07](achados/P029.md) No Neonize com NetEq a proteção do áudio das legendas nunca vê falha nenhuma (confirmado) `client/core/call_audio.py:512-516`, `client/core/call_neteq_buffer.py:62-63`, `client/core/call_neteq_buffer.py:192-210`, `client/core/call_captions.py:458-473`, `client/core/call_captions_engine.py:
 - [P029-09](achados/P029.md) Um pico do microfone abaixa ou cala o áudio compartilhado por blocos inteiros de 20 ms (confirmado) `client/core/call_desktop_audio.py:65-80`, `client/core/call_audio.py:1484-1488`
 - [P029-10](achados/P029.md) Um único programa que não aceita a captura, ou o 17º programa com som, encerra o compartilhamento do sistema inteiro (provável) `client/core/call_desktop_audio.py:209-241`, `client/core/call_desktop_audio.py:125-135`, `client/core/wasapi_process_capture.py:262-303`
+- [P033-01](achados/P033.md) Limpar todas as transcrições deixa no banco as descrições de fotos e figurinhas (confirmado) `client/core/database.py:225-231`, `client/core/database.py:1493-1563`, `client/core/transcription/stored.py:105-106`, `client/main_window/transcription_store.py:317-354`
+- [P033-02](achados/P033.md) Ao juntar o @lid com o número, a descrição de foto ou figurinha da cópia descartada se perde (confirmado) `client/core/database.py:225-231`, `client/core/database.py:670-711`
+- [P033-03](achados/P033.md) Ao juntar conversas, a cópia que fica perde a estrela, a etiqueta e até o texto já decifrado (confirmado) `client/core/database.py:656-711`, `client/core/database.py:1063-1071`, `client/core/misfiled_group_repair.py:101-119`
+- [P033-04](achados/P033.md) Uma gravação simples recusada deixa a transação aberta e faz o próximo lote se perder (provável) `client/core/database.py:439-447`, `client/core/database.py:563-574`, `client/core/database.py:604-620`, `client/core/database.py:1187-1215`, `client/core/database.py:1270-1306`, `client/core/database
+- [P033-05](achados/P033.md) Uma mensagem com meio emoji impede gravar todas as outras do mesmo lote (provável) `client/core/database.py:387-407`, `client/core/database.py:983-1007`, `client/core/database.py:1236-1263`, `client/main_window/conversation_sync.py:1170-1185`
+- [P033-24](achados/P033.md) A busca da aba Contatos não encontra o nome digitado sem acento (confirmado) `client/core/contacts_tab.py:67-83`, `client/core/people_search.py:44-58`
 - [P034-01](achados/P034.md) Um registro que não pode ser gravado trava para sempre toda a fila de gravações de eventos (provável) `client/core/database_bridge.py:137-143`, `client/core/event_writes.py:77-94`, `client/core/latest_metadata.py:83-93`, `client/core/sent_message_store.py:17`, `client/core/ordered_db_writes.py:302-311
 - [P034-11](achados/P034.md) Um único contato que não pode ser codificado impede salvar a agenda inteira (provável) `client/core/dirty_chats.py:90-94`, `client/main_window/chats_store.py:2118-2140`, `client/core/database.py:1741-1766`, `client/core/database_bridge.py:517-521`
 - [P034-12](achados/P034.md) Ditado pode ficar surdo desde o início se o microfone entregar som antes de a taxa ser anotada (provável) `client/core/dictation_capture.py:98-107`, `client/core/dictation_capture.py:114-129`, `client/core/dictation.py:147-150`, `client/ui/conversation_panel/dictation.py:176-179`
@@ -243,6 +249,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P040-09](achados/P040.md) Ler no telefone não tira a notificação da conversa aberta aqui sem foco (confirmado) `client/main_window/chat_events.py:802-818`, `client/main_window/chat_events.py:1053-1059`, `client/core/notification_ledger.py:30-34`, `tests/test_notification_read_event.py:52-57`
 - [P040-10](achados/P040.md) Relógio do computador adiantado silencia as mensagens depois de cada conexão (confirmado) `client/core/notification_decision.py:96-106`, `client/core/notification_decision.py:169-173`, `client/main_window/incoming_notification.py:111-114`, `client/main_window/message_events.py:1876-1883`
 - [P040-28](achados/P040.md) Item reservado de segurança (confirmado) `client/core/notification_manager.py`
+- [P043-01](achados/P043.md) Limpeza feita no celular não apaga nada do banco quando a memória só tem mensagens mais novas (confirmado) `client/core/remote_chat_clear.py:91-93`, `client/core/remote_chat_clear.py:102-116`, `client/ui/conversation_panel/history_loading.py:91-117`
+- [P043-02](achados/P043.md) Conversa apagada no celular continua no WinZapp se a última coisa nela foi uma reação ou um aviso do grupo (confirmado) `client/core/remote_chat_delete.py:10-15`, `client/core/remote_chat_delete.py:24-25`, `client/core/remote_chat_delete.py:49-55`, `client/ui/conversation_panel/reactions.py:328-353`
+- [P043-03](achados/P043.md) Limpeza feita no celular apaga também as mensagens que ainda não foram enviadas (confirmado) `client/core/remote_chat_clear.py:53-64`, `client/core/remote_chat_clear.py:94`, `client/core/unsent_rows.py`, `client/main_window/chat_actions.py:640`
+- [P043-04](achados/P043.md) As novidades de uma alfa são lidas com os nomes de usuário do GitHub e a lista de novos colaboradores, porque o texto vindo do Atom não é reconhecido (confirmado) `client/core/release_feed.py:47-55`, `client/core/release_notes.py:30-31`, `client/core/release_notes.py:49-79`, `client/updater.py:1757-1760`, `tests/test_release_feed.py:29`
+- [P043-05](achados/P043.md) O aviso de falhas ao decifrar e o motivo do fechamento de uma conversa se perdem se o WinZapp não está em primeiro plano (confirmado) `client/core/remote_key_health.py:7-13`, `client/core/remote_conversation_close.py:45`, `client/core/accessible_speech.py:105-111`, `neonize_bridge/key_health.py:8-10`
+- [P043-07](achados/P043.md) Salvar o perfil enquanto uma sincronização começa deixa o botão desligado e a página em "Salvando", sem nenhuma fala (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:203-220`, `client/ui/dialogs/whatsapp_profile_panel.py:120-142`, `client/core/sync_lifecycle.py:23-33`
 - [P049-02](achados/P049.md) Uma atualização cortada no meio da cópia não é percebida na abertura seguinte, embora o recibo diga que ela não terminou (confirmado) `client/core/update_outcome.py:9-26`, `client/updater.py:777`, `client/main.py:372-391`, `client/core/install_consistency.py:1-20`
 - [P049-03](achados/P049.md) Uma única resposta vazia do tasklist faz o roteiro de espera dizer que a instalação está incompleta com ela ainda em curso (não confirmado) `client/core/update_recovery.py:86-100`, `client/core/update_recovery.py:69-71`, `client/core/update_recovery.py:108-110`, `client/update_relaunch.py:110-118`
 - [P049-04](achados/P049.md) Quem usa uma conta comum do Windows e digita a senha de outro administrador pode nunca conseguir atualizar (não confirmado) `client/core/update_guard_launch.py:67-73`, `client/update_coord.py:501-507`, `client/update_coord.py:94-140`
@@ -758,7 +770,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-## Desempenho: 119
+## Desempenho: 122
 
 ### client: 8
 
@@ -785,11 +797,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P018-24](achados/P018.md) Toda figurinha recebida é baixada e gravada sem cifra em uma pasta que ninguém lê nem limpa (confirmado) `client/api_patches/src/controller/sessionController.ts:57-116`, `client/api_patches/src/util/createSessionUtil.ts:3091-3093`, `client/api_patches/src/util/functions.ts:437-446`
 - [P020-09](achados/P020.md) No servidor Linux, um `pacat` ou `parec` que sai logo faz o Node criar dois processos por quadro de microfone (confirmado) `client/api_patches/src/util/callMediaBridge.ts:132-168`, `client/api_patches/src/util/callMediaBridge.ts:2514`
 
-### client/core: 12
+### client/core: 15
 
 - [P026-05](achados/P026.md) A cópia de segurança da mescla nunca é apagada nem aparece em lugar nenhum (confirmado) `client/core/account_merge.py:52`, `client/core/account_merge.py:182-193`, `client/core/account_merge.py:247`, `client/core/local_history_import/importer.py:1535-1562`
 - [P026-07](achados/P026.md) Contagem e mescla rodam na thread principal, antes da janela, sem nenhum aviso (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:218-283`, `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-445`
 - [P026-23](achados/P026.md) Servidor que falhou na atualização fica no disco para sempre em uma pasta `.failed-` (confirmado) `client/core/api_staging.py:206-211`, `client/core/api_staging.py:234`, `client/core/api_staging.py:77-95`, `client/main_window/wpp_update_validation.py:102-103`
+- [P033-09](achados/P033.md) A abertura faz três consultas por conversa e decifra até 200 mensagens de cada uma antes de a janela aparecer (confirmado) `client/core/database.py:465-527`, `client/core/database.py:777-826`, `client/core/database.py:971-981`, `client/main_window/sync.py:644`
+- [P033-10](achados/P033.md) Guardar as estrelas faz cada lote decifrar todas as linhas já existentes, e algumas duas vezes (confirmado) `client/core/star_storage.py:15-38`, `client/core/database.py:1085-1136`, `client/core/database.py:1239-1243`, `client/core/database.py:1196-1199`
+- [P033-12](achados/P033.md) A criação dos índices novos conta no limite de 20 segundos e pode impedir o programa de abrir (não confirmado) `client/core/database.py:96-98`, `client/core/database.py:299-333`, `client/core/star_storage.py:83-94`, `client/core/database_bridge.py:134-136`, `client/main_window/sync.py:449`
 - [P035-03](achados/P035.md) A varredura de temporárias relê e decifra o histórico inteiro de cada grupo a cada 5 minutos (confirmado) `client/main_window/expired_messages.py:29-75`, `client/core/expired_group_messages.py:66-72`, `client/core/database.py:777-835`
 - [P035-08](achados/P035.md) A pesquisa dentro de uma conversa grande ordena a conversa inteira a cada página de 300 (confirmado) `client/core/history_search.py:282-298`, `client/core/history_search_store.py:17-29`
 - [P036-01](achados/P036.md) A busca dentro de uma conversa grande relê a conversa inteira a cada página (confirmado) `client/core/history_search_store.py:18-31`, `client/core/database.py:99-100`, `client/ui/conversation_panel/message_search.py:192-201`

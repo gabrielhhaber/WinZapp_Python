@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 83 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 85 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -410,7 +410,7 @@ Partes concluídas: 83 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/contact_presence_refresh.py` linhas 1-94 de 94
 - `client/core/contact_presence_work.py` linhas 1-115 de 115
 
-### P033 (client/core): pendente
+### P033 (client/core): [concluída, 25 achados](achados/P033.md)
 
 - `client/core/contact_safety.py` linhas 1-49 de 49
 - `client/core/contacts_tab.py` linhas 1-83 de 83
@@ -616,7 +616,7 @@ Partes concluídas: 83 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/quick_chats.py` linhas 1-8 de 8
 - `client/core/quiet_hours.py` linhas 1-520 de 520
 
-### P043 (client/core): pendente
+### P043 (client/core): [concluída, 18 achados](achados/P043.md)
 
 - `client/core/quit_peers.py` linhas 1-80 de 80
 - `client/core/quote_fallback.py` linhas 1-73 de 73
