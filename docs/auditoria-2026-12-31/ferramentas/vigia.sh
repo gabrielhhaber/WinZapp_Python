@@ -7,7 +7,7 @@ while true; do
   novos=$(comm -13 <(echo "$last") <(echo "$now") | grep . | tr '\n' ' ')
   if [ -n "$novos" ] || [ $(( $(date +%s) - t0 )) -ge 300 ]; then
     t0=$(date +%s); python3 $D/ferramentas/index.py || true
-    git add -A $D ':!'$D'/ferramentas/__pycache__'
+    git add -A $D
     python3 $D/ferramentas/trava.py
     git diff --cached --quiet || git commit -q -m "Audit findings: ${novos:-partial progress}" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
     git push -q -u origin HEAD 2>&1 | grep -iE 'error|reject|fatal' ; last="$now"
