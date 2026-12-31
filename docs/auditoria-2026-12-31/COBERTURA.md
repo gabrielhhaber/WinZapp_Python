@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 147 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 148 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -974,7 +974,7 @@ Partes concluídas: 147 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/transcription/gpu_gate.py` linhas 1-126 de 126
 - `client/core/transcription/job.py` linhas 1-438 de 438
 
-### P069 (client/core/transcription): pendente
+### P069 (client/core/transcription): [concluída, 15 achados](achados/P069.md)
 
 - `client/core/transcription/machine_arch.py` linhas 1-44 de 44
 - `client/core/transcription/machine_slot.py` linhas 1-271 de 271

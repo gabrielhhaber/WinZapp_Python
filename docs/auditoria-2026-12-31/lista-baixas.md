@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2435
+# Achados de gravidade baixa: 2445
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2103
+## Bugs: 2113
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 31
+### client/core/transcription: 41
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -1004,6 +1004,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P068-15](achados/P068.md) Um modelo personalizado só de inglês transcreve qualquer idioma como inglês, sem aviso (confirmado) `client/core/transcription/external_models.py:67-73`, `client/core/transcription/external_models.py:761-767`, `client/core/transcription/faster_whisper_backend.py:341-343`, `client/core/transcription/
 - [P068-16](achados/P068.md) Um processo de modelo que já morreu ainda conta como modelo na placa (confirmado) `client/core/transcription/faster_whisper_backend.py:187-189`, `client/core/transcription/faster_whisper_backend.py:478-481`, `client/core/transcription/gpu_gate.py:113-117`
 - [P068-17](achados/P068.md) Cancelar no começo da transcrição de um áudio longo só vale depois de o arquivo inteiro ser analisado (provável) `client/core/transcription/faster_whisper_backend.py:370-383`, `client/core/transcription/faster_whisper_backend.py:437-451`, `client/core/transcription/job.py:23-32`
+- [P069-03](achados/P069.md) Quem recebe a vez não espera a outra conta soltar o modelo, e os dois podem ficar juntos na memória (provável) `client/core/transcription/machine_slot.py:219-244`, `client/core/transcription/machine_slot.py:268-287`, `client/core/transcription/job.py:286-302`, `client/core/transcription/gpu_gate.py:119-126`
+- [P069-04](achados/P069.md) As legendas ao vivo não percebem uma transcrição em outra conta e ficam sem texto, sem dizer por quê (confirmado) `client/core/transcription/machine_slot.py:194-197`, `client/main_window/call_captions.py:115`, `client/core/call_captions_transcriber.py:43-47`, `client/core/call_captions_engine.py:122-126`
+- [P069-08](achados/P069.md) Áudio enviado como documento sem tipo de mídia não oferece transcrição, mesmo com a extensão no nome (confirmado) `client/core/transcription/message_audio.py:142-156`, `client/core/transcription/message_audio.py:192-209`, `client/ui/conversation_panel/attachments.py:435-436`, `client/main_window/sending.py:1516`
+- [P069-09](achados/P069.md) Mídia guardada que não pode ser decifrada é dada como danificada para sempre, sem tentar baixar de novo (confirmado) `client/core/transcription/message_run.py:475-477`, `client/core/transcription/message_audio.py:426-460`, `client/ui/conversation_panel/media_files.py:60-72`
+- [P069-10](achados/P069.md) Falta de memória para abrir um arquivo grande é anunciada como áudio danificado (confirmado) `client/core/transcription/message_audio.py:398-399`, `client/core/transcription/message_audio.py:430-431`, `client/core/transcription/message_audio.py:512-526`
+- [P069-11](achados/P069.md) Mudar a pasta dos modelos deixa para trás o download interrompido de um modelo do whisper.cpp (confirmado) `client/core/transcription/management.py:626-631`, `client/core/transcription/management.py:694-700`, `client/core/transcription/management.py:840-847`, `client/core/transcription/model_store.py:704-7
+- [P069-12](achados/P069.md) Reparar um modelo do whisper.cpp sem conexão apaga o filtro de voz, que estava bom e serve a todos os modelos (confirmado) `client/core/transcription/management_whisper_cpp.py:159-164`, `client/core/transcription/management_whisper_cpp.py:224-254`, `client/core/transcription/model_store.py:422-434`
+- [P069-13](achados/P069.md) Depois de instalar o whisper.cpp, a busca do filtro de voz segura o resultado, e cancelar nela diz que a instalação foi cancelada (confirmado) `client/core/transcription/management_whisper_cpp.py:216-221`, `client/core/transcription/management_whisper_cpp.py:189-193`, `client/core/transcription/management_whisper_cpp.py:234-254`, `client/cor
+- [P069-14](achados/P069.md) A conta de espaço do reparo não considera o que o próprio reparo apaga, e a tela recusa um reparo que caberia (confirmado) `client/core/transcription/management.py:360-363`, `client/core/transcription/management_whisper_cpp.py:102-106`, `client/core/transcription/management_whisper_cpp.py:120-133`, `client/core/transcript
+- [P069-15](achados/P069.md) O aviso "não cabe na memória" antes de baixar um modelo conta o modelo que o WinZapp mantém carregado (confirmado) `client/core/transcription/management.py:377-394`, `client/core/transcription/device.py:542-556`, `client/ui/dialogs/transcription_tab.py:239-240`, `client/core/transcription/model_queue.py:109-127`
 
 ### client/data: 12
 

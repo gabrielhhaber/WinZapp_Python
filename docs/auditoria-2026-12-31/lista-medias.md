@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1369
+# Achados de gravidade média: 1374
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1180
+## Bugs: 1184
 
 ### .: 13
 
@@ -489,7 +489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 13
+### client/core/transcription: 17
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
@@ -504,6 +504,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P068-04](achados/P068.md) Trocar de componente deixa o modelo do outro carregado, e a fila automática espera sem fim pela placa que o próprio WinZapp ocupa (confirmado) `client/core/transcription/gpu_gate.py:81-106`, `client/core/transcription/gpu_gate.py:113-126`, `client/core/transcription/backend.py:198-200`, `client/core/transcription/whisper_cpp_backend.py:153-1
 - [P068-05](achados/P068.md) Um erro da placa durante a transcrição deixa o modelo com defeito guardado, e todas as seguintes falham (provável) `client/core/transcription/faster_whisper_backend.py:360-368`, `client/core/transcription/faster_whisper_backend.py:252-254`, `client/core/transcription/faster_whisper_backend.py:398-404`, `client/cor
 - [P068-07](achados/P068.md) Um modelo personalizado sem `preprocessor_config.json` passa no teste, fica "pronto" e falha em toda transcrição (provável) `client/core/transcription/external_models.py:386-419`, `client/core/transcription/external_models.py:502-525`, `client/core/transcription/faster_whisper_backend.py:335-347`
+- [P069-02](achados/P069.md) O modelo automático é escolhido antes de pedir a vez, com a memória ainda ocupada pela transcrição em curso ou pelo modelo de outra conta (confirmado) `client/core/transcription/message_run.py:378-402`, `client/core/transcription/message_run.py:425-428`, `client/core/transcription/job.py:281-302`, `client/core/transcription/machine_slot.py:219-244`
+- [P069-05](achados/P069.md) Reparar um modelo cujo arquivo está em uso anuncia que ele foi baixado de novo sem baixar nada, e Remover diz que não havia nada ou que foi removido (confirmado) `client/core/transcription/management.py:828-838`, `client/core/transcription/model_store.py:409-434`, `client/core/transcription/model_store.py:495-510`, `client/core/transcription/_fileops.py:32-40`
+- [P069-06](achados/P069.md) Com "Manter o modelo carregado", remover ou reparar o whisper.cpp esbarra no servidor do próprio WinZapp e deixa o programa pela metade (confirmado) `client/core/transcription/management_whisper_cpp.py:194-218`, `client/core/transcription/management_whisper_cpp.py:270-275`, `client/core/transcription/whisper_cpp_runtime.py:357-382`, `client/core/t
+- [P069-07](achados/P069.md) Áudios e vídeos em MPEG, TS, FLV, CAF, WavPack, AU e MP3 com zeros no começo são recusados, embora o ffmpeg do programa os converta (confirmado) `client/core/transcription/message_audio.py:294-357`, `client/core/transcription/message_audio.py:462-466`, `client/core/attachment_types.py:34`, `client/core/attachment_types.py:40`
 
 ### client/data: 8
 
@@ -1250,7 +1254,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 189
+## Desempenho: 190
 
 ### .: 2
 
@@ -1336,10 +1340,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-05](achados/P064.md) A leitura dos históricos continua depois de já estar perdida, e o limite de 100 mil só é descoberto no meio (confirmado) `client/core/storage_manager/references.py:53-106`
 - [P064-06](achados/P064.md) Cada arquivo varrido é comparado com todas as raízes, e os modelos externos acrescentam centenas delas (confirmado) `client/core/storage_manager/scan.py:41-45`, `client/core/storage_manager/scan.py:71`, `client/core/storage_manager/types.py:27-31`, `client/core/storage_manager/model_roots.py:10-25`
 
-### client/core/transcription: 2
+### client/core/transcription: 3
 
 - [P066-03](achados/P066.md) Com a placa de vídeo ocupada, a fila decifra e converte o mesmo áudio a cada minuto, e baixa o mesmo status de novo (confirmado) `client/core/transcription/auto_queue.py:101`, `client/core/transcription/auto_queue.py:606-609`, `client/core/transcription/job.py:250-259`, `client/core/transcription/job.py:292-312`, `client/core/t
 - [P068-12](achados/P068.md) No processador, o faster-whisper usa só quatro linhas de execução, qualquer que seja o computador (provável) `client/core/transcription/faster_whisper_backend.py:309-312`, `client/core/transcription/whisper_cpp_cli.py:38-42`, `client/core/text_translation/local_engine.py:219-220`
+- [P069-01](achados/P069.md) Com duas contas transcrevendo ao mesmo tempo, cada áudio carrega o modelo de novo (confirmado) `client/core/transcription/machine_slot.py:201-207`, `client/core/transcription/machine_slot.py:224-243`, `client/core/transcription/residency.py:155-175`, `client/core/transcription/job.py:281-290`, 
 
 ### client/data: 3
 
