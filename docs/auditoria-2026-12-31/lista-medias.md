@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1438
+# Achados de gravidade média: 1444
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1245
+## Bugs: 1251
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 105
+### client/ui/dialogs: 111
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1126,6 +1126,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P135-26](achados/P135.md) Colar o número completo repete o código do país (confirmado) `client/ui/dialogs/connect.py:1833-1837`, `client/ui/dialogs/connect.py:1845-1863`, `client/ui/dialogs/connect.py:1865-1896`
 - [P135-27](achados/P135.md) Corrigir um dígito no meio do número joga o cursor para o fim (confirmado) `client/ui/dialogs/connect.py:1855-1861`
 - [P135-31](achados/P135.md) O foco fica sem destino ao pressionar Continuar e ao trocar para o modo QR (não confirmado) `client/ui/dialogs/connect.py:1415`, `client/ui/dialogs/connect.py:931-933`, `client/ui/dialogs/connect.py:895-901`
+- [P136-01](achados/P136.md) Mudar o período do histórico durante o pareamento por telefone cancela o código, sem aviso (confirmado) `client/ui/dialogs/connect_history.py:215-217`, `client/ui/dialogs/connect_history.py:140-158`, `neonize_bridge/server.py:2620-2634`, `neonize_bridge/server.py:1521-1536`, `neonize_bridge/server.py:14
+- [P136-02](achados/P136.md) Percorrer a lista de períodos com as setas refaz o pareamento a cada linha (confirmado) `client/ui/dialogs/connect_history.py:219-225`, `client/ui/dialogs/connect_history.py:215-217`, `client/core/combo_search.py:101-118`
+- [P136-03](achados/P136.md) Escolher "Personalizado" mostra um período na tela enquanto o anterior continua valendo (confirmado) `client/ui/dialogs/connect_history.py:219-230`, `client/ui/dialogs/connect_history.py:182-186`
+- [P136-04](achados/P136.md) A janela de conexão pode não ter altura para o QR inteiro no Neonize (não confirmado) `client/ui/dialogs/connect_engine.py:43-48`, `client/ui/dialogs/connect_history.py:170-180`, `client/ui/dialogs/connect.py:554-558`, `client/ui/dialogs/connect.py:659-676`, `client/ui/dialogs/connect.
+- [P136-05](achados/P136.md) O mesmo contato aparece como número aqui e com nome no painel Contatos (confirmado) `client/ui/dialogs/contact_list_picker.py:71-86`, `client/core/contacts_tab.py:50-54`
+- [P136-07](achados/P136.md) Pesquisar uma segunda pessoa desfaz a escolha da primeira, sem avisar (confirmado) `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:219-230`, `client/ui/dialogs/contact_list_picker.py:102-110`
 - [P137-03](achados/P137.md) Responder na aba Mídia da conversa aberta entra em modo de resposta atrás da janela, sem aviso (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1783-1789`, `client/ui/dialogs/conversation_data_dialog.py:85-92`, `client/ui/conversation_panel/message_menu.py:801-814`
 - [P137-04](achados/P137.md) Falha ao buscar os dados do grupo é mostrada como grupo com 0 participantes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:843-850`, `client/ui/dialogs/conversation_data_dialog.py:903-904`, `client/ui/dialogs/conversation_data_dialog.py:1160-1206`, `client/main_window/groups.
 - [P137-05](achados/P137.md) Depois de adicionar ou editar um contato local, a janela continua mostrando o nome ou o número antigo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:935-956`, `client/ui/dialogs/conversation_data_dialog.py:1964-1986`, `client/ui/dialogs/conversation_data_dialog.py:1988-2016`, `client/ui/dialogs/conver

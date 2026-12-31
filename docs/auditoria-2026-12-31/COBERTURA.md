@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 157 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 158 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1540,7 +1540,7 @@ Partes concluídas: 157 de 190. "Lido" quer dizer que o revisor da parte declaro
 
 - `client/ui/dialogs/connect.py` linhas 1-2325 de 2325
 
-### P136 (client/ui/dialogs): pendente
+### P136 (client/ui/dialogs): [concluída, 27 achados](achados/P136.md)
 
 - `client/ui/dialogs/connect_dialog_placement.py` linhas 1-41 de 41
 - `client/ui/dialogs/connect_engine.py` linhas 1-67 de 67

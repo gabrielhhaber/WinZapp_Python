@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2601
+# Achados de gravidade baixa: 2622
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2252
+## Bugs: 2272
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 202
+### client/ui/dialogs: 222
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -1993,6 +1993,26 @@ Cada linha leva ao arquivo com o achado completo.
 - [P135-33](achados/P135.md) O erro de conexão mostra o rastro completo do Python para o usuário (confirmado) `client/ui/dialogs/connect.py:1108-1110`
 - [P135-34](achados/P135.md) Um QR que falhou ao ser desenhado não é tentado de novo quando o mesmo código chega outra vez (confirmado) `client/ui/dialogs/connect.py:1171-1186`, `client/ui/dialogs/connect.py:1234-1239`
 - [P135-35](achados/P135.md) Condição sempre verdadeira e restos que já não fazem nada (confirmado) `client/ui/dialogs/connect.py:1667-1674`, `client/ui/dialogs/connect.py:789`, `client/ui/dialogs/connect.py:799`, `client/ui/dialogs/connect.py:213`, `client/ui/dialogs/connect.py:1420-1424`
+- [P136-06](achados/P136.md) Contato com número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/contact_list_picker.py:65-86`, `client/core/utils.py:2029-2031`, `client/core/contacts_tab.py:50-54`
+- [P136-08](achados/P136.md) O resultado da pesquisa de contatos nunca é falado, e "Nenhum contato disponível" serve para dois casos diferentes (confirmado) `client/ui/dialogs/contact_list_picker.py:180-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
+- [P136-09](achados/P136.md) Pedidos de mudança de período saem em threads sem ordem, e o mais velho pode vencer (provável) `client/ui/dialogs/connect_history.py:140-158`, `client/ui/dialogs/connect_history.py:215-217`
+- [P136-10](achados/P136.md) Se a ponte não receber o novo período, ninguém avisa, e escolher de novo não reenvia (confirmado) `client/ui/dialogs/connect_history.py:123-137`, `client/ui/dialogs/connect_history.py:150-156`, `client/ui/dialogs/connect_history.py:215-217`
+- [P136-11](achados/P136.md) Sair do campo de quantidade por qualquer motivo confirma o que está digitado (confirmado) `client/ui/dialogs/connect_history.py:189`, `client/ui/dialogs/connect_history.py:227-243`
+- [P136-12](achados/P136.md) Enter na quantidade aceita o período sem dizer nada (confirmado) `client/ui/dialogs/connect_history.py:227-239`
+- [P136-13](achados/P136.md) Letras de acesso repetidas na janela de conexão em oito idiomas (confirmado) `client/ui/dialogs/connect_history.py:43-48`, `client/ui/dialogs/connect_history.py:170-178`, `client/ui/dialogs/connect_engine.py:43`, `tests/window_mnemonics.py:1-26`
+- [P136-14](achados/P136.md) Guardado sem o par personalizado, o período mostrado não é o enviado (confirmado) `client/ui/dialogs/connect_history.py:65-68`, `client/ui/dialogs/connect_history.py:87-93`, `client/ui/dialogs/connect_history.py:115-120`
+- [P136-15](achados/P136.md) Um número com milhares de algarismos na quantidade gera erro em vez de aviso (confirmado) `client/ui/dialogs/connect_history.py:100-112`, `client/ui/dialogs/connect_history.py:179`
+- [P136-16](achados/P136.md) A troca de motor não confere se a escolha foi gravada e reinicia do mesmo jeito (confirmado) `client/ui/dialogs/connect_engine.py:52-60`, `client/main_window/settings.py:1078-1111`
+- [P136-17](achados/P136.md) A janela de conexão só confere se outra conta está aberta no momento em que é montada (confirmado) `client/ui/dialogs/connect_engine.py:15-24`, `client/ui/dialogs/connect.py:659-664`, `client/ui/dialogs/connect.py:2260-2277`
+- [P136-18](achados/P136.md) Apagar um contato pela janela de dados não diz que deu certo (confirmado) `client/ui/dialogs/contact_removal.py:30-46`, `client/ui/dialogs/conversation_data_dialog.py:2034-2038`, `client/ui/contacts_panel.py:230-234`
+- [P136-19](achados/P136.md) A falha ao apagar o contato é dita duas vezes (confirmado) `client/ui/dialogs/contact_removal.py:34-41`
+- [P136-20](achados/P136.md) Código de segurança e denúncia dividem a mesma trava, e o segundo botão não responde (confirmado) `client/ui/dialogs/contact_safety.py:57-61`, `client/ui/dialogs/contact_safety.py:77-79`, `client/ui/dialogs/contact_safety.py:113-114`
+- [P136-21](achados/P136.md) A resposta do código de segurança abre por cima da janela que a pessoa estiver usando (confirmado) `client/ui/dialogs/contact_safety.py:42-52`, `client/ui/dialogs/contact_safety.py:63-74`
+- [P136-22](achados/P136.md) Quando o bloqueio é recusado depois da denúncia, a frase de sucesso cobre o aviso da recusa (provável) `client/ui/dialogs/contact_safety.py:102-109`, `client/main_window/chat_actions.py:173-203`
+- [P136-23](achados/P136.md) A lista de contatos pode deixar de abrir se um contato novo chegar enquanto ela é montada (provável) `client/ui/dialogs/contact_list_picker.py:52-54`
+- [P136-24](achados/P136.md) Canal e lista de transmissão não são excluídos da lista de contatos (não confirmado) `client/ui/dialogs/contact_list_picker.py:55-64`, `client/ui/dialogs/new_conversation.py:186-200`
+- [P136-25](achados/P136.md) Nomes que começam com letra acentuada ficam depois do Z (confirmado) `client/ui/dialogs/contact_list_picker.py:87`, `client/ui/dialogs/new_conversation.py:240`
+- [P136-26](achados/P136.md) A coluna de nomes dos contatos tem o título "Conversas" (confirmado) `client/ui/dialogs/contact_list_picker.py:150`
 - [P137-19](achados/P137.md) Participante sem número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1093-1106`, `client/ui/dialogs/conversation_data_dialog.py:1229`, `client/main_window/identity.py:1079-1083`
 - [P137-20](achados/P137.md) O nome da pessoa ou do grupo é anunciado com o rótulo Conversas (confirmado) `client/ui/dialogs/conversation_data_dialog.py:956`, `client/ui/dialogs/conversation_data_dialog.py:1174`, `client/ui/dialogs/conversation_data_dialog.py:659`
 - [P137-21](achados/P137.md) A aba Participantes não diz que está carregando nem que falhou (confirmado) `client/ui/dialogs/conversation_data_dialog.py:653-673`, `client/ui/dialogs/conversation_data_dialog.py:1251-1253`, `client/ui/dialogs/conversation_data_dialog.py:903-906`, `client/ui/dialogs/conversa
@@ -2322,7 +2342,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 349
+## Desempenho: 350
 
 ### .: 4
 
@@ -2659,7 +2679,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 15
+### client/ui/dialogs: 16
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2671,6 +2691,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P134-09](achados/P134.md) Cada resposta recebida relê o aviso inteiro, refaz o texto de todas as linhas e fala a contagem por cima do que a pessoa faz (confirmado) `client/ui/dialogs/community_comments.py:133-161`, `client/ui/dialogs/community_comments.py:176-206`
 - [P134-13](achados/P134.md) O botão mais recente é recalculado a cada seta na lista de grupos, varrendo as mensagens de todos os grupos da comunidade (confirmado) `client/ui/dialogs/communities.py:126`, `client/ui/dialogs/communities.py:217-229`, `client/ui/dialogs/communities.py:246-251`, `client/main_window/chat_list.py:1548-1580`, `client/main_window/chat_lo
 - [P134-24](achados/P134.md) A consulta de grupos em comum começa mesmo com a janela de dados já fechada (confirmado) `client/ui/dialogs/common_groups_tab.py:47-54`, `client/ui/dialogs/conversation_data_dialog.py:880-901`
+- [P136-27](achados/P136.md) A lista de contatos é refeita linha por linha na thread da janela a cada pesquisa (confirmado) `client/ui/dialogs/contact_list_picker.py:158-191`, `client/core/utils.py:137-170`
 - [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
