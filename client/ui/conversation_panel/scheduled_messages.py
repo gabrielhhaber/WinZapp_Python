@@ -22,7 +22,9 @@ from ui.shortcut_bindings import make_shortcut_table
 class ScheduledMessagesMixin:
     """Scheduling, listing and unscheduling messages of the open conversation."""
 
-    _scheduled_list_loading = False
+    #: (chat, token) of the list request still in flight, and the last token used.
+    _scheduled_list_pending = None
+    _scheduled_list_token = 0
 
     def _install_schedule_shortcuts(self) -> None:
         """Ctrl+Shift+S schedules and Ctrl+Alt+Shift+S lists, from the message
@@ -118,9 +120,12 @@ class ScheduledMessagesMixin:
 
     def _on_attach_scheduled_list(self, event=None):
         remote_jid = self._scheduling_jid()
-        if not remote_jid or self._scheduled_list_loading:
+        pending = self._scheduled_list_pending
+        if not remote_jid or (pending and pending[0] == remote_jid):
             return  # a repeated key press must not stack a second list
-        self._scheduled_list_loading = True
+        self._scheduled_list_token += 1
+        token = self._scheduled_list_token  # a newer request supersedes this one
+        self._scheduled_list_pending = (remote_jid, token)
         mw = self.main_window
         connection = connection_identity(mw)
 
@@ -131,12 +136,14 @@ class ScheduledMessagesMixin:
             except Exception as exc:
                 logging.warning("[scheduled] list failed: %s", exc)
                 items, error = [], str(exc)
-            wx.CallAfter(self._show_scheduled_list, remote_jid, items, error)
+            wx.CallAfter(self._show_scheduled_list, remote_jid, items, error, token)
 
         threading.Thread(target=run, name="scheduled-list", daemon=True).start()
 
-    def _show_scheduled_list(self, remote_jid, items, error="") -> None:
-        self._scheduled_list_loading = False
+    def _show_scheduled_list(self, remote_jid, items, error="", token=0) -> None:
+        if token != self._scheduled_list_token:
+            return  # superseded by a newer request
+        self._scheduled_list_pending = None
         if (self.conversation or {}).get("remoteJid", "") != remote_jid:
             return  # the user moved on while it loaded
         mw = self.main_window
