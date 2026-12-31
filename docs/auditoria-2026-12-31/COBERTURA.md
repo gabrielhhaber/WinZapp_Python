@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -119,7 +119,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/updater.py` linhas 1-1416 de 2752
 
-### P012 (client): pendente
+### P012 (client): [concluída, 31 achados](achados/P012.md)
 
 - `client/updater.py` linhas 1377-2752 de 2752
 - `client/version.py` linhas 1-1 de 1
@@ -127,7 +127,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/wpp_approved_versions.json` linhas 1-113 de 113
 - `client/wpp_minimum_version.txt` linhas 1-1 de 1
 
-### P013 (client/api_patches): pendente
+### P013 (client/api_patches): [concluída, 19 achados](achados/P013.md)
 
 - `client/api_patches/.babelrc` linhas 1-35 de 35
 - `client/api_patches/.eslintrc.json` linhas 1-37 de 37
@@ -140,7 +140,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/index.ts` linhas 1-188 de 188
 - `client/api_patches/src/controller/buttonReplyController.ts` linhas 1-170 de 170
 
-### P014 (client/api_patches): pendente
+### P014 (client/api_patches): [concluída, 22 achados](achados/P014.md)
 
 - `client/api_patches/src/controller/callController.ts` linhas 1-1133 de 1133
 - `client/api_patches/src/controller/channelsPanelController.ts` linhas 1-809 de 809
@@ -1409,7 +1409,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/ui/conversation_panel/message_menu.py` linhas 1-1118 de 1118
 
-### P123 (client/ui/conversation_panel): pendente
+### P123 (client/ui/conversation_panel): [concluída, 28 achados](achados/P123.md)
 
 - `client/ui/conversation_panel/message_rendering.py` linhas 1-1632 de 1632
 - `client/ui/conversation_panel/message_rows.py` linhas 1-405 de 405
@@ -1427,7 +1427,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/prepend_steps.py` linhas 1-275 de 275
 - `client/ui/conversation_panel/reactions.py` linhas 1-705 de 705
 
-### P125 (client/ui/conversation_panel): pendente
+### P125 (client/ui/conversation_panel): [em andamento, 29 achados](achados/P125.md)
 
 - `client/ui/conversation_panel/reading_position.py` linhas 1-91 de 91
 - `client/ui/conversation_panel/row_order.py` linhas 1-65 de 65
@@ -1444,7 +1444,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/summary_actions.py` linhas 1-451 de 451
 - `client/ui/conversation_panel/summary_visual.py` linhas 1-227 de 227
 
-### P126 (client/ui/conversation_panel): pendente
+### P126 (client/ui/conversation_panel): [concluída, 35 achados](achados/P126.md)
 
 - `client/ui/conversation_panel/summary_voice.py` linhas 1-311 de 311
 - `client/ui/conversation_panel/summary_voice_choice.py` linhas 1-76 de 76
@@ -1467,7 +1467,7 @@ Partes concluídas: 58 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/ui/conversation_panel/voice_recording.py` linhas 1-1508 de 2799
 
-### P129 (client/ui/conversation_panel): pendente
+### P129 (client/ui/conversation_panel): [concluída, 23 achados](achados/P129.md)
 
 - `client/ui/conversation_panel/voice_recording.py` linhas 1469-2799 de 2799
 - `client/ui/conversation_panel/voice_translation.py` linhas 1-392 de 392
