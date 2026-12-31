@@ -19050,6 +19050,16 @@ msgid "this account only"
 msgstr "solo in questo account"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_schedule_message_label"
+msgid "Ctrl+Shift+S: schedule a message (in the message field)"
+msgstr "Ctrl+Shift+S: pianificare un messaggio (nel campo del messaggio)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "shortcut_scheduled_list_label"
+msgid "Ctrl+Alt+Shift+S: see the scheduled messages (in the message field)"
+msgstr "Ctrl+Alt+Shift+S: vedere i messaggi pianificati (nel campo del messaggio)"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "shortcut_scope_global"
 msgid "System-wide"
 msgstr "A livello di sistema"

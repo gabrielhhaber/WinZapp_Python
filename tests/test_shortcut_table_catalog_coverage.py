@@ -16,6 +16,7 @@ TABLES = [
     ('main_window/shortcuts.py', 'main'),
     ('ui/conversation_panel/accelerators.py', 'chats'),
     ('ui/conversation_panel/accelerators.py', 'messages'),
+    ('ui/conversation_panel/scheduled_messages.py', 'composer'),
     ('ui/conversation_panel/archived_panel.py', 'archived'),
     ('ui/chat_lock.py', 'locked'), ('status_panel.py', 'status'),
     ('calls_panel.py', 'calls'), ('ui/media_viewer.py', 'media'), ('main.py', 'call'),

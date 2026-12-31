@@ -16,10 +16,26 @@ import wx
 from core import scheduled_messages as sm
 from core.group_invitation import connection_identity
 from ui.conversation_panel.channel_conversation import is_channel
+from ui.shortcut_bindings import make_shortcut_table
 
 
 class ScheduledMessagesMixin:
     """Scheduling, listing and unscheduling messages of the open conversation."""
+
+    _scheduled_list_loading = False
+
+    def _install_schedule_shortcuts(self) -> None:
+        """Ctrl+Shift+S schedules and Ctrl+Alt+Shift+S lists, from the message
+        field only (configurable in Settings). The field's own table wins over
+        the conversation's, so elsewhere those keys keep saving media."""
+        self.ID_SCHEDULE_MESSAGE = wx.NewIdRef()
+        self.ID_SCHEDULED_LIST = wx.NewIdRef()
+        self.message_field.SetAcceleratorTable(make_shortcut_table(self, "composer", [
+            (wx.ACCEL_CTRL | wx.ACCEL_SHIFT, ord("S"), self.ID_SCHEDULE_MESSAGE),
+            (wx.ACCEL_CTRL | wx.ACCEL_ALT | wx.ACCEL_SHIFT, ord("S"), self.ID_SCHEDULED_LIST),
+        ], target=self.message_field))
+        self.Bind(wx.EVT_MENU, self._on_attach_schedule, id=self.ID_SCHEDULE_MESSAGE)
+        self.Bind(wx.EVT_MENU, self._on_attach_scheduled_list, id=self.ID_SCHEDULED_LIST)
 
     def _scheduling_jid(self) -> str:
         """The open conversation's id, or "" when nothing can be scheduled
@@ -102,8 +118,9 @@ class ScheduledMessagesMixin:
 
     def _on_attach_scheduled_list(self, event=None):
         remote_jid = self._scheduling_jid()
-        if not remote_jid:
-            return
+        if not remote_jid or self._scheduled_list_loading:
+            return  # a repeated key press must not stack a second list
+        self._scheduled_list_loading = True
         mw = self.main_window
         connection = connection_identity(mw)
 
@@ -119,6 +136,9 @@ class ScheduledMessagesMixin:
         threading.Thread(target=run, name="scheduled-list", daemon=True).start()
 
     def _show_scheduled_list(self, remote_jid, items, error="") -> None:
+        self._scheduled_list_loading = False
+        if (self.conversation or {}).get("remoteJid", "") != remote_jid:
+            return  # the user moved on while it loaded
         mw = self.main_window
         t = mw.i18n.t
         if error:

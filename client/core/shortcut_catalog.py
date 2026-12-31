@@ -393,6 +393,10 @@ SHORTCUTS = (
     Shortcut('autocomplete.close', 'autocomplete', 'close', 'close', 0, 27, 0,
              description_key='shortcut_action_dismiss_mention_suggestions'),
     Shortcut('composer.newline', 'composer', 'newline', 'shortcut_newline', 4, 13, 0),
+    # Only while the message field has focus: a child table wins over the
+    # conversation's, where these chords save media (and the selected messages).
+    Shortcut('composer.schedule', 'composer', 'ID_SCHEDULE_MESSAGE', 'shortcut_schedule_message_label', 6, 83, 0),
+    Shortcut('composer.scheduled_list', 'composer', 'ID_SCHEDULED_LIST', 'shortcut_scheduled_list_label', 7, 83, 0),
     Shortcut('media.close', 'media', 'close', 'close', 0, 27, 0,
              description_key='shortcut_action_close'),
     Shortcut('media.play', 'media', 'play', 'shortcut_space_label', 0, 32, 0),

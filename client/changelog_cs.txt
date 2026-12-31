@@ -414,6 +414,7 @@ OPRAVY
 - Hovory: když někdo volá během probíhajícího hovoru, WinZapp krátce pípne a čtečka obrazovky řekne, kdo volá, aniž by se současný hovor jakkoli změnil. Tlačítko „Ukončit současný a přijmout“ (nebo Ctrl+Alt+Shift+Enter z libovolného programu) ukončí současný hovor a přijme nový; „Odmítnout“ (nebo Ctrl+Alt+Shift+Backspace) odmítne jen nový. Okno se otevře s fokusem na „Zavřít okno“, aby omylem stisknutá klávesa váš hovor neukončila. Pokud současný hovor skončí dřív, nový začne normálně vyzvánět. S WPPConnect čeká vždy jen jeden hovor: další, který mezitím přijde, se neoznámí.
 - Hovory: když během hovoru ztlumíte mikrofon, WhatsApp ostatních lidí ukáže, že je váš mikrofon ztlumený, stejně jako u hovoru z telefonu; po zapnutí ukáže, že je zase aktivní. Když sdílíte zvuk počítače, mikrofon se jako ztlumený nezobrazí, protože tento zvuk je dál slyšet. S WPPConnect, pokud se mikrofon pro ostatní nepodaří znovu zapnout, čtečka obrazovky to řekne: ztlumte ho a znovu zapněte.
 - Hovory (WPPConnect): tlačítko „Odmítnout“ u příchozího hovoru hovor opět odmítne; kvůli změně ve WhatsApp Web hlásilo chybu a volajícímu telefon dál vyzváněl.
+- Naplánované zprávy (požadavek z hlášení 1063): v poli zprávy otevře Ctrl+Shift+S okno „Naplánovat zprávu“ a Ctrl+Alt+Shift+S otevře seznam naplánovaných zpráv chatu. Obě zkratky lze změnit v Nastavení > Rozhraní > Klávesové zkratky. Mimo pole zprávy tyto klávesy dál ukládají média a vybrané zprávy jako dříve.
 
 V3.0.1.0
 
