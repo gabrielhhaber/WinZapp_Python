@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 106
+# Achados de gravidade alta: 109
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 98
+## Bugs: 101
 
 ### .serena: 5
 
@@ -131,6 +131,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P123-02](achados/P123.md) Enter logo depois de digitar diz "Nenhum resultado" enquanto o histórico ainda está sendo lido (confirmado) `client/ui/conversation_panel/message_search.py:156-159`, `client/ui/conversation_panel/message_search.py:197-211`, `client/ui/conversation_panel/message_search.py:246-262`
 - [P128-01](achados/P128.md) Microfone ligado depois da primeira gravação não é usado, e tirar o microfone padrão pode impedir gravar até reiniciar (provável) `client/ui/conversation_panel/voice_recording.py:274-276`, `client/ui/conversation_panel/voice_recording.py:400-425`, `client/core/portaudio_session.py:40-43`, `client/status_tab/status_voice.py:103-1
 - [P129-01](achados/P129.md) Falha ao gravar o WAV temporário deixa a mensagem de voz "enviando" para sempre, sem aviso (confirmado) `client/ui/conversation_panel/voice_recording.py:2567-2591`, `client/ui/conversation_panel/voice_recording.py:2712-2719`, `client/core/ordered_dispatch.py:62-66`
+
+### client/ui/dialogs: 2
+
+- [P137-01](achados/P137.md) Aba Mídia de uma conversa que não está aberta responde, reage e favorita na conversa que está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1814`, `client/ui/dialogs/conversation_data_dialog.py:1851-1862`, `client/ui/conversation_panel/message_menu.py:801-815`, `client/ui/conversation_pa
+- [P137-02](achados/P137.md) Ao abrir os dados de um contato, o foco é levado para a Visão geral mesmo se a pessoa já está em outra aba (confirmado) `client/ui/dialogs/conversation_data_dialog.py:989-990`, `client/ui/dialogs/conversation_data_dialog.py:217-220`, `client/ui/dialogs/conversation_data_dialog.py:1962`, `client/ui/dialogs/conversation_
+
+### neonize_bridge: 1
+
+- [P174-29](achados/P174.md) Item reservado de segurança (provável) `neonize_bridge/store.py`, `neonize_bridge/server.py`
 
 ## Desempenho: 8
 

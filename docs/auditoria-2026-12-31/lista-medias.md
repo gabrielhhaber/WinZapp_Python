@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1046
+# Achados de gravidade média: 1072
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 901
+## Bugs: 920
 
 ### .serena: 8
 
@@ -930,15 +930,37 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 5
+### client/ui/dialogs: 17
 
+- [P137-03](achados/P137.md) Responder na aba Mídia da conversa aberta entra em modo de resposta atrás da janela, sem aviso (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1783-1789`, `client/ui/dialogs/conversation_data_dialog.py:85-92`, `client/ui/conversation_panel/message_menu.py:801-815`
+- [P137-04](achados/P137.md) Falha ao buscar os dados do grupo é mostrada como grupo com 0 participantes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:843-850`, `client/ui/dialogs/conversation_data_dialog.py:903-904`, `client/ui/dialogs/conversation_data_dialog.py:1160-1206`, `client/main_window/groups.
+- [P137-05](achados/P137.md) Depois de adicionar ou editar um contato local, a janela continua mostrando o nome ou o número antigo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:935-956`, `client/ui/dialogs/conversation_data_dialog.py:1964-1986`, `client/ui/dialogs/conversation_data_dialog.py:1988-2016`, `client/ui/dialogs/conver
+- [P137-09](achados/P137.md) A carga do histórico, a exclusão e as releituras jogam a pessoa para o começo da lista de mídias (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1336-1368`, `client/ui/dialogs/conversation_data_dialog.py:1541-1552`, `client/ui/dialogs/conversation_data_dialog.py:1744`, `client/ui/dialogs/conversat
+- [P137-10](achados/P137.md) Mídia apagada para todos continua na aba Mídia (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1708-1744`, `client/ui/conversation_panel/delete_flow.py:121-161`, `client/ui/conversation_panel/delete_flow.py:172-197`
+- [P137-11](achados/P137.md) Enter, Abrir, Salvar e os atalhos ficam mudos na aba Mídia de uma conversa que não está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1655-1658`, `client/ui/dialogs/conversation_data_dialog.py:1684-1692`, `client/ui/dialogs/conversation_data_dialog.py:1760-1762`, `client/ui/dialogs/conv
+- [P137-12](achados/P137.md) Adicionar membro pela janela não atualiza os participantes nem a contagem (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1889-1894`, `client/ui/dialogs/conversation_data_dialog.py:2134-2136`, `client/ui/dialogs/add_member_dialog.py:253-261`
+- [P137-13](achados/P137.md) Se a janela for fechada antes da resposta, a falha de remover, promover ou renomear se perde (confirmado) `client/ui/dialogs/conversation_data_dialog.py:2125-2141`, `client/ui/dialogs/conversation_data_dialog.py:2234-2242`, `client/ui/dialogs/conversation_data_dialog.py:2117-2123`, `client/ui/dialogs/memb
+- [P137-14](achados/P137.md) Leituras repetidas dos dados correm ao mesmo tempo e a mais velha pode vencer (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1962`, `client/ui/dialogs/conversation_data_dialog.py:1986`, `client/ui/dialogs/conversation_dat
+- [P137-17](achados/P137.md) Remover, promover ou rebaixar volta para o primeiro participante e não diz que deu certo (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1253`, `client/ui/dialogs/conversation_data_dialog.py:2134-2141`
+- [P137-29](achados/P137.md) Enter em um participante pode abrir a conversa com a janela modal ainda ativa (não confirmado) `client/ui/dialogs/conversation_data_dialog.py:2056-2062`, `client/ui/dialogs/common_groups_tab.py:103-112`, `client/ui/dialogs/conversation_starred_tab.py:16-20`, `client/ui/dialogs/conversation_star
+- [P137-30](achados/P137.md) Salvar, editar ou apagar o contato destrói o botão que tinha o foco (provável) `client/ui/dialogs/conversation_data_dialog.py:1925-1954`, `client/ui/dialogs/conversation_data_dialog.py:1981-1986`, `client/ui/dialogs/conversation_data_dialog.py:2012-2016`, `client/ui/dialogs/conv
 - [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
 - [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
 - [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`
 - [P145-05](achados/P145.md) O campo do atalho global não diz nada ao gravar, recusar ou apagar, e engole o Enter (provável) `client/ui/dialogs/settings_dialog.py:151-215`, `client/main_window/settings.py:258-287`, `client/ui/dialogs/shortcut_capture.py:97-122`
 - [P145-06](achados/P145.md) A prévia do som de alerta toca o pacote salvo, e não o pacote escolhido na tela (confirmado) `client/ui/dialogs/settings_dialog.py:1362-1373`, `client/ui/dialogs/settings_dialog.py:3821-3834`, `client/ui/dialogs/settings_dialog.py:3252-3266`, `client/main_window/settings.py:1194-1199`, `clien
 
-## Desempenho: 145
+### neonize_bridge: 7
+
+- [P174-01](achados/P174.md) Página anterior de mensagens pula ou repete as que têm o mesmo segundo da âncora (confirmado) `neonize_bridge/store.py:949-967`
+- [P174-02](achados/P174.md) Aviso de mensagem apagada ocupa o lugar de uma mensagem não lida, que fica sem confirmação de leitura (confirmado) `neonize_bridge/store.py:1063-1087`, `neonize_bridge/store.py:1222-1227`, `neonize_bridge/store.py:157`, `neonize_bridge/unread_rule.py:14-21`, `neonize_bridge/chat_listing.py:162-169`, `neonize_bridg
+- [P174-03](achados/P174.md) Bloco de histórico regrava por cima de mensagem já editada, apagada ou reproduzida (confirmado) `neonize_bridge/store.py:568-592`, `neonize_bridge/server.py:1748-1812`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/server.py:472-481`, `neonize_bridge/server.py:270-275`
+- [P174-04](achados/P174.md) Bloco de histórico do pareamento volta a contagem de não lidas, a data e o estado da conversa para valores antigos (confirmado) `neonize_bridge/store.py:350-364`, `neonize_bridge/server.py:1653-1684`, `neonize_bridge/server.py:1787-1805`
+- [P174-09](achados/P174.md) Um QR que chega depois da desvinculação apaga o aviso de conta desvinculada (provável) `neonize_bridge/session_lifecycle.py:70-92`, `neonize_bridge/server.py:867-889`, `neonize_bridge/server.py:1421-1429`
+- [P174-10](achados/P174.md) Quem vê meu status pode aparecer como 'meus contatos' em conta pareada antes de a ponte guardar essa configuração (não confirmado) `neonize_bridge/status_privacy.py:100-112`, `neonize_bridge/app_state_mirror.py:16-21`, `neonize_bridge/app_state_mirror.py:194-201`, `neonize_bridge/chat_archive.py:106`, `neonize_bridge/chat_archive
+- [P174-25](achados/P174.md) Fixadas são procuradas só pelo endereço pedido, não pelos dois da conversa (provável) `neonize_bridge/server.py:3783-3785`, `neonize_bridge/store.py:724-730`, `neonize_bridge/server.py:410-416`, `neonize_bridge/server.py:448`
+
+## Desempenho: 152
 
 ### client: 8
 
@@ -1111,3 +1133,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P125-17](achados/P125.md) "Resumir não lidas" na lista de conversas lê e decifra até duas mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/summary_actions.py:212-227`, `client/core/ai_media/summary.py:24-27`, `client/core/ai_media/summary.py:140-142`, `client/core/database_bridge.py:371-374`
 - [P125-22](achados/P125.md) "Continuar de onde parou" pode fazer a abertura ler até cinco mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/reading_position.py:64-68`, `client/core/reading_position.py:37-39`, `client/core/reading_position.py:137-152`, `client/ui/conversation_panel/conversation_navigation.py:2
 - [P128-15](achados/P128.md) Iniciar o PortAudio na primeira gravação trava a janela (confirmado) `client/ui/conversation_panel/voice_recording.py:274-287`, `client/core/portaudio_session.py:18-43`
+
+### client/ui/dialogs: 5
+
+- [P137-06](achados/P137.md) A lista de mídias inteira é refeita na thread da janela, mesmo com a aba fechada (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1323-1368`, `client/ui/dialogs/conversation_data_dialog.py:1541-1553`, `client/ui/dialogs/conversation_data_dialog.py:1416-1420`, `client/ui/dialogs/conv
+- [P137-07](achados/P137.md) Marcar um tipo de mídia com Espaço ou Enter refaz a lista duas vezes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1447-1480`, `client/core/media_tab_status.py:21-23`
+- [P137-08](achados/P137.md) Pesquisar e montar linhas da aba Mídia varre a conversa aberta para cada remetente sem nome (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1331-1345`, `client/ui/dialogs/conversation_media_search.py:10-21`, `client/ui/conversation_panel/message_rendering.py:88-116`, `client/core/message_id_i
+- [P137-15](achados/P137.md) Trocar o nome do grupo, promover ou editar um contato relê todo o histórico de mídias do banco (confirmado) `client/ui/dialogs/conversation_data_dialog.py:838-843`, `client/ui/dialogs/conversation_data_dialog.py:883-887`, `client/ui/dialogs/conversation_data_dialog.py:1489-1514`, `client/core/group_media_hi
+- [P137-18](achados/P137.md) A lista de participantes é montada e repintada por inteiro na thread da janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1235`, `client/ui/dialogs/conversation_data_dialog.py:1121-1149`, `client/ui/dialogs/conversation_data_dialog.py:1062-1082`
+
+### neonize_bridge: 2
+
+- [P174-05](achados/P174.md) A cada abertura todos os avisos de mensagem apagada são reaplicados, um commit para cada, na thread do laço (confirmado) `neonize_bridge/store.py:687-699`, `neonize_bridge/store.py:645-662`, `neonize_bridge/server.py:270-275`, `neonize_bridge/server.py:2492-2508`, `neonize_bridge/server.py:2524-2526`
+- [P174-06](achados/P174.md) O envio de figurinha grava e lê o banco dentro do laço do aiohttp (confirmado) `neonize_bridge/stickers.py:413`, `neonize_bridge/stickers.py:436-437`, `neonize_bridge/stickers.py:461`, `neonize_bridge/server.py:2979-3014`, `neonize_bridge/server.py:3016-3034`

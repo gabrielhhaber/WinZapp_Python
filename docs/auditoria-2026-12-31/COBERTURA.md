@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 109 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 111 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1549,7 +1549,7 @@ Partes concluídas: 109 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/dialogs/contact_removal.py` linhas 1-46 de 46
 - `client/ui/dialogs/contact_safety.py` linhas 1-153 de 153
 
-### P137 (client/ui/dialogs): pendente
+### P137 (client/ui/dialogs): [concluída, 34 achados](achados/P137.md)
 
 - `client/ui/dialogs/conversation_data_dialog.py` linhas 1-2285 de 2285
 
@@ -2040,7 +2040,7 @@ Partes concluídas: 109 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/server.py` linhas 1818-3926 de 3926
 - `neonize_bridge/session_backup.py` linhas 1-167 de 167
 
-### P174 (neonize_bridge): pendente
+### P174 (neonize_bridge): [concluída, 29 achados](achados/P174.md)
 
 - `neonize_bridge/session_lifecycle.py` linhas 1-237 de 237
 - `neonize_bridge/socket_events.py` linhas 1-69 de 69

@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1749
+# Achados de gravidade baixa: 1783
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1499
+## Bugs: 1527
 
 ### .serena: 8
 
@@ -1525,8 +1525,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 8
+### client/ui/dialogs: 21
 
+- [P137-19](achados/P137.md) Participante sem número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1093-1106`, `client/ui/dialogs/conversation_data_dialog.py:1229`, `client/main_window/identity.py:1052-1056`
+- [P137-20](achados/P137.md) O nome da pessoa ou do grupo é anunciado com o rótulo Conversas (confirmado) `client/ui/dialogs/conversation_data_dialog.py:956`, `client/ui/dialogs/conversation_data_dialog.py:1174`, `client/ui/dialogs/conversation_data_dialog.py:659`
+- [P137-21](achados/P137.md) A aba Participantes não diz que está carregando nem que falhou (confirmado) `client/ui/dialogs/conversation_data_dialog.py:653-673`, `client/ui/dialogs/conversation_data_dialog.py:1251-1253`, `client/ui/dialogs/conversation_data_dialog.py:903-906`, `client/ui/dialogs/conversa
+- [P137-22](achados/P137.md) Enter em um participante sem número conhecido não faz nem diz nada (confirmado) `client/ui/dialogs/conversation_data_dialog.py:2047-2062`
+- [P137-23](achados/P137.md) Espaço no meio da busca por letras abre a conversa de outro participante (provável) `client/ui/dialogs/conversation_data_dialog.py:2064-2075`, `client/ui/dialogs/common_groups_tab.py:122-127`
+- [P137-24](achados/P137.md) O menu e o botão anunciam Ctrl+S para Salvar como, mas só Ctrl+Shift+S funciona na lista (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1770-1772`, `client/ui/dialogs/conversation_data_dialog.py:1837-1838`, `client/ui/dialogs/conversation_data_dialog.py:769-772`, `client/ui/accessible.py:
+- [P137-25](achados/P137.md) Mídia fora do trecho carregado não pode ser apagada pela aba que a lista (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1599-1622`, `client/ui/dialogs/conversation_data_dialog.py:1720-1736`, `client/ui/conversation_panel/delete_flow.py:41-60`
+- [P137-26](achados/P137.md) O filtro Baixadas não percebe o que foi baixado ou apagado com a janela aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1512-1514`, `client/ui/dialogs/conversation_data_dialog.py:1516-1539`, `client/ui/dialogs/conversation_data_dialog.py:1328-1330`
+- [P137-27](achados/P137.md) Linhas longas da aba Mídia perdem o tamanho do arquivo, e no modo de caixa de listagem perdem também o fim (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1343-1349`, `client/ui/dialogs/conversation_data_dialog.py:1402-1414`, `client/ui/conversation_panel/message_rendering.py:1385-1405`, `client/ui/conversa
+- [P137-28](achados/P137.md) O som de amostra continua tocando se a janela fecha por outro caminho que não Voltar ou Esc (provável) `client/ui/dialogs/conversation_data_dialog.py:265-277`, `client/ui/dialogs/conversation_data_dialog.py:242-263`, `client/ui/dialogs/conversation_data_dialog.py:1632-1636`, `client/ui/dialogs/conversa
+- [P137-31](achados/P137.md) Conversa guardada sem o bloco de mensagens impede a janela de abrir (provável) `client/ui/dialogs/conversation_data_dialog.py:1317-1321`, `client/ui/dialogs/conversation_data_dialog.py:826`, `client/main_window/sync.py:684-694`
+- [P137-32](achados/P137.md) Falha ao ler o histórico de mídias passa por lista completa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1499-1511`, `client/ui/dialogs/conversation_data_dialog.py:1541-1552`, `client/ui/dialogs/conversation_data_dialog.py:1302-1321`
+- [P137-34](achados/P137.md) Os dados de um canal do WhatsApp são mostrados como os de uma pessoa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:161-188`, `client/ui/dialogs/conversation_data_dialog.py:954-958`, `client/ui/dialogs/conversation_data_dialog.py:348-357`, `client/core/utils.py:2029-20
 - [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
 - [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
 - [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`
@@ -1536,7 +1549,25 @@ Cada linha leva ao arquivo com o achado completo.
 - [P145-12](achados/P145.md) O texto do campo do atalho global pode ser trocado por colagem ou ditado sem mudar o atalho (provável) `client/ui/dialogs/settings_dialog.py:151-179`
 - [P145-13](achados/P145.md) `ensure_default_settings_file()` não é usada pelo programa (confirmado) `client/ui/dialogs/settings_dialog.py:230-257`, `tests/test_settings_sync.py:87-94`
 
-## Desempenho: 250
+### neonize_bridge: 15
+
+- [P174-07](achados/P174.md) Reação, voto, resposta a evento e fixação gravam a que chega por último, não a mais nova (provável) `neonize_bridge/store.py:701-722`, `neonize_bridge/store.py:739-749`, `neonize_bridge/store.py:785-791`, `neonize_bridge/server.py:317-331`, `neonize_bridge/server.py:603-615`
+- [P174-08](achados/P174.md) A mesma pessoa pode ter duas reações ou dois votos, um pelo número e outro pelo LID (não confirmado) `neonize_bridge/store.py:44-46`, `neonize_bridge/store.py:36-38`, `neonize_bridge/server.py:327-331`, `neonize_bridge/server.py:612-615`, `neonize_bridge/server.py:633-655`
+- [P174-11](achados/P174.md) Configuração de status sem modo definido é lida como 'compartilhar somente com' (não confirmado) `neonize_bridge/status_privacy.py:68-75`, `neonize_bridge/status_privacy.py:108-111`, `neonize_bridge/app_state_mirror.py:331-341`
+- [P174-12](achados/P174.md) Limpar a conversa no celular zera também as não lidas que chegaram depois do limite (confirmado) `neonize_bridge/store.py:1288-1306`, `neonize_bridge/phone_chat_clear.py:55-79`
+- [P174-13](achados/P174.md) Limpar a conversa deixa ligada a marca de não lida posta à mão (confirmado) `neonize_bridge/store.py:1304`, `neonize_bridge/store.py:1085`, `neonize_bridge/read_receipts.py:64-68`
+- [P174-14](achados/P174.md) Excluir a conversa deixa no banco os comentários, reações, votos, recibos e segredos dela (confirmado) `neonize_bridge/store.py:1308-1313`, `neonize_bridge/store.py:1288-1306`, `neonize_bridge/store.py:763-767`, `neonize_bridge/store.py:36-87`
+- [P174-16](achados/P174.md) Status além das mil mensagens mais novas somem da lista do dia (confirmado) `neonize_bridge/server.py:341-352`, `neonize_bridge/store.py:939-968`
+- [P174-20](achados/P174.md) Pedido de figurinha sem um campo obrigatório responde 'mensagem não encontrada' (confirmado) `neonize_bridge/stickers.py:401-404`, `neonize_bridge/stickers.py:455-458`, `neonize_bridge/stickers.py:479-482`
+- [P174-21](achados/P174.md) Favoritar pela mensagem pode dar erro 500 sem código quando a figurinha guardada não passa na validação (provável) `neonize_bridge/stickers.py:447-461`, `neonize_bridge/stickers.py:268-272`, `neonize_bridge/stickers.py:152-160`
+- [P174-22](achados/P174.md) Reenviar uma figurinha recebida mantém a hora de envio original (não confirmado) `neonize_bridge/stickers.py:394-397`, `neonize_bridge/stickers.py:189`
+- [P174-23](achados/P174.md) Figurinha tirada das recentes não volta ao ser reenviada se o relógio do computador estiver adiantado (confirmado) `neonize_bridge/store.py:635-643`, `neonize_bridge/store.py:580-586`
+- [P174-24](achados/P174.md) Mensagem apagada para todos continua na lista de fixadas (confirmado) `neonize_bridge/store.py:724-737`, `neonize_bridge/store.py:378-391`, `neonize_bridge/server.py:3773-3789`
+- [P174-26](achados/P174.md) Mensagem entregue de novo conta duas vezes como não lida (provável) `neonize_bridge/store.py:443-452`, `neonize_bridge/server.py:1098-1106`
+- [P174-27](achados/P174.md) Mensagens do mesmo segundo vindas do histórico podem ficar em ordem invertida (não confirmado) `neonize_bridge/store.py:960-968`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/store.py:568-577`
+- [P174-28](achados/P174.md) Falha real ao acrescentar uma coluna na abertura é tratada como coluna que já existe (provável) `neonize_bridge/store.py:222-277`
+
+## Desempenho: 256
 
 ### .serena: 1
 
@@ -1817,3 +1848,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P127-19](achados/P127.md) Ligar ou desligar a tradução de uma conversa grava no banco na thread da janela, e uma falha não é dita (confirmado) `client/ui/conversation_panel/translation_actions.py:134-145`, `client/ui/conversation_panel/translation_actions.py:66-70`, `client/core/database_bridge.py:152-174`, `client/core/database_bridge.py:57
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
+
+### client/ui/dialogs: 2
+
+- [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:18-34`, `client/ui/dialogs/conversation_data_dia
+- [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:62-67`
+
+### neonize_bridge: 4
+
+- [P174-15](achados/P174.md) O banco da ponte só cresce: status vencidos, recibos e publicações de canal nunca são removidos (confirmado) `neonize_bridge/store.py:47-49`, `neonize_bridge/store.py:58-62`, `neonize_bridge/store.py:68-71`, `neonize_bridge/store.py:874-890`, `neonize_bridge/store.py:1316-1334`, `neonize_bridge/server.py:341
+- [P174-17](achados/P174.md) Busca de publicação de canal por id varre a tabela inteira (confirmado) `neonize_bridge/store.py:861-871`, `neonize_bridge/store.py:918-937`, `neonize_bridge/store.py:58-62`, `neonize_bridge/server.py:556-570`
+- [P174-18](achados/P174.md) Cada página de mensagens agrupa todos os comentários do banco (confirmado) `neonize_bridge/store.py:970-994`, `neonize_bridge/store.py:1048-1053`
+- [P174-19](achados/P174.md) Leitores e gravadores dividem uma única conexão, e o modo WAL não dá a leitura paralela que o comentário promete (confirmado) `neonize_bridge/store.py:208-219`, `neonize_bridge/store.py:568-592`, `neonize_bridge/store.py:469-500`
