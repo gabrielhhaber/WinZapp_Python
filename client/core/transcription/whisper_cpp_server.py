@@ -496,4 +496,9 @@ def running() -> bool:
     return server is not None and server.alive()
 
 
+def running_on_card() -> bool:
+    server = _current
+    return server is not None and server.config.use_gpu and server.alive()
+
+
 atexit.register(lambda: stop(wait_seconds=1.0))

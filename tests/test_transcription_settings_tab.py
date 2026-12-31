@@ -792,6 +792,11 @@ class TestEverySettingIsReadBackAndWritten:
             "run_without_dialog": False,
             "auto_transcribe_received": False,
             "auto_any_age": False,
+            "auto_resume_pending": False,
+            "auto_open_chat_first": False,
+            "auto_gpu_busy": "wait",
+            "auto_hold_model": False,
+            "auto_announce_queue": False,
             "cache_enabled": True,
             "cache_by_model": {},
             "auto_transcribe_statuses": False,
@@ -801,6 +806,25 @@ class TestEverySettingIsReadBackAndWritten:
         tab._load_transcription_values()
         tab._apply_transcription_values()
         assert tab.main_window.settings["transcription"] == stored
+
+    @pytest.mark.parametrize("chosen", preferences.GPU_BUSY_CHOICES)
+    def test_the_busy_card_choice_round_trips(self, tab, chosen):
+        tab.main_window.settings["transcription"] = {"auto_gpu_busy": chosen}
+        tab._load_transcription_values()
+        tab._apply_transcription_values()
+        assert tab.main_window.settings["transcription"]["auto_gpu_busy"] == chosen
+
+    def test_the_queue_options_are_there_without_the_general_choice(self, tab):
+        """Statuses and conversations turned on by themselves use the queue."""
+        for on in (False, True):
+            tab.main_window.settings["transcription"] = {"auto_transcribe_received": on}
+            tab._load_transcription_values()
+            assert tab._transcription_any_age_check.IsShown() is on
+            assert all(control.IsShown() for control in (
+                tab._transcription_resume_check, tab._transcription_open_first_check,
+                tab._transcription_gpu_busy_label, tab._transcription_gpu_busy_choice,
+                tab._transcription_hold_check, tab._transcription_announce_check,
+                tab._transcription_scan_button))
 
     def test_transcribing_without_the_progress_window_starts_off_and_round_trips(self, tab):
         tab._load_transcription_values()

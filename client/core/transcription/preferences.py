@@ -106,6 +106,20 @@ SETTING_AUTO_MAX_AGE_MINUTES = "auto_max_age_minutes"
 #: Whether the local automatic transcription ignores that age altogether
 #: (auto_queue.local_max_age_seconds). Off by default.
 SETTING_AUTO_ANY_AGE = "auto_any_age"
+#: The automatic queue's own options: kept across a restart
+#: (pending_store.py), the open conversation first, the model held and the
+#: progress said over a batch (queue_batch.py). All off by default.
+SETTING_AUTO_RESUME_PENDING = "auto_resume_pending"
+SETTING_AUTO_OPEN_CHAT_FIRST = "auto_open_chat_first"
+SETTING_AUTO_HOLD_MODEL = "auto_hold_model"
+SETTING_AUTO_ANNOUNCE_QUEUE = "auto_announce_queue"
+#: What the queue does while the graphics card is busy: "wait", "cpu" or "gpu"
+#: (gpu_gate.py).
+SETTING_AUTO_GPU_BUSY = "auto_gpu_busy"
+GPU_BUSY_WAIT = "wait"
+GPU_BUSY_CPU = "cpu"
+GPU_BUSY_USE = "gpu"
+GPU_BUSY_CHOICES = (GPU_BUSY_WAIT, GPU_BUSY_CPU, GPU_BUSY_USE)
 #: Whether results are kept with the message so they are not redone (the
 #: "cache"), on by default; and the per-model overrides of it, {model id: bool}.
 #: See stored.cache_enabled_for().
@@ -138,6 +152,11 @@ DEFAULTS = {
     SETTING_AUTO_TRANSCRIBE_RECEIVED: False,
     SETTING_AUTO_MAX_AGE_MINUTES: 5,
     SETTING_AUTO_ANY_AGE: False,
+    SETTING_AUTO_RESUME_PENDING: False,
+    SETTING_AUTO_OPEN_CHAT_FIRST: False,
+    SETTING_AUTO_GPU_BUSY: GPU_BUSY_WAIT,
+    SETTING_AUTO_HOLD_MODEL: False,
+    SETTING_AUTO_ANNOUNCE_QUEUE: False,
     SETTING_CACHE_ENABLED: True,
     SETTING_CACHE_BY_MODEL: {},
     SETTING_AUTO_TRANSCRIBE_STATUSES: False,
@@ -611,6 +630,7 @@ def sanitize_section(settings, custom_model_ids=None) -> bool:
         (SETTING_DEVICE, lambda v: v in DEVICE_PREFERENCE_I18N_KEYS),
         (SETTING_COMPUTE_TYPE, precision.is_choice),
         (SETTING_LANGUAGE, lambda v: v in LANGUAGE_NAMES),
+        (SETTING_AUTO_GPU_BUSY, lambda v: v in GPU_BUSY_CHOICES),
     ):
         # An absent key is left absent: `read_section()` defaults it and
         # `backfill_missing_defaults()` fills it at load, so writing it here
@@ -630,7 +650,9 @@ def sanitize_section(settings, custom_model_ids=None) -> bool:
     for flag in (SETTING_AUTO_DETECT_LANGUAGE, SETTING_KEEP_MODEL_LOADED,
                  SETTING_AUTO_TRANSCRIBE_RECEIVED, SETTING_CACHE_ENABLED,
                  SETTING_AUTO_TRANSCRIBE_STATUSES, SETTING_STATUS_CACHE_ENABLED,
-                 SETTING_RUN_WITHOUT_DIALOG, SETTING_AUTO_ANY_AGE):
+                 SETTING_RUN_WITHOUT_DIALOG, SETTING_AUTO_ANY_AGE,
+                 SETTING_AUTO_RESUME_PENDING, SETTING_AUTO_OPEN_CHAT_FIRST,
+                 SETTING_AUTO_HOLD_MODEL, SETTING_AUTO_ANNOUNCE_QUEUE):
         if flag in section and not isinstance(section[flag], bool):
             section[flag] = DEFAULTS[flag]
             changed = True

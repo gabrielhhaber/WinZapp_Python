@@ -889,8 +889,12 @@ as an **inline** transcription (same record as Alt+Shift+N, so the row shows it)
   `sync_chat_messages`): new to the cache and newer than anything it held, never
   for a chat with no history yet. After a sleep the socket often comes back after
   the sync fetched them, and the live event then finds them known.
-- One run at a time (a serial queue of at most 100; the rest of a burst is dropped;
-  a key already run is not run again, `REMEMBERED_KEYS`).
+- One run at a time (a serial queue of at most 100 arrivals; the rest of a burst is
+  dropped; a key already run is not run again, `REMEMBERED_KEYS`). Outside that bound,
+  because the user asked: the queue kept across a restart, what arrives while the queue
+  waits for a busy card, and the old audio queued with the button in Settings.
+  The queue, its options and what each promises:
+  `docs/reference/pending-transcriptions.md`.
   A failure that means "not set up" (`SETUP_FAILURES`: no model, no program, corrupted…)
   pauses the queue 15 min and speaks `transcription_auto_paused` with the reason a
   manual run gives (`_auto_pause_reason()`, through `transcription_flow.
@@ -905,6 +909,13 @@ as an **inline** transcription (same record as Alt+Shift+N, so the row shows it)
   comes back as `MODEL_NOT_INSTALLED` with `resolution.model_none_reason ==
   MODEL_NONE_NOTHING_FITS`; `pauses_the_queue(error, resolution)` lets it pass as a
   fault of that moment. Unmeasured memory with nothing installed still pauses.
+  Nor is it a busy card: only the gate's own answer (`error.card_busy`, `gpu_gate.py`)
+  makes the queue wait without end. Read as one, a machine with no NVIDIA card was told
+  "the graphics card is busy" and its queue never moved again; a load that fails on the
+  card, or no model fitting, is tried `MAX_ATTEMPTS` times and given up.
+- **A failed run on the card hands its converted WAV over** (`prepared_handover`), for a
+  second try on the processor that only the manual flow offers. `_auto_run()` deletes it:
+  with a retry every minute it was one decrypted copy of the audio a minute in `%TEMP%`.
 - Never a window, sound or speech per message. The run waits up to 45 s for the
   download the auto-download is already doing before fetching the audio itself.
 - When the result arrives, the stored decision wins if the user acted meanwhile

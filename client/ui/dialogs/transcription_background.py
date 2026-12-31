@@ -197,7 +197,9 @@ class TranscriptionBackgroundTabMixin:
         self._transcription_cancel_requested = False
         button.Enable(True)
         button.Show(bool(shown))
-        button.GetParent().Layout()
+        page = button.GetParent()
+        page.Layout()
+        page.FitInside()  # it scrolls: its length changed
 
     def _on_transcription_cancel_background(self, event) -> None:
         """Stop the running download and whatever was queued behind it."""

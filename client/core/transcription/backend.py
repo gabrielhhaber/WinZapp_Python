@@ -195,6 +195,10 @@ class TranscriptionBackend:
         """A TranscriptionResult, or a TranscriptionError."""
         raise NotImplementedError
 
+    def holds_card_memory(self) -> bool:
+        """Whether a model of this backend is loaded on the graphics card."""
+        return False
+
     def trial_load(self, directory, device, compute_type, should_cancel=None) -> None:
         """Load the model in `directory` once, transcribe nothing, let it go.
 

@@ -30,13 +30,22 @@ Rules, each one a way this could otherwise annoy or harm:
 * **Bounded.** At most `MAX_PENDING` waiting; a burst beyond that is dropped
   (the newest), not queued without end. Enough for a night's voice notes
   arriving together on waking (it was 10, and the rest of that burst went
-  untranscribed).
+  untranscribed). Three things are outside it, all of them asked for: the queue
+  kept across a restart (pending_store.py), what arrives while the queue waits
+  for a busy graphics card (`lift_limit()`), and the old messages the user
+  queues with the button in Settings (`submit_backlog()`). The owner queues ids
+  for those, not messages, so thousands cost little.
 * **Once per message.** A message already run is not run again when the
   live event and the sync both bring it (`AutoTranscriptionQueue` remembers
   the last `REMEMBERED_KEYS`).
 * **Paused when the setup is wrong.** A run that fails because there is no
   usable model or program stops the queue for `PAUSE_SECONDS` instead of
-  failing the same way for every message; the glue says so once.
+  failing the same way for every message; the glue says so once. What waits
+  stays (`waits_in_pause`): it was dropped once, and hundreds of old messages
+  queued with the button vanished with the first failure.
+* **Waiting for the moment, but not for ever.** A busy card or no connection
+  puts the whole queue off (LATER); a message that failed for want of memory
+  is tried MAX_ATTEMPTS times and given up (RETRY).
 * **Once is once, not once per pause.** The pause ends and the next message
   tries again; while the fault is still there that is a new pause every
   quarter of an hour, and a sentence each time is a notice that keeps coming
@@ -45,12 +54,12 @@ Rules, each one a way this could otherwise annoy or harm:
 * **A full memory is not a wrong setup.** "Automatic" finding no model that
   fits the memory free at that moment comes back as MODEL_NOT_INSTALLED too;
   it is about the moment, the next message may fit, and it neither pauses nor
-  speaks (`pauses_the_queue(error, resolution)`).
+  speaks (`pauses_the_queue(error, resolution)`). Nor is it a busy card: on a
+  machine with no card at all that was a false sentence and an endless wait.
 """
 
 import logging
 import math
-import queue
 import threading
 import time
 
@@ -79,6 +88,25 @@ DUPLICATE = "duplicate"
 PAUSED = "paused"
 STOPPED = "stopped"
 
+#: What run_one may answer. LATER: not now, and nothing else either (the card
+#: is busy, WhatsApp is offline, nothing is set up): the item goes back to the
+#: front and the queue waits LATER_SECONDS, however often. RETRY: this one
+#: failed for want of memory: it goes to the end and is given up after
+#: MAX_ATTEMPTS, so a model that never fits cannot hold the queue for good; its
+#: key is not remembered, so it may be submitted again. SKIPPED: nothing was
+#: transcribed (locked, deleted, decided meanwhile). Any other: done.
+LATER = "later"
+RETRY = "retry"
+SKIPPED = "skipped"
+LATER_SECONDS = 60.0
+MAX_ATTEMPTS = 3
+#: Dropped in a pause, stopped or raised: not remembered as run.
+_NOT_RUN = object()
+
+#: Settings > Local transcription (both off unless ticked).
+SETTING_RESUME_PENDING = "auto_resume_pending"
+SETTING_OPEN_CHAT_FIRST = "auto_open_chat_first"
+
 #: Failures that say "this machine is not set up to transcribe": the next
 #: message would fail the same way, so the queue pauses instead.
 SETUP_FAILURES = frozenset((
@@ -93,10 +121,14 @@ SETUP_FAILURES = frozenset((
 ))
 
 
-def enabled(settings) -> bool:
-    """The stored choice; only a real True turns it on."""
+def option_on(settings, name) -> bool:
+    """A stored tick of the section; only a real True turns it on."""
     section = settings.get("transcription") if isinstance(settings, dict) else None
-    return isinstance(section, dict) and section.get(SETTING_AUTO_TRANSCRIBE) is True
+    return isinstance(section, dict) and section.get(name) is True
+
+
+def enabled(settings) -> bool:
+    return option_on(settings, SETTING_AUTO_TRANSCRIBE)
 
 
 #: The message types transcribed on arrival: voice notes and audio files, and
@@ -312,19 +344,43 @@ class PauseNotices:
 
 
 class AutoTranscriptionQueue:
-    """Runs `run_one(item)` for submitted items, one at a time, in order."""
+    """Runs `run_one(item)` for submitted items, one at a time, in order.
+
+    `run_one` answers LATER, RETRY or anything else (done). One lock guards
+    everything here; it is never held while calling the owner."""
 
     def __init__(self, run_one, max_pending=MAX_PENDING, clock=time.monotonic,
-                 start_worker=True):
+                 start_worker=True, priority=None, on_idle=None,
+                 waits_in_pause=False, lifted_limit=None):
         self._run_one = run_one
-        self._max_pending = int(max_pending)
+        #: priority(item) -> True to run it before the others; asked when the
+        #: next one is picked, so it follows the conversation open by then.
+        self._priority = priority
+        #: Called when there is nothing to run now (empty, paused or put off).
+        self._on_idle = on_idle
+        #: True: a pause keeps what waits, and what arrives, for afterwards.
+        #: False: both are dropped, as the online AI's queue wants.
+        self._waits_in_pause = bool(waits_in_pause)
+        #: May be changed by the owner (the resume option raises the bound).
+        self.max_pending = int(max_pending)
+        #: The bound from lift_limit() until the queue is next empty.
+        self._lifted_limit = int(lifted_limit or max_pending)
+        self._lifted = False
         self._clock = clock
         self._lock = threading.Lock()
-        self._queue = queue.Queue()
+        self._waiting = []
+        self._ready = threading.Condition(self._lock)
+        #: Waiting or running. A running key taken out of here (drop_backlog(),
+        #: clear()) is finished with, whatever its run answers.
         self._pending_keys = set()
+        #: Old messages asked for afterwards: what just arrived goes first.
+        self._backlog = set()
+        #: key -> how many runs answered RETRY
+        self._attempts = {}
         #: keys already run, oldest first (a dict keeps the order)
         self._done_keys = {}
         self._paused_until = 0.0
+        self._deferred_until = 0.0
         self._stopped = False
         self._thread = None
         if start_worker:
@@ -338,46 +394,137 @@ class AutoTranscriptionQueue:
         with self._lock:
             if self._stopped:
                 return STOPPED
-            if self._clock() < self._paused_until:
+            if not self._waits_in_pause and self._clock() < self._paused_until:
                 return PAUSED
             if key in self._pending_keys or key in self._done_keys:
                 return DUPLICATE
-            if len(self._pending_keys) >= self._max_pending:
+            limit = self.max_pending
+            if self._lifted:
+                limit = max(limit, self._lifted_limit)
+            if len(self._pending_keys) - len(self._backlog) >= limit:
                 return FULL
             self._pending_keys.add(key)
-        self._queue.put((key, item))
+            self._waiting.append((key, item))
+            self._ready.notify()
         return ACCEPTED
+
+    def submit_backlog(self, entries) -> list:
+        """Queue old messages, `(key, item)` each, behind whatever arrives and
+        outside its bound; the keys accepted. One lock hold for all of them."""
+        added = []
+        with self._lock:
+            if self._stopped:
+                return added
+            for key, item in entries:
+                if key in self._pending_keys:
+                    continue
+                self._pending_keys.add(key)
+                self._backlog.add(key)
+                self._waiting.append((key, item))
+                added.append(key)
+            self._ready.notify()
+        return added
+
+    def lift_limit(self) -> None:
+        """What arrives while the queue waits for the graphics card is kept:
+        the larger bound holds until the queue is empty again."""
+        with self._lock:
+            self._lifted = True
 
     @property
     def pending(self) -> int:
+        """How many are running or waiting."""
         with self._lock:
             return len(self._pending_keys)
+
+    @property
+    def arrivals(self) -> int:
+        """`pending` without the old messages, which run after all of these."""
+        with self._lock:
+            return len(self._pending_keys) - len(self._backlog)
+
+    def owed(self) -> list:
+        """The keys running or waiting."""
+        with self._lock:
+            waiting = [key for key, _item in self._waiting]
+            queued = set(waiting)  # Thousands may wait: no list lookups.
+            return [key for key in self._pending_keys if key not in queued] + waiting
+
+    def backlog_waiting(self) -> int:
+        with self._lock:
+            return sum(1 for key, _item in self._waiting if key in self._backlog)
+
+    def drop_backlog(self) -> list:
+        """Forget the old messages, waiting or running; their keys."""
+        with self._lock:
+            dropped = self._backlog
+            self._backlog = set()
+            self._waiting = [e for e in self._waiting if e[0] not in dropped]
+            self._pending_keys -= dropped
+            for key in dropped:
+                self._attempts.pop(key, None)
+            return list(dropped)
+
+    def clear(self) -> None:
+        """Forget everything, the keys already run included: another account's
+        messages must not run, nor their ids hide the new account's."""
+        with self._lock:
+            self._waiting = []
+            self._pending_keys = set()
+            self._backlog = set()
+            self._attempts = {}
+            self._done_keys = {}
+            self._lifted = False
 
     # ── Pausing ──────────────────────────────────────────────────────────────
 
     def pause(self, seconds=PAUSE_SECONDS) -> bool:
-        """Stop accepting and running for `seconds`. True when this starts a
-        pause (False when one is already running), so the caller says it once."""
+        """Run nothing for `seconds`. True when this starts a pause (False when
+        one is already running), so the caller says it once."""
         with self._lock:
             now = self._clock()
             already = now < self._paused_until
             self._paused_until = max(self._paused_until, now + float(seconds))
             return not already
 
+    def defer(self, seconds) -> None:
+        """Put the next run off for `seconds` (see also LATER)."""
+        with self._lock:
+            self._defer_locked(seconds)
+
+    def _defer_locked(self, seconds) -> None:
+        self._deferred_until = max(self._deferred_until, self._clock() + float(seconds))
+
+    def wake(self) -> None:
+        """What a put-off run was waiting for may be there: try now. A pause
+        stays (resume() ends it)."""
+        with self._lock:
+            self._deferred_until = 0.0
+            self._ready.notify_all()
+
     def resume(self) -> None:
         """End a pause now: what it was waiting for may have been fixed."""
         with self._lock:
             self._paused_until = 0.0
+            self._deferred_until = 0.0
+            self._ready.notify_all()
 
     @property
     def paused(self) -> bool:
         with self._lock:
             return self._clock() < self._paused_until
 
+    def _seconds_left_locked(self) -> float:
+        """Until the next run may start; 0 or less: now."""
+        until = self._deferred_until
+        if self._waits_in_pause:
+            until = max(until, self._paused_until)
+        return until - self._clock()
+
     def stop(self) -> None:
         with self._lock:
             self._stopped = True
-        self._queue.put(None)
+            self._ready.notify_all()
 
     @property
     def stopped(self) -> bool:
@@ -386,38 +533,106 @@ class AutoTranscriptionQueue:
 
     # ── Worker ───────────────────────────────────────────────────────────────
 
+    def _take(self):
+        """The next entry, or None: the first with priority, else the first
+        that is not an old message, else the first."""
+        with self._lock:
+            waiting = list(self._waiting)
+            chosen = next((e for e in waiting if e[0] not in self._backlog),
+                          waiting[0] if waiting else None)
+        if chosen is None:
+            return None
+        if self._priority is not None:
+            try:
+                chosen = next((e for e in waiting if self._priority(e[1])), chosen)
+            except Exception as exc:
+                logging.warning("[transcription] choosing the next run failed: %s",
+                                type(exc).__name__)
+        with self._lock:
+            for place, entry in enumerate(self._waiting):
+                if entry is chosen:
+                    return self._waiting.pop(place)
+        return None  # Dropped meanwhile.
+
+    def _idle(self):
+        if self._on_idle is None:
+            return
+        try:
+            self._on_idle()
+        except Exception as exc:
+            logging.warning("[transcription] ending a queue batch failed: %s",
+                            type(exc).__name__)
+
     def _work(self):
+        ran = False
         while True:
-            entry = self._queue.get()
-            if entry is None:
-                return
-            self.process(entry)
+            with self._lock:
+                nothing = not self._waiting or self._seconds_left_locked() > 0
+            if ran and nothing:
+                ran = False
+                self._idle()
+            with self._lock:
+                while not self._stopped:
+                    left = self._seconds_left_locked()
+                    if self._waiting and left <= 0:
+                        break
+                    self._ready.wait(left if left > 0 else None)
+                if self._stopped:
+                    return
+            entry = self._take()
+            if entry is not None:
+                self.process(entry)
+                ran = True
 
     def process(self, entry) -> None:
         """Run one queued entry. Public so that tests can drive the queue by
         hand; the worker thread is the only other caller."""
         key, item = entry
+        answer = _NOT_RUN
         try:
-            if not self.paused and not self._stopped:
-                self._run_one(item)
-                with self._lock:
-                    self._done_keys[key] = None
-                    while len(self._done_keys) > REMEMBERED_KEYS:
-                        self._done_keys.pop(next(iter(self._done_keys)))
+            if not self.stopped and not (self.paused and not self._waits_in_pause):
+                answer = self._run_one(item)
         except Exception as exc:
             # The type only: what failed here touched a message.
             logging.warning("[transcription] an automatic transcription failed: %s",
                             type(exc).__name__)
         finally:
-            with self._lock:
-                self._pending_keys.discard(key)
+            self._settle(entry, answer)
+
+    def _settle(self, entry, answer) -> None:
+        key = entry[0]
+        with self._lock:
+            dropped = key not in self._pending_keys
+            if not dropped and answer == LATER:
+                self._waiting.insert(0, entry)
+                self._defer_locked(LATER_SECONDS)
+                return
+            if not dropped and answer == RETRY:
+                attempts = self._attempts.get(key, 0) + 1
+                if attempts < MAX_ATTEMPTS:
+                    self._attempts[key] = attempts
+                    self._waiting.append(entry)
+                    self._defer_locked(LATER_SECONDS)
+                    return
+            self._attempts.pop(key, None)
+            self._pending_keys.discard(key)
+            self._backlog.discard(key)
+            if not self._pending_keys:
+                self._lifted = False
+            if dropped or answer in (RETRY, _NOT_RUN):
+                return
+            self._done_keys[key] = None
+            while len(self._done_keys) > REMEMBERED_KEYS:
+                self._done_keys.pop(next(iter(self._done_keys)))
 
     def drain(self) -> None:
-        """Process everything queued now (tests, with `start_worker=False`)."""
+        """Process everything that may run now (tests, with `start_worker=False`)."""
         while True:
-            try:
-                entry = self._queue.get_nowait()
-            except queue.Empty:
-                return
-            if entry is not None:
-                self.process(entry)
+            with self._lock:
+                if self._seconds_left_locked() > 0:
+                    break
+            entry = self._take()
+            if entry is None:
+                break
+            self.process(entry)
+        self._idle()

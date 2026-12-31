@@ -135,7 +135,13 @@ class TestTheDefaultsAreOneThing:
                                          preferences.SETTING_AUTO_MAX_AGE_MINUTES,
                                          # A checkbox: no age limit for the
                                          # local automatic transcription.
-                                         preferences.SETTING_AUTO_ANY_AGE}
+                                         preferences.SETTING_AUTO_ANY_AGE,
+                                         # The automatic queue's checkboxes:
+                                         # each one is on or off.
+                                         preferences.SETTING_AUTO_RESUME_PENDING,
+                                         preferences.SETTING_AUTO_OPEN_CHAT_FIRST,
+                                         preferences.SETTING_AUTO_HOLD_MODEL,
+                                         preferences.SETTING_AUTO_ANNOUNCE_QUEUE}
         ), "a third setting became an exception without saying why"
 
     def test_keeping_the_model_loaded_is_a_bool_and_starts_off(self):
@@ -537,7 +543,10 @@ class TestSanitizingWhatIsOnDisk:
                              cache_enabled="no", cache_by_model="junk",
                              auto_transcribe_statuses="yes",
                              status_cache_enabled="no", run_without_dialog="yes",
-                             auto_max_age_minutes=5, auto_any_age="yes")
+                             auto_max_age_minutes=5, auto_any_age="yes",
+                             auto_resume_pending="yes", auto_open_chat_first=1,
+                             auto_gpu_busy="sometimes", auto_hold_model="yes",
+                             auto_announce_queue=[])
         assert preferences.sanitize_section(settings) is True
         assert settings[preferences.SECTION] == preferences.DEFAULTS
 
