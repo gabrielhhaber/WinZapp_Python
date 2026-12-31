@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2096
+# Achados de gravidade baixa: 2141
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1796
+## Bugs: 1835
 
 ### .serena: 8
 
@@ -721,6 +721,32 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-12](achados/P057.md) Se a thread de gravação não puder ser criada, a fila daquele arquivo não grava mais até fechar (confirmado) `client/core/write_behind.py:105-115`
 - [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:277-309`, `client/main_window/global_settings_writer.py:66-79`
 - [P057-14](achados/P057.md) `field_max_width()` recebe o número de caracteres e não o usa (confirmado) `client/core/wrapped_text.py:51-55`, `client/ui/conversation_panel/composer.py:70-76`
+
+### client/core/storage_manager: 23
+
+- [P064-08](achados/P064.md) Aplicar uma prévia prende a trava compartilhada enquanto relê todo o histórico, e outra conta falha em 2 segundos (confirmado) `client/core/storage_manager/service.py:194-237`, `client/core/storage_manager/store.py:25-29`, `client/core/storage_manager/legacy_cleanup.py:10`
+- [P064-09](achados/P064.md) Trava ocupada vira "confira os campos numéricos" e interrompe a restauração no meio (confirmado) `client/core/storage_manager/store.py:25-29`, `client/coord_locks.py:58`, `client/ui/dialogs/storage_presentation.py:30-31`, `client/ui/dialogs/storage_manager_auxiliary.py:88-101`, `client/ui/dialogs
+- [P064-10](achados/P064.md) Não dá para restaurar um arquivo retido depois de proteger a conversa ou a categoria dele (confirmado) `client/core/storage_manager/recovery.py:151-154`
+- [P064-11](achados/P064.md) Um retido cuja mensagem ou conversa já não existe fica preso para sempre (confirmado) `client/core/storage_manager/recovery.py:149-150`, `client/ui/dialogs/storage_manager_auxiliary.py:76-86`, `client/main_window/storage_management.py:28-34`, `client/main_window/storage_management.py:1
+- [P064-12](achados/P064.md) Uma queda no meio de uma retenção ou restauração deixa a lista de retidos "parcial" para sempre (confirmado) `client/core/storage_manager/recovery.py:35-73`, `client/core/storage_manager/recovery.py:115-126`, `client/core/storage_manager/recovery.py:157-171`, `client/core/storage_manager/journals.py:31-33`
+- [P064-13](achados/P064.md) O motivo de uma falha do armazenamento não é gravado em lugar nenhum (confirmado) `client/core/storage_manager/jobs.py:47-53`, `client/core/storage_manager/references.py:101-105`, `client/core/storage_manager/transactions.py:123-132`, `client/core/storage_manager/roots.py:93-94`, `
+- [P064-14](achados/P064.md) Uma falha passageira ao abrir as preferências na partida vale para a sessão inteira e pode apagar as regras (provável) `client/core/storage_manager/service.py:36-41`, `client/core/storage_manager/service.py:97-109`
+- [P064-15](achados/P064.md) O intervalo de avaliação só conta com o programa aberto: um intervalo de um dia nunca chega para quem reinicia (confirmado) `client/core/storage_manager/schedule.py:6-28`, `client/main_window/storage_runtime.py:10-22`
+- [P064-16](achados/P064.md) A meta "pausar downloads" deixa de valer a cada abertura do programa, sem aviso (confirmado) `client/core/storage_manager/service.py:45`, `client/core/storage_manager/service.py:128-138`, `client/main_window/media.py:265-267`
+- [P064-17](achados/P064.md) Cancelar uma varredura troca a medição completa por uma parcial (confirmado) `client/core/storage_manager/service.py:157-169`, `client/core/storage_manager/scan.py:63-65`
+- [P064-18](achados/P064.md) Se o histórico de operações não couber no arquivo, uma remoção que deu certo é anunciada como falha (confirmado) `client/core/storage_manager/service.py:226-232`, `client/core/storage_manager/service.py:238-243`, `client/core/storage_manager/store.py:80-88`, `client/core/storage_manager/store.py:103-106`
+- [P064-19](achados/P064.md) Uma mensagem que não decifra passa despercebida na prova de associação (confirmado) `client/core/storage_manager/references.py:62-72`, `client/core/storage_manager/references.py:99-100`, `client/core/database.py:819-826`
+- [P064-20](achados/P064.md) As cópias de segurança do banco contam como "outros", não como banco ou cópia (confirmado) `client/core/storage_manager/roots.py:57-66`, `client/core/account_merge.py:52`, `client/core/local_history_import/importer.py:76`
+- [P064-21](achados/P064.md) A regra mostra os dias com casa decimal que ninguém digitou ("30,0 dias") (confirmado) `client/core/storage_manager/forms.py:12-20`, `client/core/storage_manager/policy.py:45-49`, `client/ui/dialogs/storage_rules.py:70`, `client/ui/dialogs/storage_rules.py:140`
+- [P064-22](achados/P064.md) Depois de uma remoção interrompida, o resíduo some da medição por dois a sete dias (confirmado) `client/core/storage_manager/leftovers.py:232-297`, `client/core/transcription/temp_sweep.py:88-97`, `client/update_temp_sweep.py:57-61`
+- [P064-23](achados/P064.md) A pasta de uma atualização pode ter arquivos demais para a aba de resíduos aceitar (não confirmado) `client/core/storage_manager/leftovers.py:26-30`, `client/core/storage_manager/leftovers.py:90-98`, `client/core/storage_manager/leftovers.py:144-149`
+- [P064-24](achados/P064.md) O caminho dos dados em unidade substituta, rede mapeada ou nome curto faz toda remoção falhar sem explicação (provável) `client/core/storage_manager/fileops.py:48-59`, `client/core/storage_manager/fileops.py:82-83`, `client/core/storage_manager/types.py:22-24`
+- [P064-25](achados/P064.md) No Mac, a janela oferece ações de arquivo que nunca funcionam, e a regra automática anuncia falha a cada intervalo (confirmado) `client/core/storage_manager/fileops.py:20-24`, `client/core/storage_manager/fileops.py:143-144`, `client/core/storage_manager/transactions.py:84`, `client/core/storage_manager/journals.py:17`, `clien
+- [P064-27](achados/P064.md) Parar não interrompe a leitura dos arquivos retidos (confirmado) `client/core/storage_manager/recovery.py:76-131`, `client/ui/dialogs/storage_manager_auxiliary.py:26-28`
+- [P064-28](achados/P064.md) Item reservado de segurança (confirmado) `client/core/storage_manager/references.py`
+- [P064-30](achados/P064.md) A limpeza de mídia bloqueia todos os downloads de antemão e uma interrupção deixa bloqueado o que não foi apagado (confirmado) `client/core/storage_manager/legacy_cleanup.py:23-31`
+- [P064-31](achados/P064.md) Proteger a categoria de voz não protege o som das figurinhas na limpeza de mídia (confirmado) `client/core/storage_manager/legacy_cleanup.py:16-20`, `client/core/media_cleanup.py:108-130`, `client/core/utils.py:409-417`
+- [P064-32](achados/P064.md) Salvar as preferências falha se outro processo estiver lendo o arquivo naquele instante (provável) `client/core/storage_manager/store.py:31-61`, `client/core/storage_manager/store.py:103-119`, `client/core/storage_manager/transactions.py:57-69`
 
 ### client/data: 12
 
@@ -1670,7 +1696,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-39](achados/P155.md) A entrada em Aplicativos não tem tamanho nem ícone (confirmado) `installer/installer.c:496-511`
 - [P155-43](achados/P155.md) Item reservado de segurança (não confirmado) `installer/installer.c`
 
-### neonize_bridge: 166
+### neonize_bridge: 182
 
 - [P164-08](achados/P164.md) Ligação recusada no WinZapp pode ficar sem registro, porque ela é esquecida antes de o fim chegar (não confirmado) `neonize_bridge/calls.py:786`, `neonize_bridge/calls.py:723`, `neonize_bridge/calls.py:348-360`
 - [P164-09](achados/P164.md) Se a primeira recusa falha, as outras chamadas que tocam nem são tentadas, e o texto da falha nativa volta ao cliente (confirmado) `neonize_bridge/calls.py:778-789`, `neonize_bridge/calls.py:810-814`
@@ -1688,6 +1714,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P164-29](achados/P164.md) Mudança do perfil aceita pelo WhatsApp é relatada como falha se a releitura seguinte falhar (confirmado) `neonize_bridge/catalog_admin.py:227-230`, `neonize_bridge/catalog_admin.py:240-243`, `client/core/commerce.py:364-377`
 - [P164-31](achados/P164.md) Código de erro não numérico do catálogo escapa do tratamento e pula a segunda via (não confirmado) `neonize_bridge/catalog_graphql.py:46-49`, `neonize_bridge/catalog_graphql.py:175-181`, `neonize_bridge/commerce_common.py:92-98`
 - [P164-32](achados/P164.md) Limite de unidades vindo como texto é ignorado e vira 99 (não confirmado) `neonize_bridge/catalog_graphql.py:91-99`, `neonize_bridge/biz_iq.py:138-146`
+- [P165-10](achados/P165.md) Mensagem antiga entregue com atraso tira do arquivo uma conversa arquivada depois dela (provável) `neonize_bridge/chat_archive.py:88-115`, `neonize_bridge/server.py:1107-1108`, `neonize_bridge/server.py:1245-1258`
+- [P165-11](achados/P165.md) Se a primeira busca da opção "Manter conversas arquivadas" falhar, a ponte não tenta de novo (confirmado) `neonize_bridge/chat_archive.py:106-107`, `neonize_bridge/chat_archive.py:118-125`
+- [P165-12](achados/P165.md) Atualização apagada no limite de um pedido quebra para sempre a sequência do cache do canal (confirmado) `neonize_bridge/channel_updates.py:236-251`, `neonize_bridge/channel_updates.py:309-323`
+- [P165-14](achados/P165.md) Recusa de mídia ou enquete para canal antes do envio é respondida como "pode ter saído" (confirmado) `neonize_bridge/channel_media.py:91-103`, `neonize_bridge/channel_media.py:109-110`, `neonize_bridge/channel_media.py:119-130`, `neonize_bridge/responses.py:78-100`, `client/core/send_contract.py:123-
+- [P165-15](achados/P165.md) Convite de administrador criado cuja mensagem falhou fica pendente sem ninguém saber (confirmado) `neonize_bridge/channels_panel.py:444-457`
+- [P165-16](achados/P165.md) Recibos da mesma pessoa pelo número e pelo LID viram dois participantes, e a leitura some dos dados da mensagem (provável) `neonize_bridge/chat_actions.py:176-194`, `neonize_bridge/chat_actions.py:487-493`, `neonize_bridge/server.py:1404-1408`, `client/core/message_ack.py:70-85`
+- [P165-17](achados/P165.md) Recibo sem hora aparece como entregue em 1º de janeiro de 1970 (não confirmado) `neonize_bridge/chat_actions.py:187-193`, `client/ui/conversation_panel/message_data.py:120-130`
+- [P165-18](achados/P165.md) Abrir um canal sem nenhuma publicação repete a leitura três vezes e termina como falha (confirmado) `neonize_bridge/channel_updates.py:144-149`, `neonize_bridge/server.py:2856-2859`, `client/main_window/read_state.py:399-438`
+- [P165-22](achados/P165.md) As duas formas de um celular brasileiro não são tratadas como a mesma conversa (provável) `neonize_bridge/chat_aliases.py:20-25`, `neonize_bridge/chat_aliases.py:46-56`, `neonize_bridge/contacts.py:263-277`, `neonize_bridge/store.py:1208-1216`
+- [P165-23](achados/P165.md) As rotas que agem em todas as conversas mandam o aviso duas vezes e incluem canais (confirmado) `neonize_bridge/chat_actions.py:339-371`, `neonize_bridge/chat_actions.py:373-388`
+- [P165-24](achados/P165.md) As rotas de leitura de conversa ignoram o segundo endereço e mostram contatos por LID sem nome (confirmado) `neonize_bridge/chat_listing.py:37-41`, `neonize_bridge/chat_listing.py:174-182`, `neonize_bridge/chat_listing.py:207-221`, `neonize_bridge/chat_listing.py:223-230`
+- [P165-26](achados/P165.md) `all-new-messages` repete mensagens regravadas e para de responder depois de um novo pareamento (confirmado) `neonize_bridge/chat_new.py:28-42`, `neonize_bridge/chat_new.py:73-82`, `neonize_bridge/store.py:568-577`
+- [P165-27](achados/P165.md) Resposta do WhatsApp em formato inesperado vira lista vazia em vez de erro (confirmado) `neonize_bridge/channels_panel.py:163-171`, `neonize_bridge/channels_panel.py:236-263`, `neonize_bridge/channels_panel.py:287`, `client/api_patches/src/controller/channelsPanelController.ts:612-626`
+- [P165-28](achados/P165.md) Editar a legenda de uma foto ou vídeo do canal republica a mídia sem a miniatura (provável) `neonize_bridge/channel_updates.py:206-222`, `neonize_bridge/msgmap.py:92-119`, `neonize_bridge/server.py:518-525`
+- [P165-29](achados/P165.md) Criar o primeiro canal pode falhar por falta do aceite dos termos (não confirmado) `neonize_bridge/channels.py:134-151`
+- [P165-30](achados/P165.md) `download-media` decide que a mídia expirou por achar "404" ou "410" em qualquer parte do texto do erro (confirmado) `neonize_bridge/chat_actions.py:466-477`, `neonize_bridge/chat_actions.py:449-464`
 - [P166-10](achados/P166.md) Uma mensagem de botão com JSON inesperado derruba as ações de pedido da conversa inteira (confirmado) `neonize_bridge/commerce_orders.py:103-109`, `neonize_bridge/commerce_orders.py:128-152`, `neonize_bridge/commerce_orders.py:200-206`, `neonize_bridge/commerce_orders.py:252-254`
 - [P166-11](achados/P166.md) Pedido com mais de 300 mensagens depois dele não pode mais ser confirmado (confirmado) `neonize_bridge/commerce_orders.py:128-135`, `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:240-251`
 - [P166-12](achados/P166.md) Pedido respondido pelo celular continua aguardando resposta no WinZapp (não confirmado) `neonize_bridge/commerce_orders.py:58-69`, `neonize_bridge/commerce_orders.py:208-238`
@@ -1839,7 +1881,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 300
+## Desempenho: 306
 
 ### .serena: 1
 
@@ -1969,6 +2011,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P052-15](achados/P052.md) O download do catálogo ocupa o dobro do tamanho em memória (confirmado) `client/core/wa_version_refresh.py:476-492`, `client/core/wa_version_refresh.py:634-649`
 - [P054-20](achados/P054.md) `contacts.update` grava contatos que não mudaram, porque a marca de mudança vale para o lote todo (confirmado) `client/core/websocket_client.py:1935`, `client/core/websocket_client.py:2004-2011`
 - [P055-08](achados/P055.md) A janela de escolha de contatos do status refaz um conjunto inteiro a cada contato (confirmado) `client/core/whatsapp_privacy.py:319`, `client/ui/dialogs/status_audience_dialog.py:112-116`
+
+### client/core/storage_manager: 2
+
+- [P064-26](achados/P064.md) Registros de operação e temporários de gravação se acumulam sem limite (confirmado) `client/core/storage_manager/transactions.py:90-94`, `client/core/storage_manager/transactions.py:142-147`, `client/core/storage_manager/journals.py:11-41`, `client/core/storage_manager/recovery.py:88
+- [P064-29](achados/P064.md) A chave de cada arquivo é recalculada a cada uso, na thread da janela (confirmado) `client/core/storage_manager/types.py:77-83`, `client/core/storage_manager/policy.py:178-196`, `client/core/storage_manager/transactions.py:44-54`, `client/ui/dialogs/storage_manager.py:96-139`, `clie
 
 ### client/data: 1
 
@@ -2136,12 +2183,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-19](achados/P155.md) O desinstalador trava a própria janela enquanto apaga os arquivos (confirmado) `installer/uninstaller.c:462-476`, `installer/uninstaller.c:204-255`
 - [P155-32](achados/P155.md) Criar as pastas de novo para cada arquivo custa uma chamada ao disco por nível (confirmado) `installer/zipextract.c:366-382`, `installer/zipextract.c:820-822`
 
-### neonize_bridge: 41
+### neonize_bridge: 45
 
 - [P164-15](achados/P164.md) Abrir o ffmpeg ou mudar o estado da câmera segura a trava do vídeo, e um evento da chamada que a espere para o áudio (provável) `neonize_bridge/call_video.py:81-98`, `neonize_bridge/call_video.py:119-128`, `neonize_bridge/call_video.py:168-173`, `neonize_bridge/call_video.py:201-209`, `neonize_bridge/call_media.py:337-380`, `n
 - [P164-17](achados/P164.md) A leitura do vídeo reserva e copia 1 MB por quadro, inclusive em chamada só de voz (confirmado) `neonize_bridge/call_video.py:158-166`, `neonize_bridge/neonize_patches/neonize/0006-calls-video-and-group-calls-through-meowcaller.patch:423-433`
 - [P164-24](achados/P164.md) Foto do canal é convertida dentro do laço principal da ponte (confirmado) `neonize_bridge/channel_admin.py:94-97`, `neonize_bridge/loop_threads.py:5-9`
 - [P164-30](achados/P164.md) Um produto apagado faz a consulta de uma lista virar um pedido por produto, em fila (confirmado) `neonize_bridge/catalog_graphql.py:184-201`, `neonize_bridge/catalog_graphql.py:218-231`
+- [P165-13](achados/P165.md) Com um canal aberto no Neonize, a página inteira é buscada em até cinco pedidos e regravada no banco a cada minuto (confirmado) `neonize_bridge/channel_updates.py:287-323`, `neonize_bridge/channel_updates.py:139-148`, `neonize_bridge/store.py:874-890`, `client/main_window/conversation_sync.py:1516-1580`
+- [P165-20](achados/P165.md) Cada mensagem recebida consulta o neonize com a trava do banco presa, mesmo em conversa que não está arquivada (confirmado) `neonize_bridge/chat_archive.py:95-104`, `neonize_bridge/chat_aliases.py:66-97`, `neonize_bridge/server.py:1127-1158`, `neonize_bridge/store.py:423-441`
+- [P165-21](achados/P165.md) A lista de conversas pergunta à DLL o número de cada LID, uma conversa por vez, em toda leitura (confirmado) `neonize_bridge/chat_listing.py:55-80`, `neonize_bridge/server.py:2682-2700`, `neonize_bridge/server.py:2075-2091`
+- [P165-25](achados/P165.md) As listas de conversas sem mensagens leem a última mensagem de cada uma e jogam fora (confirmado) `neonize_bridge/chat_listing.py:174-182`
 - [P166-15](achados/P166.md) Rotas de carrinho e de comentários leem disco e banco no laço de eventos da ponte (confirmado) `neonize_bridge/comment_routes.py:93`, `neonize_bridge/comment_routes.py:102-122`, `neonize_bridge/comment_routes.py:189-190`, `neonize_bridge/commerce_cart.py:182-215`, `neonize_bridge/commerce_cart.
 - [P166-16](achados/P166.md) Cada comentário recebido relê e ordena todos os comentários do grupo (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:1055-1061`, `neonize_bridge/store.py:55`
 - [P166-23](achados/P166.md) Decodificação de arquivo em base64 roda no laço de eventos (confirmado) `neonize_bridge/chat_sending.py:89-93`, `neonize_bridge/chat_sending.py:128-164`, `neonize_bridge/authentication.py:35`

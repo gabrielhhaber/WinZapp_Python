@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 129 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 131 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -910,7 +910,7 @@ Partes concluídas: 129 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/local_history_import/txt_export_reader.py` linhas 1-296 de 296
 - `client/core/local_history_import/ui_helpers.py` linhas 1-482 de 482
 
-### P064 (client/core/storage_manager): pendente
+### P064 (client/core/storage_manager): [concluída, 32 achados](achados/P064.md)
 
 - `client/core/storage_manager/__init__.py` linhas 1-1 de 1
 - `client/core/storage_manager/clipboard_state.py` linhas 1-54 de 54
@@ -1903,7 +1903,7 @@ Partes concluídas: 129 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/catalog_graphql.py` linhas 1-235 de 235
 - `neonize_bridge/channel_admin.py` linhas 1-124 de 124
 
-### P165 (neonize_bridge): pendente
+### P165 (neonize_bridge): [concluída, 30 achados](achados/P165.md)
 
 - `neonize_bridge/channel_events.py` linhas 1-83 de 83
 - `neonize_bridge/channel_insights.py` linhas 1-30 de 30
