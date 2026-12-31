@@ -82,7 +82,8 @@ class TestLocalAutomaticTranscription:
         conv.set_transcription(window.settings, JID, LOCAL, True)
         msg = _msg()
         window._maybe_auto_transcribe(JID, msg)
-        assert window.queue.submitted == [((JID, "M1"), (JID, "M1", msg))]
+        ((key, item),) = window.queue.submitted
+        assert key == (JID, "M1") and item[:3] == (JID, "M1", msg)  # and when it arrived
 
     def test_a_conversation_turned_off_is_left_alone_while_the_setting_is_on(self):
         window = _Window(enabled=True)
