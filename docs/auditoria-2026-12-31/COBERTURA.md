@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 115 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 117 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1641,7 +1641,7 @@ Partes concluídas: 115 de 190. "Lido" quer dizer que o revisor da parte declaro
 
 - `client/ui/dialogs/settings_dialog.py` linhas 1946-3886 de 5712
 
-### P147 (client/ui/dialogs): [em andamento, 20 achados](achados/P147.md)
+### P147 (client/ui/dialogs): [concluída, 20 achados](achados/P147.md)
 
 - `client/ui/dialogs/settings_dialog.py` linhas 3847-5712 de 5712
 - `client/ui/dialogs/settings_lazy.py` linhas 1-467 de 467
@@ -1699,7 +1699,7 @@ Partes concluídas: 115 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/dialogs/transcription_reuse.py` linhas 1-215 de 215
 - `client/ui/dialogs/transcription_segments.py` linhas 1-102 de 102
 
-### P152 (client/ui/dialogs): [concluída, 23 achados](achados/P152.md)
+### P152 (client/ui/dialogs): [concluída, 24 achados](achados/P152.md)
 
 - `client/ui/dialogs/transcription_tab.py` linhas 1-2061 de 2061
 - `client/ui/dialogs/transcription_whisper_cpp.py` linhas 1-362 de 362
@@ -2051,7 +2051,7 @@ Partes concluídas: 115 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/stickers.py` linhas 1-511 de 511
 - `neonize_bridge/store.py` linhas 1-1340 de 1340
 
-### P175 (neonize_bridge): pendente
+### P175 (neonize_bridge): [concluída, 21 achados](achados/P175.md)
 
 - `neonize_bridge/synthetic_ack.py` linhas 1-14 de 14
 - `neonize_bridge/system_messages.py` linhas 1-231 de 231

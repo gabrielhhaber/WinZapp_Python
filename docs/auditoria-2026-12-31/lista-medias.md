@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1111
+# Achados de gravidade média: 1116
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 955
+## Bugs: 959
 
 ### .serena: 8
 
@@ -979,12 +979,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
 - [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
 
-### neonize_bridge: 13
+### neonize_bridge: 17
 
 - [P166-03](achados/P166.md) O tempo das mensagens temporárias aceita informação velha por cima da nova (confirmado) `neonize_bridge/chat_timers.py:168-187`
-- [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1303-1326`
+- [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1311-1325`
 - [P166-05](achados/P166.md) Pedidos procuram e gravam por um endereço só, sem considerar o outro da mesma conversa (provável) `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:235-238`, `neonize_bridge/commerce_orders.py:240-251`, `client/main_window/sending.py:996-1060`
-- [P166-06](achados/P166.md) O carrinho muda de lugar quando o app aprende o @lid do vendedor (confirmado) `neonize_bridge/commerce_cart.py:123-137`, `neonize_bridge/commerce_cart.py:155-158`, `neonize_bridge/business.py:131`, `client/main_window/commerce.py:71-77`
+- [P166-06](achados/P166.md) O carrinho muda de lugar quando o app aprende o @lid do vendedor (confirmado) `neonize_bridge/commerce_cart.py:123-137`, `neonize_bridge/commerce_cart.py:155-158`, `neonize_bridge/business.py:141`, `client/main_window/commerce.py:69-75`
 - [P166-07](achados/P166.md) Reação em grupo de avisos sai sem cifra se a janela de respostas não foi usada antes (provável) `neonize_bridge/comment_routes.py:75-100`, `neonize_bridge/server.py:719-733`
 - [P166-09](achados/P166.md) Recusar um pedido envia duas mensagens e, se a segunda falha, nada fica registrado (confirmado) `neonize_bridge/commerce_orders.py:221-238`, `neonize_bridge/commerce_orders.py:260-262`, `neonize_bridge/commerce_orders.py:300-303`
 - [P174-01](achados/P174.md) Página anterior de mensagens pula ou repete as que têm o mesmo segundo da âncora (confirmado) `neonize_bridge/store.py:949-967`
@@ -994,8 +994,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P174-09](achados/P174.md) Um QR que chega depois da desvinculação apaga o aviso de conta desvinculada (provável) `neonize_bridge/session_lifecycle.py:70-92`, `neonize_bridge/server.py:867-889`, `neonize_bridge/server.py:1421-1429`
 - [P174-10](achados/P174.md) Quem vê meu status pode aparecer como 'meus contatos' em conta pareada antes de a ponte guardar essa configuração (não confirmado) `neonize_bridge/status_privacy.py:100-112`, `neonize_bridge/app_state_mirror.py:16-21`, `neonize_bridge/app_state_mirror.py:194-201`, `neonize_bridge/chat_archive.py:106`, `neonize_bridge/chat_archive
 - [P174-25](achados/P174.md) Fixadas são procuradas só pelo endereço pedido, não pelos dois da conversa (provável) `neonize_bridge/server.py:3783-3785`, `neonize_bridge/store.py:724-730`, `neonize_bridge/server.py:410-416`, `neonize_bridge/server.py:448`
+- [P175-01](achados/P175.md) Cancelar um envio ou download de mídia não interrompe a transferência na ponte (confirmado) `neonize_bridge/transfers.py:136-157`, `neonize_bridge/transfers.py:195-207`, `neonize_bridge/server.py:2452`, `neonize_bridge/server.py:3922`
+- [P175-03](achados/P175.md) Cópia descriptografada de mídia baixada fica para sempre na pasta temporária se a ponte for encerrada no meio (confirmado) `neonize_bridge/transfers.py:170`, `neonize_bridge/media_retry.py:288`, `neonize_bridge/server.py:3096`, `neonize_bridge/media_probe.py:109`, `client/core/transcription/temp_sweep.py:25-41`
+- [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
+- [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 156
+## Desempenho: 157
 
 ### client: 8
 
@@ -1179,9 +1183,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
-### neonize_bridge: 4
+### neonize_bridge: 5
 
-- [P166-14](achados/P166.md) Falha no catálogo leva a uma segunda consulta que o WhatsApp não responde mais, por 30 segundos (confirmado) `neonize_bridge/commerce_common.py:88-99`, `neonize_bridge/commerce_cart.py:139-148`, `neonize_bridge/business.py:71-79`, `client/core/commerce.py:258-280`
-- [P166-26](achados/P166.md) Abrir uma comunidade baixa de novo todos os grupos da conta com todos os participantes (provável) `neonize_bridge/communities.py:309-338`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:145-162`, `client/core/communities.py:94-114`
+- [P166-14](achados/P166.md) Falha no catálogo leva a uma segunda consulta que o WhatsApp não responde mais, por 30 segundos (confirmado) `neonize_bridge/commerce_common.py:88-99`, `neonize_bridge/commerce_cart.py:139-148`, `neonize_bridge/business.py:65-74`, `client/core/commerce.py:219-228`, `client/core/commerce.py:276-281`
+- [P166-26](achados/P166.md) Abrir uma comunidade baixa de novo todos os grupos da conta com todos os participantes (provável) `neonize_bridge/communities.py:309-338`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:145-162`, `client/core/communities.py:97-113`
 - [P174-05](achados/P174.md) A cada abertura todos os avisos de mensagem apagada são reaplicados, um commit para cada, na thread do laço (confirmado) `neonize_bridge/store.py:687-699`, `neonize_bridge/store.py:645-662`, `neonize_bridge/server.py:270-275`, `neonize_bridge/server.py:2492-2508`, `neonize_bridge/server.py:2524-2526`
 - [P174-06](achados/P174.md) O envio de figurinha grava e lê o banco dentro do laço do aiohttp (confirmado) `neonize_bridge/stickers.py:413`, `neonize_bridge/stickers.py:436-437`, `neonize_bridge/stickers.py:461`, `neonize_bridge/server.py:2979-3014`, `neonize_bridge/server.py:3016-3034`
+- [P175-04](achados/P175.md) Download e upload "pelo disco" ainda carregam o arquivo inteiro na memória da ponte (confirmado) `neonize_bridge/transfers.py:186-187`, `neonize_bridge/transfers.py:90-96`, `neonize_bridge/video_message.py:20-23`, `neonize_bridge/server.py:2968-2971`
