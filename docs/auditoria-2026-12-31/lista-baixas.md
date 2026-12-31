@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1741
+# Achados de gravidade baixa: 1749
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1491
+## Bugs: 1499
 
 ### .serena: 8
 
@@ -1524,6 +1524,17 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-21](achados/P129.md) Ligar a tradução automática de uma conversa nunca traduz as mensagens de voz já transcritas (confirmado) `client/ui/conversation_panel/voice_translation.py:342-347`, `client/ui/conversation_panel/translation_backlog.py:44-61`, `client/core/message_translation.py:203-210`
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
+
+### client/ui/dialogs: 8
+
+- [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
+- [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
+- [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`
+- [P145-09](achados/P145.md) Opções que aparecem depois de abrir a página não aumentam a área de rolagem (provável) `client/ui/dialogs/settings_dialog.py:1608-1638`, `client/ui/dialogs/settings_dialog.py:3972-3999`, `client/ui/dialogs/settings_dialog.py:1311-1343`, `client/ui/dialogs/settings_dialog.py:3753-3765`, 
+- [P145-10](achados/P145.md) Os dois botões de prévia dos alertas têm o mesmo nome e a mesma letra (confirmado) `client/ui/dialogs/settings_dialog.py:1306-1319`, `client/ui/dialogs/settings_dialog.py:1330-1343`, `client/ui/dialogs/sound_file_picker.py:29-36`
+- [P145-11](achados/P145.md) Gravar Alt+letra como atalho global pode acionar outra opção da página (não confirmado) `client/ui/dialogs/settings_dialog.py:176-215`, `client/ui/dialogs/settings_dialog.py:665-668`
+- [P145-12](achados/P145.md) O texto do campo do atalho global pode ser trocado por colagem ou ditado sem mudar o atalho (provável) `client/ui/dialogs/settings_dialog.py:151-179`
+- [P145-13](achados/P145.md) `ensure_default_settings_file()` não é usada pelo programa (confirmado) `client/ui/dialogs/settings_dialog.py:230-257`, `tests/test_settings_sync.py:87-94`
 
 ## Desempenho: 250
 

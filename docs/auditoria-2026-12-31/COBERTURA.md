@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 108 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 109 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1633,7 +1633,7 @@ Partes concluídas: 108 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/dialogs/schedule_chats_dialog.py` linhas 1-115 de 115
 - `client/ui/dialogs/schedule_dialog.py` linhas 1-328 de 328
 
-### P145 (client/ui/dialogs): pendente
+### P145 (client/ui/dialogs): [concluída, 13 achados](achados/P145.md)
 
 - `client/ui/dialogs/settings_dialog.py` linhas 1-1985 de 5712
 

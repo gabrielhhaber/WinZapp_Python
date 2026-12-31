@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1041
+# Achados de gravidade média: 1046
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 896
+## Bugs: 901
 
 ### .serena: 8
 
@@ -929,6 +929,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-17](achados/P129.md) O limite de idade é contado depois da transcrição, e uma voz recebida agora pode ser velha demais para traduzir (confirmado) `client/ui/conversation_panel/voice_translation.py:342-366`, `client/core/voice_translation.py:58-68`, `client/core/transcription/auto_queue.py:258-271`
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
+
+### client/ui/dialogs: 5
+
+- [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
+- [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
+- [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`
+- [P145-05](achados/P145.md) O campo do atalho global não diz nada ao gravar, recusar ou apagar, e engole o Enter (provável) `client/ui/dialogs/settings_dialog.py:151-215`, `client/main_window/settings.py:258-287`, `client/ui/dialogs/shortcut_capture.py:97-122`
+- [P145-06](achados/P145.md) A prévia do som de alerta toca o pacote salvo, e não o pacote escolhido na tela (confirmado) `client/ui/dialogs/settings_dialog.py:1362-1373`, `client/ui/dialogs/settings_dialog.py:3821-3834`, `client/ui/dialogs/settings_dialog.py:3252-3266`, `client/main_window/settings.py:1194-1199`, `clien
 
 ## Desempenho: 145
 
