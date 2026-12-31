@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1357
+# Achados de gravidade média: 1362
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1169
+## Bugs: 1174
 
 ### .: 13
 
@@ -489,10 +489,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 2
+### client/core/transcription: 7
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
+- [P067-01](achados/P067.md) Ditado, legendas e transcrição em massa deixam o áudio convertido na pasta temporária quando a placa de vídeo falha (confirmado) `client/core/transcription/dictation_run.py:49-60`, `client/core/transcription/job.py:258-276`, `client/core/transcription/message_run.py:566`, `client/core/transcription/message_run.py:581`, `client/
+- [P067-02](achados/P067.md) O ditado perde tudo o que foi falado quando a placa falha, embora o processador resolvesse (confirmado) `client/core/transcription/dictation_run.py:49-60`, `client/core/transcription/device.py:121-125`, `client/ui/conversation_panel/dictation.py:229-237`, `client/ui/conversation_panel/dictation.py:317-3
+- [P067-03](achados/P067.md) Sem o ctranslate2 funcionando, o whisper.cpp nunca usa a placa de vídeo e diz que não há placa (confirmado) `client/core/transcription/device.py:333-366`, `client/core/transcription/device.py:651-672`, `client/core/transcription/whisper_cpp_builds.py:270-286`
+- [P067-04](achados/P067.md) No macOS a memória nunca é medida, e a escolha automática fica no menor modelo instalado (provável) `client/core/transcription/device.py:1177-1182`, `client/core/transcription/device.py:525-532`, `client/core/transcription/preferences.py:1031-1042`
+- [P067-05](achados/P067.md) Testar um modelo personalizado carrega um segundo modelo ao lado do que está na memória, e a falta de memória é atribuída ao modelo novo (confirmado) `client/core/transcription/external_job.py:208-252`, `client/core/transcription/external_ggml.py:163-166`, `client/core/transcription/faster_whisper_backend.py:327-341`, `client/core/transcription/job
 
 ### client/data: 8
 

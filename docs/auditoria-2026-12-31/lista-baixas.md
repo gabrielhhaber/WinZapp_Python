@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2413
+# Achados de gravidade baixa: 2425
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2083
+## Bugs: 2093
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 11
+### client/core/transcription: 21
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -984,6 +984,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P066-12](achados/P066.md) O pacote de 553 MB que não pôde ser apagado no fim da instalação fica no disco sem ninguém ver (confirmado) `client/core/transcription/cuda_runtime.py:681`, `client/core/transcription/cuda_runtime.py:221-273`, `client/core/transcription/cuda_runtime.py:360`
 - [P066-13](achados/P066.md) A verificação das bibliotecas CUDA não usa a trava e pode dizer que estão danificadas enquanto outra conta as troca (confirmado) `client/core/transcription/cuda_runtime.py:435-461`
 - [P066-14](achados/P066.md) Colchetes no caminho da instalação escondem os downloads incompletos das bibliotecas CUDA (confirmado) `client/core/transcription/cuda_runtime.py:870-883`, `client/core/transcription/cuda_runtime.py:234-240`
+- [P067-06](achados/P067.md) Precisão automática escolhe float16 em placa que não o aceita quando o NVML não descreve a placa (confirmado) `client/core/transcription/device.py:452-459`, `client/core/transcription/precision.py:187-200`
+- [P067-07](achados/P067.md) Em computador com duas placas NVIDIA, a capacidade lida pode ser a da placa errada, e ela decide mais do que o tamanho (provável) `client/core/transcription/device.py:1081-1121`, `client/core/transcription/device.py:412-426`, `client/core/transcription/precision.py:146-157`, `client/core/transcription/whisper_cpp_builds.py:270-2
+- [P067-08](achados/P067.md) Em placas anteriores à Volta, o modelo automático é escolhido pela memória do float16 e carregado em float32 (não confirmado) `client/core/transcription/device.py:453-454`, `client/core/transcription/device.py:571-592`, `client/core/transcription/precision.py:203-213`
+- [P067-09](achados/P067.md) Disco cheio durante o ditado vira "erro interno" (confirmado) `client/core/transcription/dictation_run.py:54-56`, `client/core/dictation.py:157-164`, `client/core/transcription/_fileops.py:73`, `client/core/transcription/message_run.py:314-326`
+- [P067-12](achados/P067.md) Falha ao gravar a lista de modelos é anunciada como falha ao ler ou carregar o modelo (confirmado) `client/core/transcription/external_job.py:191-204`, `client/core/transcription/external_job.py:349-351`, `client/app_settings.py:349-368`
+- [P067-13](achados/P067.md) Ao verificar de novo um modelo já adicionado, as falhas dizem que ele "não foi adicionado" (confirmado) `client/core/transcription/external_job.py:329-339`, `client/core/transcription/external_job.py:349-351`, `client/ui/dialogs/transcription_external.py:453-459`, `client/ui/dialogs/transcription_extern
+- [P067-14](achados/P067.md) Quando uma referência passa de modelo do catálogo a personalizado, ou o contrário, a escolha guardada aponta para o que não existe mais (confirmado) `client/core/transcription/external_ggml.py:131-135`, `client/core/transcription/external_ggml.py:170-173`, `client/core/transcription/external_ggml.py:203-208`, `client/core/transcription/external_mo
+- [P067-15](achados/P067.md) "Procurar" lista como modelos de transcrição arquivos do cache que não são (provável) `client/core/transcription/external_ggml.py:258-284`
+- [P067-16](achados/P067.md) Durante a carga de teste a barra de progresso fica parada em zero (confirmado) `client/core/transcription/external_job.py:208-252`, `client/core/transcription/external_job.py:270-273`, `client/ui/dialogs/transcription_progress.py:127-129`, `client/ui/dialogs/transcription_progre
+- [P067-17](achados/P067.md) Cancelar o teste de um modelo na placa só vale quando a carga termina, embora ela rode em um processo que pode ser encerrado (confirmado) `client/core/transcription/external_job.py:155-157`, `client/core/transcription/external_job.py:248-252`, `client/core/transcription/faster_whisper_backend.py:335-343`, `client/core/model_process.py:4
 
 ### client/data: 12
 
@@ -2153,7 +2163,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 330
+## Desempenho: 332
 
 ### .: 4
 
@@ -2324,6 +2334,11 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P064-26](achados/P064.md) Registros de operação e temporários de gravação se acumulam sem limite (confirmado) `client/core/storage_manager/transactions.py:90-94`, `client/core/storage_manager/transactions.py:142-147`, `client/core/storage_manager/journals.py:11-41`, `client/core/storage_manager/recovery.py:88
 - [P064-29](achados/P064.md) A chave de cada arquivo é recalculada a cada uso, na thread da janela (confirmado) `client/core/storage_manager/types.py:77-83`, `client/core/storage_manager/policy.py:178-196`, `client/core/storage_manager/transactions.py:44-54`, `client/ui/dialogs/storage_manager.py:96-139`, `clie
+
+### client/core/transcription: 2
+
+- [P067-10](achados/P067.md) Ditado e legendas passam pelo ffmpeg um áudio que já está no formato final (confirmado) `client/core/transcription/dictation_run.py:54-60`, `client/core/call_captions_transcriber.py:43-47`, `client/core/transcription/job.py:250-254`, `client/core/transcription/audio_prep.py:115-153`
+- [P067-11](achados/P067.md) Um modelo do whisper.cpp guardado em rede fora do ar atrasa toda transcrição, mesmo a que não o usa (provável) `client/core/transcription/external_ggml.py:176-190`, `client/core/transcription/message_run.py:369-382`, `client/core/transcription/external_models.py:889-913`
 
 ### client/data: 1
 
