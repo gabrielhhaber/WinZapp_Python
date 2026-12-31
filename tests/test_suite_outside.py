@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.workflow_steps import flat_steps
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 
@@ -150,7 +152,9 @@ def test_no_other_build_step_installs_a_package_without_a_hash():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             items = node.elts if isinstance(node, ast.List) else node.args if isinstance(node, ast.Call) else ()
             words = [item.value for item in items if isinstance(item, ast.Constant)]
-            if {"pip", "install"} <= set(words) and "--require-hashes" not in words:
+            # The second pair: a command that takes its first words from app_packages.installer().
+            if any(pair <= set(words) for pair in ({"pip", "install"}, {"--upgrade", "--target"})) \
+                    and "--require-hashes" not in words:
                 name = path.relative_to(ROOT).as_posix()
                 found[name] = found.get(name, 0) + 1
     # build_app.py: requirements.txt with MAC_EXTRA, and PyAudio again from source.
@@ -207,7 +211,7 @@ def test_the_series_asked_about_are_the_ones_installed(workflow):
     settings = yaml.load((WORKFLOWS / workflow).read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert {"GO_VERSION", "PYTHON_VERSION"} <= set(settings["env"])
     for job in settings["jobs"].values():
-        for step in job.get("steps") or []:
+        for step in flat_steps(job):
             for tool in ("go", "python"):
                 if str(step.get("uses", "")).startswith(f"actions/setup-{tool}@"):
                     assert step["with"][f"{tool}-version"] == "${{ env.%s_VERSION }}" % tool.upper()

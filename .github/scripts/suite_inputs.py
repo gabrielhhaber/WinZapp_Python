@@ -35,8 +35,8 @@ MAC_TESTS = suites_needed.Suite(watched=(), entries=("macos/tests/*.py",))
 
 #: Read by a workflow of its own, besides what the suite itself depends on.
 WORKFLOW = {
-    "neonize_dll": ".github/workflows/neonize-dll.yml",
-    "mac_app": ".github/workflows/build-macos.yml",
+    "neonize_dll": (".github/workflows/neonize-dll.yml", "macos/intel_on_apple_silicon.sh"),
+    "mac_app": (".github/workflows/build-macos.yml",),
 }
 
 ALWAYS = (".github/scripts/suite_inputs.py", ".github/scripts/suites_needed.py",
@@ -60,7 +60,7 @@ def rule(name: str, root: Path):
     else:
         # neonize-dll.yml builds and tests the same folders as ci.yml's job.
         covered = _suite("neonize" if name == "neonize_dll" else name, root)
-    own = ALWAYS + ((WORKFLOW[name],) if name in WORKFLOW else ())
+    own = ALWAYS + WORKFLOW.get(name, ())
     return lambda path: path in own or covered(path)
 
 

@@ -91,6 +91,9 @@ jobs:
       # describes the code accurately. ci.yml runs them on every PR; a stale
       # sentence in a Markdown file must not be what blocks a release build.
       - name: Run pytest
+        env:      # on the work folder's disk: the one TEMP names is several times slower
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: uv run pytest --run-wx-gui -m "not docs" -n auto --shard ${{ matrix.shard }}/4 --durations=20
 
       # Alpha builds (alpha-release.yml) are versioned as

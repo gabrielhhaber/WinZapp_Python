@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.workflow_steps import flat_steps
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 
@@ -51,7 +53,7 @@ def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
         workflow = _load(path)
         for job in workflow["jobs"].values():
             legs = ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]
-            for step in job.get("steps") or []:
+            for step in flat_steps(job):
                 if not str(step.get("uses", "")).startswith("actions/cache/restore@") \
                         or "go/pkg/mod" not in step["with"]["path"]:
                     continue
@@ -74,7 +76,7 @@ def test_only_main_keeps_a_go_cache():
     kept = set()
     for path in WORKFLOWS:
         for name, job in _load(path)["jobs"].items():
-            steps = [s for s in job.get("steps") or [] if "go/pkg/mod" in str((s.get("with") or {}).get("path"))]
+            steps = [s for s in flat_steps(job) if "go/pkg/mod" in str((s.get("with") or {}).get("path"))]
             restores = [s for s in steps if s["uses"].startswith("actions/cache/restore@")]
             saves = [s for s in steps if s["uses"].startswith("actions/cache/save@")]
             assert len(steps) == len(restores) + len(saves), f"{path.name} {name}: actions/cache saves everywhere"
@@ -97,9 +99,29 @@ def test_main_saves_the_caches_the_pull_requests_restore(workflow):
     assert on["push"]["paths"] == on["pull_request"]["paths"]
 
 
+def _jobs():
+    for path in WORKFLOWS:
+        for name, job in _load(path)["jobs"].items():
+            yield pytest.param(job, id=f"{path.stem}-{name}")
+
+
+@pytest.mark.parametrize("job", list(_jobs()))
+def test_a_step_asks_nothing_of_the_ones_that_run_beside_it(job):
+    """What a step of a `parallel` group puts out, or adds to the environment, is there
+    for the steps after the group: beside it the answer is empty and nothing fails."""
+    for group in [step["parallel"] for step in job.get("steps") or [] if "parallel" in step]:
+        text = yaml.safe_dump(group)
+        assert [step["id"] for step in group if "id" in step and f"steps.{step['id']}." in text] == []
+        assert len(group) <= 10, "GitHub runs ten at a time"
+        installed = {tool for step in group for tool in ("python", "go", "uv")
+                     if re.search(rf"/setup-{tool}@", str(step.get("uses", "")))}
+        used = {word for step in group for word in re.findall(r"^\s*(python|go|uv)\s", step.get("run", ""), re.M)}
+        assert not installed & used
+
+
 def test_the_mac_build_caches_where_its_scripts_write():
     """A cache of a folder nobody fills is only slow, and nothing else says so."""
-    steps = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"]["steps"]
+    steps = flat_steps(_load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"])
     cache, = [s for s in steps if s.get("name") == "Python package caches"]
     keep, = [s for s in steps if s.get("name") == "Keep the Python package caches"]
     assert keep["with"]["path"] == cache["with"]["path"]
@@ -110,6 +132,9 @@ def test_the_mac_build_caches_where_its_scripts_write():
     freeze = (ROOT / "winzapp_tools" / "bridge_freeze.py").read_text(encoding="utf-8")
     assert "macos/build/bridge-pyinstaller" in folders and '"bridge-pyinstaller"' in freeze
     assert "restore-keys" not in cache["with"]
+    # So would uv's, which its action keeps unless told not to.
+    uv, = [s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")]
+    assert uv["with"]["enable-cache"] == "false"
 
 
 def test_a_change_to_what_the_mac_build_runs_starts_it():
@@ -122,7 +147,7 @@ def test_a_change_to_what_the_mac_build_runs_starts_it():
     spec.loader.exec_module(script)
     run = script.modules(script.Suite((), (
         "setup_api.py", "winzapp_tools/translations.py", "winzapp_tools/bridge_build.py",
-        "winzapp_tools/background_command.py",
+        "winzapp_tools/background_command.py", "winzapp_tools/app_packages.py",
         "client/core/api_dependencies.py")))        # runtime_prune.py loads it by path
     filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
     covered = {path for pattern in filters if not pattern.startswith("!") for path in _tracked(pattern)}
@@ -130,7 +155,7 @@ def test_a_change_to_what_the_mac_build_runs_starts_it():
 
 
 def _steps(job, action):
-    return [step for step in job.get("steps") or [] if str(step.get("uses", "")).startswith(action)]
+    return [step for step in flat_steps(job) if str(step.get("uses", "")).startswith(action)]
 
 
 def _legs(job):
@@ -148,6 +173,7 @@ RESULT = "./.github/actions/suite-result"
 
 #: (workflow, the output that skips the job, the job, the output with its inputs)
 REUSED = [("ci.yml", "neonize", "neonize-bridge", "neonize_inputs"),
+          ("ci.yml", "neonize", "neonize-native", "neonize_inputs"),
           ("ci.yml", "wppconnect", "wppconnect-jest", "wppconnect_inputs"),
           ("neonize-dll.yml", "windows", "build", "inputs"),
           ("neonize-dll.yml", "macos", "build-macos", "inputs"),
@@ -194,10 +220,37 @@ def test_a_job_is_repeated_unless_it_passed_with_these_inputs(workflow, output, 
                                 "image": image, "job": shown, "workflow": workflow}
         assert look["if"] == "${{ env.MAY_REUSE == 'true' }}"
         assert f"steps.{look['id']}.outputs.passed != 'true'" in answer
-    if output in ("neonize", "wppconnect"):
-        assert f"steps.decide.outputs.{output} != 'false' &&" in answer
-    else:                       # every leg has to have passed
-        assert answer.count("||") == len(legs) - 1
+    # Every leg has to have passed, of every job the output skips.
+    if workflow == "ci.yml":
+        assert answer.startswith("${{ steps.decide.outputs.%s != 'false' && " % output)
+        assert answer.count("(") == answer.count("||")
+    skipped = [row for row in REUSED if row[:2] == (workflow, output)]
+    assert answer.count("||") == len(skipped) * len(legs) - 1
+
+
+def test_the_bridge_has_one_verdict_under_the_name_the_ruleset_requires():
+    """Its two halves run side by side. A half that failed or was cancelled is a red
+    verdict, and one with nothing to say skips it (which GitHub counts as passed)."""
+    jobs = _load(ROOT / ".github" / "workflows" / "ci.yml")["jobs"]
+    halves = [job for w, output, job, _ in REUSED if (w, output) == ("ci.yml", "neonize")]
+    verdict, = [job for job in jobs.values() if job["name"] == "Neonize bridge tests"]
+    assert verdict["needs"] == ["changes", *halves]
+    assert verdict["if"] == "${{ always() && needs.changes.outputs.neonize != 'false' }}"
+    results = " ".join("${{ needs.%s.result }}" % half for half in halves)
+    assert [step["run"] for step in verdict["steps"]] == [
+        f'test "{results}" = "{" ".join("success" for _ in halves)}"']
+
+
+def test_what_the_dll_build_leaves_to_ci_is_what_ci_runs():
+    """In a pull request to main the two workflows build the same DLL at the same
+    time. Only what ci.yml runs too is left out, and only there."""
+    flows = {name: _load(ROOT / ".github" / "workflows" / name) for name in ("ci.yml", "neonize-dll.yml")}
+    assert flows["ci.yml"]["on"] == {"pull_request": {"branches": ["main"]}}
+    ci = [step for job in ("neonize-bridge", "neonize-native") for step in flat_steps(flows["ci.yml"]["jobs"][job])]
+    left = [step for step in flat_steps(flows["neonize-dll.yml"]["jobs"]["build"]) if "github.base_ref" in step.get("if", "")]
+    assert {step["if"] for step in left} == {"${{ github.event_name != 'pull_request' || github.base_ref != 'main' }}"}
+    commands = [step["run"] for step in left]
+    assert len(commands) == 4 and [run for run in commands if run not in [step.get("run") for step in ci]] == []
 
 
 def test_a_record_alone_never_skips_a_job():
@@ -247,10 +300,12 @@ def test_who_may_reuse_a_result(workflow):
 
 
 def test_a_pull_request_builds_for_intel_macs_in_intel_processes():
-    """On Apple Silicon machines: GitHub's Intel ones take four times as long. Python
+    """On Apple Silicon machines, which are faster than GitHub's Intel ones. Python
     builds for the processor it runs as, so one step with a shell of its own, or Go
     without its GOARCH, would test what the other leg already does."""
-    homebrews = []
+    script = "macos/intel_on_apple_silicon.sh"
+    pinned = re.findall(r"^    (\w+)\) version=[\d.]+ sha=[0-9a-f]{64} ;;$",
+                        (ROOT / script).read_text(encoding="utf-8"), re.M)
     for workflow, name, process, go in (("build-macos.yml", "build", "arch", "go-arch"),
                                         ("neonize-dll.yml", "build-macos", "process", "arch")):
         job = _load(ROOT / ".github" / "workflows" / workflow)["jobs"][name]
@@ -258,15 +313,20 @@ def test_a_pull_request_builds_for_intel_macs_in_intel_processes():
             ("arm64", "arm64"): "macos-15",
             ("x86_64", "amd64"): "${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-15-intel' }}"}
         assert job["defaults"]["run"]["shell"].startswith("arch -${{ matrix.%s }} /bin/bash " % process)
-        steps = job["steps"]
+        steps = flat_steps(job)
         assert [step for step in steps if "shell" in step] == []
         assert [step["env"].get("GOARCH") for step in steps if "go test" in step.get("run", "")] == (
             ["${{ matrix.%s }}" % go] if name == "build-macos" else [])
-        # Its folder goes to the front of the PATH, and Python's before it.
-        homebrew, = [step for step in steps if step.get("name") == "Homebrew for Intel libraries"]
-        assert steps.index(homebrew) < steps.index(*_steps(job, "actions/setup-python@"))
-        homebrews.append(homebrew["run"])
-    assert homebrews[0] == homebrews[1]
+        # The image's Homebrew installs what an Intel process cannot load: there the
+        # script does, the same libraries, itself a native process.
+        homebrew, = [step for step in steps if "brew install" in step.get("run", "")]
+        instead, = [step for step in steps if script in step.get("run", "")]
+        libraries = homebrew["run"].removeprefix("brew install ")
+        assert instead["run"] == f"arch -arm64 bash {script} {libraries}"
+        assert set(libraries.split()) <= set(pinned)
+        intel, = [leg["arch"] for leg in job["strategy"]["matrix"]["include"] if leg[process] == "x86_64"]
+        assert instead["if"] == "${{ matrix.arch == '%s' && runner.arch == 'ARM64' }}" % intel
+        assert homebrew["if"] == "${{ matrix.arch != '%s' || runner.arch != 'ARM64' }}" % intel
 
 
 def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():

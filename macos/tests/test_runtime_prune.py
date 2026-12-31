@@ -19,8 +19,8 @@ sys.path[:0] = [os.path.join(ROOT, "macos")]
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS build")
 
-import build_app  # noqa: E402
 import runtime_prune  # noqa: E402
+import server_runtime  # noqa: E402
 
 NODE = shutil.which("node")
 
@@ -149,29 +149,30 @@ def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypat
     os.makedirs(node_dir / "lib" / "node_modules" / "npm")
     client = tmp_path / "client"
     _write(str(client / "api" / "start.js"))
-    monkeypatch.setattr(build_app, "APP", str(tmp_path / "WinZapp.app"))
-    monkeypatch.setattr(build_app, "CLIENT", str(client))
-    monkeypatch.setattr(build_app.runtime_prune, "bundle_node_modules",
+    monkeypatch.setattr(server_runtime, "CLIENT", str(client))
+    monkeypatch.setattr(runtime_prune, "bundle_node_modules",
                         lambda built, api, node, arch: (3, ["mongoose"]))
     with pytest.raises(SystemExit, match="mongoose"):
-        build_app.bundle_runtime(str(node_dir))
+        server_runtime.stage(str(node_dir), str(tmp_path / "runtime"))
 
 
 def test_build_app_loads_by_path_without_its_directory_on_sys_path(monkeypatch):
     """appcast.py's sign_update_tool() loads build_app.py by file path, where
-    the script's own directory is not on sys.path: its runtime_prune import
-    must still resolve."""
+    the script's own directory is not on sys.path: its imports from there must
+    still resolve."""
     import importlib.util
     import os
     import sys
 
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     monkeypatch.setattr(sys, "path", [p for p in sys.path if os.path.abspath(p or ".") != here])
-    monkeypatch.delitem(sys.modules, "runtime_prune", raising=False)
+    for name in ("bridge_bundle", "server_runtime", "runtime_prune"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
     spec = importlib.util.spec_from_file_location("build_app_by_path", os.path.join(here, "build_app.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.runtime_prune.__file__.startswith(here)
+    assert module.bridge_bundle.__file__.startswith(here)
+    assert sys.modules["server_runtime"].__file__.startswith(here)
 
 
 def test_a_package_only_other_platforms_want_is_not_kept():

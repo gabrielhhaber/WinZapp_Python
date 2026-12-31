@@ -91,6 +91,9 @@ jobs:
         run: uv run python -c "import comtypes.client"
 
       - name: Run pytest
+        env:      # on the work folder's disk: the one TEMP names is several times slower
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/4 --durations=20
 
   # The suite's single verdict, under the name every `needs: test` and the

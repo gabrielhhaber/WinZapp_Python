@@ -5,13 +5,15 @@ whichever Mac runs the build).
     python3 macos/build_app.py [--no-deps] [--no-api] [--no-bridge] [--zip [--zip-level N]] [--install | --install-only]
 
 Steps
-  1. Python deps into .pydeps/ (requirements.txt minus Windows-only pins).
+  1. Python deps into .pydeps/ (requirements.txt minus Windows-only pins), with
+     uv when it is installed, else pip.
   2. Node.js (the version client/node_download_config.py pins) and ffmpeg
      (pinned below), both SHA-256 checked.
-     Downloaded, with Sparkle (step 6), while pip installs step 1.
+     Downloaded, with Sparkle (step 6), during step 1.
   3. setup_api.py with that Node -> client/api (WPPConnect server + its
-     headless Chrome), in a child process beside step 4; its output is in
-     macos/build/api.log, and in the build's own once it ends.
+     headless Chrome), and from it the runtime of step 5 (server_runtime.py), in
+     a child process beside steps 1 and 4; its output is in macos/build/api.log,
+     and in the build's own once it ends.
   4. PyInstaller -> macos/dist/WinZapp.app (runtime hook installs winzapp_mac).
   4b. The Neonize bridge, frozen, into Contents/Resources/neonize_bridge
      (bridge_bundle.py: neonize's dylib is compiled from source, so this needs
@@ -19,9 +21,8 @@ Steps
      The freeze starts right after the release checks and runs in a child
      process beside steps 1-4; its output is in macos/build/bridge.log.
   5. The server runtime (api/ + node/) into Contents/Resources/runtime with a
-     STAMP, without the server's development packages (runtime_prune.py);
-     the app installs it into Application Support at launch
-     (winzapp_mac/paths_mac.py).
+     STAMP, without the server's development packages; the app installs it into
+     Application Support at launch (winzapp_mac/paths_mac.py).
   6. Sparkle.framework (pinned below, SHA-256 checked) into Contents/Frameworks;
      Info.plist keys (mic/camera prompts; the Sparkle feed and key when
      WINZAPP_SPARKLE_PUBLIC_KEY is set), ad-hoc signature.
@@ -33,8 +34,8 @@ Steps
      CI's test builds use, a release leaves ditto's default.
      --install: the app into /Applications (only while WinZapp is not running).
 
-Requires Homebrew's portaudio (brew install portaudio) for PyAudio, and Go
-(brew install go) for the Neonize bridge.
+Requires PortAudio for PyAudio (brew install portaudio, or its folder in
+PORTAUDIO_PREFIX) and Go (brew install go) for the Neonize bridge.
 Every step fails loudly; nothing is installed unless all of them passed.
 """
 
@@ -61,8 +62,9 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import bridge_bundle     # noqa: E402  (macos/, beside this script)
-import runtime_prune     # noqa: E402
-from winzapp_tools.background_command import BackgroundCommand     # noqa: E402  (bridge_bundle put the root on sys.path)
+from server_runtime import NODE_ARCH, node_version     # noqa: E402
+from winzapp_tools import app_packages, build_env, rosetta     # noqa: E402  (bridge_bundle put the root on sys.path)
+from winzapp_tools.background_command import BackgroundCommand     # noqa: E402
 ROOT = os.path.dirname(HERE)
 CLIENT = os.path.join(ROOT, "client")
 PYDEPS = os.path.join(ROOT, ".pydeps")
@@ -70,8 +72,8 @@ BUILD = os.path.join(HERE, "build")
 DIST = os.path.join(HERE, "dist")
 APP = os.path.join(DIST, "WinZapp.app")
 NODE_CACHE = os.path.join(HERE, "cache")
+RUNTIME = os.path.join(BUILD, "runtime")        # the server's, until the app is there to take it
 ARCH = platform.machine()                       # "arm64" or "x86_64"
-NODE_ARCH = {"arm64": "arm64", "x86_64": "x64"}[ARCH]
 # ffmpeg: static macOS builds from ffmpeg.martin-riedl.de (system frameworks
 # only, libopus included). Pinned per architecture with the published SHA-256.
 FFMPEG = {
@@ -257,22 +259,22 @@ def python_deps():
             if s and not s.startswith("#") and not WINDOWS_ONLY.match(s):
                 out.write(line)
         out.write("\n".join(MAC_EXTRA) + "\n")
-    brew = subprocess.run(["brew", "--prefix", "portaudio"], capture_output=True,
-                          text=True).stdout.strip()
-    if not brew:
+    prefix = os.environ.get("PORTAUDIO_PREFIX") or subprocess.run(
+        ["brew", "--prefix", "portaudio"], capture_output=True, text=True).stdout.strip()
+    if not prefix:
         sys.exit("PortAudio is needed for PyAudio: brew install portaudio")
-    env = dict(os.environ, CFLAGS=f"-I{brew}/include", LDFLAGS=f"-L{brew}/lib -lportaudio")
+    env = dict(os.environ, CFLAGS=f"-I{prefix}/include", LDFLAGS=f"-L{prefix}/lib -lportaudio")
+    install = app_packages.installer()
     # --no-compile: PyInstaller compiles what it bundles itself, and compiling
     # all of .pydeps first (PyObjC alone is hundreds of modules) is for nothing.
-    run([sys.executable, "-m", "pip", "install", "--quiet", "--no-compile", "--upgrade",
-         "--target", PYDEPS, "-r", req], env=env)
-    # PyAudio must link Homebrew's PortAudio; a cached wheel built without it
+    run([*install, "--quiet", "--no-compile", "--upgrade", "--target", PYDEPS, "-r", req], env=env)
+    # PyAudio must link that PortAudio; a cached wheel built without it
     # imports fine in pip's eyes and fails at runtime.
     probe = subprocess.run([sys.executable, "-s", "-S", "-c", "import pyaudio._portaudio"],
                            env=env_with_pydeps(), capture_output=True)
     if probe.returncode != 0:
-        run([sys.executable, "-m", "pip", "install", "--quiet", "--no-cache-dir", "--force-reinstall",
-             "--no-deps", "--upgrade", "--no-binary", "PyAudio", "--target", PYDEPS, "PyAudio"], env=env)
+        run([*install, "--quiet", "--no-cache-dir", "--force-reinstall", "--no-deps", "--upgrade",
+             "--no-binary", "PyAudio", "--target", PYDEPS, "PyAudio"], env=env)
     check_psutil()
     # sound_lib ships Intel-only/old macOS BASS builds; use the universal ones.
     sl = os.path.join(PYDEPS, "sound_lib", "lib", "x64")
@@ -300,11 +302,6 @@ def check_psutil():
 
 
 # 2 ------------------------------------------------------------------------
-def node_version():
-    with open(os.path.join(CLIENT, "node_download_config.py")) as fh:
-        return re.search(r'NODE_VERSION\s*=\s*"([^"]+)"', fh.read()).group(1)
-
-
 def node_runtime():
     ver = node_version()
     step(f"Node.js v{ver} (darwin-{NODE_ARCH})")
@@ -419,24 +416,14 @@ def sparkle_plist(source, arch=ARCH):
 
 
 # 3 ------------------------------------------------------------------------
-def start_api(node_dir):
-    """Starts building client/api and returns at once. PyInstaller reads nothing
-    of it (the app gets it in bundle_runtime), so the two run side by side: on
-    an Intel runner they were 220 and 320 seconds, one after the other."""
+def start_server(node_dir, build=True):
+    """Starts building client/api (or takes it as it is) and copying the app's
+    runtime from it, and returns at once: no other step reads either before the
+    app is there to take the copy (bundle_runtime)."""
     step("WPPConnect server: building in the background (macos/build/api.log)")
-    env = env_with_pydeps()
-    env["PATH"] = os.path.join(node_dir, "bin") + os.pathsep + env["PATH"]
-    return BackgroundCommand([sys.executable, "-u", os.path.join(ROOT, "setup_api.py")],
-                             os.path.join(BUILD, "api.log"), env=env, cwd=ROOT)
-
-
-def finish_api(building):
-    """Waits for start_api's build. Exits when it failed: bundle_runtime must
-    not ship an older or half-made client/api."""
-    step("WPPConnect server (setup_api.py)")
-    building.finish("setup_api.py")
-    if not os.path.isdir(os.path.join(CLIENT, "api", "dist")):
-        sys.exit("setup_api.py did not produce client/api/dist")
+    command = [sys.executable, "-u", os.path.join(HERE, "server_runtime.py"), node_dir, RUNTIME]
+    return BackgroundCommand(command + ([] if build else ["--no-build"]),
+                             os.path.join(BUILD, "api.log"), env=env_with_pydeps(), cwd=ROOT)
 
 
 # 4 ------------------------------------------------------------------------
@@ -491,8 +478,8 @@ def mac_libs():
 def pyinstaller():
     # Build the same MO-only resources as Windows before bundling any assets.
     language_resources = os.path.join(BUILD, "languages")
-    run([sys.executable, "-m", "winzapp_tools.translations", "compile",
-         "--mo-dir", language_resources], cwd=ROOT, env=env_with_pydeps())
+    run(rosetta.native([sys.executable, "-m", "winzapp_tools.translations", "compile",
+                        "--mo-dir", language_resources]), cwd=ROOT, env=env_with_pydeps())
     step("PyInstaller -> macos/dist/WinZapp.app")
     libdir = mac_libs()
     # sound_lib and accessible_output2 ship Windows/Linux/i386 binaries that
@@ -540,59 +527,15 @@ def pyinstaller():
     cmd.append(os.path.join(CLIENT, "main.py"))
     if os.path.isdir(APP):
         shutil.rmtree(APP)
-    run(cmd, env=env_with_pydeps(), cwd=CLIENT)
+    run(rosetta.pyinstaller(cmd), env=env_with_pydeps(), cwd=CLIENT)
 
 
 # 5 ------------------------------------------------------------------------
-# api/ entries the server writes at run time, or that a runtime never needs
-# (upstream's git hooks and editor settings included).
-API_SKIP = {"log", "uploads", "WhatsAppImages", "wppconnect_tokens", "tokens", "userDataDir",
-            "src", "docs", ".git", ".github", ".husky", ".vscode"}
-
-
-def bundle_runtime(node_dir):
-    """Contents/Resources/runtime/{api,node,STAMP}."""
+def bundle_runtime(server):
+    """Contents/Resources/runtime/{api,node,STAMP}, once start_server's child has it."""
     step("Server runtime -> Contents/Resources/runtime")
-    rt = os.path.join(APP, "Contents", "Resources", "runtime")
-    if os.path.exists(rt):
-        shutil.rmtree(rt)
-    os.makedirs(os.path.join(rt, "node"))
-    shutil.copy2(os.path.join(node_dir, "bin", "node"), os.path.join(rt, "node", "node"))
-    shutil.copytree(os.path.join(node_dir, "lib", "node_modules"),
-                    os.path.join(rt, "node", "node_modules"), symlinks=True)
-    api_src = os.path.join(CLIENT, "api")
-    os.makedirs(os.path.join(rt, "api"))
-    for name in os.listdir(api_src):
-        if name in API_SKIP or name == "node_modules":
-            continue
-        src, dst = os.path.join(api_src, name), os.path.join(rt, "api", name)
-        if os.path.isdir(src) and not os.path.islink(src):
-            run(["ditto", src, dst])
-        else:
-            shutil.copy2(src, dst, follow_symlinks=False)
-    # Development packages stay out of the copy only: client/api keeps them for
-    # the next build (runtime_prune.py).
-    left_out, missing = runtime_prune.bundle_node_modules(api_src, os.path.join(rt, "api"),
-                                                          os.path.join(node_dir, "bin", "node"),
-                                                          NODE_ARCH)
-    if missing:
-        sys.exit(f"the pruned runtime cannot load: {', '.join(missing)}")
-    print(f"   {left_out} packages left out")
-    trimmed = runtime_prune.trim_wa_catalogue(os.path.join(rt, "api"))
-    print(f"   {trimmed} older WhatsApp Web documents left out")
-    # Identifies this runtime: the app reinstalls it into Application Support
-    # whenever the stamp differs (winzapp_mac/paths_mac.py).
-    h = hashlib.sha256()
-    h.update(node_version().encode())
-    for rel in ("package-lock.json", "package.json", os.path.join("dist", "config.js")):
-        path = os.path.join(api_src, rel)
-        if os.path.isfile(path):
-            h.update(open(path, "rb").read())
-    head = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True,
-                          text=True).stdout.strip()
-    h.update(head.encode())
-    with open(os.path.join(rt, "STAMP"), "w") as fh:
-        fh.write(f"{head[:12]}-{h.hexdigest()[:16]}\n")
+    server.finish("macos/server_runtime.py")
+    os.rename(RUNTIME, os.path.join(APP, "Contents", "Resources", "runtime"))
 
 
 # 6 ------------------------------------------------------------------------
@@ -829,11 +772,16 @@ def main():
                     help="compression of --zip (default: ditto's own)")
     ap.add_argument("--install-only", action="store_true",
                     help="install the last build (macos/dist) without rebuilding")
+    ap.add_argument("--zip-only", action="store_true",
+                    help="write the .zip of the last build without rebuilding (no provenance: not for a release)")
     a = ap.parse_args()
-    if a.install_only:
+    if a.install_only or a.zip_only:
         if not os.path.isdir(APP):
             sys.exit("no build in macos/dist")
-        install()
+        if a.zip_only:
+            make_zip(a.zip_level)
+        if a.install_only:
+            install()
         print("\nDone.")
         return
     # First, before minutes of work: a tag that does not hold stops here.
@@ -851,26 +799,27 @@ def main():
     # One after the other, in the order the build needs them. result() below
     # raises here what stopped a download, a sys.exit included.
     downloads = ThreadPoolExecutor(max_workers=1, thread_name_prefix="downloads")
-    node, ffmpeg, sparkle = [downloads.submit(fetch) for fetch in
-                             (node_runtime, fetch_ffmpeg, fetch_sparkle)]
+    node = downloads.submit(node_runtime)
+
+    def server():
+        return start_server(node.result(), build=not a.no_api)
+    early = downloads.submit(server) if build_env.builds_the_pinned_server() else None
+    ffmpeg, sparkle = downloads.submit(fetch_ffmpeg), downloads.submit(fetch_sparkle)
     downloads.shutdown(wait=False)
     try:
         if not a.no_deps:
             python_deps()
-        node_dir = node.result()
+        serving = early.result() if early else server()
         ffmpeg.result()         # PyInstaller collects it from macos/lib
     except BaseException:
         # Python waits for the queue before it ends the bridge's freeze.
         downloads.shutdown(wait=False, cancel_futures=True)
         raise
-    building = None if a.no_api else start_api(node_dir)
     pyinstaller()
     if freezing is not None:
         step("Neonize bridge -> Contents/Resources/neonize_bridge")
         bridge_bundle.finish(freezing, APP, ARCH)
-    if building is not None:
-        finish_api(building)
-    bundle_runtime(node_dir)
+    bundle_runtime(serving)
     embed_sparkle(sparkle.result())
     finish_bundle(source)
     notarize()

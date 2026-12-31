@@ -100,6 +100,17 @@ def test_a_current_environment_is_not_prepared_again(tmp_path):
     assert not any(c[-1].endswith("prepare.py") for c, _ in run.calls)
 
 
+def test_an_intel_build_on_apple_silicon_freezes_in_a_native_process(tmp_path, monkeypatch):
+    root = _repo(tmp_path)
+    monkeypatch.setattr(bb.rosetta, "translated", lambda: True)
+    run = _Runner(root)
+    with pytest.raises(bb.BridgeBuildError):      # the runner knows PyInstaller by its -m
+        _build(root, tmp_path, run)
+    asked = bb.freeze_command(bb.venv_python(root), root, tmp_path / "out")
+    assert run.calls[-1] == (bb.rosetta.pyinstaller(asked), str(bb.bridge_dir(root)))
+    assert run.calls[-1][0][:3] == [*bb.rosetta.NATIVE, str(bb.venv_python(root))]
+
+
 def test_an_environment_that_prepare_cannot_bring_up_to_date_is_a_failure(tmp_path):
     root = _repo(tmp_path, venv="stale")
     with pytest.raises(bb.BridgeBuildError):

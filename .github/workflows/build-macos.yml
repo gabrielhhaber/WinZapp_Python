@@ -41,12 +41,14 @@ on:
       - "client/core/wpp_runtime.py"
       - "client/core/wppconnect_*.py"
       - "winzapp_tools/__init__.py"
+      - "winzapp_tools/app_packages.py"
       - "winzapp_tools/build_env.py"
       - "winzapp_tools/bridge_freeze.py"
       - "winzapp_tools/background_command.py"
       - "winzapp_tools/catalog_merge.py"
       - "winzapp_tools/client_sources.py"
       - "winzapp_tools/gettext_catalogs.py"
+      - "winzapp_tools/rosetta.py"
       - "winzapp_tools/translation*.py"
       # the Neonize bridge the app carries (macos/bridge_bundle.py), but not its
       # tests and documents, which the app does not carry and this workflow does
@@ -168,9 +170,9 @@ jobs:
             arch: arm64
             go-arch: arm64
           # A pull request builds the Intel app on Apple Silicon, in Intel processes
-          # (Rosetta), as the published ones are built. GitHub's Intel machines (its
-          # last x86_64 image, until Aug 2027) take four times as long: only main and
-          # a run by hand use one.
+          # (Rosetta), as the published ones are built: much of the work need not be
+          # one there (winzapp_tools/rosetta.py). GitHub's Intel machines (its last
+          # x86_64 image, until Aug 2027) are slower: only main and a run by hand use one.
           - runner: ${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-15-intel' }}
             arch: x86_64
             go-arch: amd64
@@ -182,78 +184,83 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # An Intel process loads Intel libraries only, and the image's Homebrew installs
-      # Apple Silicon ones: a second one, in the folder it has on an Intel Mac (its
-      # libmagic works in no other). Before Python, whose folder has to come first in
-      # the PATH: python.org's installer leaves a python3 in /usr/local/bin too.
-      - name: Homebrew for Intel libraries
-        if: ${{ matrix.arch == 'x86_64' && runner.arch == 'ARM64' }}
-        run: |
-          sudo chown -R "$USER" /usr/local
-          git clone --quiet "$(brew --repository)" /usr/local/Homebrew
-          ln -s ../Homebrew/bin/brew /usr/local/bin/brew
-          echo /usr/local/bin >> "$GITHUB_PATH"
-          echo "HOMEBREW_NO_AUTO_UPDATE=1" >> "$GITHUB_ENV"
+      # Side by side: none of these needs another.
+      - parallel:
+          - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+            with:
+              python-version: ${{ env.PYTHON_VERSION }}
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          # build_app.py installs the app's packages with it
+          - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+            with:
+              version: "0.12.13"         # the same as ci.yml
+              enable-cache: false        # it would keep PyAudio's wheel: see below
 
-      - name: PortAudio (for PyAudio)
-        run: brew install portaudio
+          # neonize's dylib is compiled from source for the bundled Neonize bridge
+          - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
 
-      # neonize's dylib is compiled from source for the bundled Neonize bridge
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
+          - name: PortAudio (for PyAudio)
+            if: ${{ matrix.arch != 'x86_64' || runner.arch != 'ARM64' }}
+            run: brew install portaudio
 
-      # Go's build and module caches: whatsmeow and neonize compile again only
-      # when the approved release or a patch changes (the build cache is
-      # content-addressed, so an older entry restored by prefix is still safe).
-      # The key is neonize-dll.yml's, the workflow that saves them on main: with a
-      # key of its own every pull request compiled everything beside the rest of
-      # the build (minutes, on Intel) and left two more copies in the
-      # repository's cache.
-      - name: Go caches
-        id: go-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/Library/Caches/go-build
-            ~/go/pkg/mod
-          key: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-          restore-keys: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-
+          # That Homebrew installs Apple Silicon libraries, and an Intel process
+          # loads Intel ones only.
+          - name: PortAudio and Apple's tools for an Intel process
+            if: ${{ matrix.arch == 'x86_64' && runner.arch == 'ARM64' }}
+            run: arch -arm64 bash macos/intel_on_apple_silicon.sh portaudio
 
-      # What pip downloads, and the binaries PyInstaller already prepared and
-      # signed for the app and for the bridge. PyInstaller compares the content of
-      # each file before it reuses its copy, and pip still asks for the newest of
-      # what is not pinned. Not the wheels pip builds: PyAudio's would hide that it
-      # no longer compiles. No restore-keys: another PyInstaller could prepare a
-      # file differently.
-      - name: Python package caches
-        id: python-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/Library/Caches/pip/http-v2
-            ~/Library/Application Support/pyinstaller
-            macos/build/bridge-pyinstaller
-          key: mac-python-${{ matrix.arch }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt', 'macos/build_app.py', 'neonize_bridge/requirements*') }}
+          # Go's build and module caches: whatsmeow and neonize compile again only
+          # when the approved release or a patch changes (the build cache is
+          # content-addressed, so an older entry restored by prefix is still safe).
+          # The key is neonize-dll.yml's, the workflow that saves them on main: with a
+          # key of its own every pull request compiled everything beside the rest of
+          # the build (minutes, on Intel) and left two more copies in the
+          # repository's cache.
+          - name: Go caches
+            id: go-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/Library/Caches/go-build
+                ~/go/pkg/mod
+              key: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+              restore-keys: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-
 
-      # The app is for testing a pull request: compressed fast, not small.
+          # What pip downloads for the bridge, and the binaries PyInstaller already
+          # prepared and signed for it and for the app. PyInstaller compares the content
+          # of each file before it reuses its copy. Not the wheels a build made:
+          # PyAudio's would hide that it no longer compiles. No restore-keys: another
+          # PyInstaller could prepare a file differently.
+          - name: Python package caches
+            id: python-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/Library/Caches/pip/http-v2
+                ~/Library/Application Support/pyinstaller
+                macos/build/bridge-pyinstaller
+              key: mac-python-${{ matrix.arch }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt', 'macos/build_app.py', 'neonize_bridge/requirements*') }}
+
       - name: Build WinZapp.app
-        run: python macos/build_app.py --zip --zip-level 1
+        run: python macos/build_app.py
 
-      # Loads neonize (and its dylib) before parsing the arguments: a bridge
-      # that cannot start fails here, not at a user's first switch to Neonize.
-      - name: The bundled Neonize bridge starts
-        run: macos/dist/WinZapp.app/Contents/Resources/neonize_bridge/neonize_bridge --help
+      - parallel:
+          # The app is for testing a pull request: compressed fast, not small.
+          - name: Compress it
+            run: python macos/build_app.py --zip-only --zip-level 1
 
-      - name: macOS layer tests
-        env:
-          PYTHONPATH: .pydeps
-        run: python -m pytest macos/tests -q -p no:cacheprovider --rootdir macos/tests -c /dev/null --run-wx-gui
+          # Loads neonize (and its dylib) before parsing the arguments: a bridge
+          # that cannot start fails here, not at a user's first switch to Neonize.
+          - name: The bundled Neonize bridge starts
+            run: macos/dist/WinZapp.app/Contents/Resources/neonize_bridge/neonize_bridge --help
+
+          - name: macOS layer tests
+            env:
+              PYTHONPATH: .pydeps
+            run: python -m pytest macos/tests -q -p no:cacheprovider --rootdir macos/tests -c /dev/null --run-wx-gui
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

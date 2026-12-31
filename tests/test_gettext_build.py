@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from winzapp_tools import translation_build
+from winzapp_tools import rosetta, translation_build
 
 
 def load_build_function(relative, name, namespace):
@@ -88,7 +88,7 @@ def test_macos_compiles_the_same_catalogs_before_pyinstaller(tmp_path):
         calls.append((cmd, kwargs))
         raise StopAfterCompilation
     namespace = {
-        "os": os, "sys": sys, "BUILD": str(tmp_path / "macos/build"),
+        "os": os, "sys": sys, "BUILD": str(tmp_path / "macos/build"), "rosetta": rosetta,
         "ROOT": str(tmp_path), "run": run, "env_with_pydeps": lambda: {"PYTHONPATH": ".pydeps"},
     }
     function = load_build_function("macos/build_app.py", "pyinstaller", namespace)

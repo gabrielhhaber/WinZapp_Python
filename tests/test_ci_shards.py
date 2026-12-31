@@ -16,6 +16,7 @@ import yaml
 from tests import conftest
 from tests.ci_shards import (PINNED, SHARD_SALT, WX_DESKTOP_GROUP, creates_real_windows, parse_shard,
                              shard_of, time_report)
+from tests.workflow_steps import flat_steps
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
@@ -107,12 +108,19 @@ class TestTheWorkflowsRunEveryShard:
     def test_the_matrix_covers_the_n_the_command_splits_into(self, workflow):
         jobs = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))["jobs"]
         shard_job = jobs["test-shard"]
-        commands = [step["run"] for step in shard_job["steps"] if "pytest" in str(step.get("run", ""))]
+        commands = [step["run"] for step in flat_steps(shard_job) if "pytest" in str(step.get("run", ""))]
         [command] = commands
         count = int(re.search(r"--shard \$\{\{ matrix\.shard \}\}/(\d+)", command).group(1))
         assert shard_job["strategy"]["matrix"]["shard"] == list(range(1, count + 1))
         assert shard_job["strategy"]["fail-fast"] is False
         assert "--run-wx-gui" in command and "-n auto" in command
+
+    @pytest.mark.parametrize("workflow", SHARDED)
+    def test_the_tests_write_to_the_fast_disk(self, workflow):
+        """Hundreds of them write databases, each commit waiting for the disk."""
+        jobs = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))["jobs"]
+        [step] = [step for step in flat_steps(jobs["test-shard"]) if "pytest" in str(step.get("run", ""))]
+        assert step["env"] == {"TEMP": "${{ runner.temp }}", "TMP": "${{ runner.temp }}"}
 
     @pytest.mark.parametrize("workflow", SHARDED)
     def test_one_verdict_under_the_old_name_fails_when_a_shard_does(self, workflow):

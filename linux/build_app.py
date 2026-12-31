@@ -4,10 +4,13 @@
     python3 linux/build_app.py [--no-deps] [--no-api] [--no-bridge] [--tarball]
 
 Mirrors macos/build_app.py:
-  1. Python deps into .pydeps/ (requirements.txt minus Windows-only pins + psutil).
+  1. Python deps into .pydeps/ (requirements.txt minus Windows-only pins + psutil),
+     with uv when it is installed, else pip.
   2. Pinned Node.js (from client/node_download_config.py), SHA-256 checked
      against nodejs.org SHASUMS256.txt.
-  3. setup_api.py with that Node -> client/api (WPPConnect server + headless Chrome).
+  3. setup_api.py with that Node -> client/api (WPPConnect server + headless Chrome),
+     in a child process beside steps 1 and 4; its output is in linux/build/api.log,
+     and in the build's own once it ends.
   4. PyInstaller -> linux/dist/WinZapp/ (runtime hook installs winzapp_linux).
   4b. Optional Neonize bridge -> linux/dist/WinZapp/neonize_bridge/ (needs Go;
       --no-bridge skips it).
@@ -35,6 +38,8 @@ if HERE not in sys.path:
 
 import bridge_bundle  # noqa: E402
 import runtime_prune  # noqa: E402
+from winzapp_tools import app_packages, build_env  # noqa: E402  (bridge_bundle put the root on sys.path)
+from winzapp_tools.background_command import BackgroundCommand  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 CLIENT = os.path.join(ROOT, "client")
@@ -65,12 +70,10 @@ def run(cmd, env=None, cwd=None):
     subprocess.run(cmd, env=env, cwd=cwd, check=True)
 
 
-def env_with_pydeps(extra=None):
+def env_with_pydeps():
     env = dict(os.environ)
     pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = PYDEPS + (os.pathsep + pp if pp else "")
-    if extra:
-        env.update(extra)
     return env
 
 
@@ -121,7 +124,7 @@ def install_deps():
     with open(req_filtered, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     os.makedirs(PYDEPS, exist_ok=True)
-    run([sys.executable, "-m", "pip", "install", "--upgrade", "--target", PYDEPS, "-r", req_filtered])
+    run([*app_packages.installer(), "--upgrade", "--target", PYDEPS, "-r", req_filtered])
 
 
 def fetch_node():
@@ -151,11 +154,14 @@ def fetch_node():
     return extracted
 
 
-def setup_api(node_dir):
-    step("Setting up WPPConnect Server (setup_api.py)")
-    node_bin = os.path.join(node_dir, "bin")
-    env = env_with_pydeps({"PATH": node_bin + os.pathsep + os.environ.get("PATH", "")})
-    run([sys.executable, os.path.join(ROOT, "setup_api.py")], env=env, cwd=ROOT)
+def start_api(node_dir):
+    """Starts building client/api and returns at once: nothing before bundle_runtime
+    reads what it makes."""
+    step("WPPConnect server: building in the background (linux/build/api.log)")
+    env = env_with_pydeps()
+    env["PATH"] = os.path.join(node_dir, "bin") + os.pathsep + env.get("PATH", "")
+    return BackgroundCommand([sys.executable, "-u", os.path.join(ROOT, "setup_api.py")],
+                             os.path.join(BUILD, "api.log"), env=env, cwd=ROOT)
 
 
 def bass_libraries(pydeps):
@@ -300,12 +306,18 @@ def main():
         bridge_bundle.require_go()
         bridge_job = bridge_bundle.start(BUILD)
 
+    node_dir = fetch_node()
+
+    def server():
+        return None if args.no_api else start_api(node_dir)
+    building = server() if build_env.builds_the_pinned_server() else None
     if not args.no_deps:
         install_deps()
-    node_dir = fetch_node()
-    if not args.no_api:
-        setup_api(node_dir)
+    building = building or server()
     pyinstaller()
+    if building is not None:
+        step("WPPConnect server (setup_api.py)")
+        building.finish("setup_api.py")
     bundle_runtime(node_dir)
     if bridge_job is not None:
         bridge_bundle.finish(bridge_job, APP_DIR, ARCH)

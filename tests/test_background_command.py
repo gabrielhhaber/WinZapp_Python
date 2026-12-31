@@ -54,26 +54,31 @@ class TestTheCommand:
         assert raw.getvalue() == "✔ 日本\n".encode("utf-8") + b"\xff"
 
 
-def _mac_main(monkeypatch, argv=(), broken=None):
+def _pinned(ci):
+    """build_env, for a build on CI or not."""
+    return SimpleNamespace(builds_the_pinned_server=lambda: ci)
+
+
+def _mac_main(monkeypatch, argv=(), broken=None, ci=True, app="app"):
     """macos/build_app.py's main() with every step recorded instead of run."""
     calls = []
 
     def does(name, result=None):
-        def call(*args):
+        def call(*args, **options):
             if name == broken:
                 sys.exit(f"{name} failed")
-            calls.append((name, *args))
+            calls.append((name, *args, *options.items()))
             return result
         return call
 
     names = {name: does(name) for name in (
-        "python_deps", "fetch_ffmpeg", "pyinstaller", "finish_api", "bundle_runtime",
-        "embed_sparkle", "finish_bundle", "notarize", "write_provenance", "sparkle_plist", "step")}
+        "python_deps", "fetch_ffmpeg", "pyinstaller", "bundle_runtime", "embed_sparkle",
+        "finish_bundle", "notarize", "write_provenance", "sparkle_plist", "step", "install")}
     names.update(
         argparse=argparse, os=os, sys=sys, ThreadPoolExecutor=ThreadPoolExecutor,
-        BUILD="build", APP="app", ARCH="arm64", release_source=lambda: None,
+        BUILD="build", APP=app, ARCH="arm64", release_source=lambda: None, build_env=_pinned(ci),
         node_runtime=does("node_runtime", "node-dir"), fetch_sparkle=does("fetch_sparkle", "sparkle-dir"),
-        start_api=does("start_api", "server"), make_zip=does("make_zip", "the.zip"),
+        start_server=does("start_server", "server"), make_zip=does("make_zip", "the.zip"),
         bridge_bundle=SimpleNamespace(require_go=does("require_go"), start=does("start_bridge", "bridge"),
                                       finish=does("finish_bridge")))
     monkeypatch.setattr(sys, "argv", ["build_app.py", *argv])
@@ -82,27 +87,67 @@ def _mac_main(monkeypatch, argv=(), broken=None):
 
 
 class TestTheMacBuild:
-    def test_the_server_is_built_beside_pyinstaller_and_collected_before_it_is_bundled(self, monkeypatch):
-        main, calls = _mac_main(monkeypatch)
+    @pytest.mark.parametrize("ci", [True, False])
+    def test_the_server_is_built_beside_the_app_and_bundled_into_it(self, monkeypatch, ci):
+        main, calls = _mac_main(monkeypatch, ci=ci)
         main()
         order = [call[0] for call in calls]
         for first, then in (
-                ("python_deps", "start_api"),       # setup_api.py runs on .pydeps
-                ("node_runtime", "start_api"),
+                ("node_runtime", "start_server"),
                 ("fetch_ffmpeg", "pyinstaller"),    # collected from macos/lib
-                ("start_api", "pyinstaller"),
-                ("pyinstaller", "finish_api"),
-                ("pyinstaller", "finish_bridge"),   # PyInstaller starts by deleting the app
-                ("finish_api", "bundle_runtime"),
+                ("start_server", "pyinstaller"),
+                ("pyinstaller", "bundle_runtime"),  # PyInstaller starts by deleting the app
+                ("pyinstaller", "finish_bridge"),
                 ("embed_sparkle", "finish_bundle")):
             assert order.index(first) < order.index(then), (first, then, order)
-        assert ("start_api", "node-dir") in calls and ("finish_api", "server") in calls
-        assert ("embed_sparkle", "sparkle-dir") in calls
+        assert ("start_server", "node-dir", ("build", True)) in calls
+        assert ("bundle_runtime", "server") in calls and ("embed_sparkle", "sparkle-dir") in calls
 
-    def test_no_api_starts_and_waits_for_nothing(self, monkeypatch):
+    def test_ci_does_not_wait_for_the_packages_to_start_the_server(self, monkeypatch):
+        main, calls = _mac_main(monkeypatch)
+        started = threading.Event()
+        names = main.__globals__
+        start = names["start_server"]
+        names["start_server"] = lambda *args, **options: (start(*args, **options), started.set())[0]
+        names["python_deps"] = lambda: started.wait(30) or pytest.fail("the server waited for the packages")
+        main()
+
+    def test_a_local_build_asks_which_server_is_approved_which_takes_a_package(self, monkeypatch):
+        main, calls = _mac_main(monkeypatch, ci=False)
+        main()
+        order = [call[0] for call in calls]
+        assert order.index("python_deps") < order.index("start_server")
+
+    def test_no_api_takes_the_server_as_it_is(self, monkeypatch):
         main, calls = _mac_main(monkeypatch, ["--no-api", "--no-bridge"])
         main()
-        assert not {"start_api", "finish_api", "start_bridge", "finish_bridge"} & {c[0] for c in calls}
+        assert ("start_server", "node-dir", ("build", False)) in calls
+        assert not {"start_bridge", "finish_bridge"} & {c[0] for c in calls}
+
+    @pytest.mark.parametrize("build, extra", [(True, []), (False, ["--no-build"])])
+    def test_the_servers_process(self, tmp_path, build, extra):
+        started = []
+        start = load_build_function("macos/build_app.py", "start_server", {
+            "os": os, "sys": sys, "HERE": "macos", "ROOT": "root", "BUILD": "build", "RUNTIME": "runtime",
+            "step": lambda *_: None, "env_with_pydeps": lambda: {"PYTHONPATH": ".pydeps"},
+            "BackgroundCommand": lambda command, log, **kw: started.append((command, log, kw)) or "server"})
+        assert start("node-dir", build=build) == "server"
+        assert started == [([sys.executable, "-u", os.path.join("macos", "server_runtime.py"),
+                             "node-dir", "runtime", *extra], os.path.join("build", "api.log"),
+                            {"env": {"PYTHONPATH": ".pydeps"}, "cwd": "root"})]
+
+    def test_the_app_takes_the_finished_runtime(self, tmp_path):
+        runtime, app = tmp_path / "runtime", tmp_path / "WinZapp.app"
+        (app / "Contents" / "Resources").mkdir(parents=True)
+        bundle = load_build_function("macos/build_app.py", "bundle_runtime", {
+            "os": os, "step": lambda *_: None, "RUNTIME": str(runtime), "APP": str(app)})
+
+        def finish(name):
+            runtime.mkdir()
+            (runtime / "STAMP").write_text("stamp")
+        bundle(SimpleNamespace(finish=finish))
+        assert (app / "Contents" / "Resources" / "runtime" / "STAMP").read_text() == "stamp"
+        assert not runtime.exists()
 
     @pytest.mark.parametrize("download", ["node_runtime", "fetch_ffmpeg", "fetch_sparkle"])
     def test_a_download_that_fails_stops_the_build(self, monkeypatch, download):
@@ -116,7 +161,18 @@ class TestTheMacBuild:
     def test_only_a_build_that_asks_compresses_less(self, monkeypatch, argv, level):
         main, calls = _mac_main(monkeypatch, argv)
         main()
-        assert ("make_zip", level) in calls
+        assert ("make_zip", level) in calls and "write_provenance" in [call[0] for call in calls]
+
+    def test_the_last_build_can_be_compressed_by_itself(self, monkeypatch, tmp_path):
+        main, calls = _mac_main(monkeypatch, ["--zip-only", "--zip-level", "1"], app=str(tmp_path))
+        main()
+        assert calls == [("make_zip", 1)]       # without the provenance: it is not for a release
+
+    def test_there_has_to_be_one(self, monkeypatch, tmp_path):
+        main, calls = _mac_main(monkeypatch, ["--zip-only"], app=str(tmp_path / "none"))
+        with pytest.raises(SystemExit, match="no build in macos/dist"):
+            main()
+        assert calls == []
 
     @pytest.mark.parametrize("level, extra", [(None, []), (1, ["--zlibCompressionLevel", "1"])])
     def test_the_zip_command(self, tmp_path, level, extra):
@@ -127,14 +183,27 @@ class TestTheMacBuild:
         out = make_zip(level)
         assert ran == [["ditto", "-c", "-k", "--sequesterRsrc", *extra, "--keepParent", "app", out]]
 
-    def test_a_server_build_without_dist_stops(self, tmp_path):
-        finish_api = load_build_function("macos/build_app.py", "finish_api", {
-            "os": os, "sys": sys, "CLIENT": str(tmp_path), "step": lambda *_: None})
-        with pytest.raises(SystemExit, match="did not produce client/api/dist"):
-            finish_api(SimpleNamespace(finish=lambda name: None))
-        (tmp_path / "api" / "dist").mkdir(parents=True)
-        finish_api(SimpleNamespace(finish=lambda name: None))
+    @staticmethod
+    def _build_the_server(tmp_path, code):
+        ran = []
+        run = lambda command, **kw: ran.append((command, kw)) or SimpleNamespace(returncode=code)  # noqa: E731
+        load_build_function("macos/server_runtime.py", "build", {
+            "os": os, "sys": sys, "CLIENT": str(tmp_path), "ROOT": "root",
+            "subprocess": SimpleNamespace(run=run)})("node-dir")
+        return ran
 
+    def test_a_server_build_without_dist_stops(self, tmp_path):
+        with pytest.raises(SystemExit, match="did not produce client/api/dist"):
+            self._build_the_server(tmp_path, 0)
+        (tmp_path / "api" / "dist").mkdir(parents=True)
+        [(command, options)] = self._build_the_server(tmp_path, 0)
+        assert command == [sys.executable, "-u", os.path.join("root", "setup_api.py")]
+        assert options["env"]["PATH"].startswith(os.path.join("node-dir", "bin") + os.pathsep)
+
+    def test_a_server_build_that_fails_stops_though_an_older_one_is_there(self, tmp_path):
+        (tmp_path / "api" / "dist").mkdir(parents=True)
+        with pytest.raises(SystemExit, match=r"setup_api.py failed \(exit 3\)"):
+            self._build_the_server(tmp_path, 3)
 
     def test_a_failed_pip_does_not_wait_for_the_downloads_still_queued(self, monkeypatch):
         main, calls = _mac_main(monkeypatch, broken="python_deps")
@@ -147,6 +216,55 @@ class TestTheMacBuild:
             if thread.name.startswith("downloads"):
                 thread.join(30)
         assert not {"fetch_ffmpeg", "fetch_sparkle"} & {call[0] for call in calls}
+
+
+class TestTheLinuxBuild:
+    @staticmethod
+    def _main(monkeypatch, *argv, ci=True):
+        """linux/build_app.py's main() with every step recorded instead of run."""
+        calls = []
+
+        def does(name, result=None):
+            return lambda *args: calls.append((name, *args)) or result
+
+        server = SimpleNamespace(finish=does("finish_api"))
+        names = {name: does(name) for name in (
+            "install_deps", "pyinstaller", "bundle_runtime", "make_tarball", "step")}
+        names.update(
+            argparse=argparse, sys=SimpleNamespace(platform="linux", exit=sys.exit), NODE_ARCH="x64",
+            ARCH="x86_64", BUILD="build", APP_DIR="app", build_env=_pinned(ci),
+            fetch_node=does("fetch_node", "node-dir"), start_api=does("start_api", server),
+            bridge_bundle=SimpleNamespace(require_go=does("require_go"), start=does("start_bridge", "bridge"),
+                                          finish=does("finish_bridge")))
+        monkeypatch.setattr(sys, "argv", ["build_app.py", *argv])
+        load_build_function("linux/build_app.py", "main", names)()
+        return calls
+
+    @pytest.mark.parametrize("ci", [True, False])
+    def test_the_server_and_the_bridge_are_built_beside_the_app(self, monkeypatch, ci):
+        calls = self._main(monkeypatch, "--tarball", ci=ci)
+        order = [call[0] for call in calls]
+        # Off CI setup_api.py asks which server is approved, which takes a package.
+        beside_the_packages = ("start_api", "install_deps") if ci else ("install_deps", "start_api")
+        for first, then in (
+                ("start_bridge", "fetch_node"),
+                ("fetch_node", "start_api"),
+                beside_the_packages,
+                ("install_deps", "pyinstaller"),
+                ("start_api", "pyinstaller"),
+                ("pyinstaller", "finish_api"),
+                ("finish_api", "bundle_runtime"),
+                ("pyinstaller", "bundle_runtime"),  # PyInstaller starts by deleting the bundle
+                ("pyinstaller", "finish_bridge"),
+                ("finish_bridge", "make_tarball")):
+            assert order.index(first) < order.index(then), (first, then, order)
+        assert calls.count(("start_api", "node-dir")) == 1
+
+    @pytest.mark.parametrize("ci", [True, False])
+    def test_what_is_left_out_is_not_waited_for(self, monkeypatch, ci):
+        calls = {call[0] for call in self._main(monkeypatch, "--no-api", "--no-bridge", "--no-deps", ci=ci)}
+        assert not {"start_api", "finish_api", "start_bridge", "finish_bridge", "install_deps"} & calls
+        assert {"pyinstaller", "bundle_runtime"} <= calls
 
 
 class TestTheWindowsBuild:

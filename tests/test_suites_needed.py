@@ -145,17 +145,19 @@ def test_it_answers_for_both_suites_under_the_names_ci_reads():
     assert run.stdout.split() == ["wppconnect=false", "neonize=true"]
 
 
-@pytest.mark.parametrize("job, output", [("wppconnect-jest", "wppconnect"),
-                                         ("neonize-bridge", "neonize")])
-def test_a_suite_is_skipped_only_on_a_plain_no(job, output):
+@pytest.mark.parametrize("job, output, passed", [
+    ("wppconnect-jest", "wppconnect", "steps.wppconnect_passed.outputs.passed != 'true'"),
+    *((job, "neonize", "(steps.neonize_passed.outputs.passed != 'true' || "
+                       "steps.neonize_native_passed.outputs.passed != 'true')")
+      for job in ("neonize-bridge", "neonize-native"))])
+def test_a_suite_is_skipped_only_on_a_plain_no(job, output, passed):
     """A decision job that failed leaves its answers empty: the suite runs. The
     second reason to skip, the same inputs already passed, is
     tests/test_workflow_inputs.py's."""
     jobs = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]
     assert jobs["changes"]["outputs"][output] == (
-        "${{ steps.decide.outputs.%s != 'false' && steps.%s_passed.outputs.passed != 'true' }}"
-        % (output, output))
+        "${{ steps.decide.outputs.%s != 'false' && %s }}" % (output, passed))
     assert jobs[job]["needs"] == "changes"
     assert "!cancelled()" in jobs[job]["if"]
     assert f"needs.changes.outputs.{output} != 'false'" in jobs[job]["if"]
