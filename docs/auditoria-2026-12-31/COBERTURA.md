@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 72 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 75 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -226,7 +226,7 @@ Partes concluídas: 72 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/api_patches/src/util/createSessionUtil.ts` linhas 1-1605 de 3280
 
-### P023 (client/api_patches): pendente
+### P023 (client/api_patches): [concluída, 28 achados](achados/P023.md)
 
 - `client/api_patches/src/util/createSessionUtil.ts` linhas 1566-3280 de 3280
 - `client/api_patches/src/util/eventsRuntime.ts` linhas 1-170 de 170
@@ -1415,7 +1415,7 @@ Partes concluídas: 72 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/message_rows.py` linhas 1-405 de 405
 - `client/ui/conversation_panel/message_search.py` linhas 1-303 de 303
 
-### P124 (client/ui/conversation_panel): pendente
+### P124 (client/ui/conversation_panel): [concluída, 28 achados](achados/P124.md)
 
 - `client/ui/conversation_panel/message_stars.py` linhas 1-202 de 202
 - `client/ui/conversation_panel/own_sender.py` linhas 1-38 de 38
@@ -1455,7 +1455,7 @@ Partes concluídas: 72 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/transcription_delete.py` linhas 1-117 de 117
 - `client/ui/conversation_panel/transfer_gauge.py` linhas 1-44 de 44
 
-### P127 (client/ui/conversation_panel): pendente
+### P127 (client/ui/conversation_panel): [concluída, 33 achados](achados/P127.md)
 
 - `client/ui/conversation_panel/translation_actions.py` linhas 1-509 de 509
 - `client/ui/conversation_panel/translation_backlog.py` linhas 1-150 de 150
