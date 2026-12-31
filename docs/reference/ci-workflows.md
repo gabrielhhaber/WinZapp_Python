@@ -194,8 +194,8 @@ soon as it exists.
   on (tried 6 times; once they stood still until the job's own limit). A shard has 15
   minutes, where GitHub would give it 6 hours.
 - The Mac layer tests run in two processes, beside the other checks of the app. As Intel
-  processes on Apple Silicon the slower of the two took 28 to 42 s (5 builds), where one
-  took 29 to 58 (13 builds, half of them over 48). Which files go in which is fixed by
+  processes on Apple Silicon the slower of the two took 28 to 42 s (6 builds), where one
+  took 34 to 58 (12 builds, half of them over 49). Which files go in which is fixed by
   their names. Many of them install the Mac layer in their process for good, so what ran
   before a file matters: given to whichever process was free, one test failed.
 - A test waits for the threads it starts, while its own stand-ins are in place. What one
@@ -271,10 +271,15 @@ So only what loads the app's own packages is an Intel process:
   first time and 0.2 after it, and as long again as a copy in another folder.
 
 On the same machine the job took 824 s before these. With them it took the 233 and 256
-above when it found the neonize `main` had compiled, and 271 to 437 s, in 8 runs, when it
-compiled that too. The Intel dylib of `neonize-dll.yml` took 142 s instead of 381. What
-the job waits for is PyInstaller.
+above when it found neonize already compiled. Compiling it too keeps the machine's three
+processors busy, and less is gained: 347 and 345 s in the last two runs, 271 to 437 in the
+seven that added all this piece by piece. The Intel dylib of `neonize-dll.yml` took 142 s
+instead of 381. What the job waits for is PyInstaller.
 
 **Compare only builds that ran at the same time.** GitHub's machines change more from one
 hour to another than most commits do. On 2026-12-31 PyInstaller's analysis of the app
-took 126 s at 06:30 UTC, and 174 and 189 s at 09:00 for the same commit.
+took 126 s at 06:30 UTC, and 174 and 189 s at 09:00 for the same commit. Beside those
+two ran two of a commit with all but the last point above, also compiling neonize and
+without the checks at the end: 135 and 162 s of analysis, but 300 and 353 s in all,
+against 307 and 320. The older two had found PyInstaller's prepared files in the cache,
+which is some 30 s of it.
