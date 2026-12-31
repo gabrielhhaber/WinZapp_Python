@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2080
+# Achados de gravidade baixa: 2096
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1781
+## Bugs: 1796
 
 ### .serena: 8
 
@@ -1670,7 +1670,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-39](achados/P155.md) A entrada em Aplicativos não tem tamanho nem ícone (confirmado) `installer/installer.c:496-511`
 - [P155-43](achados/P155.md) Item reservado de segurança (não confirmado) `installer/installer.c`
 
-### neonize_bridge: 151
+### neonize_bridge: 166
 
 - [P164-08](achados/P164.md) Ligação recusada no WinZapp pode ficar sem registro, porque ela é esquecida antes de o fim chegar (não confirmado) `neonize_bridge/calls.py:786`, `neonize_bridge/calls.py:723`, `neonize_bridge/calls.py:348-360`
 - [P164-09](achados/P164.md) Se a primeira recusa falha, as outras chamadas que tocam nem são tentadas, e o texto da falha nativa volta ao cliente (confirmado) `neonize_bridge/calls.py:778-789`, `neonize_bridge/calls.py:810-814`
@@ -1743,6 +1743,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-41](achados/P168.md) Dois acessos ao mesmo tempo podem criar dois controles do histórico e perder a contagem (confirmado) `neonize_bridge/history_progress.py:71-75`, `neonize_bridge/history_resume.py:164-168`
 - [P168-42](achados/P168.md) Uma reconexão no instante errado deixa a conta sem quem retome o histórico (confirmado) `neonize_bridge/history_resume.py:215-229`, `neonize_bridge/server.py:865`
 - [P168-43](achados/P168.md) Falha de rede ao ler um grupo ou um convite responde que ele não existe (confirmado) `neonize_bridge/groups.py:247-251`, `neonize_bridge/groups.py:279-282`, `neonize_bridge/groups_extra.py:181-186`
+- [P169-03](achados/P169.md) Falha ao enviar o pedido ao celular é respondida como mídia sem dados para sempre (confirmado) `neonize_bridge/media_placeholder.py:104-114`, `neonize_bridge/server.py:2928-2935`
+- [P169-04](achados/P169.md) Celular que não tem mais a mensagem é tratado como celular que não respondeu (não confirmado) `neonize_bridge/media_placeholder.py:88-93`, `neonize_bridge/server.py:1071-1097`
+- [P169-09](achados/P169.md) Avisos de fixação, reações cifradas e comentários do histórico são gravados como mensagens desconhecidas (confirmado) `neonize_bridge/msgmap.py:415-428`, `neonize_bridge/server.py:1836-1853`, `neonize_bridge/server.py:407-413`
+- [P169-10](achados/P169.md) Citação e marca de encaminhada se perdem em respostas de botão, enquetes, eventos, produtos e convites (confirmado) `neonize_bridge/msgmap.py:480-499`, `neonize_bridge/msgmap.py:586-588`, `neonize_bridge/chat_timers.py:71-80`
+- [P169-12](achados/P169.md) Resposta que cita a Meta AI, um pacote de figurinhas ou uma localização sem nome chega com a citação vazia (confirmado) `neonize_bridge/msgmap.py:502-526`, `neonize_bridge/msgmap.py:463-477`
+- [P169-13](achados/P169.md) Menção a um grupo é lida como uma sequência de números (provável) `neonize_bridge/msgmap.py:529-546`
+- [P169-15](achados/P169.md) Sem o libmagic, foto HEIC ou AVIF é tomada por vídeo e parte dos MP3 fica sem tipo (confirmado) `neonize_bridge/media_probe.py:165-199`, `neonize_bridge/media_probe.py:213-220`
+- [P169-16](achados/P169.md) Falha ao criar o arquivo temporário do ffmpeg impede o envio em vez de só perder a miniatura ou a duração (confirmado) `neonize_bridge/media_probe.py:107-126`, `neonize_bridge/media_probe.py:129-131`
+- [P169-17](achados/P169.md) Duração desconhecida em MP4 de versão 1 faz o envio falhar depois do upload (confirmado) `neonize_bridge/media_probe.py:80-86`, `neonize_bridge/media_probe.py:134-139`, `neonize_bridge/audio_message.py:94-98`, `neonize_bridge/video_message.py:27-31`
+- [P169-18](achados/P169.md) Nota de vídeo é pedida de novo ao servidor com o tipo de vídeo comum (confirmado) `neonize_bridge/media_retry.py:191-224`, `neonize_bridge/msgmap.py:99-102`
+- [P169-19](achados/P169.md) Endereços "hosted" de empresas não são convertidos para o contato (não confirmado) `neonize_bridge/msgmap.py:41-55`
+- [P169-20](achados/P169.md) Relógio do computador adiantado impede toda edição de mensagem (confirmado) `neonize_bridge/message_rules.py:24-34`, `neonize_bridge/message_rules.py:37-49`, `neonize_bridge/server.py:3621`
+- [P169-21](achados/P169.md) Etiqueta de membro nova que a regra local não aceita deixa a antiga no lugar (confirmado) `neonize_bridge/member_tags.py:49-87`, `neonize_bridge/member_tags.py:163-170`
+- [P169-23](achados/P169.md) A conferência do compilador aceita um que não serve para montar a DLL (confirmado) `neonize_bridge/neonize_platform.py:91-103`
+- [P169-24](achados/P169.md) Lista de arquivos não gravados lê errado um arquivo renomeado e mostra um caminho cortado (confirmado) `neonize_bridge/neonize_upstream.py:112-128`
 - [P170-07](achados/P170.md) "Digitando" guardado vence o aviso de saída que chegou depois (confirmado) `neonize_bridge/presence.py:112-117`, `neonize_bridge/presence.py:138-151`
 - [P170-08](achados/P170.md) Limpar a conversa no celular zera também as mensagens não lidas que chegaram depois da limpeza (confirmado) `neonize_bridge/phone_chat_clear.py:74-75`, `neonize_bridge/store.py:1288-1306`
 - [P170-16](achados/P170.md) O recado próprio continua antigo por até seis horas depois de trocado (provável) `neonize_bridge/profile_privacy.py:182-219`, `neonize_bridge/about_cache.py:16-19`, `neonize_bridge/contact_events.py:266`
@@ -1824,7 +1839,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 299
+## Desempenho: 300
 
 ### .serena: 1
 
@@ -2121,7 +2136,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-19](achados/P155.md) O desinstalador trava a própria janela enquanto apaga os arquivos (confirmado) `installer/uninstaller.c:462-476`, `installer/uninstaller.c:204-255`
 - [P155-32](achados/P155.md) Criar as pastas de novo para cada arquivo custa uma chamada ao disco por nível (confirmado) `installer/zipextract.c:366-382`, `installer/zipextract.c:820-822`
 
-### neonize_bridge: 40
+### neonize_bridge: 41
 
 - [P164-15](achados/P164.md) Abrir o ffmpeg ou mudar o estado da câmera segura a trava do vídeo, e um evento da chamada que a espere para o áudio (provável) `neonize_bridge/call_video.py:81-98`, `neonize_bridge/call_video.py:119-128`, `neonize_bridge/call_video.py:168-173`, `neonize_bridge/call_video.py:201-209`, `neonize_bridge/call_media.py:337-380`, `n
 - [P164-17](achados/P164.md) A leitura do vídeo reserva e copia 1 MB por quadro, inclusive em chamada só de voz (confirmado) `neonize_bridge/call_video.py:158-166`, `neonize_bridge/neonize_patches/neonize/0006-calls-video-and-group-calls-through-meowcaller.patch:423-433`
@@ -2143,6 +2158,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-27](achados/P168.md) Rajada de falhas de leitura custa o quadrado do número de linhas de log (confirmado) `neonize_bridge/key_health.py:66-80`
 - [P168-31](achados/P168.md) Uma verificação de link que não respondeu faz o programa mandar o arquivo inteiro sem precisar (confirmado) `neonize_bridge/media_links.py:82-100`, `neonize_bridge/media_links.py:168-182`, `client/core/forward_copy.py:71-82`
 - [P168-33](achados/P168.md) A lista de pedidos de entrada consulta cada pessoa em fila e lê o banco no laço de eventos (confirmado) `neonize_bridge/groups.py:349-364`
+- [P169-22](achados/P169.md) As etiquetas do grupo consultam o neonize uma vez por membro (não confirmado) `neonize_bridge/member_tags.py:95-109`, `neonize_bridge/member_tags.py:172-178`, `client/main_window/member_tags.py:8-10`
 - [P170-11](achados/P170.md) A busca de chamadas em andamento consulta uma por vez e pode passar do prazo do cliente (confirmado) `neonize_bridge/ongoing_calls.py:226-251`, `neonize_bridge/ongoing_calls.py:274-276`, `neonize_bridge/ongoing_calls.py:30-34`
 - [P170-12](achados/P170.md) O histórico de lista de transmissão refaz a busca de cada destinatário a cada mensagem (provável) `neonize_bridge/own_broadcasts.py:132-143`, `neonize_bridge/chat_aliases.py:66-104`
 - [P170-13](achados/P170.md) Cada confirmação de lista de transmissão lê do banco as cópias de todos os contatos (confirmado) `neonize_bridge/own_broadcasts.py:85-98`, `neonize_bridge/store.py:664-669`

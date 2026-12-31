@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1231
+# Achados de gravidade média: 1239
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1062
+## Bugs: 1070
 
 ### .serena: 8
 
@@ -1017,7 +1017,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-41](achados/P155.md) Item reservado de segurança (confirmado) `installer/uninstaller.c`
 - [P155-42](achados/P155.md) Item reservado de segurança (provável) `installer/installer.c`
 
-### neonize_bridge: 85
+### neonize_bridge: 93
 
 - [P164-02](achados/P164.md) Com o relógio do computador adiantado mais de 2 minutos e meio, toda ligação recebida para de tocar na hora (confirmado) `neonize_bridge/calls.py:198-209`, `neonize_bridge/calls.py:620-621`, `neonize_bridge/calls.py:648-653`, `neonize_bridge/calls.py:675`
 - [P164-03](achados/P164.md) Ligação feita enquanto a internet estava fora é anunciada como se tocasse agora, e cortada em seguida (provável) `neonize_bridge/calls.py:146-147`, `neonize_bridge/calls.py:620-653`, `client/main_window/calls.py:2630-2654`
@@ -1052,6 +1052,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-25](achados/P168.md) Uma queda no meio da troca de nomes separa o banco antigo do seu arquivo WAL (confirmado) `neonize_bridge/legacy_layout.py:26-46`, `neonize_bridge/pairing_repair.py:24-26`
 - [P168-26](achados/P168.md) Se a troca de nomes falha uma vez, a conta abre vazia e a troca nunca mais é tentada (provável) `neonize_bridge/legacy_layout.py:30-45`, `neonize_bridge/server.py:2458`, `neonize_bridge/server.py:2501-2505`
 - [P168-39](achados/P168.md) Pausa normal de um minuto entre blocos é anunciada como transferência parada (provável) `neonize_bridge/history_resume.py:39-43`, `neonize_bridge/history_resume.py:78-96`, `neonize_bridge/history_progress.py:19-23`, `client/main_window/history_transfer.py:68-74`
+- [P169-01](achados/P169.md) Mídia do histórico sem chave nunca é pedida ao celular, porque o registro vazio conta como registro (confirmado) `neonize_bridge/msgmap.py:92-119`, `neonize_bridge/server.py:1852`, `neonize_bridge/server.py:2923-2925`, `neonize_bridge/media_placeholder.py:4-16`
+- [P169-02](achados/P169.md) Resposta do celular que chega depois do prazo entra como mensagem nova e conta como não lida (confirmado) `neonize_bridge/media_placeholder.py:38-40`, `neonize_bridge/media_placeholder.py:91-95`, `neonize_bridge/server.py:1088-1114`
+- [P169-05](achados/P169.md) A recuperação pelo celular pode passar dos 60 segundos do cliente, apesar do limite calculado (confirmado) `neonize_bridge/media_retry.py:42-51`, `neonize_bridge/media_retry.py:350-363`, `neonize_bridge/media_retry.py:421-444`, `neonize_bridge/media_placeholder.py:26-27`, `neonize_bridge/server.py:2923-296
+- [P169-06](achados/P169.md) Enquete no invólucro V4 derruba a montagem da mensagem, e no histórico derruba o bloco inteiro (provável) `neonize_bridge/msgmap.py:388-399`, `neonize_bridge/msgmap.py:13-22`, `neonize_bridge/poll_settings.py:17-18`
+- [P169-07](achados/P169.md) Aviso interno de um tipo novo vira "mensagem apagada" na conversa (provável) `neonize_bridge/msgmap.py:381-387`, `neonize_bridge/server.py:1078-1118`, `client/core/websocket_client.py:3318-3335`
+- [P169-08](achados/P169.md) Conteúdo dentro de invólucros desconhecidos e álbuns vira tipo "unknown", que o cliente não mostra mas conta como não lido (provável) `neonize_bridge/msgmap.py:13-22`, `neonize_bridge/msgmap.py:422-428`, `neonize_bridge/unread_rule.py:13-20`, `client/ui/conversation_panel/message_rendering.py:783-831`, `client/core/unread_types.py:4
+- [P169-11](achados/P169.md) Responder a um contato manda o texto bruto do cartão como citação, e outros tipos vão com a citação vazia (confirmado) `neonize_bridge/msgmap.py:122-150`, `neonize_bridge/server.py:3016-3033`
+- [P169-14](achados/P169.md) Áudio M4A gravado em Android ou baixado da internet sai com o tipo de vídeo (provável) `neonize_bridge/media_probe.py:182-199`, `neonize_bridge/media_probe.py:202-210`, `neonize_bridge/audio_message.py:84-93`, `neonize_bridge/server.py:3056-3058`
 - [P170-01](achados/P170.md) Quando o celular pede um código de pareamento novo e a ponte não consegue gerá-lo, a pessoa não é avisada (confirmado) `neonize_bridge/pairing.py:23-32`, `neonize_bridge/server.py:1597-1606`, `client/core/websocket_client.py:2244-2258`, `neonize_bridge/pairing_repair.py:75-80`
 - [P170-02](achados/P170.md) Uma segunda resposta do celular ao mesmo pedido marca como "sem mais mensagens" um ponto que nunca foi pedido (provável) `neonize_bridge/older_history.py:61-62`, `neonize_bridge/older_history.py:106-124`, `neonize_bridge/server.py:1771-1786`
 - [P170-03](achados/P170.md) Uma página do histórico só com avisos de grupo encerra o histórico da conversa (provável) `neonize_bridge/server.py:1768-1786`, `neonize_bridge/server.py:1837-1853`, `neonize_bridge/older_history.py:90-91`

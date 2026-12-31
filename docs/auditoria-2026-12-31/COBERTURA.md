@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 128 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 129 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1973,7 +1973,7 @@ Partes concluídas: 128 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/maintenance.py` linhas 1-178 de 178
 - `neonize_bridge/media_links.py` linhas 1-206 de 206
 
-### P169 (neonize_bridge): pendente
+### P169 (neonize_bridge): [concluída, 24 achados](achados/P169.md)
 
 - `neonize_bridge/media_placeholder.py` linhas 1-114 de 114
 - `neonize_bridge/media_probe.py` linhas 1-302 de 302
