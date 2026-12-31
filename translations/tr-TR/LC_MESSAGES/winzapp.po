@@ -22928,7 +22928,7 @@ msgstr ""
 "ve Betimleme bölümünde."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/auto_transcription.py
+#: client/main_window/auto_transcription_queue.py
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "Ekran kartı meşgul. Yazıya dökmeler kuyrukta bekliyor."
@@ -23025,19 +23025,19 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_done"
-msgid "Transcription queue finished: {count} messages processed."
+msgid "Transcription queue finished. Messages processed: {count}."
 msgstr "Yazıya dökme kuyruğu bitti: {count} mesaj işlendi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_progress"
-msgid "{count} messages still to transcribe."
+msgid "Messages still to transcribe: {count}."
 msgstr "Yazıya dökülecek {count} mesaj kaldı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_started"
-msgid "Transcribing the queue: {count} messages."
+msgid "Transcribing the queue. Messages: {count}."
 msgstr "Kuyruk yazıya dökülüyor: {count} mesaj."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25326,14 +25326,14 @@ msgstr "Önce ayarları uygulayın, sonra bu düğmeye tekrar basın."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
-msgid "Queue audio and &voice messages with no transcription"
+msgid "Queue audio and &video with no transcription"
 msgstr "Yazıya d&ökülmemiş sesleri kuyruğa ekle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"{count} received audio and video messages have no transcription. Add them "
+"Received audio and video messages with no transcription: {count}. Add them "
 "all to the queue? This can take a long time."
 msgstr ""
 "Alınan {count} ses ve video mesajı yazıya dökülmemiş. Hepsi kuyruğa eklensin"
@@ -25352,14 +25352,14 @@ msgstr "Yazıya dökülmemiş ses bulunamadı."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_queued"
-msgid "{count} messages added to the queue."
+msgid "Messages added to the queue: {count}."
 msgstr "{count} mesaj kuyruğa eklendi."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_remove"
 msgid ""
-"{count} old messages are still waiting in the queue. Remove them from the "
+"Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr "{count} eski mesaj hâlâ kuyrukta bekliyor. Kuyruktan kaldırılsın mı?"
 

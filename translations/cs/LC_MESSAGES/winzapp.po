@@ -22860,7 +22860,7 @@ msgstr ""
 "vypněte: v Místním přepisu nebo v Online AI: přepisy a popisy."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/auto_transcription.py
+#: client/main_window/auto_transcription_queue.py
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "Grafická karta je zaneprázdněná. Přepisy zůstávají ve frontě."
@@ -22957,19 +22957,19 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_done"
-msgid "Transcription queue finished: {count} messages processed."
+msgid "Transcription queue finished. Messages processed: {count}."
 msgstr "Fronta přepisu dokončena, zpracovaných zpráv: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_progress"
-msgid "{count} messages still to transcribe."
+msgid "Messages still to transcribe: {count}."
 msgstr "Zbývá přepsat zpráv: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_started"
-msgid "Transcribing the queue: {count} messages."
+msgid "Transcribing the queue. Messages: {count}."
 msgstr "Přepisuje se fronta, zpráv: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25238,14 +25238,14 @@ msgstr "Nejprve použijte nastavení a potom toto tlačítko stiskněte znovu."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
-msgid "Queue audio and &voice messages with no transcription"
+msgid "Queue audio and &video with no transcription"
 msgstr "Zařadit do fronty zvuk &bez přepisu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"{count} received audio and video messages have no transcription. Add them "
+"Received audio and video messages with no transcription: {count}. Add them "
 "all to the queue? This can take a long time."
 msgstr ""
 "Přijaté zvukové a video zprávy bez přepisu: {count}. Zařadit všechny do "
@@ -25264,14 +25264,14 @@ msgstr "Nebyl nalezen žádný zvuk bez přepisu."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_queued"
-msgid "{count} messages added to the queue."
+msgid "Messages added to the queue: {count}."
 msgstr "Zprávy zařazené do fronty: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_remove"
 msgid ""
-"{count} old messages are still waiting in the queue. Remove them from the "
+"Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr "Starší zprávy stále čekající ve frontě: {count}. Odebrat je z fronty?"
 

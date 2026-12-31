@@ -23224,7 +23224,7 @@ msgstr ""
 "transkrypcje i opisy”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/auto_transcription.py
+#: client/main_window/auto_transcription_queue.py
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "Karta graficzna jest zajęta. Transkrypcje pozostają w kolejce."
@@ -23322,19 +23322,19 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_done"
-msgid "Transcription queue finished: {count} messages processed."
+msgid "Transcription queue finished. Messages processed: {count}."
 msgstr "Kolejka transkrypcji zakończona, przetworzone wiadomości: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_progress"
-msgid "{count} messages still to transcribe."
+msgid "Messages still to transcribe: {count}."
 msgstr "Pozostało wiadomości do transkrypcji: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_started"
-msgid "Transcribing the queue: {count} messages."
+msgid "Transcribing the queue. Messages: {count}."
 msgstr "Transkrypcja kolejki, wiadomości: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
@@ -25788,14 +25788,14 @@ msgstr "Najpierw zastosuj ustawienia, a potem naciśnij ten przycisk ponownie."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
-msgid "Queue audio and &voice messages with no transcription"
+msgid "Queue audio and &video with no transcription"
 msgstr "Dodaj do ko&lejki nagrania bez transkrypcji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"{count} received audio and video messages have no transcription. Add them "
+"Received audio and video messages with no transcription: {count}. Add them "
 "all to the queue? This can take a long time."
 msgstr ""
 "Odebrane nagrania audio i wideo bez transkrypcji: {count}. Dodać wszystkie "
@@ -25814,14 +25814,14 @@ msgstr "Nie znaleziono nagrań bez transkrypcji."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_queued"
-msgid "{count} messages added to the queue."
+msgid "Messages added to the queue: {count}."
 msgstr "Dodano wiadomości do kolejki: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_remove"
 msgid ""
-"{count} old messages are still waiting in the queue. Remove them from the "
+"Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr ""
 "Starsze wiadomości nadal czekające w kolejce: {count}. Usunąć je z kolejki?"

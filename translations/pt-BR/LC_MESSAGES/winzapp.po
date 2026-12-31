@@ -23092,7 +23092,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_announce_check"
 msgid "Announce the queue progress and summari&ze it at the end"
-msgstr "Avisar de ve&z em quando quantos faltam na fila"
+msgstr "Avisar o andamento da fila e fa&zer um resumo no final"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23112,7 +23112,7 @@ msgstr ""
 " delas: em Transcrição local ou em IA online: Transcrições e Descrições."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
-#: client/main_window/auto_transcription.py
+#: client/main_window/auto_transcription_queue.py
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
 msgstr "A placa de vídeo está ocupada. As transcrições ficam na fila."
@@ -23209,20 +23209,20 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_done"
-msgid "Transcription queue finished: {count} messages processed."
-msgstr "Fila de transcrição concluída: {count} mensagens processadas."
+msgid "Transcription queue finished. Messages processed: {count}."
+msgstr "Fila de transcrição concluída. Mensagens processadas: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_progress"
-msgid "{count} messages still to transcribe."
-msgstr "Faltam {count} mensagens para transcrever."
+msgid "Messages still to transcribe: {count}."
+msgstr "Mensagens que faltam transcrever: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_started"
-msgid "Transcribing the queue: {count} messages."
-msgstr "Transcrevendo a fila: {count} mensagens."
+msgid "Transcribing the queue. Messages: {count}."
+msgstr "Transcrevendo a fila. Mensagens: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -25562,18 +25562,18 @@ msgstr ""
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
-msgid "Queue audio and &voice messages with no transcription"
+msgid "Queue audio and &video with no transcription"
 msgstr "Colocar na &fila os áudios sem transcrição"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"{count} received audio and video messages have no transcription. Add them "
+"Received audio and video messages with no transcription: {count}. Add them "
 "all to the queue? This can take a long time."
 msgstr ""
-"{count} áudios e vídeos recebidos estão sem transcrição. Colocar todos na "
-"fila? Isso pode demorar bastante."
+"Áudios e vídeos recebidos sem transcrição: {count}. Colocar todos na fila? "
+"Isso pode demorar bastante."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_failed"
@@ -25588,17 +25588,17 @@ msgstr "Nenhum áudio sem transcrição foi encontrado."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_queued"
-msgid "{count} messages added to the queue."
-msgstr "{count} mensagens colocadas na fila."
+msgid "Messages added to the queue: {count}."
+msgstr "Mensagens colocadas na fila: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_remove"
 msgid ""
-"{count} old messages are still waiting in the queue. Remove them from the "
+"Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr ""
-"{count} mensagens antigas ainda estão esperando na fila. Remover da fila?"
+"Mensagens antigas que ainda esperam na fila: {count}. Remover da fila?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
