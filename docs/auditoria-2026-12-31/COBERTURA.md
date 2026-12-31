@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 98 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -567,7 +567,7 @@ Partes concluídas: 98 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/notification_ledger.py` linhas 1-210 de 210
 - `client/core/notification_manager.py` linhas 1-1935 de 1935
 
-### P041 (client/core): pendente
+### P041 (client/core): [concluída, 16 achados](achados/P041.md)
 
 - `client/core/notification_sync.py` linhas 1-72 de 72
 - `client/core/notification_target.py` linhas 1-24 de 24
@@ -653,7 +653,7 @@ Partes concluídas: 98 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/remote_message_state.py` linhas 1-28 de 28
 - `client/core/remote_own_profile.py` linhas 1-119 de 119
 
-### P044 (client/core): pendente
+### P044 (client/core): [concluída, 23 achados](achados/P044.md)
 
 - `client/core/remote_privacy_events.py` linhas 1-137 de 137
 - `client/core/remote_profile_picture.py` linhas 1-59 de 59
@@ -765,7 +765,7 @@ Partes concluídas: 98 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/core/utils.py` linhas 1-2421 de 2421
 
-### P051 (client/core): pendente
+### P051 (client/core): [em andamento, 26 achados](achados/P051.md)
 
 - `client/core/vb_chat_announcement.py` linhas 1-58 de 58
 - `client/core/vcard_payload.py` linhas 1-63 de 63
@@ -1303,7 +1303,7 @@ Partes concluídas: 98 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/shortcut_names.py` linhas 1-70 de 70
 - `client/ui/status_transcription_flow.py` linhas 1-126 de 126
 
-### P110 (client/ui): pendente
+### P110 (client/ui): [concluída, 23 achados](achados/P110.md)
 
 - `client/ui/system_accessible.py` linhas 1-203 de 203
 - `client/ui/theme.py` linhas 1-714 de 714

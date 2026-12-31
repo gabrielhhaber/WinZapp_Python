@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 102
+# Achados de gravidade alta: 103
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 95
+## Bugs: 96
 
 ### .serena: 5
 
@@ -31,7 +31,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P020-01](achados/P020.md) No servidor Linux remoto, a ponte silencia no navegador o mesmo som que o PulseAudio deveria capturar (provável) `client/api_patches/src/util/callMediaBridge.ts:524-527`, `client/api_patches/src/util/callMediaBridge.ts:546-547`, `client/api_patches/src/util/callMediaBridge.ts:1878-1897`, `client/api_patches/src/
 - [P023-01](achados/P023.md) Uma segunda ligação durante outra nunca é avisada no WPPConnect: a marca `waiting` se perde no cliente (confirmado) `client/api_patches/src/util/createSessionUtil.ts:2010-2026`, `client/core/websocket_client.py:2693-2715`, `client/main_window/call_waiting.py:32-40`, `client/main_window/calls.py:2727-2729`
 
-### client/core: 8
+### client/core: 9
 
 - [P028-01](achados/P028.md) Se o microfone não abre, a ligação usa qualquer outra entrada de som do computador, inclusive a que grava o que está tocando (confirmado) `client/core/call_audio.py:1048-1062`, `client/core/call_audio.py:1165-1229`
 - [P035-34](achados/P035.md) Item reservado de segurança (confirmado) `client/core/external_open.py`
@@ -40,6 +40,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P046-02](achados/P046.md) Uma falha no aparelho dos efeitos derruba a saída principal, que estava boa (provável) `client/core/sound_system.py:1279-1322`, `client/core/sound_system.py:774-831`, `client/core/sound_system.py:665-699`
 - [P048-01](achados/P048.md) A troca do núcleo dá a atualização por concluída quando o WinZapp.exe novo sumiu, e deixa versões misturadas ou nenhum executável (provável) `client/core/update_core_swap.py:125-157`, `client/core/update_core_swap.py:76-82`, `client/updater.py:837-863`
 - [P050-02](achados/P050.md) O texto das mensagens interativas de empresas é apagado antes de ser guardado (confirmado) `client/core/utils.py:1884-1891`, `client/core/utils.py:1923-1925`, `client/core/websocket_client.py:3308`, `client/core/business_message_content.py:42-47`, `client/main_window/message_events.py:1189`
+- [P051-01](achados/P051.md) Tocar um GIF ou vídeo sem som reinicia a saída de áudio, e quem escolheu um aparelho ouve que ele falhou e perde a escolha (confirmado) `client/core/video_player.py:492-561`, `client/core/video_player.py:305-338`, `client/core/sound_system.py:774-831`, `client/core/sound_system.py:480-494`, `client/core/sound_system.py:737-762`
 - [P053-01](achados/P053.md) Desvincular pelo celular pode abrir dois avisos, e o segundo a ser fechado apaga o pareamento que a pessoa acabou de refazer (provável) `client/core/websocket_client.py:728-824`, `client/main_window/account_link.py:981-1055`, `client/main_window/connection.py:2242-2311`, `client/connection_state.py:83`
 
 ### client/data: 2
@@ -88,7 +89,7 @@ Cada linha leva ao arquivo com o achado completo.
 
 ### client/sounds: 1
 
-- [P105-01](achados/P105.md) Vídeo de status não é convertido para o formato do WhatsApp, embora o vídeo de conversa seja (provável) `client/status_tab/status_composer.py:419-469`, `client/core/video_transcode.py:101-168`, `client/main_window/sending.py:1534-1552`, `neonize_bridge/video_message.py:15-38`
+- [P105-01](achados/P105.md) Vídeo de status não é convertido para o formato do WhatsApp, embora o vídeo de conversa seja (provável) `client/status_tab/status_composer.py:419-469`, `client/core/video_transcode.py:101-168`, `client/main_window/sending.py:1534-1552`, `neonize_bridge/video_message.py:15-34`
 
 ### client/status_tab: 4
 
