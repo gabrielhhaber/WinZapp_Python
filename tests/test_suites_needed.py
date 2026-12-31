@@ -11,6 +11,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".github" / "scripts" / "suites_needed.py"
 
+# One worker follows the imports of each suite; spread out, each of them would.
+pytestmark = pytest.mark.xdist_group("suites_needed")
+
 
 @pytest.fixture(scope="module")
 def script():

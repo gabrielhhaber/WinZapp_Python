@@ -1,6 +1,7 @@
 """The value a CI job's result is remembered by (.github/scripts/suite_inputs.py):
 it changes with anything the job depends on, and only with that."""
 import importlib.util
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -29,6 +30,7 @@ FILES = {
     "client/changelog_en-US.txt": "- one\n",
     "setup_api.py": "1\n",
     "macos/build_app.py": "1\n",
+    "macos/intel_on_apple_silicon.sh": "1\n",
     "macos/tests/test_strings.py": "from tests.helper import x\n",
     "tests/helper.py": "1\n",
     "tests/test_a.py": "1\n",
@@ -50,6 +52,8 @@ ALL = {"neonize", "wppconnect", "neonize_dll", "mac_app"}
 class _Repo:
     def __init__(self, folder):
         self.folder = folder
+
+    def make(self):
         self.git("init", "-q")
         for name, value in (("user.name", "t"), ("user.email", "t@example.invalid"),
                             ("core.autocrlf", "false"), ("commit.gpgsign", "false")):
@@ -71,8 +75,16 @@ class _Repo:
         self.git("commit", "-q", "--allow-empty", "-m", "x")
 
 
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("made")
+    _Repo(folder).make()
+    return folder
+
+
 @pytest.fixture
-def repo(tmp_path):
+def repo(made, tmp_path):
+    shutil.copytree(made, tmp_path, dirs_exist_ok=True)
     return _Repo(tmp_path)
 
 
@@ -101,6 +113,7 @@ NEONIZE = {"neonize", "neonize_dll", "mac_app"}
     ("client/ui/window.py", {"mac_app"}),
     ("client/changelog_en-US.txt", {"mac_app"}),
     ("macos/build_app.py", {"mac_app"}),
+    ("macos/intel_on_apple_silicon.sh", {"mac_app", "neonize_dll"}),
     ("macos/tests/test_strings.py", {"mac_app"}),
     ("tests/helper.py", {"mac_app"}),                   # the Mac tests import it
     (".python-version", ALL),

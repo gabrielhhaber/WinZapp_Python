@@ -26,6 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 INSTALLER_DIR = ROOT / "installer"
 CLI_SOURCE = ROOT / "tests" / "c" / "zip_extract_cli.c"
 
+# One worker compiles the program; spread out, each of them would.
+pytestmark = pytest.mark.xdist_group("installer_zip_extract")
+
 
 def _libz_path():
     gcc = shutil.which("gcc")

@@ -20,6 +20,9 @@ from tests.mnemonics import load_strings, mnemonic
 
 LOCALES = list(registered_locale_codes())
 
+# One worker reads the screens from the sources; spread out, each of them would.
+pytestmark = pytest.mark.xdist_group("window_mnemonics")
+
 
 @pytest.fixture(scope="module")
 def screens():
