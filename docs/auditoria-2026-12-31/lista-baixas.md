@@ -1,10 +1,10 @@
-# Achados de gravidade baixa: 2223
+# Achados de gravidade baixa: 2243
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1909
+## Bugs: 1926
 
-### .: 23
+### .: 40
 
 - [P001-05](achados/P001.md) A busca pela porta 6300 pega processos alheios e falha em Windows de alguns idiomas (provável) `kill_api.py:8-35`, `clear_sessions.py:9-34`
 - [P001-06](achados/P001.md) `kill_api.py` não encerra o navegador que o WinZapp usa hoje e procura um processo que não existe (confirmado) `kill_api.py:44-64`, `clear_sessions.py:47-56`, `client/api_patches/start.js:75-100`
@@ -29,6 +29,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P001-29](achados/P001.md) O pacote do Windows não leva o texto de nenhuma licença (confirmado) `build.py:347-357`, `build.py:1018-1203`
 - [P001-30](achados/P001.md) O `WinZapp.exe` sai com o ícone padrão do PyInstaller (confirmado) `build.py:882-891`, `client/core/tray_manager.py:43-52`
 - [P001-32](achados/P001.md) Item reservado de segurança (confirmado) `build.py`
+- [P002-06](achados/P002.md) Se o clone falha, o cache de `node_modules` é abandonado na raiz do repositório (confirmado) `setup_api.py:1033-1059`, `setup_api.py:319-322`
+- [P002-07](achados/P002.md) Na mesma versão do servidor, arquivos corrigidos que saíram da lista nunca voltam ao original (confirmado) `setup_api.py:1061-1068`, `setup_api.py:521-539`, `setup_api.py:827-836`
+- [P002-08](achados/P002.md) O `package-lock.json` de uma versão antiga continua valendo, e quem desenvolve testa pacotes diferentes dos usuários (confirmado) `setup_api.py:1061-1068`, `setup_api.py:1208-1215`, `client/ui/dialogs/api_setup.py:1144-1163`
+- [P002-09](achados/P002.md) O caminho reserva para baixar o navegador não tem como funcionar (confirmado) `setup_api.py:1300-1302`
+- [P002-10](achados/P002.md) Um `.git` com `HEAD` e `config`, mas quebrado, faz o git agir no repositório do WinZapp (confirmado) `setup_api.py:988-996`, `setup_api.py:1061-1068`, `setup_api.py:419-427`
+- [P002-11](achados/P002.md) Um `node.exe` portátil danificado aborta a preparação em vez de usar o Node do sistema (confirmado) `setup_api.py:1170-1198`, `setup_api.py:1313-1326`
+- [P002-12](achados/P002.md) A versão do Node portátil não é conferida (confirmado) `setup_api.py:1129-1145`, `setup_api.py:1205-1206`
+- [P002-13](achados/P002.md) No Ubuntu 24.04 a instalação dos pacotes do sistema falha inteira por causa de `libasound2` (provável) `setup_api.py:1332-1372`, `.github/workflows/build-linux.yml:50`
+- [P002-14](achados/P002.md) No Mac o script diz que detectou Linux e manda instalar dependências do Chromium (confirmado) `setup_api.py:1120`, `setup_api.py:1328-1331`, `setup_api.py:1373-1376`
+- [P002-15](achados/P002.md) As instruções manuais mostradas na falha levam a um servidor sem as correções (confirmado) `setup_api.py:1313-1326`
+- [P002-16](achados/P002.md) Sem git instalado, o script termina com um rastro de erro que não diz o que falta (confirmado) `setup_api.py:303-322`, `setup_api.py:419-427`, `setup_api.py:504-506`, `setup_api.py:1052`
+- [P002-17](achados/P002.md) O script mexe em `client/api` com o servidor ligado, sem avisar (provável) `setup_api.py:944-950`, `setup_api.py:1061-1068`, `setup_api.py:1208-1215`, `setup_api.py:1304-1309`
+- [P002-19](achados/P002.md) Uma função e um ramo do plano não são mais usados, e os testes continuam a prová-los (confirmado) `setup_api.py:840-855`, `setup_api.py:867-900`, `setup_api.py:922`, `setup_api.py:935-940`, `tests/test_setup_api_git_boundary.py:76-100`
+- [P002-20](achados/P002.md) No Linux e no Mac, `start_api.py` quebra quando o caminho do repositório tem espaço (confirmado) `start_api.py:42-45`
+- [P002-21](achados/P002.md) No Windows, `start_api.py` manda ler um registro que nunca é criado (confirmado) `start_api.py:33-40`, `start_api.py:49-54`
+- [P002-22](achados/P002.md) `start_api.py` ignora o Node portátil e a versão exigida (confirmado) `start_api.py:40`, `start_api.py:44`, `client/main_window/wpp_server.py:1144-1156`
+- [P002-23](achados/P002.md) `start_api.py` anuncia sucesso depois de dois segundos, sem saber se o servidor subiu (confirmado) `start_api.py:18-20`, `start_api.py:47-54`
 
 ### .serena: 8
 
@@ -1964,11 +1981,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 314
+## Desempenho: 317
 
-### .: 1
+### .: 4
 
 - [P001-20](achados/P001.md) Os catálogos de tradução são validados e compilados duas vezes em cada compilação (confirmado) `build.py:790-794`, `build.py:1018-1022`, `winzapp_tools/translation_build.py:17-44`
+- [P002-18](achados/P002.md) O clone baixa todo o histórico do servidor para usar uma única versão (confirmado) `setup_api.py:1052`, `setup_api.py:1067`
+- [P002-24](achados/P002.md) O teste da porta gasta dois segundos no caso normal (confirmado) `start_api.py:9-11`, `start_api.py:24`
+- [P002-25](achados/P002.md) No Linux, o registro do servidor avulso cresce para sempre (confirmado) `start_api.py:34`, `start_api.py:44`
 
 ### .serena: 1
 

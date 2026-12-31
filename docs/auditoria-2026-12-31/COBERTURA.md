@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 135 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 136 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -21,7 +21,7 @@ Partes concluídas: 135 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `requirements.txt` linhas 1-131 de 131
 - `settings.example` linhas 1-29 de 29
 
-### P002 (.): pendente
+### P002 (.): [concluída, 27 achados](achados/P002.md)
 
 - `setup_api.py` linhas 1-1380 de 1380
 - `start_api.py` linhas 1-60 de 60

@@ -1,10 +1,10 @@
-# Achados de gravidade média: 1291
+# Achados de gravidade média: 1298
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1112
+## Bugs: 1118
 
-### .: 7
+### .: 13
 
 - [P001-01](achados/P001.md) `build_zip_only.py` falha depois de compilar tudo, ou leva uma ponte Neonize velha (confirmado) `build_zip_only.py:58-60`, `build.py:983-989`, `build.py:1130-1154`
 - [P001-02](achados/P001.md) Depois de uma falha ao recompilar o servidor, a segunda tentativa de `build.py` empacota o servidor antigo sem avisar (confirmado) `build.py:465-510`, `build.py:652-663`, `build.py:589-591`, `setup_api.py:1111-1113`, `setup_api.py:1304-1326`
@@ -13,6 +13,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P001-07](achados/P001.md) Na versão de arquivo único, dois arquivos viram pastas e a versão fixada do servidor nunca é lida (confirmado) `build.py:918-934`, `client/core/wpp_runtime.py:20-52`, `client/main_window/wpp_server.py:699-702`, `client/ui/dialogs/api_setup.py:1086-1103`, `client/updater.py:2473`
 - [P001-08](achados/P001.md) A versão de arquivo único sai sem partes que o pacote normal tem, entre elas o decodificador de áudio novo (confirmado) `build.py:916-940`, `build.py:1003-1015`, `build.py:1063-1087`, `build.py:1125-1128`, `build.py:1186-1190`, `client/core/sound_system.py:36-40`, `client/core/sound_system.py:251-262`
 - [P001-31](achados/P001.md) Item reservado de segurança (confirmado) `build.py`
+- [P002-01](achados/P002.md) Com o Node portátil escolhido, os scripts do npm e a compilação rodam no Node do sistema, ou falham se ele não existir (confirmado) `setup_api.py:299-300`, `setup_api.py:325-337`, `setup_api.py:1205-1215`, `setup_api.py:1304-1309`, `client/ui/dialogs/api_setup.py:1024-1058`
+- [P002-03](achados/P002.md) Correções que não encaixam na biblioteca só geram aviso, e o script termina com sucesso (confirmado) `setup_api.py:817-826`, `setup_api.py:1219-1293`, `setup_api.py:1311`
+- [P002-04](achados/P002.md) `WPPCONNECT_TAG_VERSION` definida no ambiente é ignorada em silêncio, e um `.env` com aspas ou BOM também falha (confirmado) `setup_api.py:275-288`, `setup_api.py:974-981`, `.github/scripts/audit_wpp_upgrade.py:509-513`, `.github/workflows/build-windows.yml:212-218`
+- [P002-05](achados/P002.md) Depois que o próprio programa atualiza o servidor, `setup_api.py` recusa a pasta e manda apagá-la (confirmado) `setup_api.py:934-941`, `setup_api.py:1069-1101`, `setup_api.py:953-966`, `client/ui/dialogs/api_setup.py:1144-1163`
+- [P002-26](achados/P002.md) Item reservado de segurança (confirmado) `start_api.py`
+- [P002-27](achados/P002.md) Item reservado de segurança (confirmado) `setup_api.py`
 
 ### .serena: 8
 
@@ -1167,11 +1173,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 179
+## Desempenho: 180
 
-### .: 1
+### .: 2
 
 - [P001-09](achados/P001.md) O executável único embute e extrai a cada abertura `node_modules`, `.git` e o navegador (confirmado) `build.py:918-934`, `build.py:341-358`
+- [P002-02](achados/P002.md) O navegador é baixado para uma pasta que o programa não consulta, e depois é baixado de novo (confirmado) `setup_api.py:1208-1215`, `setup_api.py:1295-1302`, `client/api_patches/start.js:71-73`, `client/api_patches/start.js:165-199`, `client/main_window/wpp_server.py:79-117`, `linux/build_app.py:10`, `mac
 
 ### client: 8
 
