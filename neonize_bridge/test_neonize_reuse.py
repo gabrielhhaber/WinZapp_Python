@@ -54,7 +54,7 @@ def test_a_change_to_what_builds_it_is_another_build(monkeypatch, script):
     ("", ("", ""), "20261221.77.1"),
 ], ids=["macOS", "Linux", "Windows"])
 def test_what_the_library_takes_from_the_system(monkeypatch, macos, libc, expected):
-    """No tool answers with the version of the C runtimes linked into the Windows DLLs."""
+    """No tool answers with the version of Microsoft's C runtime, linked into a DLL."""
     monkeypatch.setattr(reuse.platform, "mac_ver", lambda: (macos, ("", "", ""), ""))
     monkeypatch.setattr(reuse.platform, "libc_ver", lambda: libc)
     monkeypatch.setenv("ImageVersion", "20261221.77.1")

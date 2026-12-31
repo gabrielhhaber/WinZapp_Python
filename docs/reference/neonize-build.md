@@ -724,10 +724,10 @@ leave half a package. `prepare.py` does the same for a fresh checkout
 
 `inputs` prints one SHA-256 of everything that decides the package: the patches and
 pins, the build's scripts, the target, the exact Go, the C compiler, the system and the
-settings cgo reads. On Windows the system is GitHub's image: Microsoft's and MinGW's C
-runtimes are linked into the DLLs and no tool answers with their version (on a
-developer's PC, `--force` after updating Visual Studio or MinGW). A whole build of the
-committed patches leaves it in
+settings cgo reads. On Windows the system is GitHub's image, which brings the C runtime
+of Microsoft that is linked into the call playback: no tool answers with its version (on
+a developer's PC, `--force` after updating Visual Studio). A whole build of the committed
+patches leaves it in
 `dist/INPUTS.sha256`. Where there is no workspace, `all` installs what `dist/` holds
 when that record and `SHA256SUMS.txt` still match: so the apps' builds on CI use the
 package `main` compiled (`ci-workflows.md`, "Caches"). With a workspace, `--ref` or

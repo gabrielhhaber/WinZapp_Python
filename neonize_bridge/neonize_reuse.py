@@ -8,9 +8,10 @@ release still compiles its own (docs/traps/release-integrity.md).
 
 inputs() holds everything that decides the package, so there is no "close enough".
 Two things no answer gives exactly: the packages mypy-protobuf itself needs, which no
-pin names (it only writes type stubs), and on Windows the linkers and the C runtimes
-linked into the DLLs. GitHub's image stands for those, so what `main` compiled is
-never older than the image a build runs on.
+pin names (it only writes type stubs), and on Windows the C runtimes linked into the
+DLLs. Microsoft's is part of GitHub's image, which inputs() holds. MinGW's comes with
+the setup-msys2 pinned in build-windows.yml: a new pin with the same gcc reaches the
+library with the next image.
 """
 import hashlib
 import json

@@ -111,7 +111,8 @@ least recently used entry.
   the same library until something it is made of changes, which 12 of December 2026's
   337 merges did. `main` keeps the package it compiled under one value of everything
   that decides it: the patches, the pins, the build's scripts, the exact Go, the C
-  compiler, the system it is linked for (`neonize_bridge/neonize_reuse.py`). The builds
+  compiler, the system it is linked for (`neonize_bridge/neonize_reuse.py`). On Windows
+  the system is GitHub's image, so the first alpha on a new one compiles. The builds
   of the apps take it when that value is theirs, and `build_neonize.py all` installs it
   once every file has the SHA-256 it was kept with. Otherwise they restore Go's caches
   and compile, as before. A stable release always compiles
@@ -181,9 +182,9 @@ soon as it exists.
   `xdist_group`. Without one its tests are spread over the workers, and each worker
   prepares it again.
 - The suite is split into 6 shards: with 4 the longest took 118 s of pytest, with 6 it
-  comes to about 82. Each ends its log with the seconds of every module, and `SHARD_SALT`
-  in `tests/ci_shards.py` is chosen by them, so that no shard takes much longer than the
-  others.
+  took 102 and 82 in the first two runs. Each ends its log with the seconds of every
+  module, and `SHARD_SALT` in `tests/ci_shards.py` is chosen by them, so that no shard
+  takes much longer than the others.
 - A test that takes more than 180 seconds (`pytest.ini`) has the stack of every thread
   written out. CI ends its process there, so the log names it, and the other workers go
   on (tried 6 times; once they stood still until the job's own limit). A shard has 15

@@ -157,7 +157,7 @@ class TestRealWindowsShareOneWorker:
         group, whose windows opened beside the others'."""
         grouped = {name: (TESTS / name).read_text(encoding="utf-8") for name in _modules()}
         grouped = {name: source for name, source in grouped.items()
-                   if re.search(r"(?m)^\s*(pytestmark = \[?|@)?pytest\.mark\.xdist_group\(", source)}
+                   if re.search(r"pytest\.mark\.xdist_group\(", source)}
         assert grouped and [name for name in grouped if creates_real_windows(grouped[name])] == []
 
     def test_the_group_reaches_xdist_before_xdist_reads_it(self):
