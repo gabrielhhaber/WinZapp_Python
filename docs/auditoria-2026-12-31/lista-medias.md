@@ -1,8 +1,8 @@
-# Achados de gravidade média: 833
+# Achados de gravidade média: 839
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 716
+## Bugs: 722
 
 ### .serena: 8
 
@@ -198,7 +198,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-09](achados/P023.md) Encaminhar com o cartão do link conta como enviado sem conferir o resultado do envio (confirmado) `client/api_patches/src/util/forwardRuntime.ts:294-307`, `client/api_patches/src/controller/deviceController.ts:2164-2196`, `client/api_patches/src/controller/messageController.ts:65-106`
 - [P023-24](achados/P023.md) Item reservado de segurança (confirmado) `client/api_patches/src/util/createSessionUtil.ts`
 
-### client/core: 69
+### client/core: 75
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -206,6 +206,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P026-21](achados/P026.md) Nova tentativa depois de conexão derrubada tem só 2 segundos, mesmo em chamadas que demoram (confirmado) `client/core/api_client.py:260-262`, `client/core/api_client.py:431-467`, `client/main_window/contacts.py:289`, `client/main_window/conversation_sync.py:156`, `client/main_window/conversation_sync.py:
 - [P026-22](achados/P026.md) Editar e excluir canal não usam a sessão que evita o proxy, ao contrário das outras chamadas (confirmado) `client/core/api_client.py:403-405`, `client/core/channels.py:491`, `client/core/channels.py:500`, `client/main.py:264`, `client/main_window/http_pool.py:19-23`, `client/core/loopback_http.py:48-55`
 - [P026-30](achados/P026.md) Modo escuro pode transformar os botões de link com explicação em botões comuns para o leitor de telas (não confirmado) `client/core/appearance.py:145-158`, `client/core/appearance.py:46`, `client/ui/theme.py:370-372`, `client/ui/conversations.py:636-655`
+- [P029-01](achados/P029.md) Com ruído de fundo constante do outro lado, as legendas nunca acham uma pausa e só saem de 36 em 36 segundos (confirmado) `client/core/call_captions.py:230-265`, `client/core/call_captions.py:363-380`
+- [P029-02](achados/P029.md) Em chamada de grupo no Neonize com NetEq, as legendas recebem os participantes intercalados e não entendem ninguém (confirmado) `client/core/call_audio.py:874-896`, `client/core/call_audio_native.py:173-186`, `client/core/call_captions.py:94-126`, `client/core/call_captions_engine.py:94-99`, `client/main_window/call_captions.p
+- [P029-03](achados/P029.md) Frase cortada aos 12 segundos fica escondida quando a continuação não vira texto, e depois é colada em outra frase (confirmado) `client/core/call_captions.py:259-272`, `client/core/call_captions.py:363-384`, `client/core/call_captions_engine.py:126-165`, `client/core/call_captions.py:294-306`
+- [P029-07](achados/P029.md) No Neonize com NetEq a proteção do áudio das legendas nunca vê falha nenhuma (confirmado) `client/core/call_audio.py:512-516`, `client/core/call_neteq_buffer.py:62-63`, `client/core/call_neteq_buffer.py:192-210`, `client/core/call_captions.py:458-473`, `client/core/call_captions_engine.py:
+- [P029-09](achados/P029.md) Um pico do microfone abaixa ou cala o áudio compartilhado por blocos inteiros de 20 ms (confirmado) `client/core/call_desktop_audio.py:65-80`, `client/core/call_audio.py:1484-1488`
+- [P029-10](achados/P029.md) Um único programa que não aceita a captura, ou o 17º programa com som, encerra o compartilhamento do sistema inteiro (provável) `client/core/call_desktop_audio.py:209-241`, `client/core/call_desktop_audio.py:125-135`, `client/core/wasapi_process_capture.py:262-303`
 - [P034-01](achados/P034.md) Um registro que não pode ser gravado trava para sempre toda a fila de gravações de eventos (provável) `client/core/database_bridge.py:137-143`, `client/core/event_writes.py:77-94`, `client/core/latest_metadata.py:83-93`, `client/core/sent_message_store.py:17`, `client/core/ordered_db_writes.py:302-311
 - [P034-11](achados/P034.md) Um único contato que não pode ser codificado impede salvar a agenda inteira (provável) `client/core/dirty_chats.py:90-94`, `client/main_window/chats_store.py:2118-2140`, `client/core/database.py:1741-1766`, `client/core/database_bridge.py:517-521`
 - [P034-12](achados/P034.md) Ditado pode ficar surdo desde o início se o microfone entregar som antes de a taxa ser anotada (provável) `client/core/dictation_capture.py:98-107`, `client/core/dictation_capture.py:114-129`, `client/core/dictation.py:147-150`, `client/ui/conversation_panel/dictation.py:176-179`
@@ -268,7 +274,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-01](achados/P057.md) Se o WhatsApp Web recarregar logo depois de o celular aceitar, o pareamento é dado como recusado (provável) `client/core/wppconnect_pairing_completion_patch.py:306-341`, `client/core/wppconnect_pairing_completion_patch.py:411-440`
 - [P057-02](achados/P057.md) A espera pelas conversas não percebe que o navegador morreu e, numa conta já pareada, nunca termina (provável) `client/core/wppconnect_pairing_completion_patch.py:154-184`, `client/core/wppconnect_pairing_completion_patch.py:204-206`, `client/core/wppconnect_pairing_completion_patch.py:313`, `client/core/wppco
 - [P057-06](achados/P057.md) Um arquivo de áudio enviado como documento é marcado como áudio na preparação (não confirmado) `client/core/wppconnect_sender_layer_patch.py:482-497`, `client/main_window/sending.py:1563-1575`, `client/api_patches/src/controller/messageController.ts:418-439`
-- [P057-08](achados/P057.md) Os arquivos remendados são regravados por cima, sem troca atômica e sem trava entre contas (provável) `client/core/wppconnect_wa_js_patch.py:100-109`, `client/ui/dialogs/api_setup.py:756-759`, `client/ui/dialogs/api_setup.py:792-808`, `client/main_window/wpp_server.py:617-624`
+- [P057-08](achados/P057.md) Os arquivos remendados são regravados por cima, sem troca atômica e sem trava entre contas (provável) `client/core/wppconnect_wa_js_patch.py:100-109`, `client/ui/dialogs/api_setup.py:756-759`, `client/ui/dialogs/api_setup.py:803-805`, `client/ui/dialogs/api_setup.py:884-886`, `client/main_window/wpp_s
 
 ### client/data: 8
 

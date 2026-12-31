@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 80 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 81 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -322,7 +322,7 @@ Partes concluídas: 80 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/call_audio_channels.py` linhas 1-178 de 178
 - `client/core/call_audio_native.py` linhas 1-236 de 236
 
-### P029 (client/core): pendente
+### P029 (client/core): [concluída, 23 achados](achados/P029.md)
 
 - `client/core/call_audio_output.py` linhas 1-29 de 29
 - `client/core/call_audio_processing.py` linhas 1-290 de 290

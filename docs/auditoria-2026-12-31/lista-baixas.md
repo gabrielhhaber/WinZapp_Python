@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1264
+# Achados de gravidade baixa: 1281
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1077
+## Bugs: 1092
 
 ### .serena: 8
 
@@ -241,7 +241,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-26](achados/P023.md) `callWebHook()` lê a configuração fora do `try` e pode falhar em um cliente sem `config` (provável) `client/api_patches/src/util/functions.ts:143-161`, `client/api_patches/src/util/createSessionUtil.ts:3270-3279`, `client/api_patches/src/controller/sessionController.ts:379`, `client/api_patches/src/
 - [P023-27](achados/P023.md) A tomada de volta da sessão em conflito não é conferida nem repetida (provável) `client/api_patches/src/util/createSessionUtil.ts:3012-3019`
 
-### client/core: 159
+### client/core: 174
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -261,6 +261,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P026-28](achados/P026.md) Reinício automático repete o link do WhatsApp com que o programa foi aberto (confirmado) `client/core/app_restart.py:11`, `client/core/app_restart.py:19-27`, `client/main.py:1992-1993`, `client/ui/dialogs/local_history_import_dialog.py:98-108`
 - [P026-29](achados/P026.md) Com outro `find` antes no PATH, o roteiro de reinício não espera o programa terminar (provável) `client/core/app_restart.py:49-50`, `client/update_relaunch.py:143`, `client/updater.py:732`, `client/updater.py:768`, `client/core/update_recovery.py:70`, `client/update_node_kill.py:163`
 - [P026-31](achados/P026.md) Modo escuro ignora `winzapp_keep_colours` e pinta o fundo do visualizador e os links (confirmado) `client/core/appearance.py:145-161`, `client/ui/media_viewer.py:34-36`, `client/ui/media_viewer.py:96-99`, `client/ui/theme.py:289`, `client/ui/theme.py:381-382`
+- [P029-04](achados/P029.md) As últimas falas da chamada nunca entram nas legendas (confirmado) `client/core/call_captions_engine.py:110-112`, `client/core/call_captions_engine.py:178-187`, `client/core/call_captions.py:316-320`
+- [P029-05](achados/P029.md) Se o áudio da outra pessoa para de chegar logo depois da fala, a legenda não sai até ela falar de novo (provável) `client/core/call_captions.py:249-265`, `client/core/call_captions_engine.py:93-99`
+- [P029-06](achados/P029.md) A proteção do áudio mede o "antes das legendas" com o Whisper já trabalhando (confirmado) `client/core/call_captions.py:435-473`, `client/core/call_captions_engine.py:76-109`
+- [P029-08](achados/P029.md) Resposta curta repetida some das legendas mesmo muito tempo depois (confirmado) `client/core/call_captions.py:374-377`, `client/core/call_captions.py:386-390`
+- [P029-11](achados/P029.md) Fechar o programa escolhido no compartilhamento é tratado como saída do NVDA e derruba também a fala do NVDA (confirmado) `client/core/call_desktop_audio.py:24-42`, `client/core/call_desktop_audio.py:149-150`, `client/core/call_desktop_audio.py:163-165`, `client/core/call_desktop_audio.py:196-207`, `client/core/wasapi_pr
+- [P029-12](achados/P029.md) O começo de cada som do sistema não é compartilhado, e sons curtos não chegam (confirmado) `client/core/call_desktop_audio.py:153-159`, `client/core/call_desktop_audio.py:209-241`, `client/core/desktop_audio_sources.py:36-45`
+- [P029-15](achados/P029.md) Um tom contínuo do outro lado faz o cancelador de eco atrasar a referência em mais de um segundo (confirmado) `client/core/call_audio_processing.py:186-212`, `client/core/call_echo_measure.py:61-70`
+- [P029-16](achados/P029.md) Contato ou grupo com "@" no nome é chamado de desconhecido no aviso de fim de chamada (confirmado) `client/core/call_end_words.py:72-78`
+- [P029-17](achados/P029.md) A caixa de aparelhos da chamada compara nomes com regra diferente da que a chamada usa (não confirmado) `client/core/call_device_choices.py:7-19`, `client/core/call_audio.py:904-927`
+- [P029-18](achados/P029.md) Chamada de grupo perdida não oferece retornar a ligação, embora o programa já ligue para grupos (confirmado) `client/core/call_log.py:222-233`, `client/main_window/calls.py:1726-1736`, `client/calls_panel.py:386`, `client/calls_panel.py:404-414`, `client/ui/conversation_panel/message_list.py:651-673`
+- [P029-19](achados/P029.md) Na aba Chamadas, uma cópia antiga "em andamento" pode vencer o resultado final da mesma chamada (provável) `client/core/call_log.py:376-401`, `client/core/call_log.py:304-323`
+- [P029-20](achados/P029.md) Um registro de chamada já resolvido pode ser trocado por outro mais pobre (não confirmado) `client/core/call_log.py:304-323`, `client/main_window/message_events.py:1125`, `client/main_window/message_events.py:1644`
+- [P029-21](achados/P029.md) Link de chamada com barra no fim ou com "#" não é reconhecido (confirmado) `client/core/call_links.py:22-31`, `client/core/call_links.py:38-45`
+- [P029-22](achados/P029.md) O áudio que as legendas perdem por atraso não é contado em lugar nenhum (confirmado) `client/core/call_captions.py:103-117`, `client/core/call_captions_engine.py:72-74`, `client/core/call_captions_engine.py:122-124`
+- [P029-23](achados/P029.md) A lista de pessoas para adicionar à chamada põe nomes com acento depois do Z (confirmado) `client/core/call_invites.py:50`, `client/core/contacts_tab.py:57`, `client/countries.py:425-451`
 - [P034-02](achados/P034.md) Esperar a fila de eventos responde que terminou mesmo quando a gravação falhou, e o F5 descarta o que ficou (confirmado) `client/core/database_bridge.py:304-313`, `client/core/event_writes.py:35-46`, `client/core/latest_metadata.py:83-93`, `client/core/latest_metadata.py:112-121`
 - [P034-03](achados/P034.md) Fechar o banco esconde qualquer falha ou tempo esgotado, e o log diz que o banco foi fechado (confirmado) `client/core/database_bridge.py:263-285`, `client/main_window/window_lifecycle.py:938-944`
 - [P034-04](achados/P034.md) Uma gravação que estourou o tempo não é mais contada, e o fechamento corta essa gravação no meio (confirmado) `client/core/database_bridge.py:172-178`, `client/core/database_bridge.py:221-233`, `client/core/database_bridge.py:263-285`, `client/core/database.py:376-383`
@@ -400,7 +415,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-10](achados/P057.md) No macOS, ligar ou desligar a quebra de linhas move o cursor para a frente (provável) `client/core/wrapped_text.py:108-125`, `client/ui/conversation_panel/message_menu.py:1095-1100`, `client/core/emoticons.py:134-165`
 - [P057-11](achados/P057.md) Texto com meio emoji faz a troca da quebra de linhas falhar (não confirmado) `client/core/wrapped_text.py:113-115`, `client/core/wrapped_text.py:118-125`, `client/ui/conversation_panel/message_menu.py:1095-1100`
 - [P057-12](achados/P057.md) Se a thread de gravação não puder ser criada, a fila daquele arquivo não grava mais até fechar (confirmado) `client/core/write_behind.py:105-115`
-- [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:280-303`, `client/main_window/global_settings_writer.py:66-79`
+- [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:277-309`, `client/main_window/global_settings_writer.py:66-79`
 - [P057-14](achados/P057.md) `field_max_width()` recebe o número de caracteres e não o usa (confirmado) `client/core/wrapped_text.py:51-55`, `client/ui/conversation_panel/composer.py:70-76`
 
 ### client/data: 12
@@ -1102,7 +1117,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-## Desempenho: 187
+## Desempenho: 189
 
 ### .serena: 1
 
@@ -1163,12 +1178,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-22](achados/P023.md) A limpeza do texto de diagnóstico da ligação cresce com o quadrado do tamanho e trava o Node (provável) `client/api_patches/src/util/createSessionUtil.ts:2083-2095`
 - [P023-28](achados/P023.md) Quando o módulo de encaminhar não carrega, cada tentativa baixa e executa os mesmos arquivos de novo (confirmado) `client/api_patches/src/util/forwardRuntime.ts:139-185`, `client/main_window/message_actions.py:423-447`
 
-### client/core: 16
+### client/core: 18
 
 - [P026-06](achados/P026.md) Cópia inteira do banco fica na pasta temporária se o programa morrer durante a mescla (confirmado) `client/core/account_merge.py:163`, `client/core/account_merge.py:233`, `client/core/transcription/temp_sweep.py:25-41`, `client/update_temp_sweep.py:44`
 - [P026-17](achados/P026.md) Registro de sessões de digitação não tem limite (confirmado) `client/core/activity_session.py:21-35`, `client/main_window/chat_events.py:601-610`
 - [P026-19](achados/P026.md) Cada mensagem focada relê o cofre de chaves do disco na thread da janela (confirmado) `client/core/ai_credentials.py:197-203`, `client/core/ai_credentials.py:155-186`, `client/ui/conversation_panel/ai_actions.py:49-62`, `client/ui/conversation_panel/message_list.py:208`
 - [P026-26](achados/P026.md) A troca da pasta do servidor dorme e apaga pastas na thread da janela (confirmado) `client/core/api_staging.py:143-153`, `client/core/api_staging.py:122-136`, `client/main_window/updates.py:283-296`, `client/main_window/updates.py:320`
+- [P029-13](achados/P029.md) Abrir a captura de um programa novo para o som de todos os outros (provável) `client/core/call_desktop_audio.py:155-173`, `client/core/call_desktop_audio.py:222-241`, `client/core/wasapi_process_capture.py:478-512`
+- [P029-14](achados/P029.md) Quatro vezes por segundo o compartilhamento percorre todos os aparelhos, sessões e processos do computador (não confirmado) `client/core/call_desktop_audio.py:157-159`, `client/core/call_desktop_audio.py:209-241`, `client/core/desktop_audio_sources.py:15-46`
 - [P034-19](achados/P034.md) O vigia dos sons cria e desfaz o COM e o enumerador de aparelhos a cada segundo durante toda a execução (provável) `client/core/default_audio_endpoints.py:83-108`, `client/core/default_audio_endpoints.py:192-197`, `client/main_window/default_audio_devices.py:26-48`
 - [P034-20](achados/P034.md) A lista de microfones que demora a chegar já nasce vencida e é pedida de novo (confirmado) `client/core/device_list_prefetch.py:23`, `client/core/device_list_prefetch.py:60-62`, `client/ui/dialogs/input_device_choices.py:16`, `client/ui/dialogs/input_device_choices.py:32-39`
 - [P035-32](achados/P035.md) A lista de mídias lê e decifra todas as mensagens do grupo, com deslocamento crescente, e pode repetir itens (confirmado) `client/core/group_media_history.py:16-28`, `client/core/database.py:777-835`
