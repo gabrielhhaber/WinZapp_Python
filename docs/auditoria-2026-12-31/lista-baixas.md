@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2473
+# Achados de gravidade baixa: 2492
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2138
+## Bugs: 2153
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 66
+### client/core/transcription: 81
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -1039,6 +1039,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P072-12](achados/P072.md) Vocabulário separado com a vírgula árabe ou japonesa vira um termo só (confirmado) `client/core/transcription/vocabulary.py:46`, `client/core/transcription/vocabulary.py:51-62`, `client/core/transcription/vocabulary.py:87-91`
 - [P072-13](achados/P072.md) O vocabulário deixa de valer depois do começo de um áudio longo (confirmado) `client/core/transcription/vocabulary.py:16-18`, `client/core/transcription/faster_whisper_backend.py:441-450`, `client/core/transcription/whisper_cpp_cli.py:147-148`
 - [P072-14](achados/P072.md) Depois de limpar as transcrições, o botão dos áudios antigos não oferece os áudios limpos, mas oferece os vídeos com descrição (confirmado) `client/core/transcription/stored.py:476-487`, `client/core/transcription/stored.py:394-407`, `client/main_window/auto_transcription_queue.py:138-179`
+- [P073-05](achados/P073.md) Verificar diz que o whisper.cpp está intacto enquanto toda transcrição o recusa como danificado (confirmado) `client/core/transcription/whisper_cpp_runtime.py:276-294`, `client/core/transcription/whisper_cpp_runtime.py:387-417`, `client/ui/dialogs/transcription_tab.py:156-170`
+- [P073-07](achados/P073.md) Item reservado de segurança (provável) `client/core/transcription/whisper_cpp_server.py`
+- [P073-08](achados/P073.md) Item reservado de segurança (confirmado) `client/core/transcription/whisper_cpp_server.py`
+- [P073-09](achados/P073.md) Reparar o whisper.cpp apaga o programa antes de baixar o novo, e sem conexão a pessoa fica sem nenhum (confirmado) `client/core/transcription/whisper_cpp_runtime.py:362-384`, `client/core/transcription/whisper_cpp_runtime.py:562-584`, `client/core/transcription/management_whisper_cpp.py:102-106`
+- [P073-10](achados/P073.md) Restos de uma instalação interrompida podem faltar na conta de espaço e nunca ser apagados (confirmado) `client/core/transcription/whisper_cpp_runtime.py:460-469`, `client/core/transcription/whisper_cpp_runtime.py:472-484`, `client/core/transcription/whisper_cpp_runtime.py:666-685`
+- [P073-11](achados/P073.md) O pacote que não pôde ser apagado depois da instalação fica no disco sem aviso (confirmado) `client/core/transcription/whisper_cpp_runtime.py:496-498`, `client/core/transcription/whisper_cpp_runtime.py:163-187`, `client/core/transcription/whisper_cpp_runtime.py:348-350`
+- [P073-12](achados/P073.md) Verificar e transcrever leem a pasta do whisper.cpp sem a trava, e outra conta que a troca no meio vira "programa danificado" (confirmado) `client/core/transcription/whisper_cpp_runtime.py:190-196`, `client/core/transcription/whisper_cpp_runtime.py:248-321`, `client/core/transcription/whisper_cpp_runtime.py:387-417`
+- [P073-13](achados/P073.md) Um erro de leitura passageiro é anunciado como programa danificado (confirmado) `client/core/transcription/whisper_cpp_runtime.py:298-303`, `client/core/transcription/whisper_cpp_runtime.py:308-315`, `client/core/transcription/whisper_cpp_runtime.py:409-412`
+- [P073-15](achados/P073.md) Alguns erros do servidor não voltam para o whisper-cli e fazem a transcrição falhar (confirmado) `client/core/transcription/whisper_cpp_server.py:242-258`, `client/core/transcription/whisper_cpp_server.py:289-298`, `client/core/transcription/whisper_cpp_server.py:421-436`
+- [P073-18](achados/P073.md) Outros erros da placa no whisper.cpp viram "erro interno" e não oferecem o processador (confirmado) `client/core/transcription/whisper_cpp_cli.py:62-88`, `client/core/transcription/whisper_cpp_cli.py:262-303`, `client/core/transcription/device.py:385-409`
+- [P073-19](achados/P073.md) Quando o whisper-cli não consegue ler o áudio ele sai sem código de erro, e a tabela feita para esse caso nunca é consultada (provável) `client/core/transcription/whisper_cpp_cli.py:89-92`, `client/core/transcription/whisper_cpp_cli.py:292-293`, `client/core/transcription/whisper_cpp_backend.py:374-387`, `client/core/transcription/whi
+- [P073-20](achados/P073.md) As letras "vad" no caminho do modelo fazem uma falha comum passar por falha do filtro de voz, e o áudio roda duas vezes (confirmado) `client/core/transcription/whisper_cpp_cli.py:101-106`, `client/core/transcription/whisper_cpp_cli.py:254-259`, `client/core/transcription/whisper_cpp_backend.py:417-421`
+- [P073-21](achados/P073.md) O cantonês é oferecido com modelos que não o conhecem, e o whisper.cpp recebe no lugar dele a ordem de traduzir (provável) `client/core/transcription/whisper_cpp_cli.py:120-123`, `client/core/transcription/preferences.py:349`, `client/core/transcription/preferences.py:753-769`
+- [P073-22](achados/P073.md) O motivo gravado no log quando o whisper.cpp falha pode levar o caminho do modelo, com o nome de usuário do Windows (provável) `client/core/transcription/whisper_cpp_cli.py:306-317`, `client/core/transcription/whisper_cpp_server.py:281-284`, `client/core/transcription/whisper_cpp_server.py:362-366`, `client/core/transcription
+- [P073-23](achados/P073.md) Três funções só são chamadas pelos testes (confirmado) `client/core/transcription/whisper_cpp_store.py:89-100`, `client/core/transcription/whisper_cpp_catalog.py:584-586`, `client/core/transcription/whisper_cpp_server.py:494-496`
 
 ### client/data: 12
 
@@ -2208,7 +2223,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 335
+## Desempenho: 339
 
 ### .: 4
 
@@ -2380,13 +2395,17 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-26](achados/P064.md) Registros de operação e temporários de gravação se acumulam sem limite (confirmado) `client/core/storage_manager/transactions.py:90-94`, `client/core/storage_manager/transactions.py:142-147`, `client/core/storage_manager/journals.py:11-41`, `client/core/storage_manager/recovery.py:88
 - [P064-29](achados/P064.md) A chave de cada arquivo é recalculada a cada uso, na thread da janela (confirmado) `client/core/storage_manager/types.py:77-83`, `client/core/storage_manager/policy.py:178-196`, `client/core/storage_manager/transactions.py:44-54`, `client/ui/dialogs/storage_manager.py:96-139`, `clie
 
-### client/core/transcription: 5
+### client/core/transcription: 9
 
 - [P067-10](achados/P067.md) Ditado e legendas passam pelo ffmpeg um áudio que já está no formato final (confirmado) `client/core/transcription/dictation_run.py:54-60`, `client/core/call_captions_transcriber.py:43-47`, `client/core/transcription/job.py:250-254`, `client/core/transcription/audio_prep.py:115-153`
 - [P067-11](achados/P067.md) Um modelo do whisper.cpp guardado em rede fora do ar atrasa toda transcrição, mesmo a que não o usa (provável) `client/core/transcription/external_ggml.py:176-190`, `client/core/transcription/message_run.py:369-382`, `client/core/transcription/external_models.py:889-913`
 - [P070-06](achados/P070.md) Cada áudio que chega ou termina regrava a lista inteira de transcrições pendentes (confirmado) `client/core/transcription/pending_store.py:106-110`, `client/core/transcription/pending_store.py:134-146`, `client/core/database.py:459-461`, `client/main_window/auto_transcription_queue.py:208-218`
 - [P071-07](achados/P071.md) Uma pasta reutilizada em rede fora do ar pode segurar a abertura do WinZapp (provável) `client/core/transcription/reused_runtimes.py:149-167`, `client/core/transcription/device.py:760-762`, `client/main_window/settings.py:567-568`, `client/ui/dialogs/transcription_whisper_cpp.py:186`, `
 - [P071-08](achados/P071.md) Cada mensagem da fila automática inicia um processo novo só para medir a placa (confirmado) `client/core/transcription/probe_worker.py:79-93`, `client/core/transcription/gpu_gate.py:73-78`, `client/core/transcription/gpu_gate.py:109-126`, `client/core/transcription/message_run.py:165-167`
+- [P073-06](achados/P073.md) Quando o servidor do whisper.cpp não funciona no computador, cada mensagem tenta de novo e carrega o modelo duas vezes (confirmado) `client/core/transcription/whisper_cpp_server.py:71`, `client/core/transcription/whisper_cpp_server.py:276-302`, `client/core/transcription/whisper_cpp_server.py:362-366`, `client/core/transcription/w
+- [P073-14](achados/P073.md) A primeira transcrição de cada sessão na placa lê mais de 1 GB do disco e não pode ser cancelada nesse tempo (confirmado) `client/core/transcription/whisper_cpp_runtime.py:248`, `client/core/transcription/whisper_cpp_runtime.py:295-321`, `client/core/transcription/whisper_cpp_backend.py:145-151`, `client/core/transcripti
+- [P073-16](achados/P073.md) Cancelar uma transcrição mata o servidor e obriga a carregar o modelo outra vez, embora a versão fixada aceite cancelar só fechando a conexão (provável) `client/core/transcription/whisper_cpp_server.py:354-358`, `docs/traps/transcription.md:814`
+- [P073-17](achados/P073.md) Aplicar as Configurações pode travar a janela por até cinco segundos enquanto o servidor é encerrado (confirmado) `client/core/transcription/whisper_cpp_server.py:374-391`, `client/core/transcription/_fileops.py:51-57`, `client/core/transcription/residency.py:109-122`, `client/core/transcription/residency.py:155-
 
 ### client/data: 1
 

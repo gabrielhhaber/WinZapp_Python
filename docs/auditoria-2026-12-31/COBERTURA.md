@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 151 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 152 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1014,7 +1014,7 @@ Partes concluídas: 151 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/transcription/whisper_cpp_backend.py` linhas 1-488 de 488
 - `client/core/transcription/whisper_cpp_builds.py` linhas 1-330 de 330
 
-### P073 (client/core/transcription): pendente
+### P073 (client/core/transcription): [concluída, 23 achados](achados/P073.md)
 
 - `client/core/transcription/whisper_cpp_catalog.py` linhas 1-599 de 599
 - `client/core/transcription/whisper_cpp_cli.py` linhas 1-333 de 333

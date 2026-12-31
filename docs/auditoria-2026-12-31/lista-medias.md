@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1387
+# Achados de gravidade média: 1391
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1196
+## Bugs: 1200
 
 ### .: 13
 
@@ -489,7 +489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 29
+### client/core/transcription: 33
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
@@ -520,6 +520,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P072-06](achados/P072.md) A limpeza da partida apaga um arquivo que a pessoa abriu pelo WinZapp e editou, mesmo que tenha salvado agora há pouco (confirmado) `client/core/transcription/temp_sweep.py:88-97`, `client/core/transcription/temp_sweep.py:28-29`, `client/core/external_open.py:42-48`, `client/ui/conversation_panel/media_files.py:435-445`
 - [P072-07](achados/P072.md) Um áudio que o ffmpeg não consegue converter esvazia a fila inteira de transcrições na linha (confirmado) `client/core/transcription/waiting_runs.py:37-47`, `client/core/transcription/audio_prep.py:227-230`, `client/core/transcription/audio_prep.py:243-256`, `client/ui/transcription_flow.py:624-626`, `cli
 - [P072-08](achados/P072.md) Modelo do whisper.cpp em pasta com acento provavelmente não abre, e a pessoa ouve só "erro interno" (provável) `client/core/transcription/whisper_cpp_backend.py:394-410`, `client/core/transcription/whisper_cpp_cli.py:152-178`, `client/core/transcription/whisper_cpp_server.py:253-259`, `client/core/transcriptio
+- [P073-01](achados/P073.md) Depois de uma remoção parcial do whisper.cpp, Remover de novo diz que removeu, mas os arquivos ficam no disco para sempre (confirmado) `client/core/transcription/whisper_cpp_runtime.py:430-437`, `client/core/transcription/whisper_cpp_runtime.py:688-708`, `client/core/transcription/management_whisper_cpp.py:270-277`
+- [P073-02](achados/P073.md) Se um antivírus segura a pasta por dois segundos no fim da instalação, os 671 MB já baixados, conferidos e extraídos são apagados (confirmado) `client/core/transcription/whisper_cpp_runtime.py:93-98`, `client/core/transcription/whisper_cpp_runtime.py:487-503`, `client/core/transcription/whisper_cpp_runtime.py:587-596`, `client/core/transcrip
+- [P073-03](achados/P073.md) A falta de um programa que o WinZapp nunca usa deixa o whisper.cpp inteiro indisponível (confirmado) `client/core/transcription/whisper_cpp_runtime.py:176-187`, `client/core/transcription/whisper_cpp_runtime.py:190-196`, `client/core/transcription/whisper_cpp_runtime.py:295-303`, `client/core/transcr
+- [P073-04](achados/P073.md) Quando a placa não pode ser usada, o whisper.cpp roda no processador sem avisar, e o WinZapp continua dizendo que usou a placa (provável) `client/core/transcription/whisper_cpp_cli.py:78-88`, `client/core/transcription/whisper_cpp_cli.py:262-283`, `client/core/transcription/whisper_cpp_backend.py:408-422`, `client/core/transcription/whi
 
 ### client/data: 8
 
