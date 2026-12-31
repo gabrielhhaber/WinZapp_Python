@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 719
+# Achados de gravidade baixa: 726
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 610
+## Bugs: 617
 
 ### client: 13
 
@@ -19,6 +19,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P008-25](achados/P008.md) Diálogo de atualização pode abrir por cima dos termos de uso, porque a trava que o adia ainda não existe (confirmado) `client/main.py:591`, `client/main.py:618-623`, `client/main.py:775`, `client/updater.py:2210-2219`, `client/main_window/updates.py:107-125`
 - [P008-28](achados/P008.md) Copiar o texto do erro falha em silêncio (confirmado) `client/main.py:1782-1788`
 - [P008-29](achados/P008.md) Modos de início que nada aciona: `--autostart-boot` e `--post-update` (confirmado) `client/main.py:364-368`, `client/main.py:2055-2068`, `client/main.py:2143`, `client/account_bootstrap.py:57-64`, `client/accounts.py:325`, `client/autostart.py:34-48`
+
+### client/api_patches: 7
+
+- [P021-06](achados/P021.md) Se o primeiro componente de comentários não carrega, os outros candidatos nunca são tentados (confirmado) `client/api_patches/src/util/communityCommentsRuntime.ts:66-79`
+- [P021-09](achados/P021.md) Fila da chamada em espera joga fora as mensagens mais novas depois da sexagésima, sem aviso (não confirmado) `client/api_patches/src/util/callWaiting.ts:118-121`, `client/api_patches/src/util/callWaiting.ts:212-213`
+- [P021-10](achados/P021.md) Data em milissegundos guardada como inteiro de 64 bits é lida quase 50 dias antes, em metade dos casos (não confirmado) `client/api_patches/src/util/chatClearedBridge.ts:41-46`, `client/api_patches/src/util/chatDeletedBridge.ts:22-27`
+- [P021-11](achados/P021.md) Um erro qualquer na instalação deixa o observador ausente pela sessão inteira (provável) `client/api_patches/src/util/callParticipantsBridge.ts:128`, `client/api_patches/src/util/channelsWatchBridge.ts:114`, `client/api_patches/src/util/chatClearedBridge.ts:109`, `client/api_patches/src/u
+- [P021-12](achados/P021.md) Gancho de chamada que nunca se instala não deixa nenhum rastro no log (confirmado) `client/api_patches/src/util/callPageHooks.ts:17-30`
+- [P021-13](achados/P021.md) Edição de nome ou descrição de canal depende de o WhatsApp Web aceitar dois eventos em um só texto (não confirmado) `client/api_patches/src/util/channelsWatchBridge.ts:67`, `client/api_patches/src/util/eventsWatchBridge.ts:49-50`
+- [P021-14](achados/P021.md) No fim de uma chamada em grupo, cada participante pode ser anunciado como quem saiu (não confirmado) `client/api_patches/src/util/callParticipantsBridge.ts:41-55`, `client/main_window/call_participants.py:100-126`
 
 ### client/core: 132
 

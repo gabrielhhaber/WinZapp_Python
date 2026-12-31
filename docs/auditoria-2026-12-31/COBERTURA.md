@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 44 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 45 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -206,7 +206,7 @@ Partes concluídas: 44 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/api_patches/src/util/callMediaBridge.ts` linhas 1-2560 de 2560
 
-### P021 (client/api_patches): pendente
+### P021 (client/api_patches): [concluída, 14 achados](achados/P021.md)
 
 - `client/api_patches/src/util/callPageHooks.ts` linhas 1-36 de 36
 - `client/api_patches/src/util/callParticipantsBridge.ts` linhas 1-133 de 133

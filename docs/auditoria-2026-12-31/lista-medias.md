@@ -1,8 +1,8 @@
-# Achados de gravidade média: 482
+# Achados de gravidade média: 489
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 398
+## Bugs: 405
 
 ### client: 12
 
@@ -18,6 +18,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P008-13](achados/P008.md) Servidor lento no início pode ser anunciado como aparelho desconectado, apagando a sessão salva (provável) `client/main.py:1217-1262`, `client/main_window/window_chrome.py:1224-1258`, `client/main_window/connection.py:1188-1193`
 - [P008-16](achados/P008.md) Erro ao preparar a API é engolido e o WinZapp segue sem iniciar o Node e sem avisar (confirmado) `client/main.py:840-867`, `client/ui/dialogs/connect.py:482-505`
 - [P008-17](achados/P008.md) Rastros de erros em fios vão para `stderr.log` sem ocultar números, e esse arquivo entra na exportação de logs (confirmado) `client/main.py:1942-1944`, `client/main_window/chats_store.py:594-596`, `client/core/log_export.py:32-50`, `client/main.py:1840-1849`
+
+### client/api_patches: 7
+
+- [P021-01](achados/P021.md) Mudança do temporizador de um grupo chega com data zero e apaga a data conhecida: a limpeza de mensagens temporárias para e a exportação deixa o histórico inteiro de fora (confirmado) `client/api_patches/src/util/chatTimerBridge.ts:27-33`, `client/api_patches/src/util/chatTimerBridge.ts:47-48`, `client/core/remote_chat_timer.py:29-36`, `client/core/expired_group_messages.py:48-50`,
+- [P021-02](achados/P021.md) Conversa limpa ou apagada no celular com o WinZapp fechado não é refletida, porque os observadores só entram depois que a página já aplicou as mudanças (provável) `client/api_patches/src/util/chatClearedBridge.ts:86-114`, `client/api_patches/src/util/chatDeletedBridge.ts:71-74`, `client/api_patches/src/util/createSessionUtil.ts:1657`, `client/api_patches/src/ut
+- [P021-03](achados/P021.md) Resincronização completa do estado repete limpezas e exclusões antigas como se fossem novas, ao contrário do que o cliente espera (provável) `client/api_patches/src/util/chatClearedBridge.ts:48-64`, `client/api_patches/src/util/chatDeletedBridge.ts:28-43`, `client/core/remote_chat_clear.py:15-17`, `client/core/remote_chat_clear.py:85-90`, 
+- [P021-04](achados/P021.md) Mudança de contato é descartada inteira quando `syncToAddressbook` não é um booleano (provável) `client/api_patches/src/util/contactStateBridge.ts:32`, `client/api_patches/src/util/contactStateBridge.ts:69-72`, `client/core/remote_contact_state.py:46-51`, `docs/reference/contact-state-events.md:
+- [P021-05](achados/P021.md) Resposta a um aviso de comunidade que com certeza não saiu é informada como "não confirmada" (confirmado) `client/api_patches/src/util/communityCommentsRuntime.ts:12-19`, `client/api_patches/src/util/communityCommentsRuntime.ts:66-79`, `client/api_patches/src/util/communityCommentsRuntime.ts:86-89`, `clie
+- [P021-07](achados/P021.md) Adicionar conversas a uma lista falha por inteiro quando a página conhece uma delas pelo outro endereço (provável) `client/api_patches/src/util/chatListsRuntime.ts:105-108`, `client/main_window/chat_lists.py:85-90`, `client/main_window/sending.py:415-442`
+- [P021-08](achados/P021.md) Chamada em espera entregue ao motor sem confirmação: se ele não a assumir, o WinZapp continua tocando sem chamada (provável) `client/api_patches/src/util/callWaiting.ts:78-90`, `client/api_patches/src/util/callWaiting.ts:125-133`, `client/main_window/calls.py:81`, `client/main_window/calls.py:92-119`
 
 ### client/core: 52
 
