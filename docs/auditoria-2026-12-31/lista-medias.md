@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1196
+# Achados de gravidade média: 1205
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1029
+## Bugs: 1037
 
 ### .serena: 8
 
@@ -1000,7 +1000,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
 - [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
 
-### neonize_bridge: 66
+### neonize_bridge: 74
 
 - [P166-03](achados/P166.md) O tempo das mensagens temporárias aceita informação velha por cima da nova (confirmado) `neonize_bridge/chat_timers.py:168-187`
 - [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1311-1325`
@@ -1008,6 +1008,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P166-06](achados/P166.md) O carrinho muda de lugar quando o app aprende o @lid do vendedor (confirmado) `neonize_bridge/commerce_cart.py:123-137`, `neonize_bridge/commerce_cart.py:155-158`, `neonize_bridge/business.py:141`, `client/main_window/commerce.py:69-75`
 - [P166-07](achados/P166.md) Reação em grupo de avisos sai sem cifra se a janela de respostas não foi usada antes (provável) `neonize_bridge/comment_routes.py:75-100`, `neonize_bridge/server.py:719-733`
 - [P166-09](achados/P166.md) Recusar um pedido envia duas mensagens e, se a segunda falha, nada fica registrado (confirmado) `neonize_bridge/commerce_orders.py:221-238`, `neonize_bridge/commerce_orders.py:260-262`, `neonize_bridge/commerce_orders.py:300-303`
+- [P167-01](achados/P167.md) Evento que chegou no histórico do pareamento não aceita resposta, e as respostas dos outros a ele somem (confirmado) `neonize_bridge/server.py:1100-1102`, `neonize_bridge/server.py:1837-1855`, `neonize_bridge/events.py:120-129`, `neonize_bridge/events.py:139-142`, `neonize_bridge/events.py:276-289`, `neonize_bridge/
+- [P167-02](achados/P167.md) Pôr ou tirar uma conversa de uma lista é recusado quando a ponte guarda a conversa pelo número e o programa manda o LID (confirmado) `neonize_bridge/custom_lists.py:187-192`, `neonize_bridge/custom_lists.py:175-185`, `client/main_window/chat_lists.py:79-98`, `neonize_bridge/chat_aliases.py:94-104`
+- [P167-03](achados/P167.md) Contato apagado da agenda no celular continua com o nome salvo na ponte para sempre (provável) `neonize_bridge/contact_state_events.py:5-9`, `neonize_bridge/contact_events.py:216-227`, `neonize_bridge/server.py:2055-2073`, `neonize_bridge/store.py:521-546`, `client/core/phone_contacts.py:237-27
+- [P167-04](achados/P167.md) Cartão de contato enviado com o WhatsApp desconectado é dado como falho em vez de esperar na fila (confirmado) `neonize_bridge/contacts.py:579-580`, `neonize_bridge/responses.py:3-10`, `neonize_bridge/responses.py:71-76`, `client/main_window/sending.py:312-347`, `client/core/send_refusal.py:60-94`
+- [P167-05](achados/P167.md) Salvar ou apagar um contato pode passar do prazo do programa e ser dado como falho, embora aconteça depois (provável) `neonize_bridge/contacts.py:556-563`, `neonize_bridge/contacts.py:494-502`, `neonize_bridge/contact_removal.py:84-87`, `neonize_bridge/contact_sync.py:96-109`, `client/core/phone_contacts.py:315-322`,
+- [P167-06](achados/P167.md) Grupo em que a conta acabou de entrar não informa o tempo das mensagens temporárias, e a primeira mensagem sai permanente (provável) `neonize_bridge/group_events.py:88-102`, `neonize_bridge/group_events.py:160-180`, `neonize_bridge/server.py:2106-2118`, `neonize_bridge/chat_timers.py:156-166`
+- [P167-07](achados/P167.md) Encaminhar um texto com menção manda o número cru no lugar do nome (confirmado) `neonize_bridge/forwarding.py:55-64`, `neonize_bridge/forwarding.py:120-128`, `neonize_bridge/msgmap.py:103-109`, `neonize_bridge/msgmap.py:553-555`
+- [P167-31](achados/P167.md) Item reservado de segurança (provável) `neonize_bridge/events.py`
 - [P168-01](achados/P168.md) Entrar por convite em grupo que exige aprovação é anunciado como entrada feita (provável) `neonize_bridge/groups.py:84-102`, `neonize_bridge/groups.py:284-297`, `neonize_bridge/community_membership.py:66-69`
 - [P168-02](achados/P168.md) Pessoa adicionada pode ser anunciada como recusada quando o grupo responde só com o LID (provável) `neonize_bridge/groups.py:53-78`, `client/core/group_operations.py:112-137`, `client/main_window/groups.py:735-760`
 - [P168-03](achados/P168.md) Quem entrou no grupo depois da mensagem volta a segurar o visto depois que a ponte reinicia (confirmado) `neonize_bridge/group_receipts.py:125-142`, `neonize_bridge/group_receipts.py:182-187`, `neonize_bridge/group_receipts.py:349-403`, `neonize_bridge/chat_actions.py:487-499`
@@ -1032,7 +1040,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P171-04](achados/P171.md) Mensagem agendada em conversa temporária sai sem o tempo e fica permanente (provável) `neonize_bridge/scheduled_messages.py:93-95`, `neonize_bridge/scheduled_messages.py:144-155`, `neonize_bridge/scheduled_messages.py:321-323`, `neonize_bridge/chat_timers.py:121-147`
 - [P171-05](achados/P171.md) Mensagem que outra pessoa agendou, ou que eu agendei no celular, vira "mensagem incompatível" e nunca é aberta (provável) `neonize_bridge/scheduled_messages.py:34-36`, `neonize_bridge/scheduled_messages.py:255-262`, `neonize_bridge/msgmap.py:421-427`, `neonize_bridge/neonize_patches/whatsmeow/0018-scheduled-messages-the-
 - [P171-12](achados/P171.md) A espera pelas conversas cortadas do iPhone conta o prazo desde o primeiro bloco e acaba antes de o pedido ser feito (confirmado) `neonize_bridge/recent_conversations.py:127-128`, `neonize_bridge/recent_conversations.py:137-145`, `neonize_bridge/server.py:2836-2839`, `docs/traps/sync-completion.md:328-331`
-- [P171-13](achados/P171.md) A primeira resposta do telefone, com no máximo 10 conversas, encerra o pedido das centenas que faltam (confirmado) `neonize_bridge/recent_conversations.py:61-66`, `neonize_bridge/recent_conversations.py:108-114`, `neonize_bridge/server.py:1814-1820`, `docs/traps/sync-completion.md:353-357`
+- [P171-13](achados/P171.md) A primeira resposta do telefone, com no máximo 10 conversas, encerra o pedido das centenas que faltam (confirmado) `neonize_bridge/recent_conversations.py:61-66`, `neonize_bridge/recent_conversations.py:108-114`, `neonize_bridge/server.py:1814-1820`, `docs/traps/sync-completion.md:353-360`
 - [P171-18](achados/P171.md) O código de segurança antigo é mostrado como o atual quando a ponte não descobre o LID, e parece uma interceptação (provável) `neonize_bridge/security_code.py:105-116`, `neonize_bridge/chat_aliases.py:66-90`, `client/main_window/contact_safety.py:17-18`, `client/core/contact_safety.py:47-53`
 - [P171-21](achados/P171.md) Envio recusado por falta de conexão responde "pode estar a caminho" em vez de voltar para a fila (provável) `neonize_bridge/responses.py:40-41`, `neonize_bridge/responses.py:79-97`, `client/core/send_contract.py:123-140`, `client/main_window/sending.py:270-344`
 - [P172-03](achados/P172.md) Bloco do histórico do pareamento desfaz o estado que os eventos ao vivo já tinham dado à conversa (confirmado) `neonize_bridge/server.py:1656-1685`, `neonize_bridge/server.py:1788-1805`, `neonize_bridge/store.py:350-364`
@@ -1069,7 +1077,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 167
+## Desempenho: 168
 
 ### client: 8
 
@@ -1253,10 +1261,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
-### neonize_bridge: 15
+### neonize_bridge: 16
 
 - [P166-14](achados/P166.md) Falha no catálogo leva a uma segunda consulta que o WhatsApp não responde mais, por 30 segundos (confirmado) `neonize_bridge/commerce_common.py:88-99`, `neonize_bridge/commerce_cart.py:139-148`, `neonize_bridge/business.py:65-74`, `client/core/commerce.py:219-228`, `client/core/commerce.py:276-281`
 - [P166-26](achados/P166.md) Abrir uma comunidade baixa de novo todos os grupos da conta com todos os participantes (provável) `neonize_bridge/communities.py:309-338`, `neonize_bridge/communities.py:180-184`, `neonize_bridge/communities.py:145-162`, `client/core/communities.py:97-113`
+- [P167-18](achados/P167.md) A lista de contatos, pedida a cada cinco minutos, consulta o whatsmeow uma vez por contato (confirmado) `neonize_bridge/contacts.py:190-213`, `neonize_bridge/server.py:2075-2104`, `neonize_bridge/server.py:2707-2709`, `client/main_window/contacts.py:426-468`
 - [P168-07](achados/P168.md) Cada recibo de grupo refaz a conta de todos os membros e de todos os recibos da mensagem (confirmado) `neonize_bridge/group_receipts.py:208-256`, `neonize_bridge/group_receipts.py:343-358`, `neonize_bridge/server.py:1417-1430`
 - [P168-09](achados/P168.md) Falha ao buscar os membros do grupo é repetida a cada recibo e a cada id, segurando a fila de eventos (confirmado) `neonize_bridge/group_receipts.py:325-340`, `neonize_bridge/server.py:1417-1423`
 - [P168-11](achados/P168.md) Todas as operações demoradas de todas as contas dividem poucas threads (confirmado) `neonize_bridge/loop_threads.py:5-9`, `neonize_bridge/media_retry.py:38-46`, `neonize_bridge/app_state_mirror.py:38`, `neonize_bridge/server.py:2468-2473`

@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2016
+# Achados de gravidade baixa: 2038
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1727
+## Bugs: 1745
 
 ### .serena: 8
 
@@ -1647,7 +1647,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-23](achados/P152.md) A pasta nova só é registrada depois que todos os modelos foram movidos, e nada do resto de Configurações foi salvo até lá (confirmado) `client/ui/dialogs/transcription_tab.py:1873-1876`, `client/ui/dialogs/settings_dialog.py:4982-5007`
 - [P152-24](achados/P152.md) Depois de trocar o idioma e aplicar, o botão OK das janelas de pastas, CUDA e whisper.cpp fica no idioma antigo (confirmado) `client/ui/dialogs/transcription_tab.py:1928`, `client/ui/dialogs/transcription_windows.py:115-119`, `client/ui/dialogs/settings_pages.py:86-89`
 
-### neonize_bridge: 117
+### neonize_bridge: 135
 
 - [P166-10](achados/P166.md) Uma mensagem de botão com JSON inesperado derruba as ações de pedido da conversa inteira (confirmado) `neonize_bridge/commerce_orders.py:103-109`, `neonize_bridge/commerce_orders.py:128-152`, `neonize_bridge/commerce_orders.py:200-206`, `neonize_bridge/commerce_orders.py:252-254`
 - [P166-11](achados/P166.md) Pedido com mais de 300 mensagens depois dele não pode mais ser confirmado (confirmado) `neonize_bridge/commerce_orders.py:128-135`, `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:240-251`
@@ -1663,6 +1663,24 @@ Cada linha leva ao arquivo com o achado completo.
 - [P166-25](achados/P166.md) Pedir algo à ponte durante a exclusão recria a conta e pode impedir a limpeza (confirmado) `neonize_bridge/cleanup.py:97-113`, `neonize_bridge/cleanup.py:74-91`, `neonize_bridge/server.py:2524-2534`
 - [P166-28](achados/P166.md) Lista de participantes da comunidade diz que não há administradores quando a consulta falha (confirmado) `neonize_bridge/communities.py:376-380`
 - [P166-29](achados/P166.md) Retirar pedido de entrada é dado como feito quando a resposta não confirma ninguém (não confirmado) `neonize_bridge/community_membership.py:81-85`, `neonize_bridge/community_membership.py:128-133`
+- [P167-08](achados/P167.md) Resposta ou edição de evento próprio em conversa individual pelo número mistura LID e número na cifra (provável) `neonize_bridge/events.py:110-116`, `neonize_bridge/events.py:276-289`, `neonize_bridge/events.py:316-317`, `neonize_bridge/events.py:374-375`, `neonize_bridge/events.py:100-101`
+- [P167-09](achados/P167.md) Mudar ou cancelar um evento apaga as coordenadas do local (confirmado) `neonize_bridge/events.py:82-97`, `neonize_bridge/events.py:250-269`
+- [P167-10](achados/P167.md) Edição de evento atrasada desfaz a mais nova, inclusive um cancelamento, e a que chega sem segredo some sem registro (provável) `neonize_bridge/events.py:161-163`, `neonize_bridge/events.py:185-193`
+- [P167-11](achados/P167.md) Local com nome e endereço é encaminhado sem o endereço (confirmado) `neonize_bridge/forwarding.py:69-77`, `neonize_bridge/msgmap.py:360-364`
+- [P167-12](achados/P167.md) Nome do contato no cartão encaminhado sai cortado ou com barras (confirmado) `neonize_bridge/forwarding.py:17-18`, `neonize_bridge/forwarding.py:42-44`, `neonize_bridge/forwarding.py:83-88`
+- [P167-13](achados/P167.md) GIF de canal encaminhado vira vídeo comum (confirmado) `neonize_bridge/forwarding.py:184-185`, `neonize_bridge/video_message.py:15-34`
+- [P167-14](achados/P167.md) Conversa acrescentada a uma lista é dada como não confirmada quando só a ponte conhece o LID (confirmado) `neonize_bridge/custom_lists.py:118-129`, `neonize_bridge/custom_lists.py:175-185`, `client/core/chat_lists.py:112-118`, `client/core/chat_list_transport.py:15-40`
+- [P167-15](achados/P167.md) A trava das listas é uma só para todas as contas (confirmado) `neonize_bridge/custom_lists.py:255-265`, `neonize_bridge/app_state_mirror.py:246-277`
+- [P167-16](achados/P167.md) Apagar contato responde que ele já não existia quando a consulta falha ou quando a agenda usa a outra forma do número (confirmado) `neonize_bridge/contact_removal.py:64-68`, `neonize_bridge/contact_removal.py:82-83`, `client/core/phone_contacts.py:40`, `client/core/phone_contacts.py:345`
+- [P167-17](achados/P167.md) Cartão de contato sai com o número no lugar do nome quando o nome está na outra forma do número (provável) `neonize_bridge/contacts.py:604-606`, `neonize_bridge/contacts.py:81-93`
+- [P167-21](achados/P167.md) Duas trocas de foto seguidas, ou uma troca e uma remoção, podem terminar com a foto antiga no programa (provável) `neonize_bridge/contact_events.py:145-165`, `neonize_bridge/contact_events.py:270-278`
+- [P167-23](achados/P167.md) Corpo inesperado nas rotas de contato sai como erro interno (confirmado) `neonize_bridge/contacts.py:438`, `neonize_bridge/contacts.py:506`, `neonize_bridge/contacts.py:578-588`
+- [P167-24](achados/P167.md) A mesma identificação de contato é aceita para salvar e recusada para apagar (confirmado) `neonize_bridge/contact_removal.py:34`, `neonize_bridge/contact_removal.py:40-45`, `neonize_bridge/contacts.py:326-332`, `neonize_bridge/contacts.py:48-62`
+- [P167-25](achados/P167.md) Grupo em que a conta acabou de entrar fica sem nome na ponte até a próxima conexão (provável) `neonize_bridge/group_events.py:160-180`, `neonize_bridge/system_messages.py:213-223`, `neonize_bridge/server.py:1170-1171`, `neonize_bridge/server.py:2106-2118`
+- [P167-26](achados/P167.md) Entrar em uma comunidade com a ponte ligada cria uma conversa para a própria comunidade (provável) `neonize_bridge/group_events.py:160-180`, `neonize_bridge/system_messages.py:213-223`, `neonize_bridge/server.py:1164-1171`, `neonize_bridge/server.py:2108-2115`
+- [P167-28](achados/P167.md) Uma pessoa pode constar duas vezes nas respostas de um evento, pelo número e pelo LID (não confirmado) `neonize_bridge/events.py:145`, `neonize_bridge/events.py:152-154`, `neonize_bridge/store.py:785-791`
+- [P167-29](achados/P167.md) Uma falha parcial na consulta do contato é guardada por dez minutos como se ele não fosse empresa (não confirmado) `neonize_bridge/contact_details.py:63-74`, `neonize_bridge/contact_details.py:95-106`
+- [P167-30](achados/P167.md) O segredo de um evento pode não ser lido quando a mensagem vem dentro do envelope de mensagem temporária (não confirmado) `neonize_bridge/events.py:122-127`, `neonize_bridge/msgmap.py:57-75`
 - [P168-06](achados/P168.md) Progresso do histórico de um pareamento anterior vale para o novo pareamento da mesma sessão (provável) `neonize_bridge/history_progress.py:71-75`, `neonize_bridge/history_resume.py:164-168`, `neonize_bridge/recent_conversations.py:91-100`, `neonize_bridge/server.py:2433-2445`
 - [P168-13](achados/P168.md) No macOS a memória da ponte é informada 1.024 vezes maior e, fora do Windows, nunca diminui (confirmado) `neonize_bridge/maintenance.py:60-61`
 - [P168-14](achados/P168.md) A leitura de memória no Windows usa um identificador de processo de 32 bits (não confirmado) `neonize_bridge/maintenance.py:55-59`, `client/core/process_census.py:55-62`
@@ -1767,7 +1785,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 289
+## Desempenho: 293
 
 ### .serena: 1
 
@@ -2059,12 +2077,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 
-### neonize_bridge: 32
+### neonize_bridge: 36
 
 - [P166-15](achados/P166.md) Rotas de carrinho e de comentários leem disco e banco no laço de eventos da ponte (confirmado) `neonize_bridge/comment_routes.py:93`, `neonize_bridge/comment_routes.py:102-122`, `neonize_bridge/comment_routes.py:189-190`, `neonize_bridge/commerce_cart.py:182-215`, `neonize_bridge/commerce_cart.
 - [P166-16](achados/P166.md) Cada comentário recebido relê e ordena todos os comentários do grupo (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:1055-1061`, `neonize_bridge/store.py:55`
 - [P166-23](achados/P166.md) Decodificação de arquivo em base64 roda no laço de eventos (confirmado) `neonize_bridge/chat_sending.py:89-93`, `neonize_bridge/chat_sending.py:128-164`, `neonize_bridge/authentication.py:35`
 - [P166-27](achados/P166.md) Cada mensagem de conversa temporária regrava o mesmo tempo com a trava do banco presa (confirmado) `neonize_bridge/chat_timers.py:168-183`, `neonize_bridge/chat_aliases.py:66-88`, `neonize_bridge/server.py:1127-1158`
+- [P167-19](achados/P167.md) Cada mensagem recebida regrava o apelido e faz até três consultas ao whatsmeow com a trava do banco presa (confirmado) `neonize_bridge/contact_events.py:280-298`, `neonize_bridge/contact_events.py:127-144`, `neonize_bridge/server.py:1111-1113`, `neonize_bridge/store.py:503-511`, `neonize_bridge/store.py:423-441`
+- [P167-20](achados/P167.md) Cada troca de foto avisada abre uma thread própria (confirmado) `neonize_bridge/contact_events.py:168-176`, `neonize_bridge/contact_events.py:270-278`, `neonize_bridge/contact_events.py:48-51`
+- [P167-22](achados/P167.md) Rotas de eventos e de contatos leem e gravam o banco dentro do laço da ponte (confirmado) `neonize_bridge/events.py:295-299`, `neonize_bridge/events.py:310`, `neonize_bridge/events.py:323`, `neonize_bridge/events.py:349-350`, `neonize_bridge/events.py:361`, `neonize_bridge/events.py:382`, 
+- [P167-27](achados/P167.md) Entrada em massa em um grupo consulta o whatsmeow várias vezes por pessoa na thread dos eventos (confirmado) `neonize_bridge/group_events.py:105-115`, `neonize_bridge/group_events.py:123-151`, `neonize_bridge/system_messages.py:150-172`
 - [P168-08](achados/P168.md) Ao reconectar, juntar a lista antiga de membros com a nova custa o quadrado do tamanho do grupo (confirmado) `neonize_bridge/group_receipts.py:130-142`, `neonize_bridge/server.py:2106-2116`
 - [P168-10](achados/P168.md) Recibos de quem saiu do grupo consultam o neonize de novo a cada avaliação (confirmado) `neonize_bridge/group_receipts.py:190-205`, `neonize_bridge/group_receipts.py:357-358`, `neonize_bridge/chat_aliases.py:66-87`
 - [P168-12](achados/P168.md) Depois de cada sincronização grande o programa manda a ponte Neonize fazer uma coleta de lixo que para tudo (confirmado) `neonize_bridge/maintenance.py:66-69`, `neonize_bridge/maintenance.py:111-113`, `client/core/page_heap.py:128-155`
