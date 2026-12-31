@@ -25636,8 +25636,12 @@ msgstr "Căutarea mesajelor audio fără transcriere a eșuat."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_none"
-msgid "No audio without a transcription was found."
-msgstr "Nu s-a găsit niciun mesaj audio fără transcriere."
+msgid ""
+"No audio without a transcription was found in the conversations transcribed "
+"automatically on this computer."
+msgstr ""
+"Nu s-a găsit niciun mesaj audio fără transcriere în conversațiile transcrise"
+" automat pe acest computer."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

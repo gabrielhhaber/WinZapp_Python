@@ -25266,8 +25266,12 @@ msgstr "Hledání zvuku bez přepisu se nezdařilo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_none"
-msgid "No audio without a transcription was found."
-msgstr "Nebyl nalezen žádný zvuk bez přepisu."
+msgid ""
+"No audio without a transcription was found in the conversations transcribed "
+"automatically on this computer."
+msgstr ""
+"V konverzacích přepisovaných automaticky na tomto počítači nebyl nalezen "
+"žádný zvuk bez přepisu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

@@ -924,6 +924,19 @@ def test_media_that_will_not_be_downloaded_again_is_not_asked_for(tmp_path):
     assert window.said == []
 
 
+def test_a_link_found_expired_is_not_offered_again(tmp_path):
+    from main_window.message_rules import MediaExpiredError
+
+    window = _window()
+
+    def expired(msg):
+        raise MediaExpiredError()
+
+    window.handle_audio_message = expired
+    assert window._auto_fetch_media(_audio("1"), str(tmp_path / "none"), 0.0) is False
+    assert "1" in window._media_failed_ids
+
+
 def test_the_scan_never_sorts_the_whole_history(tmp_path):
     import sqlite3
 

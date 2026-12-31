@@ -25591,8 +25591,12 @@ msgstr "A busca por áudios sem transcrição falhou."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_none"
-msgid "No audio without a transcription was found."
-msgstr "Nenhum áudio sem transcrição foi encontrado."
+msgid ""
+"No audio without a transcription was found in the conversations transcribed "
+"automatically on this computer."
+msgstr ""
+"Nenhum áudio sem transcrição foi encontrado nas conversas transcritas "
+"automaticamente neste computador."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

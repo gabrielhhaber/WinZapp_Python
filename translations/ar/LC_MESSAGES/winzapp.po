@@ -25042,8 +25042,12 @@ msgstr "فشل البحث عن المقاطع الصوتية غير المفرغ
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_none"
-msgid "No audio without a transcription was found."
-msgstr "لم يُعثر على مقاطع صوتية غير مفرغة."
+msgid ""
+"No audio without a transcription was found in the conversations transcribed "
+"automatically on this computer."
+msgstr ""
+"لم يُعثر على مقاطع صوتية غير مفرغة في المحادثات التي تُفرَّغ تلقائيًا على "
+"هذا الحاسوب."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

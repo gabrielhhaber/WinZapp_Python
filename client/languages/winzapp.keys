@@ -3935,7 +3935,7 @@
   "transcription_scan_confirm": "Received audio and video messages with no transcription: {count}. Add them all to the queue? This can take a long time.",
   "transcription_scan_dropped": "Settings was closed before the search ended. Nothing was added to the queue.",
   "transcription_scan_failed": "The search for audio with no transcription failed.",
-  "transcription_scan_none": "No audio without a transcription was found.",
+  "transcription_scan_none": "No audio without a transcription was found in the conversations transcribed automatically on this computer.",
   "transcription_scan_queued": "Messages added to the queue: {count}.",
   "transcription_scan_remove": "Old messages still waiting in the queue: {count}. Remove them from the queue?",
   "transcription_scan_removed": "Messages removed from the queue: {count}.",

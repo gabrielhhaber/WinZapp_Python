@@ -1080,7 +1080,9 @@ class TranscriptionTabMixin:
         self._transcription_substituted_field.ChangeValue(text)
         self._transcription_substituted_label.Show(bool(text))
         self._transcription_substituted_field.Show(bool(text))
-        self._transcription_substituted_field.GetParent().Layout()
+        page = self._transcription_substituted_field.GetParent()
+        page.Layout()
+        page.FitInside()  # it scrolls: its length changed
 
     def _show_transcription_cuda_status(self):
         """Put the one line about the CUDA libraries into its own field."""

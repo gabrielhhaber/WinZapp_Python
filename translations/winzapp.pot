@@ -23787,7 +23787,9 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_none"
-msgid "No audio without a transcription was found."
+msgid ""
+"No audio without a transcription was found in the conversations transcribed "
+"automatically on this computer."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

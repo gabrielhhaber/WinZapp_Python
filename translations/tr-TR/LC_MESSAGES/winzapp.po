@@ -25353,8 +25353,12 @@ msgstr "Yazıya dökülmemiş ses araması başarısız oldu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_none"
-msgid "No audio without a transcription was found."
-msgstr "Yazıya dökülmemiş ses bulunamadı."
+msgid ""
+"No audio without a transcription was found in the conversations transcribed "
+"automatically on this computer."
+msgstr ""
+"Bu bilgisayarda otomatik olarak yazıya dökülen sohbetlerde yazıya dökülmemiş"
+" ses bulunamadı."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

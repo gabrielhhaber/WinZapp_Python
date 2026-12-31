@@ -44,6 +44,7 @@ from core.transcription import (
 from coord_locks import LockTimeout
 from core import conversation_auto_ai
 from core.utils import auto_download_allows, auto_download_enabled
+from main_window.message_rules import MediaExpiredError
 from main_window.auto_transcription_queue import _OFFLINE_SECONDS, AutoTranscriptionQueueMixin
 from ui import transcription_flow
 
@@ -317,6 +318,10 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
                 self.handle_audio_message(msg)
             else:
                 self.handle_media_message(msg)
+        except MediaExpiredError:
+            # As the background downloads do: not asked for again, and not
+            # offered again by the button for old audio.
+            self._media_failed_ids[(msg.get("key") or {}).get("id", "")] = time.time()
         except Exception as exc:
             logging.info("[transcription] an automatic download raised: %s",
                          type(exc).__name__)
