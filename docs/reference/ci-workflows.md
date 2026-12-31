@@ -175,9 +175,17 @@ soon as it exists.
 - A module that prepares something expensive in a module fixture carries an
   `xdist_group`. Without one its tests are spread over the workers, and each worker
   prepares it again.
-- Each shard ends its log with the seconds of every module. `SHARD_SALT` in
-  `tests/ci_shards.py` is chosen by them, so that no shard takes much longer than the
-  others: the one chosen by the number of tests left the longest 13 s behind.
+- The suite is split into 6 shards: with 4 the longest took 118 s of pytest, with 6 it
+  comes to about 82. Each ends its log with the seconds of every module, and `SHARD_SALT`
+  in `tests/ci_shards.py` is chosen by them, so that no shard takes much longer than the
+  others.
+- A test that takes more than 180 seconds (`pytest.ini`) has the stack of every thread
+  written out. CI ends it there: it fails by name and the others go on. A shard has 15
+  minutes, where GitHub would give it 6 hours.
+- A test waits for the threads it starts, while its own stand-ins are in place. What one
+  left running posts with `wx.CallAfter` runs in the next test that handles events, in
+  the same process: a message of the pairing flow opened there and nobody closed it. It
+  showed up when the split changed which modules share a worker.
 
 ## Why the Intel Mac build was slow
 

@@ -130,7 +130,7 @@ def test_an_app_takes_the_neonize_main_compiled(workflow):
 
 
 def test_a_stable_release_compiles_its_own_neonize():
-    """docs/traps/release-integrity.md: no cache decides what a stable release carries."""
+    """In its own run, from the sources (docs/traps/release-integrity.md)."""
     asked = {path.name: (job.get("with") or {}).get("compile-neonize", "false")
              for path in WORKFLOWS for job in _load(path)["jobs"].values()
              if job.get("uses") == "./.github/workflows/build-windows.yml"}

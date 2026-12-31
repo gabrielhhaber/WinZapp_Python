@@ -176,6 +176,13 @@ def _no_real_io(monkeypatch):
     monkeypatch.setattr(connect_module, "WebSocketClient", _FakeWs)
     monkeypatch.setattr(connect_module.wx, "CallAfter", lambda fn, *a, **kw: None)
     monkeypatch.setattr(connect_module.wx, "MessageBox", lambda *a, **kw: None)
+    yield
+    # What the dialog started ends with these still in place. A pairing flow left
+    # running posted its error with the real CallAfter; the next test to handle events
+    # opened the message, and nobody closes it: a CI shard never ended (2026-12-31).
+    while running := [t for t in threading.enumerate() if t.name.startswith("connect-")]:
+        running[0].join(15)
+        assert not running[0].is_alive(), f"{running[0].name} is still running"
 
 
 class TestStartQrcodeConnectionPreservesOnRequest:

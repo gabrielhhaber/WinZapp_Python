@@ -109,6 +109,10 @@ class TestTheWorkflowsRunEveryShard:
         assert shard_job["strategy"]["matrix"]["shard"] == list(range(1, count + 1))
         assert shard_job["strategy"]["fail-fast"] is False
         assert "--run-wx-gui" in command and "-n auto" in command
+        # a test that never ends fails by name (pytest.ini has the seconds), and does
+        # not hold the job for the 6 hours GitHub allows
+        assert "-o faulthandler_exit_on_timeout=true" in command
+        assert shard_job["timeout-minutes"] <= 20
 
     @pytest.mark.parametrize("workflow", SHARDED)
     def test_the_tests_write_to_the_fast_disk(self, workflow):

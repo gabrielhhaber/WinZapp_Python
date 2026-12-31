@@ -66,6 +66,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     runs-on: windows-latest
+    timeout-minutes: 15         # it takes about 2; GitHub's own limit is 6 hours
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,7 +95,7 @@ jobs:
         env:      # on the work folder's disk: the one TEMP names is several times slower
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-        run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/6 --durations=20
+        run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/6 --durations=20 -o faulthandler_exit_on_timeout=true
 
   # The suite's single verdict, under the name every `needs: test` and the
   # branch ruleset already use: it fails when any shard did not pass.
