@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1377
+# Achados de gravidade média: 1381
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1187
+## Bugs: 1190
 
 ### .: 13
 
@@ -489,7 +489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
 - [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
-### client/core/transcription: 20
+### client/core/transcription: 23
 
 - [P066-01](achados/P066.md) Áudio que chega antes de o WinZapp registrar a volta da conexão ou da suspensão é julgado velho e nunca é transcrito (provável) `client/core/transcription/auto_queue.py:220-240`, `client/core/transcription/auto_queue.py:258-271`, `client/main_window/account_link.py:70-94`, `client/main_window/connection.py:901-906`, `client/ma
 - [P066-02](achados/P066.md) Quando a transcrição roda com outro motor ou modelo que não o escolhido, o texto é guardado mas não aparece em lugar nenhum (confirmado) `client/core/transcription/bulk.py:54-59`, `client/core/transcription/bulk.py:96-121`, `client/core/transcription/stored.py:330-359`, `client/core/transcription/preferences.py:828-833`, `client/core/t
@@ -511,6 +511,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P070-01](achados/P070.md) Um download que chegou inteiro mas não pôde ser publicado é jogado fora, e até 3 GB são baixados de novo (confirmado) `client/core/transcription/model_store.py:1090-1110`, `client/core/transcription/model_store.py:913-926`, `client/core/transcription/model_store.py:958-961`, `client/core/transcription/model_store.py:
 - [P070-02](achados/P070.md) Enquanto outra conta usa a pasta dos modelos, a janela fica muda por até 12 horas, sem dizer que está esperando (confirmado) `client/core/transcription/model_store.py:110-123`, `client/core/transcription/model_store.py:607-637`, `client/core/transcription/model_store.py:640-646`, `client/ui/dialogs/transcription_progress.py
 - [P070-03](achados/P070.md) Com a pasta dos modelos fora do ar ou sem permissão de escrita, o programa diz que o modelo não está instalado e culpa a conexão (confirmado) `client/core/transcription/model_store.py:194-214`, `client/core/transcription/model_store.py:309-325`, `client/core/transcription/model_store.py:354-367`, `client/core/transcription/model_store.py:66
+- [P071-01](achados/P071.md) Desligar "Manter o modelo carregado" com o whisper.cpp faz cada transcrição carregar uma segunda cópia, com a primeira ainda na memória (confirmado) `client/core/transcription/residency.py:109-143`, `client/core/transcription/residency.py:77-81`, `client/core/transcription/whisper_cpp_backend.py:192-207`, `client/core/transcription/whisper_cpp_bac
+- [P071-02](achados/P071.md) Com o componente em "Automático", um modelo que não serve esconde o do outro componente que serviria, e a transcrição diz que não há modelo (confirmado) `client/core/transcription/preferences.py:836-862`, `client/core/transcription/device.py:504-539`, `client/core/transcription/message_run.py:429-448`
+- [P071-03](achados/P071.md) Quando a medição da placa falha, a precisão escolhida para a placa vai para o processador, que a recusa, e a transcrição falha (confirmado) `client/core/transcription/precision.py:30-35`, `client/core/transcription/precision.py:146-153`, `client/core/transcription/precision.py:190-195`, `client/core/transcription/probe_worker.py:144-150`,
 
 ### client/data: 8
 
@@ -1257,7 +1260,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 190
+## Desempenho: 191
 
 ### .: 2
 
@@ -1343,11 +1346,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-05](achados/P064.md) A leitura dos históricos continua depois de já estar perdida, e o limite de 100 mil só é descoberto no meio (confirmado) `client/core/storage_manager/references.py:53-106`
 - [P064-06](achados/P064.md) Cada arquivo varrido é comparado com todas as raízes, e os modelos externos acrescentam centenas delas (confirmado) `client/core/storage_manager/scan.py:41-45`, `client/core/storage_manager/scan.py:71`, `client/core/storage_manager/types.py:27-31`, `client/core/storage_manager/model_roots.py:10-25`
 
-### client/core/transcription: 3
+### client/core/transcription: 4
 
 - [P066-03](achados/P066.md) Com a placa de vídeo ocupada, a fila decifra e converte o mesmo áudio a cada minuto, e baixa o mesmo status de novo (confirmado) `client/core/transcription/auto_queue.py:101`, `client/core/transcription/auto_queue.py:606-609`, `client/core/transcription/job.py:250-259`, `client/core/transcription/job.py:292-312`, `client/core/t
 - [P068-12](achados/P068.md) No processador, o faster-whisper usa só quatro linhas de execução, qualquer que seja o computador (provável) `client/core/transcription/faster_whisper_backend.py:309-312`, `client/core/transcription/whisper_cpp_cli.py:38-42`, `client/core/text_translation/local_engine.py:219-220`
 - [P069-01](achados/P069.md) Com duas contas transcrevendo ao mesmo tempo, cada áudio carrega o modelo de novo (confirmado) `client/core/transcription/machine_slot.py:201-207`, `client/core/transcription/machine_slot.py:224-243`, `client/core/transcription/residency.py:155-175`, `client/core/transcription/job.py:281-290`, 
+- [P071-04](achados/P071.md) Com o driver da placa travado, cada transcrição espera um minuto por medição, a falha não é lembrada e Cancelar só vale no fim (provável) `client/core/transcription/probe_worker.py:79-93`, `client/core/transcription/probe_worker.py:124-141`, `client/core/transcription/message_run.py:342-348`, `client/core/transcription/job.py:292-295`, 
 
 ### client/data: 3
 

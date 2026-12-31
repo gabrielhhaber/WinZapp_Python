@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2456
+# Achados de gravidade baixa: 2465
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2123
+## Bugs: 2130
 
 ### .: 40
 
@@ -971,7 +971,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
 - [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
-### client/core/transcription: 51
+### client/core/transcription: 58
 
 - [P066-04](achados/P066.md) Tirar os áudios antigos da fila e colocá-los de novo durante uma transcrição faz a mesma mensagem rodar duas vezes ou sumir da fila (confirmado) `client/core/transcription/auto_queue.py:411-426`, `client/core/transcription/auto_queue.py:457-466`, `client/core/transcription/auto_queue.py:602-626`, `client/ui/dialogs/transcription_options.py:201
 - [P066-05](achados/P066.md) A recuperação pela sincronização perde os áudios mais antigos da ausência se uma mensagem nova chegar antes dela (provável) `client/core/transcription/auto_queue.py:274-294`, `client/main_window/conversation_sync.py:306-307`, `client/main_window/conversation_sync.py:735-745`
@@ -1024,6 +1024,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P070-12](achados/P070.md) A soma da fila de downloads conta o filtro de voz uma vez para cada modelo do whisper.cpp (confirmado) `client/core/transcription/model_queue.py:107-123`, `client/core/transcription/management_whisper_cpp.py:87-88`
 - [P070-13](achados/P070.md) O log guarda o caminho completo da pasta dos modelos, com o nome de usuário do Windows (confirmado) `client/core/transcription/model_store.py:369-373`, `client/core/transcription/model_store.py:544-545`, `client/core/transcription/model_store.py:698`, `client/core/transcription/model_store.py:782`, 
 - [P070-14](achados/P070.md) `model_catalog.total_bytes()` não é usada pelo programa, e o comentário diz que ela protege a conta de espaço (confirmado) `client/core/transcription/model_catalog.py:708-718`
+- [P071-05](achados/P071.md) Placa pequena ou ocupada e nenhum modelo baixado: o programa diz que nenhum modelo cabe no computador, embora o processador rode o maior (confirmado) `client/core/transcription/preferences.py:498-522`, `client/core/transcription/preferences.py:925-952`, `client/core/transcription/preferences.py:1030-1042`
+- [P071-06](achados/P071.md) A pasta reutilizada só é posta em uso na abertura: disco ligado depois, falha de leitura ou outra conta aberta ficam sem ela, e Aplicar de novo não resolve (confirmado) `client/core/transcription/reused_runtimes.py:149-179`, `client/core/transcription/device.py:760-762`, `client/ui/dialogs/transcription_reuse.py:128-152`, `client/core/transcription/runtime_settings.p
+- [P071-09](achados/P071.md) Um lote adiado que é esvaziado não termina: o próximo começa calado e soma a contagem dos dois (confirmado) `client/core/transcription/queue_batch.py:45-71`, `client/core/transcription/auto_queue.py:457-477`, `client/core/transcription/auto_queue.py:566-585`, `client/main_window/auto_transcription_queue.py:
+- [P071-10](achados/P071.md) A conferência da pasta CUDA pode aprovar arquivos danificados, porque testa primeiro as bibliotecas do sistema (confirmado) `client/core/transcription/reused_runtimes.py:65-82`, `client/core/transcription/device.py:1021-1043`
+- [P071-11](achados/P071.md) Uma pasta do whisper.cpp só com a versão da placa é aceita e anunciada como em uso, mas o componente continua indisponível (confirmado) `client/core/transcription/reused_runtimes.py:85-105`, `client/core/transcription/reused_runtimes.py:127-136`, `client/core/transcription/whisper_cpp_backend.py:117-129`
+- [P071-12](achados/P071.md) Uma medição pedida com o programa fechando deixa um arquivo vazio na pasta temporária (confirmado) `client/core/transcription/probe_worker.py:106-118`
+- [P071-13](achados/P071.md) Na lista de idiomas, "čeština" e "íslenska" ficam depois de todos os nomes em alfabeto latino (confirmado) `client/core/transcription/preferences.py:753-771`
 
 ### client/data: 12
 
@@ -2193,7 +2200,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 333
+## Desempenho: 335
 
 ### .: 4
 
@@ -2365,11 +2372,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-26](achados/P064.md) Registros de operação e temporários de gravação se acumulam sem limite (confirmado) `client/core/storage_manager/transactions.py:90-94`, `client/core/storage_manager/transactions.py:142-147`, `client/core/storage_manager/journals.py:11-41`, `client/core/storage_manager/recovery.py:88
 - [P064-29](achados/P064.md) A chave de cada arquivo é recalculada a cada uso, na thread da janela (confirmado) `client/core/storage_manager/types.py:77-83`, `client/core/storage_manager/policy.py:178-196`, `client/core/storage_manager/transactions.py:44-54`, `client/ui/dialogs/storage_manager.py:96-139`, `clie
 
-### client/core/transcription: 3
+### client/core/transcription: 5
 
 - [P067-10](achados/P067.md) Ditado e legendas passam pelo ffmpeg um áudio que já está no formato final (confirmado) `client/core/transcription/dictation_run.py:54-60`, `client/core/call_captions_transcriber.py:43-47`, `client/core/transcription/job.py:250-254`, `client/core/transcription/audio_prep.py:115-153`
 - [P067-11](achados/P067.md) Um modelo do whisper.cpp guardado em rede fora do ar atrasa toda transcrição, mesmo a que não o usa (provável) `client/core/transcription/external_ggml.py:176-190`, `client/core/transcription/message_run.py:369-382`, `client/core/transcription/external_models.py:889-913`
 - [P070-06](achados/P070.md) Cada áudio que chega ou termina regrava a lista inteira de transcrições pendentes (confirmado) `client/core/transcription/pending_store.py:106-110`, `client/core/transcription/pending_store.py:134-146`, `client/core/database.py:459-461`, `client/main_window/auto_transcription_queue.py:208-218`
+- [P071-07](achados/P071.md) Uma pasta reutilizada em rede fora do ar pode segurar a abertura do WinZapp (provável) `client/core/transcription/reused_runtimes.py:149-167`, `client/core/transcription/device.py:760-762`, `client/main_window/settings.py:567-568`, `client/ui/dialogs/transcription_whisper_cpp.py:186`, `
+- [P071-08](achados/P071.md) Cada mensagem da fila automática inicia um processo novo só para medir a placa (confirmado) `client/core/transcription/probe_worker.py:79-93`, `client/core/transcription/gpu_gate.py:73-78`, `client/core/transcription/gpu_gate.py:109-126`, `client/core/transcription/message_run.py:165-167`
 
 ### client/data: 1
 
