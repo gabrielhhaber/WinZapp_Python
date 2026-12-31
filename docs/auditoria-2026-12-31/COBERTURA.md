@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 111 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 113 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1566,7 +1566,7 @@ Partes concluídas: 111 de 190. "Lido" quer dizer que o revisor da parte declaro
 
 - `client/ui/dialogs/emoji_picker.py` linhas 1-1033 de 2904
 
-### P140 (client/ui/dialogs): pendente
+### P140 (client/ui/dialogs): [concluída, 19 achados](achados/P140.md)
 
 - `client/ui/dialogs/emoji_picker.py` linhas 994-2904 de 2904
 - `client/ui/dialogs/engine_picker.py` linhas 1-66 de 66
@@ -1637,11 +1637,11 @@ Partes concluídas: 111 de 190. "Lido" quer dizer que o revisor da parte declaro
 
 - `client/ui/dialogs/settings_dialog.py` linhas 1-1985 de 5712
 
-### P146 (client/ui/dialogs): pendente
+### P146 (client/ui/dialogs): [concluída, 24 achados](achados/P146.md)
 
 - `client/ui/dialogs/settings_dialog.py` linhas 1946-3886 de 5712
 
-### P147 (client/ui/dialogs): pendente
+### P147 (client/ui/dialogs): [em andamento, 20 achados](achados/P147.md)
 
 - `client/ui/dialogs/settings_dialog.py` linhas 3847-5712 de 5712
 - `client/ui/dialogs/settings_lazy.py` linhas 1-467 de 467

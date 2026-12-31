@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1783
+# Achados de gravidade baixa: 1826
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1527
+## Bugs: 1567
 
 ### .serena: 8
 
@@ -1525,21 +1525,34 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 21
+### client/ui/dialogs: 61
 
-- [P137-19](achados/P137.md) Participante sem número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1093-1106`, `client/ui/dialogs/conversation_data_dialog.py:1229`, `client/main_window/identity.py:1052-1056`
+- [P137-19](achados/P137.md) Participante sem número conhecido aparece com o código interno na coluna Telefone (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1093-1106`, `client/ui/dialogs/conversation_data_dialog.py:1229`, `client/main_window/identity.py:1079-1083`
 - [P137-20](achados/P137.md) O nome da pessoa ou do grupo é anunciado com o rótulo Conversas (confirmado) `client/ui/dialogs/conversation_data_dialog.py:956`, `client/ui/dialogs/conversation_data_dialog.py:1174`, `client/ui/dialogs/conversation_data_dialog.py:659`
 - [P137-21](achados/P137.md) A aba Participantes não diz que está carregando nem que falhou (confirmado) `client/ui/dialogs/conversation_data_dialog.py:653-673`, `client/ui/dialogs/conversation_data_dialog.py:1251-1253`, `client/ui/dialogs/conversation_data_dialog.py:903-906`, `client/ui/dialogs/conversa
 - [P137-22](achados/P137.md) Enter em um participante sem número conhecido não faz nem diz nada (confirmado) `client/ui/dialogs/conversation_data_dialog.py:2047-2062`
-- [P137-23](achados/P137.md) Espaço no meio da busca por letras abre a conversa de outro participante (provável) `client/ui/dialogs/conversation_data_dialog.py:2064-2075`, `client/ui/dialogs/common_groups_tab.py:122-127`
+- [P137-23](achados/P137.md) Espaço no meio da busca por letras abre a conversa de outro participante (provável) `client/ui/dialogs/conversation_data_dialog.py:2064-2075`, `client/ui/dialogs/common_groups_tab.py:110-115`
 - [P137-24](achados/P137.md) O menu e o botão anunciam Ctrl+S para Salvar como, mas só Ctrl+Shift+S funciona na lista (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1770-1772`, `client/ui/dialogs/conversation_data_dialog.py:1837-1838`, `client/ui/dialogs/conversation_data_dialog.py:769-772`, `client/ui/accessible.py:
-- [P137-25](achados/P137.md) Mídia fora do trecho carregado não pode ser apagada pela aba que a lista (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1599-1622`, `client/ui/dialogs/conversation_data_dialog.py:1720-1736`, `client/ui/conversation_panel/delete_flow.py:41-60`
+- [P137-25](achados/P137.md) Mídia fora do trecho carregado não pode ser apagada pela aba que a lista (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1599-1622`, `client/ui/dialogs/conversation_data_dialog.py:1720-1736`, `client/ui/conversation_panel/delete_flow.py:42-55`
 - [P137-26](achados/P137.md) O filtro Baixadas não percebe o que foi baixado ou apagado com a janela aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1512-1514`, `client/ui/dialogs/conversation_data_dialog.py:1516-1539`, `client/ui/dialogs/conversation_data_dialog.py:1328-1330`
 - [P137-27](achados/P137.md) Linhas longas da aba Mídia perdem o tamanho do arquivo, e no modo de caixa de listagem perdem também o fim (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1343-1349`, `client/ui/dialogs/conversation_data_dialog.py:1402-1414`, `client/ui/conversation_panel/message_rendering.py:1385-1405`, `client/ui/conversa
 - [P137-28](achados/P137.md) O som de amostra continua tocando se a janela fecha por outro caminho que não Voltar ou Esc (provável) `client/ui/dialogs/conversation_data_dialog.py:265-277`, `client/ui/dialogs/conversation_data_dialog.py:242-263`, `client/ui/dialogs/conversation_data_dialog.py:1632-1636`, `client/ui/dialogs/conversa
 - [P137-31](achados/P137.md) Conversa guardada sem o bloco de mensagens impede a janela de abrir (provável) `client/ui/dialogs/conversation_data_dialog.py:1317-1321`, `client/ui/dialogs/conversation_data_dialog.py:826`, `client/main_window/sync.py:684-694`
 - [P137-32](achados/P137.md) Falha ao ler o histórico de mídias passa por lista completa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1499-1511`, `client/ui/dialogs/conversation_data_dialog.py:1541-1552`, `client/ui/dialogs/conversation_data_dialog.py:1302-1321`
 - [P137-34](achados/P137.md) Os dados de um canal do WhatsApp são mostrados como os de uma pessoa (confirmado) `client/ui/dialogs/conversation_data_dialog.py:161-188`, `client/ui/dialogs/conversation_data_dialog.py:954-958`, `client/ui/dialogs/conversation_data_dialog.py:348-357`, `client/core/utils.py:2029-20
+- [P140-05](achados/P140.md) Em inglês a busca não conhece os nomes comuns: "red heart", "poop" e "facepalm" não acham nada (confirmado) `client/ui/dialogs/emoji_picker.py:33-36`, `client/ui/dialogs/emoji_picker.py:2151-2156`, `client/ui/dialogs/emoji_picker.py:2120-2127`
+- [P140-06](achados/P140.md) Em turco, buscar "el" (mão) ou "para" (dinheiro) não traz nada, porque são tidas como palavras de ligação (confirmado) `client/ui/dialogs/emoji_picker.py:2132-2139`, `client/ui/dialogs/emoji_picker.py:2519-2522`
+- [P140-07](achados/P140.md) Colar um emoji com tom de pele, uma família ou um símbolo sem o seletor de variação não encontra nada (confirmado) `client/ui/dialogs/emoji_picker.py:2410-2432`, `client/ui/dialogs/emoji_picker.py:2536-2540`, `client/ui/dialogs/emoji_picker.py:2375-2380`
+- [P140-08](achados/P140.md) Emojis da categoria "Mais usados" somem quando se busca pelo nome da categoria verdadeira (confirmado) `client/ui/dialogs/emoji_picker.py:2530-2536`
+- [P140-09](achados/P140.md) A quantidade de resultados e o "Nenhum emoji encontrado" não são falados (provável) `client/ui/dialogs/emoji_picker.py:2697-2705`, `client/ui/dialogs/emoji_picker.py:2785-2794`, `client/ui/dialogs/emoji_picker.py:2872-2876`
+- [P140-10](achados/P140.md) Os atalhos de tom de pele trocados nas Configurações não valem na lista de reações rápidas (confirmado) `client/ui/dialogs/emoji_picker.py:2828-2842`, `client/ui/conversation_panel/reactions.py:104-120`, `client/core/shortcut_catalog.py:405-406`
+- [P140-11](achados/P140.md) Em italiano a categoria "Bandeiras" dos emojis se chama "Note speciali" (confirmado) `translations/it/LC_MESSAGES/winzapp.po:9237-9239`, `client/ui/dialogs/emoji_picker.py:2633-2636`
+- [P140-14](achados/P140.md) No Neonize, editar ou cancelar um evento desmarca "Permitir acompanhantes" (provável) `neonize_bridge/events.py:252-272`, `neonize_bridge/events.py:392-394`, `client/ui/dialogs/event_dialog.py:89-93`
+- [P140-15](achados/P140.md) O erro de data do evento não diz qual dos quatro campos está errado, e a mensagem do início vazio nunca aparece (confirmado) `client/ui/dialogs/event_dialog.py:123-141`, `client/ui/dialogs/event_dialog.py:107-110`, `client/core/events.py:268-269`
+- [P140-16](achados/P140.md) A janela do evento diz que não leu as respostas e, logo depois, que ninguém vai (confirmado) `client/ui/dialogs/event_dialog.py:242-247`
+- [P140-17](achados/P140.md) O número de quem vai é um na linha da conversa e outro na janela do evento (confirmado) `client/ui/dialogs/event_dialog.py:234-247`, `client/core/events.py:109-116`, `client/core/events.py:151-154`
+- [P140-18](achados/P140.md) A explicação do motor de conexão manda a pessoa manter uma ponte rodando na porta 6300, o que não é mais assim (confirmado) `client/ui/dialogs/engine_picker.py:21`, `client/ui/dialogs/engine_picker.py:33`, `translations/pt-BR/LC_MESSAGES/winzapp.po` (`connection_engine_hint`), `client/core/connection_engine.py:97-120`, `cl
+- [P140-19](achados/P140.md) A pergunta do primeiro uso mostra o botão Cancelar em inglês (provável) `client/ui/dialogs/engine_picker.py:55-59`, `client/ui/conversation_panel/contact_messages.py:140`, `client/ui/call_link_dialog.py:126`, `client/ui/dialogs/community_admin.py:34`, `client/ui/dialogs/o
 - [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
 - [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
 - [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`
@@ -1548,6 +1561,33 @@ Cada linha leva ao arquivo com o achado completo.
 - [P145-11](achados/P145.md) Gravar Alt+letra como atalho global pode acionar outra opção da página (não confirmado) `client/ui/dialogs/settings_dialog.py:176-215`, `client/ui/dialogs/settings_dialog.py:665-668`
 - [P145-12](achados/P145.md) O texto do campo do atalho global pode ser trocado por colagem ou ditado sem mudar o atalho (provável) `client/ui/dialogs/settings_dialog.py:151-179`
 - [P145-13](achados/P145.md) `ensure_default_settings_file()` não é usada pelo programa (confirmado) `client/ui/dialogs/settings_dialog.py:230-257`, `tests/test_settings_sync.py:87-94`
+- [P146-09](achados/P146.md) Passar por Neonize na lista de motores apaga o endereço digitado do servidor personalizado (confirmado) `client/ui/dialogs/settings_dialog.py:3624-3633`
+- [P146-10](achados/P146.md) Desistir de uma troca de motor antes de reiniciar pede um reinício que não é preciso (confirmado) `client/ui/dialogs/settings_dialog.py:2434-2440`, `client/ui/dialogs/settings_dialog.py:4399-4413`, `client/ui/dialogs/settings_dialog.py:3636-3639`
+- [P146-11](achados/P146.md) Um pacote que sumiu por um momento perde as opções e deixa de ser o escolhido no primeiro OK (confirmado) `client/ui/dialogs/settings_dialog.py:3347-3374`, `client/ui/dialogs/settings_dialog.py:4935-4936`
+- [P146-12](achados/P146.md) O campo de caminho e o botão Ouvir dos sons de edição mostram um arquivo diferente do que toca (confirmado) `client/ui/dialogs/settings_dialog.py:3400-3422`, `client/ui/dialogs/sound_event_files.py:54-72`, `client/core/sound_system.py:957-967`, `client/main_window/settings.py:1652-1653`
+- [P146-13](achados/P146.md) A prévia do toque "Padrão" ignora o arquivo escolhido para mensagens em segundo plano (confirmado) `client/ui/dialogs/settings_dialog.py:3831-3834`, `client/core/alert_tones.py:97-113`, `client/main_window/settings.py:1725-1738`, `client/ui/dialogs/conversation_data_dialog.py:532-540`
+- [P146-14](achados/P146.md) Dois pacotes com o mesmo nome aparecem iguais na lista (confirmado) `client/ui/dialogs/settings_dialog.py:3338-3345`, `client/ui/dialogs/settings_dialog.py:5542-5545`, `client/core/sound_system.py:1187-1194`
+- [P146-15](achados/P146.md) Um espaço antes do caminho do som passa na validação e depois o som é ignorado (confirmado) `client/ui/dialogs/settings_dialog.py:3733-3741`, `client/ui/dialogs/settings_dialog.py:4214-4215`, `client/core/sound_system.py:1094-1095`
+- [P146-16](achados/P146.md) Tocar no texto do campo de caminho transforma o arquivo do pacote em escolha da pessoa (confirmado) `client/ui/dialogs/settings_dialog.py:3400-3422`, `client/ui/dialogs/settings_dialog.py:3733-3741`
+- [P146-17](achados/P146.md) "Ativar todos" e "Desativar todos" os sons não dizem nada e reescrevem a lista linha a linha (confirmado) `client/ui/dialogs/settings_dialog.py:3743-3749`, `client/ui/dialogs/settings_dialog.py:3963-3970`
+- [P146-18](achados/P146.md) O tipo de arquivo na janela de importar pacote aparece em inglês em todos os idiomas (confirmado) `client/ui/dialogs/settings_dialog.py:3574`
+- [P146-19](achados/P146.md) Marcar os tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4322`, `client/ui/dialogs/settings_dialog.py:4366-4375`, `client/ui/dialogs/settings_dialog.py:1403-1434`, 
+- [P146-20](achados/P146.md) O botão Aplicar aparece quando a escolha foi recusada e voltou ao que era (confirmado) `client/ui/dialogs/settings_dialog.py:3614-3623`, `client/ui/dialogs/settings_dialog.py:3429-3450`, `client/ui/dialogs/settings_dialog.py:3477-3483`
+- [P146-21](achados/P146.md) Sem nenhum pacote de sons na pasta, o OK das Configurações dá erro (provável) `client/ui/dialogs/settings_dialog.py:3350-3356`, `client/ui/dialogs/settings_dialog.py:3373`, `client/ui/dialogs/settings_dialog.py:3723`, `client/ui/dialogs/settings_dialog.py:3744`, `client/ui/dial
+- [P146-22](achados/P146.md) Um valor nulo em settings.json derruba a página inteira, e o que se muda nela é descartado sem aviso (provável) `client/ui/dialogs/settings_dialog.py:2683`, `client/ui/dialogs/settings_dialog.py:2699-2702`, `client/ui/dialogs/settings_dialog.py:2714-2719`, `client/ui/dialogs/settings_dialog.py:2776-2788`, `clie
+- [P146-24](achados/P146.md) Desbloquear o cofre nas Configurações desativa o botão que está com o foco (não confirmado) `client/ui/dialogs/settings_dialog.py:3678-3683`, `client/ui/dialogs/settings_dialog.py:3222-3226`
+- [P147-07](achados/P147.md) Mudar o status de entrega na lista, "ontem", "encaminhada" e "favorita" não atualiza o que está na tela (confirmado) `client/ui/dialogs/settings_dialog.py:4538-4542`, `client/ui/dialogs/settings_dialog.py:4553-4556`, `client/ui/dialogs/settings_dialog.py:5034-5090`, `client/ui/dialogs/messages_checklists.py:10-16`, 
+- [P147-08](achados/P147.md) A caixa "mostrar contagem de itens" aparece fora do lugar, porque o layout refeito é o de outra página (provável) `client/ui/dialogs/settings_dialog.py:5595-5602`, `client/ui/dialogs/settings_dialog.py:1808-1813`, `client/ui/dialogs/settings_dialog.py:5646-5650`
+- [P147-09](achados/P147.md) Ligar a cópia com o WinZapp aberto não aumenta a rolagem da página Conexão (provável) `client/ui/dialogs/settings_dialog.py:3990-3999`, `client/ui/dialogs/settings_dialog.py:4174-4176`, `client/ui/dialogs/settings_dialog.py:1636-1638`, `client/ui/dialogs/settings_pages.py:57-69`
+- [P147-10](achados/P147.md) Trocar o idioma e aplicar deixa partes da janela no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:5163-5206`, `client/ui/dialogs/settings_dialog.py:5147-5157`, `client/ui/dialogs/settings_dialog.py:485-501`, `client/ui/dialogs/settings_dialog.py:536-551`, `cli
+- [P147-11](achados/P147.md) O campo de horas da cópia do perfil deixado vazio e confirmado com Enter grava o valor mínimo (provável) `client/ui/dialogs/settings_dialog.py:4844-4848`, `client/ui/dialogs/settings_dialog.py:4169-4186`, `client/ui/dialogs/settings_dialog.py:4881`, `client/ui/dialogs/settings_dialog.py:4825`, `client/ui
+- [P147-12](achados/P147.md) Endereço do servidor em branco dá erro, mas o foco vai para um campo de outra página (confirmado) `client/ui/dialogs/settings_dialog.py:4105-4125`
+- [P147-13](achados/P147.md) Um som com arquivo inválido em outro pacote é salvo sem aviso (confirmado) `client/ui/dialogs/settings_dialog.py:4209-4226`, `client/ui/dialogs/settings_dialog.py:4935`, `client/ui/dialogs/settings_dialog.py:3485-3492`
+- [P147-14](achados/P147.md) Salvar os sons apaga os ajustes de um pacote que não foi encontrado nesta abertura (confirmado) `client/ui/dialogs/settings_dialog.py:4935-4936`, `client/ui/dialogs/settings_dialog.py:3107-3111`, `client/ui/dialogs/settings_dialog.py:3358-3371`
+- [P147-15](achados/P147.md) Uma página que falhou ao carregar continua na tela, e o que se muda nela é descartado em silêncio (confirmado) `client/ui/dialogs/settings_lazy.py:317-323`, `client/ui/dialogs/settings_lazy.py:333-339`, `client/ui/dialogs/settings_lazy.py:119-126`, `client/ui/dialogs/settings_dialog.py:2673-3175`
+- [P147-16](achados/P147.md) O aviso de reinício aparece de novo ao voltar à opção que está em uso (confirmado) `client/ui/dialogs/settings_dialog.py:4399-4404`, `client/ui/dialogs/settings_dialog.py:5693-5702`, `client/core/connection_engine.py:172-174`
+- [P147-17](achados/P147.md) Na primeira configuração do servidor personalizado, mudar uma opção que repinta a lista faz o OK falhar (confirmado) `client/ui/dialogs/settings_dialog.py:5055-5060`, `client/ui/dialogs/settings_dialog.py:5071-5090`, `client/main_window/settings.py:114-130`, `client/main.py:783`, `client/main.py:1453`, `client/main_
+- [P147-19](achados/P147.md) Boa parte da validação nunca pode recusar nada (confirmado) `client/ui/dialogs/settings_dialog.py:4057-4103`, `client/ui/dialogs/settings_dialog.py:4127-4199`, `client/ui/dialogs/settings_dialog.py:5632-5635`, `client/ui/dialogs/numeric_fields.py:67-71`
 
 ### neonize_bridge: 15
 
@@ -1567,7 +1607,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P174-27](achados/P174.md) Mensagens do mesmo segundo vindas do histórico podem ficar em ordem invertida (não confirmado) `neonize_bridge/store.py:960-968`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/store.py:568-577`
 - [P174-28](achados/P174.md) Falha real ao acrescentar uma coluna na abertura é tratada como coluna que já existe (provável) `neonize_bridge/store.py:222-277`
 
-## Desempenho: 256
+## Desempenho: 259
 
 ### .serena: 1
 
@@ -1849,10 +1889,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 2
+### client/ui/dialogs: 5
 
-- [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:18-34`, `client/ui/dialogs/conversation_data_dia
-- [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:62-67`
+- [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
+- [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
+- [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
+- [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
+- [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 
 ### neonize_bridge: 4
 

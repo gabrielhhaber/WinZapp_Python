@@ -134,7 +134,7 @@ Cada linha leva ao arquivo com o achado completo.
 
 ### client/ui/dialogs: 2
 
-- [P137-01](achados/P137.md) Aba Mídia de uma conversa que não está aberta responde, reage e favorita na conversa que está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1814`, `client/ui/dialogs/conversation_data_dialog.py:1851-1862`, `client/ui/conversation_panel/message_menu.py:801-815`, `client/ui/conversation_pa
+- [P137-01](achados/P137.md) Aba Mídia de uma conversa que não está aberta responde, reage e favorita na conversa que está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1814`, `client/ui/dialogs/conversation_data_dialog.py:1851-1862`, `client/ui/conversation_panel/message_menu.py:801-814`, `client/ui/conversation_pa
 - [P137-02](achados/P137.md) Ao abrir os dados de um contato, o foco é levado para a Visão geral mesmo se a pessoa já está em outra aba (confirmado) `client/ui/dialogs/conversation_data_dialog.py:989-990`, `client/ui/dialogs/conversation_data_dialog.py:217-220`, `client/ui/dialogs/conversation_data_dialog.py:1962`, `client/ui/dialogs/conversation_
 
 ### neonize_bridge: 1
