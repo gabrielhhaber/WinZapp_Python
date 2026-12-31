@@ -2,14 +2,16 @@
 """Build a self-contained WinZapp.app for macOS (Apple Silicon or Intel —
 whichever Mac runs the build).
 
-    python3 macos/build_app.py [--no-deps] [--no-api] [--no-bridge] [--zip] [--install | --install-only]
+    python3 macos/build_app.py [--no-deps] [--no-api] [--no-bridge] [--zip [--zip-level N]] [--install | --install-only]
 
 Steps
   1. Python deps into .pydeps/ (requirements.txt minus Windows-only pins).
   2. Node.js (the version client/node_download_config.py pins) and ffmpeg
      (pinned below), both SHA-256 checked.
+     Downloaded, with Sparkle (step 6), while pip installs step 1.
   3. setup_api.py with that Node -> client/api (WPPConnect server + its
-     headless Chrome).
+     headless Chrome), in a child process beside step 4; its output is in
+     macos/build/api.log, and in the build's own once it ends.
   4. PyInstaller -> macos/dist/WinZapp.app (runtime hook installs winzapp_mac).
   4b. The Neonize bridge, frozen, into Contents/Resources/neonize_bridge
      (bridge_bundle.py: neonize's dylib is compiled from source, so this needs
@@ -27,7 +29,8 @@ Steps
      WinZapp-macOS-provenance-<arch>.json when HEAD is the commit our
      repository's release tag points at (winzapp_mac/provenance.py; the
      tag and commit are also written to Info.plist as WinZappReleaseTag and
-     WinZappSourceCommit).
+     WinZappSourceCommit). --zip-level: how hard to compress it; 1 is what
+     CI's test builds use, a release leaves ditto's default.
      --install: the app into /Applications (only while WinZapp is not running).
 
 Requires Homebrew's portaudio (brew install portaudio) for PyAudio, and Go
@@ -49,6 +52,7 @@ import sys
 import tarfile
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Also when loaded as a module by path (appcast.py's sign_update_tool(), the
@@ -58,6 +62,7 @@ if HERE not in sys.path:
 
 import bridge_bundle     # noqa: E402  (macos/, beside this script)
 import runtime_prune     # noqa: E402
+from winzapp_tools.background_command import BackgroundCommand     # noqa: E402  (bridge_bundle put the root on sys.path)
 ROOT = os.path.dirname(HERE)
 CLIENT = os.path.join(ROOT, "client")
 PYDEPS = os.path.join(ROOT, ".pydeps")
@@ -414,11 +419,22 @@ def sparkle_plist(source, arch=ARCH):
 
 
 # 3 ------------------------------------------------------------------------
-def build_api(node_dir):
-    step("WPPConnect server (setup_api.py)")
+def start_api(node_dir):
+    """Starts building client/api and returns at once. PyInstaller reads nothing
+    of it (the app gets it in bundle_runtime), so the two run side by side: on
+    an Intel runner they were 220 and 320 seconds, one after the other."""
+    step("WPPConnect server: building in the background (macos/build/api.log)")
     env = env_with_pydeps()
     env["PATH"] = os.path.join(node_dir, "bin") + os.pathsep + env["PATH"]
-    run([sys.executable, os.path.join(ROOT, "setup_api.py")], env=env, cwd=ROOT)
+    return BackgroundCommand([sys.executable, "-u", os.path.join(ROOT, "setup_api.py")],
+                             os.path.join(BUILD, "api.log"), env=env, cwd=ROOT)
+
+
+def finish_api(building):
+    """Waits for start_api's build. Exits when it failed: bundle_runtime must
+    not ship an older or half-made client/api."""
+    step("WPPConnect server (setup_api.py)")
+    building.finish("setup_api.py")
     if not os.path.isdir(os.path.join(CLIENT, "api", "dist")):
         sys.exit("setup_api.py did not produce client/api/dist")
 
@@ -762,12 +778,13 @@ def notarize():
     return True
 
 
-def make_zip():
+def make_zip(level=None):
     out = os.path.join(DIST, f"WinZapp-macOS-{ARCH}.zip")
     step(f"Release archive -> {os.path.relpath(out, ROOT)}")
     if os.path.exists(out):
         os.remove(out)
-    run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", APP, out])
+    compression = [] if level is None else ["--zlibCompressionLevel", str(level)]
+    run(["ditto", "-c", "-k", "--sequesterRsrc", *compression, "--keepParent", APP, out])
     return out
 
 
@@ -808,6 +825,8 @@ def main():
                     help="leave the Neonize bridge out (no Go needed; WPPConnect only)")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--zip", action="store_true", help="also write a release .zip")
+    ap.add_argument("--zip-level", type=int, choices=range(10), metavar="0-9",
+                    help="compression of --zip (default: ditto's own)")
     ap.add_argument("--install-only", action="store_true",
                     help="install the last build (macos/dist) without rebuilding")
     a = ap.parse_args()
@@ -829,23 +848,29 @@ def main():
         bridge_bundle.require_go()
         step("Neonize bridge: freezing in the background (macos/build/bridge.log)")
         freezing = bridge_bundle.start(BUILD)
+    # One after the other, in the order the build needs them. result() below
+    # raises here what stopped a download, a sys.exit included.
+    downloads = ThreadPoolExecutor(max_workers=1, thread_name_prefix="downloads")
+    node, ffmpeg, sparkle = [downloads.submit(fetch) for fetch in
+                             (node_runtime, fetch_ffmpeg, fetch_sparkle)]
+    downloads.shutdown(wait=False)
     if not a.no_deps:
         python_deps()
-    node_dir = node_runtime()
-    fetch_ffmpeg()
-    if not a.no_api:
-        build_api(node_dir)
-    sparkle_dir = fetch_sparkle()
+    node_dir = node.result()
+    ffmpeg.result()             # PyInstaller collects it from macos/lib
+    building = None if a.no_api else start_api(node_dir)
     pyinstaller()
     if freezing is not None:
         step("Neonize bridge -> Contents/Resources/neonize_bridge")
         bridge_bundle.finish(freezing, APP, ARCH)
+    if building is not None:
+        finish_api(building)
     bundle_runtime(node_dir)
-    embed_sparkle(sparkle_dir)
+    embed_sparkle(sparkle.result())
     finish_bundle(source)
     notarize()
     if a.zip:
-        write_provenance(source, make_zip())
+        write_provenance(source, make_zip(a.zip_level))
     if a.install:
         install()
     print("\nDone.")

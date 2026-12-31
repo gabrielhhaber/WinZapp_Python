@@ -55,9 +55,19 @@ def parse_shard(value):
 SHARD_SALT = "22"
 
 
+#: {shards: {module: shard}}: what the hash alone places badly. One fixture of
+#: this module stores a whole account for ~155 s, more than any other shard's
+#: worker has to do; the hash put it on shard 2, already the fullest. Over ten
+#: runs (2026-12-30) the shards took 152 / 228 / 157 / 147 s; it goes to the last.
+PINNED = {4: {"test_large_account_database_load.py": 4}}
+
+
 def shard_of(module_name, count) -> int:
     """The shard (1-based) a test module belongs to, out of *count*. Stable:
     the same file always lands on the same shard, on every machine."""
+    pinned = PINNED.get(count, {}).get(module_name)
+    if pinned is not None:
+        return pinned
     return zlib.crc32((SHARD_SALT + module_name).encode("utf-8")) % count + 1
 
 

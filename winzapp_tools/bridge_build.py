@@ -137,3 +137,14 @@ def stage(frozen: Path, staging: Path) -> int:
     # framework, and a copied target breaks the bundle's code signature
     shutil.copytree(frozen, destination, symlinks=True)
     return sum(1 for item in destination.rglob("*") if item.is_file())
+
+
+def main(argv=None) -> None:
+    """``python -m winzapp_tools.bridge_build <root> <out>``: the child build.py
+    starts when it freezes the bridge beside the app."""
+    root, out_root = sys.argv[1:] if argv is None else argv
+    print(build(Path(root), Path(out_root), log=lambda *a: print(*a, flush=True)), flush=True)
+
+
+if __name__ == "__main__":
+    main()

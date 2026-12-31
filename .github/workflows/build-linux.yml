@@ -62,7 +62,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             libgtk-3-dev libgirepository1.0-dev libcairo2-dev \
             portaudio19-dev libsdl2-dev libnotify-bin speech-dispatcher \
-            v4l-utils libspeexdsp1 ffmpeg xvfb
+            v4l-utils libspeexdsp1 ffmpeg xvfb pigz
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -70,7 +70,8 @@ jobs:
           cache: false
 
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -80,6 +81,18 @@ jobs:
 
       - name: Build WinZapp for Linux
         run: python linux/build_app.py --tarball
+
+      # Only main saves it: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
       # After the build: .pydeps holds pytest and wxPython.
       - name: Linux layer tests
@@ -101,3 +114,4 @@ jobs:
           path: linux/dist/WinZapp-linux-*.tar.gz
           if-no-files-found: error
           retention-days: 14
+          compression-level: 0        # a .tar.gz is compressed already

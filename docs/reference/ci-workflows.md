@@ -99,15 +99,23 @@ A cache saved by a pull request is seen by that pull request only; one saved on
 least recently used entry.
 
 - **Go** (neonize, whatsmeow, SQLite): one key per system and architecture, used by
-  every job that compiles neonize. `neonize-dll.yml` and the alpha save it on
-  `main`. A pull request that changes no patch finds an exact match and saves
-  nothing. Until 2026-12-29 the Mac app used a key of its own, which `main` never
+  every job that compiles neonize. `neonize-dll.yml`, `build-linux.yml` and the
+  alpha save it, only on `main`: pull requests restore it
+  (`actions/cache/restore`) and never save. On 2026-12-30 one pull request that
+  changed patches held 25 copies of 200 to 370 MB, about 8 of the 10 GB, readable
+  by nobody else, and the repository was over the limit. The price is that each
+  commit of such a pull request compiles its changed packages again. Until 2026-12-29 the Mac app used a key of its own, which `main` never
   saved: each pull request compiled everything from nothing, at the same time as
   the rest of the build, and left two copies of 214 MB.
 - **`node_modules`** (Windows build): keyed by `client/api_patches/package.json` and
   `client/wpp_minimum_version.txt`.
-- No pip or npm cache on the Mac: that workflow never runs on `main`, so each pull
-  request would start without one and save its own.
+- **Python on the Mac**: pip's downloads and the binaries PyInstaller already
+  prepared and signed, for the app and for the bridge, keyed by the requirements
+  and `macos/build_app.py`. PyInstaller compares contents before it reuses one.
+  `build-macos.yml` runs on `main` too (since 2026-12-31), so every pull request
+  finds them there.
+- No npm cache on the Mac: the server is built beside PyInstaller, which takes
+  longer, so restoring one would only delay both.
 
 `tests/test_workflow_inputs.py` checks that a key names files that exist and that
 the Go keys are the same everywhere.
@@ -118,6 +126,21 @@ the Go keys are the same everywhere.
 needs both. A red suite costs a build nobody downloads and publishes nothing.
 `test-build.yml` still builds after the suite: its artifact can be downloaded as
 soon as it exists.
+
+## Steps that run beside each other
+
+- **Mac** (`macos/build_app.py`): Node, ffmpeg and Sparkle download while pip
+  installs; the WPPConnect server is built while PyInstaller freezes the app; the
+  Neonize bridge is frozen beside all of it. Their logs, `macos/build/api.log` and
+  `bridge.log`, appear when they fail, the server's always.
+- **Windows** (`build.py`): the bridge is frozen beside the client, on CI only (a
+  maintainer's machine also runs WinZapp and a screen reader), and the installer's
+  payload and the portable zip are compressed at the same time.
+- **Linux**: `pigz` writes the `.tar.gz` on every CPU. Python's own took 122 of
+  the build's 261 s.
+- An artifact that is already compressed is uploaded with `compression-level: 0`.
+- `tests/ci_shards.py` pins the one module the hash placed badly: a fixture of
+  ~155 s on the fullest shard kept it at 228 s against 147 to 157 s for the others.
 
 ## Why the Intel Mac build was slow
 
@@ -133,5 +156,9 @@ depend on us, in one slow Intel run of 1663 s:
 | Compiling neonize beside all of the above | the whole build slower | the shared Go cache |
 
 The next run of the same build, with these in place, took 825 s on Intel (676 s in
-the build itself) and 271 s on Apple Silicon. What is left is downloads, PyInstaller,
-the server's own `npm install` and compressing the app.
+the build itself) and 271 s on Apple Silicon.
+
+On 2026-12-30 it took 958 s on Intel and 372 s on Apple Silicon. On Intel:
+PyInstaller 323 s, the server 220 s, the macOS tests 66 s, compressing the app 57 s,
+pip 53 s, Sparkle 34 s, one after the other. That is what the section above
+overlaps. PyInstaller is now what sets the time.

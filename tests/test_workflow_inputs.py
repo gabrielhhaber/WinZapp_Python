@@ -52,7 +52,7 @@ def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
         for job in workflow["jobs"].values():
             legs = ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]
             for step in job.get("steps") or []:
-                if not str(step.get("uses", "")).startswith("actions/cache@") \
+                if not str(step.get("uses", "")).startswith("actions/cache/restore@") \
                         or "go/pkg/mod" not in step["with"]["path"]:
                     continue
                 for leg in legs:
@@ -68,11 +68,42 @@ def test_every_job_that_compiles_neonize_shares_one_cache_per_system():
     assert not any("matrix." in key for _, _, key in keys)
 
 
-def test_main_saves_the_cache_the_linux_pull_requests_restore():
-    """Only this workflow uses the Linux Go cache, so it has to run on main."""
-    on = _load(ROOT / ".github" / "workflows" / "build-linux.yml")["on"]
+def test_only_main_keeps_a_go_cache():
+    """A pull request that changed patches left 25 copies nobody else could read,
+    8 of the repository's 10 GB, and GitHub dropped main's caches for them."""
+    kept = set()
+    for path in WORKFLOWS:
+        for name, job in _load(path)["jobs"].items():
+            steps = [s for s in job.get("steps") or [] if "go/pkg/mod" in str((s.get("with") or {}).get("path"))]
+            restores = [s for s in steps if s["uses"].startswith("actions/cache/restore@")]
+            saves = [s for s in steps if s["uses"].startswith("actions/cache/save@")]
+            assert len(steps) == len(restores) + len(saves), f"{path.name} {name}: actions/cache saves everywhere"
+            for step in saves:
+                assert step["if"] == ("${{ github.ref == 'refs/heads/main' && "
+                                      "steps.go-cache.outputs.cache-hit != 'true' }}")
+                assert step["with"]["key"] == "${{ steps.go-cache.outputs.cache-primary-key }}"
+                assert [(r["id"], r["with"]["path"]) for r in restores] == [("go-cache", step["with"]["path"])]
+                kept.add((path.name, name))
+    assert kept == {("neonize-dll.yml", "build"), ("neonize-dll.yml", "build-macos"),
+                    ("build-windows.yml", "build"), ("build-linux.yml", "build")}
+
+
+@pytest.mark.parametrize("workflow", ["build-linux.yml", "build-macos.yml"])
+def test_main_saves_the_caches_the_pull_requests_restore(workflow):
+    """A pull request reads its own caches and main's, never another one's."""
+    on = _load(ROOT / ".github" / "workflows" / workflow)["on"]
     assert on["push"]["branches"] == ["main"]
     assert on["push"]["paths"] == on["pull_request"]["paths"]
+
+
+def test_the_mac_build_caches_where_its_scripts_write():
+    """A cache of a folder nobody fills is only slow, and nothing else says so."""
+    steps = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"]["steps"]
+    cache, = [s for s in steps if s.get("name") == "Python package caches"]
+    folders = cache["with"]["path"].split("\n")
+    freeze = (ROOT / "winzapp_tools" / "bridge_freeze.py").read_text(encoding="utf-8")
+    assert "macos/build/bridge-pyinstaller" in folders and '"bridge-pyinstaller"' in freeze
+    assert "restore-keys" not in cache["with"]
 
 
 def test_a_change_to_what_the_mac_build_runs_starts_it():
@@ -85,6 +116,7 @@ def test_a_change_to_what_the_mac_build_runs_starts_it():
     spec.loader.exec_module(script)
     run = script.modules(script.Suite((), (
         "setup_api.py", "winzapp_tools/translations.py", "winzapp_tools/bridge_build.py",
+        "winzapp_tools/background_command.py",
         "client/core/api_dependencies.py")))        # runtime_prune.py loads it by path
     filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
     covered = {path for pattern in filters if not pattern.startswith("!") for path in _tracked(pattern)}

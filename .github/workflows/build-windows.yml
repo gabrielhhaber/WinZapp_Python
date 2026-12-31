@@ -133,7 +133,8 @@ jobs:
       # prefix is still safe). One key for every Windows job that builds the
       # DLL: a pull request reads what main saved and saves no copy of its own.
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/AppData/Local/go-build
@@ -268,6 +269,18 @@ jobs:
       - name: Build WinZapp
         run: uv run python build.py
 
+      # Only main saves it: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
       # Sanity-check that the portable ZIP contains the expected directories.
       # A missing sounds/ or lib/ entry means the staging step silently failed.
       - name: Verify dist/WinZapp.zip contents
@@ -362,6 +375,7 @@ jobs:
           name: ${{ inputs.artifact-name }}
           retention-days: ${{ inputs.retention-days }}
           if-no-files-found: error
+          compression-level: 0        # both files are compressed already
           path: |
             dist/WinZappInstaller.exe
             dist/WinZapp.zip

@@ -65,6 +65,7 @@ import sysconfig
 import hashlib
 import uuid
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 # -- Paths -------------------------------------------------------------------
 
@@ -980,14 +981,34 @@ def stages_node(bridge_staged: bool) -> bool:
     return not bridge_staged
 
 
-def freeze_neonize_bridge():
+def start_neonize_bridge():
+    """On CI, starts freezing the bridge beside the client's own PyInstaller and
+    returns it for freeze_neonize_bridge() to collect: neither reads what the
+    other writes. None anywhere else: on a maintainer's machine a Go build and
+    two PyInstallers at once leave too little for the screen reader."""
+    if args.skip_bridge or not os.environ.get("CI"):
+        return None
+    from winzapp_tools.background_command import BackgroundCommand
+
+    # Its own PyInstaller cache folder: the default one is shared, without a lock.
+    env = dict(os.environ, PYINSTALLER_CONFIG_DIR=os.path.join(BUILD_DIR, "bridge_pyinstaller"))
+    return BackgroundCommand(
+        [PYTHON_CMD, "-u", "-m", "winzapp_tools.bridge_build", ROOT_DIR, BRIDGE_OUTDIR],
+        os.path.join(BUILD_DIR, "bridge.log"), env=env, cwd=ROOT_DIR)
+
+
+def freeze_neonize_bridge(freezing=None):
     """The Neonize bridge, frozen with the PyInstaller this build uses, ships
-    beside the WPPConnect API (api/); Node.js is not bundled (stages_node())."""
+    beside the WPPConnect API (api/); Node.js is not bundled (stages_node()).
+    *freezing* is start_neonize_bridge()'s, already on its way."""
     if args.skip_bridge:
         print("\n  [WARN] --skip-bridge: this build has no Neonize engine.")
         shutil.rmtree(BRIDGE_OUTDIR, ignore_errors=True)    # no stale bridge from an earlier build
         return
     step("2b/8  Freezing the Neonize bridge")
+    if freezing is not None:
+        freezing.finish("Freezing the Neonize bridge")
+        return
     from winzapp_tools import bridge_build
 
     try:
@@ -1331,14 +1352,19 @@ if __name__ == "__main__":
         print(f"{'='*60}\n")
     else:
         check_tools()
+        freezing = start_neonize_bridge()
         pyinstaller_compile()
-        freeze_neonize_bridge()
+        freeze_neonize_bridge(freezing)
         assemble_staging()
         compile_uninstaller()
-        create_payload_zip()
-        compile_installer_stub()
-        append_zip_to_stub()
-        create_portable_zip()
+        # Two zips of the same finished staging folder; zlib compresses outside
+        # the GIL. result() raises here what stopped the portable one.
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="portable-zip") as pool:
+            portable = pool.submit(create_portable_zip)
+            create_payload_zip()
+            compile_installer_stub()
+            append_zip_to_stub()
+            portable.result()
         print(f"\n{'='*60}")
         print(f"  Build complete!")
         print(f"  Installer  : {INSTALLER_OUT}")

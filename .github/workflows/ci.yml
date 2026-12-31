@@ -244,7 +244,7 @@ jobs:
       # prefix is still safe). One key for every Windows job that builds the
       # DLL: a pull request reads what main saved and saves no copy of its own.
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/AppData/Local/go-build

@@ -5,12 +5,13 @@ name: macOS build
 # as workflow artifacts; nothing is published.
 #
 # Runs only for pull requests that touch the Mac build or what it packages
-# directly (two macOS runners, up to an hour each), and on demand. A rename
+# directly, when one of those lands on main (that run saves the caches every
+# pull request restores, and shows that main still builds), and on demand. A rename
 # in client/ that the Mac layer depends on is caught on Windows CI by
 # tests/test_macos_layer_contract.py, without starting a Mac.
 on:
   pull_request:
-    paths:
+    paths: &built_from
       - "macos/**"
       - ".github/workflows/build-macos.yml"
       - "setup_api.py"
@@ -42,6 +43,7 @@ on:
       - "winzapp_tools/__init__.py"
       - "winzapp_tools/build_env.py"
       - "winzapp_tools/bridge_freeze.py"
+      - "winzapp_tools/background_command.py"
       - "winzapp_tools/catalog_merge.py"
       - "winzapp_tools/client_sources.py"
       - "winzapp_tools/gettext_catalogs.py"
@@ -60,6 +62,9 @@ on:
       - "tests/__init__.py"
       - "tests/locales.py"
       - "tests/test_macos_provenance_network.py"
+  push:
+    branches: [main]
+    paths: *built_from
   workflow_dispatch:
 
 permissions:
@@ -195,12 +200,12 @@ jobs:
       # Go's build and module caches: whatsmeow and neonize compile again only
       # when the approved release or a patch changes (the build cache is
       # content-addressed, so an older entry restored by prefix is still safe).
-      # The key is neonize-dll.yml's, the workflow that saves them on main: this
-      # one never runs there, and with a key of its own every pull request
-      # compiled everything beside the rest of the build (minutes, on Intel)
-      # and left two more copies in the repository's cache.
+      # The key is neonize-dll.yml's, the workflow that saves them on main: with a
+      # key of its own every pull request compiled everything beside the rest of
+      # the build (minutes, on Intel) and left two more copies in the
+      # repository's cache.
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Library/Caches/go-build
@@ -208,8 +213,23 @@ jobs:
           key: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
           restore-keys: go-neonize-dylib-${{ matrix.go-arch }}-${{ env.GO_VERSION }}-
 
+      # What pip downloads and builds (PyAudio), and the binaries PyInstaller
+      # already prepared and signed for the app and for the bridge. PyInstaller
+      # compares the content of each file before it reuses its copy, and pip still
+      # asks for the newest of what is not pinned. No restore-keys: another
+      # PyInstaller could prepare a file differently.
+      - name: Python package caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/pip
+            ~/Library/Application Support/pyinstaller
+            macos/build/bridge-pyinstaller
+          key: mac-python-${{ matrix.arch }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt', 'macos/build_app.py', 'neonize_bridge/requirements*') }}
+
+      # The app is for testing a pull request: compressed fast, not small.
       - name: Build WinZapp.app
-        run: python macos/build_app.py --zip
+        run: python macos/build_app.py --zip --zip-level 1
 
       # Loads neonize (and its dylib) before parsing the arguments: a bridge
       # that cannot start fails here, not at a user's first switch to Neonize.
@@ -227,6 +247,7 @@ jobs:
           path: macos/dist/WinZapp-macOS-${{ matrix.arch }}.zip
           if-no-files-found: error
           retention-days: 14
+          compression-level: 0        # a .zip is compressed already
 
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed

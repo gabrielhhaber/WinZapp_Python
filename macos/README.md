@@ -58,7 +58,10 @@ unpack when an update installs, and to copy at the first launch after it. It
 also leaves out the server's own ffmpeg (the app has one in `lib/`), packages
 only another platform needs, and all but the 10 newest WhatsApp Web documents
 of `@wppconnect/wa-version` (`start.js` pins the newest). `.github/workflows/build-macos.yml`
-does this for both architectures on pull requests that touch the Mac build.
+does this for both architectures on pull requests that touch the Mac build,
+and again when they land on `main`. The server is built in a child process
+while PyInstaller runs; its output is in `macos/build/api.log`, and in the
+build's own once it ends.
 
 The app also carries the Neonize engine: `macos/bridge_bundle.py` freezes the
 Neonize bridge (`neonize_bridge/`, with neonize's

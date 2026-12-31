@@ -265,8 +265,19 @@ def bundle_runtime(node_dir):
 def make_tarball():
     step(f"Creating WinZapp-linux-{ARCH}.tar.gz")
     out = os.path.join(DIST, f"WinZapp-linux-{ARCH}.tar.gz")
-    with tarfile.open(out, "w:gz") as tf:
-        tf.add(APP_DIR, arcname="WinZapp")
+    # pigz compresses on every CPU into the same format. One thread at Python's
+    # default level (9) took two minutes on a runner, half of the whole build.
+    pigz = shutil.which("pigz")
+    if pigz:
+        with open(out, "wb") as fh:
+            process = subprocess.Popen([pigz, "-6", "-c"], stdin=subprocess.PIPE, stdout=fh)
+            with process.stdin, tarfile.open(fileobj=process.stdin, mode="w|") as tf:
+                tf.add(APP_DIR, arcname="WinZapp")
+            if process.wait() != 0:
+                sys.exit(f"pigz failed (exit {process.returncode})")
+    else:
+        with tarfile.open(out, "w:gz", compresslevel=6) as tf:
+            tf.add(APP_DIR, arcname="WinZapp")
     print(f"   wrote {out}")
     return out
 

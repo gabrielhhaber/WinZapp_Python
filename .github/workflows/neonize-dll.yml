@@ -200,7 +200,8 @@ jobs:
       # prefix is still safe). One key for every Windows job that builds the
       # DLL: a pull request reads what main saved and saves no copy of its own.
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/AppData/Local/go-build
@@ -266,6 +267,18 @@ jobs:
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
 
+      # Only main saves it: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed
         continue-on-error: true
@@ -312,7 +325,8 @@ jobs:
       # content-addressed, so an older entry restored by prefix is still safe).
       # build-macos.yml reads the entries this job saves on main.
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Library/Caches/go-build
@@ -363,6 +377,18 @@ jobs:
             neonize_bridge/neonize_build/dist/SHA256SUMS.txt
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
+
+      # Only main saves it: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed
