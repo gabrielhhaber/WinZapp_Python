@@ -537,7 +537,10 @@ class TestSanitizingWhatIsOnDisk:
                              cache_enabled="no", cache_by_model="junk",
                              auto_transcribe_statuses="yes",
                              status_cache_enabled="no", run_without_dialog="yes",
-                             auto_max_age_minutes=5, auto_any_age="yes")
+                             auto_max_age_minutes=5, auto_any_age="yes",
+                             auto_resume_pending="yes", auto_open_chat_first=1,
+                             auto_gpu_busy="sometimes", auto_hold_model="yes",
+                             auto_announce_queue=[])
         assert preferences.sanitize_section(settings) is True
         assert settings[preferences.SECTION] == preferences.DEFAULTS
 

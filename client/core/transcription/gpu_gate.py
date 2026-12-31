@@ -14,12 +14,14 @@ large-v3 (listed far above 4 GB) does run on a 4 GB card.
 import sys
 import time
 
+from core.transcription import preferences
+
 GO = "go"
-WAIT = "wait"
-CPU = "cpu"
-GPU = "gpu"
-POLICIES = (WAIT, CPU, GPU)
-SETTING = "auto_gpu_busy"
+WAIT = preferences.GPU_BUSY_WAIT
+CPU = preferences.GPU_BUSY_CPU
+GPU = preferences.GPU_BUSY_USE
+POLICIES = preferences.GPU_BUSY_CHOICES
+SETTING = preferences.SETTING_AUTO_GPU_BUSY
 
 _WORKING_MB = 300
 _UNKNOWN_MODEL_MB = 2048
@@ -37,7 +39,6 @@ def policy(settings) -> str:
 
 
 def needed_mb(model_id, total_mb=None) -> int:
-    from core.transcription import preferences
     entry = preferences.catalogue_entry(model_id)
     size = getattr(entry, "model_bin_bytes", None) or getattr(entry, "size_bytes", None)
     need = size // (1024 * 1024) + _WORKING_MB if size else _UNKNOWN_MODEL_MB

@@ -201,8 +201,8 @@ class StatusTranscriptionMixin:
                             "transcription: %s", type(exc).__name__)
 
     def _run_status_auto_transcription(self, status: dict):
-        from core.transcription import auto_queue
         """One automatic run, on the queue's worker thread."""
+        from core.transcription import auto_queue
         if not statuses.auto_enabled(self.settings):
             return
         outcome = {}

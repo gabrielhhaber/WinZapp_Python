@@ -89,11 +89,6 @@ LATER_SECONDS = 60.0
 SETTING_RESUME_PENDING = "auto_resume_pending"
 SETTING_OPEN_CHAT_FIRST = "auto_open_chat_first"
 
-
-def option_on(settings, name) -> bool:
-    section = settings.get("transcription") if isinstance(settings, dict) else None
-    return isinstance(section, dict) and section.get(name) is True
-
 #: Failures that say "this machine is not set up to transcribe": the next
 #: message would fail the same way, so the queue pauses instead.
 SETUP_FAILURES = frozenset((
@@ -108,10 +103,14 @@ SETUP_FAILURES = frozenset((
 ))
 
 
-def enabled(settings) -> bool:
-    """The stored choice; only a real True turns it on."""
+def option_on(settings, name) -> bool:
+    """A stored tick of the section; only a real True turns it on."""
     section = settings.get("transcription") if isinstance(settings, dict) else None
-    return isinstance(section, dict) and section.get(SETTING_AUTO_TRANSCRIBE) is True
+    return isinstance(section, dict) and section.get(name) is True
+
+
+def enabled(settings) -> bool:
+    return option_on(settings, SETTING_AUTO_TRANSCRIBE)
 
 
 #: The message types transcribed on arrival: voice notes and audio files, and
