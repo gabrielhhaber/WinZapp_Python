@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 98 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -290,7 +290,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/app_restart.py` linhas 1-96 de 96
 - `client/core/appearance.py` linhas 1-193 de 193
 
-### P027 (client/core): pendente
+### P027 (client/core): [concluída, 28 achados](achados/P027.md)
 
 - `client/core/appearance_windows.py` linhas 1-110 de 110
 - `client/core/archived_notifications.py` linhas 1-65 de 65
@@ -315,7 +315,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/business_buttons.py` linhas 1-242 de 242
 - `client/core/business_message_content.py` linhas 1-166 de 166
 
-### P028 (client/core): pendente
+### P028 (client/core): [concluída, 25 achados](achados/P028.md)
 
 - `client/core/button_visibility.py` linhas 1-230 de 230
 - `client/core/call_audio.py` linhas 1-1779 de 1779
@@ -597,7 +597,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/pinned_chat_order.py` linhas 1-152 de 152
 - `client/core/pinned_list.py` linhas 1-152 de 152
 
-### P042 (client/core): pendente
+### P042 (client/core): [concluída, 31 achados](achados/P042.md)
 
 - `client/core/pix_key.py` linhas 1-151 de 151
 - `client/core/playback_controls.py` linhas 1-20 de 20
@@ -690,7 +690,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/shortcut_catalog.py` linhas 1-472 de 472
 - `client/core/silenced_calls.py` linhas 1-29 de 29
 
-### P046 (client/core): pendente
+### P046 (client/core): [concluída, 30 achados](achados/P046.md)
 
 - `client/core/size_format.py` linhas 1-50 de 50
 - `client/core/sound_selection.py` linhas 1-153 de 153
@@ -721,7 +721,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/sync_progress.py` linhas 1-47 de 47
 - `client/core/system_audio_capture.py` linhas 1-609 de 609
 
-### P048 (client/core): pendente
+### P048 (client/core): [concluída, 21 achados](achados/P048.md)
 
 - `client/core/system_audio_diagnostics.py` linhas 1-229 de 229
 - `client/core/system_idle.py` linhas 1-27 de 27
@@ -1242,7 +1242,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/wpp_server.py` linhas 1-1939 de 1939
 - `client/main_window/wpp_update_validation.py` linhas 1-118 de 118
 
-### P105 (client/sounds): pendente
+### P105 (client/sounds): [concluída, 41 achados](achados/P105.md)
 
 - `client/sounds/default/default.pack.json` linhas 1-42 de 42
 - `client/status_tab/__init__.py` linhas 1-38 de 38
@@ -1255,7 +1255,7 @@ Partes concluídas: 91 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/status_tab/status_loading.py` linhas 1-339 de 339
 - `client/status_tab/status_media.py` linhas 1-216 de 216
 
-### P106 (client/status_tab): pendente
+### P106 (client/status_tab): [concluída, 38 achados](achados/P106.md)
 
 - `client/status_tab/status_rules.py` linhas 1-172 de 172
 - `client/status_tab/status_transcription.py` linhas 1-132 de 132

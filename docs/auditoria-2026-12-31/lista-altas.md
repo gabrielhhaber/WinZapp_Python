@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 93
+# Achados de gravidade alta: 102
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 86
+## Bugs: 95
 
 ### .serena: 5
 
@@ -31,10 +31,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P020-01](achados/P020.md) No servidor Linux remoto, a ponte silencia no navegador o mesmo som que o PulseAudio deveria capturar (provável) `client/api_patches/src/util/callMediaBridge.ts:524-527`, `client/api_patches/src/util/callMediaBridge.ts:546-547`, `client/api_patches/src/util/callMediaBridge.ts:1878-1897`, `client/api_patches/src/
 - [P023-01](achados/P023.md) Uma segunda ligação durante outra nunca é avisada no WPPConnect: a marca `waiting` se perde no cliente (confirmado) `client/api_patches/src/util/createSessionUtil.ts:2010-2026`, `client/core/websocket_client.py:2693-2715`, `client/main_window/call_waiting.py:32-40`, `client/main_window/calls.py:2727-2729`
 
-### client/core: 4
+### client/core: 8
 
+- [P028-01](achados/P028.md) Se o microfone não abre, a ligação usa qualquer outra entrada de som do computador, inclusive a que grava o que está tocando (confirmado) `client/core/call_audio.py:1048-1062`, `client/core/call_audio.py:1165-1229`
 - [P035-34](achados/P035.md) Item reservado de segurança (confirmado) `client/core/external_open.py`
 - [P040-01](achados/P040.md) Resposta escrita na notificação não vira mensagem na conversa, e a falha de envio é silenciosa (confirmado) `client/core/notification_manager.py:1893-1905`, `client/core/message_queue.py:48-51`, `client/core/websocket_client.py:1626-1636`, `client/main_window/sending.py:1438-1465`, `client/main_window/sendi
+- [P046-01](achados/P046.md) O som de seleção nunca é recarregado depois de trocar a saída de áudio, e cada uso dele reinicia todo o áudio (confirmado) `client/ui/conversations.py:273-276`, `client/ui/chat_lock.py:256`, `client/ui/conversation_panel/archived_panel.py:50`, `client/main_window/settings.py:1624-1687`, `client/core/sound_system.py:1302-1
+- [P046-02](achados/P046.md) Uma falha no aparelho dos efeitos derruba a saída principal, que estava boa (provável) `client/core/sound_system.py:1279-1322`, `client/core/sound_system.py:774-831`, `client/core/sound_system.py:665-699`
+- [P048-01](achados/P048.md) A troca do núcleo dá a atualização por concluída quando o WinZapp.exe novo sumiu, e deixa versões misturadas ou nenhum executável (provável) `client/core/update_core_swap.py:125-157`, `client/core/update_core_swap.py:76-82`, `client/updater.py:837-863`
 - [P050-02](achados/P050.md) O texto das mensagens interativas de empresas é apagado antes de ser guardado (confirmado) `client/core/utils.py:1884-1891`, `client/core/utils.py:1923-1925`, `client/core/websocket_client.py:3308`, `client/core/business_message_content.py:42-47`, `client/main_window/message_events.py:1189`
 - [P053-01](achados/P053.md) Desvincular pelo celular pode abrir dois avisos, e o segundo a ser fechado apaga o pareamento que a pessoa acabou de refazer (provável) `client/core/websocket_client.py:728-824`, `client/main_window/account_link.py:981-1055`, `client/main_window/connection.py:2242-2311`, `client/connection_state.py:83`
 
@@ -82,9 +86,20 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
+### client/sounds: 1
+
+- [P105-01](achados/P105.md) Vídeo de status não é convertido para o formato do WhatsApp, embora o vídeo de conversa seja (provável) `client/status_tab/status_composer.py:419-469`, `client/core/video_transcode.py:101-168`, `client/main_window/sending.py:1534-1552`, `neonize_bridge/video_message.py:15-38`
+
+### client/status_tab: 4
+
+- [P106-01](achados/P106.md) A aba Status nunca se atualiza sozinha, porque o painel é procurado no lugar errado (confirmado) `client/main_window/chats_store.py:161-169`, `client/main_window/chats_store.py:199-202`, `client/main_window/status_transcription.py:37-39`, `client/main.py:1451-1463`, `client/status_tab/status_tran
+- [P106-02](achados/P106.md) O fim de um envio fecha o compositor que estiver aberto e deixa uma gravação correndo escondida (confirmado) `client/status_tab/status_voice.py:408-420`, `client/status_tab/status_voice.py:556-557`, `client/status_tab/status_composer.py:139-154`, `client/status_tab/status_composer.py:158-167`, `client/status
+- [P106-03](achados/P106.md) Quando o envio de um status de voz falha, a gravação é perdida (confirmado) `client/status_tab/status_voice.py:430-454`, `client/status_tab/status_voice.py:484-500`, `client/status_tab/status_voice.py:501-567`, `client/status_tab/unsent_status.py:1-14`
+- [P106-04](achados/P106.md) Item reservado de segurança (provável) `client/status_tab/status_rules.py`
+
 ### client/ui: 1
 
-- [P108-01](achados/P108.md) No macOS e no Linux, marcar com Espaço muda só o desenho em várias listas: a escolha não é guardada (confirmado) `client/ui/listbox_list_ctrl.py:441-447`, `client/core/checklist_control.py:110-129`, `client/ui/dialogs/checked_order_list.py:52-75`, `client/ui/dialogs/schedule_chats_dialog.py:90-118`, `client/ui/d
+- [P108-01](achados/P108.md) No macOS e no Linux, marcar com Espaço muda só o desenho em várias listas: a escolha não é guardada (confirmado) `client/ui/listbox_list_ctrl.py:441-447`, `client/core/checklist_control.py:110-129`, `client/ui/dialogs/checked_order_list.py:51-82`, `client/ui/dialogs/schedule_chats_dialog.py:90-118`, `client/ui/d
 
 ### client/ui/conversation_panel: 25
 
