@@ -1,10 +1,21 @@
-# Achados de gravidade baixa: 726
+# Achados de gravidade baixa: 749
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 617
+## Bugs: 637
 
-### client: 13
+### .serena: 8
+
+- [P005-15](achados/P005.md) Na caixa "Trocar de conta", digitar o nome da conta não a encontra (confirmado) `client/account_ui.py:210-215`, `client/core/combo_search.py:23-34`
+- [P005-16](achados/P005.md) O nome interno "default" aparece no gerenciador, na escolha de conta e nas perguntas de exclusão (confirmado) `client/account_ui.py:212-215`, `client/account_ui.py:293`, `client/account_ui.py:298`, `client/account_ui.py:486`, `client/account_ui.py:575`, `client/account_ui.py:620`
+- [P005-17](achados/P005.md) O "&" no nome da conta some do menu e vira letra de atalho (confirmado) `client/account_ui.py:362-365`, `client/account_ui.py:291-294`
+- [P005-18](achados/P005.md) Com a conta desta janela fora do menu, a primeira conta aparece marcada como a atual (provável) `client/account_ui.py:362-368`
+- [P005-19](achados/P005.md) Falhas do registro no gerenciador abrem a caixa de erro técnico, e um estado antigo pode reviver uma conta em exclusão (confirmado) `client/account_ui.py:543`, `client/account_ui.py:581`, `client/account_ui.py:597`, `client/account_ui.py:605`, `client/account_ui.py:641`, `client/accounts.py:372-398`
+- [P005-20](achados/P005.md) A conferência de 0,3 segundo não pega quase nenhuma falha da conta aberta, e a janela atual já se escondeu (provável) `client/account_launcher.py:19-22`, `client/account_launcher.py:74-89`, `client/main_window/window_chrome.py:626-652`
+- [P005-22](achados/P005.md) Arquivos antigos que não puderam ser movidos ressuscitam a conta depois de excluída (confirmado) `client/account_migration.py:163-176`, `client/account_migration.py:226-242`, `client/account_removal.py:195-207`
+- [P005-23](achados/P005.md) app.json com conteúdo inválido é substituído sem cópia e sem registro no log (confirmado) `client/app_settings.py:221-235`, `client/app_settings.py:442-451`, `client/app_settings.py:496-502`
+
+### client: 25
 
 - [P008-03](achados/P008.md) Ctrl+C e SIGTERM encerram o programa na hora, sem o fechamento ordenado que o código promete (confirmado) `client/main.py:1966-1980`, `client/main.py:2171`, `client/main.py:2177-2191`
 - [P008-14](achados/P008.md) Tentativas de conexão do socket ficam aninhadas: 6 vezes 6, com mais de um minuto de silêncio (confirmado) `client/main.py:1203-1242`, `client/main_window/connection.py:1190-1219`
@@ -19,6 +30,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P008-25](achados/P008.md) Diálogo de atualização pode abrir por cima dos termos de uso, porque a trava que o adia ainda não existe (confirmado) `client/main.py:591`, `client/main.py:618-623`, `client/main.py:775`, `client/updater.py:2210-2219`, `client/main_window/updates.py:107-125`
 - [P008-28](achados/P008.md) Copiar o texto do erro falha em silêncio (confirmado) `client/main.py:1782-1788`
 - [P008-29](achados/P008.md) Modos de início que nada aciona: `--autostart-boot` e `--post-update` (confirmado) `client/main.py:364-368`, `client/main.py:2055-2068`, `client/main.py:2143`, `client/account_bootstrap.py:57-64`, `client/accounts.py:325`, `client/autostart.py:34-48`
+- [P011-08](achados/P011.md) As notas das alfas param nas últimas dez versões, sem aviso (confirmado) `client/updater.py:343`, `client/updater.py:566-590`, `client/updater.py:1759`, `client/updater.py:1802-1803`
+- [P011-11](achados/P011.md) Pasta com % ou ! no nome nunca atualiza: tudo é baixado, as outras contas fecham e a mensagem não diz o motivo (confirmado) `client/updater.py:1070-1079`, `client/updater.py:1386-1390`, `client/core/update_guard_process.py:60-63`
+- [P011-12](achados/P011.md) Pasta temporária com & ou com parênteses e espaço impede o instalador de começar (provável) `client/updater.py:1151-1157`, `client/core/update_guard_launch.py:63`, `client/update_relaunch.py:221`, `client/update_relaunch.py:278`
+- [P011-13](achados/P011.md) O caminho de origem é escrito no log sem proteção, e um & no nome vira um comando (confirmado) `client/updater.py:760-761`
+- [P011-15](achados/P011.md) Um arquivo somente leitura na instalação faz toda atualização falhar (provável) `client/updater.py:810`, `client/updater.py:824`
+- [P011-16](achados/P011.md) Arquivos que a versão nova não traz mais ficam para sempre na instalação (confirmado) `client/updater.py:810`, `client/updater.py:861-862`
+- [P011-17](achados/P011.md) Falha ao gravar o recibo da atualização provavelmente não é percebida pelo roteiro (não confirmado) `client/updater.py:777-778`, `client/core/update_outcome.py:36-50`
+- [P011-18](achados/P011.md) A sondagem de permissão pode pedir administrador sem precisar e deixar um arquivo solto na instalação (confirmado) `client/updater.py:927-937`
+- [P011-20](achados/P011.md) Falta de espaço na pasta temporária só aparece no meio do trabalho, sem dizer onde nem quanto falta (confirmado) `client/updater.py:1285-1298`, `client/updater.py:1342-1348`, `client/core/update_space.py:16-34`
+- [P011-21](achados/P011.md) Relógio do computador atrasado faz o aviso de limite do GitHub falar em milhares de horas (confirmado) `client/updater.py:349-352`, `client/updater.py:366-368`
+- [P011-22](achados/P011.md) A busca do arquivo de novidades aceita como texto a página de erro que o CDN manda com status fora do comum (confirmado) `client/updater.py:593-596`, `client/updater.py:83-92`
+- [P011-24](achados/P011.md) Item reservado de segurança (não confirmado) `client/updater.py`
 
 ### client/api_patches: 7
 
@@ -639,12 +662,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P118-24](achados/P118.md) Conversa aberta vazia recebe mensagens que não entram na lista usada para carregar o histórico (confirmado) `client/ui/conversation_panel/list_refresh.py:474-478`, `client/ui/conversation_panel/list_refresh.py:506-510`, `client/ui/conversation_panel/list_refresh.py:1063-1067`, `client/ui/conversation_panel/
 - [P118-25](achados/P118.md) Reação refeita na opção de linhas mostra um registro que não é o guardado (confirmado) `client/ui/conversation_panel/list_refresh.py:403-421`, `client/ui/conversation_panel/reactions.py:352-368`
 
-## Desempenho: 109
+## Desempenho: 112
 
-### client: 2
+### .serena: 1
+
+- [P005-21](achados/P005.md) A migração copia todos os dados sem avisar, e uma segunda abertura mostra erro crítico (provável) `client/account_migration.py:134-145`, `client/account_migration.py:218-287`, `client/coord_locks.py:286-292`, `client/main.py:2020`
+
+### client: 4
 
 - [P008-26](achados/P008.md) Remoção de contas pendentes roda antes da janela, sem aviso, e se repete a cada abertura (provável) `client/main.py:2024-2029`, `client/account_removal.py:142-223`
 - [P008-27](achados/P008.md) Trabalho de disco e espera feitos no fio da janela durante o início (provável) `client/main.py:513`, `client/main.py:1654`, `client/main_window/window_chrome.py:875-876`, `client/core/transcription/temp_sweep.py:109-168`, `client/main.py:579`, `client/core/audio_devices.py:444-4
+- [P011-14](achados/P011.md) Cada nova tentativa do xcopy copia tudo de novo desde o começo (confirmado) `client/updater.py:810-825`
+- [P011-19](achados/P011.md) A barra de progresso recebe um evento por bloco de 64 KB, mesmo sem mudar a porcentagem (confirmado) `client/updater.py:1289`, `client/update_package.py:72-78`
 
 ### client/core: 15
 

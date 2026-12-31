@@ -1,10 +1,21 @@
-# Achados de gravidade média: 489
+# Achados de gravidade média: 507
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 405
+## Bugs: 421
 
-### client: 12
+### .serena: 8
+
+- [P005-07](achados/P005.md) A migração deixa para trás o arquivo -wal do banco e pode perder as mensagens mais recentes (provável) `client/account_migration.py:38-41`, `client/account_migration.py:135-145`, `client/account_migration.py:148-160`, `client/core/database.py:305`
+- [P005-08](achados/P005.md) A migração não percebe a versão antiga aberta, porque calcula outro nome para a trava dela (provável) `client/account_migration.py:98-101`, `client/account_migration.py:104-122`, `client/account_migration.py:244-249`, `client/coord_locks.py:45-55`, `client/autostart.py:20-25`
+- [P005-09](achados/P005.md) A cópia deixada pela migração nunca é apagada e sobrevive à exclusão da conta (confirmado) `client/account_migration.py:163-176`, `client/account_removal.py:142-207`, `client/core/storage_manager/roots.py:36-65`
+- [P005-10](achados/P005.md) A exclusão de conta se declara completa e deixa cópias do login no disco (confirmado) `client/account_removal.py:95-128`, `client/core/profile_recovery.py:520-531`, `client/core/profile_recovery.py:694-745`
+- [P005-11](achados/P005.md) Excluir a conta com outro motor ativo deixa os dados do Neonize e os religa depois (confirmado) `client/account_removal.py:173-203`, `client/core/neonize_session_data.py:73-74`, `client/main_window/neonize_bridge.py:220-227`, `client/session_store.py:88-106`
+- [P005-12](achados/P005.md) Arquivar uma conta aberta não a fecha, e não há pergunta nem fala (confirmado) `client/account_ui.py:387-392`, `client/account_ui.py:588-598`, `client/account_ui.py:100-107`
+- [P005-13](achados/P005.md) Depois de qualquer ação, o gerenciador de contas volta a seleção para a primeira conta (confirmado) `client/account_ui.py:482-493`, `client/account_ui.py:501-519`, `client/account_ui.py:534-606`, `client/account_ui.py:632`
+- [P005-14](achados/P005.md) Na versão de arquivo único, uma conta aberta por outra depende da pasta temporária da primeira (provável) `client/account_launcher.py:68-70`, `client/main.py:2061-2064`, `client/main.py:2149-2152`, `client/update_relaunch.py:73-90`, `client/app_paths.py:78-86`
+
+### client: 20
 
 - [P008-02](achados/P008.md) O registro automático do WinZapp para links `whatsapp:` na versão instalada nunca acontece (confirmado) `client/main.py:2172`, `client/main_window/group_invitation_links.py:181-201`, `client/core/whatsapp_link_association.py:3-8`
 - [P008-04](achados/P008.md) `init_UI()` apaga a referência do verificador de atualizações que já estava rodando (confirmado) `client/main.py:1511-1512`, `client/main.py:591`, `client/main_window/updates.py:87-96`, `client/pending_install.py:45-52`, `client/main_window/window_chrome.py:994-996`, `client/main_window/window_li
@@ -18,6 +29,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P008-13](achados/P008.md) Servidor lento no início pode ser anunciado como aparelho desconectado, apagando a sessão salva (provável) `client/main.py:1217-1262`, `client/main_window/window_chrome.py:1224-1258`, `client/main_window/connection.py:1188-1193`
 - [P008-16](achados/P008.md) Erro ao preparar a API é engolido e o WinZapp segue sem iniciar o Node e sem avisar (confirmado) `client/main.py:840-867`, `client/ui/dialogs/connect.py:482-505`
 - [P008-17](achados/P008.md) Rastros de erros em fios vão para `stderr.log` sem ocultar números, e esse arquivo entra na exportação de logs (confirmado) `client/main.py:1942-1944`, `client/main_window/chats_store.py:594-596`, `client/core/log_export.py:32-50`, `client/main.py:1840-1849`
+- [P011-03](achados/P011.md) Uma falha de rede ao buscar o arquivo de somas joga fora o pacote inteiro e diz que o arquivo é inseguro (confirmado) `client/updater.py:120-138`, `client/update_package.py:107-124`
+- [P011-04](achados/P011.md) Se a instalação é recusada ou cancelada depois de fechar as outras contas, elas ficam fechadas e ninguém avisa (confirmado) `client/updater.py:1362-1390`, `client/updater.py:1424-1465`, `client/update_progress.py:22-25`
+- [P011-05](achados/P011.md) As fases da instalação só mudam um texto parado: nada é falado, e o foco fica em um botão que é desativado (provável) `client/updater.py:1289`, `client/updater.py:1305-1309`, `client/updater.py:1448-1452`, `client/update_progress.py:72-80`
+- [P011-06](achados/P011.md) Erros da atualização chegam à pessoa como texto técnico em inglês (confirmado) `client/updater.py:1395-1398`, `client/updater.py:351-352`, `client/updater.py:92`, `client/updater.py:127`, `client/updater.py:137`, `client/updater.py:167`, `client/updater.py:176`, `client/core/rel
+- [P011-07](achados/P011.md) "Quais as novidades?" mostra a história inteira do programa quando não há texto para a versão oferecida (confirmado) `client/updater.py:553-557`, `client/updater.py:588-590`
+- [P011-09](achados/P011.md) Com o executável renomeado, a atualização reabre o programa antigo sobre os componentes novos (provável) `client/updater.py:1328`, `client/updater.py:1020`, `client/core/update_core_swap.py:125-155`, `client/update_relaunch.py:107`
+- [P011-10](achados/P011.md) Com o programa em pasta que exige administrador, o aviso de atualização que falhou volta em toda abertura (provável) `client/updater.py:1085`, `client/updater.py:840`, `client/main.py:372-390`, `client/core/update_outcome.py:9-28`
+- [P011-23](achados/P011.md) Item reservado de segurança (provável) `client/updater.py`
 
 ### client/api_patches: 7
 
@@ -427,11 +446,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P118-19](achados/P118.md) Quando entram ou saem linhas acima da mensagem em foco, o leitor de telas fica com o número antigo da linha (não confirmado) `client/ui/conversation_panel/list_refresh.py:1314-1332`, `client/ui/conversation_panel/message_rows.py:66-92`, `client/ui/conversation_panel/message_rows.py:349-362`, `client/ui/conversation_panel/hi
 - [P118-20](achados/P118.md) A mesma pessoa conta como duas reações quando aparece uma vez por `@lid` e outra por número (provável) `client/ui/conversation_panel/list_refresh.py:731-757`, `client/ui/conversation_panel/reactions.py:184-190`, `client/ui/conversation_panel/reactions.py:488-508`
 
-## Desempenho: 84
+## Desempenho: 86
 
-### client: 1
+### client: 3
 
 - [P008-11](achados/P008.md) Todos os módulos e bibliotecas são carregados antes de saber se há outra instância ou uma atualização em andamento (provável) `client/main.py:46-261`, `client/main.py:2009-2016`, `client/main.py:2086`
+- [P011-01](achados/P011.md) A limpeza da pasta temporária e dos arquivos antigos atrasa a reabertura do WinZapp depois de toda atualização (confirmado) `client/updater.py:856-864`, `client/updater.py:665-679`, `client/core/update_recovery.py:80-110`, `installer/update_guard.c:204-240`
+- [P011-02](achados/P011.md) A cópia da atualização não roda em prioridade baixa: a proteção contra o congelamento do computador ficou só no caminho que ninguém usa (confirmado) `client/updater.py:1149-1157`, `client/updater.py:1102-1110`, `client/core/update_guard_launch.py:55-66`, `installer/update_guard.c:123-126`, `client/core/background_priority.py:1-15`
 
 ### client/core: 8
 

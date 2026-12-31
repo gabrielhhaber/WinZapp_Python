@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 45 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 47 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -56,7 +56,7 @@ Partes concluídas: 45 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `.github/workflows/release.yml` linhas 1-162 de 162
 - `.github/workflows/test-build.yml` linhas 1-165 de 165
 
-### P005 (.serena): pendente
+### P005 (.serena): [concluída, 23 achados](achados/P005.md)
 
 - `.serena/project.yml` linhas 1-43 de 43
 - `.serena/winzapp-context.yml` linhas 1-26 de 26
@@ -115,7 +115,7 @@ Partes concluídas: 45 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/update_replace.py` linhas 1-125 de 125
 - `client/update_temp_sweep.py` linhas 1-118 de 118
 
-### P011 (client): pendente
+### P011 (client): [concluída, 24 achados](achados/P011.md)
 
 - `client/updater.py` linhas 1-1416 de 2752
 

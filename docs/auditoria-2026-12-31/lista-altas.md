@@ -1,8 +1,16 @@
-# Achados de gravidade alta: 54
+# Achados de gravidade alta: 60
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 49
+## Bugs: 54
+
+### .serena: 5
+
+- [P005-01](achados/P005.md) Uma única leitura negada de accounts.json bloqueia todas as contas para sempre (confirmado) `client/accounts.py:84-104`, `client/accounts.py:152-183`, `client/account_bootstrap.py:45-46`, `client/main.py:2039-2045`
+- [P005-02](achados/P005.md) Se só restarem contas em exclusão, o WinZapp não abre mais (confirmado) `client/account_bootstrap.py:88-98`, `client/core/neonize_session_data.py:53-79`, `client/main.py:2024-2045`, `client/account_removal.py:195-207`
+- [P005-03](achados/P005.md) No Neonize, excluir outra conta pelo gerenciador deixa a sessão viva, conectada e guardando mensagens (confirmado) `client/account_ui.py:627-632`, `client/account_ui.py:658-667`, `client/account_removal.py:173-203`, `client/main_window/neonize_bridge.py:220-227`, `neonize_bridge/server.py:2467-2510`
+- [P005-04](achados/P005.md) Excluir uma conta que está aberta em outro processo apaga os arquivos dela com o programa rodando (confirmado) `client/account_ui.py:110-117`, `client/account_ui.py:608-632`, `client/account_removal.py:157-207`, `client/node_coord.py:136-141`
+- [P005-06](achados/P005.md) Uma falha no segundo renomeio da migração faz a conta abrir vazia e o histórico parecer perdido (confirmado) `client/account_migration.py:226-240`, `client/account_migration.py:264-286`
 
 ### client: 1
 
@@ -68,7 +76,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P118-02](achados/P118.md) Convites de grupo e de canal nunca ficam na conversa: a linha aparece ao vivo e some, ou não aparece (confirmado) `client/ui/conversation_panel/message_rendering.py:785-830`, `client/ui/conversation_panel/list_refresh.py:1265-1267`, `client/core/group_invites.py:25-26`, `client/core/channel_invites.py:25-27`, `cl
 - [P118-03](achados/P118.md) Uma edição em qualquer conversa regrava todas as linhas da conversa aberta, e o leitor de telas pode reler a mensagem em foco (provável) `client/ui/conversation_panel/list_refresh.py:253-280`, `client/main_window/message_events.py:462-468`, `client/ui/conversation_panel/message_list.py:882-890`, `client/main_window/old_sticker_packs.py
 
-## Desempenho: 5
+## Desempenho: 6
+
+### .serena: 1
+
+- [P005-05](achados/P005.md) Excluir conta trava a janela durante a remoção de gigabytes e as esperas de trava (confirmado) `client/account_ui.py:627-632`, `client/account_removal.py:142-207`, `client/core/profile_recovery.py:486-531`, `client/coord_locks.py:326-356`
 
 ### client/main_window: 5
 
