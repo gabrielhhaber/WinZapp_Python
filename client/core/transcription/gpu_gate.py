@@ -97,6 +97,15 @@ def held_model(backend):
     return None
 
 
+def release_held(backend) -> None:
+    """Let go of this process's model on the card, whichever engine loaded it:
+    the engine may have been changed in Settings since."""
+    from core.transcription import whisper_cpp_server
+    if whisper_cpp_server.running_on_card():
+        whisper_cpp_server.stop()
+    backend.release()
+
+
 def decide(chosen, model_id, backend, probe_now=None, held=None, sleep=time.sleep) -> str:
     """GO, WAIT or CPU for a run about to load `model_id` on the card."""
     if chosen == GPU:

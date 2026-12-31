@@ -358,7 +358,7 @@ class TranscriptionJob:
                     backend) not in (None, self._model_id):
                 # The gate counted on its memory; a backend may load the new
                 # model before it lets the old one go.
-                backend.release()
+                gpu_gate_module.release_held(backend)
             backend.load_model(request, should_cancel=self._should_cancel)
             if on_card:
                 gpu_gate_module.loaded_on_card(self._model_id)

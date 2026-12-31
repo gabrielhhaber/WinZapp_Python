@@ -580,6 +580,16 @@ def test_another_model_of_ours_goes_before_the_new_one_is_loaded(
     assert done[:released + 1] == ["released"] * released + ["loaded"] and noted == ["tiny"]
 
 
+def test_the_model_of_the_engine_used_before_is_let_go_too(monkeypatch):
+    from core.transcription import whisper_cpp_server
+
+    done, backend = [], types.SimpleNamespace(release=lambda: done.append("backend"))
+    monkeypatch.setattr(whisper_cpp_server, "running_on_card", lambda: True)
+    monkeypatch.setattr(whisper_cpp_server, "stop", lambda: done.append("server"))
+    gpu_gate.release_held(backend)
+    assert done == ["server", "backend"]
+
+
 def test_a_model_on_the_processor_does_not_hold_the_card(monkeypatch):
     from core.transcription import whisper_cpp_server
     from core.transcription.faster_whisper_backend import FasterWhisperBackend
