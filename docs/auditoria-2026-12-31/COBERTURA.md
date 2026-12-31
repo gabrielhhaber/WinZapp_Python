@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 85 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 88 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -234,7 +234,7 @@ Partes concluídas: 85 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/util/forwardRuntime.ts` linhas 1-426 de 426
 - `client/api_patches/src/util/functions.ts` linhas 1-525 de 525
 
-### P024 (client/api_patches): pendente
+### P024 (client/api_patches): [concluída, 15 achados](achados/P024.md)
 
 - `client/api_patches/src/util/groupCallRuntime.ts` linhas 1-284 de 284
 - `client/api_patches/src/util/groupMetadataBridge.ts` linhas 1-90 de 90
@@ -341,7 +341,7 @@ Partes concluídas: 85 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/call_log.py` linhas 1-444 de 444
 - `client/core/call_log_participants.py` linhas 1-97 de 97
 
-### P030 (client/core): pendente
+### P030 (client/core): [concluída, 25 achados](achados/P030.md)
 
 - `client/core/call_logic.py` linhas 1-151 de 151
 - `client/core/call_matching.py` linhas 1-126 de 126
@@ -1264,7 +1264,7 @@ Partes concluídas: 85 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/status_tab/status_voice.py` linhas 1-567 de 567
 - `client/status_tab/unsent_status.py` linhas 1-233 de 233
 
-### P107 (client/ui): pendente
+### P107 (client/ui): [concluída, 23 achados](achados/P107.md)
 
 - `client/ui/__init__.py` linhas 1-1 de 1
 - `client/ui/accessible.py` linhas 1-883 de 883
