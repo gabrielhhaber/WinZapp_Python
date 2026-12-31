@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 136 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 137 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -26,7 +26,7 @@ Partes concluídas: 136 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `setup_api.py` linhas 1-1380 de 1380
 - `start_api.py` linhas 1-60 de 60
 
-### P003 (.github): pendente
+### P003 (.github): [concluída, 24 achados](achados/P003.md)
 
 - `.github/dependabot.yml` linhas 1-18 de 18
 - `.github/ISSUE_TEMPLATE/bug.yml` linhas 1-62 de 62

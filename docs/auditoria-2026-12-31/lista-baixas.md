@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2243
+# Achados de gravidade baixa: 2264
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1926
+## Bugs: 1945
 
 ### .: 40
 
@@ -46,6 +46,28 @@ Cada linha leva ao arquivo com o achado completo.
 - [P002-21](achados/P002.md) No Windows, `start_api.py` manda ler um registro que nunca é criado (confirmado) `start_api.py:33-40`, `start_api.py:49-54`
 - [P002-22](achados/P002.md) `start_api.py` ignora o Node portátil e a versão exigida (confirmado) `start_api.py:40`, `start_api.py:44`, `client/main_window/wpp_server.py:1144-1156`
 - [P002-23](achados/P002.md) `start_api.py` anuncia sucesso depois de dois segundos, sem saber se o servidor subiu (confirmado) `start_api.py:18-20`, `start_api.py:47-54`
+
+### .github: 19
+
+- [P003-04](achados/P003.md) Item reservado de segurança (não confirmado) `alpha-release.yml`
+- [P003-05](achados/P003.md) A auditoria do servidor quebra no Windows quando a resposta do GitHub tem certos caracteres (provável) `.github/scripts/audit_wpp_upgrade.py:206-213`
+- [P003-06](achados/P003.md) A auditoria responde com o código errado quando o `gh` não existe ou devolve algo inesperado (confirmado) `.github/scripts/audit_wpp_upgrade.py:206-229`, `.github/scripts/audit_wpp_upgrade.py:463-473`
+- [P003-07](achados/P003.md) Uma comparação com muitos arquivos é cortada pelo GitHub e a auditoria diz que está limpa (provável) `.github/scripts/audit_wpp_upgrade.py:216-220`
+- [P003-08](achados/P003.md) Com as versões trocadas, ou uma candidata mais antiga que a fixada, a auditoria responde que não há mudança (confirmado) `.github/scripts/audit_wpp_upgrade.py:216-220`, `.github/scripts/audit_wpp_upgrade.py:457-467`, `.github/scripts/audit_wpp_upgrade.py:498-513`, `client/core/wpp_approved.py:73-77`
+- [P003-09](achados/P003.md) Mudanças no `package.json` que alteram a compilação do servidor passam como limpas (confirmado) `.github/scripts/audit_wpp_upgrade.py:88`, `.github/scripts/audit_wpp_upgrade.py:106-126`, `.github/scripts/audit_wpp_upgrade.py:240-260`, `.github/scripts/audit_wpp_upgrade.py:370-386`, `setup_api.py
+- [P003-10](achados/P003.md) `--min-winzapp` aceita um valor que nenhuma instalação vai satisfazer, e o script diz que aprovou (confirmado) `.github/scripts/audit_wpp_upgrade.py:320-348`, `.github/scripts/audit_wpp_upgrade.py:452-454`, `client/updater.py:270-274`
+- [P003-11](achados/P003.md) A auditoria manda conferir cinco correções da biblioteca, mas elas já são oito (confirmado) `.github/scripts/audit_wpp_upgrade.py:20-23`, `.github/scripts/audit_wpp_upgrade.py:427-433`, `.github/scripts/audit_wpp_upgrade.py:488-494`, `.github/scripts/audit_wpp_upgrade.py:509-512`, `docs/trap
+- [P003-12](achados/P003.md) A compilação do Linux não roda quando muda boa parte do que ela executa (confirmado) `.github/workflows/build-linux.yml:9-35`, `.github/workflows/build-macos.yml:13-62`, `tests/test_workflow_inputs.py:77-90`
+- [P003-14](achados/P003.md) Uma correção só no fluxo de compilação do Windows não gera alfa, embora mude o que é compilado (confirmado) `.github/workflows/alpha-release.yml:35-41`, `.github/workflows/build-windows.yml:90-125`
+- [P003-15](achados/P003.md) Se um rascunho velho não puder ser apagado, a alfa inteira deixa de ser publicada (confirmado) `.github/workflows/alpha-release.yml:306-316`
+- [P003-16](achados/P003.md) Disparar o fluxo de alfas em outro ramo cancela a alfa da main (confirmado) `.github/workflows/alpha-release.yml:42-59`
+- [P003-17](achados/P003.md) `sign-stable` pode publicar um rascunho que ainda está recebendo arquivos (provável) `.github/scripts/release_signing.py:297-300`, `.github/scripts/release_signing.py:339-341`, `.github/workflows/release.yml:150-162`
+- [P003-18](achados/P003.md) Senha errada, chave inexistente ou falha do GitHub ao assinar terminam em rastro de erro, com o nome da operação trocado (confirmado) `.github/scripts/release_signing.py:173-188`, `.github/scripts/release_signing.py:310-331`, `.github/scripts/release_signing.py:345-373`
+- [P003-19](achados/P003.md) `sign-stable` e a limpeza de rascunhos só olham as 100 primeiras versões (não confirmado) `.github/scripts/release_signing.py:286-289`, `.github/workflows/alpha-release.yml:311-312`
+- [P003-20](achados/P003.md) A recusa de uma etiqueta estável lista todas as alfas em uma linha só e não cita o caminho que os mantenedores usam (confirmado) `.github/scripts/check_stable_release_ordering.py:45-51`, `.github/scripts/check_stable_release_ordering.py:122-139`
+- [P003-22](achados/P003.md) A lista de palavras de emoji em português diz que é gerada, mas o gerador não consegue refazê-la (confirmado) `.github/scripts/generate_emoji_cldr_keywords.py:50-100`, `client/ui/dialogs/emoji_picker.py:234-237`, `client/ui/dialogs/emoji_picker.py:2118`
+- [P003-23](achados/P003.md) O gerador de palavras de emoji gravaria as setas de "herdado" do CLDR como palavra de busca (provável) `.github/scripts/generate_emoji_cldr_keywords.py:71-83`
+- [P003-24](achados/P003.md) O formulário de erro exige a versão do Windows de quem usa Mac ou Linux (confirmado) `.github/ISSUE_TEMPLATE/bug.yml:40-46`, `.github/ISSUE_TEMPLATE/config.yml:1`
 
 ### .serena: 8
 
@@ -1981,7 +2003,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 317
+## Desempenho: 319
 
 ### .: 4
 
@@ -1989,6 +2011,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P002-18](achados/P002.md) O clone baixa todo o histórico do servidor para usar uma única versão (confirmado) `setup_api.py:1052`, `setup_api.py:1067`
 - [P002-24](achados/P002.md) O teste da porta gasta dois segundos no caso normal (confirmado) `start_api.py:9-11`, `start_api.py:24`
 - [P002-25](achados/P002.md) No Linux, o registro do servidor avulso cresce para sempre (confirmado) `start_api.py:34`, `start_api.py:44`
+
+### .github: 2
+
+- [P003-13](achados/P003.md) Uma mudança só de testes, de Mac ou de Linux publica uma alfa nova e faz todos os usuários alfa baixarem o mesmo programa (confirmado) `.github/workflows/alpha-release.yml:35-41`
+- [P003-21](achados/P003.md) Uma mudança que só toca o Linux ou os documentos da raiz refaz os dois aplicativos do Mac (confirmado) `.github/scripts/suite_inputs.py:29-34`, `.github/scripts/suite_inputs.py:53-64`
 
 ### .serena: 1
 

@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1298
+# Achados de gravidade média: 1301
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1118
+## Bugs: 1121
 
 ### .: 13
 
@@ -19,6 +19,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P002-05](achados/P002.md) Depois que o próprio programa atualiza o servidor, `setup_api.py` recusa a pasta e manda apagá-la (confirmado) `setup_api.py:934-941`, `setup_api.py:1069-1101`, `setup_api.py:953-966`, `client/ui/dialogs/api_setup.py:1144-1163`
 - [P002-26](achados/P002.md) Item reservado de segurança (confirmado) `start_api.py`
 - [P002-27](achados/P002.md) Item reservado de segurança (confirmado) `setup_api.py`
+
+### .github: 3
+
+- [P003-01](achados/P003.md) Publicar uma correção de uma linha antiga faz dela a "última versão" e tira a linha nova de quem ainda não atualizou (confirmado) `.github/scripts/release_signing.py:339-340`, `.github/scripts/check_stable_release_ordering.py:71-89`, `client/updater.py:1811-1850`
+- [P003-02](achados/P003.md) Não há como trocar as chaves de assinatura do jeito que o próprio script manda (confirmado) `.github/scripts/release_signing.py:205-241`, `.github/scripts/release_signing.py:156-164`, `.github/scripts/release_signing.py:310-320`, `client/core/release_keys.py:1-6`
+- [P003-03](achados/P003.md) Item reservado de segurança (confirmado) `release_signing.py`
 
 ### .serena: 8
 
