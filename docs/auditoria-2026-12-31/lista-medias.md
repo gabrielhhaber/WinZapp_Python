@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1316
+# Achados de gravidade média: 1319
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1136
+## Bugs: 1138
 
 ### .: 13
 
@@ -434,6 +434,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P059-06](achados/P059.md) Menções dentro da citação e da legenda vão ao provedor como número, em vez do nome (confirmado) `client/core/ai_media/summary_context.py:63-88`, `client/ui/conversation_panel/summary_actions.py:255-264`, `client/ui/conversation_panel/message_rendering.py:336-350`, `client/core/ai_media/context.p
 - [P059-07](achados/P059.md) A opção de resumir também as mensagens antigas não funciona em conversas com muitas mensagens de voz (confirmado) `client/core/ai_media/summary_parts.py:131-138`, `client/ui/conversation_panel/summary_actions.py:320-323`, `client/ui/conversation_panel/summary_actions.py:407-418`
 - [P059-08](achados/P059.md) Em vídeo com quadros-chave distantes, a descrição mostra só os primeiros segundos como se fosse o vídeo inteiro (confirmado) `client/core/ai_media/video_frame.py:19-20`, `client/core/ai_media/video_frame.py:121-129`, `client/core/ai_media/video_frame.py:158-171`
+
+### client/core/cuda_components: 2
+
+- [P060-01](achados/P060.md) Quem já tem a cuBLAS do CUDA Toolkit nunca consegue usar o redutor de ruído em CUDA 12 (confirmado) `client/core/cuda_components/store.py:79-83`, `client/core/cuda_components/store.py:102-104`, `client/core/cuda_components/store.py:139-143`, `client/core/cuda_components/runtime.py:89-94`, `client/co
+- [P060-02](achados/P060.md) Um começo ruim na placa de vídeo vale até fechar o programa, sem aviso, e confirmar as configurações não tenta de novo (confirmado) `client/core/cuda_components/noise_worker_host.py:231`, `client/core/cuda_components/noise_worker_host.py:261-262`, `client/core/cuda_components/noise_worker_host.py:311-318`, `client/ui/dialogs/noise
 
 ### client/core/local_history_import: 7
 
@@ -1197,7 +1202,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 180
+## Desempenho: 181
 
 ### .: 2
 
@@ -1260,6 +1265,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P052-18](achados/P052.md) Cada leitor de processo acorda até 500 vezes por segundo, mesmo pausado, e nunca usa o evento que criou (confirmado) `client/core/wasapi_process_capture.py:576-614`, `client/core/wasapi_process_capture.py:372-373`, `client/core/wasapi_process_capture.py:135-140`
 - [P053-06](achados/P053.md) O logout apaga o banco e milhares de arquivos de mídia no fio da janela (confirmado) `client/core/websocket_client.py:784-808`, `client/main_window/chats_store.py:423-497`, `client/main_window/window_chrome.py:1262-1268`
 - [P057-05](achados/P057.md) Um arquivo grande fica guardado em pedaços na página durante todo o envio, além da cópia montada (confirmado) `client/core/wppconnect_sender_layer_patch.py:246-291`
+
+### client/core/cuda_components: 1
+
+- [P060-03](achados/P060.md) O processo do redutor fica com a placa de vídeo ligada desde a primeira mensagem de voz até fechar o WinZapp (confirmado) `client/core/cuda_components/noise_worker_host.py:176-189`, `client/core/cuda_components/noise_worker_host.py:300-320`, `client/ui/dialogs/noise_reducer_dialog.py:324-352`, `client/core/model_process.
 
 ### client/core/local_history_import: 3
 

@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 140 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 141 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -875,7 +875,7 @@ Partes concluídas: 140 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/ai_media/video_frame.py` linhas 1-171 de 171
 - `client/core/ai_media/writing.py` linhas 1-81 de 81
 
-### P060 (client/core/cuda_components): pendente
+### P060 (client/core/cuda_components): [concluída, 23 achados](achados/P060.md)
 
 - `client/core/cuda_components/__init__.py` linhas 1-23 de 23
 - `client/core/cuda_components/catalog.py` linhas 1-114 de 114

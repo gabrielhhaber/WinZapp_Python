@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2323
+# Achados de gravidade baixa: 2343
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1999
+## Bugs: 2016
 
 ### .: 40
 
@@ -843,6 +843,26 @@ Cada linha leva ao arquivo com o achado completo.
 - [P059-22](achados/P059.md) Uma chave colada com um caractere invisível é aceita, e a falha culpa a resposta do provedor (confirmado) `client/core/ai_media/service.py:164-174`, `client/core/ai_media/service.py:206-224`, `client/core/ai_credentials.py:205-212`
 - [P059-24](achados/P059.md) A documentação diz que a resposta sugerida exige um rascunho, mas ela funciona com o campo vazio (confirmado) `docs/reference/ai-media.md`, `client/core/ai_media/writing.py:52-58`, `client/ui/conversation_panel/ai_writing.py:100-101`, `client/ui/conversation_panel/ai_writing.py:135-136`
 - [P059-25](achados/P059.md) Item reservado de segurança (confirmado) `client/core/ai_media/video_frame.py`
+
+### client/core/cuda_components: 17
+
+- [P060-04](achados/P060.md) Voltar para o processador enquanto a placa ainda carrega deixa o processo vivo e anuncia que a placa está pronta (confirmado) `client/core/cuda_components/noise_worker_host.py:268-272`, `client/core/cuda_components/noise_worker_host.py:282-298`
+- [P060-05](achados/P060.md) A frase do fim da instalação manda reiniciar o WinZapp sem necessidade (confirmado) `client/core/cuda_components/job.py:55-60`, `client/core/cuda_components/text.py:29-32`, `translations/en-US/LC_MESSAGES/winzapp.po:14240-14243`, `docs/traps/transcription.md:453-461`
+- [P060-08](achados/P060.md) Remover os componentes apaga parte dos arquivos que outra conta aberta ainda usa (provável) `client/core/cuda_components/store.py:262-275`, `client/ui/dialogs/noise_reducer_dialog.py:195-209`, `client/ui/dialogs/noise_reducer_dialog.py:250-258`
+- [P060-09](achados/P060.md) A voz promete que os componentes em uso somem ao reiniciar, mas nada os apaga depois (confirmado) `client/core/cuda_components/store.py:262-275`, `client/ui/dialogs/noise_reducer_dialog.py:221-222`, `translations/en-US/LC_MESSAGES/winzapp.po:14308-14310`
+- [P060-10](achados/P060.md) Uma remoção interrompida no meio é anunciada como se nada tivesse sido removido (confirmado) `client/core/cuda_components/store.py:268-275`, `client/ui/dialogs/noise_reducer_dialog.py:200-219`, `client/ui/dialogs/noise_reducer_dialog.py:254-258`
+- [P060-11](achados/P060.md) Remover ou reparar a cuBLAS na transcrição esbarra no processo do redutor, que ninguém encerra (confirmado) `client/core/transcription/cuda_runtime.py:411-424`, `client/core/transcription/cuda_runtime.py:464-502`, `client/core/cuda_components/noise_worker_host.py:251-254`, `client/core/cuda_components/runti
+- [P060-12](achados/P060.md) O processo forçado a terminar não é esperado, e os arquivos dele ainda podem estar presos (provável) `client/core/cuda_components/noise_worker_host.py:165-173`, `client/core/cuda_components/noise_worker_host.py:334-346`, `client/core/model_process.py:106-116`
+- [P060-13](achados/P060.md) Quando o modelo não carrega, o processo é largado sem ser encerrado (confirmado) `client/core/cuda_components/noise_worker_host.py:73-78`, `client/core/cuda_components/noise_worker_host.py:142-144`, `client/core/cuda_components/noise_worker_host.py:224-232`
+- [P060-14](achados/P060.md) Uma conexão perdida na porta local faz o início falhar e desliga a placa até fechar o programa (confirmado) `client/core/cuda_components/noise_worker_host.py:105-125`, `client/core/model_process.py:80-90`
+- [P060-15](achados/P060.md) Disco que enche durante a instalação vira "verifique sua conexão" (confirmado) `client/core/cuda_components/store.py:163-169`, `client/core/cuda_components/job.py:10-15`, `client/core/transcription/cuda_runtime.py:924-946`
+- [P060-16](achados/P060.md) O espaço em disco é conferido componente por componente, e a pergunta não diz quanto será ocupado (confirmado) `client/core/cuda_components/store.py:150-153`, `client/core/cuda_components/job.py:32-53`, `client/ui/dialogs/noise_reducer_dialog.py:139-149`
+- [P060-17](achados/P060.md) Cancelar a instalação pode demorar até cinco minutos quando a rede para de responder (confirmado) `client/core/cuda_components/store.py:38`, `client/core/cuda_components/store.py:176-192`, `client/core/transcription/cuda_runtime.py:182`, `client/ui/dialogs/transcription_progress.py:257-271`
+- [P060-18](achados/P060.md) Sobras de uma versão anterior ou de um pacote que não pôde ser apagado ficam no disco sem ninguém ver (confirmado) `client/core/cuda_components/store.py:79-99`, `client/core/cuda_components/store.py:156-159`, `client/core/cuda_components/store.py:239-242`
+- [P060-19](achados/P060.md) O gerenciador de armazenamento conta os componentes em "outros", e não em modelos (confirmado) `client/core/storage_manager/roots.py:37-39`, `client/core/cuda_components/store.py:34`
+- [P060-20](achados/P060.md) A primeira mensagem de voz espera a placa carregar sem nenhum aviso (não confirmado) `client/core/cuda_components/noise_worker_host.py:300-318`, `client/core/cuda_components/noise_worker_host.py:28-30`
+- [P060-21](achados/P060.md) Remover componentes desliga o botão que está com o foco e fica em silêncio até acabar (provável) `client/ui/dialogs/noise_reducer_dialog.py:195-209`, `client/core/cuda_components/noise_worker_host.py:251-254`
+- [P060-23](achados/P060.md) Um processo que cai ao limpar é reaberto a cada mensagem, e o log da queda é apagado (confirmado) `client/core/cuda_components/noise_worker_host.py:311-318`, `client/core/cuda_components/noise_worker_host.py:139-141`, `client/core/cuda_components/noise_worker.py:90-93`
 
 ### client/core/local_history_import: 19
 
@@ -2060,7 +2080,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 324
+## Desempenho: 327
 
 ### .: 4
 
@@ -2210,6 +2230,12 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P059-20](achados/P059.md) Durante a resposta em fluxo, o texto inteiro é remontado a cada pedaço, embora a tela mude uma vez por segundo (confirmado) `client/core/ai_media/streaming.py:134-138`, `client/core/ai_media/streaming.py:288-290`, `client/core/ai_media/streaming.py:300-311`, `client/core/ai_media/streaming.py:327-341`
 - [P059-23](achados/P059.md) A extração de quadros do vídeo não pode ser cancelada (provável) `client/core/ai_media/video_frame.py:106-137`, `client/core/ai_media/video_frame.py:158-171`, `client/ui/dialogs/ai_result_dialog.py:531-534`
+
+### client/core/cuda_components: 3
+
+- [P060-06](achados/P060.md) O limite fixo de dez minutos por gravação pode jogar fora o trabalho da placa em mensagens longas (provável) `client/core/cuda_components/noise_worker_host.py:31-32`, `client/core/cuda_components/noise_worker_host.py:127-138`, `client/core/neural_noise_reduction.py:105-110`
+- [P060-07](achados/P060.md) Salvar outro processador pode esperar, na thread da janela, o modelo terminar de carregar (confirmado) `client/core/cuda_components/noise_worker_host.py:266-267`, `client/core/neural_noise_reduction.py:189-195`, `client/core/neural_noise_reduction.py:220-225`, `client/ui/dialogs/noise_reducer_dialog.py
+- [P060-22](achados/P060.md) Cada seta na lista de processadores mede os componentes duas vezes na thread da janela (confirmado) `client/core/cuda_components/store.py:79-104`, `client/core/cuda_components/store.py:251-259`, `client/ui/dialogs/noise_reducer_dialog.py:121-137`
 
 ### client/core/local_history_import: 4
 
