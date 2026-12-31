@@ -8,9 +8,9 @@ Mirrors macos/build_app.py:
      with uv when it is installed, else pip.
   2. Pinned Node.js (from client/node_download_config.py), SHA-256 checked
      against nodejs.org SHASUMS256.txt.
-  3. setup_api.py with that Node -> client/api (WPPConnect server + headless Chrome),
-     in a child process beside steps 1 and 4; its output is in linux/build/api.log,
-     and in the build's own once it ends.
+  3. setup_api.py with that Node -> client/api (the WPPConnect server), in a child
+     process beside steps 1 and 4; its output is in linux/build/api.log, and in the
+     build's own once it ends.
   4. PyInstaller -> linux/dist/WinZapp/ (runtime hook installs winzapp_linux).
   4b. Optional Neonize bridge -> linux/dist/WinZapp/neonize_bridge/ (needs Go;
       --no-bridge skips it).
@@ -156,10 +156,12 @@ def fetch_node():
 
 def start_api(node_dir):
     """Starts building client/api and returns at once: nothing before bundle_runtime
-    reads what it makes."""
+    reads what it makes. npm fetches no Chrome: the app downloads its own on the
+    user's computer."""
     step("WPPConnect server: building in the background (linux/build/api.log)")
     env = env_with_pydeps()
     env["PATH"] = os.path.join(node_dir, "bin") + os.pathsep + env.get("PATH", "")
+    env["PUPPETEER_SKIP_DOWNLOAD"] = "1"
     return BackgroundCommand([sys.executable, "-u", os.path.join(ROOT, "setup_api.py")],
                              os.path.join(BUILD, "api.log"), env=env, cwd=ROOT)
 

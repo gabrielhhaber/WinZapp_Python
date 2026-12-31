@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The WPPConnect server the app carries: Contents/Resources/runtime/{api,node,STAMP}.
 
-    python3 macos/server_runtime.py <node folder> <destination> [--no-build]
+    python3 macos/server_runtime.py <node folder> <destination> [--build-with <node folder>] [--no-build]
 
-setup_api.py builds client/api with that Node (--no-build: the one already there is
-taken), and what the app needs of it goes to <destination>, without the server's
-development packages (runtime_prune.py). build_app.py runs this in a child process
-beside the app's own steps, which read nothing of it.
+setup_api.py builds client/api (--no-build: the one already there is taken), and what
+the app needs of it goes to <destination>, without the server's development packages
+(runtime_prune.py). The app gets the first Node. It also does the work, unless
+--build-with names one for the machine's own processor (build_app.py says when).
+build_app.py runs this in a child process beside the app's own steps, which read
+nothing of it.
 """
 
 import argparse
@@ -41,9 +43,13 @@ def node_version():
 
 
 def build(node_dir):
-    """client/api. Exits when it was not made: the app must not ship an older or
-    half-made one."""
-    env = dict(os.environ, PATH=os.path.join(node_dir, "bin") + os.pathsep + os.environ["PATH"])
+    """client/api, made by the Node in *node_dir*. Exits when it was not made: the app
+    must not ship an older or half-made one.
+
+    npm installs the packages of the app's processor, which that Node may not share, and
+    no Chrome: the app downloads its own on the user's computer."""
+    env = dict(os.environ, PATH=os.path.join(node_dir, "bin") + os.pathsep + os.environ["PATH"],
+               npm_config_os="darwin", npm_config_cpu=NODE_ARCH, PUPPETEER_SKIP_DOWNLOAD="1")
     code = subprocess.run([sys.executable, "-u", os.path.join(ROOT, "setup_api.py")], env=env,
                           cwd=ROOT).returncode
     if code != 0:
@@ -52,8 +58,9 @@ def build(node_dir):
         sys.exit("setup_api.py did not produce client/api/dist")
 
 
-def stage(node_dir, destination):
-    """Copies the runtime to *destination*, replacing what is there."""
+def stage(node_dir, destination, builder):
+    """Copies the runtime, with the Node in *node_dir*, to *destination*, replacing what
+    is there. The Node in *builder* looks for what the server imports in it."""
     if os.path.exists(destination):
         shutil.rmtree(destination)
     os.makedirs(os.path.join(destination, "node"))
@@ -73,7 +80,7 @@ def stage(node_dir, destination):
     # Development packages stay out of the copy only: client/api keeps them for
     # the next build (runtime_prune.py).
     left_out, missing = runtime_prune.bundle_node_modules(
-        api_src, os.path.join(destination, "api"), os.path.join(node_dir, "bin", "node"), NODE_ARCH)
+        api_src, os.path.join(destination, "api"), os.path.join(builder, "bin", "node"), NODE_ARCH)
     if missing:
         sys.exit(f"the pruned runtime cannot load: {', '.join(missing)}")
     print(f"   {left_out} packages left out", flush=True)
@@ -98,14 +105,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("node_dir")
     parser.add_argument("destination")
+    parser.add_argument("--build-with", metavar="NODE_DIR", help="default: node_dir")
     parser.add_argument("--no-build", action="store_true", help="take client/api as it is")
     a = parser.parse_args(argv)
+    builder = a.build_with or a.node_dir
     # The log of a child process has no times of its own.
     began = time.monotonic()
     if not a.no_build:
-        build(a.node_dir)
+        build(builder)
     built = time.monotonic()
-    stage(a.node_dir, a.destination)
+    stage(a.node_dir, a.destination, builder)
     print(f"   client/api: {built - began:.0f} s, its copy for the app: {time.monotonic() - built:.0f} s",
           flush=True)
 

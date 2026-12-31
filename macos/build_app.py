@@ -10,10 +10,11 @@ Steps
   2. Node.js (the version client/node_download_config.py pins) and ffmpeg
      (pinned below), both SHA-256 checked.
      Downloaded, with Sparkle (step 6), during step 1.
-  3. setup_api.py with that Node -> client/api (WPPConnect server + its
-     headless Chrome), and from it the runtime of step 5 (server_runtime.py), in
-     a child process beside steps 1 and 4; its output is in macos/build/api.log,
-     and in the build's own once it ends.
+  3. setup_api.py with that Node -> client/api (the WPPConnect server), and
+     from it the runtime of step 5 (server_runtime.py), in a child process
+     beside steps 1 and 4; its output is in macos/build/api.log, and in the
+     build's own once it ends. An Intel build on Apple Silicon does this with
+     an Apple Silicon Node, downloaded for it alone (main()).
   4. PyInstaller -> macos/dist/WinZapp.app (runtime hook installs winzapp_mac).
   4b. The Neonize bridge, frozen, into Contents/Resources/neonize_bridge
      (bridge_bundle.py: neonize's dylib is compiled from source, so this needs
@@ -302,10 +303,10 @@ def check_psutil():
 
 
 # 2 ------------------------------------------------------------------------
-def node_runtime():
+def node_runtime(arch=NODE_ARCH):
     ver = node_version()
-    step(f"Node.js v{ver} (darwin-{NODE_ARCH})")
-    name = f"node-v{ver}-darwin-{NODE_ARCH}"
+    step(f"Node.js v{ver} (darwin-{arch})")
+    name = f"node-v{ver}-darwin-{arch}"
     dest = os.path.join(NODE_CACHE, name)
     if not os.path.isfile(os.path.join(dest, "bin", "node")):
         os.makedirs(NODE_CACHE, exist_ok=True)
@@ -416,12 +417,14 @@ def sparkle_plist(source, arch=ARCH):
 
 
 # 3 ------------------------------------------------------------------------
-def start_server(node_dir, build=True):
+def start_server(node_dir, builder=None, build=True):
     """Starts building client/api (or takes it as it is) and copying the app's
     runtime from it, and returns at once: no other step reads either before the
-    app is there to take the copy (bundle_runtime)."""
+    app is there to take the copy (bundle_runtime). The Node in *builder* does
+    the work of the app's own, when there is one."""
     step("WPPConnect server: building in the background (macos/build/api.log)")
     command = [sys.executable, "-u", os.path.join(HERE, "server_runtime.py"), node_dir, RUNTIME]
+    command += ["--build-with", builder] if builder else []
     return BackgroundCommand(command + ([] if build else ["--no-build"]),
                              os.path.join(BUILD, "api.log"), env=env_with_pydeps(), cwd=ROOT)
 
@@ -800,9 +803,12 @@ def main():
     # raises here what stopped a download, a sys.exit included.
     downloads = ThreadPoolExecutor(max_workers=1, thread_name_prefix="downloads")
     node = downloads.submit(node_runtime)
+    # Apple's translation of the Intel Node took twice as long, and once broke it: npm
+    # stopped in 1 build of 11 (docs/reference/ci-workflows.md).
+    builder = downloads.submit(node_runtime, "arm64") if rosetta.translated() else None
 
     def server():
-        return start_server(node.result(), build=not a.no_api)
+        return start_server(node.result(), builder and builder.result(), build=not a.no_api)
     early = downloads.submit(server) if build_env.builds_the_pinned_server() else None
     ffmpeg, sparkle = downloads.submit(fetch_ffmpeg), downloads.submit(fetch_sparkle)
     downloads.shutdown(wait=False)

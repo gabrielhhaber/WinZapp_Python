@@ -158,6 +158,9 @@ soon as it exists.
   bridge is frozen beside all of it. Their logs, `macos/build/api.log` and
   `bridge.log`, appear when they fail, the server's always. A job that fails or
   runs out of time uploads them (`build-logs-*`), Windows's from `build/` too.
+- No build fetches a Chrome (`PUPPETEER_SKIP_DOWNLOAD`). Installing the server's packages
+  brings two, to a folder of the machine that no app takes: each app downloads its own,
+  at its first start.
 - On CI the Mac and Linux builds start the server before the packages are there. It
   is then the pinned release, which takes Node and the standard library; elsewhere
   `setup_api.py` first asks which releases are approved, and that takes one of the
@@ -242,6 +245,13 @@ So only what loads the app's own packages is an Intel process:
 - uv installs the app's packages (`winzapp_tools/app_packages.py`): 9.6 s against
   pip's 30.1 for Intel, 5.9 against 17.8 for Apple Silicon, the same versions. pip
   still does it on a machine without uv.
+- An Apple Silicon Node, which stays out of the app, builds the server
+  (`macos/server_runtime.py --build-with`), and npm is asked for the Intel packages
+  (`npm_config_cpu`). Translated, the Intel Node broke down inside `npm install` in 1
+  build of 11 on 2026-12-31 (`async hook stack has become corrupted`), never on one of
+  GitHub's Intel machines. The build stops when a compiled package of the app's
+  processor is not there (`macos/runtime_prune.py`): no import names those, so nothing
+  else would notice.
 
 With these and the steps side by side the job took 291 s instead of 824, and the
 Intel dylib of `neonize-dll.yml` 142 instead of 381. PyInstaller and the server now

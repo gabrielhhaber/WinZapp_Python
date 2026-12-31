@@ -153,7 +153,7 @@ def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypat
     monkeypatch.setattr(runtime_prune, "bundle_node_modules",
                         lambda built, api, node, arch: (3, ["mongoose"]))
     with pytest.raises(SystemExit, match="mongoose"):
-        server_runtime.stage(str(node_dir), str(tmp_path / "runtime"))
+        server_runtime.stage(str(node_dir), str(tmp_path / "runtime"), str(node_dir))
 
 
 def test_build_app_loads_by_path_without_its_directory_on_sys_path(monkeypatch):
@@ -194,6 +194,29 @@ def test_a_package_only_other_platforms_want_is_not_kept():
         "node_modules/sharp", "node_modules/@img/sharp-darwin-arm64"}
     assert runtime_prune.runtime_closure(lock, ["sharp"], "x64") == {
         "node_modules/sharp", "node_modules/@img/sharp-darwin-x64"}
+
+
+@pytest.mark.skipif(not NODE, reason="needs Node")
+@pytest.mark.parametrize("installed, missing", [
+    (["x64"], []), (["arm64"], ["node_modules/@img/sharp-darwin-x64"]), (["arm64", "x64"], [])])
+def test_a_compiled_package_npm_left_out_is_reported(tmp_path, installed, missing):
+    """An Apple Silicon Node installs the Intel app's packages. Nothing imports sharp's
+    own library by name: without this the app would ship and fail at a sticker."""
+    built = _api(tmp_path)
+    lockfile = os.path.join(built, "package-lock.json")
+    with open(lockfile) as fh:
+        lock = json.load(fh)
+    libraries = {f"@img/sharp-darwin-{cpu}": cpu for cpu in ("arm64", "x64")}
+    lock["packages"]["node_modules/express"]["optionalDependencies"] = dict.fromkeys(libraries, "1")
+    lock["packages"].update({f"node_modules/{name}": {"optional": True, "os": ["darwin"], "cpu": [cpu]}
+                             for name, cpu in libraries.items()})
+    _write(lockfile, json.dumps(lock))
+    for cpu in installed:
+        _package(built, f"node_modules/@img/sharp-darwin-{cpu}")
+    api = _staged(built, tmp_path)
+    _, found = runtime_prune.bundle_node_modules(built, api, NODE, "x64")
+    assert found == missing
+    assert os.listdir(os.path.join(api, "node_modules", "@img")) == ["sharp-darwin-x64"] * (not missing)
 
 
 @pytest.mark.skipif(not NODE, reason="needs Node")

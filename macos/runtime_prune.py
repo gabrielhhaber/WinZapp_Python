@@ -19,8 +19,9 @@ install for it.
 manifest and deleted @babel/runtime, mongoose, redis, crypto-js and
 prom-client — dist/ requires all five. So the closure is computed here from
 package-lock.json, the way Node resolves a require(), and every bare import
-of dist/ and start.js is then resolved by the bundled Node itself: a missing
-package stops the build instead of shipping.
+of dist/ and start.js is then resolved by Node itself: a missing package stops
+the build instead of shipping. So does one of compiled code for this Mac that
+npm left out: no import names it, the package it belongs to loads it.
 """
 
 import importlib.util
@@ -170,8 +171,8 @@ def _drop_dangling_links(node_modules):
 
 
 def unresolved_imports(api_dir, node, names):
-    """The names among *names* the bundled Node cannot resolve from api_dir.
-    Node's own builtin modules are never missing."""
+    """The names among *names* that Node cannot resolve from api_dir. Its own
+    builtin modules are never missing."""
     script = ("const {builtinModules} = require('module');"
               "const names = JSON.parse(process.argv[1]);"
               "const missing = names.filter(n => !builtinModules.includes(n) && (() => {"
@@ -211,11 +212,12 @@ def trim_wa_catalogue(api_dir, keep=KEPT_WA_BUILDS):
     return len(on_disk - kept)
 
 
-def dev_packages(api_dir, arch=None):
-    """The installed packages, as lockfile paths, that the server in *api_dir*
-    cannot reach at run time. Reads the manifest, the lockfile, dist/ and
-    start.js, not node_modules. None when the manifest has install scripts it
-    cannot judge, as prepare_api_dependencies() does: keep everything."""
+def classify_packages(api_dir, arch=None):
+    """Two lists of lockfile paths: the packages that the server in *api_dir*
+    cannot reach at run time and, with *arch*, those it reaches that are
+    compiled for some processors only. Reads the manifest, the lockfile, dist/
+    and start.js, not node_modules. None when the manifest has install scripts
+    it cannot judge, as prepare_api_dependencies() does: keep everything."""
     flags = load_api_dependencies().prepare_api_dependencies(api_dir, building=False)
     if flags != ["--omit=dev"]:
         print("   (manifest has its own install/build scripts; development packages kept)")
@@ -227,7 +229,9 @@ def dev_packages(api_dir, arch=None):
     roots = set(manifest.get("dependencies", {})) | set(manifest.get("optionalDependencies", {}))
     roots |= set(manifest.get("peerDependencies", {}))
     roots = (roots - APP_SUPPLIED) | entry_imports(api_dir)
-    return removable(lock, runtime_closure(lock, roots, arch))
+    keep = runtime_closure(lock, roots, arch)
+    compiled = sorted(path for path in keep if lock["packages"][path].get("cpu")) if arch else []
+    return removable(lock, keep), compiled
 
 
 def copy_node_modules(built_api, api_dir, drop=()):
@@ -246,15 +250,19 @@ def copy_node_modules(built_api, api_dir, drop=()):
 def bundle_node_modules(built_api, api_dir, node, arch=None):
     """Give the staged *api_dir* (complete but for node_modules) the packages
     of *built_api* its server can reach at run time. Returns (packages left
-    out, unresolved imports): the caller stops the build on any of the latter."""
-    drop = dev_packages(api_dir, arch)
-    copy_node_modules(built_api, api_dir, drop or ())
-    if drop is None:
+    out, what is missing: imports that do not resolve, and compiled packages of
+    *arch* that npm did not install): the caller stops the build on any."""
+    packages = classify_packages(api_dir, arch)
+    if packages is None:
+        copy_node_modules(built_api, api_dir)
         return 0, []
+    drop, compiled = packages
+    copy_node_modules(built_api, api_dir, drop)
     node_modules = os.path.join(api_dir, "node_modules")
     _drop_dangling_links(node_modules)
     # npm's cache of the installed tree; it would still list what was left out.
     hidden = os.path.join(node_modules, ".package-lock.json")
     if os.path.isfile(hidden):
         os.remove(hidden)
-    return len(drop), unresolved_imports(api_dir, node, entry_imports(api_dir))
+    missing = [path for path in compiled if not os.path.isdir(os.path.join(api_dir, path))]
+    return len(drop), unresolved_imports(api_dir, node, entry_imports(api_dir)) + missing

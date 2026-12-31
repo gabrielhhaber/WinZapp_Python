@@ -4,6 +4,7 @@ are loaded by AST (importing build.py downloads native assets)."""
 
 import argparse
 import ast
+import hashlib
 import io
 import os
 import signal
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tarfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
@@ -71,7 +73,7 @@ def _pinned(ci):
     return SimpleNamespace(builds_the_pinned_server=lambda: ci)
 
 
-def _mac_main(monkeypatch, argv=(), broken=None, ci=True, app="app"):
+def _mac_main(monkeypatch, argv=(), broken=None, ci=True, app="app", translated=False):
     """macos/build_app.py's main() with every step recorded instead of run."""
     calls = []
 
@@ -89,7 +91,8 @@ def _mac_main(monkeypatch, argv=(), broken=None, ci=True, app="app"):
     names.update(
         argparse=argparse, os=os, sys=sys, ThreadPoolExecutor=ThreadPoolExecutor,
         BUILD="build", APP=app, ARCH="arm64", release_source=lambda: None, build_env=_pinned(ci),
-        node_runtime=does("node_runtime", "node-dir"), fetch_sparkle=does("fetch_sparkle", "sparkle-dir"),
+        rosetta=SimpleNamespace(translated=lambda: translated), fetch_sparkle=does("fetch_sparkle", "sparkle-dir"),
+        node_runtime=lambda *arch: does("node_runtime", "-".join(("node", *arch, "dir")))(*arch),
         start_server=does("start_server", "server"), make_zip=does("make_zip", "the.zip"),
         bridge_bundle=SimpleNamespace(require_go=does("require_go"), start=does("start_bridge", "bridge"),
                                       finish=does("finish_bridge")))
@@ -112,8 +115,15 @@ class TestTheMacBuild:
                 ("pyinstaller", "finish_bridge"),
                 ("embed_sparkle", "finish_bundle")):
             assert order.index(first) < order.index(then), (first, then, order)
-        assert ("start_server", "node-dir", ("build", True)) in calls
+        assert ("start_server", "node-dir", None, ("build", True)) in calls
         assert ("bundle_runtime", "server") in calls and ("embed_sparkle", "sparkle-dir") in calls
+
+    def test_an_intel_build_on_apple_silicon_does_the_work_with_a_native_node(self, monkeypatch):
+        """Translated, the Intel Node that the app gets broke down in 1 build of 11."""
+        main, calls = _mac_main(monkeypatch, translated=True)
+        main()
+        assert [call for call in calls if call[0] == "node_runtime"] == [("node_runtime",), ("node_runtime", "arm64")]
+        assert ("start_server", "node-dir", "node-arm64-dir", ("build", True)) in calls
 
     def test_ci_does_not_wait_for_the_packages_to_start_the_server(self, monkeypatch):
         main, calls = _mac_main(monkeypatch)
@@ -133,17 +143,18 @@ class TestTheMacBuild:
     def test_no_api_takes_the_server_as_it_is(self, monkeypatch):
         main, calls = _mac_main(monkeypatch, ["--no-api", "--no-bridge"])
         main()
-        assert ("start_server", "node-dir", ("build", False)) in calls
+        assert ("start_server", "node-dir", None, ("build", False)) in calls
         assert not {"start_bridge", "finish_bridge"} & {c[0] for c in calls}
 
-    @pytest.mark.parametrize("build, extra", [(True, []), (False, ["--no-build"])])
-    def test_the_servers_process(self, tmp_path, build, extra):
+    @pytest.mark.parametrize("builder, build, extra", [
+        (None, True, []), (None, False, ["--no-build"]), ("native", True, ["--build-with", "native"])])
+    def test_the_servers_process(self, tmp_path, builder, build, extra):
         started = []
         start = load_build_function("macos/build_app.py", "start_server", {
             "os": os, "sys": sys, "HERE": "macos", "ROOT": "root", "BUILD": "build", "RUNTIME": "runtime",
             "step": lambda *_: None, "env_with_pydeps": lambda: {"PYTHONPATH": ".pydeps"},
             "BackgroundCommand": lambda command, log, **kw: started.append((command, log, kw)) or "server"})
-        assert start("node-dir", build=build) == "server"
+        assert start("node-dir", builder, build=build) == "server"
         assert started == [([sys.executable, "-u", os.path.join("macos", "server_runtime.py"),
                              "node-dir", "runtime", *extra], os.path.join("build", "api.log"),
                             {"env": {"PYTHONPATH": ".pydeps"}, "cwd": "root"})]
@@ -200,9 +211,63 @@ class TestTheMacBuild:
         ran = []
         run = lambda command, **kw: ran.append((command, kw)) or SimpleNamespace(returncode=code)  # noqa: E731
         load_build_function("macos/server_runtime.py", "build", {
-            "os": os, "sys": sys, "CLIENT": str(tmp_path), "ROOT": "root",
+            "os": os, "sys": sys, "CLIENT": str(tmp_path), "ROOT": "root", "NODE_ARCH": "x64",
             "subprocess": SimpleNamespace(run=run)})("node-dir")
         return ran
+
+    @pytest.mark.parametrize("extra, builder, built", [
+        ([], "node-dir", True), (["--no-build"], "node-dir", False), (["--build-with", "native"], "native", True)])
+    def test_the_app_gets_its_own_node_whoever_did_the_work(self, extra, builder, built):
+        calls = []
+        load_build_function("macos/server_runtime.py", "main", {
+            "argparse": argparse, "time": time, "build": lambda *args: calls.append(("build", *args)),
+            "stage": lambda *args: calls.append(("stage", *args))})(["node-dir", "runtime", *extra])
+        assert calls == [("build", builder)] * built + [("stage", "node-dir", "runtime", builder)]
+
+    def test_npm_is_asked_for_the_apps_processor_and_no_chrome(self, tmp_path):
+        """The Node that runs it may be of the other, and the app downloads its own Chrome."""
+        (tmp_path / "api" / "dist").mkdir(parents=True)
+        [(_, options)] = self._build_the_server(tmp_path, 0)
+        asked = {"npm_config_os": "darwin", "npm_config_cpu": "x64", "PUPPETEER_SKIP_DOWNLOAD": "1"}
+        assert {name: options["env"].get(name) for name in asked} == asked
+
+    @staticmethod
+    def _node_runtime(tmp_path, archives, checksums=None):
+        """node_runtime() of an Intel build, with *archives* on the site."""
+        def download(url, dest=None):
+            name = url.rsplit("/", 1)[-1]
+            if dest is None:
+                listed = checksums or {name: hashlib.sha256(data).hexdigest() for name, data in archives.items()}
+                return "".join(f"{digest}  {name}\n" for name, digest in listed.items()).encode()
+            with open(dest, "wb") as fh:
+                fh.write(archives[name])
+        return load_build_function("macos/build_app.py", "node_runtime", {
+            "os": os, "sys": sys, "hashlib": hashlib, "tarfile": tarfile, "NODE_ARCH": "x64",
+            "NODE_CACHE": str(tmp_path), "node_version": lambda: "1.2.3", "step": lambda *_: None,
+            "download": download})
+
+    @staticmethod
+    def _node_archive(arch):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+            entry = tarfile.TarInfo(f"node-v1.2.3-darwin-{arch}/bin/node")
+            entry.size = len(arch)
+            tar.addfile(entry, io.BytesIO(arch.encode()))
+        return archive.getvalue()
+
+    def test_the_node_is_the_apps_unless_another_is_asked_for(self, tmp_path):
+        node_runtime = self._node_runtime(tmp_path, {
+            f"node-v1.2.3-darwin-{arch}.tar.gz": self._node_archive(arch) for arch in ("arm64", "x64")})
+        for folder, arch in ((node_runtime(), "x64"), (node_runtime("arm64"), "arm64")):
+            assert folder == str(tmp_path / f"node-v1.2.3-darwin-{arch}")
+            assert (tmp_path / folder / "bin" / "node").read_text() == arch
+
+    def test_a_node_with_another_checksum_stops_the_build(self, tmp_path):
+        name = "node-v1.2.3-darwin-arm64.tar.gz"
+        node_runtime = self._node_runtime(tmp_path, {name: self._node_archive("arm64")}, {name: "0" * 64})
+        with pytest.raises(SystemExit, match="checksum mismatch"):
+            node_runtime("arm64")
+        assert not (tmp_path / "node-v1.2.3-darwin-arm64").exists()
 
     def test_a_server_build_without_dist_stops(self, tmp_path):
         with pytest.raises(SystemExit, match="did not produce client/api/dist"):
@@ -271,6 +336,16 @@ class TestTheLinuxBuild:
                 ("finish_bridge", "make_tarball")):
             assert order.index(first) < order.index(then), (first, then, order)
         assert calls.count(("start_api", "node-dir")) == 1
+
+    def test_the_server_is_built_without_a_chrome(self):
+        """The app downloads its own on the user's computer."""
+        started = []
+        load_build_function("linux/build_app.py", "start_api", {
+            "os": os, "sys": sys, "ROOT": "root", "BUILD": "build", "step": lambda *_: None,
+            "env_with_pydeps": lambda: {"PATH": "path"},
+            "BackgroundCommand": lambda command, log, **kw: started.append((command, kw["env"]))})("node-dir")
+        assert started == [([sys.executable, "-u", os.path.join("root", "setup_api.py")], {
+            "PATH": os.path.join("node-dir", "bin") + os.pathsep + "path", "PUPPETEER_SKIP_DOWNLOAD": "1"})]
 
     @pytest.mark.parametrize("ci", [True, False])
     def test_what_is_left_out_is_not_waited_for(self, monkeypatch, ci):
