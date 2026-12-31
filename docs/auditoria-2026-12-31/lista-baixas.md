@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1255
+# Achados de gravidade baixa: 1264
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1068
+## Bugs: 1077
 
 ### .serena: 8
 
@@ -241,7 +241,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-26](achados/P023.md) `callWebHook()` lê a configuração fora do `try` e pode falhar em um cliente sem `config` (provável) `client/api_patches/src/util/functions.ts:143-161`, `client/api_patches/src/util/createSessionUtil.ts:3270-3279`, `client/api_patches/src/controller/sessionController.ts:379`, `client/api_patches/src/
 - [P023-27](achados/P023.md) A tomada de volta da sessão em conflito não é conferida nem repetida (provável) `client/api_patches/src/util/createSessionUtil.ts:3012-3019`
 
-### client/core: 150
+### client/core: 159
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -393,6 +393,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P056-07](achados/P056.md) Se a imagem do QR não puder ser gerada, segue um QR vazio e a pessoa não ouve nenhum erro (provável) `client/core/wppconnect_host_layer_patch.py:899-906`, `client/api_patches/src/util/createSessionUtil.ts:1606-1627`, `client/ui/dialogs/connect.py:1181-1185`
 - [P056-09](achados/P056.md) O remendo dos canais diz que deu certo mesmo quando só uma das duas correções foi aplicada (confirmado) `client/core/wppconnect_newsletter_chat_patch.py:81-104`, `client/core/wppconnect_wa_js_patch.py:105-112`
 - [P056-12](achados/P056.md) Item reservado de segurança (provável) `client/core/wppconnect_host_layer_patch.py`
+- [P057-03](achados/P057.md) A conferência do pareamento chama uma função que só existe se outro patch tiver sido aplicado (confirmado) `client/core/wppconnect_pairing_completion_patch.py:322-338`, `client/core/wppconnect_pairing_completion_patch.py:120-140`, `client/core/wppconnect_pairing_completion_patch.py:530-535`
+- [P057-04](achados/P057.md) A página é recarregada aos 90 s do pareamento mesmo que a primeira sincronização esteja andando (não confirmado) `client/core/wppconnect_pairing_completion_patch.py:39-45`, `client/core/wppconnect_pairing_completion_patch.py:161-166`
+- [P057-07](achados/P057.md) Atualizar um envio já remendado registra falha de patch, embora tudo tenha dado certo (confirmado) `client/core/wppconnect_sender_layer_patch.py:593-601`, `client/core/source_patches.py:36-49`, `client/ui/dialogs/api_setup.py:789-816`, `setup_api.py:687-716`
+- [P057-09](achados/P057.md) Um valor infinito na largura da linha impede abrir a janela de texto da mensagem (confirmado) `client/core/wrapped_text.py:21-32`, `client/main_window/settings.py:517-518`, `client/ui/conversation_panel/message_menu.py:1047-1050`
+- [P057-10](achados/P057.md) No macOS, ligar ou desligar a quebra de linhas move o cursor para a frente (provável) `client/core/wrapped_text.py:108-125`, `client/ui/conversation_panel/message_menu.py:1095-1100`, `client/core/emoticons.py:134-165`
+- [P057-11](achados/P057.md) Texto com meio emoji faz a troca da quebra de linhas falhar (não confirmado) `client/core/wrapped_text.py:113-115`, `client/core/wrapped_text.py:118-125`, `client/ui/conversation_panel/message_menu.py:1095-1100`
+- [P057-12](achados/P057.md) Se a thread de gravação não puder ser criada, a fila daquele arquivo não grava mais até fechar (confirmado) `client/core/write_behind.py:105-115`
+- [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:280-303`, `client/main_window/global_settings_writer.py:66-79`
+- [P057-14](achados/P057.md) `field_max_width()` recebe o número de caracteres e não o usa (confirmado) `client/core/wrapped_text.py:51-55`, `client/ui/conversation_panel/composer.py:70-76`
 
 ### client/data: 12
 

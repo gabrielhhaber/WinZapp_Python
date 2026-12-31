@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 79 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 80 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -822,7 +822,7 @@ Partes concluídas: 79 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/wppconnect_host_layer_patch.py` linhas 1-2114 de 2114
 - `client/core/wppconnect_newsletter_chat_patch.py` linhas 1-104 de 104
 
-### P057 (client/core): pendente
+### P057 (client/core): [concluída, 14 achados](achados/P057.md)
 
 - `client/core/wppconnect_pairing_completion_patch.py` linhas 1-564 de 564
 - `client/core/wppconnect_sender_layer_patch.py` linhas 1-685 de 685

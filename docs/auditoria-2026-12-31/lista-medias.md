@@ -1,8 +1,8 @@
-# Achados de gravidade média: 828
+# Achados de gravidade média: 833
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 712
+## Bugs: 716
 
 ### .serena: 8
 
@@ -198,7 +198,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-09](achados/P023.md) Encaminhar com o cartão do link conta como enviado sem conferir o resultado do envio (confirmado) `client/api_patches/src/util/forwardRuntime.ts:294-307`, `client/api_patches/src/controller/deviceController.ts:2164-2196`, `client/api_patches/src/controller/messageController.ts:65-106`
 - [P023-24](achados/P023.md) Item reservado de segurança (confirmado) `client/api_patches/src/util/createSessionUtil.ts`
 
-### client/core: 65
+### client/core: 69
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -265,6 +265,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P056-08](achados/P056.md) A leitura do QR deixou de depender da imagem pintada na página, mas o aviso que dispara a leitura pode ter passado a depender dela (não confirmado) `client/core/wppconnect_host_layer_patch.py:795-818`, `client/core/wppconnect_host_layer_patch.py:828-843`, `client/core/wppconnect_host_layer_patch.py:877-908`
 - [P056-10](achados/P056.md) Fixar a função de envio dos canais pelo nome do módulo desfaz a alternativa que o wa-js 4.8 passou a ter (não confirmado) `client/core/wppconnect_newsletter_chat_patch.py:62-71`, `client/core/wppconnect_newsletter_chat_patch.py:88-89`
 - [P056-11](achados/P056.md) O arquivo remendado é escrito por cima do original, e um corte no meio deixa o servidor sem abrir (confirmado) `client/ui/dialogs/api_setup.py:883-886`, `setup_api.py:599-602`, `client/core/wppconnect_wa_js_patch.py:102-109`, `client/core/wppconnect_host_layer_patch.py:1751-1761`
+- [P057-01](achados/P057.md) Se o WhatsApp Web recarregar logo depois de o celular aceitar, o pareamento é dado como recusado (provável) `client/core/wppconnect_pairing_completion_patch.py:306-341`, `client/core/wppconnect_pairing_completion_patch.py:411-440`
+- [P057-02](achados/P057.md) A espera pelas conversas não percebe que o navegador morreu e, numa conta já pareada, nunca termina (provável) `client/core/wppconnect_pairing_completion_patch.py:154-184`, `client/core/wppconnect_pairing_completion_patch.py:204-206`, `client/core/wppconnect_pairing_completion_patch.py:313`, `client/core/wppco
+- [P057-06](achados/P057.md) Um arquivo de áudio enviado como documento é marcado como áudio na preparação (não confirmado) `client/core/wppconnect_sender_layer_patch.py:482-497`, `client/main_window/sending.py:1563-1575`, `client/api_patches/src/controller/messageController.ts:418-439`
+- [P057-08](achados/P057.md) Os arquivos remendados são regravados por cima, sem troca atômica e sem trava entre contas (provável) `client/core/wppconnect_wa_js_patch.py:100-109`, `client/ui/dialogs/api_setup.py:756-759`, `client/ui/dialogs/api_setup.py:792-808`, `client/main_window/wpp_server.py:617-624`
 
 ### client/data: 8
 
@@ -737,7 +741,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-## Desempenho: 116
+## Desempenho: 117
 
 ### client: 8
 
@@ -764,7 +768,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P018-24](achados/P018.md) Toda figurinha recebida é baixada e gravada sem cifra em uma pasta que ninguém lê nem limpa (confirmado) `client/api_patches/src/controller/sessionController.ts:57-116`, `client/api_patches/src/util/createSessionUtil.ts:3091-3093`, `client/api_patches/src/util/functions.ts:437-446`
 - [P020-09](achados/P020.md) No servidor Linux, um `pacat` ou `parec` que sai logo faz o Node criar dois processos por quadro de microfone (confirmado) `client/api_patches/src/util/callMediaBridge.ts:132-168`, `client/api_patches/src/util/callMediaBridge.ts:2514`
 
-### client/core: 9
+### client/core: 10
 
 - [P026-05](achados/P026.md) A cópia de segurança da mescla nunca é apagada nem aparece em lugar nenhum (confirmado) `client/core/account_merge.py:52`, `client/core/account_merge.py:182-193`, `client/core/account_merge.py:247`, `client/core/local_history_import/importer.py:1535-1562`
 - [P026-07](achados/P026.md) Contagem e mescla rodam na thread principal, antes da janela, sem nenhum aviso (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:218-283`, `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-445`
@@ -775,6 +779,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P040-11](achados/P040.md) Marcar muitas conversas como lidas ocupa a fila de notificações e atrasa som e aviso (provável) `client/core/notification_manager.py:1776-1780`, `client/core/notification_manager.py:1340-1355`, `client/main_window/read_state.py:144-146`, `client/main_window/read_state.py:307-311`
 - [P049-01](achados/P049.md) Quando o guardião falha na hora, o programa ainda espera um minuto inteiro antes de avisar (confirmado) `client/core/update_install_guard.py:70-105`, `client/core/update_guard_launch.py:56-89`, `installer/update_guard.c:215-217`
 - [P053-06](achados/P053.md) O logout apaga o banco e milhares de arquivos de mídia no fio da janela (confirmado) `client/core/websocket_client.py:784-808`, `client/main_window/chats_store.py:423-497`, `client/main_window/window_chrome.py:1262-1268`
+- [P057-05](achados/P057.md) Um arquivo grande fica guardado em pedaços na página durante todo o envio, além da cópia montada (confirmado) `client/core/wppconnect_sender_layer_patch.py:246-291`
 
 ### client/data: 3
 
