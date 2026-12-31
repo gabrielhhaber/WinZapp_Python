@@ -23203,7 +23203,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_announce_check"
 msgid "Announce the queue progress and summari&ze it at the end"
-msgstr "In&formuj o postępie kolejki transkrypcji"
+msgstr "Ogłaszaj na bie&żąco postęp kolejki transkrypcji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23233,7 +23233,7 @@ msgstr "Karta graficzna jest zajęta. Transkrypcje pozostają w kolejce."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_hold_model_check"
 msgid "Keep the model in memory while the queue is worked, for ma&ximum speed"
-msgstr "Trzymaj model w pami&ęci, dopóki jest kolejka"
+msgstr "Utrzymuj model w pami&ęci, dopóki jest kolejka"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25789,17 +25789,17 @@ msgstr "Najpierw zastosuj ustawienia, a potem naciśnij ten przycisk ponownie."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Dodaj do ko&lejki nagrania bez transkrypcji"
+msgstr "Dodaj do ko&lejki nagrania audio i wideo bez transkrypcji"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Odebrane nagrania audio i wideo bez transkrypcji: {count}. Dodać wszystkie "
-"do kolejki? Może to długo potrwać."
+"Odebrane nagrania audio i wideo bez transkrypcji: {count}. Dodać do kolejki?"
+" Może to długo potrwać."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

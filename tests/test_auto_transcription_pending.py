@@ -924,6 +924,14 @@ def test_media_that_will_not_be_downloaded_again_is_not_asked_for(tmp_path):
     assert window.said == []
 
 
+def test_the_removed_ones_are_counted_as_the_question_counted_them():
+    """The one being transcribed is dropped too, but it is not "removed"."""
+    window = _window()
+    window._auto_transcription_queue = types.SimpleNamespace(
+        backlog_waiting=lambda: 2, drop_backlog=lambda: ["running", "a", "b"])
+    assert window.untranscribed_waiting() == window.drop_untranscribed() == 2
+
+
 def test_a_link_found_expired_is_not_offered_again(tmp_path):
     from main_window.message_rules import MediaExpiredError
 

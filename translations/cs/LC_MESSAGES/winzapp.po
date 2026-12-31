@@ -22881,7 +22881,7 @@ msgstr "&Automatický přepis přijatých hlasových zpráv a videí:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Nejprve přepisovat zvuk z otevřené &konverzace"
+msgstr "Nejprve přepisovat zvuk z otevřeného &chatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -25239,17 +25239,17 @@ msgstr "Nejprve použijte nastavení a potom toto tlačítko stiskněte znovu."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Zařadit do fronty zvuk &bez přepisu"
+msgstr "Zařadit do fronty zvuk a video &bez přepisu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Přijaté zvukové a video zprávy bez přepisu: {count}. Zařadit všechny do "
-"fronty? Může to trvat dlouho."
+"Přijaté zvukové a video zprávy bez přepisu: {count}. Zařadit do fronty? Může"
+" to trvat dlouho."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25270,8 +25270,8 @@ msgid ""
 "No audio without a transcription was found in the conversations transcribed "
 "automatically on this computer."
 msgstr ""
-"V konverzacích přepisovaných automaticky na tomto počítači nebyl nalezen "
-"žádný zvuk bez přepisu."
+"V chatech přepisovaných automaticky na tomto počítači nebyl nalezen žádný "
+"zvuk bez přepisu."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

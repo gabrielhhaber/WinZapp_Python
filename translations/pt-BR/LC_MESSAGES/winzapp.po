@@ -23216,7 +23216,7 @@ msgstr "Fila de transcrição concluída. Mensagens processadas: {count}."
 #, python-brace-format
 msgctxt "transcription_batch_progress"
 msgid "Messages still to transcribe: {count}."
-msgstr "Mensagens que faltam transcrever: {count}."
+msgstr "Mensagens ainda por transcrever: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25563,17 +25563,17 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Colocar na &fila os áudios sem transcrição"
+msgstr "Colocar na &fila os áudios e vídeos sem transcrição"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Áudios e vídeos recebidos sem transcrição: {count}. Colocar todos na fila? "
-"Isso pode demorar bastante."
+"Áudios e vídeos recebidos sem transcrição: {count}. Colocar na fila? Isso "
+"pode demorar bastante."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

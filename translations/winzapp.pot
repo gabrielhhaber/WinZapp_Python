@@ -23769,8 +23769,8 @@ msgstr ""
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po

@@ -23156,7 +23156,7 @@ msgstr ""
 #: client/main_window/auto_transcription_queue.py
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
-msgstr "Placa grafică este ocupată. Transcrierile rămân în coadă."
+msgstr "Placa video este ocupată. Transcrierile rămân în coadă."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -24544,13 +24544,13 @@ msgstr "Folosește procesorul"
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_gpu_busy_gpu"
 msgid "Use the graphics card anyway"
-msgstr "Folosește totuși placa grafică"
+msgstr "Folosește totuși placa video"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_gpu_busy_label"
 msgid "&When the graphics card is busy:"
-msgstr "Când placa &grafică este ocupată:"
+msgstr "Când placa video este ocupată de alt pro&gram:"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_gpu_busy_wait"
@@ -25602,23 +25602,23 @@ msgstr "Transcriere salvată, făcută la {when} cu {backend}."
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_apply_first"
 msgid "Apply the settings first, then press this button again."
-msgstr "Aplică mai întâi setările, apoi apasă din nou acest buton."
+msgstr "Aplicați mai întâi setările, apoi apăsați din nou acest buton."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Pune &în coadă mesajele audio fără transcriere"
+msgstr "Pune &în coadă mesajele audio și video fără transcriere"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Mesaje audio și video primite fără transcriere: {count}. Le pui pe toate în "
-"coadă? Poate dura mult."
+"Mesaje audio și video primite fără transcriere: {count}. Adăugați în coadă? "
+"Poate dura mult."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25656,7 +25656,7 @@ msgid ""
 "Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr ""
-"Mesaje vechi care încă așteaptă în coadă: {count}. Le elimini din coadă?"
+"Mesaje vechi care încă așteaptă în coadă: {count}. Le eliminați din coadă?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

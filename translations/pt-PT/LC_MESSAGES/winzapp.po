@@ -23262,7 +23262,7 @@ msgstr "Fila de transcrição concluída. Mensagens processadas: {count}."
 #, python-brace-format
 msgctxt "transcription_batch_progress"
 msgid "Messages still to transcribe: {count}."
-msgstr "Mensagens que faltam transcrever: {count}."
+msgstr "Mensagens ainda por transcrever: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25614,17 +25614,17 @@ msgstr "Aplique primeiro as definições e depois prima novamente este botão."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Colocar na fila os áudios sem transcriç&ão"
+msgstr "Colocar na fila os áudios e vídeos sem transcriç&ão"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Áudios e vídeos recebidos sem transcrição: {count}. Colocar todos na fila? "
-"Isto pode demorar bastante."
+"Áudios e vídeos recebidos sem transcrição: {count}. Colocar na fila? Isto "
+"pode demorar bastante."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25662,14 +25662,14 @@ msgid ""
 "Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr ""
-"Mensagens antigas que ainda aguardam na fila: {count}. Retirar da fila?"
+"Mensagens antigas que ainda aguardam na fila: {count}. Remover da fila?"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 #, python-brace-format
 msgctxt "transcription_scan_removed"
 msgid "Messages removed from the queue: {count}."
-msgstr "Mensagens retiradas da fila: {count}."
+msgstr "Mensagens removidas da fila: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

@@ -25327,14 +25327,14 @@ msgstr "Önce ayarları uygulayın, sonra bu düğmeye tekrar basın."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Yazıya d&ökülmemiş sesleri kuyruğa ekle"
+msgstr "Yazıya d&ökülmemiş ses ve videoları kuyruğa ekle"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
 "Alınan {count} ses ve video mesajı yazıya dökülmemiş. Hepsi kuyruğa eklensin"
 " mi? Bu uzun sürebilir."

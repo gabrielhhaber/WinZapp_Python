@@ -23127,7 +23127,7 @@ msgstr ""
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_announce_check"
 msgid "Announce the queue progress and summari&ze it at the end"
-msgstr "Avisar de cómo va la cola, seg&ún avance, y resumirla al final"
+msgstr "Avisar de cómo avan&za la cola y resumirla al final"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -23170,7 +23170,7 @@ msgstr "Transcripción a&utomática de mensajes de voz y vídeos recibidos:"
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_open_first_check"
 msgid "Transcribe the open conversation's audio &first"
-msgstr "Transcribir primero los audios de la conversación &que esté abierta"
+msgstr "Transcribir primero los audios del chat &que esté abierto"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -25613,17 +25613,17 @@ msgstr "Aplica primero los ajustes y vuelve a pulsar este botón."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Poner en cola los audios sin transcripci&ón"
+msgstr "Poner en cola los audios y vídeos sin transcripci&ón"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Audios y vídeos recibidos sin transcripción: {count}. ¿Ponerlos todos en la "
-"cola? Puede tardar mucho."
+"Audios y vídeos recibidos sin transcripción: {count}. ¿Poner en la cola? "
+"Puede tardar mucho."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

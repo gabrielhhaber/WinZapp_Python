@@ -3932,7 +3932,7 @@
   "transcription_saved_opened_no_model_backend": "Saved transcription, made on {when} with {backend}.",
   "transcription_scan_apply_first": "Apply the settings first, then press this button again.",
   "transcription_scan_button": "Queue audio and &video with no transcription",
-  "transcription_scan_confirm": "Received audio and video messages with no transcription: {count}. Add them all to the queue? This can take a long time.",
+  "transcription_scan_confirm": "Received audio and video messages with no transcription: {count}. Add to the queue? This can take a long time.",
   "transcription_scan_dropped": "Settings was closed before the search ended. Nothing was added to the queue.",
   "transcription_scan_failed": "The search for audio with no transcription failed.",
   "transcription_scan_none": "No audio without a transcription was found in the conversations transcribed automatically on this computer.",

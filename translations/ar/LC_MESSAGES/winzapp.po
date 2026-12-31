@@ -22650,7 +22650,7 @@ msgstr "طبّق مجلد النماذج الجديد قبل تنزيل أو إ�
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_announce_check"
 msgid "Announce the queue progress and summari&ze it at the end"
-msgstr "إعلامي بسير &قائمة انتظار التفريغ"
+msgstr "إعلامي بسير &قائمة انتظار التفريغ النصي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -22674,7 +22674,7 @@ msgstr ""
 #: client/main_window/auto_transcription_queue.py
 msgctxt "transcription_auto_gpu_waiting"
 msgid "The graphics card is busy. The transcriptions stay in the queue."
-msgstr "بطاقة الرسومات مشغولة. تبقى عمليات التفريغ في قائمة الانتظار."
+msgstr "بطاقة الرسومات مشغولة. تبقى عمليات التفريغ النصي في قائمة الانتظار."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -22767,19 +22767,19 @@ msgstr ""
 #, python-brace-format
 msgctxt "transcription_batch_done"
 msgid "Transcription queue finished. Messages processed: {count}."
-msgstr "اكتملت قائمة انتظار التفريغ، عدد الرسائل المعالجة: {count}."
+msgstr "اكتملت قائمة انتظار التفريغ النصي، عدد الرسائل المعالجة: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_progress"
 msgid "Messages still to transcribe: {count}."
-msgstr "عدد الرسائل المتبقية للتفريغ: {count}."
+msgstr "عدد الرسائل المتبقية للتفريغ النصي: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_batch_started"
 msgid "Transcribing the queue. Messages: {count}."
-msgstr "جارٍ تفريغ قائمة الانتظار، عدد الرسائل: {count}."
+msgstr "جارٍ التفريغ النصي لقائمة الانتظار، عدد الرسائل: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -25016,17 +25016,17 @@ msgstr "طبّق الإعدادات أولاً ثم اضغط هذا الزر م�
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "إضافة المقاطع الصوتية &غير المفرغة إلى قائمة الانتظار"
+msgstr "إضافة المقاطع الصوتية ومقاطع الفيديو &غير المفرغة إلى قائمة الانتظار"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"عدد رسائل الصوت والفيديو المستلمة غير المفرغة: {count}. هل تريد إضافتها كلها"
-" إلى قائمة الانتظار؟ قد يستغرق ذلك وقتاً طويلاً."
+"عدد رسائل الصوت والفيديو المستلمة غير المفرغة: {count}. هل تريد الإضافة إلى "
+"قائمة الانتظار؟ قد يستغرق ذلك وقتاً طويلاً."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
@@ -25047,7 +25047,7 @@ msgid ""
 "automatically on this computer."
 msgstr ""
 "لم يُعثر على مقاطع صوتية غير مفرغة في المحادثات التي تُفرَّغ تلقائيًا على "
-"هذا الحاسوب."
+"هذا الكمبيوتر."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format

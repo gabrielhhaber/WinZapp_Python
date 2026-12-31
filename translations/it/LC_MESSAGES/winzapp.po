@@ -23374,7 +23374,7 @@ msgstr ""
 #, python-brace-format
 msgctxt "transcription_batch_done"
 msgid "Transcription queue finished. Messages processed: {count}."
-msgstr "Coda di trascrizione terminata. Messaggi elaborati: {count}."
+msgstr "Coda delle trascrizioni terminata. Messaggi elaborati: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
@@ -25767,17 +25767,17 @@ msgstr "Applica prima le impostazioni, poi premi di nuovo questo pulsante."
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_scan_button"
 msgid "Queue audio and &video with no transcription"
-msgstr "Metti in coda gli audio disponi&bili senza trascrizione"
+msgstr "Metti in coda audio e video disponi&bili senza trascrizione"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #, python-brace-format
 msgctxt "transcription_scan_confirm"
 msgid ""
-"Received audio and video messages with no transcription: {count}. Add them "
-"all to the queue? This can take a long time."
+"Received audio and video messages with no transcription: {count}. Add to the"
+" queue? This can take a long time."
 msgstr ""
-"Audio e video ricevuti senza trascrizione: {count}. Metterli tutti in coda? "
-"Può richiedere molto tempo."
+"Audio e video ricevuti senza trascrizione: {count}. Mettere in coda? Può "
+"richiedere molto tempo."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

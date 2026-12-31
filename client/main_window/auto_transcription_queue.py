@@ -222,13 +222,15 @@ class AutoTranscriptionQueueMixin:
         return queue.backlog_waiting() if queue is not None else 0
 
     def drop_untranscribed(self) -> int:
-        """Take the old messages off the queue; how many they were."""
+        """Take the old messages off the queue; how many were waiting. The one
+        being transcribed is let finish, so it is not counted, as in the question."""
         queue = getattr(self, "_auto_transcription_queue", None)
+        waiting = self.untranscribed_waiting()
         dropped = queue.drop_backlog() if queue is not None else []
         store = getattr(self, "_pending_transcriptions", None)
         if store is not None:
             store.remove_many(dropped)
-        return len(dropped)
+        return waiting
 
     # ── Kept across a restart ────────────────────────────────────────────────
 
