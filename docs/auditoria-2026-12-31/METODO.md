@@ -62,6 +62,20 @@ Grave em `docs/auditoria-2026-12-31/achados/<ID>.md`, em português do Brasil, f
 - Se não houver achados, escreva `Nenhum achado.` depois de `## Achados`.
 - A seção Leitura é honesta: se deixou algum trecho sem ler, diga quais linhas.
 
+### Contexto para quem for conferir as correções
+Os agentes não ficam guardados: quem conferir uma correção não terá o que você sabe agora. Depois do último achado, escreva a seção abaixo com o que se perderia (uns 2 a 5 KB, sem repetir os achados). Nada de detalhe de item reservado aqui.
+
+```
+## Contexto para conferência
+
+- O que esta parte faz: ...
+- Regras de que ela depende: ... (o que precisa continuar verdadeiro; travas, threads, ordem, formatos de id)
+- Fora da parte, consultei: `arquivo:função` e o que cada um garante ou exige
+- Suspeitas descartadas: o que parecia defeito e não é, com o motivo e o local
+- Cuidados ao corrigir: achados que se ligam entre si, correções que podem quebrar outra coisa, ordem sugerida
+- Como conferir: para os achados médios para cima, o teste ou a leitura que prova a correção (id: como)
+```
+
 ### Quando terminar
 Só depois de ler tudo e registrar tudo, acrescente como última linha do arquivo, sozinha: `<!-- situação: concluída -->`. Um arquivo sem essa linha é tratado como trabalho interrompido no meio.
 

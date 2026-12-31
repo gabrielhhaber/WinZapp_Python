@@ -5,13 +5,15 @@ F=['Tipo','Gravidade','Certeza','Local','O que acontece','Como chegar','Sugestã
 SEV=['crítica','alta','média','baixa']
 def parse(p):
     t=open(p,encoding='utf-8').read();id=os.path.basename(p)[:-3];out=[];err=[]
+    if '## Contexto para conferência' not in t and situacao(id)=='concluída': err.append(f'{id}: sem contexto para conferência')
+    t=t.split('\n## Contexto para conferência')[0]
     for b in re.split(r'(?m)^### ',t)[1:]:
         l=b.split('\n');m=re.match(rf'({re.escape(id)}-\d+)\s+(.*)',l[0])
         if not m: err.append(f'{id}: título fora do formato: {l[0][:80]}');continue
         d=dict(id=m[1],titulo=m[2].strip());k=None
         for x in l[1:]:
             q=re.match(r'- \**([^:*]+)\**:\**\s*(.*)',x)
-            if q and q[1].strip() in F+['Detalhes','Verificação']: k=q[1].strip();d[k]=q[2].strip()
+            if q and q[1].strip() in F+['Detalhes','Verificação','Correção']: k=q[1].strip();d[k]=q[2].strip()
             elif x.strip() and k and not x.startswith('<!--'): d[k]+=' '+x.strip()
         s=(d.get('Gravidade','')).lower().strip('.` ');s={'critica':'crítica','media':'média'}.get(s,s)
         s=next((z for z in SEV if s.startswith(z)),None)

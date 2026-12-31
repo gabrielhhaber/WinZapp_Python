@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 45
+# Achados de gravidade alta: 54
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 40
+## Bugs: 49
 
 ### client: 1
 
@@ -20,7 +20,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-01](achados/P074.md) Item reservado de segurança (confirmado) `client/data/settings_default.json`
 - [P074-04](achados/P074.md) Se a limpeza do banco falha na troca de número, a sincronização completa da conta nova começa mesmo assim por cima dos dados da antiga (confirmado) `client/main_window/account_link.py:434-469`, `client/main_window/account_link.py:582-609`, `client/main_window/account_link.py:904-923`, `client/main_window/chats_store.py:419-428`, `client/core/data
 
-### client/main_window: 31
+### client/main_window: 36
 
 - [P076-01](achados/P076.md) Uma conversa que nunca consegue enviar o pedido ao celular ocupa para sempre a única vaga por passada (provável) `client/main_window/backfill.py:1165-1245`, `client/main_window/backfill.py:1540-1547`, `client/core/sync_lifecycle.py:57-65`, `client/api_patches/src/controller/deviceController.ts:3216-3223`
 - [P078-01](achados/P078.md) A câmera do usuário liga e transmite sozinha quando a ligação é adotada por um evento da página (provável) `client/main_window/calls.py:2405-2413`, `client/main_window/calls.py:841-958`, `client/main_window/calls.py:1149-1160`, `client/main_window/calls.py:2217-2241`
@@ -41,11 +41,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P089-03](achados/P089.md) A varredura das mensagens antigas pode trocar o número da própria conta pelo número de outra pessoa (provável) `client/main_window/identity.py:638-647`, `client/main_window/identity.py:1262-1267`, `client/main_window/identity.py:1096-1103`
 - [P089-29](achados/P089.md) Mensagem recebida pode ligar o @lid de quem escreve ao número de outra pessoa (não confirmado) `client/main_window/identity.py:371-383`, `client/main_window/message_events.py:792-805`
 - [P090-01](achados/P090.md) Limite de tamanho do download automático não vale para vídeo, foto nem áudio, só para documento (confirmado) `client/main_window/media.py:320-342`, `client/core/media_tab_order.py:15-20`, `client/core/websocket_client.py:3136-3192`, `client/core/websocket_client.py:3224`
+- [P092-01](achados/P092.md) Mensagem mandada pelo celular toma o lugar da mensagem que o WinZapp ainda está enviando (confirmado) `client/main_window/message_events.py:1041-1120`, `client/core/unsent_rows.py:40-81`, `client/core/send_refusal.py:98-117`, `client/main_window/sending.py:1370-1381`
 - [P095-02](achados/P095.md) Resposta ou menção com link ignora a prévia escolhida no WPPConnect e volta à busca que travava o envio (provável) `client/main_window/sending.py:543-563`, `client/main_window/sending.py:587-594`, `client/main_window/sending.py:481-498`, `client/api_patches/src/controller/messageController.ts:1616-1644`, `client/a
 - [P095-08](achados/P095.md) Falha definitiva de texto, voz, contato ou enquete não é falada, e o motivo é jogado fora (confirmado) `client/main_window/sending.py:1438-1468`, `client/main_window/sending.py:762-770`, `client/main_window/sending.py:914-919`, `client/core/message_queue.py:553-569`, `client/ui/conversation_panel/text_
+- [P097-01](achados/P097.md) Falha ao gravar as configurações logo no início impede o WinZapp de abrir (confirmado) `client/main_window/settings.py:1095-1112`, `client/main_window/settings.py:547-562`, `client/main_window/settings.py:1025-1026`, `client/main.py:490`, `client/main.py:540`, `client/main.py:557`
+- [P097-02](achados/P097.md) Qualquer falha ao ler `settings.json`, mesmo passageira, apaga as configurações e o pareamento (confirmado) `client/main_window/settings.py:516-532`, `client/core/settings_file.py:70-78`, `client/main_window/session_tokens.py:88-128`
+- [P097-05](achados/P097.md) Trocar do servidor personalizado para o WPPConnect mantém o endereço do servidor antigo (confirmado) `client/main_window/settings.py:138-151`, `client/main_window/settings.py:124-130`, `client/core/connection_engine.py:97-106`, `client/ui/dialogs/settings_dialog.py:3610-3634`, `client/main.py:630-638
 - [P099-01](achados/P099.md) Enquanto as mídias baixam, o programa inteiro age como se a primeira sincronização não tivesse acabado (confirmado) `client/main_window/sync.py:804-858`, `client/main_window/sync.py:2155-2278`, `client/main_window/contacts.py:451-453`, `client/main_window/chat_events.py:794-801`, `client/main_window/window_chrome.p
 - [P099-02](achados/P099.md) F5 com o modo offline manual ligado apaga todas as conversas e não baixa nada (confirmado) `client/main_window/sync.py:154-177`, `client/main_window/sync.py:374-413`, `client/main_window/sync.py:1097-1109`, `client/main_window/sync.py:1311-1314`, `client/main_window/window_chrome.py:1491-15
 - [P100-23](achados/P100.md) Uma falha na atualização da WPPConnect deixa o servidor parado até a pessoa fechar a caixa de erro (confirmado) `client/main_window/updates.py:336-372`, `client/main_window/updates.py:397-417`, `client/ui/dialogs/error_details.py:37-44`, `client/core/wpp_connection_recovery.py:17`, `client/core/sync_lifecycle.p
+- [P101-01](achados/P101.md) Uma tecla de mensagens do buffer virtual descarta sem aviso a gravação em andamento quando outra conversa foi escolhida (confirmado) `client/main_window/virtual_buffer_chats.py:98-110`, `client/main_window/virtual_buffer_chats.py:134-137`, `client/main_window/virtual_buffer.py:105-107`, `client/main_window/virtual_buffer.py:235-238
 - [P102-01](achados/P102.md) Depois da primeira troca pelo menu Contas, escolher de novo a mesma conta no menu não faz nada (provável) `client/main_window/window_chrome.py:206-211`, `client/main_window/window_chrome.py:501-512`, `client/main_window/window_chrome.py:675-699`, `client/account_ui.py:362-368`
 - [P102-02](achados/P102.md) AltGr com número troca de conta em vez de escrever "@", "#" ou "|" em teclados de espanhol, português de Portugal e outros (confirmado) `client/main_window/window_chrome.py:323-356`, `client/main_window/window_chrome.py:219-222`, `client/core/shortcut_catalog.py:440-448`, `client/account_ui.py:26-35`
 - [P102-06](achados/P102.md) Desconectar a conta não esvazia a fila de envio, e as mensagens antigas saem pela conta que for pareada depois (confirmado) `client/main_window/window_chrome.py:1206-1222`, `client/main_window/window_chrome.py:1224-1301`, `client/main_window/chats_store.py:208-520`, `client/core/message_queue.py:349-440`, `client/core/webs
@@ -54,10 +59,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
-### client/ui/conversation_panel: 2
+### client/ui/conversation_panel: 6
 
 - [P113-01](achados/P113.md) Conversa aberta por trás do seletor de arquivos faz o anexo ser preparado para a pessoa errada (provável) `client/ui/conversation_panel/attachments.py:72-133`, `client/ui/conversation_panel/attachments.py:140-144`, `client/ui/conversation_panel/attachments.py:333-352`
 - [P113-02](achados/P113.md) Apagar um anexo enquanto o arquivo ainda está sendo copiado para o cache não impede o envio (confirmado) `client/ui/conversation_panel/attachments.py:534-538`, `client/core/message_queue.py:231-243`, `client/ui/conversation_panel/pending_cancel.py:52-90`
+- [P117-01](achados/P117.md) A página antiga que chega do servidor puxa o foco de volta, mesmo que a pessoa já esteja lendo outra mensagem ou escrevendo (confirmado) `client/ui/conversation_panel/history_loading.py:690-701`, `client/ui/conversation_panel/history_loading.py:457-465`, `client/ui/conversation_panel/message_rows.py:66-93`
+- [P118-01](achados/P118.md) Depois de uma sincronização, a lista continua presa aos registros antigos: edição, lida e entregue deixam de aparecer na conversa aberta (confirmado) `client/ui/conversation_panel/list_refresh.py:834-890`, `client/ui/conversation_panel/list_refresh.py:979-1093`, `client/ui/conversation_panel/list_refresh.py:1113-1122`, `client/main_window/backfill.
+- [P118-02](achados/P118.md) Convites de grupo e de canal nunca ficam na conversa: a linha aparece ao vivo e some, ou não aparece (confirmado) `client/ui/conversation_panel/message_rendering.py:785-830`, `client/ui/conversation_panel/list_refresh.py:1265-1267`, `client/core/group_invites.py:25-26`, `client/core/channel_invites.py:25-27`, `cl
+- [P118-03](achados/P118.md) Uma edição em qualquer conversa regrava todas as linhas da conversa aberta, e o leitor de telas pode reler a mensagem em foco (provável) `client/ui/conversation_panel/list_refresh.py:253-280`, `client/main_window/message_events.py:462-468`, `client/ui/conversation_panel/message_list.py:882-890`, `client/main_window/old_sticker_packs.py
 
 ## Desempenho: 5
 

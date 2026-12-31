@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 44 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1146,12 +1146,12 @@ Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/main_window/message_actions.py` linhas 1-621 de 621
 
-### P092 (client/main_window): pendente
+### P092 (client/main_window): [concluída, 21 achados](achados/P092.md)
 
 - `client/main_window/message_events.py` linhas 1-1944 de 1944
 - `client/main_window/message_pins.py` linhas 1-35 de 35
 
-### P093 (client/main_window): pendente
+### P093 (client/main_window): [concluída, 26 achados](achados/P093.md)
 
 - `client/main_window/message_rules.py` linhas 1-767 de 767
 - `client/main_window/message_stars.py` linhas 1-104 de 104
@@ -1180,12 +1180,12 @@ Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/sending.py` linhas 1-1819 de 1819
 - `client/main_window/sent_stamp.py` linhas 1-80 de 80
 
-### P096 (client/main_window): pendente
+### P096 (client/main_window): [concluída, 27 achados](achados/P096.md)
 
 - `client/main_window/session_lifecycle.py` linhas 1-1697 de 1697
 - `client/main_window/session_tokens.py` linhas 1-668 de 668
 
-### P097 (client/main_window): pendente
+### P097 (client/main_window): [concluída, 31 achados](achados/P097.md)
 
 - `client/main_window/settings.py` linhas 1-1819 de 1819
 - `client/main_window/shortcut_sharing.py` linhas 1-195 de 195
@@ -1213,7 +1213,7 @@ Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/typing_feedback.py` linhas 1-178 de 178
 - `client/main_window/updates.py` linhas 1-426 de 426
 
-### P101 (client/main_window): pendente
+### P101 (client/main_window): [concluída, 23 achados](achados/P101.md)
 
 - `client/main_window/vb_chat_text.py` linhas 1-53 de 53
 - `client/main_window/virtual_buffer.py` linhas 1-302 de 302
@@ -1357,7 +1357,7 @@ Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/contact_presence.py` linhas 1-39 de 39
 - `client/ui/conversation_panel/conversation_info.py` linhas 1-207 de 207
 
-### P116 (client/ui/conversation_panel): pendente
+### P116 (client/ui/conversation_panel): [concluída, 36 achados](achados/P116.md)
 
 - `client/ui/conversation_panel/conversation_navigation.py` linhas 1-926 de 926
 - `client/ui/conversation_panel/copy_target.py` linhas 1-20 de 20
@@ -1369,7 +1369,7 @@ Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/emoticon_conversion.py` linhas 1-147 de 147
 - `client/ui/conversation_panel/event_messages.py` linhas 1-231 de 231
 
-### P117 (client/ui/conversation_panel): pendente
+### P117 (client/ui/conversation_panel): [concluída, 36 achados](achados/P117.md)
 
 - `client/ui/conversation_panel/formatting.py` linhas 1-146 de 146
 - `client/ui/conversation_panel/forward_limit.py` linhas 1-41 de 41
@@ -1381,7 +1381,7 @@ Partes concluídas: 36 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/links.py` linhas 1-308 de 308
 - `client/ui/conversation_panel/list_bulk.py` linhas 1-24 de 24
 
-### P118 (client/ui/conversation_panel): pendente
+### P118 (client/ui/conversation_panel): [concluída, 26 achados](achados/P118.md)
 
 - `client/ui/conversation_panel/list_refresh.py` linhas 1-1430 de 1430
 
