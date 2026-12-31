@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1301
+# Achados de gravidade média: 1305
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1121
+## Bugs: 1125
 
 ### .: 13
 
@@ -20,11 +20,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P002-26](achados/P002.md) Item reservado de segurança (confirmado) `start_api.py`
 - [P002-27](achados/P002.md) Item reservado de segurança (confirmado) `setup_api.py`
 
-### .github: 3
+### .github: 7
 
 - [P003-01](achados/P003.md) Publicar uma correção de uma linha antiga faz dela a "última versão" e tira a linha nova de quem ainda não atualizou (confirmado) `.github/scripts/release_signing.py:339-340`, `.github/scripts/check_stable_release_ordering.py:71-89`, `client/updater.py:1811-1850`
 - [P003-02](achados/P003.md) Não há como trocar as chaves de assinatura do jeito que o próprio script manda (confirmado) `.github/scripts/release_signing.py:205-241`, `.github/scripts/release_signing.py:156-164`, `.github/scripts/release_signing.py:310-320`, `client/core/release_keys.py:1-6`
 - [P003-03](achados/P003.md) Item reservado de segurança (confirmado) `release_signing.py`
+- [P004-01](achados/P004.md) O pacote do Windows pode sair com uma versão antiga das correções da biblioteca, guardada no cache (confirmado) `.github/workflows/build-windows.yml:204-210`, `client/core/wppconnect_wa_js_loader_patch.py:141-146`, `client/core/wppconnect_browser_layer_patch.py:83-92`, `setup_api.py:1208-1293`
+- [P004-02](achados/P004.md) O cache congela os pacotes indiretos do servidor, e o que é testado não é o que é distribuído (confirmado) `.github/workflows/build-windows.yml:204-210`, `.github/workflows/ci.yml:373-380`, `setup_api.py:1208-1217`
+- [P004-03](achados/P004.md) Quem instala uma compilação de teste não recebe a versão estável de mesmo número quando ela sai (confirmado) `.github/workflows/test-build.yml:115-119`, `.github/workflows/build-windows.yml:74-78`, `client/version.py:1`, `client/updater.py:289-299`
+- [P004-04](achados/P004.md) Quase metade dos testes em Go das correções do Neonize nunca roda em fluxo nenhum (confirmado) `.github/workflows/ci.yml:279-310`, `.github/workflows/neonize-dll.yml:235-241`, `.github/workflows/neonize-dll.yml:335-341`
 
 ### .serena: 8
 

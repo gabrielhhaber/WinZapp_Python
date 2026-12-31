@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 137 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 138 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -46,7 +46,7 @@ Partes concluídas: 137 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `.github/workflows/build-linux.yml` linhas 1-103 de 103
 - `.github/workflows/build-macos.yml` linhas 1-238 de 238
 
-### P004 (.github): pendente
+### P004 (.github): [concluída, 22 achados](achados/P004.md)
 
 - `.github/workflows/build-windows.yml` linhas 1-368 de 368
 - `.github/workflows/ci.yml` linhas 1-389 de 389

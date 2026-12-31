@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2264
+# Achados de gravidade baixa: 2282
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1945
+## Bugs: 1960
 
 ### .: 40
 
@@ -47,7 +47,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P002-22](achados/P002.md) `start_api.py` ignora o Node portátil e a versão exigida (confirmado) `start_api.py:40`, `start_api.py:44`, `client/main_window/wpp_server.py:1144-1156`
 - [P002-23](achados/P002.md) `start_api.py` anuncia sucesso depois de dois segundos, sem saber se o servidor subiu (confirmado) `start_api.py:18-20`, `start_api.py:47-54`
 
-### .github: 19
+### .github: 34
 
 - [P003-04](achados/P003.md) Item reservado de segurança (não confirmado) `alpha-release.yml`
 - [P003-05](achados/P003.md) A auditoria do servidor quebra no Windows quando a resposta do GitHub tem certos caracteres (provável) `.github/scripts/audit_wpp_upgrade.py:206-213`
@@ -68,6 +68,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P003-22](achados/P003.md) A lista de palavras de emoji em português diz que é gerada, mas o gerador não consegue refazê-la (confirmado) `.github/scripts/generate_emoji_cldr_keywords.py:50-100`, `client/ui/dialogs/emoji_picker.py:234-237`, `client/ui/dialogs/emoji_picker.py:2118`
 - [P003-23](achados/P003.md) O gerador de palavras de emoji gravaria as setas de "herdado" do CLDR como palavra de busca (provável) `.github/scripts/generate_emoji_cldr_keywords.py:71-83`
 - [P003-24](achados/P003.md) O formulário de erro exige a versão do Windows de quem usa Mac ou Linux (confirmado) `.github/ISSUE_TEMPLATE/bug.yml:40-46`, `.github/ISSUE_TEMPLATE/config.yml:1`
+- [P004-05](achados/P004.md) Um ramo com `#` ou `%` no nome faz o fluxo tentar apagar outro ramo (provável) `.github/workflows/delete-merged-branch.yml:57-76`
+- [P004-06](achados/P004.md) Apagar o ramo juntado fecha outros pull requests que ainda dependem dele (provável) `.github/workflows/delete-merged-branch.yml:48-70`
+- [P004-07](achados/P004.md) Pull requests para um ramo de versão não rodam teste nenhum (provável) `.github/workflows/ci.yml:20-22`, `.github/workflows/release.yml:34-40`
+- [P004-08](achados/P004.md) Mudar a base de um pull request para a main não dispara o CI (confirmado) `.github/workflows/ci.yml:20-22`
+- [P004-09](achados/P004.md) Mudanças no código da ponte não são testadas no Mac (confirmado) `.github/workflows/neonize-dll.yml:21-49`, `.github/workflows/neonize-dll.yml:354-355`, `docs/reference/ci-workflows.md`
+- [P004-10](achados/P004.md) Mover uma etiqueta estável deixa duas compilações gravando no mesmo rascunho (provável) `.github/workflows/release.yml:34-48`, `.github/workflows/release.yml:150-162`
+- [P004-11](achados/P004.md) A recusa de uma etiqueta estável só aparece depois da suíte inteira, e some se um teste falhar (confirmado) `.github/workflows/release.yml:93-107`, `.github/scripts/check_stable_release_ordering.py:10-11`
+- [P004-12](achados/P004.md) A etiqueta do rascunho do Neonize é conferida só depois de tudo compilado, e pode ser ignorada em silêncio (confirmado) `.github/workflows/neonize-dll.yml:177-180`, `.github/workflows/neonize-dll.yml:376-395`
+- [P004-13](achados/P004.md) Iniciar o fluxo do Neonize duas vezes cancela a compilação da versão que está sendo publicada (confirmado) `.github/workflows/neonize-dll.yml:70-72`
+- [P004-14](achados/P004.md) Cancelar uma compilação de teste pode não parar a compilação (provável) `.github/workflows/test-build.yml:42-44`, `.github/workflows/test-build.yml:107-113`
+- [P004-15](achados/P004.md) Um prazo de guarda inválido só é percebido depois dos testes (confirmado) `.github/workflows/test-build.yml:33-37`, `.github/workflows/test-build.yml:120`, `.github/workflows/test-build.yml:140`
+- [P004-16](achados/P004.md) Falhas no meio de passos com vários comandos passam despercebidas no Windows (provável) `.github/workflows/neonize-dll.yml:243-254`, `.github/workflows/ci.yml:312-318`
+- [P004-17](achados/P004.md) O `SHA256SUMS.txt` do Windows não pode ser conferido com `sha256sum -c` (confirmado) `.github/workflows/build-windows.yml:338-356`, `neonize_bridge/neteq_release.py:52-53`
+- [P004-21](achados/P004.md) A exceção do ramo `joaopr4` protege um fluxo que não existe mais (confirmado) `.github/workflows/delete-merged-branch.yml:8-15`, `.github/workflows/delete-merged-branch.yml:52`, `client/updater.py:317`
+- [P004-22](achados/P004.md) Item reservado de segurança (confirmado) `test-build.yml`, `build-windows.yml`
 
 ### .serena: 8
 
@@ -2003,7 +2018,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 319
+## Desempenho: 322
 
 ### .: 4
 
@@ -2012,10 +2027,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P002-24](achados/P002.md) O teste da porta gasta dois segundos no caso normal (confirmado) `start_api.py:9-11`, `start_api.py:24`
 - [P002-25](achados/P002.md) No Linux, o registro do servidor avulso cresce para sempre (confirmado) `start_api.py:34`, `start_api.py:44`
 
-### .github: 2
+### .github: 5
 
 - [P003-13](achados/P003.md) Uma mudança só de testes, de Mac ou de Linux publica uma alfa nova e faz todos os usuários alfa baixarem o mesmo programa (confirmado) `.github/workflows/alpha-release.yml:35-41`
 - [P003-21](achados/P003.md) Uma mudança que só toca o Linux ou os documentos da raiz refaz os dois aplicativos do Mac (confirmado) `.github/scripts/suite_inputs.py:29-34`, `.github/scripts/suite_inputs.py:53-64`
+- [P004-18](achados/P004.md) Um teste ou uma compilação que travar ocupa a máquina por até seis horas (confirmado) `.github/workflows/ci.yml:39-46`, `.github/workflows/ci.yml:221-225`, `.github/workflows/ci.yml:337-341`, `.github/workflows/release.yml:55-62`, `.github/workflows/test-build.yml:60-68`, `.github/work
+- [P004-19](achados/P004.md) O cache do Go feito na main não é renovado quando o Go muda, nem refeito depois de expirar no Mac (provável) `.github/workflows/build-windows.yml:135-142`, `.github/workflows/ci.yml:246-253`, `.github/workflows/neonize-dll.yml:202-209`, `.github/workflows/neonize-dll.yml:314-321`
+- [P004-20](achados/P004.md) A conferência semanal do Neonize liga três máquinas que não servem para nada (confirmado) `.github/workflows/neonize-dll.yml:79-100`, `.github/workflows/neonize-dll.yml:107-111`, `.github/workflows/neonize-dll.yml:424-427`
 
 ### .serena: 1
 
