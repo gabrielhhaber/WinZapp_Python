@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 78 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 79 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -747,7 +747,7 @@ Partes concluídas: 78 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/unsent_rows.py` linhas 1-141 de 141
 - `client/core/update_core_swap.py` linhas 1-182 de 182
 
-### P049 (client/core): pendente
+### P049 (client/core): [concluída, 11 achados](achados/P049.md)
 
 - `client/core/update_exit_notice.py` linhas 1-75 de 75
 - `client/core/update_file_lease.py` linhas 1-90 de 90

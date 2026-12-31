@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1249
+# Achados de gravidade baixa: 1255
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1062
+## Bugs: 1068
 
 ### .serena: 8
 
@@ -241,7 +241,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-26](achados/P023.md) `callWebHook()` lê a configuração fora do `try` e pode falhar em um cliente sem `config` (provável) `client/api_patches/src/util/functions.ts:143-161`, `client/api_patches/src/util/createSessionUtil.ts:3270-3279`, `client/api_patches/src/controller/sessionController.ts:379`, `client/api_patches/src/
 - [P023-27](achados/P023.md) A tomada de volta da sessão em conflito não é conferida nem repetida (provável) `client/api_patches/src/util/createSessionUtil.ts:3012-3019`
 
-### client/core: 144
+### client/core: 150
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -332,6 +332,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P040-25](achados/P040.md) Desconectar a conta deixa o aviso na tela e pode mostrar uma reação que esperava (provável) `client/core/notification_manager.py:1357-1366`, `client/core/notification_manager.py:1110-1115`, `client/core/notification_manager.py:1815-1818`
 - [P040-26](achados/P040.md) `contextInfo` nulo em um texto derruba o anúncio inteiro (não confirmado) `client/core/notification_manager.py:231-236`, `client/main_window/chat_list.py:1238-1243`, `client/main_window/identity.py:428-431`, `client/main_window/identity.py:660-663`
 - [P040-27](achados/P040.md) Mensagem gravada antes pela sincronização com outro tipo de texto perde o aviso (não confirmado) `client/core/notification_decision.py:165-168`, `client/core/websocket_client.py:3634-3644`
+- [P049-05](achados/P049.md) Qualquer falha ao pedir administrador é anunciada como permissão negada pela pessoa (confirmado) `client/core/update_guard_launch.py:56-60`, `client/update_relaunch.py:284-290`
+- [P049-06](achados/P049.md) Na instalação ao sair, o final por cancelamento não mostra aviso nenhum, mesmo quando a cópia deu certo (confirmado) `client/core/update_recovery.py:67-71`, `client/core/update_recovery.py:101-113`, `client/core/update_recovery.py:33-41`
+- [P049-08](achados/P049.md) A conta de espaço ignora as sobras de atualizações anteriores que a própria atualização apagaria ou reaproveitaria (confirmado) `client/core/update_space.py:16-33`, `client/core/update_core_swap.py:71-82`, `client/core/update_core_swap.py:94-97`, `client/core/update_core_swap.py:169-171`
+- [P049-09](achados/P049.md) Todas as falhas de preparo do instalador viram a mesma frase, que não diz o que fazer (confirmado) `client/core/update_guard_launch.py:35-60`, `client/core/update_guard_launch.py:91-105`, `client/updater.py:1386-1390`
+- [P049-10](achados/P049.md) Uma recusa passageira do Windows ao gravar a liberação cancela a atualização inteira (não confirmado) `client/core/update_install_guard.py:36-48`, `client/core/update_install_guard.py:90-97`, `client/core/update_recovery.py:15-30`
+- [P049-11](achados/P049.md) A falta do PID do lançador recusa a instalação mesmo com o guardião pronto e identificado (confirmado) `client/core/update_guard_launch.py:56-59`, `client/core/update_guard_launch.py:88-89`, `client/update_relaunch.py:291-304`
 - [P050-10](achados/P050.md) A citação perde a legenda da foto, o nome do documento e a marca de mensagem de vídeo (confirmado) `client/core/utils.py:1810-1823`, `client/core/utils.py:1862-1872`, `client/ui/conversation_panel/message_rendering.py:1122-1133`, `neonize_bridge/msgmap.py:488`
 - [P050-12](achados/P050.md) Com mais de 2000 não lidas a conversa abre sem separador e sem aviso (confirmado) `client/core/utils.py:2183-2204`, `client/ui/conversation_panel/unread_separator.py:302-311`
 - [P050-13](achados/P050.md) A busca "compatível" não acha letras estilizadas maiúsculas (confirmado) `client/core/utils.py:206-214`, `client/core/utils.py:233-239`, `client/core/combo_search.py:26-32`
@@ -381,11 +387,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P055-07](achados/P055.md) Lista de status com mais de 2.000 pessoas é lida, mas nunca pode ser alterada (não confirmado) `client/core/whatsapp_privacy.py:164-178`, `client/core/whatsapp_privacy.py:259-284`, `client/api_patches/src/controller/privacyController.ts:25-27`, `client/api_patches/src/controller/privacyControll
 - [P055-09](achados/P055.md) Quando só o recado ou só a foto não pode ser lido, a tela de perfil mostra como se estivesse vazio (confirmado) `client/core/whatsapp_profile.py:59-74`, `client/ui/dialogs/whatsapp_profile_panel.py:138-158`, `neonize_bridge/profile_privacy.py:129-135`
 - [P055-10](achados/P055.md) Foto de perfil em `.jfif` é recusada como se não fosse JPG (confirmado) `client/core/whatsapp_profile.py:19-23`, `client/core/whatsapp_profile.py:110-113`, `client/core/attachment_types.py:13`
-- [P056-04](achados/P056.md) Quando o código falha de vez, o cliente não é avisado de que acabou e a pessoa espera até o fim dos 90 s (confirmado) `client/core/wppconnect_host_layer_patch.py:1397-1407`, `client/core/wppconnect_host_layer_patch.py:1455-1469`, `client/core/websocket_client.py:2238-2247`, `client/api_patches/src/util/createSessionU
-- [P056-05](achados/P056.md) Cada falha do primeiro código é relatada duas vezes, e a versão genérica pode esconder o nome real do erro (provável) `client/core/wppconnect_host_layer_patch.py:1460-1469`, `client/core/wppconnect_host_layer_patch.py:1660-1684`, `client/core/websocket_client.py:2212-2216`, `client/ui/dialogs/connect.py:1652-1656`
-- [P056-06](achados/P056.md) O limite de "30 s" da espera pelo pareamento não vale quando a página trava, porque o relógio só começa depois da primeira falha (provável) `client/core/wppconnect_host_layer_patch.py:967-1002`, `client/api_patches/src/util/createSessionUtil.ts:984-997`
-- [P056-07](achados/P056.md) Se a imagem do QR não puder ser gerada, segue um QR vazio e a pessoa não ouve nenhum erro (provável) `client/core/wppconnect_host_layer_patch.py:902-909`, `client/api_patches/src/util/createSessionUtil.ts:1613-1635`, `client/ui/dialogs/connect.py:1180-1186`
-- [P056-09](achados/P056.md) O remendo dos canais diz que deu certo mesmo quando só uma das duas correções foi aplicada (confirmado) `client/core/wppconnect_newsletter_chat_patch.py:77-104`, `client/core/wppconnect_wa_js_patch.py:85-116`
+- [P056-04](achados/P056.md) Quando o código falha de vez, o cliente não é avisado de que acabou e a pessoa espera até o fim dos 90 s (confirmado) `client/core/wppconnect_host_layer_patch.py:1454-1459`, `client/core/wppconnect_host_layer_patch.py:1520-1542`, `client/core/websocket_client.py:2238-2247`, `client/api_patches/src/util/createSessionU
+- [P056-05](achados/P056.md) Cada falha do primeiro código é relatada duas vezes, e a versão genérica pode esconder o nome real do erro (provável) `client/core/wppconnect_host_layer_patch.py:1524-1533`, `client/core/wppconnect_host_layer_patch.py:1662-1683`, `client/core/websocket_client.py:2212-2216`, `client/ui/dialogs/connect.py:1652-1656`
+- [P056-06](achados/P056.md) O limite de "30 s" da espera pelo pareamento não vale quando a página trava, porque o relógio só começa depois da primeira falha (provável) `client/core/wppconnect_host_layer_patch.py:985-1007`, `client/api_patches/src/util/createSessionUtil.ts:986-997`
+- [P056-07](achados/P056.md) Se a imagem do QR não puder ser gerada, segue um QR vazio e a pessoa não ouve nenhum erro (provável) `client/core/wppconnect_host_layer_patch.py:899-906`, `client/api_patches/src/util/createSessionUtil.ts:1606-1627`, `client/ui/dialogs/connect.py:1181-1185`
+- [P056-09](achados/P056.md) O remendo dos canais diz que deu certo mesmo quando só uma das duas correções foi aplicada (confirmado) `client/core/wppconnect_newsletter_chat_patch.py:81-104`, `client/core/wppconnect_wa_js_patch.py:105-112`
 - [P056-12](achados/P056.md) Item reservado de segurança (provável) `client/core/wppconnect_host_layer_patch.py`
 
 ### client/data: 12
