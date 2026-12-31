@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2533
+# Achados de gravidade baixa: 2554
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2192
+## Bugs: 2211
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 142
+### client/ui/dialogs: 161
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -1915,6 +1915,25 @@ Cada linha leva ao arquivo com o achado completo.
 - [P131-26](achados/P131.md) Durante "Executar novamente" em fluxo, Copiar entrega a resposta antiga, que não está mais na tela (confirmado) `client/ui/dialogs/ai_result_window.py:25-28`, `client/ui/dialogs/ai_result_streaming.py:49-51`, `client/ui/dialogs/ai_result_dialog.py:427`
 - [P131-27](achados/P131.md) O aviso de que a junção das partes do resumo falhou some depois de uma nova tentativa sem sucesso (confirmado) `client/ui/dialogs/ai_summary_parts.py:37-44`, `client/ui/dialogs/ai_summary_parts.py:61`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:602-606`, `client/ui/
 - [P131-28](achados/P131.md) Depois de trocar o idioma com Aplicar, as janelas de rotas e de uso ficam com o OK no idioma antigo (confirmado) `client/ui/dialogs/ai_settings_page.py:407-418`, `client/ui/dialogs/ai_settings_page.py:519-547`, `client/ui/dialogs/ai_routes_options.py:227-241`, `client/ui/dialogs/settings_pages.py:80-93`
+- [P132-05](achados/P132.md) Os erros do começo da instalação mostram a mesma frase duas vezes e escondem o motivo (confirmado) `client/ui/dialogs/api_setup.py:1009-1017`, `client/ui/dialogs/api_setup.py:1094-1102`, `client/ui/dialogs/api_setup.py:1520-1524`, `client/ui/dialogs/error_details.py:10-11`
+- [P132-06](achados/P132.md) As etapas da instalação mudam só na tela e nunca são faladas (provável) `client/ui/dialogs/api_setup.py:425-458`, `client/ui/dialogs/api_setup.py:535-552`
+- [P132-07](achados/P132.md) O download do código do servidor pode ficar sem nenhum progresso, com a barra parada em 2% (provável) `client/ui/dialogs/api_setup.py:503-552`
+- [P132-08](achados/P132.md) Cancelar durante o download do código deixa a pasta travada por até cinco minutos (confirmado) `client/ui/dialogs/api_setup.py:515-561`, `client/ui/dialogs/api_setup.py:1007-1017`
+- [P132-10](achados/P132.md) Sair do WinZapp com a janela de instalação aberta deixa o npm e o Node rodando (provável) `client/ui/dialogs/api_setup.py:1374-1392`, `client/main_window/updates.py:299-318`, `client/main_window/wpp_server.py:638-643`, `client/main_window/wpp_background_update.py:181-194`, `client/main_win
+- [P132-12](achados/P132.md) No Mac e no Linux, cancelar encerra só o npm e deixa os processos filhos (provável) `client/ui/dialogs/api_setup.py:1374-1392`, `client/ui/dialogs/api_setup.py:983-991`
+- [P132-13](achados/P132.md) A limpeza da pasta da API ignora arquivos que não conseguiu apagar e segue por cima deles (provável) `client/ui/dialogs/api_setup.py:1156-1167`, `client/core/api_staging.py:98-119`
+- [P132-14](achados/P132.md) Se um arquivo da raiz não puder ser lido, a pasta nova fica sem `start.js` e a instalação diz que deu certo (confirmado) `client/ui/dialogs/api_setup.py:1131-1143`, `client/ui/dialogs/api_setup.py:1185-1214`, `client/ui/dialogs/api_setup.py:935-938`
+- [P132-15](achados/P132.md) O zip baixado fica na pasta temporária se o programa terminar no meio, e nenhuma limpeza o reconhece (confirmado) `client/ui/dialogs/api_setup.py:1107`, `client/ui/dialogs/api_setup.py:1218-1222`, `client/update_temp_sweep.py:32`
+- [P132-16](achados/P132.md) A espera pela API usa o relógio do computador e pode acabar na hora (confirmado) `client/ui/dialogs/api_startup.py:98-111`
+- [P132-18](achados/P132.md) Enviar com a pesquisa de contato sem resultado não diz nada (confirmado) `client/ui/dialogs/attach_contact_dialog.py:77-82`, `client/ui/dialogs/contact_list_picker.py:180-191`
+- [P132-19](achados/P132.md) O contato enviado aparece na conversa com um nome diferente do escolhido na lista (confirmado) `client/ui/conversation_panel/attachments.py:152-166`, `client/ui/dialogs/contact_list_picker.py:78-87`, `client/main_window/contacts.py:383-384`
+- [P132-21](achados/P132.md) A situação da janela de convite só considera a primeira lista (confirmado) `client/ui/dialogs/call_invite.py:176-185`
+- [P132-22](achados/P132.md) Número copiado com caracteres invisíveis é recusado, e "(+1) ..." recebe o código do país escolhido (confirmado) `client/ui/dialogs/call_invite.py:41-52`
+- [P132-23](achados/P132.md) No Neonize, digitar o próprio número chama a própria conta (provável) `client/ui/dialogs/call_invite.py:195-212`, `client/ui/dialogs/call_invite.py:228-240`, `neonize_bridge/call_invites.py:67-82`
+- [P132-24](achados/P132.md) Ao falhar o convite, a janela fala um erro técnico em inglês e afirma que ninguém foi chamado (confirmado) `client/ui/dialogs/call_invite.py:238-258`, `client/core/call_invites.py:156-172`, `client/main_window/calls.py:387-411`
+- [P132-26](achados/P132.md) Qualquer erro no trabalho em segundo plano some sem deixar linha no log (confirmado) `client/ui/dialogs/background_work.py:58-68`
+- [P132-28](achados/P132.md) Item reservado de segurança (confirmado) `client/ui/dialogs/api_setup.py`
+- [P132-29](achados/P132.md) Arquivar várias conversas de uma vez não pede a confirmação que está ligada (confirmado) `client/ui/conversation_panel/chat_selection.py:111-126`, `client/ui/conversation_panel/chat_selection.py:165-172`, `client/ui/dialogs/archive_chat_confirm.py:14-26`
 - [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
 - [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
 - [P135-10](achados/P135.md) Depois do erro ao iniciar o QR, a janela diz que está gerando o código e 25 segundos depois avisa outra falha (confirmado) `client/ui/dialogs/connect.py:1108-1110`, `client/ui/dialogs/connect.py:934-962`
@@ -2262,7 +2281,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 341
+## Desempenho: 343
 
 ### .: 4
 
@@ -2599,10 +2618,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 7
+### client/ui/dialogs: 9
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
+- [P132-09](achados/P132.md) Cada instalação ou atualização copia 200 MB do catálogo antes de começar, sem progresso (confirmado) `client/ui/dialogs/api_setup.py:1007-1013`, `client/core/wa_version_setup.py:107-117`
+- [P132-11](achados/P132.md) O cancelamento espera o `taskkill` na thread da janela, sem limite (confirmado) `client/ui/dialogs/api_setup.py:1374-1392`, `client/ui/dialogs/api_setup.py:1465-1475`
 - [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`

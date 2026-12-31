@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1411
+# Achados de gravidade média: 1419
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1219
+## Bugs: 1227
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 79
+### client/ui/dialogs: 87
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1088,6 +1088,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P131-05](achados/P131.md) Quando as configurações de IA não podem ser salvas, OK e Aplicar não dizem nada (confirmado) `client/ui/dialogs/ai_settings_page.py:458-469`, `client/ui/dialogs/ai_settings_page.py:758-761`, `client/ui/dialogs/ai_settings_page.py:849-855`, `client/ui/dialogs/settings_dialog.py:4447-4450`
 - [P131-08](achados/P131.md) O texto posto no campo por "Substituir rascunho" se perde se o programa fechar, e o rascunho antigo volta (confirmado) `client/ui/dialogs/ai_writing_dialog.py:224-243`, `client/ui/conversation_panel/composer.py:231-272`, `client/ui/conversation_panel/draft_persistence.py:58-102`, `client/ui/conversation_panel/draft_pe
 - [P131-11](achados/P131.md) A janela de ajuda de escrita tem as mesmas falhas de Esc, foco e cancelamento já vistas na janela de mídia (confirmado) `client/ui/dialogs/ai_text_result_dialog.py:174-196`, `client/ui/dialogs/ai_text_result_dialog.py:275-282`, `client/ui/dialogs/ai_writing_dialog.py:89-101`
+- [P132-01](achados/P132.md) A barra de progresso da instalação chega ao fim de cada etapa em poucos segundos e fica parada por minutos (confirmado) `client/ui/dialogs/api_setup.py:365-391`, `client/ui/dialogs/api_setup.py:460-475`
+- [P132-02](achados/P132.md) Cancelar nos primeiros segundos de uma atualização do WPPConnect abre janelas de erro inesperado (confirmado) `client/ui/dialogs/api_setup.py:1007-1013`, `client/ui/dialogs/api_setup.py:1083-1109`, `client/ui/dialogs/api_setup.py:444-458`, `client/ui/dialogs/api_setup.py:513-524`, `client/main_window/updates.
+- [P132-03](achados/P132.md) O `npm install` pode ser iniciado depois do cancelamento e continuar sozinho (confirmado) `client/ui/dialogs/api_setup.py:1224-1251`, `client/ui/dialogs/api_setup.py:971-999`, `client/ui/dialogs/api_setup.py:1374-1392`, `client/ui/dialogs/api_setup.py:1444-1475`
+- [P132-04](achados/P132.md) Uma instalação interrompida no meio é tratada como pronta na abertura seguinte (provável) `client/ui/dialogs/api_setup.py:1079-1080`, `client/ui/dialogs/api_setup.py:1351-1366`, `client/main_window/wpp_server.py:510-529`, `client/main_window/wpp_server.py:627-629`
+- [P132-17](achados/P132.md) Escolher um contato pela pesquisa e apertar Enter: ou não faz nada, ou pode mandar o cartão da pessoa errada (não confirmado) `client/ui/dialogs/attach_contact_dialog.py:54-70`, `client/ui/dialogs/attach_contact_dialog.py:77-82`, `client/ui/dialogs/contact_list_picker.py:136-137`, `client/ui/conversation_panel/attachments.py
+- [P132-20](achados/P132.md) Quando os dados do grupo não chegam, a janela diz que todos os membros já estão na chamada (confirmado) `client/ui/dialogs/call_invite.py:129-131`, `client/ui/dialogs/call_invite.py:176-185`, `client/main_window/groups.py:540-571`, `client/main_window/groups.py:613-640`
+- [P132-25](achados/P132.md) Fechar a janela antes da resposta esconde o resultado de um pedido que já saiu (confirmado) `client/ui/dialogs/background_work.py:26-28`, `client/ui/dialogs/background_work.py:52-72`, `client/ui/dialogs/cart_dialog.py:246-267`, `client/ui/dialogs/order_create_dialog.py:158-196`, `client/ui/d
+- [P132-27](achados/P132.md) Item reservado de segurança (confirmado) `client/ui/dialogs/contact_list_picker.py`
 - [P135-04](achados/P135.md) Enter no campo do número inicia outro pareamento mesmo com um em andamento (confirmado) `client/ui/dialogs/connect.py:607-609`, `client/ui/dialogs/connect.py:1386-1417`
 - [P135-07](achados/P135.md) Depois de um pareamento que deu certo, dispensar a janela de reconexão na mesma execução destrói a sessão que devia ser preservada (confirmado) `client/ui/dialogs/connect.py:1029`, `client/ui/dialogs/connect.py:1515-1516`, `client/ui/dialogs/connect.py:801`, `client/ui/dialogs/connect.py:2212-2217`, `client/ui/dialogs/connect.py:870`
 - [P135-09](achados/P135.md) Falha do WebSocket no modo QR abre uma segunda janela de conexão dentro da primeira, e a primeira nunca fecha (confirmado) `client/ui/dialogs/connect.py:1069-1075`, `client/ui/dialogs/connect.py:949-962`, `client/ui/dialogs/connect.py:551`, `client/core/websocket_client.py:885-897`
