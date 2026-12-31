@@ -23201,6 +23201,12 @@ msgstr ""
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_announce_check"
+msgid "Announce the queue progress and summari&ze it at the end"
+msgstr "In&formuj o postępie kolejki transkrypcji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
 msgstr "&Transkrybuj też wiadomości odebrane z opóźnieniem"
@@ -23218,10 +23224,28 @@ msgstr ""
 "transkrypcje i opisy”."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr "Karta graficzna jest zajęta. Transkrypcje pozostają w kolejce."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_hold_model_check"
+msgid "Keep the model in memory while the queue is worked, for ma&ximum speed"
+msgstr "Trzymaj model w pami&ęci, dopóki jest kolejka"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
 msgstr "Automaty&czna transkrypcja odebranych wiadomości głosowych i filmów:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_open_first_check"
+msgid "Transcribe the open conversation's audio &first"
+msgstr "Na&jpierw transkrybuj nagrania z otwartego czatu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -23240,6 +23264,13 @@ msgstr ""
 "Włączenie tej opcji wyłączy automatyczną transkrypcję za pomocą usług AI "
 "online (sekcja „AI online: transkrypcje i opisy”), aby wiadomość głosowa nie"
 " była transkrybowana dwa razy. Kontynuować?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_resume_check"
+msgid "Keep the &queue when closing and resume it on the next start"
+msgstr ""
+"Zachowaj kolejkę przy zamykaniu &i wznów ją przy następnym uruchomieniu"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -23287,6 +23318,24 @@ msgid ""
 msgstr ""
 "Operacja trwa w tle. Otrzymasz powiadomienie po jej zakończeniu. Naciśnij "
 "ten sam skrót ponownie, aby anulować."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_done"
+msgid "Transcription queue finished: {count} messages processed."
+msgstr "Kolejka transkrypcji zakończona, przetworzone wiadomości: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_progress"
+msgid "{count} messages still to transcribe."
+msgstr "Pozostało wiadomości do transkrypcji: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_started"
+msgid "Transcribing the queue: {count} messages."
+msgstr "Transkrypcja kolejki, wiadomości: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -24599,6 +24648,27 @@ msgid "&Models folder and models in other folders..."
 msgstr "&Folder modeli i modele w innych folderach..."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr "Użyj procesora"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr "Mimo to użyj karty graficznej"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr "Gdy ka&rta graficzna jest zajęta:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
+msgstr "Czekaj i zachowaj nagrania w kolejce"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
 msgid ""
 "The transcription finished, but the locked-chats vault was closed. Open the "
@@ -25709,6 +25779,58 @@ msgctxt "transcription_saved_opened_no_model_backend"
 msgid "Saved transcription, made on {when} with {backend}."
 msgstr ""
 "Zapisana transkrypcja, wykonana {when} przy użyciu składnika {backend}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_apply_first"
+msgid "Apply the settings first, then press this button again."
+msgstr "Najpierw zastosuj ustawienia, a potem naciśnij ten przycisk ponownie."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_button"
+msgid "Queue audio and &voice messages with no transcription"
+msgstr "Dodaj do ko&lejki nagrania bez transkrypcji"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_confirm"
+msgid ""
+"{count} received audio and video messages have no transcription. Add them "
+"all to the queue? This can take a long time."
+msgstr ""
+"Odebrane nagrania audio i wideo bez transkrypcji: {count}. Dodać wszystkie "
+"do kolejki? Może to długo potrwać."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_failed"
+msgid "The search for audio with no transcription failed."
+msgstr "Wyszukiwanie nagrań bez transkrypcji nie powiodło się."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_none"
+msgid "No audio without a transcription was found."
+msgstr "Nie znaleziono nagrań bez transkrypcji."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_queued"
+msgid "{count} messages added to the queue."
+msgstr "Dodano wiadomości do kolejki: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_remove"
+msgid ""
+"{count} old messages are still waiting in the queue. Remove them from the "
+"queue?"
+msgstr ""
+"Starsze wiadomości nadal czekające w kolejce: {count}. Usunąć je z kolejki?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_searching"
+msgid "Looking for audio with no transcription."
+msgstr "Wyszukiwanie nagrań bez transkrypcji."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_segments_copied"

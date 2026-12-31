@@ -344,6 +344,10 @@ class DatabaseBridge(EventWritesMixin):
     def get_message_by_id(self, remote_jid: str, message_id: str) -> dict | None:
         return self._call(self._db.get_message_by_id(remote_jid, message_id))
 
+    def get_messages_of_types(self, message_types, limit: int = 500,
+                              offset: int = 0) -> list[tuple[str, dict]]:
+        return self._call(self._db.get_messages_of_types(message_types, limit, offset))
+
     def get_call_logs(self, limit: int = 1000) -> list[tuple[str, dict]]:
         return self._call(self._db.get_call_logs(limit))
 

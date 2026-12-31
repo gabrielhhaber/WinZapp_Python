@@ -200,7 +200,8 @@ class StatusTranscriptionMixin:
             logging.warning("[transcription] could not queue an automatic status "
                             "transcription: %s", type(exc).__name__)
 
-    def _run_status_auto_transcription(self, status: dict) -> None:
+    def _run_status_auto_transcription(self, status: dict):
+        from core.transcription import auto_queue
         """One automatic run, on the queue's worker thread."""
         if not statuses.auto_enabled(self.settings):
             return
@@ -225,6 +226,7 @@ class StatusTranscriptionMixin:
                 is_online=lambda: bool(getattr(self, "_wa_connected", False)),
                 fetch_media=self._fetch_status_media,
                 on_finished=_finished,
+                gpu_gate=self._auto_gpu_gate(),
             )
             with self._auto_transcription_lock_get():
                 self._auto_transcription_current = run
@@ -241,7 +243,10 @@ class StatusTranscriptionMixin:
         error = outcome.get("error")
         result = outcome.get("result")
         if error is not None:
-            self._auto_transcription_failed(error, getattr(run, "resolution", None))
+            resolution = getattr(run, "resolution", None)
+            if self._auto_card_busy(error, resolution):
+                return auto_queue.LATER
+            self._auto_transcription_failed(error, resolution)
             return
         self._auto_pause_notices_get().forget()
         if result is None or result.is_empty:

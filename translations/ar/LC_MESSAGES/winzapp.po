@@ -22648,6 +22648,12 @@ msgstr "طبّق مجلد النماذج الجديد قبل تنزيل أو إ�
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_announce_check"
+msgid "Announce the queue progress and summari&ze it at the end"
+msgstr "إعلامي بسير &قائمة انتظار التفريغ"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_any_age_check"
 msgid "Also transcri&be late arrivals, however old"
 msgstr "تفريغ &الرسائل المتأخرة أيضًا مهما كان عمرها"
@@ -22665,10 +22671,28 @@ msgstr ""
 " التفريغ النصي والأوصاف»."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/main_window/auto_transcription.py
+msgctxt "transcription_auto_gpu_waiting"
+msgid "The graphics card is busy. The transcriptions stay in the queue."
+msgstr "بطاقة الرسومات مشغولة. تبقى عمليات التفريغ في قائمة الانتظار."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_hold_model_check"
+msgid "Keep the model in memory while the queue is worked, for ma&ximum speed"
+msgstr "إبقاء النموذج في الذاكرة ما &دامت هناك قائمة انتظار"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py
 msgctxt "transcription_auto_mode_label"
 msgid "Auto&matic transcription of received voice messages and videos:"
 msgstr "تف&ريغ الرسائل الصوتية ومقاطع الفيديو المستلمة تلقائيًا:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_open_first_check"
+msgid "Transcribe the open conversation's audio &first"
+msgstr "تفريغ المقاطع الصوتية في المحادثة المفتوحة &أولاً"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/main_window/auto_transcription.py
@@ -22686,6 +22710,12 @@ msgid ""
 msgstr ""
 "تشغيل هذا يوقف التفريغ النصي التلقائي مع الموفّرين عبر الإنترنت (تبويب "
 "التفريغ النصي والأوصاف)، بحيث لا تُفرّغ الرسالة الصوتية مرتين. المتابعة؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_auto_resume_check"
+msgid "Keep the &queue when closing and resume it on the next start"
+msgstr "الاحتفاظ بقائمة الانتظار &عند الإغلاق واستئنافها عند التشغيل التالي"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_backend_faster_whisper"
@@ -22732,6 +22762,24 @@ msgid ""
 msgstr ""
 "استمراره في الخلفية. سيتم إخبارك عند انتهائه. اضغط الاختصار نفسه مرة أخرى "
 "للإلغاء."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_done"
+msgid "Transcription queue finished: {count} messages processed."
+msgstr "اكتملت قائمة انتظار التفريغ، عدد الرسائل المعالجة: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_progress"
+msgid "{count} messages still to transcribe."
+msgstr "عدد الرسائل المتبقية للتفريغ: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_batch_started"
+msgid "Transcribing the queue: {count} messages."
+msgstr "جارٍ تفريغ قائمة الانتظار، عدد الرسائل: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/conversation_panel/message_menu.py
@@ -23923,6 +23971,27 @@ msgid "&Models folder and models in other folders..."
 msgstr "مجل&د النماذج والنماذج في مجلدات أخرى…"
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_cpu"
+msgid "Use the processor"
+msgstr "استخدام المعالج"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_gpu"
+msgid "Use the graphics card anyway"
+msgstr "استخدام بطاقة الرسومات رغم ذلك"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_gpu_busy_label"
+msgid "&When the graphics card is busy:"
+msgstr "عندما تكون بطاقة الرسومات &مشغولة:"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_gpu_busy_wait"
+msgid "Wait and keep the audio in the queue"
+msgstr "الانتظار وإبقاء المقاطع الصوتية في قائمة الانتظار"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_hidden_vault_closed"
 msgid ""
 "The transcription finished, but the locked-chats vault was closed. Open the "
@@ -24937,6 +25006,59 @@ msgstr "تفريغ نصي محفوظ، تم إعداده في {when}."
 msgctxt "transcription_saved_opened_no_model_backend"
 msgid "Saved transcription, made on {when} with {backend}."
 msgstr "تفريغ نصي محفوظ، تم إعداده في {when} باستخدام {backend}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_apply_first"
+msgid "Apply the settings first, then press this button again."
+msgstr "طبّق الإعدادات أولاً ثم اضغط هذا الزر مرة أخرى."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_button"
+msgid "Queue audio and &voice messages with no transcription"
+msgstr "إضافة المقاطع الصوتية &غير المفرغة إلى قائمة الانتظار"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_confirm"
+msgid ""
+"{count} received audio and video messages have no transcription. Add them "
+"all to the queue? This can take a long time."
+msgstr ""
+"عدد رسائل الصوت والفيديو المستلمة غير المفرغة: {count}. هل تريد إضافتها كلها"
+" إلى قائمة الانتظار؟ قد يستغرق ذلك وقتاً طويلاً."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_failed"
+msgid "The search for audio with no transcription failed."
+msgstr "فشل البحث عن المقاطع الصوتية غير المفرغة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+msgctxt "transcription_scan_none"
+msgid "No audio without a transcription was found."
+msgstr "لم يُعثر على مقاطع صوتية غير مفرغة."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_queued"
+msgid "{count} messages added to the queue."
+msgstr "عدد الرسائل المضافة إلى قائمة الانتظار: {count}."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#, python-brace-format
+msgctxt "transcription_scan_remove"
+msgid ""
+"{count} old messages are still waiting in the queue. Remove them from the "
+"queue?"
+msgstr ""
+"عدد الرسائل القديمة التي ما زالت في قائمة الانتظار: {count}. هل تريد "
+"إزالتها؟"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_searching"
+msgid "Looking for audio with no transcription."
+msgstr "جارٍ البحث عن المقاطع الصوتية غير المفرغة."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_segments_copied"
