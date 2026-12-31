@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 463
+# Achados de gravidade baixa: 490
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 389
+## Bugs: 411
 
 ### client: 13
 
@@ -170,7 +170,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-25](achados/P074.md) O fim por erro de `_start_api_under_open_window` fora da thread da janela não fecharia o programa (confirmado) `client/main_window/api_start_behind_window.py:274-284`
 - [P074-26](achados/P074.md) O valor antigo de "mensagens a pular com Page Up/Page Down" é perdido na atualização (provável) `client/data/settings_default.json:123`, `client/data/settings_default.json:140`, `client/core/utils.py:1262`, `client/core/utils.py:1293`, `client/ui/conversation_panel/message_list.py:953`, `client/
 
-### client/main_window: 232
+### client/main_window: 254
 
 - [P075-09](achados/P075.md) A IA automática trabalha com a cópia da mensagem de quando ela chegou (confirmado) `client/main_window/auto_ai_media.py:153-163`, `client/main_window/auto_transcription_queue.py:115-138`
 - [P075-11](achados/P075.md) O limite diário conta pedidos que nunca saíram e conta um só quando vários provedores foram chamados (confirmado) `client/main_window/auto_ai_media.py:106-118`, `client/main_window/auto_ai_media.py:183-193`, `client/core/ai_media/service.py:371-440`
@@ -194,6 +194,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P076-28](achados/P076.md) O tempo gasto mostrado no log do backfill está errado depois que o prazo é renovado (confirmado) `client/main_window/backfill.py:1107-1114`, `client/main_window/backfill.py:946-947`, `client/main_window/backfill.py:1035-1036`
 - [P076-29](achados/P076.md) O log diz que o celular não respondeu depois de 2 pedidos mesmo quando nenhum foi feito (confirmado) `client/main_window/backfill.py:748-751`, `client/main_window/backfill.py:1242-1245`
 - [P076-31](achados/P076.md) As legendas podem começar em outra ligação que não a do comando (confirmado) `client/main_window/call_captions.py:112-125`, `client/main_window/call_captions.py:154-167`
+- [P077-04](achados/P077.md) Depois de permitir ou recusar alguém na sala de espera, o foco pode ir parar em Fechar (provável) `client/ui/call_waiting_room_dialog.py:73-91`, `client/main_window/call_links.py:264-289`, `client/ui/dialogs/call_participants.py:32-35`
+- [P077-07](achados/P077.md) A tecla de desligar apertada em outra conta pode se perder quando a chamada para de tocar naquele instante (confirmado) `client/main_window/call_hotkeys.py:182-186`, `client/main_window/call_hotkeys.py:202-211`, `client/main_window/call_hotkeys.py:146-152`
+- [P077-08](achados/P077.md) Apertar a tecla de atender duas vezes derruba a ligação que acabou de ser atendida se outra também tocava (confirmado) `client/main_window/call_hotkeys.py:126-136`, `client/main_window/call_waiting.py:57-74`, `client/main_window/call_waiting.py:77-89`, `client/main_window/calls.py:1077-1080`
+- [P077-09](achados/P077.md) Atender pela tecla global uma chamada em espera pode deixar a janela da nova ligação atrás do outro programa (provável) `client/main_window/call_hotkeys.py:133-136`, `client/main_window/call_hotkeys.py:213-225`, `client/main_window/call_waiting.py:71-74`, `client/main_window/call_waiting.py:105-108`, `client/main_windo
+- [P077-10](achados/P077.md) Trocar o dispositivo de som durante a nova tentativa automática faz o compartilhamento da área de trabalho sumir sem aviso (confirmado) `client/main_window/call_desktop_audio.py:183-198`, `client/main_window/call_desktop_audio.py:208-214`, `client/main_window/calls.py:703`
+- [P077-11](achados/P077.md) A única nova tentativa do compartilhamento depois da saída do NVDA pode acontecer antes de o NVDA voltar (não confirmado) `client/main_window/call_desktop_audio.py:166-188`, `client/core/call_desktop_audio.py:144-148`, `client/core/wasapi_process_capture.py:143-169`
+- [P077-12](achados/P077.md) Confirmar a escolha de áudio compartilhado ou de idiomas da tradução pode não fazer nada e não dizer nada (confirmado) `client/main_window/call_desktop_audio.py:127-134`, `client/main_window/call_translation.py:122-128`, `client/main_window/call_translation.py:131-143`, `client/main_window/calls.py:702-733`
+- [P077-14](achados/P077.md) Quem é admitido no instante em que entra na sala de espera pode nunca ouvir "ligação conectada" nem ter os controles da ligação (provável) `client/main_window/call_links.py:118-133`, `client/main_window/call_links.py:204-213`, `client/main_window/calls.py:1919-1924`, `client/core/call_matching.py:98-107`
+- [P077-15](achados/P077.md) Na sala de espera a janela diz que o usuário já está em ligação (confirmado) `client/main_window/call_links.py:118-133`, `client/main_window/call_links.py:104-106`, `client/core/call_logic.py:58-70`, `client/main_window/calls.py:2096`
+- [P077-17](achados/P077.md) Se a leitura da sala de espera passa a falhar, a lista antiga continua na tela como se fosse atual (confirmado) `client/main_window/call_links.py:204-220`
+- [P077-18](achados/P077.md) O botão da sala de espera de uma ligação nova aparece com a contagem da anterior (confirmado) `client/main_window/call_links.py:167-190`, `client/main_window/call_links.py:231-238`
+- [P077-19](achados/P077.md) Criar um link de ligação logo depois de abrir o programa no Neonize responde "indisponível" sem perguntar à ponte (confirmado) `client/main_window/call_links.py:43-55`, `client/main_window/call_links.py:62-64`, `client/main_window/calls.py:1812-1816`, `client/main_window/sending.py:227-233`
+- [P077-20](achados/P077.md) O aviso de ligação sem áudio se repete quando a outra pessoa oscila, e o log diz que o áudio voltou sem ter voltado (confirmado) `client/main_window/call_media_stall.py:27-34`, `client/core/call_media_watchdog.py:46-67`
+- [P077-22](achados/P077.md) No fim de uma ligação de grupo pelo WPPConnect, cada pessoa pode ser anunciada como tendo saído (não confirmado) `client/main_window/call_participants.py:100-123`, `client/api_patches/src/util/callParticipantsBridge.ts:46-64`, `neonize_bridge/call_media.py:499-503`
+- [P077-23](achados/P077.md) Janelas abertas a partir da ligação continuam na tela, presas a uma janela escondida, quando a ligação acaba (não confirmado) `client/main_window/call_desktop_audio.py:62-97`, `client/main_window/call_translation.py:122-125`, `client/main_window/call_participants.py:88-98`, `client/main_window/calls.py:2071-2075`
 - [P078-21](achados/P078.md) Uma segunda troca de dispositivo durante a primeira é perdida, mas anunciada como feita (confirmado) `client/main_window/calls.py:683-690`, `client/main_window/calls.py:1650-1655`, `client/main_window/calls.py:1710-1711`, `client/main_window/quick_audio_devices.py:158-166`
 - [P078-22](achados/P078.md) Mensagens de erro de ligação são faladas em inglês técnico (confirmado) `client/main_window/calls.py:387-409`, `client/main_window/calls.py:1154-1160`, `client/core/call_audio.py:902`, `client/core/call_audio.py:1229`, `client/core/call_audio.py:1307`
 - [P078-23](achados/P078.md) Iniciar e encerrar o áudio ao mesmo tempo pode reviver uma ligação já apagada ou deixar câmera ou microfone abertos (confirmado) `client/main_window/calls.py:548-595`, `client/main_window/calls.py:648-653`, `client/main_window/calls.py:939-955`
@@ -404,8 +419,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P098-17](achados/P098.md) Baixar um modelo ou componente faz toda a mídia aparecer como "em uso" (confirmado) `client/main_window/storage_management.py:108-110`, `client/main_window/transcription_background.py:54-73`, `client/ui/dialogs/neteq_component_dialog.py:119`, `client/ui/dialogs/noise_model_section.py
 - [P098-19](achados/P098.md) A avaliação de armazenamento na partida pode começar antes de a lista de conversas existir (provável) `client/main_window/storage_runtime.py:14-22`, `client/main_window/storage_runtime.py:70-80`, `client/main_window/storage_management.py:50-70`, `client/main_window/chat_list.py:541-556`, `client/main.
 - [P098-20](achados/P098.md) O resultado da regra automática é falado a cada intervalo mesmo quando nada foi removido (confirmado) `client/main_window/storage_runtime.py:41-63`, `client/core/storage_manager/transactions.py:118-132`
+- [P103-02](achados/P103.md) O controle lembrado ao esconder a janela fica guardado e reaparece numa volta posterior (confirmado) `client/main_window/window_lifecycle.py:592-612`, `client/main_window/window_lifecycle.py:622-637`
+- [P103-05](achados/P103.md) A primeira vez que a janela aparece depois de iniciar em segundo plano não faz o que a ativação faz (confirmado) `client/main_window/window_lifecycle.py:229-239`, `client/main_window/window_lifecycle.py:241-259`, `client/main_window/window_lifecycle.py:528-564`
+- [P103-06](achados/P103.md) Sair logo depois de um desligamento do Windows cancelado encerra o processo sem salvar nem parar os processos auxiliares (confirmado) `client/main_window/window_lifecycle.py:760-776`, `client/main_window/window_lifecycle.py:818-821`, `client/main_window/window_chrome.py:924-949`, `client/main_window/session_lifecycle.py:521-525`, `c
+- [P103-08](achados/P103.md) Ao sair por outra conta, a janela visível desta conta continua na tela e aceitando digitação durante todo o encerramento (confirmado) `client/main_window/window_lifecycle.py:800-945`, `client/main_window/window_lifecycle.py:1053-1056`, `client/main_window/window_chrome.py:921-949`
+- [P103-10](achados/P103.md) Com a atualização do WPPConnect já pronta e adiada, o programa diz que ela ainda está baixando (confirmado) `client/main_window/wpp_background_update.py:158-164`, `client/main_window/updates.py:194-201`
+- [P103-11](achados/P103.md) Depois de aceitar a atualização em segundo plano, a confirmação falada espera a limpeza do disco (confirmado) `client/main_window/wpp_background_update.py:87-89`, `client/main_window/wpp_background_update.py:105-117`
+- [P103-15](achados/P103.md) O tempo de foco da janela é medido pelo relógio do computador, que pode voltar (confirmado) `client/main_window/window_lifecycle.py:244`, `client/main_window/incoming_notification.py:142-145`, `client/core/away_mode.py:27-33`
 
-## Desempenho: 74
+## Desempenho: 79
 
 ### client: 2
 
@@ -434,7 +456,7 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P074-19](achados/P074.md) A thread da janela testa a porta fechada do Node logo depois de a janela aparecer (provável) `client/main_window/api_start_behind_window.py:183-198`, `client/main_window/api_start_behind_window.py:121`, `client/main_window/wpp_server.py:1121-1131`, `client/main_window/wpp_server.py:1822-1845`
 
-### client/main_window: 56
+### client/main_window: 61
 
 - [P075-10](achados/P075.md) Cada mídia recebida lê arquivos de configuração do disco na thread da janela, mesmo com as opções desligadas (confirmado) `client/main_window/auto_ai_media.py:71-91`, `client/main_window/auto_ai_media.py:48-50`, `client/app_settings.py:268-343`, `client/core/ai_credentials.py:155-203`, `client/main_window/auto_transcript
 - [P075-14](achados/P075.md) Sair do WinZapp espera 2 segundos à toa quando a transcrição automática está aguardando um download, e tira esse tempo das outras (confirmado) `client/main_window/auto_transcription.py:305-320`, `client/main_window/auto_transcription.py:236-285`
@@ -443,6 +465,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P076-19](achados/P076.md) Uma recusa que não enviou nada ao celular também gasta o intervalo de 2 minutos e a vaga da passada (confirmado) `client/main_window/backfill.py:1223-1245`
 - [P076-23](achados/P076.md) Cada passada lê do banco a mensagem mais antiga de todas as conversas paradas, até só para escrever o log (confirmado) `client/main_window/backfill.py:975`, `client/main_window/backfill.py:1025-1029`, `client/main_window/history.py:194-222`
 - [P076-24](achados/P076.md) Qualquer progresso numa passada manda gravar os metadados de todas as conversas (confirmado) `client/main_window/backfill.py:1271-1275`, `client/main_window/chats_store.py:2178-2190`
+- [P077-06](achados/P077.md) Desligar pela tecla global espera as outras contas uma por uma e pode esperar até 30 s pela trava (confirmado) `client/main_window/call_hotkeys.py:175-189`, `client/main_window/window_chrome.py:523-535`, `client/node_coord.py:176-180`, `client/ipc.py:703-714`
+- [P077-16](achados/P077.md) A sala de espera é lida a cada 4 s durante toda a ligação por link, até por quem não é administrador (confirmado) `client/main_window/call_links.py:36-37`, `client/main_window/call_links.py:186-215`, `client/api_patches/src/controller/callController.ts:900-906`
+- [P077-21](achados/P077.md) Quando a ligação em andamento acaba, a que esperava abre o alto-falante na thread da janela antes de começar a tocar (confirmado) `client/main_window/call_waiting.py:109-111`, `client/main_window/calls.py:456-478`
 - [P078-24](achados/P078.md) Cada quadro do vídeo recebido é decodificado na thread da janela, sem descartar os atrasados (confirmado) `client/main_window/calls.py:778-839`, `client/ui/call_video_view.py:45-48`
 - [P078-37](achados/P078.md) Abrir as configurações da ligação lista os dispositivos na thread da janela (confirmado) `client/main_window/calls.py:1509-1511`, `client/core/audio_devices.py:232-257`
 - [P079-18](achados/P079.md) Saber se uma conversa está arquivada percorre todas as conversas quando o registro não traz o sinal (provável) `client/main_window/chat_actions.py:377-384`, `client/main_window/chat_actions.py:448-457`, `client/main_window/chat_actions.py:478-491`, `client/core/tray_manager.py:133-141`, `client/main_window/win
@@ -492,3 +517,5 @@ Cada linha leva ao arquivo com o achado completo.
 - [P098-10](achados/P098.md) Status na fila é transcrito de novo mesmo que já tenha sido transcrito, apagado ou retirado enquanto esperava (confirmado) `client/main_window/status_transcription.py:203-213`, `client/main_window/status_transcription.py:215-221`, `client/main_window/auto_transcription_queue.py:137-139`
 - [P098-18](achados/P098.md) A regra automática de armazenamento monta o plano na thread da janela, percorrendo todos os arquivos medidos (confirmado) `client/main_window/storage_runtime.py:41-56`, `client/core/storage_manager/service.py:188-192`, `client/core/storage_manager/transactions.py:44-54`, `client/core/storage_manager/types.py:79-83`
 - [P098-21](achados/P098.md) O armazenamento testa duas vezes a tranca de cada conversa e, na sincronização, uma vez por conversa trancada (confirmado) `client/main_window/storage_management.py:41-44`, `client/main_window/storage_management.py:72-77`, `client/main_window/chat_lock.py:129-150`, `client/main_window/phone_chat_lock.py:118-119`, `client/
+- [P103-13](achados/P103.md) O estado online é mandado ao servidor a cada 20 segundos mesmo quando não mudou e o último envio deu certo (confirmado) `client/main_window/window_lifecycle.py:261-307`, `client/core/online_presence.py:17-52`
+- [P103-14](achados/P103.md) Cada ativação da janela lê o registro de contas na thread da interface, com espera de até 10 segundos por outro processo (provável) `client/main_window/window_lifecycle.py:247-255`, `client/main_window/window_chrome.py:675-700`, `client/accounts.py:214-224`, `client/coord_locks.py:114-163`

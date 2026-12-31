@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 28 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 30 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1046,7 +1046,7 @@ Partes concluídas: 28 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/backlog_flood.py` linhas 1-281 de 281
 - `client/main_window/call_captions.py` linhas 1-235 de 235
 
-### P077 (client/main_window): pendente
+### P077 (client/main_window): [concluída, 23 achados](achados/P077.md)
 
 - `client/main_window/call_desktop_audio.py` linhas 1-217 de 217
 - `client/main_window/call_hotkeys.py` linhas 1-225 de 225
@@ -1231,7 +1231,7 @@ Partes concluídas: 28 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/main_window/window_chrome.py` linhas 1-1602 de 1602
 
-### P103 (client/main_window): pendente
+### P103 (client/main_window): [concluída, 15 achados](achados/P103.md)
 
 - `client/main_window/window_lifecycle.py` linhas 1-1066 de 1066
 - `client/main_window/wpp_background_update.py` linhas 1-194 de 194
