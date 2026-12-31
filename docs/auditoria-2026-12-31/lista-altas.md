@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 29
+# Achados de gravidade alta: 37
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 26
+## Bugs: 33
 
 ### client: 1
 
@@ -20,7 +20,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-01](achados/P074.md) Item reservado de segurança (confirmado) `client/data/settings_default.json`
 - [P074-04](achados/P074.md) Se a limpeza do banco falha na troca de número, a sincronização completa da conta nova começa mesmo assim por cima dos dados da antiga (confirmado) `client/main_window/account_link.py:434-469`, `client/main_window/account_link.py:582-609`, `client/main_window/account_link.py:904-923`, `client/main_window/chats_store.py:419-428`, `client/core/data
 
-### client/main_window: 19
+### client/main_window: 26
 
 - [P076-01](achados/P076.md) Uma conversa que nunca consegue enviar o pedido ao celular ocupa para sempre a única vaga por passada (provável) `client/main_window/backfill.py:1165-1245`, `client/main_window/backfill.py:1540-1547`, `client/core/sync_lifecycle.py:57-65`, `client/api_patches/src/controller/deviceController.ts:3216-3223`
 - [P078-01](achados/P078.md) A câmera do usuário liga e transmite sozinha quando a ligação é adotada por um evento da página (provável) `client/main_window/calls.py:2405-2413`, `client/main_window/calls.py:841-958`, `client/main_window/calls.py:1149-1160`, `client/main_window/calls.py:2217-2241`
@@ -41,11 +41,19 @@ Cada linha leva ao arquivo com o achado completo.
 - [P089-03](achados/P089.md) A varredura das mensagens antigas pode trocar o número da própria conta pelo número de outra pessoa (provável) `client/main_window/identity.py:638-647`, `client/main_window/identity.py:1262-1267`, `client/main_window/identity.py:1096-1103`
 - [P089-29](achados/P089.md) Mensagem recebida pode ligar o @lid de quem escreve ao número de outra pessoa (não confirmado) `client/main_window/identity.py:371-383`, `client/main_window/message_events.py:792-805`
 - [P090-01](achados/P090.md) Limite de tamanho do download automático não vale para vídeo, foto nem áudio, só para documento (confirmado) `client/main_window/media.py:320-342`, `client/core/media_tab_order.py:15-20`, `client/core/websocket_client.py:3136-3192`, `client/core/websocket_client.py:3224`
+- [P099-01](achados/P099.md) Enquanto as mídias baixam, o programa inteiro age como se a primeira sincronização não tivesse acabado (confirmado) `client/main_window/sync.py:816-871`, `client/main_window/sync.py:2150-2278`, `client/main_window/contacts.py:451-453`, `client/main_window/chat_events.py:794-801`, `client/main_window/window_chrome.p
+- [P099-02](achados/P099.md) F5 com o modo offline manual ligado apaga todas as conversas e não baixa nada (confirmado) `client/main_window/sync.py:149-179`, `client/main_window/sync.py:374-405`, `client/main_window/sync.py:1108-1121`, `client/main_window/sync.py:1308-1311`, `client/main_window/window_chrome.py:1491-15
+- [P100-23](achados/P100.md) Uma falha na atualização da WPPConnect deixa o servidor parado até a pessoa fechar a caixa de erro (confirmado) `client/main_window/updates.py:336-372`, `client/main_window/updates.py:397-417`, `client/ui/dialogs/error_details.py:47-55`, `client/core/wpp_connection_recovery.py:18-20`, `client/core/sync_lifecycl
+- [P104-01](achados/P104.md) Uma porta automática ocupada por outro programa é adotada como se fosse o servidor desta conta, e na saída esse programa pode ser encerrado (confirmado) `client/main_window/wpp_server.py:1812-1823`, `client/main_window/wpp_server.py:1846-1850`, `client/main_window/wpp_server.py:1050-1056`, `client/main_window/wpp_server.py:1121-1131`, `client/main_win
+- [P104-02](achados/P104.md) No Mac e no Linux, depois de uma atualização do WPPConnect a volta à versão anterior falha e a saída não encerra mais o servidor (confirmado) `macos/winzapp_mac/server_mac.py:95-119`, `linux/winzapp_linux/server_linux.py:170-187`, `client/main_window/wpp_update_validation.py:94-114`, `client/main_window/updates.py:258-268`
+- [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
+- [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
-## Desempenho: 3
+## Desempenho: 4
 
-### client/main_window: 3
+### client/main_window: 4
 
 - [P079-02](achados/P079.md) Arquivar e desarquivar fazem a chamada de rede na thread da janela (confirmado) `client/main_window/chat_actions.py:534-566`, `client/ui/conversation_panel/chat_menu.py:338-342`, `client/ui/conversation_panel/chat_selection.py:168-169`, `client/ui/conversation_panel/archived_pane
 - [P081-05](achados/P081.md) Montar a lista faz uma chamada HTTP de até 10 segundos para cada grupo sem nome, em toda reconstrução (confirmado) `client/main_window/chat_list.py:327-340`, `client/main_window/groups.py:164-192`, `client/main_window/groups.py:511-523`
 - [P090-02](achados/P090.md) Downloads de mídia ao vivo ocupam as mesmas quatro threads que gravam as mensagens no banco (confirmado) `client/main_window/message_events.py:1316`, `client/main.py:1105-1107`, `client/core/message_insert.py:58`, `client/main_window/media.py:346-388`
+- [P104-03](achados/P104.md) O download do navegador e o conserto do npm rodam antes da janela, na thread principal, sem diálogo nem fala, por até 30 minutos ou sem limite (confirmado) `client/main_window/wpp_server.py:317-326`, `client/main_window/wpp_server.py:571-580`, `client/main_window/wpp_server.py:349-358`, `client/main.py:840-846`

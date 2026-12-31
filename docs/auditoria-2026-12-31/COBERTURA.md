@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 30 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 31 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1201,11 +1201,11 @@ Partes concluídas: 30 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/storage_privacy.py` linhas 1-29 de 29
 - `client/main_window/storage_runtime.py` linhas 1-90 de 90
 
-### P099 (client/main_window): pendente
+### P099 (client/main_window): [em andamento, 28 achados](achados/P099.md)
 
 - `client/main_window/sync.py` linhas 1-1617 de 2872
 
-### P100 (client/main_window): pendente
+### P100 (client/main_window): [em andamento, 30 achados](achados/P100.md)
 
 - `client/main_window/sync.py` linhas 1578-2872 de 2872
 - `client/main_window/transcription_background.py` linhas 1-173 de 173
@@ -1237,7 +1237,7 @@ Partes concluídas: 30 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/wpp_background_update.py` linhas 1-194 de 194
 - `client/main_window/wpp_recent_conversations.py` linhas 1-123 de 123
 
-### P104 (client/main_window): pendente
+### P104 (client/main_window): [concluída, 37 achados](achados/P104.md)
 
 - `client/main_window/wpp_server.py` linhas 1-1939 de 1939
 - `client/main_window/wpp_update_validation.py` linhas 1-118 de 118
