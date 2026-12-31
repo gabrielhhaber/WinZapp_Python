@@ -134,12 +134,13 @@ def _steps(job, action):
 
 
 def _legs(job):
-    """The strings of *job* with each leg of its matrix filled in."""
+    """The strings of *job* with each leg of its matrix filled in, in a pull request."""
     for leg in ((job.get("strategy") or {}).get("matrix") or {}).get("include") or [{}]:
         def fill(text, leg=leg):
             for name, value in leg.items():
                 text = text.replace("${{ matrix.%s }}" % name, value)
-            return text
+            return re.sub(r"\$\{\{ github\.event_name == 'pull_request' && '([^']*)' \|\| '[^']*' \}\}",
+                          r"\1", text)
         yield fill
 
 
@@ -176,8 +177,10 @@ def test_a_job_is_repeated_unless_it_passed_with_these_inputs(workflow, output, 
     # The system `images` asked about is the one the leg runs on.
     images = jobs["images"]
     asked = {fill(images["runs-on"]): fill("${{ matrix.system }}") for fill in _legs(images)}
-    systems = {fill(record["with"]["name"]): asked[fill(job["runs-on"])].replace(
-        "${{ matrix.system }}", "windows") for fill in _legs(job)}
+    if "strategy" not in images:
+        asked = dict.fromkeys(asked, *images["outputs"])
+    assert sorted(asked.values()) == sorted(images["outputs"])
+    systems = {fill(record["with"]["name"]): asked[fill(job["runs-on"])] for fill in _legs(job)}
     # Both halves or nothing: files alone would reuse a pass earned with other versions.
     halves = re.fullmatch(r"\$\{\{ (\S+_inputs) && (\S+_outside) && "
                           r"format\('\{0\}-\{1\}', (\S+), (\S+)\) \|\| '' \}\}", changes["outputs"][inputs])
@@ -241,6 +244,29 @@ def test_who_may_reuse_a_result(workflow):
     assert "if" not in images and "needs" not in images
     # Nor may a Mac runner that failed to answer hold the Windows release.
     assert images["continue-on-error"] == "true"
+
+
+def test_a_pull_request_builds_for_intel_macs_in_intel_processes():
+    """On Apple Silicon machines: GitHub's Intel ones take four times as long. Python
+    builds for the processor it runs as, so one step with a shell of its own, or Go
+    without its GOARCH, would test what the other leg already does."""
+    homebrews = []
+    for workflow, name, process, go in (("build-macos.yml", "build", "arch", "go-arch"),
+                                        ("neonize-dll.yml", "build-macos", "process", "arch")):
+        job = _load(ROOT / ".github" / "workflows" / workflow)["jobs"][name]
+        assert {(leg[process], leg[go]): leg["runner"] for leg in job["strategy"]["matrix"]["include"]} == {
+            ("arm64", "arm64"): "macos-15",
+            ("x86_64", "amd64"): "${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-15-intel' }}"}
+        assert job["defaults"]["run"]["shell"].startswith("arch -${{ matrix.%s }} /bin/bash " % process)
+        steps = job["steps"]
+        assert [step for step in steps if "shell" in step] == []
+        assert [step["env"].get("GOARCH") for step in steps if "go test" in step.get("run", "")] == (
+            ["${{ matrix.%s }}" % go] if name == "build-macos" else [])
+        # Its folder goes to the front of the PATH, and Python's before it.
+        homebrew, = [step for step in steps if step.get("name") == "Homebrew for Intel libraries"]
+        assert steps.index(homebrew) < steps.index(*_steps(job, "actions/setup-python@"))
+        homebrews.append(homebrew["run"])
+    assert homebrews[0] == homebrews[1]
 
 
 def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():

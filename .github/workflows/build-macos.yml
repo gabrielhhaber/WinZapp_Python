@@ -84,24 +84,15 @@ jobs:
   # the image it was earned on. Without an `if`: GitHub skips what needs a job that
   # was skipped, however far away.
   images:
-    name: Which runner image is in use (${{ matrix.system }})
+    name: Which runner image is in use
     continue-on-error: true      # without an answer the builds run
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            system: arm64
-          - runner: macos-15-intel
-            system: x86_64
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15            # both apps, in a pull request
     outputs:
-      arm64: ${{ steps.image.outputs.arm64 }}
-      x86_64: ${{ steps.image.outputs.x86_64 }}
+      macos: ${{ steps.image.outputs.macos }}
     steps:
       - id: image
         shell: bash
-        run: echo "${{ matrix.system }}=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
+        run: echo "macos=$ImageOS-$ImageVersion" | tee -a "$GITHUB_OUTPUT"
 
   # Whether the app already built with exactly the same inputs in this pull request.
   # The path filter above looks at the whole pull request, so without this every
@@ -149,7 +140,7 @@ jobs:
         with:
           name: mac-app-arm64
           value: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
-          image: ${{ needs.images.outputs.arm64 }}
+          image: ${{ needs.images.outputs.macos }}
           job: "Build WinZapp.app (arm64)"
           workflow: build-macos.yml
 
@@ -161,7 +152,7 @@ jobs:
         with:
           name: mac-app-x86_64
           value: ${{ steps.inputs.outputs.mac_app_inputs && steps.outside.outputs.mac_app_outside && format('{0}-{1}', steps.inputs.outputs.mac_app_inputs, steps.outside.outputs.mac_app_outside) || '' }}
-          image: ${{ needs.images.outputs.x86_64 }}
+          image: ${{ needs.images.outputs.macos }}
           job: "Build WinZapp.app (x86_64)"
           workflow: build-macos.yml
 
@@ -176,13 +167,33 @@ jobs:
           - runner: macos-15          # Apple Silicon
             arch: arm64
             go-arch: arm64
-          - runner: macos-15-intel    # Intel (GitHub's last x86_64 image, until Aug 2027)
+          # A pull request builds the Intel app on Apple Silicon, in Intel processes
+          # (Rosetta), as the published ones are built. GitHub's Intel machines (its
+          # last x86_64 image, until Aug 2027) take four times as long: only main and
+          # a run by hand use one.
+          - runner: ${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-15-intel' }}
             arch: x86_64
             go-arch: amd64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    defaults:
+      run:        # what a step starts runs as this processor's too, when it can
+        shell: arch -${{ matrix.arch }} /bin/bash --noprofile --norc -eo pipefail {0}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # An Intel process loads Intel libraries only, and the image's Homebrew installs
+      # Apple Silicon ones: a second one, in the folder it has on an Intel Mac (its
+      # libmagic works in no other). Before Python, whose folder has to come first in
+      # the PATH: python.org's installer leaves a python3 in /usr/local/bin too.
+      - name: Homebrew for Intel libraries
+        if: ${{ matrix.arch == 'x86_64' && runner.arch == 'ARM64' }}
+        run: |
+          sudo chown -R "$USER" /usr/local
+          git clone --quiet "$(brew --repository)" /usr/local/Homebrew
+          ln -s ../Homebrew/bin/brew /usr/local/bin/brew
+          echo /usr/local/bin >> "$GITHUB_PATH"
+          echo "HOMEBREW_NO_AUTO_UPDATE=1" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
