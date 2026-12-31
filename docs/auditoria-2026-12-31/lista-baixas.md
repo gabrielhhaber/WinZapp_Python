@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 416
+# Achados de gravidade baixa: 426
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 353
+## Bugs: 362
 
 ### client: 13
 
@@ -170,7 +170,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-25](achados/P074.md) O fim por erro de `_start_api_under_open_window` fora da thread da janela não fecharia o programa (confirmado) `client/main_window/api_start_behind_window.py:274-284`
 - [P074-26](achados/P074.md) O valor antigo de "mensagens a pular com Page Up/Page Down" é perdido na atualização (provável) `client/data/settings_default.json:123`, `client/data/settings_default.json:140`, `client/core/utils.py:1262`, `client/core/utils.py:1293`, `client/ui/conversation_panel/message_list.py:953`, `client/
 
-### client/main_window: 196
+### client/main_window: 205
 
 - [P076-05](achados/P076.md) A marca de "sessão desconectada" fica presa e transforma uma falha passageira posterior em fim da espera (confirmado) `client/main_window/backfill.py:1312-1343`, `client/main_window/backfill.py:223-227`
 - [P076-11](achados/P076.md) Duas varreduras de mídia podem rodar ao mesmo tempo (confirmado) `client/main_window/backfill.py:1557-1570`, `client/main_window/backfill.py:1593-1597`, `client/main_window/sync.py:2200-2201`, `client/main_window/sync.py:2272-2274`
@@ -368,8 +368,17 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-36](achados/P090.md) Falha ao listar a pasta de log antiga impede o programa de abrir (confirmado) `client/main_window/log_files.py:138`, `client/main_window/chats_store.py:577`
 - [P090-38](achados/P090.md) Veredito de envio em grupo com data no futuro nunca vence (confirmado) `client/main_window/identity_rules.py:224-229`
 - [P090-39](achados/P090.md) Final do número de telefone vinculado é escrito sem máscara no log (confirmado) `client/main_window/identity_rules.py:138-140`, `client/main_window/account_link.py:391`, `client/main_window/account_link.py:412`
+- [P091-09](achados/P091.md) Documento com legenda não é encaminhado quando o nome tem caractere proibido no Windows depois do último ponto (confirmado) `client/main_window/message_actions.py:501-527`
+- [P091-10](achados/P091.md) Documento sem extensão no nome é encaminhado sem o tipo do arquivo (confirmado) `client/main_window/message_actions.py:499-527`, `client/main_window/sending.py:1516`, `client/api_patches/src/controller/messageController.ts:400-440`
+- [P091-11](achados/P091.md) A cópia encaminhada com legenda perde a marca de encaminhada e o modo GIF (confirmado) `client/main_window/message_actions.py:529-534`, `client/main_window/sending.py:1562-1580`
+- [P091-13](achados/P091.md) A duração da cópia não é aplicada quando o eco usa outro endereço da mesma conversa (provável) `client/main_window/message_actions.py:295`, `client/main_window/message_actions.py:328-331`, `client/main_window/message_events.py:1186`
+- [P091-14](achados/P091.md) A fila de durações é alterada por várias linhas de execução sem trava e a desistência remove a entrada errada (confirmado) `client/main_window/message_actions.py:292-315`, `client/main_window/message_actions.py:401`
+- [P091-17](achados/P091.md) Encaminhar não tenta o endereço antigo quando o @lid é recusado (não confirmado) `client/main_window/message_actions.py:366-371`, `client/main_window/message_actions.py:423-443`, `client/core/send_refusal.py:60-70`
+- [P091-18](achados/P091.md) Recusa definitiva do encaminhamento é repetida e o motivo não é dito (confirmado) `client/main_window/message_actions.py:432-441`, `neonize_bridge/server.py:3684-3691`, `neonize_bridge/responses.py:87-91`, `client/core/send_refusal.py:33-47`
+- [P091-19](achados/P091.md) Encaminhar a partir da conversa "Eu" pode usar um endereço de grupo que não existe (provável) `client/main_window/message_actions.py:360-364`, `client/ui/conversation_panel/forwarding.py:591-594`, `client/ui/conversation_panel/delete_flow.py:318-340`
+- [P091-21](achados/P091.md) Recibo de reproduzida que falha é perdido, e a mensagem fica marcada só aqui (confirmado) `client/main_window/message_actions.py:604-621`, `neonize_bridge/server.py:3799-3806`
 
-## Desempenho: 63
+## Desempenho: 64
 
 ### client: 2
 
@@ -398,7 +407,7 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P074-19](achados/P074.md) A thread da janela testa a porta fechada do Node logo depois de a janela aparecer (provável) `client/main_window/api_start_behind_window.py:183-198`, `client/main_window/api_start_behind_window.py:121`, `client/main_window/wpp_server.py:1121-1131`, `client/main_window/wpp_server.py:1822-1845`
 
-### client/main_window: 45
+### client/main_window: 46
 
 - [P076-15](achados/P076.md) A espera do histórico gasta 10 minutos mesmo quando a resposta já diz que nada pode ser decodificado (confirmado) `client/main_window/backfill.py:318-373`, `client/main_window/backfill.py:1376-1386`
 - [P076-19](achados/P076.md) Uma recusa que não enviou nada ao celular também gasta o intervalo de 2 minutos e a vaga da passada (confirmado) `client/main_window/backfill.py:1223-1245`
@@ -445,3 +454,4 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-13](achados/P090.md) Uma thread por vídeo baixado, sem limite, cada uma segurando o vídeo inteiro (confirmado) `client/main_window/media.py:462-483`
 - [P090-24](achados/P090.md) Texto da notificação é montado antes de saber se a mensagem será silenciada (confirmado) `client/main_window/incoming_notification.py:161`, `client/main_window/incoming_notification.py:163-211`, `client/main_window/incoming_notification.py:236-239`
 - [P090-34](achados/P090.md) `stderr.log` e `stdout.log` crescem sem limite entre execuções (confirmado) `client/main_window/log_files.py:38-44`, `client/main_window/chats_store.py:588-596`, `client/core/log_rotation.py:11-31`
+- [P091-20](achados/P091.md) Ouvir de novo a mesma mensagem de voz regrava o estado e manda outro recibo a cada vez (confirmado) `client/main_window/message_actions.py:572-602`, `client/main_window/chat_events.py:46-60`, `client/main_window/chat_events.py:109-111`

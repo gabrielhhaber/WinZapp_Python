@@ -1,8 +1,8 @@
-# Achados de gravidade média: 273
+# Achados de gravidade média: 284
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 219
+## Bugs: 227
 
 ### client: 12
 
@@ -85,7 +85,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-17](achados/P074.md) Depois de atualizar o WPPConnect, um Node que morre na partida só é percebido em 5 minutos (confirmado) `client/main_window/api_start_behind_window.py:286-296`, `client/main_window/api_start_behind_window.py:233-239`, `client/main_window/wpp_update_validation.py:37-46`, `client/main_window/wpp_update_va
 - [P074-23](achados/P074.md) O alerta de "WhatsApp Web sem versão fixada" é procurado antes de poder existir, e o log diz que está tudo certo (provável) `client/main_window/api_start_behind_window.py:222`, `client/main_window/api_start_behind_window.py:291`, `client/main_window/wpp_server.py:1387-1427`, `client/api_patches/config.json:3`
 
-### client/main_window: 147
+### client/main_window: 155
 
 - [P076-02](achados/P076.md) Uma conversa curta já aberta pelo usuário segura a resolução de nomes e o histórico profundo de toda a conta (confirmado) `client/main_window/backfill.py:135-146`, `client/main_window/backfill.py:966-969`, `client/main_window/backfill.py:996-1011`, `client/main_window/backfill.py:1217`
 - [P076-03](achados/P076.md) Uma falha passageira tira da fila a conversa que ainda estava com o histórico incompleto (confirmado) `client/main_window/backfill.py:433-467`, `client/main_window/conversation_sync.py:541`, `client/main_window/conversation_sync.py:579-581`, `client/main_window/conversation_sync.py:1002-1007`
@@ -234,8 +234,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-31](achados/P090.md) "Reconectar agora" pode dizer "Conectado ao WhatsApp" com o servidor local parado (confirmado) `client/main_window/manual_reconnect.py:62-68`, `client/main_window/connection.py:2318-2357`, `client/main_window/account_link.py:121`
 - [P090-33](achados/P090.md) `stderr.log` e `stdout.log` recebem texto sem mascarar números e vão na exportação de registros (confirmado) `client/main_window/log_files.py:46-61`, `client/main_window/chats_store.py:594-596`, `client/core/log_export.py:33-49`
 - [P090-37](achados/P090.md) "Não sei se sou administrador" vira "não sou" e pode fechar o campo de mensagem de um administrador (provável) `client/main_window/identity_rules.py:211-218`, `client/main_window/groups.py:85-93`, `client/main_window/groups.py:121-142`, `client/core/remote_group_events.py:32-34`
+- [P091-01](achados/P091.md) O encaminhamento é repetido depois de uma falha ambígua e a mensagem pode chegar duas vezes (confirmado) `client/main_window/message_actions.py:423-441`, `client/api_patches/src/util/forwardRuntime.ts:405-419`, `neonize_bridge/forward_inflight.py:44-55`, `neonize_bridge/responses.py:79-92`
+- [P091-02](achados/P091.md) Resultado desconhecido do encaminhamento é anunciado como "não foi possível encaminhar" (confirmado) `client/main_window/message_actions.py:437-443`, `client/main_window/message_actions.py:529-538`, `client/ui/conversation_panel/forwarding.py:48-70`
+- [P091-03](achados/P091.md) No Neonize, desmarcar "Manter legenda da mídia" não tira a legenda (confirmado) `client/main_window/message_actions.py:377-392`, `client/ui/conversation_panel/forwarding.py:599-603`, `neonize_bridge/server.py:570-585`
+- [P091-06](achados/P091.md) Mídia removida pela limpeza não pode ser encaminhada com legenda, embora o encaminhamento comum funcione (confirmado) `client/main_window/message_actions.py:480-490`, `client/main_window/media.py:405-407`
+- [P091-07](achados/P091.md) A cópia decifrada para encaminhar fica para sempre na pasta de mídia se o programa for encerrado no meio (confirmado) `client/main_window/message_actions.py:525-548`, `client/core/video_transcode.py:131`, `client/core/transcription/temp_sweep.py:26-46`, `client/main.py:517`
+- [P091-08](achados/P091.md) Dois encaminhamentos da mesma mídia ao mesmo tempo usam o mesmo arquivo temporário (confirmado) `client/main_window/message_actions.py:525-548`, `client/ui/conversation_panel/forwarding.py:499-503`
+- [P091-12](achados/P091.md) A duração guardada para uma cópia encaminhada fica na fila quando o eco já traz a duração e é aplicada à mídia seguinte (confirmado) `client/main_window/message_actions.py:317-335`, `client/main_window/message_actions.py:266-306`
+- [P091-15](achados/P091.md) Editar mensagem que o WhatsApp Web não encontra deixa o texto novo na tela como se tivesse sido enviado (provável) `client/main_window/message_actions.py:104-117`, `client/ui/conversation_panel/text_sending.py:241-250`, `client/api_patches/src/controller/messageController.ts:328-335`
 
-## Desempenho: 54
+## Desempenho: 57
 
 ### client: 1
 
@@ -258,7 +266,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P074-11](achados/P074.md) Mesclar outra cópia da conta roda inteiro na thread principal, antes da janela, sem aviso de progresso (confirmado) `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-446`, `client/core/account_merge.py:157-181`, `client/core/account_merge.py:218-283`, `client/core/account_merge.py:405-
 - [P074-18](achados/P074.md) Atualizar o WPPConnect com o WinZapp iniciado em segundo plano trava a thread da janela até o Node responder (confirmado) `client/main_window/api_start_behind_window.py:245-249`, `client/main_window/wpp_server.py:1852-1872`, `client/main_window/wpp_update_validation.py:23-31`
 
-### client/main_window: 42
+### client/main_window: 45
 
 - [P076-07](achados/P076.md) Abrir uma conversa curta grava no banco pela thread da janela e espera a gravação (confirmado) `client/main_window/backfill.py:67-71`, `client/main_window/backfill.py:614-634`, `client/main_window/backfill.py:686-696`, `client/ui/conversation_panel/conversation_navigation.py:393-397`, `client/c
 - [P078-05](achados/P078.md) Cada ligação recebida abre o alto-falante na thread da janela, antes de dizer quem está ligando (provável) `client/main_window/calls.py:456-478`, `client/main_window/calls.py:480-491`, `client/main_window/calls.py:2781-2783`, `client/main_window/calls.py:117-118`, `client/main_window/calls.py:313-314`, `cl
@@ -302,3 +310,6 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-05](achados/P090.md) Áudio enviado como arquivo é baixado em base64 e com 60 segundos fixos (confirmado) `client/main_window/media.py:527-535`
 - [P090-09](achados/P090.md) Falhas de mídia que não são 403 ou 410 não são lembradas e se repetem a cada varredura (confirmado) `client/main_window/media.py:383-388`, `client/main_window/media.py:756`, `client/main_window/message_rules.py:223-268`
 - [P090-11](achados/P090.md) A mesma mídia pode ser baixada duas ou três vezes ao mesmo tempo (confirmado) `client/main_window/media.py:390-435`, `client/main_window/media.py:505-535`, `client/main_window/media.py:42-57`
+- [P091-04](achados/P091.md) No Neonize, manter a legenda baixa, decifra e envia o arquivo de novo sem necessidade (confirmado) `client/main_window/message_actions.py:445-548`, `client/ui/conversation_panel/forwarding.py:645-651`, `neonize_bridge/server.py:577-585`
+- [P091-05](achados/P091.md) Encaminhar mídia com legenda para várias conversas repete todo o trabalho para cada uma e segura o arquivo inteiro na memória (confirmado) `client/main_window/message_actions.py:493-534`, `client/ui/conversation_panel/forwarding.py:645-651`, `client/core/video_transcode.py:102-157`
+- [P091-16](achados/P091.md) Editar um texto com link sem menção não desliga a prévia automática da wa-js (provável) `client/main_window/message_actions.py:72-88`, `client/main_window/sending.py:486-498`, `client/core/link_preview.py:1-20`

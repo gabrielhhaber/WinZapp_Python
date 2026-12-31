@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 24 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 25 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1142,7 +1142,7 @@ Partes concluídas: 24 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/main_window/member_tags.py` linhas 1-52 de 52
 - `client/main_window/message_ack.py` linhas 1-53 de 53
 
-### P091 (client/main_window): pendente
+### P091 (client/main_window): [concluída, 21 achados](achados/P091.md)
 
 - `client/main_window/message_actions.py` linhas 1-621 de 621
 
