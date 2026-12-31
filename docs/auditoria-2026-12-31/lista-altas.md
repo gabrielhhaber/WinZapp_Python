@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 60
+# Achados de gravidade alta: 64
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 54
+## Bugs: 58
 
 ### .serena: 5
 
@@ -15,6 +15,11 @@ Cada linha leva ao arquivo com o achado completo.
 ### client: 1
 
 - [P008-01](achados/P008.md) Link do WhatsApp que abre o WinZapp fechado é perdido: o código que o abriria só roda depois do laço da janela (confirmado) `client/main.py:2168-2174`, `client/main.py:1288`, `client/main.py:1697`, `client/main_window/group_invitation_links.py:44`
+
+### client/api_patches: 2
+
+- [P017-18](achados/P017.md) Item reservado de segurança (confirmado) `client/api_patches/src/controller/messageController.ts`
+- [P020-01](achados/P020.md) No servidor Linux remoto, a ponte silencia no navegador o mesmo som que o PulseAudio deveria capturar (provável) `client/api_patches/src/util/callMediaBridge.ts:524-527`, `client/api_patches/src/util/callMediaBridge.ts:546-547`, `client/api_patches/src/util/callMediaBridge.ts:1878-1897`, `client/api_patches/src/
 
 ### client/core: 4
 
@@ -67,7 +72,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
-### client/ui/conversation_panel: 6
+### client/ui/conversation_panel: 8
 
 - [P113-01](achados/P113.md) Conversa aberta por trás do seletor de arquivos faz o anexo ser preparado para a pessoa errada (provável) `client/ui/conversation_panel/attachments.py:72-133`, `client/ui/conversation_panel/attachments.py:140-144`, `client/ui/conversation_panel/attachments.py:333-352`
 - [P113-02](achados/P113.md) Apagar um anexo enquanto o arquivo ainda está sendo copiado para o cache não impede o envio (confirmado) `client/ui/conversation_panel/attachments.py:534-538`, `client/core/message_queue.py:231-243`, `client/ui/conversation_panel/pending_cancel.py:52-90`
@@ -75,6 +80,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P118-01](achados/P118.md) Depois de uma sincronização, a lista continua presa aos registros antigos: edição, lida e entregue deixam de aparecer na conversa aberta (confirmado) `client/ui/conversation_panel/list_refresh.py:834-890`, `client/ui/conversation_panel/list_refresh.py:979-1093`, `client/ui/conversation_panel/list_refresh.py:1113-1122`, `client/main_window/backfill.
 - [P118-02](achados/P118.md) Convites de grupo e de canal nunca ficam na conversa: a linha aparece ao vivo e some, ou não aparece (confirmado) `client/ui/conversation_panel/message_rendering.py:785-830`, `client/ui/conversation_panel/list_refresh.py:1265-1267`, `client/core/group_invites.py:25-26`, `client/core/channel_invites.py:25-27`, `cl
 - [P118-03](achados/P118.md) Uma edição em qualquer conversa regrava todas as linhas da conversa aberta, e o leitor de telas pode reler a mensagem em foco (provável) `client/ui/conversation_panel/list_refresh.py:253-280`, `client/main_window/message_events.py:462-468`, `client/ui/conversation_panel/message_list.py:882-890`, `client/main_window/old_sticker_packs.py
+- [P122-01](achados/P122.md) “Ir para a mensagem citada” chama um método do banco que não existe e nunca acha uma mensagem fora da lista (confirmado) `client/ui/conversation_panel/message_menu.py:860-867`, `client/core/database_bridge.py:344`, `tests/test_goto_quoted_history.py:13-20`
+- [P122-26](achados/P122.md) Item reservado de segurança (confirmado) `client/ui/conversation_panel/message_menu.py`
 
 ## Desempenho: 6
 
