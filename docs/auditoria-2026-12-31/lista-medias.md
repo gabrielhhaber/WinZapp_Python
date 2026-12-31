@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1345
+# Achados de gravidade média: 1354
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1158
+## Bugs: 1167
 
 ### .: 13
 
@@ -476,6 +476,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-02](achados/P064.md) As categorias protegidas de um modelo importado são descartadas ao salvar (confirmado) `client/core/storage_manager/forms.py:39-46`, `client/core/storage_manager/service.py:97-104`, `client/ui/dialogs/storage_options.py:117-119`
 - [P064-04](achados/P064.md) Uma única pasta ou arquivo que mudou durante a varredura cala todos os avisos agendados (provável) `client/core/storage_manager/scan.py:91-110`, `client/core/storage_manager/types.py:97-99`, `client/main_window/storage_runtime.py:24-27`, `client/core/storage_manager/service.py:163-166`
 - [P064-07](achados/P064.md) Com o disco cheio, nenhuma das duas limpezas consegue apagar nada (provável) `client/core/storage_manager/transactions.py:94`, `client/core/storage_manager/transactions.py:114-118`, `client/core/storage_manager/legacy_cleanup.py:23-25`, `client/core/media_cleaned.py:117-121`
+
+### client/core/text_translation: 9
+
+- [P065-01](achados/P065.md) Uma linha longa sem espaço depois do ponto não é cortada, e o modelo offline traduz só o começo dela sem avisar (provável) `client/core/text_translation/local_engine.py:53`, `client/core/text_translation/local_engine.py:95-111`, `client/core/text_translation/local_engine.py:370-375`
+- [P065-02](achados/P065.md) A detecção do idioma ignora a confiança, e mensagens curtas são lidas no idioma errado ou dadas como já traduzidas (confirmado) `client/core/text_translation/local_engine.py:141-156`, `client/core/text_translation/local_engine.py:169-175`
+- [P065-03](achados/P065.md) Mensagens sem nenhuma letra, como emoji, número ou só um link, são mandadas para traduzir (confirmado) `client/core/text_translation/local_engine.py:343-364`, `client/core/text_translation/services.py:173-183`, `client/core/message_translation.py:188-193`, `client/core/message_translation.py:283-298`
+- [P065-05](achados/P065.md) Links, menções e emojis passam pelo modelo offline sem proteção e podem voltar alterados ou sumir (provável) `client/core/text_translation/local_engine.py:205-216`, `client/core/text_translation/local_engine.py:370-378`, `client/ui/conversation_panel/translation_actions.py:343-345`
+- [P065-06](achados/P065.md) Com SMaLL-100 e MADLAD, mensagens que já estão no idioma da pessoa são traduzidas de novo (confirmado) `client/core/text_translation/local_engine.py:25-28`, `client/core/text_translation/local_engine.py:159-168`
+- [P065-08](achados/P065.md) O Cancelar da remoção de um modelo de tradução não funciona enquanto outra janela baixa um modelo (confirmado) `client/core/text_translation/local_store.py:46-52`, `client/core/text_translation/local_store.py:69-78`, `client/core/transcription/model_store.py:495-512`, `client/core/transcription/model_store.py:
+- [P065-10](achados/P065.md) Uma tradução offline não tem prazo e espera a anterior sem poder ser cancelada, ocupando as duas vagas de toda a IA (confirmado) `client/core/text_translation/local_engine.py:361-368`, `client/core/message_translation.py:453-457`, `client/core/ai_media/service.py:22-30`
+- [P065-13](achados/P065.md) A cota esgotada do DeepL é lida como erro de modelo, e a tradução automática continua tentando em silêncio (confirmado) `client/core/ai_media/errors.py:82-97`, `client/core/text_translation/services.py:145-152`, `client/core/ai_media/auto.py:37`, `client/ui/conversation_panel/translation_actions.py:446-466`
+- [P065-14](achados/P065.md) Os serviços oferecem todos os 135 idiomas, inclusive os que eles não traduzem (confirmado) `client/core/text_translation/services.py:56-74`, `client/ui/dialogs/translation_settings.py:160-164`, `client/core/message_translation.py:444-449`
 
 ### client/data: 8
 

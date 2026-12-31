@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2386
+# Achados de gravidade baixa: 2402
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2056
+## Bugs: 2072
 
 ### .: 40
 
@@ -951,6 +951,25 @@ Cada linha leva ao arquivo com o achado completo.
 - [P064-30](achados/P064.md) A limpeza de mídia bloqueia todos os downloads de antemão e uma interrupção deixa bloqueado o que não foi apagado (confirmado) `client/core/storage_manager/legacy_cleanup.py:23-31`
 - [P064-31](achados/P064.md) Proteger a categoria de voz não protege o som das figurinhas na limpeza de mídia (confirmado) `client/core/storage_manager/legacy_cleanup.py:16-20`, `client/core/media_cleanup.py:108-130`, `client/core/utils.py:409-417`
 - [P064-32](achados/P064.md) Salvar as preferências falha se outro processo estiver lendo o arquivo naquele instante (provável) `client/core/storage_manager/store.py:31-61`, `client/core/storage_manager/store.py:103-119`, `client/core/storage_manager/transactions.py:57-69`
+
+### client/core/text_translation: 16
+
+- [P065-04](achados/P065.md) Uma resposta vazia do modelo offline é tratada como tradução pronta (confirmado) `client/core/text_translation/local_engine.py:376-395`, `client/core/text_translation/services.py:119-127`, `client/ui/conversation_panel/translation_actions.py:365-392`
+- [P065-07](achados/P065.md) Um idioma que o modelo não conhece é lido como inglês e, com destino inglês, o programa diz que o texto já pode estar no idioma certo (provável) `client/core/text_translation/local_engine.py:173-175`, `client/core/text_translation/local_engine.py:114-128`
+- [P065-09](achados/P065.md) Uma tradução que começa durante a remoção pode recarregar o modelo e deixar a pasta pela metade (provável) `client/core/text_translation/local_store.py:49-52`, `client/core/text_translation/local_engine.py:350-362`
+- [P065-11](achados/P065.md) Um erro da placa de vídeo durante a tradução deixa o modelo carregado e se repete em cada mensagem (provável) `client/core/text_translation/local_engine.py:282-288`, `client/core/text_translation/local_engine.py:379-385`
+- [P065-12](achados/P065.md) Quando a placa de vídeo não pode ser usada, o modelo passa para o processador sem dizer nada (confirmado) `client/core/text_translation/local_engine.py:223-260`, `client/core/text_translation/local_engine.py:300-302`
+- [P065-15](achados/P065.md) Erros dos serviços e da região da Microsoft mandam conferir o "identificador do modelo", que não existe ali (confirmado) `client/core/text_translation/services.py:160-162`, `client/core/text_translation/services.py:94-112`, `client/core/message_translation.py:448-449`, `client/core/ai_media/errors.py:44-55`
+- [P065-16](achados/P065.md) Um LibreTranslate em outro computador da rede é chamado através do proxy do sistema (provável) `client/core/text_translation/services.py:142-143`, `client/core/ai_media/service.py:131-133`
+- [P065-17](achados/P065.md) "português", "inglês" ou "Chinese (Simplified)" não são reconhecidos como idiomas (confirmado) `client/core/text_translation/languages.py:226-255`, `client/core/voice_translation.py:41-55`, `client/ui/dialogs/translation_settings.py:166-177`
+- [P065-18](achados/P065.md) Os modelos offline oferecem português do Brasil e de Portugal, mas os dois dão o mesmo resultado (confirmado) `client/core/text_translation/languages.py:139-140`, `client/core/text_translation/languages.py:197`, `client/core/text_translation/languages.py:207`, `client/core/text_translation/languages.py:216`
+- [P065-19](achados/P065.md) Os códigos do LibreTranslate para português do Brasil e chinês podem não servir para todas as versões do servidor (não confirmado) `client/core/text_translation/services.py:61`
+- [P065-20](achados/P065.md) Uma mensagem em chinês tradicional é dada como já traduzida quando o destino é o chinês simplificado (provável) `client/core/text_translation/local_engine.py:169-172`, `client/core/text_translation/languages.py:271-274`
+- [P065-21](achados/P065.md) A lista de modelos promete 200 ou 400 idiomas, mas só uma parte pode ser escolhida (confirmado) `client/core/text_translation/local_catalog.py:68`, `client/core/text_translation/local_catalog.py:124-203`, `client/core/text_translation/local_text.py:15-20`
+- [P065-22](achados/P065.md) A falta de um componente só é dita depois de baixar o modelo e salvar as configurações (confirmado) `client/core/text_translation/local_engine.py:70-79`, `client/core/text_translation/local_engine.py:354-355`, `client/core/message_translation.py:436-443`, `client/ui/dialogs/translation_local_models.
+- [P065-23](achados/P065.md) Os modelos de tradução aparecem em "outros" no gerenciador de armazenamento (confirmado) `client/core/storage_manager/roots.py:37-39`, `client/core/text_translation/local_store.py:17`
+- [P065-24](achados/P065.md) Um modelo danificado no disco é anunciado como falta de memória e não há como repará-lo (provável) `client/core/text_translation/local_engine.py:290-299`, `client/core/text_translation/local_store.py:32-43`, `client/core/text_translation/local_catalog.py:98-101`, `client/ui/dialogs/translation_loca
+- [P065-25](achados/P065.md) Item reservado de segurança (confirmado) `services.py`
 
 ### client/data: 12
 
