@@ -718,8 +718,7 @@ class SyncMixin:
         # WhatsApp may have answered "connected" before the database was open:
         # what was owed from the last session is queued by whichever comes
         # second. Behind the locks and settings loaded above.
-        if hasattr(self, "_auto_queue_connected"):
-            wx.CallAfter(self._auto_queue_connected)
+        wx.CallAfter(self._auto_queue_connected)
         logging.info("[prepare_sync] done")
 
     # Minimum gap between two sync attempts.  The health checker calls

@@ -19,6 +19,7 @@ old messages the user asks for in Settings, and what is done over a whole batch
 
 import logging
 import math
+import threading
 import time
 
 import wx
@@ -96,16 +97,18 @@ class AutoTranscriptionQueueMixin:
         return answer
 
     def _auto_transcription_first(self, item) -> bool:
-        """Whether a queued run belongs to the conversation open now."""
-        if not auto_queue.option_on(self.settings, auto_queue.SETTING_OPEN_CHAT_FIRST):
-            return False
+        """Whether a queued run goes ahead: the open conversation's, if chosen."""
+        return (auto_queue.option_on(self.settings, auto_queue.SETTING_OPEN_CHAT_FIRST)
+                and self._auto_chat_is_open(item[0]))
+
+    def _auto_chat_is_open(self, remote_jid: str) -> bool:
         panel = getattr(self, "conversations_panel", None)
         conversation = getattr(panel, "conversation", None)
         if not isinstance(conversation, dict):
             return False
         return self._chat_jids_equivalent(
             self._normalize_jid(conversation.get("remoteJid", "")),
-            self._normalize_jid(item[0]))
+            self._normalize_jid(remote_jid))
 
     # ── The message, when its turn comes (worker thread) ─────────────────────
 
@@ -139,8 +142,9 @@ class AutoTranscriptionQueueMixin:
     def find_untranscribed(self) -> list:
         """The keys, newest first, of every received audio or video in the
         database with no transcription that the queue would take: no locked
-        chat, no conversation with the automatic transcription off. Off the UI
-        thread; the rows are decrypted here, not on the database's."""
+        chat, no conversation with the automatic transcription off, no media
+        that will not be downloaded again. Off the UI thread; the rows are
+        decrypted here, not on the database's."""
         wanted, found, decided = {}, {}, set()
         for message_type in auto_queue.AUTO_TYPES:
             place = None
@@ -158,7 +162,9 @@ class AutoTranscriptionQueueMixin:
                         continue
                     msg = self.db.decrypt_message_json(token) or {}
                     msg_id = (msg.get("key") or {}).get("id", "")
-                    if auto_queue.eligible(msg, max_age=math.inf):
+                    if (auto_queue.eligible(msg, max_age=math.inf)
+                            and not self.is_media_cleaned(msg_id)
+                            and msg_id not in self._media_failed_ids):
                         # One conversation can be filed under two JIDs.
                         found.setdefault(
                             msg_id, (timestamp, self._auto_chat_jid(remote_jid)))
@@ -168,6 +174,32 @@ class AutoTranscriptionQueueMixin:
                          for msg_id, (timestamp, jid) in found.items()
                          if msg_id not in decided), reverse=True)
         return [(jid, msg_id) for _timestamp, jid, msg_id in newest]
+
+    def search_untranscribed(self, on_found) -> None:
+        """find_untranscribed() on a thread of its own; on_found(keys, or None
+        when it failed) on the UI thread, which is where this is called. One
+        search at a time whatever window asks: asked again meanwhile, the last
+        one to ask gets the answer."""
+        searching = getattr(self, "_untranscribed_listener", None) is not None
+        self._untranscribed_listener = on_found
+        if searching:
+            return
+
+        def _found(keys):
+            listener, self._untranscribed_listener = self._untranscribed_listener, None
+            listener(keys)
+
+        def _search():
+            try:
+                keys = self.find_untranscribed()
+            except Exception as exc:
+                logging.warning("[transcription] looking for old audio failed: %s",
+                                type(exc).__name__)
+                keys = None
+            wx.CallAfter(_found, keys)
+
+        threading.Thread(target=_search, daemon=True,
+                         name="winzapp-untranscribed-scan").start()
 
     def _auto_wanted_or_not(self, remote_jid: str) -> bool:
         try:
@@ -189,12 +221,14 @@ class AutoTranscriptionQueueMixin:
         queue = getattr(self, "_auto_transcription_queue", None)
         return queue.backlog_waiting() if queue is not None else 0
 
-    def drop_untranscribed(self) -> None:
+    def drop_untranscribed(self) -> int:
+        """Take the old messages off the queue; how many they were."""
         queue = getattr(self, "_auto_transcription_queue", None)
         dropped = queue.drop_backlog() if queue is not None else []
         store = getattr(self, "_pending_transcriptions", None)
         if store is not None:
             store.remove_many(dropped)
+        return len(dropped)
 
     # ── Kept across a restart ────────────────────────────────────────────────
 

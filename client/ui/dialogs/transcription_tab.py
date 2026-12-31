@@ -35,6 +35,7 @@ from core.transcription import (
     preferences as transcription_preferences,
     reused_runtimes,
 )
+from ui.dialogs.settings_pages import ScrollingPage
 from ui.dialogs.transcription_result_field import VERIFY_ACTIONS
 from ui.dialogs.transcription_progress import (
     TranscriptionProgressDialog,
@@ -359,7 +360,9 @@ class TranscriptionTabMixin:
         the bottom of the page past the language and the folder.
         """
         i18n = self.main_window.i18n
-        page = wx.Panel(parent)
+        # The options about the queue made it taller than a small or magnified
+        # screen, and what is past the edge is out of sight for good.
+        page = ScrollingPage(parent)
         sizer = wx.BoxSizer(wx.VERTICAL)
         #: The Whisper category: the engine's technical groups (advanced
         #: options, models folders, CUDA libraries, whisper.cpp), each a
@@ -661,6 +664,7 @@ class TranscriptionTabMixin:
         self._watch_transcription_background()
 
         page.SetSizer(sizer)
+        page.finish()
         whisper_tab.SetSizer(whisper_tab_sizer)
         return page
 

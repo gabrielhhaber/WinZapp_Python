@@ -13,7 +13,6 @@ literal section and key on both the load and the save side).
 from types import SimpleNamespace
 
 import logging
-import threading
 
 import wx
 
@@ -133,7 +132,9 @@ class TranscriptionOptionsMixin:
             page, label=i18n.t("transcription_auto_any_age_check")
         )
         sizer.Add(self._transcription_any_age_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-        # About the queue of the local automatic transcription; shown with it.
+        # About the queue of the local automatic transcription. Always shown:
+        # the statuses and the conversations turned on in their own data
+        # window use it with the choice above on "none" too.
         self._transcription_resume_check = wx.CheckBox(
             page, label=i18n.t("transcription_auto_resume_check"))
         sizer.Add(self._transcription_resume_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -195,36 +196,28 @@ class TranscriptionOptionsMixin:
 
     def _on_scan_untranscribed(self, event) -> None:
         main = self.main_window
-        if not auto_queue.enabled(main.settings):
+        if self._transcription_auto_check.GetValue() != auto_queue.enabled(main.settings):
+            # What is searched is what was applied, not what is on screen.
             self._scan_message("transcription_scan_apply_first")
             return
         waiting = main.untranscribed_waiting()
         if waiting:
             if self._scan_question("transcription_scan_remove", count=waiting):
-                main.drop_untranscribed()
+                removed = main.drop_untranscribed()
+                main.output(main.i18n.t("transcription_scan_removed").format(count=removed))
             return
+        # The button is not disabled meanwhile: the focus is on it, and would be
+        # lost. Pressed again, it is told the answer of the search under way.
         main.output(main.i18n.t("transcription_scan_searching"))
-        # Not disabled meanwhile: the focus is on it, and would be lost.
-        if vars(self).get("_scanning_untranscribed"):
-            return
-        self._scanning_untranscribed = True
-
-        def _search():
-            try:
-                found = main.find_untranscribed()
-            except Exception as exc:
-                logging.warning("[transcription] looking for old audio failed: %s",
-                                type(exc).__name__)
-                found = None
-            wx.CallAfter(self._on_untranscribed_found, found)
-
-        threading.Thread(target=_search, daemon=True,
-                         name="winzapp-untranscribed-scan").start()
+        main.search_untranscribed(self._on_untranscribed_found)
 
     def _on_untranscribed_found(self, found) -> None:
         if not self:
-            return  # Settings was closed meanwhile.
-        self._scanning_untranscribed = False
+            # Settings was closed meanwhile. Said, not asked: a window coming up
+            # over a conversation would take the focus.
+            main = self.main_window
+            main.output(main.i18n.t("transcription_scan_dropped"))
+            return
         if found is None:
             self._scan_message("transcription_scan_failed")
             return
@@ -309,25 +302,16 @@ class TranscriptionOptionsMixin:
     def _sync_any_age_box(self) -> None:
         """"However old" means something only while the automatic
         transcription is on: shown with it, hidden without it."""
-        boxes = [box for box in (
-            vars(self).get("_transcription_any_age_check"),
-            vars(self).get("_transcription_resume_check"),
-            vars(self).get("_transcription_open_first_check"),
-            vars(self).get("_transcription_gpu_busy_label"),
-            vars(self).get("_transcription_gpu_busy_choice"),
-            vars(self).get("_transcription_scan_button"),
-            vars(self).get("_transcription_hold_check"),
-            vars(self).get("_transcription_announce_check")) if box is not None]
-        if not boxes:
+        box = vars(self).get("_transcription_any_age_check")
+        if box is None:
             return
         shown = any_age_box_shown(self._transcription_auto_check.GetValue())
-        changed = [box for box in boxes if box.IsShown() != shown]
-        if changed:
-            for box in changed:
-                box.Show(shown)
+        if box.IsShown() != shown:
+            box.Show(shown)
             page = vars(self).get("_transcription_options_page")
             if page is not None:
                 page.Layout()
+                page.FitInside()
 
     def _confirm_online_replaces_local(self) -> bool:
         """The online automatic transcription is being turned on: True when the

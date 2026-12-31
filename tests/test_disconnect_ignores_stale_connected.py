@@ -160,6 +160,15 @@ class TestStaleConnectedReportAfterDisconnect:
         assert s._wa_connected is False
         assert s._wpp_reconnect_grace_until == 123.0
 
+    def test_the_transcription_queue_is_told_of_each_reconnection(self):
+        s, told = _Stub(token="tok"), []
+        s._auto_queue_connected = lambda: told.append(s._wa_connected)
+        s._set_wa_connected(True, "status-session CONNECTED")
+        s._set_wa_connected(True, "status-session CONNECTED")
+        s._set_wa_connected(False, "status-session CONNECTED but isConnected() false")
+        s._set_wa_connected(True, "reconnected")
+        assert told == [True, True]
+
     def test_a_connected_report_with_a_real_token_still_works(self):
         """Regression guard: the guard must not swallow genuine reconnects."""
         s = _Stub(token="tok")

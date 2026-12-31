@@ -88,4 +88,6 @@ message or its text.
   stays on the list, so the next start tries it again.
 - **After F5**, a message the first pass of the resync has not brought back when its
   turn comes is taken for gone and leaves the list; the button finds it later.
+- **An audio with no speech in it** has no record of having been tried, so the button
+  offers it again. Media the cleanup removed, or whose link expired, is not offered.
 - With the option off, everything that waits when WinZapp closes.

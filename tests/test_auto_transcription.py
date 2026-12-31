@@ -120,6 +120,12 @@ class _Window(AutoTranscriptionMixin):
     def _transcription_storage_jids(self, jid):
         return [jid]
 
+    def is_media_cleaned(self, msg_id):
+        return False
+
+    def _chat_jids_equivalent(self, left, right):
+        return left == right
+
 
 @pytest.fixture(autouse=True)
 def _inline_call_after(monkeypatch):

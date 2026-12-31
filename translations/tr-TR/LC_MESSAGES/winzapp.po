@@ -25340,6 +25340,13 @@ msgstr ""
 " mi? Bu uzun sürebilir."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+msgctxt "transcription_scan_dropped"
+msgid ""
+"Settings was closed before the search ended. Nothing was added to the queue."
+msgstr "Arama bitmeden Ayarlar kapatıldı. Kuyruğa hiçbir şey eklenmedi."
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
 msgctxt "transcription_scan_failed"
 msgid "The search for audio with no transcription failed."
 msgstr "Yazıya dökülmemiş ses araması başarısız oldu."
@@ -25362,6 +25369,13 @@ msgid ""
 "Old messages still waiting in the queue: {count}. Remove them from the "
 "queue?"
 msgstr "{count} eski mesaj hâlâ kuyrukta bekliyor. Kuyruktan kaldırılsın mı?"
+
+#: translations/en-US/LC_MESSAGES/winzapp.po
+#: client/ui/dialogs/transcription_options.py
+#, python-brace-format
+msgctxt "transcription_scan_removed"
+msgid "Messages removed from the queue: {count}."
+msgstr "Kuyruktan kaldırılan mesaj sayısı: {count}."
 
 #: translations/en-US/LC_MESSAGES/winzapp.po
 #: client/ui/dialogs/transcription_options.py

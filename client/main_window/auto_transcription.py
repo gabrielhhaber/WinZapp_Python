@@ -297,6 +297,10 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
     def _auto_fetch_media(self, msg, media_path, wait=_DOWNLOAD_WAIT_SECONDS) -> bool:
         """Make the audio available on disk, giving an automatic download
         `wait` seconds to do it first; whether it is."""
+        if self.is_media_cleaned((msg.get("key") or {}).get("id", "")):
+            # Removed by the cleanup, and refused aloud for each message asked
+            # for by hand; nobody asked for this one.
+            return False
         will_be_fetched = (
             auto_download_enabled(self.settings) and auto_download_allows(self.settings, msg)
         )
@@ -401,10 +405,14 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
         if self.is_chat_hidden_by_vault(remote_jid):
             return
         panel = getattr(self, "conversations_panel", None)
-        conversation = getattr(panel, "conversation", None)
-        if (isinstance(conversation, dict)
-                and self._normalize_jid(conversation.get("remoteJid", ""))
-                == self._normalize_jid(remote_jid)):
+        if self._auto_chat_is_open(remote_jid):
+            rows = getattr(panel, "_sorted_messages", None)
+            if rows is not None and not any(
+                    isinstance(row, dict) and (row.get("key") or {}).get("id") == msg_id
+                    for row in rows):
+                # In memory but not among the rows: nothing to redraw, and the
+                # repaint would rebuild the whole list looking for it.
+                return
             repaint = getattr(panel, "_repaint_or_repopulate", None)
             if callable(repaint):
                 try:

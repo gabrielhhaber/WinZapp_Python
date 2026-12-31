@@ -202,23 +202,32 @@ def _window(rows=(), owed=(), **options):
         _wa_connected = True
         _gpu_busy_said = False
         _lid_to_phone = {LID: CHAT}
+        _media_failed_ids = {}
 
         def __init__(self):
             self.settings = {"transcription": {
                 auto_queue.SETTING_AUTO_TRANSCRIBE: True, **options}}
             self.db = _Db([[*key, 9e12] for key in owed])
             self.rows = self.db.rows = dict(rows)
+            self.cleaned = set()
             self.locked, self.ran, self.said, self.answers = set(), [], [], []
             self._transcription_write_queue = _Now()
             self.now = 0.0
             self._auto_transcription_queue = auto_queue.AutoTranscriptionQueue(
                 self._run_auto_transcription, start_worker=False, clock=lambda: self.now,
+                priority=self._auto_transcription_first,
                 on_idle=self._auto_queue_idle, waits_in_pause=True,
                 lifted_limit=pending_store.MAX_ENTRIES)
             self.queue = self._auto_transcription_queue
 
         def is_chat_locked(self, jid):
             return jid in self.locked
+
+        def is_media_cleaned(self, msg_id):
+            return msg_id in self.cleaned
+
+        def _chat_jids_equivalent(self, left, right):
+            return self._auto_chat_jid(left) == self._auto_chat_jid(right)
 
         def is_chat_hidden_by_vault(self, jid):
             return False
@@ -359,6 +368,20 @@ def test_the_bound_holds_unless_the_user_asked_to_keep_the_queue(monkeypatch):
 
 
 # -- What the queue is told about a run that failed ---------------------------
+
+def test_the_open_conversation_goes_first_only_when_chosen():
+    other = "5511888888888@s.whatsapp.net"
+    rows = {(CHAT, "a"): _audio("a"), (other, "b"): _audio("b")}
+    for options, order in (({}, ["b", "a"]),
+                           ({auto_queue.SETTING_OPEN_CHAT_FIRST: True}, ["a", "b"])):
+        window = _window(rows, **options)
+        # Open under its @lid, queued under its phone.
+        window.conversations_panel = types.SimpleNamespace(conversation={"remoteJid": LID})
+        window._submit_auto_transcription(other, _audio("b"))
+        window._submit_auto_transcription(CHAT, _audio("a"))
+        window.queue.drain()
+        assert window.ran == order
+
 
 def _failed(window, code, resolution=None, **marks):
     from core.transcription import errors
@@ -504,6 +527,43 @@ def test_a_message_only_the_database_holds_is_written_off_the_ui_thread():
     [(jids, msg_id, value)] = window.db.written
     assert (jids, msg_id, value["text"]) == ([CHAT, LID], "1", "oi")
     assert window.saved() == []
+
+
+def _open_panel(window, rows):
+    painted = []
+    window.conversations_panel = types.SimpleNamespace(
+        conversation={"remoteJid": LID}, _repaint_or_repopulate=painted.extend,
+        _sorted_messages=[_audio(row) for row in rows])
+    return painted
+
+
+def test_only_a_row_on_screen_is_redrawn():
+    window = _window()
+    painted = _open_panel(window, ["1"])
+    window._repaint_auto_transcription(CHAT, "1")
+    window._repaint_auto_transcription(CHAT, "2")  # in memory only: no rebuild
+    window._repaint_auto_transcription("other@g.us", "1")
+    assert painted == ["1"]
+
+
+def test_a_message_loaded_while_its_text_was_written_gets_it_unless_decided():
+    from core.transcription import stored
+
+    window, value = _window(), {"text": "oi", "at": 1.0}
+    painted, loaded = _open_panel(window, ["1"]), _audio("1")
+    window._transcription_copies = lambda jid, msg_id: [loaded]
+    window._show_late_auto_transcription(CHAT, "1", value)
+    assert loaded[stored.TRANSCRIPTION_KEY]["text"] == "oi" and painted == ["1"]
+    loaded[stored.TRANSCRIPTION_KEY] = stored.tombstone(5.0)  # deleted by hand meanwhile
+    window._show_late_auto_transcription(CHAT, "1", value)
+    assert loaded[stored.TRANSCRIPTION_KEY] == stored.tombstone(5.0) and painted == ["1"]
+
+
+def test_starting_up_tells_the_queue():
+    """The other half is in test_disconnect_ignores_stale_connected.py."""
+    from main_window.sync import SyncMixin
+
+    assert "_auto_queue_connected" in SyncMixin.prepare_sync.__code__.co_names
 
 
 def test_a_text_that_did_not_reach_the_disk_stays_owed():
@@ -845,6 +905,25 @@ def test_the_scan_finds_the_old_audio_of_the_chats_that_want_it(tmp_path):
     assert {jid for jid, _msg_id in found} == {"g@g.us", CHAT}
 
 
+def test_media_that_will_not_be_downloaded_again_is_not_asked_for(tmp_path):
+    """The cleanup's refusal is spoken for a message asked for by hand; the
+    queue asked for hundreds."""
+    window = _window()
+    window.db = _database(tmp_path)
+    try:
+        for msg_id in ("ok", "cleaned", "expired"):
+            _insert(window.db, CHAT, msg_id, 1000)
+        window.cleaned.add("cleaned")
+        window._media_failed_ids = {"expired": 1.0}
+        assert window.find_untranscribed() == [(CHAT, "ok")]
+    finally:
+        window.db.close()
+    # One still on the list from the last session, or cleaned meanwhile.
+    window.handle_audio_message = window.handle_media_message = lambda msg: window.said.append("no")
+    assert window._auto_fetch_media(_audio("cleaned"), str(tmp_path / "none"), 0.0) is False
+    assert window.said == []
+
+
 def test_the_scan_never_sorts_the_whole_history(tmp_path):
     import sqlite3
 
@@ -959,26 +1038,29 @@ def test_the_queue_says_when_it_has_nothing_left():
 
 class _Page:
     """TranscriptionOptionsMixin's button over a stub window; `yes` answers its
-    questions. Truthy like a live dialog."""
+    questions, `alive` is whether Settings is still open."""
 
-    def __init__(self, monkeypatch, found, waiting=0, yes=True, on=True):
+    def __init__(self, monkeypatch, found, waiting=0, yes=True, shown=True, applied=True):
+        from main_window import auto_transcription_queue as glue
         from ui.dialogs import transcription_options as options
 
-        self._mixin, self.asked, self.calls, self.searches = (
-            options.TranscriptionOptionsMixin, [], [], [])
-        self.main_window = types.SimpleNamespace(
-            settings={"transcription": {auto_queue.SETTING_AUTO_TRANSCRIBE: on}},
-            i18n=types.SimpleNamespace(t=lambda key: key),
-            output=lambda text: self.calls.append(text),
-            untranscribed_waiting=lambda: waiting,
-            drop_untranscribed=lambda: self.calls.append("dropped"),
-            find_untranscribed=found,
-            queue_untranscribed=lambda keys: self.calls.append(list(keys)) or len(keys))
+        self._mixin, self.asked, self.calls, self.searches, self.alive = (
+            options.TranscriptionOptionsMixin, [], [], [], True)
+        self.main_window = main = _window()
+        main.settings["transcription"][auto_queue.SETTING_AUTO_TRANSCRIBE] = applied
+        main.output = self.calls.append
+        main.untranscribed_waiting = lambda: waiting
+        main.drop_untranscribed = lambda: self.calls.append("dropped") or waiting
+        main.find_untranscribed = found
+        main.queue_untranscribed = lambda keys: self.calls.append(list(keys)) or len(keys)
+        self._transcription_auto_check = types.SimpleNamespace(GetValue=lambda: shown)
         self._scan_message = lambda key, **values: self.asked.append((key, values))
         self._scan_question = lambda key, **values: self.asked.append((key, values)) or yes
-        monkeypatch.setattr(options.threading, "Thread", lambda target, **_kwargs:
+        monkeypatch.setattr(glue.threading, "Thread", lambda target, **_kwargs:
                             types.SimpleNamespace(start=lambda: self.searches.append(target)))
-        monkeypatch.setattr(options.wx, "CallAfter", lambda f, *args: f(*args))
+
+    def __bool__(self):
+        return self.alive
 
     def _on_untranscribed_found(self, found):
         self._mixin._on_untranscribed_found(self, found)
@@ -1000,8 +1082,28 @@ def test_the_button_searches_off_the_window_once_and_asks_before_queueing(monkey
     assert len(page.searches) == 1  # and it can be pressed again
 
 
+def test_settings_closed_during_the_search_is_said_and_opens_no_window(monkeypatch):
+    page = _Page(monkeypatch, lambda: [(CHAT, "1")])
+    page.press()
+    page.alive = False
+    # Opened again and pressed: the same search answers the new window.
+    again = _Page(monkeypatch, None)
+    again.main_window = page.main_window
+    again.press()
+    assert again.searches == []
+    page.searches.pop()()
+    assert page.asked == [] and again.asked[0][0] == "transcription_scan_confirm"
+    page.alive = True
+    page.press()
+    page.alive = False
+    page.searches.append(None)
+    page.calls.clear()
+    page.main_window._untranscribed_listener([(CHAT, "1")])
+    assert page.calls == ["transcription_scan_dropped"] and page.asked == []
+
+
 def test_the_button_offers_to_remove_what_still_waits(monkeypatch):
-    for yes, calls in ((True, ["dropped"]), (False, [])):
+    for yes, calls in ((True, ["dropped", "transcription_scan_removed"]), (False, [])):
         page = _Page(monkeypatch, None, waiting=3, yes=yes)
         page.press()
         assert page.asked == [("transcription_scan_remove", {"count": 3})]
@@ -1018,6 +1120,11 @@ def test_the_button_says_why_nothing_was_queued(monkeypatch):
         page.press()
         page.searches.pop()()
         assert page.asked == [(said, {})]
-    page = _Page(monkeypatch, None, on=False)
+    # What is searched is what was applied, not what is on screen.
+    page = _Page(monkeypatch, None, applied=False)
     page.press()
     assert page.asked == [("transcription_scan_apply_first", {})] and page.searches == []
+    # Off in general: conversations turned on in their own window still count.
+    page = _Page(monkeypatch, lambda: [], shown=False, applied=False)
+    page.press()
+    assert len(page.searches) == 1
