@@ -10,7 +10,7 @@ suites a pull request can change the result of:
 
 | Suite | Job | Depends on |
 | --- | --- | --- |
-| Neonize bridge: build, Go, Rust and Python tests | `neonize-bridge` (Python) and `neonize-native` (Go, Rust), side by side; `neonize` gives the verdict, under the name the ruleset asks for | `neonize_bridge/`, `native/`, ffmpeg, `requirements-dev.txt`, and every client module the bridge's Python imports |
+| Neonize bridge: build, Go, Rust and Python tests | `neonize-bridge` (Python) and `neonize-native` (Go, Rust), side by side; `neonize` gives the verdict, under the name the ruleset asks for | `neonize_bridge/`, `native/`, `requirements-dev.txt`, and every client module the bridge's Python imports |
 | WPPConnect Server (Jest) | `wppconnect-jest` | `client/api_patches/`, the pinned versions, `setup_api.py` and what it imports |
 
 - Imported modules are read from the source on each run, so a new import needs no
@@ -146,6 +146,11 @@ soon as it exists.
   there only after the group (`tests/test_workflow_inputs.py` fails when one asks
   another). The tools and caches of every build are one group: on the Mac they took
   147 s for the Intel app and now take 7. The checks after a build are another.
+- A step whose key uses `hashFiles` is the first of its group. GitHub starts the steps
+  one by one and works out a step's inputs as it starts it. On Windows, with the
+  programs of the earlier ones starting, the hash sometimes came back empty (1 machine
+  of 8 on 2026-12-31): `node_modules` was saved as `Windows-npm-`, the name every later
+  empty hash finds. First of its group, none of 8.
 - **Mac** (`macos/build_app.py`): Node, ffmpeg and Sparkle download while the
   packages are installed; the WPPConnect server is built, pruned and copied in one
   process (`macos/server_runtime.py`) while PyInstaller freezes the app; the Neonize
@@ -180,7 +185,8 @@ soon as it exists.
   in `tests/ci_shards.py` is chosen by them, so that no shard takes much longer than the
   others.
 - A test that takes more than 180 seconds (`pytest.ini`) has the stack of every thread
-  written out. CI ends it there: it fails by name and the others go on. A shard has 15
+  written out. CI ends its process there, so the log names it, and the other workers go
+  on (tried 6 times; once they stood still until the job's own limit). A shard has 15
   minutes, where GitHub would give it 6 hours.
 - A test waits for the threads it starts, while its own stand-ins are in place. What one
   left running posts with `wx.CallAfter` runs in the next test that handles events, in

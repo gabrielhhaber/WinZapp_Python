@@ -36,11 +36,12 @@ def test_control_received_under_held_model_lock_is_retained_without_retargeting(
     m, owner, _, _ = media()
     actions = []
     m.video = N(camera_stop=lambda *a, **k: actions.append('off'), end=lambda *a: None)
-    locked, release = threading.Event(), threading.Event()
+    locked, release, freed = threading.Event(), threading.Event(), []
     def hold():
         with m._lock:
             locked.set()
-            assert release.wait(30)
+            release.wait(30)
+        freed.append(True)
     holder = threading.Thread(target=hold)
     holder.start()
     try:
@@ -48,6 +49,7 @@ def test_control_received_under_held_model_lock_is_retained_without_retargeting(
         data = packet()
         data.update(epoch=100, native=True)
         assert m.enqueue_media(kind, data) is True
+        assert not freed, "it returned only when the holder gave up"
         if replacement:
             # Model mutation normally holds this lock; the holder is paused
             # here, so this deterministic fixture models its replacement.

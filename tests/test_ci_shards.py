@@ -152,6 +152,14 @@ class TestRealWindowsShareOneWorker:
     def test_the_detection(self, source, expected):
         assert creates_real_windows(source) is expected
 
+    def test_a_module_with_windows_has_no_group_of_its_own(self):
+        """xdist joins the names of two groups: "clipboard" with this one was a third
+        group, whose windows opened beside the others'."""
+        grouped = {name: (TESTS / name).read_text(encoding="utf-8") for name in _modules()}
+        grouped = {name: source for name, source in grouped.items()
+                   if re.search(r"(?m)^\s*(pytestmark = \[?|@)?pytest\.mark\.xdist_group\(", source)}
+        assert grouped and [name for name in grouped if creates_real_windows(grouped[name])] == []
+
     def test_the_group_reaches_xdist_before_xdist_reads_it(self):
         """xdist turns the marker into the item's group in its own
         collection_modifyitems; ours must run first."""

@@ -184,8 +184,8 @@ def _module_creates_real_windows(path) -> bool:
 def pytest_collection_modifyitems(config, items):
     # With -n (CI only): every module that puts real wx windows up runs on one
     # worker, one test after another (tests/ci_shards.py). Harmless without -n.
-    # It overrides a module's own group: both "clipboard" modules put windows
-    # up too, and they stay together, one after the other, in this one.
+    # Such a module has no group of its own: xdist joins the names of two, and
+    # the pair is another group, on another worker (tests/test_ci_shards.py).
     for item in items:
         if _module_creates_real_windows(item.path):
             item.add_marker(pytest.mark.xdist_group(WX_DESKTOP_GROUP))

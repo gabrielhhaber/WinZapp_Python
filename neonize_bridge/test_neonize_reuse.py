@@ -48,6 +48,19 @@ def test_a_change_to_what_builds_it_is_another_build(monkeypatch, script):
     assert _inputs() != before
 
 
+@pytest.mark.parametrize("macos, libc, expected", [
+    ("15.7.2", ("", ""), "15"),
+    ("", ("glibc", "2.39"), "glibc 2.39"),
+    ("", ("", ""), "20261221.77.1"),
+], ids=["macOS", "Linux", "Windows"])
+def test_what_the_library_takes_from_the_system(monkeypatch, macos, libc, expected):
+    """No tool answers with the version of the C runtimes linked into the Windows DLLs."""
+    monkeypatch.setattr(reuse.platform, "mac_ver", lambda: (macos, ("", "", ""), ""))
+    monkeypatch.setattr(reuse.platform, "libc_ver", lambda: libc)
+    monkeypatch.setenv("ImageVersion", "20261221.77.1")
+    assert reuse._system() == expected
+
+
 def test_the_versions_are_what_the_tools_answer():
     assert reuse._answer(sys.executable, "--version").startswith("Python 3")
 

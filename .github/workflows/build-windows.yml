@@ -98,6 +98,29 @@ jobs:
       # Side by side: none of these needs another. One after the other they took
       # a minute and a half of every build.
       - parallel:
+          # Cache node_modules to avoid re-downloading hundreds of packages on every run.
+          # setup_api.py preserves node_modules across clones (moves/restores the folder),
+          # so this cache survives the WPPConnect Server re-clone further down.
+          #
+          # Restoring it also CREATES client/api/, holding node_modules and nothing
+          # else, before setup_api.py has cloned anything. That folder must not read
+          # as "an install is already here" — it did once, and every alpha build
+          # after the first run to populate this cache died on "Unmanaged client/api
+          # contains WPPConnect unknown" with no release published. setup_api.py's
+          # _CACHE_ONLY_API_ENTRIES is what keeps that straight; anything else added
+          # to `path:` here has to be added there too.
+          #
+          # The key is made of what decides the packages: client/api/package.json
+          # does not exist yet at this point, and hashing it gave every build the
+          # same key, so the first copy ever saved was the only one.
+          - name: Cache API node_modules
+            uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: client/api/node_modules
+              key: ${{ runner.os }}-npm-${{ hashFiles('client/api_patches/package.json', 'client/wpp_minimum_version.txt') }}
+              restore-keys: |
+                ${{ runner.os }}-npm-
+
           # GCC and windres (from UCRT64 binutils) are required by build.py to compile
           # the C installer/uninstaller.  libopus-0.dll is committed to client/lib/
           # so no opus package is needed here.
@@ -135,29 +158,6 @@ jobs:
               # uv itself, pinned like every action: "latest" would let a release
               # build change toolchains on the day uv ships.
               version: "0.12.13"
-
-          # Cache node_modules to avoid re-downloading hundreds of packages on every run.
-          # setup_api.py preserves node_modules across clones (moves/restores the folder),
-          # so this cache survives the WPPConnect Server re-clone further down.
-          #
-          # Restoring it also CREATES client/api/, holding node_modules and nothing
-          # else, before setup_api.py has cloned anything. That folder must not read
-          # as "an install is already here" — it did once, and every alpha build
-          # after the first run to populate this cache died on "Unmanaged client/api
-          # contains WPPConnect unknown" with no release published. setup_api.py's
-          # _CACHE_ONLY_API_ENTRIES is what keeps that straight; anything else added
-          # to `path:` here has to be added there too.
-          #
-          # The key is made of what decides the packages: client/api/package.json
-          # does not exist yet at this point, and hashing it gave every build the
-          # same key, so the first copy ever saved was the only one.
-          - name: Cache API node_modules
-            uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: client/api/node_modules
-              key: ${{ runner.os }}-npm-${{ hashFiles('client/api_patches/package.json', 'client/wpp_minimum_version.txt') }}
-              restore-keys: |
-                ${{ runner.os }}-npm-
 
       # cygpath resolves /ucrt64/bin to the real Windows path regardless of
       # where the runner installed MSYS2 (avoids hard-coding C:\msys64).
@@ -253,9 +253,8 @@ jobs:
       # No WPPCONNECT_TAG_VERSION is set here on purpose — with the env var
       # unset, setup_api.py falls back to client/wpp_minimum_version.txt and
       # checks out that exact tag, which is what the verification step below
-      # depends on. (It only auto-tracks the latest release when that file is
-      # unreadable too.) The homologated tag and the exact
-      # @wppconnect-team/wppconnect + @wppconnect/wa-js pins in
+      # depends on. (Without that file it stops.) The homologated tag and the
+      # exact @wppconnect-team/wppconnect + @wppconnect/wa-js pins in
       # client/api_patches/package.json move together, by hand, on purpose.
       # PUPPETEER_SKIP_DOWNLOAD skips the ~680 MB Chrome download — the app
       # downloads Chrome on the user's machine during first-run setup instead.

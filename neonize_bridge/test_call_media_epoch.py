@@ -105,16 +105,18 @@ def test_queued_work_is_bound_to_the_record_at_arrival():
 
 def test_ingress_does_not_wait_for_model_mutex():
     m, _, _, _ = media()
-    locked, release = threading.Event(), threading.Event()
+    locked, release, freed = threading.Event(), threading.Event(), []
     def hold():
         with m._lock:
             locked.set()
-            assert release.wait(30)
+            release.wait(30)
+        freed.append(True)
     worker = threading.Thread(target=hold)
     worker.start()
     try:
         assert locked.wait(30)
         assert m.enqueue_media('mic', packet()) is True
+        assert not freed, "it returned only when the holder gave up"
     finally:
         release.set()
         worker.join(30)

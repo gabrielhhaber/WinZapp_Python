@@ -1,16 +1,12 @@
 # Alpha Build — every commit that lands on main becomes a downloadable build.
 #
-# This is a deliberate, near-verbatim copy of release.yml's build pipeline
-# (same Node/MSYS2/venv/setup_api/PyInstaller/verify/checksum steps, in the
-# same order). It is duplicated rather than factored into a reusable workflow
-# on purpose: release.yml is the pipeline that has actually been proven to
-# produce a working WinZapp, and any divergence here — a missing MSYS2
-# package, a skipped WPP_MINIMUM_VERSION write, a different node_modules cache
-# key — reproduces as an alpha that installs but is subtly broken (missing
-# DLL, dead API, silently stale patches). Keep the two in sync when either
-# changes; only the marked ALPHA-SPECIFIC blocks differ.
+# The build is build-windows.yml, which release.yml and test-build.yml call too.
+# The test job is a deliberate copy of release.yml's, as ci.yml's and
+# test-build.yml's are: keep them in sync (tests/test_ci_shards.py).
 #
 # Differences from release.yml, all of them intentional:
+#   - The neonize library is the one main compiled, when nothing it is made of
+#     changed; a stable release compiles its own (docs/traps/release-integrity.md).
 #   - Trigger: push to main (a direct push or a PR merge commit) instead of a
 #     manually created GitHub release.
 #   - The release does not exist yet when this runs, so this workflow CREATES

@@ -100,6 +100,7 @@ jobs:
   pip-compat:
     name: venv + pip install
     runs-on: windows-latest
+    timeout-minutes: 30         # GitHub's own limit is 6 hours
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -239,6 +240,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.neonize != 'false' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -249,12 +251,6 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - parallel:
-          - name: Set up Go ${{ env.GO_VERSION }}
-            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-            with:
-              go-version: ${{ env.GO_VERSION }}
-              cache: false
-
           # Go's build and module caches: neonize, whatsmeow and the SQLite they
           # carry compile again only when the approved release or a patch changes
           # (the build cache is content-addressed, so an older entry restored by
@@ -268,6 +264,12 @@ jobs:
                 ~/go/pkg/mod
               key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
               restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
+
+          - name: Set up Go ${{ env.GO_VERSION }}
+            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
 
           - name: Set up MSYS2 (64-bit GCC for cgo)
             uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
@@ -321,6 +323,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.neonize != 'false' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,12 +334,6 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - parallel:
-          - name: Set up Go ${{ env.GO_VERSION }}
-            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-            with:
-              go-version: ${{ env.GO_VERSION }}
-              cache: false
-
           - name: Go caches
             uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
             with:
@@ -345,6 +342,12 @@ jobs:
                 ~/go/pkg/mod
               key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
               restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
+
+          - name: Set up Go ${{ env.GO_VERSION }}
+            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
 
           - name: Prepare pinned Rust for NetEq
             run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
@@ -422,6 +425,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.wppconnect != 'false' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

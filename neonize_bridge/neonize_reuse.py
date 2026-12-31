@@ -7,8 +7,10 @@ the apps on CI keep the package `main` compiled in a cache named after inputs(),
 release still compiles its own (docs/traps/release-integrity.md).
 
 inputs() holds everything that decides the package, so there is no "close enough".
-One thing is left out: the packages mypy-protobuf itself needs, which no pin names.
-It only writes type stubs.
+Two things no answer gives exactly: the packages mypy-protobuf itself needs, which no
+pin names (it only writes type stubs), and on Windows the linkers and the C runtimes
+linked into the DLLs. GitHub's image stands for those, so what `main` compiled is
+never older than the image a build runs on.
 """
 import hashlib
 import json
@@ -37,9 +39,10 @@ def _answer(*command) -> str:
 
 
 def _system() -> str:
-    """What the library asks of the user's system, taken from the one that builds
-    it: the macOS it is compiled on, the C library it is linked with."""
-    return platform.mac_ver()[0].split(".")[0] or " ".join(platform.libc_ver())
+    """What the library takes from the system that builds it: the macOS it is compiled
+    on, the C library it is linked with, on Windows the image (none on a developer's PC)."""
+    return (platform.mac_ver()[0].split(".")[0] or " ".join(platform.libc_ver()).strip()
+            or os.environ.get("ImageVersion", ""))
 
 
 def _read(*path) -> bytes:

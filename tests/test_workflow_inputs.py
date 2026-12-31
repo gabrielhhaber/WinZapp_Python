@@ -190,6 +190,23 @@ def test_a_step_asks_nothing_of_the_ones_that_run_beside_it(job):
         assert not installed & used
 
 
+@pytest.mark.parametrize("job", list(_jobs()))
+def test_a_key_is_hashed_before_anything_runs_beside_it(job):
+    """GitHub starts the steps of a `parallel` group one by one. While the programs of the
+    earlier ones start, hashFiles sometimes comes back empty on Windows: node_modules was
+    saved under a name without its hash, the one of every later empty answer."""
+    for group in [step["parallel"] for step in job.get("steps") or [] if "parallel" in step]:
+        assert [step.get("name") for step in group[1:] if "hashFiles(" in str(step)] == []
+
+
+@pytest.mark.parametrize("job", list(_jobs()))
+def test_a_job_that_tests_or_builds_has_a_limit(job):
+    """One that stands still keeps its machine for GitHub's own limit, 6 hours."""
+    runs = "\n".join(step.get("run", "") for step in flat_steps(job))
+    if re.search(r"pytest|cargo |go test|npm |npx |setup_api|build\w*\.py", runs):
+        assert int(job["timeout-minutes"]) <= 60
+
+
 def test_the_mac_build_caches_where_its_scripts_write():
     """A cache of a folder nobody fills is only slow, and nothing else says so."""
     steps = flat_steps(_load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"])
@@ -208,21 +225,26 @@ def test_the_mac_build_caches_where_its_scripts_write():
     assert uv["with"]["enable-cache"] == "false"
 
 
-def test_a_change_to_what_the_mac_build_runs_starts_it():
-    """macos/ is whole in the filter. What build_app.py runs outside it is
-    followed from each script, not from build_app.py, which reaches the client
-    itself through winzapp_mac: a client change starts no Mac on purpose."""
+@pytest.mark.parametrize("workflow, scripts", [
+    # macos/ is whole in the filter. What build_app.py runs outside it is followed from
+    # each script, not from build_app.py, which reaches the client itself through
+    # winzapp_mac: a client change starts no Mac on purpose.
+    ("build-macos.yml", (
+        "setup_api.py", "winzapp_tools/translations.py", "winzapp_tools/bridge_build.py",
+        "winzapp_tools/background_command.py", "winzapp_tools/app_packages.py",
+        "client/core/api_dependencies.py")),        # runtime_prune.py loads it by path
+    ("neonize-dll.yml", ("neonize_bridge/build_neonize.py",)),
+])
+def test_a_change_to_what_a_build_runs_starts_it(workflow, scripts):
     spec = importlib.util.spec_from_file_location(
         "_suites_needed", ROOT / ".github" / "scripts" / "suites_needed.py")
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
-    run = script.modules(script.Suite((), (
-        "setup_api.py", "winzapp_tools/translations.py", "winzapp_tools/bridge_build.py",
-        "winzapp_tools/background_command.py", "winzapp_tools/app_packages.py",
-        "client/core/api_dependencies.py")))        # runtime_prune.py loads it by path
-    filters = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["on"]["pull_request"]["paths"]
-    covered = {path for pattern in filters if not pattern.startswith("!") for path in _tracked(pattern)}
-    assert sorted(run - covered) == []
+    run = script.modules(script.Suite((), scripts))
+    for event in ("pull_request", "push"):
+        filters = _load(ROOT / ".github" / "workflows" / workflow)["on"][event]["paths"]
+        covered = {path for pattern in filters if not pattern.startswith("!") for path in _tracked(pattern)}
+        assert sorted(run - covered) == [], event
 
 
 def _steps(job, action):

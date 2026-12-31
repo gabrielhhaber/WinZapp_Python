@@ -186,6 +186,21 @@ jobs:
 
       # Side by side: none of these needs another.
       - parallel:
+          # What pip downloads for the bridge, and the binaries PyInstaller already
+          # prepared and signed for it and for the app. PyInstaller compares the content
+          # of each file before it reuses its copy. Not the wheels a build made:
+          # PyAudio's would hide that it no longer compiles. No restore-keys: another
+          # PyInstaller could prepare a file differently.
+          - name: Python package caches
+            id: python-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/Library/Caches/pip/http-v2
+                ~/Library/Application Support/pyinstaller
+                macos/build/bridge-pyinstaller
+              key: mac-python-${{ matrix.arch }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt', 'macos/build_app.py', 'neonize_bridge/requirements*') }}
+
           - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
             with:
               python-version: ${{ env.PYTHON_VERSION }}
@@ -211,21 +226,6 @@ jobs:
           - name: PortAudio and Apple's tools for an Intel process
             if: ${{ matrix.arch == 'x86_64' && runner.arch == 'ARM64' }}
             run: arch -arm64 bash macos/intel_on_apple_silicon.sh portaudio
-
-          # What pip downloads for the bridge, and the binaries PyInstaller already
-          # prepared and signed for it and for the app. PyInstaller compares the content
-          # of each file before it reuses its copy. Not the wheels a build made:
-          # PyAudio's would hide that it no longer compiles. No restore-keys: another
-          # PyInstaller could prepare a file differently.
-          - name: Python package caches
-            id: python-cache
-            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-            with:
-              path: |
-                ~/Library/Caches/pip/http-v2
-                ~/Library/Application Support/pyinstaller
-                macos/build/bridge-pyinstaller
-              key: mac-python-${{ matrix.arch }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt', 'macos/build_app.py', 'neonize_bridge/requirements*') }}
 
       # As in build-windows.yml: the neonize main compiled, or Go's caches to compile it.
       - name: What neonize is made of
