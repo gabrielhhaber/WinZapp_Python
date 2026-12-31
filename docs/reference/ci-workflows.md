@@ -107,6 +107,16 @@ least recently used entry.
   commit of such a pull request compiles its changed packages again. Until 2026-12-29 the Mac app used a key of its own, which `main` never
   saved: each pull request compiled everything from nothing, at the same time as
   the rest of the build, and left two copies of 214 MB.
+- **neonize, compiled** (9 MB): making it takes a minute or more on Windows, and gives
+  the same library until something it is made of changes, which 12 of December 2026's
+  337 merges did. `main` keeps the package it compiled under one value of everything
+  that decides it: the patches, the pins, the build's scripts, the exact Go, the C
+  compiler, the system it is linked for (`neonize_bridge/neonize_reuse.py`). The builds
+  of the apps take it when that value is theirs, and `build_neonize.py all` installs it
+  once every file has the SHA-256 it was kept with. Otherwise they restore Go's caches
+  and compile, as before. A stable release always compiles
+  (`docs/traps/release-integrity.md`), and so do `ci.yml`'s bridge job and
+  `neonize-dll.yml`, which are there to try it.
 - **`node_modules`** (Windows build): keyed by `client/api_patches/package.json` and
   `client/wpp_minimum_version.txt`.
 - **Python on the Mac**: what pip downloads for the bridge, and the binaries
@@ -141,16 +151,19 @@ soon as it exists.
   process (`macos/server_runtime.py`) while PyInstaller freezes the app; the Neonize
   bridge is frozen beside all of it. Their logs, `macos/build/api.log` and
   `bridge.log`, appear when they fail, the server's always. A job that fails or
-  runs out of time uploads them (`build-logs-*`), Windows's `bridge.log` included.
+  runs out of time uploads them (`build-logs-*`), Windows's from `build/` too.
 - On CI the Mac and Linux builds start the server before the packages are there. It
   is then the pinned release, which takes Node and the standard library; elsewhere
   `setup_api.py` first asks which releases are approved, and that takes one of the
   packages (`builds_the_pinned_server` in `winzapp_tools/build_env.py`).
-- **Windows** (`build.py`): the bridge is frozen beside the client, on CI only (a
-  maintainer's machine also runs WinZapp and a screen reader), and the installer's
-  payload and the portable zip are compressed at the same time.
+- **Windows** (`build.py`): the server is built and the bridge frozen beside the client,
+  on CI only (a maintainer's machine also runs WinZapp and a screen reader), and the
+  installer's payload and the portable zip are compressed at the same time.
 - **Linux**: `pigz` writes the `.tar.gz` on every CPU. Python's own took 122 of
   the build's 261 s.
+- The Linux tests start their X server with `-noreset`. wx opens the display once to
+  see that it is there; Xvfb, left without a client, starts over, and GTK found nobody.
+  Beside other tests that took long enough to happen (a crash on 2026-12-31).
 - An artifact that is already compressed is uploaded with `compression-level: 0`.
 
 ## The tests

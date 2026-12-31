@@ -143,7 +143,7 @@ uv run translations-check               # release-ready catalog validation
 - Run only the test files for what you changed; run the whole suite locally
   only for a cross-cutting change. `load` tests need `--run-load` (CI runs
   them).
-- CI splits the suite into 4 jobs (`--shard K/N`) with `-n auto` in each
+- CI splits the suite into 6 jobs (`--shard K/N`) with `-n auto` in each
   (`tests/ci_shards.py`). `-n` is for CI and cloud sessions, never a local
   session (rule 7).
 - **A changelog item is owed to the usage guide too.**

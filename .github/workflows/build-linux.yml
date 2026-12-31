@@ -140,10 +140,12 @@ jobs:
 
       # After the build: .pydeps holds pytest and wxPython.
       - parallel:
+          # -noreset: wx opens the display once only to see that it is there. Left without
+          # a client, Xvfb starts over, and GTK, which comes next, found no server.
           - name: Linux layer tests
             env:
               PYTHONPATH: .pydeps
-            run: xvfb-run -a python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
 
           - name: Neonize bridge tests
             run: |

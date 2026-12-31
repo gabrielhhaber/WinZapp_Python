@@ -139,6 +139,21 @@ def test_a_stable_release_compiles_its_own_neonize():
     assert steps["neonize"]["if"] == steps["neonize-build"]["if"] == "${{ !inputs.compile-neonize }}"
 
 
+def test_nobody_elses_code_runs_with_the_caches_of_main():
+    """These start on main for a pull request of anybody: what they run could leave
+    main's builds a neonize of its own (docs/traps/release-integrity.md)."""
+    for path in WORKFLOWS:
+        workflow = _load(path)
+        events = workflow.get("on", workflow.get(True))
+        assert not {"pull_request_target", "issue_comment", "workflow_run"} & set(events), path.name
+
+
+def test_the_x_server_of_the_tests_does_not_start_over():
+    runs = [str(step.get("run")) for path in WORKFLOWS for job in _load(path)["jobs"].values()
+            for step in flat_steps(job) if "xvfb-run" in str(step.get("run"))]
+    assert runs and all(" -noreset" in run for run in runs)
+
+
 def test_the_windows_build_sets_up_the_server_without_a_chrome():
     """build.py runs setup_api.py beside PyInstaller: npm would fetch 680 MB nobody ships."""
     steps = _app_steps("build-windows.yml")

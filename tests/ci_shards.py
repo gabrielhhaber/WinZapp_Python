@@ -49,11 +49,11 @@ def parse_shard(value):
 
 
 #: Mixed into the hash only to even the shards out: the slowest one sets CI's
-#: time. This one is the best of 4,000 tried on 2026-12-31 with the seconds each
-#: module took in two runs (the end of every shard's log, time_report): the
-#: longest shard came to 122 s where "22", chosen by the number of tests, gave
-#: 135. Changing it moves files between shards and leaves none out.
-SHARD_SALT = "1068"
+#: time. This one is the best of 20,000 tried on 2026-12-31 for 6 shards, with the
+#: seconds each module took in two runs (the end of every shard's log, time_report):
+#: the longest comes to 82 s of pytest where an even share is 80. With 4 shards it
+#: was 118 s. Changing it moves files between shards and leaves none out.
+SHARD_SALT = "11924"
 
 
 def shard_of(module_name, count) -> int:

@@ -22,6 +22,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 WORKFLOWS = ROOT / ".github" / "workflows"
 SHARDED = ("ci.yml", "alpha-release.yml", "release.yml", "test-build.yml")
+#: How many jobs they split it into: SHARD_SALT is chosen for this number.
+SHARDS = 6
 
 
 def _modules():
@@ -44,7 +46,7 @@ class TestTheShardOption:
 
 
 class TestEveryModuleRunsOnce:
-    @pytest.mark.parametrize("count", [1, 2, 3, 4, 7])
+    @pytest.mark.parametrize("count", [1, 2, 3, SHARDS, 7])
     def test_every_module_lands_in_exactly_one_shard(self, count):
         for name in _modules():
             kept = []
@@ -57,7 +59,7 @@ class TestEveryModuleRunsOnce:
     def test_the_shard_of_a_module_never_changes(self):
         """Stable across machines and runs: crc32, not Python's salted hash()."""
         assert shard_of("test_database.py", 4) == shard_of("test_database.py", 4)
-        assert SHARD_SALT == "1068"
+        assert SHARD_SALT == "11924"
 
     def test_what_is_not_a_test_module_is_left_to_pytest(self):
         config = SimpleNamespace(getoption=lambda name: "1/4")
@@ -66,9 +68,9 @@ class TestEveryModuleRunsOnce:
             assert conftest.pytest_ignore_collect(path, config) is None, path
 
     def test_no_shard_is_left_empty_or_far_heavier(self):
-        loads = [0, 0, 0, 0]
+        loads = [0] * SHARDS
         for name in _modules():
-            loads[shard_of(name, 4) - 1] += 1
+            loads[shard_of(name, SHARDS) - 1] += 1
         assert min(loads) > 0 and max(loads) <= 2 * min(loads), loads
 
 
@@ -103,6 +105,7 @@ class TestTheWorkflowsRunEveryShard:
         commands = [step["run"] for step in flat_steps(shard_job) if "pytest" in str(step.get("run", ""))]
         [command] = commands
         count = int(re.search(r"--shard \$\{\{ matrix\.shard \}\}/(\d+)", command).group(1))
+        assert count == SHARDS
         assert shard_job["strategy"]["matrix"]["shard"] == list(range(1, count + 1))
         assert shard_job["strategy"]["fail-fast"] is False
         assert "--run-wx-gui" in command and "-n auto" in command
