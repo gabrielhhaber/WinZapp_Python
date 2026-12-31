@@ -143,17 +143,24 @@ def test_unknown_install_scripts_keep_everything(tmp_path):
     assert os.path.isdir(os.path.join(api, "node_modules", "eslint"))
 
 
-def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypatch):
-    node_dir = tmp_path / "node"
+@pytest.mark.parametrize("missing, stopped_by", [(["mongoose"], "mongoose"), ([], "sharp does not load")])
+def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypatch, missing, stopped_by):
+    node_dir, client, runtime = tmp_path / "node", tmp_path / "client", tmp_path / "runtime"
     _write(str(node_dir / "bin" / "node"), "#!node")
     os.makedirs(node_dir / "lib" / "node_modules" / "npm")
-    client = tmp_path / "client"
     _write(str(client / "api" / "start.js"))
+    asked = []
+
+    def load(destination):
+        assert destination == str(runtime)
+        sys.exit("sharp does not load")
     monkeypatch.setattr(server_runtime, "CLIENT", str(client))
+    monkeypatch.setattr(server_runtime, "check_it_loads", load)
     monkeypatch.setattr(runtime_prune, "bundle_node_modules",
-                        lambda built, api, node, arch: (3, ["mongoose"]))
-    with pytest.raises(SystemExit, match="mongoose"):
-        server_runtime.stage(str(node_dir), str(tmp_path / "runtime"))
+                        lambda built, api, node, arch: asked.append(node) or (3, missing))
+    with pytest.raises(SystemExit, match=stopped_by):
+        server_runtime.stage(str(node_dir), str(runtime))
+    assert asked == [str(runtime / "node" / "node")]        # the file check_it_loads() starts too
 
 
 def test_build_app_loads_by_path_without_its_directory_on_sys_path(monkeypatch):

@@ -193,10 +193,11 @@ soon as it exists.
   written out. CI ends its process there, so the log names it, and the other workers go
   on (tried 6 times; once they stood still until the job's own limit). A shard has 15
   minutes, where GitHub would give it 6 hours.
-- The Mac layer tests run in two processes, beside the other checks of the app: 27 to 34 s
-  on Apple Silicon as Intel processes, where one took 50 to 56. Which files go in which is
-  fixed by their names. Many of them install the Mac layer in their process for good, so
-  what ran before a file matters: given to whichever process was free, one test failed.
+- The Mac layer tests run in two processes, beside the other checks of the app. As Intel
+  processes on Apple Silicon the slower of the two took 28 to 42 s (5 builds), where one
+  took 29 to 58 (13 builds, half of them over 48). Which files go in which is fixed by
+  their names. Many of them install the Mac layer in their process for good, so what ran
+  before a file matters: given to whichever process was free, one test failed.
 - A test waits for the threads it starts, while its own stand-ins are in place. What one
   left running posts with `wx.CallAfter` runs in the next test that handles events, in
   the same process: a message of the pairing flow opened there and nobody closed it. It
@@ -255,16 +256,25 @@ So only what loads the app's own packages is an Intel process:
   (`npm_config_cpu`). Translated, the Intel Node broke down inside `npm install` in 1
   build of 11 on 2026-12-31 (`async hook stack has become corrupted`), never on one of
   GitHub's Intel machines. The server was compared, file by file, with the one an Intel
-  machine builds. Only what changes from run to run differed: the order of the keys in
-  `api/package.json`, and bytecode that npm's own tools leave in Node's folder. At the
-  end the app's own Node loads the packages with compiled code, from the copy the app
-  gets (`check_it_loads`): nothing else starts that Node, and npm can leave out in
-  silence what sharp loads for its processor.
+  machine builds. Two things differed: the order of the keys in `api/package.json`,
+  which changes from run to run, and the bytecode npm's tools leave in the folder of the
+  Node that runs them, which is no longer the app's. At the end the app's own Node loads
+  the packages with compiled code, from the copy the app gets (`check_it_loads`): nothing
+  else loads them with it, and npm can leave out in silence what sharp loads for its
+  processor.
 - Rosetta translates a library when an Intel process first loads it, and keeps the
   result: 20 s for PyAV's, 54 to 58 s for those of all the app's packages. PyInstaller
   loads every package it collects, so `translate_ahead()` in `macos/build_app.py` loads
-  the largest beside the steps before it. Its analysis of the app took 103 and 115 s,
-  against 139 and 149 without.
+  the largest beside the steps before it. Of four builds at the same time, the two with
+  it took 233 and 256 s and the two without 296 and 320.
+- It keeps the result for a file, not for a program: the app's Node takes 20 to 22 s the
+  first time and 0.2 after it, and as long again as a copy in another folder.
 
-With these and the steps side by side the job took 233 and 256 s instead of 824, and the
-Intel dylib of `neonize-dll.yml` 142 instead of 381. What it waits for is PyInstaller.
+On the same machine the job took 824 s before these. With them it took the 233 and 256
+above when it found the neonize `main` had compiled, and 271 to 437 s, in 8 runs, when it
+compiled that too. The Intel dylib of `neonize-dll.yml` took 142 s instead of 381. What
+the job waits for is PyInstaller.
+
+**Compare only builds that ran at the same time.** GitHub's machines change more from one
+hour to another than most commits do. On 2026-12-31 PyInstaller's analysis of the app
+took 126 s at 06:30 UTC, and 174 and 189 s at 09:00 for the same commit.

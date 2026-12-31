@@ -80,9 +80,10 @@ def stage(node_dir, destination):
         else:
             shutil.copy2(src, dst, follow_symlinks=False)
     # Development packages stay out of the copy only: client/api keeps them for
-    # the next build (runtime_prune.py).
+    # the next build (runtime_prune.py). It is the copy's Node that looks for what is
+    # left: Rosetta translates each file of an Intel program, and this one takes 20 s.
     left_out, missing = runtime_prune.bundle_node_modules(
-        api_src, os.path.join(destination, "api"), os.path.join(node_dir, "bin", "node"), NODE_ARCH)
+        api_src, os.path.join(destination, "api"), os.path.join(destination, "node", "node"), NODE_ARCH)
     if missing:
         sys.exit(f"the pruned runtime cannot load: {', '.join(missing)}")
     print(f"   {left_out} packages left out", flush=True)
@@ -106,7 +107,7 @@ def stage(node_dir, destination):
 
 def check_it_loads(destination):
     """The app's Node loads the packages with compiled code, from the copy the app gets.
-    Another Node may have done the work, and then nothing else starts this one; and no
+    Another Node may have built them, and nothing else loads them with this one; and no
     import names what sharp loads for its processor, which npm can leave out in silence."""
     load = "for (const name of process.argv.slice(1)) require(name); process.exit()"
     tried = subprocess.run([os.path.join(destination, "node", "node"), "-e", load, *COMPILED],

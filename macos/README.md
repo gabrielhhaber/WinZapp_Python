@@ -68,10 +68,10 @@ server is built, and copied for the app, in a child process
 `macos/build/api.log`, and in the build's own once it ends.
 
 An Intel build also works on an Apple Silicon Mac, in a terminal opened with
-`arch -x86_64 /bin/bash` and with an Intel PortAudio. With python.org's Python,
-which has both halves, PyInstaller itself then runs natively and only its children
-are Intel (`winzapp_tools/rosetta.py`), and an Apple Silicon Node, which the app does
-not get, builds the server. `docs/reference/ci-workflows.md` says how the workflow
+`arch -x86_64 /bin/bash` and with an Intel PortAudio. An Apple Silicon Node, which
+the app does not get, then builds the server. With python.org's Python, which has
+both halves, PyInstaller itself runs natively too and only its children are Intel
+(`winzapp_tools/rosetta.py`). `docs/reference/ci-workflows.md` says how the workflow
 does it and what it measured.
 
 The app also carries the Neonize engine: `macos/bridge_bundle.py` freezes the

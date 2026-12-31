@@ -427,10 +427,10 @@ def test_every_file_of_the_mac_tests_runs_in_one_of_the_two_halves():
     build = _load(ROOT / ".github" / "workflows" / "build-macos.yml")["jobs"]["build"]
     left_out = [re.search(r"--ignore-glob='([^']+)'", step["run"])[1] for step in flat_steps(build)
                 if "pytest macos/tests" in step.get("run", "")]
-    halves = [[path for path in _tracked("macos/tests/test_*.py") if not fnmatch.fnmatchcase(path, glob)]
-              for glob in left_out]
+    files = _tracked("macos/tests/**/test_*.py")
+    halves = [[path for path in files if not fnmatch.fnmatchcase(path, glob)] for glob in left_out]
     assert len(halves) == 2 and all(halves)
-    assert sorted(halves[0] + halves[1]) == sorted(_tracked("macos/tests/test_*.py"))
+    assert sorted(halves[0] + halves[1]) == sorted(files)
 
 
 def test_what_the_mac_tests_borrow_from_this_suite_starts_and_repeats_them():
