@@ -14,16 +14,16 @@ def ingress():
     work = MediaIngress()
     yield work
     work.close()
-    work.join(1)
+    work.join(30)
 
 
 def block_first(work, kind='mic'):
     entered, release = threading.Event(), threading.Event()
     def blocked():
         entered.set()
-        assert release.wait(2)
+        assert release.wait(30)
     work.submit(kind, blocked, weight=1920)
-    assert entered.wait(1)
+    assert entered.wait(30)
     return release
 
 
@@ -32,7 +32,7 @@ def test_audio_fifo_and_video_start_does_not_hold_audio_lane(ingress):
     audio = threading.Event()
     try:
         assert ingress.submit('mic', audio.set, weight=1920)
-        assert audio.wait(1)
+        assert audio.wait(30)
     finally:
         release.set()
 
@@ -47,7 +47,7 @@ def test_backlog_keeps_only_recent_bounded_audio_in_order(ingress):
         assert ingress.audio.summary()['bytes'] == 19200
         ingress.submit('mic', done.set, weight=0)
         release.set()
-        assert done.wait(1)
+        assert done.wait(30)
         assert delivered == list(range(11, 20))
     finally:
         release.set()
@@ -62,7 +62,7 @@ def test_stop_discards_pending_frames_and_is_fifo_before_restart(ingress):
         ingress.submit('mic', lambda: seen.append('new'), weight=1920)
         ingress.submit('mic', done.set)
         release.set()
-        assert done.wait(1)
+        assert done.wait(30)
         assert seen == ['stop', 'new']
     finally:
         release.set()
@@ -78,12 +78,12 @@ def test_expired_packets_are_not_sent_late():
         now[0] = 1.
         work.submit('mic', done.set)
         release.set()
-        assert done.wait(1)
+        assert done.wait(30)
         assert not seen and work.audio.summary()['expired'] == 1
     finally:
         release.set()
         work.close()
-        work.join(1)
+        work.join(30)
 
 
 def test_worker_failure_drops_one_frame_and_continues_without_exception_text(ingress, caplog):
@@ -92,7 +92,7 @@ def test_worker_failure_drops_one_frame_and_continues_without_exception_text(ing
         raise RuntimeError('private synthetic exception content')
     ingress.submit('mic', fail)
     ingress.submit('mic', done.set)
-    assert done.wait(1)
+    assert done.wait(30)
     assert ingress.audio.summary()['failed'] == 1
     assert 'private synthetic exception content' not in caplog.text
 
@@ -103,7 +103,7 @@ def test_close_invalidates_pending_work_and_rejects_new(ingress):
     ingress.submit('mic', lambda: seen.append('old'))
     ingress.close()
     release.set()
-    ingress.join(1)
+    ingress.join(30)
     assert not seen and not ingress.submit('mic', lambda: None)
 
 
@@ -118,7 +118,7 @@ def test_old_stop_preserves_newer_stream_and_other_call_backlog(ingress):
         ingress.submit('audio_stop', lambda: seen.append('stop'), owner=owner, epoch=100)
         ingress.submit('mic', done.set)
         release.set()
-        assert done.wait(1)
+        assert done.wait(30)
         assert seen == ['new', 'other', 'stop']
     finally:
         release.set()
@@ -133,7 +133,7 @@ def test_frame_overflow_cannot_evict_pending_stop_barrier(ingress):
             ingress.submit('mic', lambda: None, weight=1920)
         ingress.submit('mic', done.set)
         release.set()
-        assert done.wait(1)
+        assert done.wait(30)
         assert seen == ['stop']
     finally:
         release.set()

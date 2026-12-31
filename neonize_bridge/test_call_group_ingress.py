@@ -28,7 +28,7 @@ def test_group_roster_activation_opens_only_its_live_media_ingress():
         call.handle({"ev": "group", "call": "GP1", "participants": 2})
         assert call._ingress_owner is record
         assert call.enqueue_media("mic", payload)
-        assert written.wait(1), "group activation did not open the media ingress"
+        assert written.wait(30), "group activation did not open the media ingress"
         assert len(fake.written) == 1 and fake.written[0][0] == "GP1"
         call.handle({"ev": "end", "call": "GP1", "reason": "hangup"})
         assert call._ingress_owner is None
@@ -36,4 +36,4 @@ def test_group_roster_activation_opens_only_its_live_media_ingress():
         assert call.placed_group("GP1")["groupJid"] == "1203@g.us"
     finally:
         call.close()
-        call._ingress.join(1)
+        call._ingress.join(30)

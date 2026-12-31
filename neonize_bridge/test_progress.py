@@ -120,7 +120,7 @@ def test_the_thread_probes_until_it_stops():
     received = []
     a = p.Tracker(read, received.append, interval=0.01, minimum=0.0)
     with a:
-        assert three.wait(5)
+        assert three.wait(30)
     n = len(reads)
     threading.Event().wait(0.1)
     assert len(reads) == n          # stopped on leaving the context

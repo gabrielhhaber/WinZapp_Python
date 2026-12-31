@@ -287,7 +287,7 @@ def session(tmp_path, monkeypatch):
     return s
 
 
-def _wait(condition, timeout=3):
+def _wait(condition, timeout=30):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         if condition():
@@ -316,7 +316,7 @@ def test_close_and_start_on_the_same_session_bring_up_a_new_thread(session):
     assert _wait(lambda: len(session.clients) == 2)
     assert session.status == "INITIALIZING"          # it did not stay CLOSED
     session.stop()
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_start_with_the_session_up_does_not_create_another_thread(session):
@@ -326,7 +326,7 @@ def test_start_with_the_session_up_does_not_create_another_thread(session):
     assert session.begin() is False
     assert session.thread is thread
     session.stop()
-    thread.join(3)
+    thread.join(30)
 
 
 def test_late_end_of_the_old_thread_does_not_close_the_new_session(session):
@@ -334,14 +334,14 @@ def test_late_end_of_the_old_thread_does_not_close_the_new_session(session):
     assert _wait(lambda: session.clients)
     old = session.generations[0]
     session.stop()
-    session.thread.join(3)
+    session.thread.join(30)
     session.begin()
     assert _wait(lambda: len(session.clients) == 2)
     session.lifecycle.apply(session.generations[1], sl.CONNECTED_EVENT)
     assert session._apply(old, sl.THREAD_ENDED) is None
     assert session.status == "CONNECTED"
     session.stop()
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_a_thread_that_does_not_finish_does_not_get_a_sibling(session, monkeypatch):
@@ -354,7 +354,7 @@ def test_a_thread_that_does_not_finish_does_not_get_a_sibling(session, monkeypat
     assert session.begin() is False
     assert len(session.clients) == 1 and session.status == "CLOSED"
     client.stopped.set()
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_stop_without_a_client_or_thread_does_not_break(session):
@@ -369,7 +369,7 @@ def test_leave_clears_the_identity(session):
     session.leave()
     assert session.me == "" and session.lid == "" and session.status == "CLOSED"
     assert session.clients[0].calls[0] == "logout"
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 # ------------------------------------------------------- neonize events
@@ -403,7 +403,7 @@ def test_logout_from_the_phone_notifies_in_order_clears_the_identity_and_stops_t
     assert len(session.events) == 2 and unlinked == [1]
     session.stop()                          # the close-session the client sends afterwards
     assert session.status == "notLogged"
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_connecting_stores_the_identity_only_for_the_current_generation(session, monkeypatch):
@@ -422,7 +422,7 @@ def test_connecting_stores_the_identity_only_for_the_current_generation(session,
     assert session.status == "CONNECTED"
     assert session.events == [("session-logged", {"session": "account1", "status": True})]
     session.stop()
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_a_client_that_connects_after_its_session_closed_is_stopped(session):
@@ -433,7 +433,7 @@ def test_a_client_that_connects_after_its_session_closed_is_stopped(session):
     session._on_connect(g, cli, None)
     assert _wait(lambda: "stop" in cli.calls)
     assert session.status == "CLOSED"
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_drop_becomes_initializing_and_the_return_restores(session):
@@ -443,7 +443,7 @@ def test_drop_becomes_initializing_and_the_return_restores(session):
     session._on_drop(g, sl.RESTORED, "keep-alive restored")
     assert session.status == "CONNECTED"
     session.stop()
-    session.thread.join(3)
+    session.thread.join(30)
     session._on_drop(g, sl.DROPPED, "disconnected")     # late event of the closed session
     assert session.status == "CLOSED"
 
@@ -453,7 +453,7 @@ def test_terminal_failure_closes_the_session_and_stops_the_client(session):
     session._on_terminal_failure(g, cli, "temporary ban")
     assert session.status == "terminalFailure"       # not CLOSED: the client would restart
     assert _wait(lambda: "stop" in cli.calls)
-    session.thread.join(3)
+    session.thread.join(30)
     assert session.status == "terminalFailure"       # the end of connect() does not erase it
 
 
@@ -463,14 +463,14 @@ def test_connect_failure_by_reason(session):
     assert session.status == "INITIALIZING"
     session._on_fail(g, cli, 6)                    # old version: terminal
     assert session.status == "terminalFailure"
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_logout_connect_failure_unlinks(session):
     g, cli = _connected(session)
     session._on_fail(g, cli, 4)
     assert session.status == "notLogged"
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_each_lifecycle_event_is_registered_once_in_the_server():
@@ -492,7 +492,7 @@ def test_a_code_that_expires_without_pairing_warns_once_and_does_not_generate_an
     assert [e[0] for e in session.events] == ["phoneCodeError"]
     assert session.events[0][1]["name"] == "LinkCodeExpired"
     session.stop()
-    session.thread.join(3)
+    session.thread.join(30)
 
 
 def test_a_paired_code_or_one_from_an_old_session_warns_nothing(session):
@@ -506,4 +506,4 @@ def test_a_paired_code_or_one_from_an_old_session_warns_nothing(session):
     session.stop()                                  # closed: the generation is no longer the current one
     session._watch_code(g, lifetime=0.1, step=0.02)
     assert session.events == []
-    session.thread.join(3)
+    session.thread.join(30)

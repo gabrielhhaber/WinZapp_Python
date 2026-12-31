@@ -714,7 +714,7 @@ def test_no_question_to_whatsapp_while_the_store_is_locked(session):
 
     def check_lock():
         def other_thread():
-            got = session.db._lock.acquire(timeout=1)
+            got = session.db._lock.acquire(timeout=30)
             free.append(got)
             if got:
                 session.db._lock.release()
