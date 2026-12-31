@@ -48,11 +48,12 @@ def needed_mb(model_id, total_mb=None) -> int:
     return need
 
 
-def busy(model_id, probe) -> bool:
-    """Whether the free video memory is short for `model_id`. Unknown (not an
-    NVIDIA card, a probe that failed) is not busy."""
+def busy(model_id, probe, ours_mb=0) -> bool:
+    """Whether the free video memory is short for `model_id`, `ours_mb` of it
+    being this process's own to give back. Unknown (not an NVIDIA card, a probe
+    that failed) is not busy."""
     free = probe.free_vram_mb
-    return free is not None and free < needed_mb(model_id, probe.total_vram_mb)
+    return free is not None and free + ours_mb < needed_mb(model_id, probe.total_vram_mb)
 
 
 def idle_probe(probe):
@@ -61,9 +62,12 @@ def idle_probe(probe):
     the free memory, so a busy card had already changed the choice (a smaller
     model, or the processor) before anybody asked whether the card was busy."""
     free, total = probe.free_vram_mb, probe.total_vram_mb
-    if free is None or not total or free >= int(total * _MAX_SHARE):
+    if free is None or not total or free >= total:
         return None
-    return dataclasses.replace(probe, free_vram_mb=int(total * _MAX_SHARE))
+    # All of it, not a likely share: large-v3 is chosen from 7.5 GB up, so on
+    # an 8 GB card any share less than that never asked about it. Only the
+    # choice is made with this figure; the wait is decided by needed_mb().
+    return dataclasses.replace(probe, free_vram_mb=total)
 
 
 def fresh_probe():
@@ -74,24 +78,40 @@ def fresh_probe():
     return probe_worker.probe(fresh=True)
 
 
-def model_held(backend) -> bool:
-    """Whether this process's own model is what occupies the card's memory. One
-    loaded on the processor is not: counted, it sent the second audio of a
-    queue told to use the processor to the busy card."""
+#: The last model a run of this process loaded on the card (job.py).
+_last_on_card = None
+
+
+def loaded_on_card(model_id) -> None:
+    global _last_on_card
+    _last_on_card = model_id
+
+
+def held_model(backend):
+    """The id of this process's own model still on the card, or None. One loaded
+    on the processor is not: counted, it sent the second audio of a queue told
+    to use the processor to the busy card."""
     from core.transcription import whisper_cpp_server
-    return whisper_cpp_server.running_on_card() or backend.holds_card_memory()
+    if whisper_cpp_server.running_on_card() or backend.holds_card_memory():
+        return _last_on_card
+    return None
 
 
 def decide(chosen, model_id, backend, probe_now=None, held=None, sleep=time.sleep) -> str:
     """GO, WAIT or CPU for a run about to load `model_id` on the card."""
-    if chosen == GPU or (held or model_held)(backend):
+    if chosen == GPU:
         return GO
+    ours = (held or held_model)(backend)
+    if ours is not None and ours == model_id:
+        return GO
+    # Another model of ours makes room for this one: it is not a busy card.
+    ours_mb = needed_mb(ours) if ours is not None else 0
     probe_now = probe_now or fresh_probe
-    if not busy(model_id, probe_now()):
+    if not busy(model_id, probe_now(), ours_mb):
         return GO
     # The caller holds the machine-wide slot, which asks other WinZapp
     # processes to let their idle models go.
     sleep(_SETTLE_SECONDS)
-    if not busy(model_id, probe_now()):
+    if not busy(model_id, probe_now(), ours_mb):
         return GO
     return chosen

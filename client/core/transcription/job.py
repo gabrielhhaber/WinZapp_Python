@@ -353,7 +353,15 @@ class TranscriptionJob:
         # user asked to keep it loaded (core/transcription/residency.py): the
         # clock starts when this block ends, whatever way it ends.
         with residency_module.residency.using(backend):
+            on_card = self.device == device.DEVICE_CUDA
+            if self._gpu_gate is not None and on_card and gpu_gate_module.held_model(
+                    backend) not in (None, self._model_id):
+                # The gate counted on its memory; a backend may load the new
+                # model before it lets the old one go.
+                backend.release()
             backend.load_model(request, should_cancel=self._should_cancel)
+            if on_card:
+                gpu_gate_module.loaded_on_card(self._model_id)
 
             self._check_cancel()
             self._enter(PHASE_TRANSCRIBING)

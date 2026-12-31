@@ -36,6 +36,8 @@ from core.transcription import (
 #: With no connection there is nothing to try every minute: the reconnection
 #: wakes the queue, and this is only the longest it waits without one.
 _OFFLINE_SECONDS = 900.0
+#: By this long after it arrived a message is in the database, or was deleted.
+_WRITTEN_SECONDS = 600.0
 
 
 class AutoTranscriptionQueueMixin:
@@ -124,7 +126,9 @@ class AutoTranscriptionQueueMixin:
                 return None, auto_queue.LATER
             # An arrival is written by a pool that also downloads media, and
             # "open conversation first" can take it before that: a few tries.
-            return None, auto_queue.SKIPPED if arrived is None else auto_queue.RETRY
+            # Not for long: each one puts the whole queue off.
+            fresh = arrived is not None and time.monotonic() - arrived < _WRITTEN_SECONDS
+            return None, auto_queue.RETRY if fresh else auto_queue.SKIPPED
         # Any copy of it withdrawn or decided meanwhile is the answer for all.
         if not all(auto_queue.eligible(record, max_age=math.inf) for record in records):
             return None, auto_queue.SKIPPED

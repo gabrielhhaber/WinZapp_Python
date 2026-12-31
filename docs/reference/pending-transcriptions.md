@@ -44,7 +44,7 @@ under its `@lid` too.
 | `LATER` | WhatsApp is offline | to the front; tried on reconnecting (or after 15 minutes) |
 | `LATER` | nothing is set up (`SETUP_FAILURES`) | to the front; the queue pauses 15 minutes, or until Settings is applied |
 | `LATER` | the message is not in the database during a full resync | to the front, until the first pass of the resync ends |
-| `RETRY` | an arrival is not in the database yet | to the end; given up after 3 tries, kept on the list |
+| `RETRY` | an arrival of the last 10 minutes is not in the database yet | to the end; given up after 3 tries, kept on the list |
 | `RETRY` | not enough memory, no model fits | to the end; given up after 3 tries |
 | `SKIPPED` | locked, gone, decided meanwhile | off the queue and off the list |
 | none | done, no speech, or a failure of this message alone | off the queue and off the list |
@@ -56,10 +56,11 @@ working memory, never more than 85% of the card). With the model on "Automatic" 
 question is about the model a free card would run (`idle_probe()`), because the
 choice is made by the free memory: asked about the model chosen, a game had already
 turned it into a smaller one, or moved it to the processor, and nothing waited. When
-the card is not that short of memory, the automatic choice stands, smaller model
-included. "Use the card anyway" changes nothing for the automatic model: it still runs
-what fits. A model this process holds on the card is not another program: it is used
-again. Only NVIDIA cards are measured; any other is never busy.
+the card is not that short of memory, the automatic choice stands, be it a smaller
+model or the processor, provided that model is installed; otherwise the one a free card
+would run is tried. "Use the card anyway" does not make the automatic model bigger: it
+runs what fits, if that is installed. A model this process holds on the card is not
+another program: the same one is used again, and another gives its room back. Only NVIDIA cards are measured; any other is never busy.
 
 ## What survives a restart
 

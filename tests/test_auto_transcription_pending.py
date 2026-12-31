@@ -527,7 +527,7 @@ def _probe(free, total=4096):
 @pytest.mark.parametrize("policy", gpu_gate.POLICIES)
 def test_a_busy_card_follows_the_choice(policy):
     answer = gpu_gate.decide(policy, "ggml-large-v3", None, probe_now=lambda: _probe(500),
-                             held=lambda backend: False, sleep=lambda s: None)
+                             held=lambda backend: None, sleep=lambda s: None)
     assert answer == (gpu_gate.GO if policy == gpu_gate.GPU else policy)
 
 
@@ -535,30 +535,68 @@ def test_the_card_of_an_idle_desktop_is_not_busy():
     for free in (3962, None):  # measured on a 4 GB card; not an NVIDIA one
         assert gpu_gate.decide("wait", "ggml-large-v3", None,
                                probe_now=lambda free=free: _probe(free),
-                               held=lambda backend: False) == gpu_gate.GO
+                               held=lambda backend: None) == gpu_gate.GO
 
 
 def test_our_own_loaded_model_is_not_another_program():
-    assert gpu_gate.decide("wait", "ggml-large-v3", None, probe_now=lambda: _probe(0),
-                           held=lambda backend: True) == gpu_gate.GO
+    def decided(held, free):
+        return gpu_gate.decide("wait", "medium", None, probe_now=lambda: _probe(free),
+                               held=lambda backend: held, sleep=lambda s: None)
+
+    need = gpu_gate.needed_mb("medium")
+    assert decided("medium", 0) == gpu_gate.GO
+    # A smaller one of ours only gives back what it takes.
+    assert decided("tiny", need - gpu_gate.needed_mb("tiny")) == gpu_gate.GO
+    assert decided("tiny", 0) == gpu_gate.WAIT
+
+
+@pytest.mark.parametrize("held, released", [("tiny", 0), ("medium", 1), (None, 0)])
+def test_another_model_of_ours_goes_before_the_new_one_is_loaded(
+        monkeypatch, tmp_path, held, released):
+    from core.transcription import audio_prep, backend as backend_module, device, job
+
+    done = []
+
+    class _Backend(backend_module.TranscriptionBackend):
+        resolve_device = lambda self, *_a: (device.DEVICE_CUDA, "x")
+        resolve_compute_type = lambda self, *_a: types.SimpleNamespace(
+            compute_type="int8", replaced=False)
+        is_available = lambda self: True
+        release = lambda self: done.append("released")
+        load_model = lambda self, request, should_cancel=None: done.append("loaded")
+        transcribe = lambda self, request, **_kwargs: None
+
+    monkeypatch.setattr(gpu_gate, "held_model", lambda backend: held)
+    noted = []
+    monkeypatch.setattr(gpu_gate, "loaded_on_card", noted.append)
+    run = job.TranscriptionJob(
+        audio_path="", ffmpeg="", models_root=str(tmp_path), model_id="tiny",
+        backend=_Backend(), on_finished=lambda *a: None,
+        prepared=audio_prep.PreparedAudio(path="x.wav", duration_seconds=1.0),
+        probe=lambda: device.HardwareProbe(total_ram_mb=16384, available_ram_mb=8192),
+        gpu_gate=lambda *a: gpu_gate.GO)
+    run.start()
+    run.join(30)
+    assert done[:released + 1] == ["released"] * released + ["loaded"] and noted == ["tiny"]
 
 
 def test_a_model_on_the_processor_does_not_hold_the_card(monkeypatch):
     from core.transcription import whisper_cpp_server
     from core.transcription.faster_whisper_backend import FasterWhisperBackend
 
+    monkeypatch.setattr(gpu_gate, "_last_on_card", "small")
     backend = FasterWhisperBackend(model_factory=object)
-    assert not gpu_gate.model_held(backend)
+    assert gpu_gate.held_model(backend) is None
     backend._model, backend._key = object(), ("d", "cpu", "int8")
-    assert not gpu_gate.model_held(backend)
+    assert gpu_gate.held_model(backend) is None
     backend._key = ("d", "cuda", "float16")
-    assert gpu_gate.model_held(backend)
+    assert gpu_gate.held_model(backend) == "small"
     backend._model = None
     for on_card in (False, True):
         server = types.SimpleNamespace(
             config=types.SimpleNamespace(use_gpu=on_card), alive=lambda: True)
         monkeypatch.setattr(whisper_cpp_server, "_current", server)
-        assert gpu_gate.model_held(backend) is on_card
+        assert gpu_gate.held_model(backend) == ("small" if on_card else None)
 
 
 @pytest.mark.parametrize("landing, wanted, verdict, device_used", [
@@ -637,22 +675,24 @@ def test_quitting_writes_the_list_within_the_time_of_the_runs():
 
 # -- The automatic model on a busy card ---------------------------------------
 
-def _decided(monkeypatch, free, held=False, ram=16384, gate=True):
-    """What a run with the automatic model settles on, on a 6 GB card."""
+def _decided(monkeypatch, free, held=None, ram=16384, gate=True,
+             installed=("tiny", "medium"), total=6144):
+    """(model, model the gate is asked about) of a run with the automatic
+    model, on a 6 GB card."""
     from core.transcription import device, message_run
 
     monkeypatch.setattr(message_run, "_whisper_cpp_cuda_installed", lambda: False)
     monkeypatch.setattr(message_run.backend_module, "resolve_backend", lambda name: None)
-    monkeypatch.setattr(gpu_gate, "model_held", lambda backend: held)
+    monkeypatch.setattr(gpu_gate, "held_model", lambda backend: held)
     run = message_run.MessageTranscription(
         _audio("1"), {"transcription": {"model": "auto"}}, b"", "", "",
         on_finished=lambda *a: None, gpu_gate=(lambda *a: None) if gate else None,
-        list_installed=lambda root: ("tiny", "medium"),
+        list_installed=lambda root: installed,
         available_backends=lambda: ("faster_whisper",),
         probe=lambda: device.HardwareProbe(
             cuda_available=True, cuda_device_count=1, compute_capability=(8, 6),
             cuda_libraries_ok=True,
-            total_vram_mb=6144, free_vram_mb=free, total_ram_mb=16384, available_ram_mb=ram))
+            total_vram_mb=total, free_vram_mb=free, total_ram_mb=16384, available_ram_mb=ram))
     run._decide()
     return run.resolution.model_id, run._gate_model_id
 
@@ -668,7 +708,34 @@ def test_the_gate_is_asked_about_the_model_a_free_card_would_run(monkeypatch):
 
 
 def test_a_model_kept_for_the_queue_is_used_again_not_a_smaller_one(monkeypatch):
-    assert _decided(monkeypatch, 2300, held=True)[0] == "medium"
+    assert _decided(monkeypatch, 2300, held="medium")[0] == "medium"
+    assert _decided(monkeypatch, 2300, held="tiny")[0] == "tiny"
+
+
+def test_a_busy_card_is_not_a_missing_model(monkeypatch):
+    """The small model that would fit beside the game is not installed."""
+    for free in (4500, 3000, 1700, 700):
+        assert _decided(monkeypatch, free, ram=7000, installed=("medium",)) == (
+            "medium", "medium")
+
+
+def test_a_model_that_only_an_empty_card_runs_is_asked_about(monkeypatch):
+    for free in (4300, 700):
+        assert _decided(monkeypatch, free, installed=("tiny", "large-v3"), total=8188)[
+            1] == "large-v3"
+    assert _decided(monkeypatch, 700, held="large-v3", installed=("large-v3",),
+                    total=8188) == ("large-v3", "large-v3")
+
+
+def test_an_arrival_long_gone_does_not_put_the_queue_off():
+    from main_window import auto_transcription_queue as glue
+
+    window = _window({(CHAT, "2"): _audio("2")})
+    long_ago = glue.time.monotonic() - glue._WRITTEN_SECONDS
+    window.queue.submit((CHAT, "1"), (CHAT, "1", None, long_ago))
+    window._submit_auto_transcription(CHAT, _audio("2"))
+    window.queue.drain()
+    assert window.ran == ["2"] and window.queue.pending == 0
 
 
 def test_wait_is_the_default():

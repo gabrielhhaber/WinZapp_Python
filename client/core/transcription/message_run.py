@@ -121,6 +121,11 @@ MEDIA_SEND_FAILED = "send_failed"
 _PROGRESS_SCALE = 1000
 
 
+def _fresh_probe():
+    # Named apart: the constructor has a parameter called gpu_gate.
+    return gpu_gate.fresh_probe()
+
+
 class MessageTranscription:
     """One message's transcription, from the settings to the result.
 
@@ -157,7 +162,9 @@ class MessageTranscription:
         self._on_phase = on_phase
         self._on_progress = on_progress
         self._on_finished = on_finished
-        self._probe = probe or device.probe_hardware
+        # A gated run measures now: an answer up to a minute old may have been
+        # taken with this process's own model on the card, since let go.
+        self._probe = probe or (_fresh_probe if gpu_gate else device.probe_hardware)
         # The models the user pointed WinZapp at in folders of their own, as
         # read when the run was made. Their *state* is not: a disk can be
         # unplugged between the keypress and the load, so it is looked at on
@@ -391,7 +398,7 @@ class MessageTranscription:
 
         resolution = _resolved(probe)
         if self._gpu_gate is not None:
-            resolution = self._with_the_card_free(resolution, probe, _resolved)
+            resolution = self._with_the_card_free(resolution, probe, _resolved, installed)
         self.resolution = resolution
         # Catalogue names and codes only, never the message's. Without this
         # line a run that stops at "no model is ready" left nothing in log.log
@@ -505,7 +512,7 @@ class MessageTranscription:
         self.media_status = MEDIA_FAILED
         raise errors.TranscriptionError(errors.MEDIA_NOT_DOWNLOADED, "media fetch: failed")
 
-    def _with_the_card_free(self, resolution, probe, resolved):
+    def _with_the_card_free(self, resolution, probe, resolved, installed):
         """What a gated run goes by when a free card would run another model."""
         idle = gpu_gate.idle_probe(probe)
         wanted = resolved(idle) if idle is not None else None
@@ -513,12 +520,20 @@ class MessageTranscription:
                 or (wanted.model_id, wanted.device_preference)
                 == (resolution.model_id, resolution.device_preference)):
             return resolution
+        if wanted.model_id not in installed:
+            # Nothing to wait for: a run needs a download first, or runs what
+            # is there.
+            return wanted if resolution.model_id is None else resolution
         self._gate_model_id = wanted.model_id
-        # The memory is taken by the model this process kept for the next
-        # message: that is the one to use, not a smaller one beside it. And
-        # with nothing fitting now, the gate says whether to wait.
-        if resolution.model_id is None or gpu_gate.model_held(
-                backend_module.resolve_backend(wanted.backend_id)):
+        # What fits beside the other program is not on this computer (or nothing
+        # fits): that is a busy card, for the gate to judge, and not a missing
+        # model, which paused the queue asking for a download.
+        if resolution.model_id not in installed:
+            return wanted
+        # The memory is taken by this very model, kept for the next message:
+        # that is the one to use, not a smaller one beside it.
+        if gpu_gate.held_model(
+                backend_module.resolve_backend(wanted.backend_id)) == wanted.model_id:
             return wanted
         return resolution
 
