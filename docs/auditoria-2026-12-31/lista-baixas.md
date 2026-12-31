@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2581
+# Achados de gravidade baixa: 2601
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2235
+## Bugs: 2252
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 185
+### client/ui/dialogs: 202
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -1958,6 +1958,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P133-37](achados/P133.md) Lista de conversas vazia ou carregando fica desabilitada, e o teclado não chega à mensagem (confirmado) `client/ui/dialogs/chat_picker.py:109-121`, `client/ui/dialogs/chat_picker.py:162-164`
 - [P133-38](achados/P133.md) Seguidor cujo nome tem "@" aparece como contato desconhecido na lista do canal (confirmado) `client/core/channels.py:155-162`, `client/ui/dialogs/channel_admins.py:136-144`
 - [P133-39](achados/P133.md) As estatísticas do canal dizem os países por sigla (confirmado) `client/core/channel_insights.py:130-133`, `client/ui/dialogs/channel_insights_dialog.py:56`
+- [P134-07](achados/P134.md) Ctrl+Enter que não pode enviar não diz o motivo (confirmado) `client/ui/dialogs/community_comments.py:107-112`, `client/ui/dialogs/community_comments.py:127-131`, `client/ui/dialogs/community_comments.py:208-213`
+- [P134-08](achados/P134.md) O fim do envio puxa o foco de volta para o campo de texto (confirmado) `client/ui/dialogs/community_comments.py:234-248`
+- [P134-10](achados/P134.md) Trocar o filtro de grupos deixa selecionado outro grupo, embora o código queira manter o mesmo (confirmado) `client/ui/dialogs/communities.py:337-341`, `client/ui/dialogs/communities.py:207-215`
+- [P134-12](achados/P134.md) Voltar ao painel refaz as listas mesmo sem mudança, e a leitura dos detalhes volta ao começo (provável) `client/ui/dialogs/communities.py:298-316`, `client/ui/dialogs/communities.py:321-335`, `client/ui/dialogs/communities.py:166-178`, `client/core/type_ahead_controls.py:50-61`
+- [P134-14](achados/P134.md) Atualizar, Entrar no grupo e as ações de administrador desabilitam o próprio botão que tem o foco (provável) `client/ui/dialogs/communities.py:231-257`, `client/ui/dialogs/communities.py:261-268`, `client/ui/dialogs/communities.py:412-418`, `client/ui/dialogs/community_admin.py:66-72`, `client/ui/dialogs/com
+- [P134-15](achados/P134.md) Depois de desativar uma comunidade ou remover um grupo, a seleção pula em silêncio para o primeiro da lista (confirmado) `client/ui/dialogs/communities.py:307-313`, `client/ui/dialogs/communities.py:328-330`, `client/ui/dialogs/community_admin.py:74-81`
+- [P134-16](achados/P134.md) Uma comunidade pedida pela lista de conversas durante uma ação fica pendente e faz a lista pular depois (confirmado) `client/ui/dialogs/communities.py:171-178`, `client/ui/dialogs/communities.py:261-263`, `client/ui/dialogs/communities.py:273-290`, `client/ui/dialogs/community_admin.py:74-81`
+- [P134-17](achados/P134.md) A escolha de quem promover aparece por cima de outra tela e deixa "Carregando..." para sempre se for cancelada (confirmado) `client/ui/dialogs/community_admin.py:142-192`, `client/ui/dialogs/communities.py:430-433`
+- [P134-18](achados/P134.md) As escolhas de pessoa e de grupo mostram nomes iguais sem nada que os diferencie (confirmado) `client/ui/dialogs/community_admin.py:119-140`, `client/ui/dialogs/community_admin.py:151-173`, `client/ui/dialogs/community_admin.py:85-102`, `client/ui/dialogs/community_create.py:48-51`, `client/co
+- [P134-19](achados/P134.md) A lista de quem promover pode ter milhares de pessoas e não tem busca nem digitação de várias letras (confirmado) `client/ui/dialogs/community_admin.py:33-38`, `client/ui/dialogs/community_admin.py:151-187`
+- [P134-20](achados/P134.md) Quando criar a comunidade falha, tudo o que foi digitado se perde (confirmado) `client/ui/dialogs/community_admin.py:43-50`, `client/ui/dialogs/community_admin.py:207-219`, `client/ui/dialogs/community_admin.py:74-81`, `client/ui/dialogs/community_create.py:61-70`
+- [P134-21](achados/P134.md) Os nomes de grupos trancados aparecem no painel Comunidades e em Grupos em comum (confirmado) `client/ui/dialogs/communities.py:59-68`, `client/ui/dialogs/communities.py:207-229`, `client/ui/dialogs/communities.py:321-329`, `client/ui/dialogs/common_groups_tab.py:81-92`, `client/core/communiti
+- [P134-22](achados/P134.md) Enter em um grupo em comum que não tem conversa na lista fecha a janela e não abre nada (confirmado) `client/ui/dialogs/common_groups_tab.py:96-104`, `client/main_window/chat_list.py:174-203`, `client/ui/dialogs/group_join_dialog.py:28-50`
+- [P134-23](achados/P134.md) A aba Grupos em comum troca de conteúdo sem avisar e sem linha em foco (provável) `client/ui/dialogs/common_groups_tab.py:35-45`, `client/ui/dialogs/common_groups_tab.py:86-94`, `client/ui/dialogs/conversation_data_dialog.py:880-901`
+- [P134-25](achados/P134.md) A linha de situação do painel Comunidades continua no idioma antigo depois da troca (confirmado) `client/ui/dialogs/communities.py:130-131`, `client/ui/dialogs/communities.py:194-199`, `client/ui/dialogs/communities.py:291-296`
+- [P134-26](achados/P134.md) Depois de parear com outro número, as comunidades da conta antiga continuam na tela se a leitura demora ou falha (confirmado) `client/ui/dialogs/communities.py:161-178`, `client/ui/dialogs/communities.py:273-281`, `client/ui/dialogs/background_work.py:39-50`
+- [P134-27](achados/P134.md) Espaço em uma linha que é sempre usada não faz nada e não explica (confirmado) `client/ui/dialogs/checked_order_list.py:51-53`, `client/ui/dialogs/checked_order_list.py:62-68`, `client/ui/dialogs/vb_chat_announcement_dialog.py:47-48`
 - [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
 - [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
 - [P135-10](achados/P135.md) Depois do erro ao iniciar o QR, a janela diz que está gerando o código e 25 segundos depois avisa outra falha (confirmado) `client/ui/dialogs/connect.py:1108-1110`, `client/ui/dialogs/connect.py:934-962`
@@ -2305,7 +2322,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 346
+## Desempenho: 349
 
 ### .: 4
 
@@ -2642,7 +2659,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 12
+### client/ui/dialogs: 15
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2651,6 +2668,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P133-29](achados/P133.md) As três leituras da janela de pessoas são feitas uma depois da outra (confirmado) `client/ui/dialogs/channel_admins.py:39-50`
 - [P133-35](achados/P133.md) Marcar todos reescreve as linhas uma a uma nas duas listas (provável) `client/ui/dialogs/call_invite_marks.py:97-118`, `client/ui/dialogs/call_invite_marks.py:178-192`
 - [P133-36](achados/P133.md) "Marcar todas" muda cada caixa separadamente, sem congelar a lista (confirmado) `client/ui/dialogs/chat_picker.py:214-235`, `client/ui/dialogs/chat_picker.py:154-184`
+- [P134-09](achados/P134.md) Cada resposta recebida relê o aviso inteiro, refaz o texto de todas as linhas e fala a contagem por cima do que a pessoa faz (confirmado) `client/ui/dialogs/community_comments.py:133-161`, `client/ui/dialogs/community_comments.py:176-206`
+- [P134-13](achados/P134.md) O botão mais recente é recalculado a cada seta na lista de grupos, varrendo as mensagens de todos os grupos da comunidade (confirmado) `client/ui/dialogs/communities.py:126`, `client/ui/dialogs/communities.py:217-229`, `client/ui/dialogs/communities.py:246-251`, `client/main_window/chat_list.py:1548-1580`, `client/main_window/chat_lo
+- [P134-24](achados/P134.md) A consulta de grupos em comum começa mesmo com a janela de dados já fechada (confirmado) `client/ui/dialogs/common_groups_tab.py:47-54`, `client/ui/dialogs/conversation_data_dialog.py:880-901`
 - [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
