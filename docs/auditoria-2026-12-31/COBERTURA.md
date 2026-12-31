@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 133 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 134 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1857,7 +1857,7 @@ Partes concluídas: 133 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `macos/winzapp_mac/vo_focus_mac.py` linhas 1-231 de 231
 - `macos/winzapp_mac/wake_mac.py` linhas 1-70 de 70
 
-### P162 (native): pendente
+### P162 (native): [concluída, 31 achados](achados/P162.md)
 
 - `native/call_neteq/Cargo.toml` linhas 1-16 de 16
 - `native/call_neteq/src/lib.rs` linhas 1-323 de 323

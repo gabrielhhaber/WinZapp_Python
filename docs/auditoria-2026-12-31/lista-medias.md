@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1273
+# Achados de gravidade média: 1283
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1096
+## Bugs: 1105
 
 ### .serena: 8
 
@@ -1034,6 +1034,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-41](achados/P155.md) Item reservado de segurança (confirmado) `installer/uninstaller.c`
 - [P155-42](achados/P155.md) Item reservado de segurança (provável) `installer/installer.c`
 
+### native: 9
+
+- [P162-01](achados/P162.md) Um arquivo `app_state.db` danificado impede a conta de conectar, embora ele possa ser refeito (confirmado) `neonize_bridge/app_state_mirror.py:81-91`, `neonize_bridge/app_state_mirror.py:176-182`, `neonize_bridge/app_state_mirror.py:300`, `neonize_bridge/server.py:991`
+- [P162-07](achados/P162.md) As mudanças enviadas por `app_state_mirror.send` não levam a data que o resto da ponte passou a exigir (não confirmado) `neonize_bridge/app_state_mirror.py:264-279`, `neonize_bridge/chat_actions.py:42-52`, `neonize_bridge/custom_lists.py:221-243`, `neonize_bridge/chat_archive.py:74-79`, `neonize_bridge/status_privacy.p
+- [P162-11](achados/P162.md) Mensagem de voz totalmente muda sai sem a forma de onda, que o próprio código diz ser exigida pelo Android (provável) `neonize_bridge/audio_message.py:39-55`, `neonize_bridge/audio_message.py:64-71`, `neonize_bridge/audio_message.py:99-102`
+- [P162-12](achados/P162.md) Áudio M4A de gravador de celular vai com o tipo "video/mp4" dentro de uma mensagem de áudio (provável) `neonize_bridge/audio_message.py:84-93`, `neonize_bridge/media_probe.py:182-196`, `neonize_bridge/server.py:3055-3060`, `client/core/audio_transcode.py:295-298`
+- [P162-22](achados/P162.md) Uma falha de rede ao preparar a bancada deixa a construção do neonize travada em todas as tentativas seguintes (confirmado) `neonize_bridge/build_neonize.py:321-332`, `neonize_bridge/build_neonize.py:247-259`, `neonize_bridge/build_neonize.py:377-378`, `neonize_bridge/build_neonize.py:622-637`, `neonize_bridge/prepare.py:1
+- [P162-23](achados/P162.md) Seguir a instrução dada em um conflito de remendo apaga os outros remendos do repositório (confirmado) `neonize_bridge/build_neonize.py:304-318`, `neonize_bridge/build_neonize.py:382-395`, `neonize_bridge/build_neonize.py:205-209`
+- [P162-24](achados/P162.md) `all` joga fora alterações não gravadas da bancada quando um remendo mudou no repositório (confirmado) `neonize_bridge/build_neonize.py:625-631`, `neonize_bridge/build_neonize.py:234-244`, `neonize_bridge/build_neonize.py:262-269`
+- [P162-25](achados/P162.md) `all` constrói a bancada que existir, sem conferir se ela está na versão aprovada (confirmado) `neonize_bridge/build_neonize.py:622-639`, `neonize_bridge/build_neonize.py:362-374`, `winzapp_tools/bridge_build.py:97-122`
+- [P162-26](achados/P162.md) A identidade da construção diz qual whatsmeow e meowcaller o manifesto pede, e não quais foram compilados (confirmado) `neonize_bridge/build_neonize.py:537-549`, `neonize_bridge/neonize_upstream.py:182-189`, `winzapp_tools/bridge_build.py:91-94`
+
 ### neonize_bridge: 108
 
 - [P163-01](achados/P163.md) Durante todo o toque da ligação feita daqui, a pessoa ouve "conectando", e não que o telefone está chamando (confirmado) `neonize_bridge/call_media.py:381-393`, `neonize_bridge/call_media.py:1001-1004`, `client/main_window/calls.py:2277-2285`, `client/core/call_logic.py:52-64`, `client/core/call_tone_player.py:24-30`
@@ -1145,7 +1157,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 177
+## Desempenho: 178
 
 ### client: 8
 
@@ -1344,6 +1356,10 @@ Cada linha leva ao arquivo com o achado completo.
 ### installer: 1
 
 - [P155-16](achados/P155.md) Enquanto a mensagem de sucesso da desinstalação está aberta, um roteiro oculto ocupa um núcleo do processador (confirmado) `installer/uninstaller.c:406-415`, `installer/uninstaller.c:471-475`
+
+### native: 1
+
+- [P162-02](achados/P162.md) Cada entrada do estado é gravada com um commit próprio, sem WAL, e a sincronização completa espera o disco milhares de vezes (confirmado) `neonize_bridge/app_state_mirror.py:81-91`, `neonize_bridge/app_state_mirror.py:102-124`
 
 ### neonize_bridge: 18
 

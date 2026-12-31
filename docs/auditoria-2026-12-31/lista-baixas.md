@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2178
+# Achados de gravidade baixa: 2199
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1867
+## Bugs: 1886
 
 ### .serena: 8
 
@@ -1718,6 +1718,28 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-39](achados/P155.md) A entrada em Aplicativos não tem tamanho nem ícone (confirmado) `installer/installer.c:496-511`
 - [P155-43](achados/P155.md) Item reservado de segurança (não confirmado) `installer/installer.c`
 
+### native: 19
+
+- [P162-03](achados/P162.md) Mutação que o whatsmeow já deu como recebida pode nunca chegar ao espelho, e nada percebe (provável) `neonize_bridge/app_state_mirror.py:315-347`, `neonize_bridge/app_state_mirror.py:144-162`
+- [P162-04](achados/P162.md) Uma mudança antiga pode sobrescrever a nova no espelho, porque os eventos vêm por caminhos sem ordem entre si (provável) `neonize_bridge/app_state_mirror.py:258-288`, `neonize_bridge/app_state_mirror.py:102-124`, `neonize_bridge/app_state_mirror.py:144-153`
+- [P162-05](achados/P162.md) O pedido das listas durante o pareamento pode marcar como completa uma cópia pela metade (provável) `neonize_bridge/app_state_mirror.py:222-231`, `neonize_bridge/app_state_mirror.py:126-137`, `neonize_bridge/app_state_mirror.py:144-156`
+- [P162-06](achados/P162.md) Uma mudança aceita pelo WhatsApp é informada como falha se a busca seguinte falhar (provável) `neonize_bridge/app_state_mirror.py:272-282`, `neonize_bridge/custom_lists.py:223-250`, `neonize_bridge/chat_archive.py:160-161`, `neonize_bridge/status_privacy.py:126-127`
+- [P162-08](achados/P162.md) Avisos de leitura que o celular ainda não aceitou existem só na memória e somem ao fechar (confirmado) `neonize_bridge/app_state_recovery.py:83-116`, `neonize_bridge/server.py:254`, `neonize_bridge/server.py:2125-2187`
+- [P162-09](achados/P162.md) Pedidos de leitura da conta anterior podem ser mandados para a conta nova depois de um novo pareamento (confirmado) `neonize_bridge/app_state_recovery.py:83-116`, `neonize_bridge/server.py:868-889`, `neonize_bridge/server.py:867`
+- [P162-10](achados/P162.md) Uma queda de rede conta como "o telefone não respondeu" e suspende a recuperação por dois minutos (confirmado) `neonize_bridge/app_state_recovery.py:32-51`, `neonize_bridge/server.py:2035-2055`
+- [P162-15](achados/P162.md) Quando alguém muda o recado, o cache pode ser atualizado no endereço errado e o antigo dura até seis horas (provável) `neonize_bridge/contact_events.py:258-268`, `neonize_bridge/about_cache.py:37-48`, `neonize_bridge/profile_privacy.py:197-217`
+- [P162-16](achados/P162.md) Uma falha passageira ao ler o recado é repetida por dez minutos como se fosse recusa (confirmado) `neonize_bridge/about_cache.py:50-54`, `neonize_bridge/profile_privacy.py:205-216`
+- [P162-17](achados/P162.md) O cache de recados cheio descarta quem acabou de ser atualizado e é percorrido inteiro a cada pessoa nova (confirmado) `neonize_bridge/about_cache.py:56-62`
+- [P162-18](achados/P162.md) Um arquivo de segredo danificado ou momentaneamente ilegível derruba a ponte ou troca o segredo (confirmado) `neonize_bridge/authentication.py:53-58`, `neonize_bridge/authentication.py:61-90`, `neonize_bridge/server.py:2459`
+- [P162-19](achados/P162.md) "Contas já pareadas" inclui sessões que nunca foram pareadas ou já foram desvinculadas (confirmado) `neonize_bridge/administration.py:89-96`, `neonize_bridge/administration.py:160-169`, `neonize_bridge/session_backup.py:126-129`, `neonize_bridge/server.py:2494-2502`
+- [P162-20](achados/P162.md) Apagar todos os sites do perfil comercial responde sucesso e não muda nada (confirmado) `neonize_bridge/biz_iq.py:103-114`, `neonize_bridge/catalog_admin.py:211-230`
+- [P162-21](achados/P162.md) Editar só a visibilidade ou as fotos de um produto manda um produto sem nome nem preço (não confirmado) `neonize_bridge/biz_iq.py:67-94`, `neonize_bridge/catalog_admin.py:169-209`
+- [P162-27](achados/P162.md) A cópia de segurança da bancada é uma só, e a segunda apaga a primeira (confirmado) `neonize_bridge/build_neonize.py:234-244`
+- [P162-28](achados/P162.md) A instalação pode apagar metade do pacote quando a DLL do NetEq está em uso (provável) `neonize_bridge/build_neonize.py:568-595`, `client/core/call_neteq.py:19-24`
+- [P162-29](achados/P162.md) `export` ignora alterações não gravadas e diz que exportou (confirmado) `neonize_bridge/build_neonize.py:382-395`
+- [P162-30](achados/P162.md) Um quadro de áudio recusado desliga o NetEq de vez, mesmo quando só o argumento era inválido (confirmado) `native/call_neteq/src/lib.rs:45-77`, `native/call_neteq/src/lib.rs:132-151`, `client/core/call_neteq_buffer.py:167-174`
+- [P162-31](achados/P162.md) O estado mudo do NetEq está ligado e nenhum teste confere o que sai nele (não confirmado) `native/call_neteq/src/lib.rs:23-29`, `native/call_neteq/src/lib.rs:93-112`, `native/call_neteq/src/lib.rs:257-274`
+
 ### neonize_bridge: 195
 
 - [P163-06](achados/P163.md) Ligação que acaba porque a sessão terminou não entra no histórico (confirmado) `neonize_bridge/call_media.py:338-341`, `neonize_bridge/call_media.py:433-444`, `neonize_bridge/call_media.py:561-584`, `neonize_bridge/call_media_ownership.py:185-194`
@@ -1916,7 +1938,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 311
+## Desempenho: 313
 
 ### .serena: 1
 
@@ -2224,6 +2246,11 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P155-19](achados/P155.md) O desinstalador trava a própria janela enquanto apaga os arquivos (confirmado) `installer/uninstaller.c:462-476`, `installer/uninstaller.c:204-255`
 - [P155-32](achados/P155.md) Criar as pastas de novo para cada arquivo custa uma chamada ao disco por nível (confirmado) `installer/zipextract.c:366-382`, `installer/zipextract.c:820-822`
+
+### native: 2
+
+- [P162-13](achados/P162.md) Enviar um áudio carrega o arquivo inteiro na memória e, em MP3, grava outra cópia só para medir a duração (confirmado) `neonize_bridge/audio_message.py:80-98`, `neonize_bridge/media_probe.py:99-131`, `neonize_bridge/media_probe.py:142-149`
+- [P162-14](achados/P162.md) A forma de onda é somada amostra por amostra em Python, depois do envio do arquivo e antes da mensagem (confirmado) `neonize_bridge/audio_message.py:39-55`, `neonize_bridge/audio_message.py:80-102`
 
 ### neonize_bridge: 46
 
