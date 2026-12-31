@@ -294,9 +294,9 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
         references, known = external_models.read_references(app_settings)
         return stored_models_dir, references if known else None
 
-    def _auto_fetch_media(self, msg, media_path, wait=_DOWNLOAD_WAIT_SECONDS) -> bool:
+    def _auto_fetch_media(self, msg, media_path, wait=None) -> bool:
         """Make the audio available on disk, giving an automatic download
-        `wait` seconds to do it first; whether it is."""
+        `wait` seconds (_DOWNLOAD_WAIT_SECONDS) to do it first; whether it is."""
         if self.is_media_cleaned((msg.get("key") or {}).get("id", "")):
             # Removed by the cleanup, and refused aloud for each message asked
             # for by hand; nobody asked for this one.
@@ -305,7 +305,7 @@ class AutoTranscriptionMixin(AutoTranscriptionQueueMixin):
             auto_download_enabled(self.settings) and auto_download_allows(self.settings, msg)
         )
         if will_be_fetched:
-            deadline = time.monotonic() + wait
+            deadline = time.monotonic() + (_DOWNLOAD_WAIT_SECONDS if wait is None else wait)
             while time.monotonic() < deadline:
                 if is_usable_cache_file(media_path):
                     return True
