@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1187
+# Achados de gravidade média: 1196
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1020
+## Bugs: 1029
 
 ### .serena: 8
 
@@ -1000,7 +1000,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
 - [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
 
-### neonize_bridge: 57
+### neonize_bridge: 66
 
 - [P166-03](achados/P166.md) O tempo das mensagens temporárias aceita informação velha por cima da nova (confirmado) `neonize_bridge/chat_timers.py:168-187`
 - [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1311-1325`
@@ -1026,6 +1026,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P170-10](achados/P170.md) Mensagens minhas vindas do histórico aparecem sempre como apenas "enviada" (confirmado) `neonize_bridge/server.py:1837-1853`, `neonize_bridge/own_broadcasts.py:129-143`, `neonize_bridge/store.py:970-994`
 - [P170-15](achados/P170.md) Foto de perfil em JPEG vai no tamanho original, embora a regra dos grupos reduza para 640 (não confirmado) `neonize_bridge/profile_privacy.py:113-126`, `neonize_bridge/profile_privacy.py:251-263`, `neonize_bridge/groups_extra.py:150-162`
 - [P170-18](achados/P170.md) O pacote publicado do neonize seria recusado pelo próprio instalador por conter os avisos de licença do NetEq (confirmado) `neonize_bridge/prepare.py:46`, `neonize_bridge/prepare.py:85-121`, `neonize_bridge/build_neteq.py:12-14`, `neonize_bridge/build_neonize.py:531-536`
+- [P171-01](achados/P171.md) No Neonize, a mensagem agendada que o WhatsApp não conseguiu enviar some da lista sem nenhum aviso (confirmado) `neonize_bridge/scheduled_messages.py:263-266`, `neonize_bridge/scheduled_messages.py:332-336`, `neonize_bridge/store.py:812-817`, `client/core/scheduled_messages.py:15-17`, `client/core/scheduled_mes
+- [P171-02](achados/P171.md) Mensagem agendada enviada com o WinZapp fechado pode nunca aparecer na conversa (provável) `neonize_bridge/scheduled_messages.py:258-262`, `neonize_bridge/scheduled_messages.py:309`, `neonize_bridge/scheduled_messages.py:335`, `neonize_bridge/store.py:827-834`
+- [P171-03](achados/P171.md) Agendamento aceito pelo WhatsApp mas sem resposta a tempo fica fora do banco e não pode ser visto nem cancelado (provável) `neonize_bridge/scheduled_messages.py:174-179`, `neonize_bridge/scheduled_messages.py:321-329`, `neonize_bridge/neonize_patches/neonize/0039-send_raw_message-a-message-with-extra-stanza-nodes-S.patch:
+- [P171-04](achados/P171.md) Mensagem agendada em conversa temporária sai sem o tempo e fica permanente (provável) `neonize_bridge/scheduled_messages.py:93-95`, `neonize_bridge/scheduled_messages.py:144-155`, `neonize_bridge/scheduled_messages.py:321-323`, `neonize_bridge/chat_timers.py:121-147`
+- [P171-05](achados/P171.md) Mensagem que outra pessoa agendou, ou que eu agendei no celular, vira "mensagem incompatível" e nunca é aberta (provável) `neonize_bridge/scheduled_messages.py:34-36`, `neonize_bridge/scheduled_messages.py:255-262`, `neonize_bridge/msgmap.py:421-427`, `neonize_bridge/neonize_patches/whatsmeow/0018-scheduled-messages-the-
+- [P171-12](achados/P171.md) A espera pelas conversas cortadas do iPhone conta o prazo desde o primeiro bloco e acaba antes de o pedido ser feito (confirmado) `neonize_bridge/recent_conversations.py:127-128`, `neonize_bridge/recent_conversations.py:137-145`, `neonize_bridge/server.py:2836-2839`, `docs/traps/sync-completion.md:328-331`
+- [P171-13](achados/P171.md) A primeira resposta do telefone, com no máximo 10 conversas, encerra o pedido das centenas que faltam (confirmado) `neonize_bridge/recent_conversations.py:61-66`, `neonize_bridge/recent_conversations.py:108-114`, `neonize_bridge/server.py:1814-1820`, `docs/traps/sync-completion.md:353-357`
+- [P171-18](achados/P171.md) O código de segurança antigo é mostrado como o atual quando a ponte não descobre o LID, e parece uma interceptação (provável) `neonize_bridge/security_code.py:105-116`, `neonize_bridge/chat_aliases.py:66-90`, `client/main_window/contact_safety.py:17-18`, `client/core/contact_safety.py:47-53`
+- [P171-21](achados/P171.md) Envio recusado por falta de conexão responde "pode estar a caminho" em vez de voltar para a fila (provável) `neonize_bridge/responses.py:40-41`, `neonize_bridge/responses.py:79-97`, `client/core/send_contract.py:123-140`, `client/main_window/sending.py:270-344`
 - [P172-03](achados/P172.md) Bloco do histórico do pareamento desfaz o estado que os eventos ao vivo já tinham dado à conversa (confirmado) `neonize_bridge/server.py:1656-1685`, `neonize_bridge/server.py:1788-1805`, `neonize_bridge/store.py:350-364`
 - [P172-04](achados/P172.md) Mensagem que chega de novo substitui a guardada e perde estrela, edição, apagamento e marca de reproduzida (confirmado) `neonize_bridge/server.py:1099`, `neonize_bridge/server.py:1812`, `neonize_bridge/store.py:568-581`
 - [P172-05](achados/P172.md) Mensagem entregue duas vezes conta duas vezes como não lida (provável) `neonize_bridge/server.py:1098-1114`, `neonize_bridge/store.py:443-452`
