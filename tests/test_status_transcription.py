@@ -350,7 +350,7 @@ def test_a_fresh_audio_status_is_queued_once_under_its_own_key():
     window._maybe_auto_transcribe_status(status)
 
     window.queue.submit.assert_called_once_with(
-        (statuses.STATUS_JID, "s1"), (statuses.STATUS_JID, "s1", status))
+        (statuses.STATUS_JID, "s1"), (statuses.STATUS_JID, "s1", status, None))
 
 
 @pytest.mark.parametrize("status", [

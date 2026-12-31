@@ -876,3 +876,71 @@ def test_the_queue_says_when_it_has_nothing_left():
     queue.submit("a", "a")
     queue.drain()
     assert idle == [True]
+
+
+# -- The button in Settings ---------------------------------------------------
+
+class _Page:
+    """TranscriptionOptionsMixin's button over a stub window; `yes` answers its
+    questions. Truthy like a live dialog."""
+
+    def __init__(self, monkeypatch, found, waiting=0, yes=True, on=True):
+        from ui.dialogs import transcription_options as options
+
+        self._mixin, self.asked, self.calls, self.searches = (
+            options.TranscriptionOptionsMixin, [], [], [])
+        self.main_window = types.SimpleNamespace(
+            settings={"transcription": {auto_queue.SETTING_AUTO_TRANSCRIBE: on}},
+            i18n=types.SimpleNamespace(t=lambda key: key),
+            output=lambda text: self.calls.append(text),
+            untranscribed_waiting=lambda: waiting,
+            drop_untranscribed=lambda: self.calls.append("dropped"),
+            find_untranscribed=found,
+            queue_untranscribed=lambda keys: self.calls.append(list(keys)) or len(keys))
+        self._scan_message = lambda key, **values: self.asked.append((key, values))
+        self._scan_question = lambda key, **values: self.asked.append((key, values)) or yes
+        monkeypatch.setattr(options.threading, "Thread", lambda target, **_kwargs:
+                            types.SimpleNamespace(start=lambda: self.searches.append(target)))
+        monkeypatch.setattr(options.wx, "CallAfter", lambda f, *args: f(*args))
+
+    def _on_untranscribed_found(self, found):
+        self._mixin._on_untranscribed_found(self, found)
+
+    def press(self):
+        self._mixin._on_scan_untranscribed(self, None)
+
+
+def test_the_button_searches_off_the_window_once_and_asks_before_queueing(monkeypatch):
+    page = _Page(monkeypatch, lambda: [(CHAT, "1"), (CHAT, "2")])
+    page.press()
+    page.press()  # still searching: said again, not started again
+    assert page.calls == ["transcription_scan_searching"] * 2 and len(page.searches) == 1
+    page.searches.pop()()
+    assert page.calls[2:] == [[(CHAT, "1"), (CHAT, "2")]]
+    assert page.asked == [("transcription_scan_confirm", {"count": 2}),
+                          ("transcription_scan_queued", {"count": 2})]
+    page.press()
+    assert len(page.searches) == 1  # and it can be pressed again
+
+
+def test_the_button_offers_to_remove_what_still_waits(monkeypatch):
+    for yes, calls in ((True, ["dropped"]), (False, [])):
+        page = _Page(monkeypatch, None, waiting=3, yes=yes)
+        page.press()
+        assert page.asked == [("transcription_scan_remove", {"count": 3})]
+        assert page.calls == calls and page.searches == []
+
+
+def test_the_button_says_why_nothing_was_queued(monkeypatch):
+    def broken():
+        raise OSError("busy")
+
+    for found, said in ((lambda: [], "transcription_scan_none"),
+                        (broken, "transcription_scan_failed")):
+        page = _Page(monkeypatch, found)
+        page.press()
+        page.searches.pop()()
+        assert page.asked == [(said, {})]
+    page = _Page(monkeypatch, None, on=False)
+    page.press()
+    assert page.asked == [("transcription_scan_apply_first", {})] and page.searches == []
