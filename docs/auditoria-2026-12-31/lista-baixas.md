@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2343
+# Achados de gravidade baixa: 2362
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2016
+## Bugs: 2034
 
 ### .: 40
 
@@ -864,8 +864,26 @@ Cada linha leva ao arquivo com o achado completo.
 - [P060-21](achados/P060.md) Remover componentes desliga o botão que está com o foco e fica em silêncio até acabar (provável) `client/ui/dialogs/noise_reducer_dialog.py:195-209`, `client/core/cuda_components/noise_worker_host.py:251-254`
 - [P060-23](achados/P060.md) Um processo que cai ao limpar é reaberto a cada mensagem, e o log da queda é apagado (confirmado) `client/core/cuda_components/noise_worker_host.py:311-318`, `client/core/cuda_components/noise_worker_host.py:139-141`, `client/core/cuda_components/noise_worker.py:90-93`
 
-### client/core/local_history_import: 19
+### client/core/local_history_import: 37
 
+- [P061-11](achados/P061.md) O nome original do documento é ignorado e o que aparece é o do arquivo no telefone, ou nenhum (provável) `client/core/local_history_import/android_reader.py:424-432`, `client/core/local_history_import/android_reader.py:197`, `client/core/local_history_import/android_reader.py:217`
+- [P061-12](achados/P061.md) Documento sem nome é gravado com a palavra inglesa "Document" em qualquer idioma (confirmado) `client/core/local_history_import/canonical.py:106`, `client/ui/conversation_panel/message_rendering.py:524-526`
+- [P061-13](achados/P061.md) Áudio de duração desconhecida é anunciado como tendo zero segundo (confirmado) `client/core/local_history_import/canonical.py:88-93`, `client/ui/conversation_panel/formatting.py:71-86`
+- [P061-14](achados/P061.md) Áudio ou vídeo com mais de 2 horas e 46 minutos aparece com poucos segundos (provável) `client/core/local_history_import/android_reader.py:533-534`
+- [P061-15](achados/P061.md) Toda mensagem enviada importada fica como "Entregue", mesmo que tenha sido lida ou não tenha chegado (confirmado) `client/core/local_history_import/canonical.py:151`, `client/core/local_history_import/android_reader.py:467-484`
+- [P061-16](achados/P061.md) A resposta importada não diz a quem responde, embora o banco traga o autor da citação (confirmado) `client/core/local_history_import/android_reader.py:450-456`, `client/core/local_history_import/android_reader.py:549-550`, `client/core/local_history_import/canonical.py:27-28`, `client/ui/conversati
+- [P061-17](achados/P061.md) Status e canais entram nas contas do backup e levam a mensagem de erro, datas e andamento errados (confirmado) `client/core/local_history_import/android_reader.py:329-333`, `client/core/local_history_import/android_reader.py:349-352`, `client/core/local_history_import/android_reader.py:396-397`, `client/core/l
+- [P061-18](achados/P061.md) A prévia sem filtro conta conversas vazias que não serão importadas (confirmado) `client/core/local_history_import/android_reader.py:1200-1217`, `client/core/local_history_import/android_reader.py:1306-1309`, `client/core/local_history_import/android_reader.py:1388`
+- [P061-19](achados/P061.md) A prévia e a lista acreditam no vínculo de @lid do backup; a importação acredita no da conta (confirmado) `client/core/local_history_import/android_reader.py:358-359`, `client/core/local_history_import/android_reader.py:1192-1193`, `client/core/local_history_import/importer.py:399`, `client/core/local_his
+- [P061-20](achados/P061.md) Digitar 01/01/1970 como data inicial faz os botões de prévia e importar não responderem (confirmado) `client/core/local_history_import/filters.py:136-138`, `client/core/local_history_import/filters.py:47`, `client/core/local_history_import/filters.py:116`
+- [P061-21](achados/P061.md) Datas válidas são recusadas quando o ano ou o separador difere um pouco do formato regional (confirmado) `client/core/local_history_import/filters.py:77-94`, `client/core/local_history_import/filters.py:107-118`
+- [P061-22](achados/P061.md) A busca de conversas do backup repete uma regra que já existe e procura dígitos em ids que não são telefone (confirmado) `client/core/local_history_import/filters.py:260-285`, `client/core/utils.py:137-170`
+- [P061-23](achados/P061.md) Banco do Android danificado aparece como erro genérico (confirmado) `client/core/local_history_import/android_reader.py:889-895`, `client/core/local_history_import/android_reader.py:910-925`, `client/core/local_history_import/android_reader.py:973-977`, `client/core/l
+- [P061-24](achados/P061.md) Arquivo .crypt15 incompleto, ou de formato anterior, é relatado como chave errada (confirmado) `client/core/local_history_import/android_crypt15.py:115-121`, `client/core/local_history_import/android_crypt15.py:197-198`
+- [P061-25](achados/P061.md) Arquivo que não pode ser lido faz o programa pedir a chave de 64 dígitos (confirmado) `client/core/local_history_import/android_reader.py:68-73`, `client/core/local_history_import/android_reader.py:878-880`, `client/core/local_history_import/android_reader.py:966-967`, `client/core/loc
+- [P061-26](achados/P061.md) A chave colada com espaço especial, traço longo ou caractere invisível é recusada (confirmado) `client/core/local_history_import/android_crypt15.py:26-28`
+- [P061-28](achados/P061.md) Banco com as duas tabelas, a nova e a antiga, é lido só pela nova (não confirmado) `client/core/local_history_import/android_reader.py:911-918`, `client/core/local_history_import/android_reader.py:980`, `client/core/local_history_import/android_reader.py:1167`
+- [P061-29](achados/P061.md) Item reservado de segurança (confirmado) `client/core/local_history_import/android_reader.py`
 - [P062-06](achados/P062.md) Falha ao gravar o manifesto é escondida e muda o que o desfazer faz (confirmado) `client/core/local_history_import/importer.py:1211-1220`, `client/core/local_history_import/importer.py:1326-1328`
 - [P062-08](achados/P062.md) Desfazer apaga também mensagens que o WhatsApp entregou depois com o mesmo id (confirmado) `client/core/local_history_import/importer.py:1393-1403`, `client/core/database.py:1209`, `client/core/database.py:1253`
 - [P062-09](achados/P062.md) Desfazer mantém os vínculos de @lid que a importação trouxe (confirmado) `client/core/local_history_import/importer.py:892-897`, `client/core/local_history_import/importer.py:1313-1324`, `client/core/local_history_import/importer.py:1402-1416`
@@ -2080,7 +2098,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 327
+## Desempenho: 328
 
 ### .: 4
 
@@ -2237,8 +2255,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P060-07](achados/P060.md) Salvar outro processador pode esperar, na thread da janela, o modelo terminar de carregar (confirmado) `client/core/cuda_components/noise_worker_host.py:266-267`, `client/core/neural_noise_reduction.py:189-195`, `client/core/neural_noise_reduction.py:220-225`, `client/ui/dialogs/noise_reducer_dialog.py
 - [P060-22](achados/P060.md) Cada seta na lista de processadores mede os componentes duas vezes na thread da janela (confirmado) `client/core/cuda_components/store.py:79-104`, `client/core/cuda_components/store.py:251-259`, `client/ui/dialogs/noise_reducer_dialog.py:121-137`
 
-### client/core/local_history_import: 4
+### client/core/local_history_import: 5
 
+- [P061-27](achados/P061.md) A prévia de um .crypt15 com banco antigo decifra o arquivo duas vezes (confirmado) `client/core/local_history_import/android_reader.py:1398-1399`, `client/core/local_history_import/android_reader.py:878-887`, `client/core/local_history_import/importer.py:636-643`
 - [P062-10](achados/P062.md) Desfazer exige que a cópia inteira esteja boa mesmo quando não vai usá-la (confirmado) `client/core/local_history_import/importer.py:1652-1679`
 - [P062-14](achados/P062.md) Restos .tmp com o banco inteiro ficam na pasta da conta para sempre (confirmado) `client/core/local_history_import/importer.py:230-246`, `client/core/local_history_import/importer.py:1682-1684`, `client/core/local_history_import/importer.py:1274-1283`, `client/core/local_history_i
 - [P062-19](achados/P062.md) A senha do backup é derivada de novo a cada prévia, lista ou importação (confirmado) `client/core/local_history_import/ios_backup_crypto.py:245-273`, `client/core/local_history_import/ios_backup_crypto.py:413-439`

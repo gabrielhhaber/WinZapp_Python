@@ -2,14 +2,14 @@
 
 Commit revisado: `8b35d4efcb6b965d498a16b1f54226cfcf30e965` (main, 31/12/2026). Esta branch só acrescenta esta pasta: nenhum código do programa foi alterado.
 
-Situação: 141 de 190 partes do código e 0 de 40 passadas temáticas concluídas, 3795 achados registrados.
+Situação: 142 de 190 partes do código e 0 de 40 passadas temáticas concluídas, 3824 achados registrados.
 
 ## Por onde começar
 
 - [Gravidade crítica](lista-criticas.md): 4 bugs e 0 de desempenho
 - [Gravidade alta](lista-altas.md): 120 bugs e 9 de desempenho
-- [Gravidade média](lista-medias.md): 1138 bugs e 181 de desempenho
-- [Gravidade baixa](lista-baixas.md): 2016 bugs e 327 de desempenho
+- [Gravidade média](lista-medias.md): 1144 bugs e 185 de desempenho
+- [Gravidade baixa](lista-baixas.md): 2034 bugs e 328 de desempenho
 
 ## Outros arquivos
 

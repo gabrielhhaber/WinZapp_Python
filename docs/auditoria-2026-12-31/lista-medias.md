@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1319
+# Achados de gravidade média: 1329
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1138
+## Bugs: 1144
 
 ### .: 13
 
@@ -440,8 +440,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P060-01](achados/P060.md) Quem já tem a cuBLAS do CUDA Toolkit nunca consegue usar o redutor de ruído em CUDA 12 (confirmado) `client/core/cuda_components/store.py:79-83`, `client/core/cuda_components/store.py:102-104`, `client/core/cuda_components/store.py:139-143`, `client/core/cuda_components/runtime.py:89-94`, `client/co
 - [P060-02](achados/P060.md) Um começo ruim na placa de vídeo vale até fechar o programa, sem aviso, e confirmar as configurações não tenta de novo (confirmado) `client/core/cuda_components/noise_worker_host.py:231`, `client/core/cuda_components/noise_worker_host.py:261-262`, `client/core/cuda_components/noise_worker_host.py:311-318`, `client/ui/dialogs/noise
 
-### client/core/local_history_import: 7
+### client/core/local_history_import: 13
 
+- [P061-04](achados/P061.md) Importar sem mídia grava para sempre documento sem nome, áudio com duração zero e mensagem de voz como áudio comum (confirmado) `client/core/local_history_import/android_reader.py:421-432`, `client/core/local_history_import/android_reader.py:556-576`, `client/core/local_history_import/android_reader.py:806-826`, `client/core/l
+- [P061-05](achados/P061.md) Vários tipos de mensagem do Android são deixados de fora sem nenhum aviso (provável) `client/core/local_history_import/android_reader.py:46-57`, `client/core/local_history_import/android_reader.py:324`, `client/core/local_history_import/android_reader.py:345`, `client/core/local_histo
+- [P061-06](achados/P061.md) Do banco antigo do Android somem contatos, localizações, estrelas e respostas, e todo áudio vira mensagem de voz (provável) `client/core/local_history_import/android_reader.py:745-764`, `client/core/local_history_import/android_reader.py:785-827`
+- [P061-07](achados/P061.md) No banco antigo do Android a mídia é procurada só pelo nome, direto na raiz da pasta, e não é encontrada (provável) `client/core/local_history_import/android_reader.py:745`, `client/core/local_history_import/android_reader.py:807-809`, `client/core/local_history_import/android_reader.py:162-175`
+- [P061-08](achados/P061.md) Fechar a janela durante a leitura deixa o banco do Android decifrado na pasta temporária (confirmado) `client/core/local_history_import/android_reader.py:80-90`, `client/core/local_history_import/android_reader.py:110-127`, `client/core/local_history_import/android_reader.py:966-969`, `client/core/loc
+- [P061-10](achados/P061.md) Menções importadas do Android são lidas como números em vez de nomes (provável) `client/core/local_history_import/android_reader.py:273-280`, `client/core/local_history_import/android_reader.py:536-577`, `client/core/local_history_import/canonical.py:21-31`, `client/ui/conversati
 - [P062-04](achados/P062.md) Qualquer erro do SQLite ao desfazer troca a remoção seletiva pela volta total e apaga mensagens novas (provável) `client/core/local_history_import/importer.py:1418-1423`, `client/core/local_history_import/importer.py:1669-1696`
 - [P062-05](achados/P062.md) Importação interrompida deixa uma cópia que parece desfazer, mas apaga mensagens (confirmado) `client/core/local_history_import/importer.py:813-830`, `client/core/local_history_import/importer.py:1194-1220`, `client/core/local_history_import/importer.py:1488-1499`, `client/core/local_history_i
 - [P062-07](achados/P062.md) Desfazer não remove as mensagens de conversas que mudaram de @lid para o número (confirmado) `client/core/local_history_import/importer.py:1389-1409`, `client/core/database.py:616-727`, `client/core/local_history_import/importer.py:1116`
@@ -1202,7 +1208,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 181
+## Desempenho: 185
 
 ### .: 2
 
@@ -1270,8 +1276,12 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P060-03](achados/P060.md) O processo do redutor fica com a placa de vídeo ligada desde a primeira mensagem de voz até fechar o WinZapp (confirmado) `client/core/cuda_components/noise_worker_host.py:176-189`, `client/core/cuda_components/noise_worker_host.py:300-320`, `client/ui/dialogs/noise_reducer_dialog.py:324-352`, `client/core/model_process.
 
-### client/core/local_history_import: 3
+### client/core/local_history_import: 7
 
+- [P061-01](achados/P061.md) A prévia do Android refaz o índice de @lid para cada conversa do backup, mesmo sem filtro (confirmado) `client/core/local_history_import/android_reader.py:1208-1217`, `client/core/local_history_import/android_reader.py:365-375`, `client/core/local_history_import/android_reader.py:677-681`, `client/core
+- [P061-02](achados/P061.md) Localizar cada arquivo de mídia custa milissegundos e é feito um por um, na prévia e de novo na importação (confirmado) `client/core/local_history_import/android_reader.py:162-175`, `client/core/local_history_import/android_reader.py:205-213`, `client/core/local_history_import/android_reader.py:1373-1386`, `client/core
+- [P061-03](achados/P061.md) Abrir um .crypt15 usa quase dez vezes o tamanho do arquivo em memória, trava as outras threads aos trancos e não pode ser cancelado (confirmado) `client/core/local_history_import/android_crypt15.py:151-161`, `client/core/local_history_import/android_crypt15.py:169-195`, `client/core/local_history_import/android_crypt15.py:200-206`, `client/cor
+- [P061-09](achados/P061.md) A leitura das mensagens ordena o histórico inteiro na memória antes da primeira linha, sem cancelar nem avisar (confirmado) `client/core/local_history_import/android_reader.py:465-497`, `client/core/local_history_import/android_reader.py:751-764`, `client/core/local_history_import/source_db.py:13-23`
 - [P062-18](achados/P062.md) Decifrar o backup e copiar o banco não têm progresso nem cancelamento durante a importação (confirmado) `client/core/local_history_import/importer.py:789-830`, `client/core/local_history_import/importer.py:963-965`, `client/core/local_history_import/ios_backup_crypto.py:339-392`, `client/core/local_hist
 - [P062-20](achados/P062.md) Cada mídia é carregada inteira na memória, com pico de quase quatro vezes o tamanho (confirmado) `client/core/local_history_import/ios_backup_crypto.py:327-336`, `client/core/local_history_import/ios_backup_crypto.py:505-519`, `client/core/local_history_import/importer.py:1269-1279`
 - [P062-21](achados/P062.md) Filtrar por conversas escolhidas reconstrói o índice de @lid para cada conversa (confirmado) `client/core/local_history_import/importer.py:652-654`, `client/core/local_history_import/importer.py:905-907`, `client/core/local_history_import/filters.py:204-217`, `client/core/local_history_import

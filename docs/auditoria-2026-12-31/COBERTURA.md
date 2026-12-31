@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 141 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 142 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -887,7 +887,7 @@ Partes concluídas: 141 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/cuda_components/store.py` linhas 1-275 de 275
 - `client/core/cuda_components/text.py` linhas 1-39 de 39
 
-### P061 (client/core/local_history_import): pendente
+### P061 (client/core/local_history_import): [concluída, 29 achados](achados/P061.md)
 
 - `client/core/local_history_import/__init__.py` linhas 1-118 de 118
 - `client/core/local_history_import/android_crypt15.py` linhas 1-213 de 213
