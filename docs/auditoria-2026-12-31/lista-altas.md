@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 74
+# Achados de gravidade alta: 79
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 68
+## Bugs: 73
 
 ### .serena: 5
 
@@ -78,14 +78,19 @@ Cada linha leva ao arquivo com o achado completo.
 - [P104-04](achados/P104.md) Aceitar a atualização oferecida na abertura apaga a pasta da API enquanto outra conta usa o servidor dela, e sem cópia para voltar atrás (confirmado) `client/main_window/wpp_server.py:780-853`, `client/main_window/updates.py:204-222`, `client/ui/dialogs/api_setup.py:1146-1168`, `client/ui/dialogs/api_setup.py:168`
 - [P104-05](achados/P104.md) Com servidor próprio compartilhado, sair do WinZapp fecha a sessão de outra pessoa que só estava recarregando (confirmado) `client/main_window/wpp_server.py:1719-1748`, `client/api_patches/src/controller/sessionController.ts:492-512`, `client/api_patches/src/controller/sessionController.ts:256-288`
 
-### client/ui/conversation_panel: 12
+### client/ui/conversation_panel: 17
 
+- [P112-04](achados/P112.md) Letras maiúsculas feitas com AltGr+Shift disparam as ações em massa em vez de serem escritas (provável) `client/ui/conversation_panel/accelerators.py:109-113`, `client/ui/conversation_panel/accelerators.py:312-314`, `client/ui/conversation_panel/accelerators.py:365`, `client/ui/conversation_panel/accele
 - [P113-01](achados/P113.md) Conversa aberta por trás do seletor de arquivos faz o anexo ser preparado para a pessoa errada (provável) `client/ui/conversation_panel/attachments.py:72-133`, `client/ui/conversation_panel/attachments.py:140-144`, `client/ui/conversation_panel/attachments.py:333-352`
 - [P113-02](achados/P113.md) Apagar um anexo enquanto o arquivo ainda está sendo copiado para o cache não impede o envio (confirmado) `client/ui/conversation_panel/attachments.py:534-538`, `client/core/message_queue.py:231-243`, `client/ui/conversation_panel/pending_cancel.py:52-90`
 - [P117-01](achados/P117.md) A página antiga que chega do servidor puxa o foco de volta, mesmo que a pessoa já esteja lendo outra mensagem ou escrevendo (confirmado) `client/ui/conversation_panel/history_loading.py:690-701`, `client/ui/conversation_panel/history_loading.py:457-465`, `client/ui/conversation_panel/message_rows.py:66-93`
 - [P118-01](achados/P118.md) Depois de uma sincronização, a lista continua presa aos registros antigos: edição, lida e entregue deixam de aparecer na conversa aberta (confirmado) `client/ui/conversation_panel/list_refresh.py:834-890`, `client/ui/conversation_panel/list_refresh.py:979-1093`, `client/ui/conversation_panel/list_refresh.py:1113-1122`, `client/main_window/backfill.
 - [P118-02](achados/P118.md) Convites de grupo e de canal nunca ficam na conversa: a linha aparece ao vivo e some, ou não aparece (confirmado) `client/ui/conversation_panel/message_rendering.py:785-830`, `client/ui/conversation_panel/list_refresh.py:1265-1267`, `client/core/group_invites.py:25-26`, `client/core/channel_invites.py:25-27`, `cl
 - [P118-03](achados/P118.md) Uma edição em qualquer conversa regrava todas as linhas da conversa aberta, e o leitor de telas pode reler a mensagem em foco (provável) `client/ui/conversation_panel/list_refresh.py:253-280`, `client/main_window/message_events.py:462-468`, `client/ui/conversation_panel/message_list.py:882-890`, `client/main_window/old_sticker_packs.py
+- [P120-01](achados/P120.md) Editar uma mensagem com link coloca o título e a descrição da prévia dentro do texto, e salvar manda isso para o contato (confirmado) `client/ui/conversation_panel/message_actions.py:359-363`, `client/ui/conversation_panel/message_actions.py:389`, `client/ui/conversation_panel/message_rendering.py:492-512`, `client/core/utils.py:984
+- [P121-01](achados/P121.md) Chegar à primeira linha por um salto deixa o foco numa mensagem e a seleção em outra, e o próximo comando age na mensagem errada (confirmado) `client/ui/conversation_panel/message_list.py:1081-1085`, `client/ui/conversation_panel/message_list.py:994-997`, `client/ui/conversation_panel/message_list.py:1170-1172`, `client/ui/conversation_pane
+- [P121-02](achados/P121.md) Shift+Seta para cima até a primeira linha marca uma mensagem antiga que a pessoa não ouviu, no lugar da mensagem em foco (confirmado) `client/ui/conversation_panel/message_list.py:896-910`, `client/ui/conversation_panel/message_list.py:1024-1028`, `client/ui/conversation_panel/message_list.py:591-600`
+- [P121-03](achados/P121.md) No modo caixa de lista, os saltos feitos pelo WinZapp não atualizam links, botões, reações, leitura nem histórico (confirmado) `client/ui/conversation_panel/message_list.py:900-902`, `client/ui/conversation_panel/message_list.py:995-997`, `client/ui/conversation_panel/message_list.py:1083-1091`, `client/ui/conversation_panel/
 - [P122-01](achados/P122.md) “Ir para a mensagem citada” chama um método do banco que não existe e nunca acha uma mensagem fora da lista (confirmado) `client/ui/conversation_panel/message_menu.py:860-867`, `client/core/database_bridge.py:344`, `tests/test_goto_quoted_history.py:13-20`
 - [P122-26](achados/P122.md) Item reservado de segurança (confirmado) `client/ui/conversation_panel/message_menu.py`
 - [P123-01](achados/P123.md) Mensagem apagada volta para a lista quando a pessoa passa de novo pelos resultados da pesquisa (confirmado) `client/ui/conversation_panel/message_search.py:213-232`, `client/ui/conversation_panel/message_search.py:264-289`, `client/ui/conversation_panel/pinned_messages.py:356-376`, `client/ui/conversation_p

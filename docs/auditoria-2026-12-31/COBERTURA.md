@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 69 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -89,7 +89,7 @@ Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou
 
 - `client/main.py` linhas 1-2210 de 2210
 
-### P009 (client): pendente
+### P009 (client): [concluída, 38 achados](achados/P009.md)
 
 - `client/node_coord.py` linhas 1-237 de 237
 - `client/node_download_config.py` linhas 1-9 de 9
@@ -103,7 +103,7 @@ Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/update_channel_choice.py` linhas 1-103 de 103
 - `client/update_coord.py` linhas 1-785 de 785
 
-### P010 (client): pendente
+### P010 (client): [concluída, 29 achados](achados/P010.md)
 
 - `client/update_node_kill.py` linhas 1-210 de 210
 - `client/update_on_exit.py` linhas 1-174 de 174
@@ -1316,7 +1316,7 @@ Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/voice_nr_model_offer.py` linhas 1-35 de 35
 - `client/ui/whatsapp_layout.py` linhas 1-665 de 665
 
-### P112 (client/ui/conversation_panel): pendente
+### P112 (client/ui/conversation_panel): [concluída, 22 achados](achados/P112.md)
 
 - `client/ui/conversation_panel/__init__.py` linhas 1-119 de 119
 - `client/ui/conversation_panel/accelerators.py` linhas 1-505 de 505
@@ -1391,7 +1391,7 @@ Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/media_paths.py` linhas 1-260 de 260
 - `client/ui/conversation_panel/mentions.py` linhas 1-544 de 544
 
-### P120 (client/ui/conversation_panel): pendente
+### P120 (client/ui/conversation_panel): [concluída, 26 achados](achados/P120.md)
 
 - `client/ui/conversation_panel/message_accels.py` linhas 1-668 de 668
 - `client/ui/conversation_panel/message_actions.py` linhas 1-609 de 609
@@ -1399,7 +1399,7 @@ Partes concluídas: 64 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/ui/conversation_panel/message_drafts.py` linhas 1-117 de 117
 - `client/ui/conversation_panel/message_labels.py` linhas 1-70 de 70
 
-### P121 (client/ui/conversation_panel): pendente
+### P121 (client/ui/conversation_panel): [concluída, 20 achados](achados/P121.md)
 
 - `client/ui/conversation_panel/message_list.py` linhas 1-1249 de 1249
 - `client/ui/conversation_panel/message_list_proxy.py` linhas 1-114 de 114
