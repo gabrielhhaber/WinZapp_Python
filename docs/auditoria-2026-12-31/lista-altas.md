@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 103
+# Achados de gravidade alta: 105
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 96
+## Bugs: 97
 
 ### .serena: 5
 
@@ -98,9 +98,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P106-03](achados/P106.md) Quando o envio de um status de voz falha, a gravação é perdida (confirmado) `client/status_tab/status_voice.py:430-454`, `client/status_tab/status_voice.py:484-500`, `client/status_tab/status_voice.py:501-567`, `client/status_tab/unsent_status.py:1-14`
 - [P106-04](achados/P106.md) Item reservado de segurança (provável) `client/status_tab/status_rules.py`
 
-### client/ui: 1
+### client/ui: 2
 
 - [P108-01](achados/P108.md) No macOS e no Linux, marcar com Espaço muda só o desenho em várias listas: a escolha não é guardada (confirmado) `client/ui/listbox_list_ctrl.py:441-447`, `client/core/checklist_control.py:110-129`, `client/ui/dialogs/checked_order_list.py:51-82`, `client/ui/dialogs/schedule_chats_dialog.py:90-118`, `client/ui/d
+- [P109-01](achados/P109.md) Passar de um status para outro no visualizador não diz qual status está na tela (provável) `client/ui/media_viewer.py:415-453`, `client/ui/media_viewer.py:534-565`, `client/status_tab/status_viewer.py:138-146`, `client/status_tab/status_viewer.py:220-333`
 
 ### client/ui/conversation_panel: 25
 
@@ -130,7 +131,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-01](achados/P128.md) Microfone ligado depois da primeira gravação não é usado, e tirar o microfone padrão pode impedir gravar até reiniciar (provável) `client/ui/conversation_panel/voice_recording.py:274-276`, `client/ui/conversation_panel/voice_recording.py:400-425`, `client/core/portaudio_session.py:40-43`, `client/status_tab/status_voice.py:103-1
 - [P129-01](achados/P129.md) Falha ao gravar o WAV temporário deixa a mensagem de voz "enviando" para sempre, sem aviso (confirmado) `client/ui/conversation_panel/voice_recording.py:2567-2591`, `client/ui/conversation_panel/voice_recording.py:2712-2719`, `client/core/ordered_dispatch.py:62-66`
 
-## Desempenho: 7
+## Desempenho: 8
 
 ### .serena: 1
 
@@ -143,6 +144,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P090-02](achados/P090.md) Downloads de mídia ao vivo ocupam as mesmas quatro threads que gravam as mensagens no banco (confirmado) `client/main_window/message_events.py:1316`, `client/main.py:1105-1107`, `client/core/message_insert.py:58`, `client/main_window/media.py:346-388`
 - [P102-03](achados/P102.md) Trocar para uma conta que está fechada trava a janela por mais de 3 segundos (confirmado) `client/main_window/window_chrome.py:620-652`, `client/main_window/window_chrome.py:728-730`, `client/account_launcher.py:59-73`, `client/ipc.py:569-585`, `client/ipc.py:658-667`
 - [P104-03](achados/P104.md) O download do navegador e o conserto do npm rodam antes da janela, na thread principal, sem diálogo nem fala, por até 30 minutos ou sem limite (confirmado) `client/main_window/wpp_server.py:317-326`, `client/main_window/wpp_server.py:571-580`, `client/main_window/wpp_server.py:349-358`, `client/main.py:840-846`
+
+### client/ui: 1
+
+- [P109-04](achados/P109.md) O vídeo é ampliado com o filtro mais lento, quadro a quadro, na thread da janela (provável) `client/ui/media_viewer.py:40-51`, `client/ui/media_viewer.py:66-87`, `client/core/video_player.py:856-915`, `client/core/video_player.py:299-301`
 
 ### client/ui/conversation_panel: 1
 

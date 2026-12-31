@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 105 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -390,7 +390,7 @@ Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/classic_noise_reduction.py` linhas 1-154 de 154
 - `client/core/classic_sounds_download.py` linhas 1-246 de 246
 
-### P032 (client/core): pendente
+### P032 (client/core): [concluída, 23 achados](achados/P032.md)
 
 - `client/core/clipboard_files.py` linhas 1-96 de 96
 - `client/core/closing_notice.py` linhas 1-140 de 140
@@ -493,7 +493,7 @@ Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/listed_chats.py` linhas 1-25 de 25
 - `client/core/live_translation.py` linhas 1-455 de 455
 
-### P037 (client/core): pendente
+### P037 (client/core): [concluída, 25 achados](achados/P037.md)
 
 - `client/core/live_translation_languages.py` linhas 1-34 de 34
 - `client/core/live_translation_playout.py` linhas 1-225 de 225
@@ -543,7 +543,7 @@ Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/message_time.py` linhas 1-51 de 51
 - `client/core/message_translation.py` linhas 1-474 de 474
 
-### P039 (client/core): pendente
+### P039 (client/core): [em andamento, 33 achados](achados/P039.md)
 
 - `client/core/meta_ai.py` linhas 1-157 de 157
 - `client/core/misfiled_group_repair.py` linhas 1-160 de 160
@@ -765,7 +765,7 @@ Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declaro
 
 - `client/core/utils.py` linhas 1-2421 de 2421
 
-### P051 (client/core): [em andamento, 26 achados](achados/P051.md)
+### P051 (client/core): [concluída, 27 achados](achados/P051.md)
 
 - `client/core/vb_chat_announcement.py` linhas 1-58 de 58
 - `client/core/vcard_payload.py` linhas 1-63 de 63
@@ -1288,7 +1288,7 @@ Partes concluídas: 101 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/list_column_fit.py` linhas 1-41 de 41
 - `client/ui/listbox_list_ctrl.py` linhas 1-478 de 478
 
-### P109 (client/ui): pendente
+### P109 (client/ui): [concluída, 35 achados](achados/P109.md)
 
 - `client/ui/media_viewer.py` linhas 1-905 de 905
 - `client/ui/modal_utils.py` linhas 1-33 de 33
