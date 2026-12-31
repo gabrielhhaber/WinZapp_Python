@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2512
+# Achados de gravidade baixa: 2533
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2171
+## Bugs: 2192
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 121
+### client/ui/dialogs: 142
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -1894,6 +1894,27 @@ Cada linha leva ao arquivo com o achado completo.
 - [P130-32](achados/P130.md) Buscar modelos, testar a conexão e ocultar a chave não dizem nada ao começar (confirmado) `client/ui/dialogs/ai_provider_models.py:83-89`, `client/ui/dialogs/ai_local_provider_dialog.py:230-238`, `client/ui/dialogs/ai_local_provider_dialog.py:288-300`
 - [P130-33](achados/P130.md) A chave do servidor local pode voltar ou sumir ao mudar o endereço e desfazer a mudança (confirmado) `client/ui/dialogs/ai_local_provider_dialog.py:61-68`, `client/ui/dialogs/ai_local_provider_dialog.py:264-274`, `client/ui/dialogs/ai_local_settings.py:44-60`
 - [P130-34](achados/P130.md) A referência da IA diz que recusar o consentimento fecha a janela, e não fecha (confirmado) `docs/reference/ai-media.md:380-381`, `client/ui/dialogs/ai_result_dialog.py:494-497`
+- [P131-06](achados/P131.md) Um modelo inválido é aceito na janela do provedor e recusado depois, com um texto que culpa o provedor (confirmado) `client/ui/dialogs/ai_settings_page.py:321-331`, `client/ui/dialogs/ai_settings_page.py:607-630`, `client/ui/dialogs/ai_settings_page.py:754-761`, `client/core/ai_media/config.py:352-368`
+- [P131-07](achados/P131.md) Qualquer falha ao gravar as preferências de IA é atribuída às chaves e sugere redefini-las (confirmado) `client/ui/dialogs/ai_settings_page.py:762-855`, `client/app_settings.py:289-302`
+- [P131-09](achados/P131.md) Uma resposta de várias linhas entra no campo de mensagem sem as quebras que o leitor de telas precisa (provável) `client/ui/dialogs/ai_writing_dialog.py:230-243`, `client/core/utils.py:275-295`
+- [P131-10](achados/P131.md) Recusar um consentimento na ajuda de escrita fecha a janela e apaga a instrução digitada (confirmado) `client/ui/dialogs/ai_text_result_dialog.py:207-213`, `client/ui/dialogs/ai_writing_dialog.py:67-70`, `client/ui/dialogs/ai_result_dialog.py:494-497`
+- [P131-12](achados/P131.md) A falha de um único provedor na ajuda de escrita é contada como falha de vários e fala em mídia (confirmado) `client/ui/dialogs/ai_text_result_dialog.py:198-202`, `client/ui/dialogs/ai_result_dialog.py:54-75`, `client/core/ai_media/service.py:437-440`
+- [P131-13](achados/P131.md) Executar a instrução própria com o campo vazio pede "uma pergunta com até 2.000 caracteres" (confirmado) `client/ui/dialogs/ai_writing_dialog.py:95-98`, `client/ui/dialogs/ai_writing_dialog.py:133-134`, `client/core/ai_media/writing.py:24`
+- [P131-14](achados/P131.md) Copiar a resposta da IA não confirma que copiou (confirmado) `client/ui/dialogs/ai_result_window.py:25-28`, `client/ui/conversation_panel/translation_actions.py:419`, `client/ui/dialogs/group_invitation_dialog.py:164-166`
+- [P131-15](achados/P131.md) Apagar a chave no campo do provedor online não a remove, ao contrário do servidor local (confirmado) `client/ui/dialogs/ai_settings_page.py:250-259`, `client/ui/dialogs/ai_settings_page.py:321-331`, `client/ui/dialogs/ai_settings_page.py:612-619`, `client/ui/dialogs/ai_local_settings.py:44-60`
+- [P131-16](achados/P131.md) Remover uma chave ou redefinir todas não diz nada, e a redefinição não avisa que falta aplicar (confirmado) `client/ui/dialogs/ai_settings_page.py:293-300`, `client/ui/dialogs/ai_settings_page.py:653-661`
+- [P131-17](achados/P131.md) A redefinição das chaves de IA também apaga as da tradução e desliga a tradução automática, sem dizer (confirmado) `client/ui/dialogs/ai_settings_page.py:653-661`, `client/ui/dialogs/ai_settings_page.py:807-824`, `client/core/ai_credentials.py:402`, `client/core/ai_credentials.py:411-428`
+- [P131-18](achados/P131.md) A pergunta de redefinir as chaves mostra um "&" no meio do título (confirmado) `client/ui/dialogs/ai_settings_page.py:654`
+- [P131-19](achados/P131.md) O aviso de privacidade da página diz que legendas não são enviadas, mas a mesma página permite enviá-las (confirmado) `client/ui/dialogs/ai_settings_page.py:427-429`, `client/ui/dialogs/ai_settings_page.py:544-545`, `client/ui/dialogs/ai_kinds_checklists.py:61-69`
+- [P131-20](achados/P131.md) A pergunta da IA automática fala de voz, imagens, figurinhas e vídeos mesmo quando só um deles foi ligado (confirmado) `client/ui/dialogs/ai_settings_page.py:706-729`
+- [P131-21](achados/P131.md) Mover um provedor não diz a posição nova (confirmado) `client/ui/dialogs/ai_settings_page.py:581-590`, `client/ui/dialogs/ai_routes_options.py:211-225`, `client/ui/dialogs/new_poll_dialog.py:171-183`
+- [P131-22](achados/P131.md) A visão geral do uso escreve "1 respostas, 1 falhas" (confirmado) `client/ui/dialogs/ai_usage_options.py:16-23`
+- [P131-23](achados/P131.md) Na resposta em fluxo, o cursor de quem lê perto do fim é puxado para trás a cada atualização (provável) `client/ui/dialogs/ai_result_streaming.py:77-88`, `client/core/wrapped_text.py:105-114`
+- [P131-24](achados/P131.md) Se a resposta em fluxo falha ou é cancelada, a posição de leitura volta ao começo (confirmado) `client/ui/dialogs/ai_result_streaming.py:90-94`, `client/ui/dialogs/ai_result_streaming.py:12-16`
+- [P131-25](achados/P131.md) Quando o provedor falha no meio do fluxo, a espera pelo seguinte fica em silêncio e a situação diz que a resposta está chegando (confirmado) `client/ui/dialogs/ai_result_streaming.py:63-75`, `client/core/ai_media/streaming.py:327-333`, `client/core/ai_media/service.py:422-439`
+- [P131-26](achados/P131.md) Durante "Executar novamente" em fluxo, Copiar entrega a resposta antiga, que não está mais na tela (confirmado) `client/ui/dialogs/ai_result_window.py:25-28`, `client/ui/dialogs/ai_result_streaming.py:49-51`, `client/ui/dialogs/ai_result_dialog.py:427`
+- [P131-27](achados/P131.md) O aviso de que a junção das partes do resumo falhou some depois de uma nova tentativa sem sucesso (confirmado) `client/ui/dialogs/ai_summary_parts.py:37-44`, `client/ui/dialogs/ai_summary_parts.py:61`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:602-606`, `client/ui/
+- [P131-28](achados/P131.md) Depois de trocar o idioma com Aplicar, as janelas de rotas e de uso ficam com o OK no idioma antigo (confirmado) `client/ui/dialogs/ai_settings_page.py:407-418`, `client/ui/dialogs/ai_settings_page.py:519-547`, `client/ui/dialogs/ai_routes_options.py:227-241`, `client/ui/dialogs/settings_pages.py:80-93`
 - [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
 - [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
 - [P135-10](achados/P135.md) Depois do erro ao iniciar o QR, a janela diz que está gerando o código e 25 segundos depois avisa outra falha (confirmado) `client/ui/dialogs/connect.py:1108-1110`, `client/ui/dialogs/connect.py:934-962`

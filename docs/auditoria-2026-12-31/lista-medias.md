@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1404
+# Achados de gravidade média: 1411
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1212
+## Bugs: 1219
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 72
+### client/ui/dialogs: 79
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1081,6 +1081,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P130-19](achados/P130.md) "Executar novamente" depois de uma análise rápida faz uma descrição, e não a mesma análise (confirmado) `client/ui/dialogs/ai_result_dialog.py:457-466`, `client/ui/dialogs/ai_result_dialog.py:468-475`, `client/ui/dialogs/ai_media_modes.py:55-77`
 - [P130-20](achados/P130.md) Ao ler um PDF no computador, o aviso de páginas sem texto ou não lidas não é falado (confirmado) `client/ui/dialogs/ai_local_actions.py:180-186`, `client/ui/dialogs/ai_local_actions.py:72-87`, `client/ui/dialogs/ai_result_dialog.py:610-618`
 - [P130-22](achados/P130.md) O botão acionado é desativado com o foco nele, e nada devolve o foco quando a resposta chega (provável) `client/ui/dialogs/ai_result_dialog.py:409-431`, `client/ui/dialogs/ai_result_dialog.py:562-618`, `client/ui/dialogs/ai_local_actions.py:26-40`, `client/ui/dialogs/ai_provider_models.py:33-46`, `clien
+- [P131-01](achados/P131.md) Voltar uma tarefa para a ordem geral de provedores se desfaz ao reabrir a janela de rotas (confirmado) `client/ui/dialogs/ai_routes_options.py:48`, `client/ui/dialogs/ai_routes_options.py:93-98`, `client/ui/dialogs/ai_routes_options.py:110-119`, `client/ui/dialogs/ai_routes_options.py:243-249`, `client
+- [P131-02](achados/P131.md) A IA automática pode ficar ligada sem nenhum provedor que possa usar, e nada avisa (confirmado) `client/ui/dialogs/ai_settings_page.py:696-731`, `client/ui/dialogs/ai_settings_page.py:751-863`, `client/ui/dialogs/transcription_options.py:278-287`, `client/core/ai_media/auto.py:117-122`, `client/
+- [P131-03](achados/P131.md) O consentimento da IA automática dado junto com uma redefinição é descartado, e o que foi revogado volta no Aplicar seguinte (confirmado) `client/ui/dialogs/ai_settings_page.py:426`, `client/ui/dialogs/ai_settings_page.py:716-729`, `client/ui/dialogs/ai_settings_page.py:766-805`, `client/ui/dialogs/ai_settings_page.py:856-859`
+- [P131-04](achados/P131.md) Esconder o botão "Executar novamente" esconde também o único botão que executa a ajuda de escrita (confirmado) `client/ui/dialogs/ai_text_result_dialog.py:66-67`, `client/ui/dialogs/ai_text_result_dialog.py:157-166`, `client/ui/dialogs/ai_writing_dialog.py:58-73`, `client/core/button_visibility.py:153-155`, `c
+- [P131-05](achados/P131.md) Quando as configurações de IA não podem ser salvas, OK e Aplicar não dizem nada (confirmado) `client/ui/dialogs/ai_settings_page.py:458-469`, `client/ui/dialogs/ai_settings_page.py:758-761`, `client/ui/dialogs/ai_settings_page.py:849-855`, `client/ui/dialogs/settings_dialog.py:4447-4450`
+- [P131-08](achados/P131.md) O texto posto no campo por "Substituir rascunho" se perde se o programa fechar, e o rascunho antigo volta (confirmado) `client/ui/dialogs/ai_writing_dialog.py:224-243`, `client/ui/conversation_panel/composer.py:231-272`, `client/ui/conversation_panel/draft_persistence.py:58-102`, `client/ui/conversation_panel/draft_pe
+- [P131-11](achados/P131.md) A janela de ajuda de escrita tem as mesmas falhas de Esc, foco e cancelamento já vistas na janela de mídia (confirmado) `client/ui/dialogs/ai_text_result_dialog.py:174-196`, `client/ui/dialogs/ai_text_result_dialog.py:275-282`, `client/ui/dialogs/ai_writing_dialog.py:89-101`
 - [P135-04](achados/P135.md) Enter no campo do número inicia outro pareamento mesmo com um em andamento (confirmado) `client/ui/dialogs/connect.py:607-609`, `client/ui/dialogs/connect.py:1386-1417`
 - [P135-07](achados/P135.md) Depois de um pareamento que deu certo, dispensar a janela de reconexão na mesma execução destrói a sessão que devia ser preservada (confirmado) `client/ui/dialogs/connect.py:1029`, `client/ui/dialogs/connect.py:1515-1516`, `client/ui/dialogs/connect.py:801`, `client/ui/dialogs/connect.py:2212-2217`, `client/ui/dialogs/connect.py:870`
 - [P135-09](achados/P135.md) Falha do WebSocket no modo QR abre uma segunda janela de conexão dentro da primeira, e a primeira nunca fecha (confirmado) `client/ui/dialogs/connect.py:1069-1075`, `client/ui/dialogs/connect.py:949-962`, `client/ui/dialogs/connect.py:551`, `client/core/websocket_client.py:885-897`
