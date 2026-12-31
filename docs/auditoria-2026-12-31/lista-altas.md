@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 129
+# Achados de gravidade alta: 133
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 120
+## Bugs: 124
 
 ### .serena: 5
 
@@ -44,11 +44,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P051-01](achados/P051.md) Tocar um GIF ou vídeo sem som reinicia a saída de áudio, e quem escolheu um aparelho ouve que ele falhou e perde a escolha (confirmado) `client/core/video_player.py:492-561`, `client/core/video_player.py:305-338`, `client/core/sound_system.py:774-831`, `client/core/sound_system.py:480-494`, `client/core/sound_system.py:737-762`
 - [P053-01](achados/P053.md) Desvincular pelo celular pode abrir dois avisos, e o segundo a ser fechado apaga o pareamento que a pessoa acabou de refazer (provável) `client/core/websocket_client.py:728-824`, `client/main_window/account_link.py:981-1055`, `client/main_window/connection.py:2242-2311`, `client/connection_state.py:83`
 
-### client/core/local_history_import: 3
+### client/core/local_history_import: 7
 
 - [P062-01](achados/P062.md) Com WhatsApp e WhatsApp Business no mesmo iPhone, só o Business é lido, sem aviso (confirmado) `client/core/local_history_import/ios_backup_crypto.py:594-609`, `client/core/local_history_import/ios_backup_crypto.py:656-657`, `client/core/local_history_import/ios_backup_crypto.py:677-679`
 - [P062-02](achados/P062.md) O WAL de um aplicativo pode ser aplicado ao banco do outro e pôr mensagens no contato errado (confirmado) `client/core/local_history_import/ios_backup_crypto.py:645-665`, `client/core/local_history_import/ios_backup_crypto.py:685-721`, `client/core/local_history_import/ios_backup_crypto.py:726-749`
 - [P062-03](achados/P062.md) Um único arquivo de mídia com problema derruba a importação inteira (confirmado) `client/core/local_history_import/importer.py:1269-1282`, `client/core/local_history_import/importer.py:1079-1082`, `client/core/local_history_import/importer.py:1126-1129`, `client/core/local_history
+- [P063-01](achados/P063.md) Na pasta extraída do iPhone, a mídia guardada em Message/Media nunca é encontrada (confirmado) `client/core/local_history_import/ios_reader.py:294-301`, `client/core/local_history_import/ios_reader.py:323-332`, `client/core/local_history_import/ios_backup_crypto.py:818-835`
+- [P063-02](achados/P063.md) Mensagens do iPhone que têm link são deixadas de fora sem aviso (provável) `client/core/local_history_import/ios_reader.py:53-62`, `client/core/local_history_import/ios_reader.py:482`, `client/core/local_history_import/ios_reader.py:501`, `client/core/local_history_import/io
+- [P063-03](achados/P063.md) Importar uma conversa exportada duplica todas as mensagens que o WinZapp já tem (confirmado) `client/core/local_history_import/txt_export_reader.py:274-276`, `client/core/local_history_import/jid_normalize.py:205-223`, `client/core/local_history_import/importer.py:1031-1063`
+- [P063-04](achados/P063.md) A conversa exportada do Android entra com as mensagens do mesmo minuto embaralhadas (confirmado) `client/core/local_history_import/txt_export_reader.py:244`, `client/core/local_history_import/txt_export_reader.py:252-276`, `client/core/database.py:797`, `client/core/database.py:817`, `client/ui/c
 
 ### client/data: 2
 

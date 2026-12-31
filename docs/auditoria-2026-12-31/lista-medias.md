@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1329
+# Achados de gravidade média: 1345
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1144
+## Bugs: 1158
 
 ### .: 13
 
@@ -440,7 +440,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P060-01](achados/P060.md) Quem já tem a cuBLAS do CUDA Toolkit nunca consegue usar o redutor de ruído em CUDA 12 (confirmado) `client/core/cuda_components/store.py:79-83`, `client/core/cuda_components/store.py:102-104`, `client/core/cuda_components/store.py:139-143`, `client/core/cuda_components/runtime.py:89-94`, `client/co
 - [P060-02](achados/P060.md) Um começo ruim na placa de vídeo vale até fechar o programa, sem aviso, e confirmar as configurações não tenta de novo (confirmado) `client/core/cuda_components/noise_worker_host.py:231`, `client/core/cuda_components/noise_worker_host.py:261-262`, `client/core/cuda_components/noise_worker_host.py:311-318`, `client/ui/dialogs/noise
 
-### client/core/local_history_import: 13
+### client/core/local_history_import: 27
 
 - [P061-04](achados/P061.md) Importar sem mídia grava para sempre documento sem nome, áudio com duração zero e mensagem de voz como áudio comum (confirmado) `client/core/local_history_import/android_reader.py:421-432`, `client/core/local_history_import/android_reader.py:556-576`, `client/core/local_history_import/android_reader.py:806-826`, `client/core/l
 - [P061-05](achados/P061.md) Vários tipos de mensagem do Android são deixados de fora sem nenhum aviso (provável) `client/core/local_history_import/android_reader.py:46-57`, `client/core/local_history_import/android_reader.py:324`, `client/core/local_history_import/android_reader.py:345`, `client/core/local_histo
@@ -455,6 +455,20 @@ Cada linha leva ao arquivo com o achado completo.
 - [P062-17](achados/P062.md) Fechar a janela durante a leitura deixa o banco decifrado do iPhone na pasta temporária (confirmado) `client/core/local_history_import/ios_backup_crypto.py:72-109`, `client/core/local_history_import/ios_backup_crypto.py:531`, `client/core/local_history_import/ios_backup_crypto.py:705-721`, `client/co
 - [P062-22](achados/P062.md) Ler backup sem senha cria arquivos dentro do backup da Apple e falha em pasta somente leitura (confirmado) `client/core/local_history_import/ios_backup_crypto.py:590`, `client/core/local_history_import/ios_backup_crypto.py:695-700`, `client/core/local_history_import/ios_backup_crypto.py:734-735`, `client/c
 - [P062-36](achados/P062.md) Item reservado de segurança (confirmado) `client/core/local_history_import/importer.py`
+- [P063-05](achados/P063.md) Sem o próprio nome, ou com ele escrito diferente, tudo o que a pessoa escreveu entra como mensagem do contato (confirmado) `client/core/local_history_import/txt_export_reader.py:236`, `client/core/local_history_import/txt_export_reader.py:257-258`, `client/core/local_history_import/ui_helpers.py:458-466`, `client/ui/conve
+- [P063-06](achados/P063.md) A janela de importação procura o nome das conversas em um método que não existe (confirmado) `client/core/local_history_import/ui_helpers.py:307`, `client/core/local_history_import/ui_helpers.py:320-333`, `client/main_window/identity.py:828-917`, `client/ui/dialogs/local_history_import_dialog
+- [P063-07](achados/P063.md) Conversas com o mesmo nome são iguais na lista de destino, e a importação pode ir para a pessoa errada (confirmado) `client/core/local_history_import/ui_helpers.py:289-291`, `client/ui/dialogs/local_history_import_dialog.py:201-204`
+- [P063-08](achados/P063.md) Importar do iPhone sem mídia grava contatos sem nome e sem cartão e localizações sem coordenadas (confirmado) `client/core/local_history_import/ios_reader.py:634-644`, `client/core/local_history_import/ios_reader.py:773-797`
+- [P063-09](achados/P063.md) A legenda de fotos e vídeos do iPhone se perde (provável) `client/core/local_history_import/ios_reader.py:638`, `client/core/local_history_import/ios_reader.py:744-746`, `client/core/local_history_import/ios_reader.py:205-211`, `client/core/local_history_imp
+- [P063-10](achados/P063.md) As respostas do iPhone são importadas sem a mensagem citada (não confirmado) `client/core/local_history_import/ios_reader.py:646-652`, `client/core/local_history_import/ios_reader.py:791-792`
+- [P063-11](achados/P063.md) Enquete, visualização única e outros tipos do iPhone somem sem que nada diga (provável) `client/core/local_history_import/ios_reader.py:482`, `client/core/local_history_import/ios_reader.py:501`, `client/core/local_history_import/ios_reader.py:708`, `client/core/local_history_import/ios_
+- [P063-12](achados/P063.md) Conversa exportada com data em árabe, com "p. m.", com ponto na hora ou começando pelo ano é recusada (confirmado) `client/core/local_history_import/txt_export_reader.py:25-37`, `client/core/local_history_import/txt_export_reader.py:86-90`, `client/core/local_history_import/txt_export_reader.py:232-233`
+- [P063-13](achados/P063.md) O anexo só é reconhecido se a frase estiver em uma lista curta de idiomas (confirmado) `client/core/local_history_import/txt_export_reader.py:39-43`, `client/core/local_history_import/txt_export_reader.py:261-272`
+- [P063-14](achados/P063.md) Documento do Android com espaço no nome não é encontrado no ZIP e perde parte do nome (confirmado) `client/core/local_history_import/txt_export_reader.py:41`, `client/core/local_history_import/txt_export_reader.py:267-272`
+- [P063-15](achados/P063.md) Em grupo exportado, quem não está na agenda fica sem nenhuma identificação (confirmado) `client/core/local_history_import/txt_export_reader.py:258`, `client/core/local_history_import/txt_export_reader.py:284`, `client/core/local_history_import/jid_normalize.py:19-28`, `client/ui/conversa
+- [P063-18](achados/P063.md) Uma linha de mensagem que começa com data e hora é apagada ou vira mensagem de outra pessoa (confirmado) `client/core/local_history_import/txt_export_reader.py:35-37`, `client/core/local_history_import/txt_export_reader.py:241-250`
+- [P063-19](achados/P063.md) Os vínculos de @lid do iPhone não são aproveitados (não confirmado) `client/core/local_history_import/ios_reader.py:139-162`, `client/core/local_history_import/ios_reader.py:444-478`, `client/core/local_history_import/ios_reader.py:804-807`, `client/core/local_history
+- [P063-44](achados/P063.md) Item reservado de segurança (confirmado) `client/core/local_history_import/ui_helpers.py`
 
 ### client/core/storage_manager: 4
 
@@ -1208,7 +1222,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 185
+## Desempenho: 187
 
 ### .: 2
 
@@ -1276,7 +1290,7 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P060-03](achados/P060.md) O processo do redutor fica com a placa de vídeo ligada desde a primeira mensagem de voz até fechar o WinZapp (confirmado) `client/core/cuda_components/noise_worker_host.py:176-189`, `client/core/cuda_components/noise_worker_host.py:300-320`, `client/ui/dialogs/noise_reducer_dialog.py:324-352`, `client/core/model_process.
 
-### client/core/local_history_import: 7
+### client/core/local_history_import: 9
 
 - [P061-01](achados/P061.md) A prévia do Android refaz o índice de @lid para cada conversa do backup, mesmo sem filtro (confirmado) `client/core/local_history_import/android_reader.py:1208-1217`, `client/core/local_history_import/android_reader.py:365-375`, `client/core/local_history_import/android_reader.py:677-681`, `client/core
 - [P061-02](achados/P061.md) Localizar cada arquivo de mídia custa milissegundos e é feito um por um, na prévia e de novo na importação (confirmado) `client/core/local_history_import/android_reader.py:162-175`, `client/core/local_history_import/android_reader.py:205-213`, `client/core/local_history_import/android_reader.py:1373-1386`, `client/core
@@ -1285,6 +1299,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P062-18](achados/P062.md) Decifrar o backup e copiar o banco não têm progresso nem cancelamento durante a importação (confirmado) `client/core/local_history_import/importer.py:789-830`, `client/core/local_history_import/importer.py:963-965`, `client/core/local_history_import/ios_backup_crypto.py:339-392`, `client/core/local_hist
 - [P062-20](achados/P062.md) Cada mídia é carregada inteira na memória, com pico de quase quatro vezes o tamanho (confirmado) `client/core/local_history_import/ios_backup_crypto.py:327-336`, `client/core/local_history_import/ios_backup_crypto.py:505-519`, `client/core/local_history_import/importer.py:1269-1279`
 - [P062-21](achados/P062.md) Filtrar por conversas escolhidas reconstrói o índice de @lid para cada conversa (confirmado) `client/core/local_history_import/importer.py:652-654`, `client/core/local_history_import/importer.py:905-907`, `client/core/local_history_import/filters.py:204-217`, `client/core/local_history_import
+- [P063-16](achados/P063.md) Uma mensagem longa sem espaços trava a leitura da conversa exportada por segundos ou minutos (confirmado) `client/core/local_history_import/txt_export_reader.py:39-43`, `client/core/local_history_import/txt_export_reader.py:261`
+- [P063-17](achados/P063.md) Procurar cada mídia da pasta do iPhone custa vários milissegundos por arquivo (confirmado) `client/core/local_history_import/ios_reader.py:294-308`, `client/core/local_history_import/ios_reader.py:323-332`, `client/core/local_history_import/ios_reader.py:1378-1390`, `client/core/local_histo
 
 ### client/core/storage_manager: 3
 
