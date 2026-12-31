@@ -690,7 +690,10 @@ rm windows-pins.txt
 
 (uv's hashes cover every wheel of each version, Intel's included.) Nobody on the team needs a Mac for it:
 `neonize-dll.yml`'s `build-macos` job builds and tests both architectures on
-GitHub's macOS runners, and keeps each build as an artifact.
+GitHub's macOS runners, and keeps each build as an artifact. In a pull request the
+Intel one is built under Rosetta too, with libmagic and a native compiler from
+`macos/intel_on_apple_silicon.sh` (`ci-workflows.md`, "The Intel app of a pull
+request").
 
 ### Linux
 
@@ -718,6 +721,18 @@ test virtualenv takes the lock and then
 the running bridge keeps the DLL open, and `install` refuses rather than
 leave half a package. `prepare.py` does the same for a fresh checkout
 (downloading the published build instead when `release` is set).
+
+`inputs` prints one SHA-256 of everything that decides the package: the patches and
+pins, the build's scripts, the target, the exact Go, the C compiler, the system and the
+settings cgo reads. On Windows the system is GitHub's image, which brings the C runtime
+of Microsoft that is linked into the call playback: no tool answers with its version (on
+a developer's PC, `--force` after updating Visual Studio). A whole build of the committed
+patches leaves it in
+`dist/INPUTS.sha256`. Where there is no workspace, `all` installs what `dist/` holds
+when that record and `SHA256SUMS.txt` still match: so the apps' builds on CI use the
+package `main` compiled (`ci-workflows.md`, "Caches"). With a workspace, `--ref` or
+`--force` it always compiles. What the package starts to depend on goes into `inputs()`
+(`neonize_reuse.py`) in the same change.
 
 Output in `neonize_bridge/neonize_build/dist/`: `neonize/` (the package with
 `neonize-windows-amd64.dll`, or the dylib on macOS), the zip, `SHA256SUMS.txt` and

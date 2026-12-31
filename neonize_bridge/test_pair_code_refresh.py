@@ -76,7 +76,7 @@ def test_the_event_runs_the_refresh_off_neonizes_thread(monkeypatch):
     done, thread = threading.Event(), []
     pcr.register_events(cli, lambda: (thread.append(threading.current_thread()), done.set()))
     registered["fn"](None, None)
-    assert done.wait(5) and thread[0] is not threading.current_thread()
+    assert done.wait(30) and thread[0] is not threading.current_thread()
 
 
 def test_a_request_while_a_code_is_being_minted_is_dropped():

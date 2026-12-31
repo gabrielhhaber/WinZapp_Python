@@ -26,12 +26,14 @@ on:
       - "neonize_bridge/neonize_upstream.py"
       - "neonize_bridge/neonize_platform.py"
       - "neonize_bridge/build_neonize.py"
+      - "neonize_bridge/neonize_reuse.py"
       - "neonize_bridge/build_neteq.py"
       - "native/call_neteq/**"
 
       - "neonize_bridge/prepare.py"
       - "neonize_bridge/requirements*"
       - "neonize_bridge/contact_events.py"
+      - "macos/intel_on_apple_silicon.sh"
       - ".github/workflows/neonize-dll.yml"
   push:
     branches: [main]
@@ -41,6 +43,7 @@ on:
       - "neonize_bridge/neonize_upstream.py"
       - "neonize_bridge/neonize_platform.py"
       - "neonize_bridge/build_neonize.py"
+      - "neonize_bridge/neonize_reuse.py"
       - "neonize_bridge/build_neteq.py"
       - "native/call_neteq/**"
 
@@ -85,15 +88,12 @@ jobs:
         include:
           - runner: windows-latest
             system: windows
-          - runner: macos-15
-            system: arm64
-          - runner: macos-15-intel
-            system: amd64
+          - runner: macos-15          # both dylibs, in a pull request
+            system: macos
     runs-on: ${{ matrix.runner }}
     outputs:
       windows: ${{ steps.image.outputs.windows }}
-      arm64: ${{ steps.image.outputs.arm64 }}
-      amd64: ${{ steps.image.outputs.amd64 }}
+      macos: ${{ steps.image.outputs.macos }}
     steps:
       - id: image
         shell: bash
@@ -158,7 +158,7 @@ jobs:
         with:
           name: neonize-dylib-arm64
           value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
-          image: ${{ needs.images.outputs.arm64 }}
+          image: ${{ needs.images.outputs.macos }}
           job: "Build and test the neonize dylib (macOS arm64)"
           workflow: neonize-dll.yml
 
@@ -170,7 +170,7 @@ jobs:
         with:
           name: neonize-dylib-amd64
           value: ${{ steps.inputs.outputs.neonize_dll_inputs && steps.outside.outputs.neonize_dll_outside && format('{0}-{1}', steps.inputs.outputs.neonize_dll_inputs, steps.outside.outputs.neonize_dll_outside) || '' }}
-          image: ${{ needs.images.outputs.amd64 }}
+          image: ${{ needs.images.outputs.macos }}
           job: "Build and test the neonize dylib (macOS amd64)"
           workflow: neonize-dll.yml
 
@@ -179,6 +179,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.windows != 'false' && github.event_name != 'schedule' && inputs.check_ref == '' }}
     runs-on: windows-latest
+    timeout-minutes: 60         # GitHub's own limit is 6 hours
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -188,44 +189,63 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Set up Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
+      - parallel:
+          # Go's build and module caches: neonize, whatsmeow and the SQLite they
+          # carry compile again only when the approved release or a patch changes
+          # (the build cache is content-addressed, so an older entry restored by
+          # prefix is still safe). One key for every Windows job that builds the
+          # DLL: a pull request reads what main saved and saves no copy of its own.
+          - name: Go caches
+            id: go-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/AppData/Local/go-build
+                ~/go/pkg/mod
+              key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+              restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
 
-      # Go's build and module caches: neonize, whatsmeow and the SQLite they
-      # carry compile again only when the approved release or a patch changes
-      # (the build cache is content-addressed, so an older entry restored by
-      # prefix is still safe). One key for every Windows job that builds the
-      # DLL: a pull request reads what main saved and saves no copy of its own.
-      - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
-          key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-          restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
+          - name: Set up Go ${{ env.GO_VERSION }}
+            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
 
-      - name: Set up MSYS2 (64-bit GCC for cgo)
-        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-        with:
-          msystem: UCRT64
-          update: false
-          install: mingw-w64-ucrt-x86_64-gcc
+          - name: Set up MSYS2 (64-bit GCC for cgo)
+            uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+            with:
+              msystem: UCRT64
+              update: false
+              install: mingw-w64-ucrt-x86_64-gcc
+
+          - name: Prepare pinned Rust for NetEq
+            run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
 
       - name: Add MSYS2 UCRT64 bin to Windows PATH
         shell: msys2 {0}
         run: echo "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_PATH"
 
-      - name: Prepare pinned Rust for NetEq
-        run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
+      # In a pull request to main, ci.yml runs NetEq's and the bridge's tests at the
+      # same time over the same build: here only when it does not.
+      - parallel:
+          - name: Build (prepare, generate, build)
+            run: python neonize_bridge/build_neonize.py all
 
-      - name: Build (prepare, generate, build)
-        run: python neonize_bridge/build_neonize.py all
+          - name: Install the bridge's requirements and the test tooling into a venv
+            if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' }}
+            run: |
+              $PSNativeCommandUseErrorActionPreference = $true
+              python -m venv venv
+              venv\Scripts\python.exe -m pip install --upgrade pip --quiet
+              venv\Scripts\python.exe -m pip install --require-hashes -r neonize_bridge/requirements.lock --quiet
+              venv\Scripts\python.exe -m pip install -r requirements-dev.txt --quiet
+
+      - name: Install that neonize into the venv
+        if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' }}
+        run: python neonize_bridge/build_neonize.py install --venv venv
 
       - name: Test NetEq native playout
+        if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' }}
         env:
           CARGO_TARGET_DIR: neonize_bridge/neonize_build/neteq-target
           CARGO_BUILD_JOBS: "1"
@@ -245,16 +265,12 @@ jobs:
           python neonize_bridge/build_neonize.py export
           git diff --exit-code -- neonize_bridge/neonize_patches
 
-      - name: Install the bridge's requirements and the built package into a venv
-        run: |
-          python -m venv venv
-          venv\Scripts\python.exe -m pip install --upgrade pip --quiet
-          venv\Scripts\python.exe -m pip install --require-hashes -r neonize_bridge/requirements.lock --quiet
-          venv\Scripts\python.exe -m pip install -r requirements-dev.txt --quiet
-          python neonize_bridge/build_neonize.py install --venv venv
-
       - name: Run the bridge's tests against the built package
-        run: venv\Scripts\python.exe -m pytest neonize_bridge -q
+        if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' }}
+        env:      # on the work folder's disk: the one TEMP names is several times slower
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: venv\Scripts\python.exe -m pytest neonize_bridge -q --numprocesses=auto
 
       - name: Keep the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -265,6 +281,18 @@ jobs:
             neonize_bridge/neonize_build/dist/SHA256SUMS.txt
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
+
+      # Only main saves it: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/AppData/Local/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed
@@ -288,43 +316,70 @@ jobs:
         include:
           - runner: macos-15          # Apple Silicon
             arch: arm64
-          - runner: macos-15-intel    # Intel (GitHub's last x86_64 image, until Aug 2027)
+            process: arm64
+          # In a pull request an Intel process on Apple Silicon, as in build-macos.yml
+          - runner: ${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-15-intel' }}
             arch: amd64
+            process: x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: arch -${{ matrix.process }} /bin/bash --noprofile --norc -eo pipefail {0}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+      # Side by side, here and below: none of a group needs another.
+      - parallel:
+          # Go's build and module caches: whatsmeow and neonize compile again only
+          # when the approved release or a patch changes (the build cache is
+          # content-addressed, so an older entry restored by prefix is still safe).
+          # build-macos.yml reads the entries this job saves on main.
+          - name: Go caches
+            id: go-cache
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/Library/Caches/go-build
+                ~/go/pkg/mod
+              key: go-neonize-dylib-${{ matrix.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+              restore-keys: go-neonize-dylib-${{ matrix.arch }}-${{ env.GO_VERSION }}-
 
-      - name: Set up Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
+          - name: Set up Python ${{ env.PYTHON_VERSION }}
+            uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+            with:
+              python-version: ${{ env.PYTHON_VERSION }}
 
-      # Go's build and module caches: whatsmeow and neonize compile again only
-      # when the approved release or a patch changes (the build cache is
-      # content-addressed, so an older entry restored by prefix is still safe).
-      # build-macos.yml reads the entries this job saves on main.
-      - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/Library/Caches/go-build
-            ~/go/pkg/mod
-          key: go-neonize-dylib-${{ matrix.arch }}-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-          restore-keys: go-neonize-dylib-${{ matrix.arch }}-${{ env.GO_VERSION }}-
+          - name: Set up Go ${{ env.GO_VERSION }}
+            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
 
-      - name: libmagic (for python-magic)
-        run: brew install libmagic
+          - name: libmagic (for python-magic)
+            if: ${{ matrix.arch != 'amd64' || runner.arch != 'ARM64' }}
+            run: brew install libmagic
 
-      - name: Build (prepare, generate, build)
-        run: python neonize_bridge/build_neonize.py all
+          # That Homebrew installs Apple Silicon libraries, and an Intel process
+          # loads Intel ones only.
+          - name: libmagic and Apple's tools for an Intel process
+            if: ${{ matrix.arch == 'amd64' && runner.arch == 'ARM64' }}
+            run: arch -arm64 bash macos/intel_on_apple_silicon.sh libmagic
+
+      - parallel:
+          - name: Build (prepare, generate, build)
+            run: python neonize_bridge/build_neonize.py all
+
+          - name: Install the bridge's requirements into a venv
+            run: |
+              python -m venv venv
+              venv/bin/python -m pip install --upgrade pip --quiet
+              venv/bin/python -m pip install --require-hashes -r neonize_bridge/requirements-macos.lock --quiet
+              venv/bin/python -m pip install -r requirements-dev.txt --quiet
+
+      - name: Install the built package into it
+        run: python neonize_bridge/build_neonize.py install --venv venv
 
       - name: The library is the one neonize loads on this Mac
         run: |
@@ -332,27 +387,21 @@ jobs:
           test -f "$lib"
           file "$lib"
 
-      - name: Test native call lifecycle against the real package
-        working-directory: neonize_bridge/neonize_build/neonize/goneonize
-        env:
-          CGO_ENABLED: "1"
-          GOTOOLCHAIN: local
-          GOFLAGS: -mod=readonly
-        run: go test -p 1 -count=1 -run 'Test(CallLifecycle|IncomingAfterTerminal|IncomingBeforeTerminal|OldIncomingOwner|ConcurrentIncomingAndEnd|CallEventQueue)' .
-
-      - name: Install the bridge's requirements and the built package into a venv
-        run: |
-          python -m venv venv
-          venv/bin/python -m pip install --upgrade pip --quiet
-          venv/bin/python -m pip install --require-hashes -r neonize_bridge/requirements-macos.lock --quiet
-          venv/bin/python -m pip install -r requirements-dev.txt --quiet
-          python neonize_bridge/build_neonize.py install --venv venv
-
       - name: neonize loads the dylib and reports its version
         run: venv/bin/python -c "from neonize._binder import load_goneonize; print(load_goneonize().GetVersion().decode())"
 
-      - name: Run the bridge's tests against the built package
-        run: venv/bin/python -m pytest neonize_bridge -q --numprocesses=auto
+      - parallel:
+          - name: Test native call lifecycle against the real package
+            working-directory: neonize_bridge/neonize_build/neonize/goneonize
+            env:
+              CGO_ENABLED: "1"
+              GOARCH: ${{ matrix.arch }}      # Go itself is the machine's
+              GOTOOLCHAIN: local
+              GOFLAGS: -mod=readonly
+            run: go test -p 1 -count=1 -run 'Test(CallLifecycle|IncomingAfterTerminal|IncomingBeforeTerminal|OldIncomingOwner|ConcurrentIncomingAndEnd|CallEventQueue)' .
+
+          - name: Run the bridge's tests against the built package
+            run: venv/bin/python -m pytest neonize_bridge -q --numprocesses=auto
 
       - name: Keep the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -363,6 +412,18 @@ jobs:
             neonize_bridge/neonize_build/dist/SHA256SUMS.txt
             neonize_bridge/neonize_build/dist/BUILD_INFO.json
           if-no-files-found: error
+
+      # Only main saves it: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed
@@ -425,6 +486,7 @@ jobs:
     name: Do the patches still apply to upstream neonize?
     if: github.event_name == 'schedule' || inputs.check_ref != ''
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from winzapp_tools import bridge_freeze as bf
+from winzapp_tools.background_command import stop
 
 
 def _bundle(script="/repo/linux/bridge_bundle.py"):
@@ -36,17 +37,11 @@ class _Freezer:
 
 
 class _Process:
-    pid = 7
+    def __init__(self, code=0):
+        self.code = code
 
-    def __init__(self, code=0, running=False):
-        self.code, self.running = code, running
-
-    def wait(self, timeout=None):
-        self.running = False
+    def wait(self):
         return self.code
-
-    def poll(self):
-        return None if self.running else self.code
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="execute bits")
@@ -72,7 +67,7 @@ def test_without_go_the_build_stops_and_says_how_to_go_on():
 def test_the_freeze_runs_the_platform_script_in_its_own_session(tmp_path):
     started, registered = {}, []
 
-    def popen(command, stdout, stderr, env, start_new_session):
+    def popen(command, env, start_new_session, **_):
         started.update(command=command, env=env, session=start_new_session)
         return _Process()
 
@@ -82,7 +77,7 @@ def test_the_freeze_runs_the_platform_script_in_its_own_session(tmp_path):
     assert started["command"] == ["/py", script, "freeze", str(tmp_path / "build")]
     assert started["session"] is True
     assert started["env"]["PYINSTALLER_CONFIG_DIR"] == str(tmp_path / "build" / "bridge-pyinstaller")
-    assert registered == [(bf.stop, freezing.process)]
+    assert registered == [(stop, freezing.process)]
 
 
 def test_a_failed_freeze_stops_the_build_and_shows_its_output(tmp_path):
@@ -93,10 +88,3 @@ def test_a_failed_freeze_stops_the_build_and_shows_its_output(tmp_path):
         _bundle().finish(bf.Freezing(_Process(code=2), str(log_path), "none"),
                          str(tmp_path), "amd64", log=shown.append)
     assert shown == ["go: build failed"]
-
-
-def test_stop_ends_only_a_freeze_still_running():
-    signals = []
-    for process in (_Process(running=True), _Process()):
-        bf.stop(process, killpg=lambda pid, sig: signals.append(sig))
-    assert signals == [bf.signal.SIGTERM]

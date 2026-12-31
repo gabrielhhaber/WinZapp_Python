@@ -30,7 +30,11 @@ def _on_runner():
             and os.environ.get("RUNNER_OS") == "Windows")
 
 
-pytestmark = pytest.mark.skipif(not _on_runner(), reason="native updater acceptance is GitHub Windows CI only")
+pytestmark = [
+    pytest.mark.skipif(not _on_runner(), reason="native updater acceptance is GitHub Windows CI only"),
+    # One worker compiles the guardian; spread out, each of them would.
+    pytest.mark.xdist_group("update_guard_native"),
+]
 
 
 def _close_owned_child(kernel, handle):

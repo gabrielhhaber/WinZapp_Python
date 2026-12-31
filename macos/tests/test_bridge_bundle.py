@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path[:0] = [os.path.join(ROOT, "macos"), os.path.join(ROOT, "client")]
 
 import bridge_bundle  # noqa: E402
+from winzapp_tools.background_command import stop  # noqa: E402
 from winzapp_mac import paths_mac  # noqa: E402
 
 
@@ -91,29 +92,17 @@ def test_a_bridge_that_is_not_executable_stops_the_build(tmp_path):
 class _Process:
     """subprocess.Popen stand-in for the background freeze."""
 
-    pid = 4242
+    def __init__(self, code=0):
+        self.code = code
 
-    def __init__(self, code=0, running=False):
-        self.code, self.running, self.terminated = code, running, False
-
-    def wait(self, timeout=None):
-        self.running = False
+    def wait(self):
         return self.code
-
-    def poll(self):
-        return None if self.running else self.code
-
-    def terminate(self):
-        self.terminated = True
-
-    def kill(self):
-        self.terminated = True
 
 
 def test_the_freeze_runs_this_script_in_a_child_with_its_output_in_a_log(tmp_path):
     started = {}
 
-    def popen(command, stdout, stderr, env, start_new_session):
+    def popen(command, stdout, env, start_new_session, **_):
         started.update(command=command, log=stdout.name, env=env, session=start_new_session)
         return _Process()
 
@@ -126,7 +115,7 @@ def test_the_freeze_runs_this_script_in_a_child_with_its_output_in_a_log(tmp_pat
     assert freezing.frozen == str(tmp_path / "build" / "bridge" / "dist" / "neonize_bridge")
     # its own process group, so stop() reaches the Go build and PyInstaller
     assert started["session"] is True
-    assert registered == [(bridge_bundle.stop, freezing.process)]
+    assert registered == [(stop, freezing.process)]
 
 
 def test_the_freeze_has_its_own_pyinstaller_cache(tmp_path):
@@ -161,14 +150,6 @@ def test_a_failed_freeze_stops_the_build_and_shows_its_output(tmp_path):
         bridge_bundle.finish(freezing, str(tmp_path / "WinZapp.app"), "arm64",
                              log=shown.append, freezer=_Freezer(tmp_path))
     assert "go: build failed" in shown[0]
-
-
-def test_a_build_that_stops_early_ends_the_freeze_and_its_children():
-    running, done = _Process(running=True), _Process()
-    signals = []
-    bridge_bundle.stop(running, killpg=lambda pid, sig: signals.append((pid, sig)))
-    bridge_bundle.stop(done, killpg=lambda pid, sig: signals.append((pid, sig)))
-    assert signals == [(4242, bridge_bundle.signal.SIGTERM)]
 
 
 def test_the_child_only_accepts_freeze_and_a_folder():

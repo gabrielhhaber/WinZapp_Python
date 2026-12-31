@@ -35,8 +35,8 @@ MAC_TESTS = suites_needed.Suite(watched=(), entries=("macos/tests/*.py",))
 
 #: Read by a workflow of its own, besides what the suite itself depends on.
 WORKFLOW = {
-    "neonize_dll": ".github/workflows/neonize-dll.yml",
-    "mac_app": ".github/workflows/build-macos.yml",
+    "neonize_dll": (".github/workflows/neonize-dll.yml", "macos/intel_on_apple_silicon.sh"),
+    "mac_app": (".github/workflows/build-macos.yml",),
 }
 
 ALWAYS = (".github/scripts/suite_inputs.py", ".github/scripts/suites_needed.py",
@@ -60,7 +60,7 @@ def rule(name: str, root: Path):
     else:
         # neonize-dll.yml builds and tests the same folders as ci.yml's job.
         covered = _suite("neonize" if name == "neonize_dll" else name, root)
-    own = ALWAYS + ((WORKFLOW[name],) if name in WORKFLOW else ())
+    own = ALWAYS + WORKFLOW.get(name, ())
     return lambda path: path in own or covered(path)
 
 
@@ -71,14 +71,16 @@ def tree(root: Path) -> list:
     return [tuple(reversed(entry.split("\t", 1))) for entry in listing.split("\0") if entry]
 
 
-def inputs(name: str, root: Path = suites_needed.ROOT) -> str:
+def inputs(name: str, commit: list, root: Path = suites_needed.ROOT) -> str:
+    """*commit*: what tree() lists."""
     depends = rule(name, root)
-    files = [f"{path}\0{blob}" for path, blob in sorted(tree(root)) if depends(path)]
+    files = [f"{path}\0{blob}" for path, blob in sorted(commit) if depends(path)]
     if not files:
         raise SystemExit(f"{name}: depends on nothing in this commit")
     return hashlib.sha256("\n".join(files).encode("utf-8")).hexdigest()
 
 
 if __name__ == "__main__":
+    checked_out = tree(suites_needed.ROOT)
     for argument in sys.argv[1:]:
-        print(f"{argument}_inputs={inputs(argument)}")
+        print(f"{argument}_inputs={inputs(argument, checked_out)}")

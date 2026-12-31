@@ -5,6 +5,9 @@ replace answered — same rows, same order — and must not sort a whole chat to
 return one page of it.
 """
 
+import asyncio
+import shutil
+
 import pytest
 from cryptography.fernet import Fernet
 
@@ -24,6 +27,30 @@ def _msg(mid, jid, ts):
 @pytest.fixture
 async def db(tmp_path):
     manager = DatabaseManager(str(tmp_path / "m.db"), Fernet.generate_key())
+    await manager.connect()
+    yield manager
+    await manager.close()
+
+
+@pytest.fixture(scope="module")
+def filled(tmp_path_factory):
+    """(file, key) of a database with _fill's rows, written once: each of its 80
+    messages waits for the disk, and 55 tests read the same ones."""
+    path, key = tmp_path_factory.mktemp("filled") / "m.db", Fernet.generate_key()
+
+    async def write():
+        manager = DatabaseManager(str(path), key)
+        await manager.connect()
+        await _fill(manager)
+        await manager.close()
+    asyncio.run(write())
+    return path, key
+
+
+@pytest.fixture
+async def filled_db(filled, tmp_path):
+    path, key = filled
+    manager = DatabaseManager(str(shutil.copy(path, tmp_path / "m.db")), key)
     await manager.connect()
     yield manager
     await manager.close()
@@ -51,12 +78,11 @@ async def _reference(db, jid, direction, limit, offset):
 @pytest.mark.parametrize("limit,offset", [
     (200, 0), (7, 0), (7, 5), (7, 38), (7, 100), (0, 0), (1, 39), (-1, 0), (-1, 10),
 ])
-async def test_a_page_matches_the_single_query(db, jid, limit, offset):
-    await _fill(db)
-    newest = await db.get_messages(jid, limit=limit, offset=offset)
-    oldest = await db.get_messages_asc(jid, limit=limit, offset=offset)
-    assert [m["key"]["id"] for m in newest] == await _reference(db, jid, "DESC", limit, offset)
-    assert [m["key"]["id"] for m in oldest] == await _reference(db, jid, "ASC", limit, offset)
+async def test_a_page_matches_the_single_query(filled_db, jid, limit, offset):
+    newest = await filled_db.get_messages(jid, limit=limit, offset=offset)
+    oldest = await filled_db.get_messages_asc(jid, limit=limit, offset=offset)
+    assert [m["key"]["id"] for m in newest] == await _reference(filled_db, jid, "DESC", limit, offset)
+    assert [m["key"]["id"] for m in oldest] == await _reference(filled_db, jid, "ASC", limit, offset)
 
 
 @pytest.mark.parametrize("jid,stored", [
@@ -140,20 +166,18 @@ async def test_twins_are_kept_as_two_rows(db):
 
 @pytest.mark.parametrize("jid", [PHONE, LEGACY, GROUP, "none@s.whatsapp.net"])
 @pytest.mark.parametrize("limit", [200, 7, 1, 0])
-async def test_the_page_with_its_count_matches_the_two_calls_it_replaces(db, jid, limit):
-    await _fill(db)
-    page, total = await db.get_messages_page(jid, limit=limit)
-    assert [m["key"]["id"] for m in page] == await _reference(db, jid, "DESC", limit, 0)
-    assert total == await db.get_message_count(jid)
+async def test_the_page_with_its_count_matches_the_two_calls_it_replaces(filled_db, jid, limit):
+    page, total = await filled_db.get_messages_page(jid, limit=limit)
+    assert [m["key"]["id"] for m in page] == await _reference(filled_db, jid, "DESC", limit, 0)
+    assert total == await filled_db.get_message_count(jid)
 
 
 @pytest.mark.parametrize("jid", [PHONE, LEGACY, GROUP])
-async def test_opening_a_chat_waits_in_the_queue_twice_at_most(db, jid):
-    await _fill(db)
+async def test_opening_a_chat_waits_in_the_queue_twice_at_most(filled_db, jid):
     statements = []
-    await db._conn.set_trace_callback(statements.append)
-    await db.get_messages_page(jid, limit=200)
-    await db._conn.set_trace_callback(None)
+    await filled_db._conn.set_trace_callback(statements.append)
+    await filled_db.get_messages_page(jid, limit=200)
+    await filled_db._conn.set_trace_callback(None)
     # One statement counts every JID form (the total and which forms hold
     # rows), one reads the page: a separate count would be a third wait.
     selects = [sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]

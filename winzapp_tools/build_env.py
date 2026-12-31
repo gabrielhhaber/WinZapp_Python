@@ -2,8 +2,8 @@
 
 Kept out of build.py itself because that script parses argv and downloads
 ffmpeg/libopus at import time, so none of its logic can be reached from a
-test. setup_api.py is the second consumer, for the Node.js version rules at
-the bottom of this file. Standard library only: a bare system interpreter may
+test. setup_api.py is the second consumer, for the rules about the server and
+its Node.js at the bottom of this file. Standard library only: a bare system interpreter may
 run this before it hands the build over to a virtual environment, and
 setup_api.py runs before client-side dependencies are installed at all.
 """
@@ -94,6 +94,17 @@ def hand_over_to_build_python(script: str, root_dir: str) -> None:
     except KeyboardInterrupt:
         sys.exit(130)
     sys.exit(completed.returncode)
+
+
+def builds_the_pinned_server(environ=os.environ) -> bool:
+    """Whether setup_api.py takes the pinned server release without asking for the
+    approved ones: on CI, where a commit always builds the same server.
+
+    It then runs on Node and the standard library, and a Mac or Linux build starts it
+    before it installs the app's packages. Asking takes one of them (`requests`), and
+    without it setup_api.py would build the pinned release and only mention it.
+    """
+    return bool(environ.get("CI"))
 
 
 def portable_node_version(node_exe: str, run=subprocess.run) -> str:

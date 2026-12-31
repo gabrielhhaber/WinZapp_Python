@@ -16,7 +16,7 @@ def binding(monkeypatch, native):
     fake_binder = ModuleType(package.__name__ + "._binder")
     fake_binder.gocode = native
     monkeypatch.setitem(sys.modules, fake_binder.__name__, fake_binder)
-    path = Path(__file__).parent / 'neonize_build/neonize/neonize/calls.py'
+    path = Path(__file__).parent / 'neonize_build/dist/neonize/calls.py'
     spec = importlib.util.spec_from_file_location(package.__name__ + '.calls', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -83,7 +83,7 @@ the machine also runs WinZapp, and parallel runs froze it (CLAUDE.md, rule 7).
 A local full run is reserved for changes spanning shared helpers or several
 subsystems. A cloud session (Claude Code on the web) has no WinZapp to
 disturb: there `pytest -n auto`, `--shard K/N` and several agents at once are
-fine, and CI itself runs the suite in 4 shards with `-n auto`
+fine, and CI itself runs the suite in 6 shards with `-n auto`
 (`tests/ci_shards.py`). Real
 dialog tests (`wxgui`) are skipped locally: `--run-wx-gui` and
 `WINZAPP_RUN_WX_GUI_TESTS=1` are CI-only. Synthetic `load` tests are skipped

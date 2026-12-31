@@ -21,7 +21,8 @@ import pytest
 import pytest_asyncio
 from cryptography.fernet import Fernet
 
-from tests.ci_shards import WX_DESKTOP_GROUP, creates_real_windows, parse_shard, shard_of
+from tests.ci_shards import (WX_DESKTOP_GROUP, creates_real_windows, parse_shard, shard_of,
+                             time_report)
 
 # ── Fixtures: wx ────────────────────────────────────────────────────────────
 
@@ -183,8 +184,8 @@ def _module_creates_real_windows(path) -> bool:
 def pytest_collection_modifyitems(config, items):
     # With -n (CI only): every module that puts real wx windows up runs on one
     # worker, one test after another (tests/ci_shards.py). Harmless without -n.
-    # It overrides a module's own group: both "clipboard" modules put windows
-    # up too, and they stay together, one after the other, in this one.
+    # Such a module has no group of its own: xdist joins the names of two, and
+    # the pair is another group, on another worker (tests/test_ci_shards.py).
     for item in items:
         if _module_creates_real_windows(item.path):
             item.add_marker(pytest.mark.xdist_group(WX_DESKTOP_GROUP))
@@ -204,6 +205,18 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "wxgui" in item.keywords:
             item.add_marker(skip)
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    """A CI shard ends with the time of each test module (tests/ci_shards.py)."""
+    if parse_shard(config.getoption("--shard")) is None:
+        return
+    durations = [(report.nodeid, report.duration) for reports in terminalreporter.stats.values()
+                 for report in reports if hasattr(report, "duration")]
+    where = {nodeid.split("::")[0].rpartition("/")[2]: config.rootpath / nodeid.split("::")[0]
+             for nodeid, _ in durations}
+    for line in time_report(durations, lambda name: _module_creates_real_windows(where[name])):
+        terminalreporter.write_line(line)
 
 
 @pytest.fixture(scope="session")

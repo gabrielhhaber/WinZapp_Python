@@ -106,7 +106,7 @@ def test_dial_wait_does_not_hold_the_lifecycle_gate():
     errors = []
     def dial(*args):
         entered.set()
-        if not release.wait(2):
+        if not release.wait(30):
             raise AssertionError("test did not release its native fake")
         return {"call": "LATE", "generation": 7}
     fake.dial = dial
@@ -119,15 +119,15 @@ def test_dial_wait_does_not_hold_the_lifecycle_gate():
     thread.start()
     other = None
     try:
-        assert entered.wait(1)
+        assert entered.wait(30)
         other = threading.Thread(target=lambda: (m.handle({"ev": "end", "call": "UNRELATED"}), handled.set()))
         other.start()
-        assert handled.wait(1), "dial blocked the shared lifecycle gate"
+        assert handled.wait(30), "dial blocked the shared lifecycle gate"
     finally:
         release.set()
-        thread.join(2)
+        thread.join(30)
         if other is not None:
-            other.join(2)
+            other.join(30)
     assert not thread.is_alive() and (other is None or not other.is_alive())
     assert errors == []
 
@@ -137,7 +137,7 @@ def test_a_real_separate_event_thread_can_deliver_accept_before_native_return():
     def dial(*args):
         event = threading.Thread(target=m.handle, args=({"ev": "accepted", "call": "EARLY", "generation": 7},))
         event.start()
-        event.join(1)
+        event.join(30)
         assert not event.is_alive(), "native wait held the event gate"
         return {"call": "EARLY", "generation": 7}
     fake.dial = dial

@@ -9,6 +9,7 @@ import ast
 import os
 import shutil
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from winzapp_tools import translation_build
+from winzapp_tools import rosetta, translation_build
 
 
 def load_build_function(relative, name, namespace):
@@ -51,7 +52,7 @@ def test_windows_bundles_compiled_resources_before_pyinstaller(tmp_path, monkeyp
         "NODE_DIR": str(tmp_path / "node"), "API_DIR": str(tmp_path / "api"),
         "SOUND_LIB_X64": str(tmp_path / "bass"), "AO2_LIB": str(tmp_path / "ao2"),
         "SETTINGS_DEFAULT": str(tmp_path / "settings.json"),
-        "HELP_GUIDE_DIR": str(tmp_path / "help_guide"), "OPUS_DLL": None, "FFMPEG_EXE": None,
+        "HELP_GUIDE_DIR": str(tmp_path / "help_guide"), "OPUS_DLL": None, "ffmpeg_exe": lambda: None,
     }
     load_build_function("build.py", "pyinstaller_compile", namespace)()
     assert calls[0] == ("gettext", tmp_path, build_dir / "languages")
@@ -88,8 +89,9 @@ def test_macos_compiles_the_same_catalogs_before_pyinstaller(tmp_path):
         calls.append((cmd, kwargs))
         raise StopAfterCompilation
     namespace = {
-        "os": os, "sys": sys, "BUILD": str(tmp_path / "macos/build"),
+        "os": os, "sys": sys, "BUILD": str(tmp_path / "macos/build"), "rosetta": rosetta,
         "ROOT": str(tmp_path), "run": run, "env_with_pydeps": lambda: {"PYTHONPATH": ".pydeps"},
+        "ThreadPoolExecutor": ThreadPoolExecutor, "mac_libs": lambda: "lib", "make_icon": lambda: "icon",
     }
     function = load_build_function("macos/build_app.py", "pyinstaller", namespace)
     with pytest.raises(StopAfterCompilation):

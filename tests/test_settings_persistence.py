@@ -155,7 +155,10 @@ class TestFile:
             "    i += 1\n"
             "    if i == 3: print('writing', flush=True)\n"
         )
-        child = subprocess.Popen([sys.executable, "-B", "-c", script, str(CLIENT), str(target)],
+        # Not sys.executable: a virtual environment's is a launcher, and the kill
+        # would end that one while the Python it started is still writing.
+        python = getattr(sys, "_base_executable", sys.executable)
+        child = subprocess.Popen([python, "-B", "-c", script, str(CLIENT), str(target)],
                                  stdout=subprocess.PIPE, text=True)
         try:
             assert child.stdout.readline().strip() == "writing"

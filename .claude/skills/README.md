@@ -236,7 +236,7 @@ Vale saber antes de alguém pedir "roda o code-review" e receber outra coisa:
 
 ## Testes: local e CI
 
-O `ci.yml` roda a suíte completa em todo PR para a `main`, em 4 shards com
+O `ci.yml` roda a suíte completa em todo PR para a `main`, em 6 shards com
 `-n auto`. Numa sessão local rode só os arquivos de teste do que você mudou
 (`uv run pytest tests/test_x.py`); a suíte inteira (`uv run pytest`, serial, no
 máximo uma execução local, um agente por vez) fica para mudanças transversais.

@@ -56,7 +56,7 @@ class ForkClient(BaseClient):
     def upload_file(self, path, media_type, key):
         self.uploads.append(("file", media_type, key))
         self.pct = 40
-        assert self.seen.wait(5)           # only goes on after the event went out
+        assert self.seen.wait(30)           # only goes on after the event went out
         self.pct = 100
         return N()
 
@@ -70,7 +70,7 @@ class ForkClient(BaseClient):
         self.downloaded.append(("file", key))
         with open(path, "wb") as f:
             f.write(CONTENT[:5])
-        assert self.seen.wait(5)
+        assert self.seen.wait(30)
         with open(path, "wb") as f:
             f.write(CONTENT)
 

@@ -40,6 +40,9 @@ CLIENT = pathlib.Path(__file__).resolve().parents[1] / "client"
 from tests.locales import load_strings, registered_locale_codes
 from winzapp_tools.client_sources import client_sources
 
+# One worker reads the call sites from the sources; spread out, each of them would.
+pytestmark = pytest.mark.xdist_group("translation_call_sites")
+
 
 def _placeholders_by_key():
     """{translation key: {placeholder names}} across every locale.

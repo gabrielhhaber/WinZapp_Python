@@ -18,7 +18,6 @@ the file signature (neonize_bridge/media_probe.py ensure_magic_module).
 """
 
 import os
-import signal  # noqa: F401  (the tests read the signals from here)
 import sys
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,7 +25,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from winzapp_tools.bridge_freeze import (  # noqa: E402,F401
-    EXECUTABLE, FOLDER, LOG_TAIL, BridgeBundle, Freezing, stop)
+    EXECUTABLE, FOLDER, LOG_TAIL, BridgeBundle, Freezing)
 
 #: neonize's name for each Mac architecture (neonize_bridge/neonize_platform.py)
 NEONIZE_ARCH = {"arm64": "arm64", "x86_64": "amd64"}

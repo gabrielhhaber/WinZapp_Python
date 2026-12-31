@@ -52,20 +52,21 @@ jobs:
   # minutes of build. Skippable only through an explicit input, for the case
   # where you are deliberately building a branch with a known-red suite to look
   # at the UI.
-  # The suite in 4 jobs at once, each with one pytest worker per vCPU
+  # The suite in 6 jobs at once, each with one pytest worker per vCPU
   # (-n auto). Every test module lands in exactly one shard, and the modules
   # that put real wx windows up run one after another on a single worker
   # (tests/ci_shards.py). --durations lists each shard's slowest tests, so
   # the next slowdown has a name. One job ran ~22,000 tests in ~25 minutes.
   test-shard:
-    name: Run test suite (shard ${{ matrix.shard }}/4)
+    name: Run test suite (shard ${{ matrix.shard }}/6)
     if: inputs.run_tests
     strategy:
       # Every shard to the end: one run reports every failure, not the first.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     runs-on: windows-latest
+    timeout-minutes: 15         # it takes about 2; GitHub's own limit is 6 hours
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +92,10 @@ jobs:
         run: uv run python -c "import comtypes.client"
 
       - name: Run pytest
-        run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/4 --durations=20
+        env:      # on the work folder's disk: the one TEMP names is several times slower
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/6 --durations=20 -o faulthandler_exit_on_timeout=true
 
   # The suite's single verdict, under the name every `needs: test` and the
   # branch ruleset already use: it fails when any shard did not pass.

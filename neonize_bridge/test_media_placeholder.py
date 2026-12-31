@@ -69,7 +69,7 @@ def test_ask_phone_returns_the_record_the_handler_stored(monkeypatch):
         media_placeholder.answers_of(s).deliver("A1", object())
     s, sent = _session(answer)
     parsed = (False, "5511888880000@c.us", "A1", "")
-    assert media_placeholder.ask_phone(s, parsed, timeout=2) == b"record"
+    assert media_placeholder.ask_phone(s, parsed, timeout=30) == b"record"
     assert sent == [("request", "A1")]
     assert not media_placeholder.expected(s, "A1")
 

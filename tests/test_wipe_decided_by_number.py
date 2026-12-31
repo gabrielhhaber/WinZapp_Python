@@ -38,6 +38,7 @@ from ui.dialogs.connect import Connect
 
 from tests.test_qrcode_repair_preserves_local_data import (
     _FakeMainWindow, _Panel, _Field, _Dial, _Button,
+    _no_real_io,    # noqa: F401  (a fixture: it holds for every test here too)
 )
 
 

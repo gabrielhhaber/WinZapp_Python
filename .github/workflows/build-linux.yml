@@ -17,8 +17,12 @@ on:
       - "client/node_download_config.py"
       - "client/ui/listbox_list_ctrl.py"
       - "neonize_bridge/**"
+      - "winzapp_tools/app_packages.py"
+      - "winzapp_tools/background_command.py"
       - "winzapp_tools/bridge_build.py"
       - "winzapp_tools/bridge_freeze.py"
+      - "winzapp_tools/build_env.py"
+      - "winzapp_tools/rosetta.py"
       - "client/core/neonize_bridge_process.py"
   pull_request:
     paths:
@@ -30,8 +34,12 @@ on:
       - "client/node_download_config.py"
       - "client/ui/listbox_list_ctrl.py"
       - "neonize_bridge/**"
+      - "winzapp_tools/app_packages.py"
+      - "winzapp_tools/background_command.py"
       - "winzapp_tools/bridge_build.py"
       - "winzapp_tools/bridge_freeze.py"
+      - "winzapp_tools/build_env.py"
+      - "winzapp_tools/rosetta.py"
       - "client/core/neonize_bridge_process.py"
   workflow_dispatch:
 
@@ -52,25 +60,51 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
+      # Side by side, here and below: none of a group needs another.
+      - parallel:
+          - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+            with:
+              python-version: "3.13"
 
-      - name: Install Linux build and GTK/audio dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libgtk-3-dev libgirepository1.0-dev libcairo2-dev \
-            portaudio19-dev libsdl2-dev libnotify-bin speech-dispatcher \
-            v4l-utils libspeexdsp1 ffmpeg xvfb
+          # build_app.py installs the app's packages with it
+          - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+            with:
+              version: "0.12.13"         # the same as ci.yml
+              enable-cache: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+          - name: Install Linux build and GTK/audio dependencies
+            run: |
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends \
+                libgtk-3-dev libgirepository1.0-dev libcairo2-dev \
+                portaudio19-dev libsdl2-dev libnotify-bin speech-dispatcher \
+                v4l-utils libspeexdsp1 ffmpeg xvfb pigz
+
+          - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
+
+      # As in build-windows.yml: the neonize main compiled, or Go's caches to compile it.
+      - name: What neonize is made of
+        id: neonize
+        run: python neonize_bridge/build_neonize.py inputs >> "$GITHUB_OUTPUT"
+
+      - name: Neonize, already compiled
+        id: neonize-build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
+          path: |
+            neonize_bridge/neonize_build/dist/neonize
+            neonize_bridge/neonize_build/dist/BUILD_INFO.json
+            neonize_bridge/neonize_build/dist/SHA256SUMS.txt
+            neonize_bridge/neonize_build/dist/INPUTS.sha256
+          key: neonize-built-${{ runner.os }}-${{ steps.neonize.outputs.inputs }}
 
       - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: go-cache
+        if: ${{ steps.neonize-build.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -81,19 +115,45 @@ jobs:
       - name: Build WinZapp for Linux
         run: python linux/build_app.py --tarball
 
+      # Only main saves them: every commit of a pull request that changes a patch left
+      # copies of 200 to 370 MB that only itself could read, and they pushed main's
+      # own caches out of the repository's 10 GB (docs/reference/ci-workflows.md).
+      - name: Keep the compiled neonize
+        if: ${{ github.ref == 'refs/heads/main' && steps.neonize-build.outputs.cache-hit != 'true' && hashFiles('neonize_bridge/neonize_build/dist/INPUTS.sha256') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            neonize_bridge/neonize_build/dist/neonize
+            neonize_bridge/neonize_build/dist/BUILD_INFO.json
+            neonize_bridge/neonize_build/dist/SHA256SUMS.txt
+            neonize_bridge/neonize_build/dist/INPUTS.sha256
+          key: ${{ steps.neonize-build.outputs.cache-primary-key }}
+
+      - name: Keep the Go caches
+        if: ${{ github.ref == 'refs/heads/main' && steps.neonize-build.outputs.cache-hit != 'true' && steps.go-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
       # After the build: .pydeps holds pytest and wxPython.
-      - name: Linux layer tests
-        env:
-          PYTHONPATH: .pydeps
-        run: xvfb-run -a python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
+      - parallel:
+          # -noreset: wx opens the display once only to see that it is there. Left without
+          # a client, Xvfb starts over, and GTK, which comes next, found no server.
+          - name: Linux layer tests
+            env:
+              PYTHONPATH: .pydeps
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python -m pytest linux/tests -q -p no:cacheprovider --rootdir linux/tests -c /dev/null --run-wx-gui
 
-      - name: Neonize bridge tests
-        run: |
-          neonize_bridge/.venv/bin/python -m pip install --quiet -r requirements-dev.txt
-          neonize_bridge/.venv/bin/python -m pytest neonize_bridge -q --numprocesses=auto
+          - name: Neonize bridge tests
+            run: |
+              neonize_bridge/.venv/bin/python -m pip install --quiet -r requirements-dev.txt
+              neonize_bridge/.venv/bin/python -m pytest neonize_bridge -q --numprocesses=auto
 
-      - name: Verify bundled Neonize bridge starts
-        run: linux/dist/WinZapp/neonize_bridge/neonize_bridge --help
+          - name: Verify bundled Neonize bridge starts
+            run: linux/dist/WinZapp/neonize_bridge/neonize_bridge --help
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -101,3 +161,4 @@ jobs:
           path: linux/dist/WinZapp-linux-*.tar.gz
           if-no-files-found: error
           retention-days: 14
+          compression-level: 0        # a .tar.gz is compressed already

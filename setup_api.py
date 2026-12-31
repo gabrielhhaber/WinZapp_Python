@@ -56,6 +56,7 @@ if ROOT_DIR not in sys.path:
 from node_download_config import NODE_VERSION  # noqa: E402
 from core.npm_environment import npm_environment  # noqa: E402
 from winzapp_tools.build_env import (  # noqa: E402
+    builds_the_pinned_server,
     node_major,
     portable_node_version,
     system_node_is_refused,
@@ -955,7 +956,7 @@ def tag_to_install(pin, environ=os.environ):
     Force reinstall (core/wpp_approved.py), with the same answer to a list that
     cannot be read. CI stays on the pin, so a commit always builds the same
     server and the build cache keyed on the pin file stays right."""
-    if environ.get("CI"):
+    if builds_the_pinned_server(environ):
         return pin
     try:
         from config import GITHUB_REPO

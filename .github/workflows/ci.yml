@@ -31,19 +31,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The suite in 4 jobs at once, each with one pytest worker per vCPU
+  # The suite in 6 jobs at once, each with one pytest worker per vCPU
   # (-n auto). Every test module lands in exactly one shard, and the modules
   # that put real wx windows up run one after another on a single worker
   # (tests/ci_shards.py). --durations lists each shard's slowest tests, so
   # the next slowdown has a name. One job ran ~22,000 tests in ~25 minutes.
   test-shard:
-    name: Run test suite (shard ${{ matrix.shard }}/4)
+    name: Run test suite (shard ${{ matrix.shard }}/6)
     strategy:
       # Every shard to the end: one run reports every failure, not the first.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     runs-on: windows-latest
+    timeout-minutes: 15         # it takes about 2; GitHub's own limit is 6 hours
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +73,10 @@ jobs:
       - name: Warm the comtypes cache
         run: uv run python -c "import comtypes.client"
       - name: Run pytest
-        run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/4 --durations=20
+        env:      # on the work folder's disk: the one TEMP names is several times slower
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: uv run pytest --run-wx-gui -n auto --shard ${{ matrix.shard }}/6 --durations=20 -o faulthandler_exit_on_timeout=true
 
   # The suite's single verdict, under the name every `needs: test` and the
   # branch ruleset already use: it fails when any shard did not pass.
@@ -96,6 +100,7 @@ jobs:
   pip-compat:
     name: venv + pip install
     runs-on: windows-latest
+    timeout-minutes: 30         # GitHub's own limit is 6 hours
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,7 +157,7 @@ jobs:
       MAY_REUSE: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository }}
     outputs:
       wppconnect: ${{ steps.decide.outputs.wppconnect != 'false' && steps.wppconnect_passed.outputs.passed != 'true' }}
-      neonize: ${{ steps.decide.outputs.neonize != 'false' && steps.neonize_passed.outputs.passed != 'true' }}
+      neonize: ${{ steps.decide.outputs.neonize != 'false' && (steps.neonize_passed.outputs.passed != 'true' || steps.neonize_native_passed.outputs.passed != 'true') }}
       wppconnect_inputs: ${{ steps.decide.outputs.wppconnect_inputs && steps.outside.outputs.wppconnect_outside && format('{0}-{1}', steps.decide.outputs.wppconnect_inputs, steps.outside.outputs.wppconnect_outside) || '' }}
       neonize_inputs: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
     steps:
@@ -201,7 +206,19 @@ jobs:
           name: neonize
           value: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
           image: ${{ needs.images.outputs.windows }}
-          job: "Neonize bridge tests"
+          job: "Neonize bridge tests (Python)"
+          workflow: ci.yml
+
+      - name: Did the Neonize library's tests already pass with these inputs?
+        id: neonize_native_passed
+        if: ${{ env.MAY_REUSE == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          name: neonize-native
+          value: ${{ steps.decide.outputs.neonize_inputs && steps.outside.outputs.neonize_outside && format('{0}-{1}', steps.decide.outputs.neonize_inputs, steps.outside.outputs.neonize_outside) || '' }}
+          image: ${{ needs.images.outputs.windows }}
+          job: "Neonize bridge tests (native)"
           workflow: ci.yml
 
   # The Neonize bridge (neonize_bridge/) has its own suite, its own
@@ -219,10 +236,11 @@ jobs:
   # Skipped when nothing it depends on changed; a skipped job counts as passed
   # for the ruleset.
   neonize-bridge:
-    name: Neonize bridge tests
+    name: Neonize bridge tests (Python)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.neonize != 'false' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -232,93 +250,61 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Set up Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
+      - parallel:
+          # Go's build and module caches: neonize, whatsmeow and the SQLite they
+          # carry compile again only when the approved release or a patch changes
+          # (the build cache is content-addressed, so an older entry restored by
+          # prefix is still safe). One key for every Windows job that builds the
+          # DLL: a pull request reads what main saved and saves no copy of its own.
+          - name: Go caches
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/AppData/Local/go-build
+                ~/go/pkg/mod
+              key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+              restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
 
-      # Go's build and module caches: neonize, whatsmeow and the SQLite they
-      # carry compile again only when the approved release or a patch changes
-      # (the build cache is content-addressed, so an older entry restored by
-      # prefix is still safe). One key for every Windows job that builds the
-      # DLL: a pull request reads what main saved and saves no copy of its own.
-      - name: Go caches
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/AppData/Local/go-build
-            ~/go/pkg/mod
-          key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
-          restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
+          - name: Set up Go ${{ env.GO_VERSION }}
+            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
 
-      - name: Set up MSYS2 (64-bit GCC for cgo)
-        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-        with:
-          msystem: UCRT64
-          update: false
-          install: mingw-w64-ucrt-x86_64-gcc
+          - name: Set up MSYS2 (64-bit GCC for cgo)
+            uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+            with:
+              msystem: UCRT64
+              update: false
+              install: mingw-w64-ucrt-x86_64-gcc
+
+          - name: Prepare pinned Rust for NetEq
+            run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
 
       - name: Add MSYS2 UCRT64 bin to Windows PATH
         shell: msys2 {0}
         run: echo "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_PATH"
 
-      - name: Prepare pinned Rust for NetEq
-        run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
+      - parallel:
+          - name: Build WinZapp's neonize (the one the bridge runs)
+            run: python neonize_bridge/build_neonize.py all
 
-      - name: Build WinZapp's neonize (the one the bridge runs)
-        run: python neonize_bridge/build_neonize.py all
+          - name: Install the bridge's requirements and the test tooling into a venv
+            run: |
+              $PSNativeCommandUseErrorActionPreference = $true
+              python -m venv venv
+              venv\Scripts\python.exe -m pip install --upgrade pip --quiet
+              venv\Scripts\python.exe -m pip install --require-hashes -r neonize_bridge/requirements.lock --quiet
+              venv\Scripts\python.exe -m pip install -r requirements-dev.txt --quiet
 
-      - name: Test NetEq native playout
-        env:
-          CARGO_TARGET_DIR: neonize_bridge/neonize_build/neteq-target
-          CARGO_BUILD_JOBS: "1"
-          RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo +1.91.1-x86_64-pc-windows-msvc test --locked --manifest-path native/call_neteq/Cargo.toml --target x86_64-pc-windows-msvc
-
-      - name: Run synthetic native call-audio regressions
-        env:
-          CGO_ENABLED: "0"
-        run: |
-          Push-Location neonize_bridge/neonize_build/neonize/goneonize
-          go test -p 1 -count=1 calls_pcm.go calls_audio_format.go calls_pcm_test.go calls_audio_format_test.go
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          go test -p 1 -count=1 calls_pcm_resample.go calls_pcm_resample_test.go
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          go test -p 1 -count=1 mediaretry_decrypt.go mediaretry_decrypt_test.go
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
-          Push-Location neonize_bridge/neonize_build/meowcaller
-          # The whole module, not a list of names: a list left out the tests of
-          # every later patch (0047 and 0048 had none run here). It takes about
-          # half a minute. Among them, patches 0026-0034: adding someone to a call (the device
-          # already in it is not rung again; an invite counts only once the
-          # server acked it), joining a call link and the group update that follows its ACK,
-          # a server error to a video state stanza (our video stops, not the call),
-          # a group call's dead relay channel is replaced (the unknown payload types are counted)
-          go test -p 1 -count=1 ./...
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
-          # whatsmeow patches 0010 (the status recipients go by number: a LID
-          # among them made the server refuse every status with 400), 0011
-          # (a channel update this account posted says so) and 0019 (the
-          # offline backlog is requested in batches of 200), 0021 and 0022 (the
-          # keys of the security code, this device's once)
-          Push-Location neonize_bridge/neonize_build/whatsmeow
-          go test -p 1 -count=1 -run 'Test(StatusRecipients|ABlacklistedContactStoredUnderItsLID|NewsletterUpdatePostedByThisAccountSaysSo|OfflineBatch|StoredIdentityKeys|AnUnreadableIdentityStore|HostedDevicesAreLeftOut|ThisDeviceIsNotCountedTwice|IdentityKeysGoToTheirOwner|SecurityCodeKeysNeedALogin)' .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
-
-      - name: Install the bridge's requirements, the test tooling and that neonize into a venv
-        run: |
-          python -m venv venv
-          venv\Scripts\python.exe -m pip install --upgrade pip --quiet
-          venv\Scripts\python.exe -m pip install --require-hashes -r neonize_bridge/requirements.lock --quiet
-          venv\Scripts\python.exe -m pip install -r requirements-dev.txt --quiet
-          python neonize_bridge/build_neonize.py install --venv venv
+      - name: Install that neonize into the venv
+        run: python neonize_bridge/build_neonize.py install --venv venv
 
       - name: Run the bridge's tests
-        run: venv\Scripts\python.exe -m pytest neonize_bridge -q
+        env:      # on the work folder's disk: the one TEMP names is several times slower
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: venv\Scripts\python.exe -m pytest neonize_bridge -q --numprocesses=auto
 
       # Last, so only a job with every step green gets here.
       - name: Record that these inputs passed
@@ -328,6 +314,106 @@ jobs:
           record: passed
           name: neonize
           value: ${{ needs.changes.outputs.neonize_inputs }}
+
+  # What the bridge's library is made of, tested from its patched sources: NetEq (Rust)
+  # and the Go packages. Beside the bridge's own tests and not before them: one after
+  # the other they took over seven minutes. Nothing here needs a C compiler or the DLL.
+  neonize-native:
+    name: Neonize bridge tests (native)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.neonize != 'false' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - parallel:
+          - name: Go caches
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with:
+              path: |
+                ~/AppData/Local/go-build
+                ~/go/pkg/mod
+              key: go-neonize-dll-${{ env.GO_VERSION }}-${{ hashFiles('neonize_bridge/neonize_upstream.json', 'neonize_bridge/neonize_patches/**') }}
+              restore-keys: go-neonize-dll-${{ env.GO_VERSION }}-
+
+          - name: Set up Go ${{ env.GO_VERSION }}
+            uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+            with:
+              go-version: ${{ env.GO_VERSION }}
+              cache: false
+
+          - name: Prepare pinned Rust for NetEq
+            run: rustup toolchain install 1.91.1-x86_64-pc-windows-msvc --profile minimal
+
+      - name: Prepare the patched sources
+        run: python neonize_bridge/build_neonize.py prepare
+
+      - parallel:
+          - name: Test NetEq native playout
+            env:
+              CARGO_TARGET_DIR: neonize_bridge/neonize_build/neteq-target
+              CARGO_BUILD_JOBS: "1"
+              RUSTFLAGS: -C target-feature=+crt-static
+            run: cargo +1.91.1-x86_64-pc-windows-msvc test --locked --manifest-path native/call_neteq/Cargo.toml --target x86_64-pc-windows-msvc
+
+          - name: Run synthetic native call-audio regressions
+            env:
+              CGO_ENABLED: "0"
+            run: |
+              Push-Location neonize_bridge/neonize_build/neonize/goneonize
+              go test -p 1 -count=1 calls_pcm.go calls_audio_format.go calls_pcm_test.go calls_audio_format_test.go
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              go test -p 1 -count=1 calls_pcm_resample.go calls_pcm_resample_test.go
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              go test -p 1 -count=1 mediaretry_decrypt.go mediaretry_decrypt_test.go
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              Pop-Location
+              Push-Location neonize_bridge/neonize_build/meowcaller
+              # The whole module, not a list of names: a list left out the tests of
+              # every later patch (0047 and 0048 had none run here). It takes a minute
+              # and a half. Among them, patches 0026-0034: adding someone to a call (the device
+              # already in it is not rung again; an invite counts only once the
+              # server acked it), joining a call link and the group update that follows its ACK,
+              # a server error to a video state stanza (our video stops, not the call),
+              # a group call's dead relay channel is replaced (the unknown payload types are counted)
+              go test -p 1 -count=1 ./...
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              Pop-Location
+              # whatsmeow patches 0010 (the status recipients go by number: a LID
+              # among them made the server refuse every status with 400), 0011
+              # (a channel update this account posted says so) and 0019 (the
+              # offline backlog is requested in batches of 200), 0021 and 0022 (the
+              # keys of the security code, this device's once)
+              Push-Location neonize_bridge/neonize_build/whatsmeow
+              go test -p 1 -count=1 -run 'Test(StatusRecipients|ABlacklistedContactStoredUnderItsLID|NewsletterUpdatePostedByThisAccountSaysSo|OfflineBatch|StoredIdentityKeys|AnUnreadableIdentityStore|HostedDevicesAreLeftOut|ThisDeviceIsNotCountedTwice|IdentityKeysGoToTheirOwner|SecurityCodeKeysNeedALogin)' .
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              Pop-Location
+
+      # Last, so only a job with every step green gets here.
+      - name: Record that these inputs passed
+        continue-on-error: true
+        uses: ./.github/actions/suite-result
+        with:
+          record: passed
+          name: neonize-native
+          value: ${{ needs.changes.outputs.neonize_inputs }}
+
+  # The two halves' single verdict, under the name the branch ruleset already uses.
+  neonize:
+    name: Neonize bridge tests
+    needs: [changes, neonize-bridge, neonize-native]
+    if: ${{ always() && needs.changes.outputs.neonize != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both halves passed
+        run: test "${{ needs.neonize-bridge.result }} ${{ needs.neonize-native.result }}" = "success success"
 
   # The local WPPConnect Server's own Jest suite, over the server WinZapp ships:
   # the pinned upstream tag with client/api_patches/ on top, put together by
@@ -339,6 +425,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.wppconnect != 'false' }}
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

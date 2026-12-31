@@ -40,25 +40,39 @@ and adapts WinZapp's UI to how Mac apps and VoiceOver behave:
 
 ## Building
 
-Needs Python 3.13, Homebrew's PortAudio (`brew install portaudio`) and Go
-(`brew install go`, at least the version neonize's `go.mod` asks).
+Needs Python 3.13, Homebrew's PortAudio (`brew install portaudio`, or a PortAudio
+folder named by `PORTAUDIO_PREFIX`) and Go (`brew install go`, at least the version
+neonize's `go.mod` asks). With uv installed the Python packages take a third of the
+time; without it pip installs them.
 
     python3 macos/build_app.py --zip
 
-builds `macos/dist/WinZapp.app` for the Mac it runs on (Apple Silicon or
-Intel) and `WinZapp-macOS-<arch>.zip`. It installs the Python
-dependencies into `.pydeps/`, downloads the pinned Node.js and ffmpeg
-(SHA-256 checked), runs `setup_api.py`, and bundles the WPPConnect server
-and its headless Chrome inside the app. The server's `node_modules` keeps
-only what the server loads at run time (`macos/runtime_prune.py`: the
-packages a Windows end-user install keeps, cut down to what `dist/` and
-`start.js` reach through `package-lock.json`; the build stops if any of
-their imports no longer resolves), about a third of the files: fewer to
-unpack when an update installs, and to copy at the first launch after it. It
+builds `macos/dist/WinZapp.app` for the Mac it runs on (Apple Silicon or Intel)
+and `WinZapp-macOS-<arch>.zip`. It installs the Python dependencies into
+`.pydeps/`, downloads the pinned Node.js and ffmpeg (SHA-256 checked), runs
+`setup_api.py`, and bundles the WPPConnect server inside the app. The app
+downloads the server's headless Chrome itself, at its first start. The server's
+`node_modules` keeps only what the server loads at run time
+(`macos/runtime_prune.py`: the packages a Windows end-user install keeps, cut
+down to what `dist/` and `start.js` reach through `package-lock.json`; the
+build stops if any of their imports no longer resolves, or if the app's own
+Node cannot load those with compiled code), about a third of the files: fewer
+to unpack when an update installs, and to copy at the first launch after it. It
 also leaves out the server's own ffmpeg (the app has one in `lib/`), packages
 only another platform needs, and all but the 10 newest WhatsApp Web documents
-of `@wppconnect/wa-version` (`start.js` pins the newest). `.github/workflows/build-macos.yml`
-does this for both architectures on pull requests that touch the Mac build.
+of `@wppconnect/wa-version` (`start.js` pins the newest).
+`.github/workflows/build-macos.yml` does this for both architectures on pull
+requests that touch the Mac build, and again when they land on `main`. The
+server is built, and copied for the app, in a child process
+(`macos/server_runtime.py`) while PyInstaller runs; its output is in
+`macos/build/api.log`, and in the build's own once it ends.
+
+An Intel build also works on an Apple Silicon Mac, in a terminal opened with
+`arch -x86_64 /bin/bash` and with an Intel PortAudio. An Apple Silicon Node, which
+the app does not get, then builds the server. With python.org's Python, which has
+both halves, PyInstaller itself runs natively too and only its children are Intel
+(`winzapp_tools/rosetta.py`). `docs/reference/ci-workflows.md` says how the workflow
+does it and what it measured.
 
 The app also carries the Neonize engine: `macos/bridge_bundle.py` freezes the
 Neonize bridge (`neonize_bridge/`, with neonize's

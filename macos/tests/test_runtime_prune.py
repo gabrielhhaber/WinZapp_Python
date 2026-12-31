@@ -19,8 +19,8 @@ sys.path[:0] = [os.path.join(ROOT, "macos")]
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS build")
 
-import build_app  # noqa: E402
 import runtime_prune  # noqa: E402
+import server_runtime  # noqa: E402
 
 NODE = shutil.which("node")
 
@@ -143,35 +143,43 @@ def test_unknown_install_scripts_keep_everything(tmp_path):
     assert os.path.isdir(os.path.join(api, "node_modules", "eslint"))
 
 
-def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypatch):
-    node_dir = tmp_path / "node"
+@pytest.mark.parametrize("missing, stopped_by", [(["mongoose"], "mongoose"), ([], "sharp does not load")])
+def test_the_build_stops_when_the_pruned_runtime_cannot_load(tmp_path, monkeypatch, missing, stopped_by):
+    node_dir, client, runtime = tmp_path / "node", tmp_path / "client", tmp_path / "runtime"
     _write(str(node_dir / "bin" / "node"), "#!node")
     os.makedirs(node_dir / "lib" / "node_modules" / "npm")
-    client = tmp_path / "client"
     _write(str(client / "api" / "start.js"))
-    monkeypatch.setattr(build_app, "APP", str(tmp_path / "WinZapp.app"))
-    monkeypatch.setattr(build_app, "CLIENT", str(client))
-    monkeypatch.setattr(build_app.runtime_prune, "bundle_node_modules",
-                        lambda built, api, node, arch: (3, ["mongoose"]))
-    with pytest.raises(SystemExit, match="mongoose"):
-        build_app.bundle_runtime(str(node_dir))
+    asked = []
+
+    def load(destination):
+        assert destination == str(runtime)
+        sys.exit("sharp does not load")
+    monkeypatch.setattr(server_runtime, "CLIENT", str(client))
+    monkeypatch.setattr(server_runtime, "check_it_loads", load)
+    monkeypatch.setattr(runtime_prune, "bundle_node_modules",
+                        lambda built, api, node, arch: asked.append(node) or (3, missing))
+    with pytest.raises(SystemExit, match=stopped_by):
+        server_runtime.stage(str(node_dir), str(runtime))
+    assert asked == [str(runtime / "node" / "node")]        # the file check_it_loads() starts too
 
 
 def test_build_app_loads_by_path_without_its_directory_on_sys_path(monkeypatch):
     """appcast.py's sign_update_tool() loads build_app.py by file path, where
-    the script's own directory is not on sys.path: its runtime_prune import
-    must still resolve."""
+    the script's own directory is not on sys.path: its imports from there must
+    still resolve."""
     import importlib.util
     import os
     import sys
 
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     monkeypatch.setattr(sys, "path", [p for p in sys.path if os.path.abspath(p or ".") != here])
-    monkeypatch.delitem(sys.modules, "runtime_prune", raising=False)
+    for name in ("bridge_bundle", "server_runtime", "runtime_prune"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
     spec = importlib.util.spec_from_file_location("build_app_by_path", os.path.join(here, "build_app.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.runtime_prune.__file__.startswith(here)
+    assert module.bridge_bundle.__file__.startswith(here)
+    assert sys.modules["server_runtime"].__file__.startswith(here)
 
 
 def test_a_package_only_other_platforms_want_is_not_kept():
@@ -193,6 +201,25 @@ def test_a_package_only_other_platforms_want_is_not_kept():
         "node_modules/sharp", "node_modules/@img/sharp-darwin-arm64"}
     assert runtime_prune.runtime_closure(lock, ["sharp"], "x64") == {
         "node_modules/sharp", "node_modules/@img/sharp-darwin-x64"}
+
+
+@pytest.mark.skipif(not NODE, reason="needs Node")
+@pytest.mark.parametrize("installed", [True, False])
+def test_the_apps_node_loads_the_compiled_packages_it_gets(tmp_path, installed):
+    """An Apple Silicon Node installs the Intel app's packages, and nothing imports sharp's
+    own library by name: without it the app would ship a server that does not start."""
+    api = str(tmp_path / "api")
+    (tmp_path / "node").mkdir()
+    os.symlink(NODE, tmp_path / "node" / "node")
+    for name in server_runtime.COMPILED:
+        _package(api, f"node_modules/{name}")
+    _write(os.path.join(api, "node_modules", "sharp", "index.js"), "require('@img/sharp-darwin-x64');")
+    if installed:
+        _package(api, "node_modules/@img/sharp-darwin-x64")
+        server_runtime.check_it_loads(str(tmp_path))
+    else:
+        with pytest.raises(SystemExit, match="@img/sharp-darwin-x64"):
+            server_runtime.check_it_loads(str(tmp_path))
 
 
 @pytest.mark.skipif(not NODE, reason="needs Node")

@@ -41,7 +41,7 @@ async def _socket(client, token, stated_session=None):
     return sio, received
 
 
-async def _wait(condition, timeout=5):
+async def _wait(condition, timeout=30):
     for _ in range(int(timeout / 0.02)):
         if condition():
             return

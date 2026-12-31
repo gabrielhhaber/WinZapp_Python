@@ -8,6 +8,7 @@ loads: the DLL on Windows, the dylib on macOS (neonize_platform.py).
     python neonize_bridge/build_neonize.py generate        # protobuf code from Neonize.proto
     python neonize_bridge/build_neonize.py build           # DLL + package + zip in dist/
     python neonize_bridge/build_neonize.py install [--venv DIR]
+    python neonize_bridge/build_neonize.py inputs          # what a build is made of (CI's cache)
     python neonize_bridge/build_neonize.py check --ref 0.6.1        # do the patches fit?
     python neonize_bridge/build_neonize.py approve --ref 0.6.1 --version 0.6.1
 
@@ -39,6 +40,7 @@ import urllib.request
 import zipfile
 
 import neonize_platform as platforms
+import neonize_reuse as reuse
 import neonize_upstream as upstream
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -498,6 +500,7 @@ def build(info):
     check_compilers()
     tree = tree_path("neonize")
     package = os.path.join(DIST, "neonize")
+    whole = True
     if TARGET.system == "windows":
         import build_neteq
         # A build without Rust must not lose the sidecar the previous one had
@@ -507,7 +510,8 @@ def build(info):
                     ignore=shutil.ignore_patterns("__pycache__", "*.dll", "*.so", "*.dylib"))
     if TARGET.system == "windows":
         say("compiling the pinned NetEq sidecar")
-        if not build_neteq.build(package, system=TARGET.system):
+        whole = build_neteq.build(package, system=TARGET.system)
+        if not whole:
             build_neteq.restore_sidecar(package, kept, neteq_source_digest())
     # GOOS/GOARCH follow the Python that will load the library (an Intel
     # Python under Rosetta on an Apple Silicon Mac needs the amd64 one)
@@ -549,6 +553,8 @@ def build(info):
                "asset": os.path.basename(asset), "sha256": file_sha256(asset)}
     with open(os.path.join(DIST, "BUILD_INFO.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(details, f, indent=2)
+    if identity and whole:
+        reuse.record(DIST, TARGET)
     say(f"built {details['asset']} (sha256 {details['sha256']})")
     return details
 
@@ -600,7 +606,7 @@ def install(venv):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("command", choices=("all", "prepare", "export", "generate", "build",
-                                            "install", "check", "approve"))
+                                            "install", "inputs", "check", "approve"))
     parser.add_argument("--ref", help="neonize tag, branch or commit instead of the approved one")
     parser.add_argument("--version", help="X.Y.Z being approved (approve)")
     parser.add_argument("--force", action="store_true", help="discard uncommitted workspace changes")
@@ -619,6 +625,14 @@ def main(argv=None):
         build(info)
     elif args.command == "install":
         install(args.venv)
+    elif args.command == "inputs":
+        print(f"inputs={reuse.inputs(TARGET)}")
+    elif args.command == "all" and not (args.ref or args.force or workspace_ready()) \
+            and reuse.already_built(DIST, TARGET):
+        # Never with a workspace: whoever has one builds what is in it.
+        say("dist/ already holds this build: nothing to compile")
+        if args.install:
+            install(args.venv)
     elif args.command in ("all", "check", "approve"):
         if args.command == "approve" and not (args.ref and args.version):
             sys.exit("approve needs --ref and --version.")

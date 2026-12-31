@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from winzapp_tools import rosetta
+
 BRIDGE_FOLDER = "neonize_bridge"
 #: what PyInstaller names the frozen bridge: an .exe on Windows, a plain
 #: executable in the Mac app (client/core/neonize_bridge_process.PACKAGED_EXE)
@@ -120,7 +122,7 @@ def build(root: Path, out_root: Path, *, run=subprocess.run, base_python: str = 
          str(build_lock(root))], check=True)
     if out_root.exists():
         shutil.rmtree(out_root)
-    run(freeze_command(python, root, out_root), check=True, cwd=str(bridge_dir(root)))
+    run(rosetta.pyinstaller(freeze_command(python, root, out_root)), check=True, cwd=str(bridge_dir(root)))
     result = frozen_dir(out_root)
     if not (result / EXE_NAME).is_file():
         raise BridgeBuildError(f"PyInstaller did not produce {result / EXE_NAME}")
@@ -137,3 +139,14 @@ def stage(frozen: Path, staging: Path) -> int:
     # framework, and a copied target breaks the bundle's code signature
     shutil.copytree(frozen, destination, symlinks=True)
     return sum(1 for item in destination.rglob("*") if item.is_file())
+
+
+def main(argv=None) -> None:
+    """``python -m winzapp_tools.bridge_build <root> <out>``: the child build.py
+    starts when it freezes the bridge beside the app."""
+    root, out_root = sys.argv[1:] if argv is None else argv
+    print(build(Path(root), Path(out_root), log=lambda *a: print(*a, flush=True)), flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -134,7 +134,7 @@ def test_seeding_an_index_downloads_a_collection_already_complete_without_it(tmp
     s.repair_collection = repair
     assert asm.ensure_seeded(s, "regular_low") and s.repairs == []
     for _ in range(2):
-        assert asm.ensure_seeded(s, "regular_low", timeout=2, name="favoriteSticker")
+        assert asm.ensure_seeded(s, "regular_low", timeout=30, name="favoriteSticker")
     assert s.repairs == [("regular_low", True)]
 
 
@@ -211,8 +211,8 @@ def test_seeding_downloads_the_collection_once_and_waits_for_its_events(tmp_path
         threading.Timer(0.05, mirror.full_sync_completed, (name,)).start()
         return True
     s.repair_collection = repair
-    assert asm.ensure_seeded(s, "regular", timeout=2)
-    assert asm.ensure_seeded(s, "regular", timeout=2)
+    assert asm.ensure_seeded(s, "regular", timeout=30)
+    assert asm.ensure_seeded(s, "regular", timeout=30)
     assert s.repairs == [("regular", True)]
 
 

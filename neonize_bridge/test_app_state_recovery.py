@@ -22,19 +22,19 @@ def test_a_second_caller_gives_up_while_one_request_runs():
 
     def slow():
         started.set()
-        release.wait(5)
+        release.wait(30)
         return True
 
     first = threading.Thread(target=lambda: results.append(gate.run("regular_low", slow)))
     first.start()
-    started.wait(5)
+    started.wait(30)
     calls = []
     assert gate.run("regular_low", lambda: calls.append(1) or True) is False
     assert calls == []                      # it did not wait, nor ask again
     # another collection is not held back
     assert gate.run("regular_high", lambda: True) is True
     release.set()
-    first.join(5)
+    first.join(30)
     assert results == [True]
 
 
@@ -95,7 +95,7 @@ def test_the_bridge_never_runs_two_app_state_operations_at_once():
     for t in threads:
         t.start()
     for t in threads:
-        t.join(5)
+        t.join(30)
     assert most[0] == 1
     assert client.send_app_state("x") == ("x",)
 

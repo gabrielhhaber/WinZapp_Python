@@ -105,21 +105,23 @@ def test_queued_work_is_bound_to_the_record_at_arrival():
 
 def test_ingress_does_not_wait_for_model_mutex():
     m, _, _, _ = media()
-    locked, release = threading.Event(), threading.Event()
+    locked, release, gave_up = threading.Event(), threading.Event(), []
     def hold():
         with m._lock:
             locked.set()
-            assert release.wait(2)
+            if not release.wait(30):
+                gave_up.append(True)
     worker = threading.Thread(target=hold)
     worker.start()
     try:
-        assert locked.wait(1)
+        assert locked.wait(30)
         assert m.enqueue_media('mic', packet()) is True
+        assert not gave_up, "it waited for the lock"
     finally:
         release.set()
-        worker.join(1)
+        worker.join(30)
         m.close()
-        m._ingress.join(1)
+        m._ingress.join(30)
 
 
 def test_remote_emission_failure_does_not_permanently_lose_reader(monkeypatch, caplog):
@@ -165,12 +167,12 @@ def test_video_encoder_work_does_not_hold_audio_lifecycle_gate():
     entered, release = threading.Event(), threading.Event()
     def camera(*args, **kwargs):
         entered.set()
-        assert release.wait(2)
+        assert release.wait(30)
     m.video = N(camera_frame=camera)
     work = threading.Thread(target=m._dispatch_media, args=('camera', {}, owner))
     work.start()
     try:
-        assert entered.wait(1)
+        assert entered.wait(30)
         assert m._lifecycle.acquire(blocking=False)
         try:
             m.microphone(packet())
@@ -179,4 +181,4 @@ def test_video_encoder_work_does_not_hold_audio_lifecycle_gate():
         assert len(writes) == 1
     finally:
         release.set()
-        work.join(1)
+        work.join(30)

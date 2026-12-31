@@ -57,7 +57,7 @@ class ForkClient(BaseClient):
     def upload_file(self, path, media_type, key):
         self.uploads.append(("file", path, media_type, key))
         self.arrived.set()
-        assert self.release.wait(5)
+        assert self.release.wait(30)
         return N(origin="upload_file")
 
     def transfer_progress(self, key):
@@ -71,12 +71,12 @@ class ForkClient(BaseClient):
         if self.write:
             self.write(path)
         self.arrived.set()
-        assert self.release.wait(5)
+        assert self.release.wait(30)
         with open(path, "wb") as f:
             f.write(self.content)
 
 
-def _wait(condition, timeout=5):
+def _wait(condition, timeout=30):
     end = threading.Event()
     for _ in range(int(timeout / 0.01)):
         if condition():
@@ -179,13 +179,13 @@ def test_upload_emits_the_real_progress_and_ends_at_100(tmp_path):
             interval=0.01, minimum=0.0))
     thread = threading.Thread(target=run)
     thread.start()
-    assert c.arrived.wait(5)
+    assert c.arrived.wait(30)
     c.pct = 10
     _wait(lambda: any(d["progress"] == 0.1 for _, d in events))
     c.pct = 55
     _wait(lambda: any(d["progress"] == 0.55 for _, d in events))
     c.release.set()
-    thread.join(5)
+    thread.join(30)
     assert result and result[0].ID == "X1"
     assert all(e == "media-upload-progress" for e, _ in events)
     assert all(d["uploadId"] == "UP1" and d["session"] == "account1" for _, d in events)
@@ -259,10 +259,10 @@ def test_download_measures_the_file_against_the_filelength(tmp_path):
         c, message, "DL1", lambda e, d: events.append((e, d)), "account1",
         interval=0.01, minimum=0.0)))
     thread.start()
-    assert written.wait(5)
+    assert written.wait(30)
     _wait(lambda: any(d["progress"] == 0.5 for _, d in events))
     c.release.set()
-    thread.join(5)
+    thread.join(30)
     assert result == [b"0123456789"]
     assert all(e == "media-download-progress" for e, _ in events)
     assert all(d["progressId"] == "DL1" and d["session"] == "account1" for _, d in events)

@@ -1,7 +1,10 @@
 """The value a CI job's result is remembered by (.github/scripts/suite_inputs.py):
 it changes with anything the job depends on, and only with that."""
 import importlib.util
+import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -29,6 +32,7 @@ FILES = {
     "client/changelog_en-US.txt": "- one\n",
     "setup_api.py": "1\n",
     "macos/build_app.py": "1\n",
+    "macos/intel_on_apple_silicon.sh": "1\n",
     "macos/tests/test_strings.py": "from tests.helper import x\n",
     "tests/helper.py": "1\n",
     "tests/test_a.py": "1\n",
@@ -50,6 +54,8 @@ ALL = {"neonize", "wppconnect", "neonize_dll", "mac_app"}
 class _Repo:
     def __init__(self, folder):
         self.folder = folder
+
+    def make(self):
         self.git("init", "-q")
         for name, value in (("user.name", "t"), ("user.email", "t@example.invalid"),
                             ("core.autocrlf", "false"), ("commit.gpgsign", "false")):
@@ -71,21 +77,35 @@ class _Repo:
         self.git("commit", "-q", "--allow-empty", "-m", "x")
 
 
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("made")
+    _Repo(folder).make()
+    return folder
+
+
 @pytest.fixture
-def repo(tmp_path):
+def repo(made, tmp_path):
+    shutil.copytree(made, tmp_path, dirs_exist_ok=True)
     return _Repo(tmp_path)
 
 
-def _values(script, repo):
-    return {name: script.inputs(name, repo.folder) for name in ALL}
+def _values(script, folder):
+    commit = script.tree(folder)
+    return {name: script.inputs(name, commit, folder) for name in ALL}
 
 
-def _changed(script, repo, change):
-    before = _values(script, repo)
+@pytest.fixture(scope="module")
+def first(script, made):
+    """The values of the commit every test begins with."""
+    return _values(script, made)
+
+
+def _changed(script, repo, first, change):
     change()
     repo.commit()
-    after = _values(script, repo)
-    return {name for name in ALL if before[name] != after[name]}
+    after = _values(script, repo.folder)
+    return {name for name in ALL if first[name] != after[name]}
 
 
 NEONIZE = {"neonize", "neonize_dll", "mac_app"}
@@ -101,6 +121,7 @@ NEONIZE = {"neonize", "neonize_dll", "mac_app"}
     ("client/ui/window.py", {"mac_app"}),
     ("client/changelog_en-US.txt", {"mac_app"}),
     ("macos/build_app.py", {"mac_app"}),
+    ("macos/intel_on_apple_silicon.sh", {"mac_app", "neonize_dll"}),
     ("macos/tests/test_strings.py", {"mac_app"}),
     ("tests/helper.py", {"mac_app"}),                   # the Mac tests import it
     (".python-version", ALL),
@@ -114,12 +135,12 @@ NEONIZE = {"neonize", "neonize_dll", "mac_app"}
     ("docs/a.md", set()),
     (".github/workflows/release.yml", set()),
 ])
-def test_a_change_makes_exactly_these_run_again(script, repo, path, runs):
-    assert _changed(script, repo, lambda: repo.write(path, FILES[path] + "# more\n")) == runs
+def test_a_change_makes_exactly_these_run_again(script, repo, first, path, runs):
+    assert _changed(script, repo, first, lambda: repo.write(path, FILES[path] + "# more\n")) == runs
 
 
 @pytest.mark.parametrize("change", ["add", "delete", "rename"])
-def test_files_that_come_and_go_count(script, repo, change):
+def test_files_that_come_and_go_count(script, repo, first, change):
     old, new = "neonize_bridge/neonize_patches/whatsmeow/0001-a.patch", "native/new.go"
 
     def apply():
@@ -127,31 +148,38 @@ def test_files_that_come_and_go_count(script, repo, change):
             repo.write(new, "x\n")
         else:
             repo.git(*(["rm", "-q", old] if change == "delete" else ["mv", old, "native/0001-a.patch"]))
-    assert _changed(script, repo, apply) == NEONIZE
+    assert _changed(script, repo, first, apply) == NEONIZE
 
 
-def test_going_back_to_what_passed_is_the_same_value(script, repo):
+def test_going_back_to_what_passed_is_the_same_value(script, repo, first):
     """A commit and its revert: nothing new to run."""
-    first = _values(script, repo)
     repo.write("neonize_bridge/server.py", "broken\n")
     repo.commit()
-    assert _values(script, repo) != first
+    assert _values(script, repo.folder) != first
     repo.write("neonize_bridge/server.py", FILES["neonize_bridge/server.py"])
     repo.commit()
-    assert _values(script, repo) == first
+    assert _values(script, repo.folder) == first
 
 
-def test_the_commit_counts_and_not_the_folder(script, repo):
-    before = _values(script, repo)
+def test_the_commit_counts_and_not_the_folder(script, repo, first):
     repo.write("neonize_bridge/server.py", FILES["neonize_bridge/server.py"] + "y = 1\n")
     repo.write("neonize_bridge/neonize_build/out.txt", "built\n")
-    assert _values(script, repo) == before
+    assert _values(script, repo.folder) == first
+
+
+def test_the_script_prints_what_the_workflows_read():
+    """Run as they run it, over this repository's own commit."""
+    names = ["neonize", "wppconnect"]
+    out = subprocess.run([sys.executable, str(ROOT / ".github" / "scripts" / "suite_inputs.py"), *names],
+                         check=True, capture_output=True, text=True).stdout.splitlines()
+    assert [line.partition("=")[0] for line in out] == [f"{name}_inputs" for name in names]
+    assert all(re.fullmatch("[0-9a-f]{64}", line.partition("=")[2]) for line in out)
 
 
 def test_a_suite_that_depends_on_nothing_is_an_error(script, repo, monkeypatch):
     monkeypatch.setattr(script, "rule", lambda name, root: lambda path: False)
     with pytest.raises(SystemExit):
-        script.inputs("neonize", repo.folder)
+        script.inputs("neonize", script.tree(repo.folder), repo.folder)
 
 
 def test_every_file_the_gate_would_run_a_suite_for_is_in_its_value(script):
