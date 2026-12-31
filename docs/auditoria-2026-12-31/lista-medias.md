@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1419
+# Achados de gravidade média: 1431
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1227
+## Bugs: 1239
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 87
+### client/ui/dialogs: 99
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1096,6 +1096,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P132-20](achados/P132.md) Quando os dados do grupo não chegam, a janela diz que todos os membros já estão na chamada (confirmado) `client/ui/dialogs/call_invite.py:129-131`, `client/ui/dialogs/call_invite.py:176-185`, `client/main_window/groups.py:540-571`, `client/main_window/groups.py:613-640`
 - [P132-25](achados/P132.md) Fechar a janela antes da resposta esconde o resultado de um pedido que já saiu (confirmado) `client/ui/dialogs/background_work.py:26-28`, `client/ui/dialogs/background_work.py:52-72`, `client/ui/dialogs/cart_dialog.py:246-267`, `client/ui/dialogs/order_create_dialog.py:158-196`, `client/ui/d
 - [P132-27](achados/P132.md) Item reservado de segurança (confirmado) `client/ui/dialogs/contact_list_picker.py`
+- [P133-01](achados/P133.md) Logo depois de mostrar o painel Canais, Enter num canal não faz nada e nada é dito (confirmado) `client/ui/dialogs/channels.py:599-605`, `client/ui/dialogs/channels.py:304-318`, `client/ui/dialogs/channels.py:607-610`, `client/ui/dialogs/channels.py:636-654`, `client/ui/dialogs/channels.py:587-5
+- [P133-02](achados/P133.md) A busca de canais digitada enquanto os recomendados carregam é jogada fora em silêncio (confirmado) `client/ui/dialogs/channels.py:510-512`, `client/ui/dialogs/channels.py:494-508`, `client/ui/dialogs/channels.py:231`, `client/ui/dialogs/channels.py:236`
+- [P133-03](achados/P133.md) O que foi digitado para criar ou editar um canal se perde se uma releitura automática estiver em andamento ao confirmar (confirmado) `client/ui/dialogs/channels.py:697-714`, `client/ui/dialogs/channels.py:716-733`, `client/ui/dialogs/channels.py:759-771`, `client/ui/dialogs/channels.py:607-610`, `client/ui/dialogs/channels.py:458-4
+- [P133-04](achados/P133.md) Depois de seguir, silenciar ou abrir por link, o foco é puxado para a lista de canais mesmo com o painel escondido (provável) `client/ui/dialogs/channels.py:621-634`, `client/ui/dialogs/channels.py:682-695`
+- [P133-05](achados/P133.md) Um pedido sem confirmação termina com "Verifique a conexão e tente de novo" (confirmado) `client/ui/dialogs/cart_dialog.py:276-281`, `client/ui/dialogs/cart_dialog.py:144-150`
+- [P133-06](achados/P133.md) Na limpeza de mídia, conversas escondidas pelo filtro continuam marcadas e têm a mídia apagada (confirmado) `client/ui/dialogs/chat_picker.py:143-144`, `client/ui/dialogs/chat_picker.py:222-229`, `client/ui/dialogs/chat_picker.py:186-190`, `client/ui/dialogs/media_cleanup_dialog.py:128`, `client/ui/dialogs/
+- [P133-07](achados/P133.md) Mudar a escolha depois de procurar não invalida o resultado, e a exclusão usa a escolha antiga (confirmado) `client/ui/dialogs/media_cleanup_dialog.py:51`, `client/ui/dialogs/media_cleanup_dialog.py:204-216`, `client/ui/dialogs/chat_picker.py:59-62`, `client/ui/dialogs/chat_picker.py:251-252`
+- [P133-08](achados/P133.md) Uma falha passageira esvazia a lista de participantes da chamada sem dizer nada (confirmado) `client/ui/dialogs/call_participants.py:78-97`, `client/ui/dialogs/call_participants.py:107-128`
+- [P133-09](achados/P133.md) Na janela de listas, a escolha das conversas usa caixas que o NVDA não lê, sem busca e com botões em inglês (provável) `client/ui/dialogs/chat_lists.py:180-189`, `client/ui/dialogs/chat_picker.py:15-26`, `client/ui/dialogs/call_invite_marks.py:16-19`, `client/ui/dialogs/community_admin.py:27`, `client/ui/dialogs/commu
+- [P133-11](achados/P133.md) O botão usado é desabilitado com o foco nele, no carrinho, nas listas e nas pessoas do canal (provável) `client/ui/dialogs/cart_dialog.py:96-116`, `client/ui/dialogs/chat_lists.py:101-103`, `client/ui/dialogs/chat_lists.py:111-120`, `client/ui/dialogs/channel_admins.py:125-134`, `client/ui/dialogs/chann
+- [P133-12](achados/P133.md) Canal aberto por link continua como "seguido" depois de deixar de seguir (confirmado) `client/ui/dialogs/channels.py:379-386`, `client/ui/dialogs/channels.py:689-692`, `client/ui/dialogs/channels.py:491-492`, `client/ui/dialogs/channels.py:636-643`
+- [P133-13](achados/P133.md) Enter na categoria com a lista aberta pesquisa com a categoria antiga e não escolhe a nova (provável) `client/ui/dialogs/channels.py:576-585`, `client/ui/dialogs/channels.py:363-368`, `client/core/type_ahead_controls.py:31-39`
 - [P135-04](achados/P135.md) Enter no campo do número inicia outro pareamento mesmo com um em andamento (confirmado) `client/ui/dialogs/connect.py:607-609`, `client/ui/dialogs/connect.py:1386-1417`
 - [P135-07](achados/P135.md) Depois de um pareamento que deu certo, dispensar a janela de reconexão na mesma execução destrói a sessão que devia ser preservada (confirmado) `client/ui/dialogs/connect.py:1029`, `client/ui/dialogs/connect.py:1515-1516`, `client/ui/dialogs/connect.py:801`, `client/ui/dialogs/connect.py:2212-2217`, `client/ui/dialogs/connect.py:870`
 - [P135-09](achados/P135.md) Falha do WebSocket no modo QR abre uma segunda janela de conexão dentro da primeira, e a primeira nunca fecha (confirmado) `client/ui/dialogs/connect.py:1069-1075`, `client/ui/dialogs/connect.py:949-962`, `client/ui/dialogs/connect.py:551`, `client/core/websocket_client.py:885-897`

@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2554
+# Achados de gravidade baixa: 2581
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2211
+## Bugs: 2235
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 161
+### client/ui/dialogs: 185
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -1934,6 +1934,30 @@ Cada linha leva ao arquivo com o achado completo.
 - [P132-26](achados/P132.md) Qualquer erro no trabalho em segundo plano some sem deixar linha no log (confirmado) `client/ui/dialogs/background_work.py:58-68`
 - [P132-28](achados/P132.md) Item reservado de segurança (confirmado) `client/ui/dialogs/api_setup.py`
 - [P132-29](achados/P132.md) Arquivar várias conversas de uma vez não pede a confirmação que está ligada (confirmado) `client/ui/conversation_panel/chat_selection.py:111-126`, `client/ui/conversation_panel/chat_selection.py:165-172`, `client/ui/dialogs/archive_chat_confirm.py:14-26`
+- [P133-10](achados/P133.md) Várias janelas mostram botões em inglês em todos os idiomas (confirmado) `client/ui/dialogs/cart_dialog.py:73-80`, `client/ui/dialogs/channels.py:186`, `client/ui/dialogs/chat_lists.py:180`, `client/ui/dialogs/community_admin.py:27`, `client/ui/dialogs/community_admin.py:3
+- [P133-14](achados/P133.md) Nome vazio ou recusa do servidor descartam a descrição digitada do canal (confirmado) `client/ui/dialogs/channels.py:701-707`, `client/ui/dialogs/channels.py:721-729`, `client/ui/dialogs/channels.py:625-628`
+- [P133-15](achados/P133.md) Se só as reações são recusadas, a edição inteira é dita como falha, embora o nome já tenha mudado (confirmado) `client/ui/dialogs/channels.py:69-76`, `client/ui/dialogs/channels.py:614-628`, `client/ui/dialogs/channels.py:47-66`
+- [P133-16](achados/P133.md) Depois de deixar de seguir um canal ou cancelar um convite, a posição volta ao começo da lista (confirmado) `client/ui/dialogs/channels.py:544-560`, `client/ui/dialogs/channels.py:642-643`, `client/ui/dialogs/channel_admins.py:193-194`
+- [P133-17](achados/P133.md) Depois de uma leitura silenciosa, a linha de situação fica para sempre em "Carregando..." (confirmado) `client/ui/dialogs/channels.py:453`, `client/ui/dialogs/channels.py:486-492`, `client/ui/dialogs/channel_admins.py:159`, `client/ui/dialogs/channel_admins.py:198-199`, `client/ui/dialogs/channel_admin
+- [P133-18](achados/P133.md) A contagem da primeira leitura não é dita se um aviso do WhatsApp chegar durante ela (confirmado) `client/ui/dialogs/channels.py:473-477`, `client/ui/dialogs/channel_admins.py:177-180`
+- [P133-19](achados/P133.md) Depois de uma falha, trocar de modo ou de idioma volta a mostrar "Carregando..." sem nada carregando (confirmado) `client/ui/dialogs/channels.py:125-131`, `client/ui/dialogs/channels.py:494-499`, `client/ui/dialogs/channels.py:562-566`, `client/ui/dialogs/channels.py:320-324`
+- [P133-20](achados/P133.md) O resultado do diretório de canais é falado por cima de outra tela (confirmado) `client/ui/dialogs/channels.py:532-542`, `client/ui/dialogs/background_work.py:78-85`
+- [P133-21](achados/P133.md) Enter na categoria faz a pesquisa duas vezes e descarta a primeira (confirmado) `client/ui/dialogs/channels.py:334-350`, `client/ui/dialogs/channels.py:582-584`, `client/ui/dialogs/channels.py:510-531`
+- [P133-22](achados/P133.md) A releitura refaz a lista de canais mesmo sem mudança, e a linha é lida outra vez (provável) `client/ui/dialogs/channels.py:544-572`, `client/ui/dialogs/channel_admins.py:187-196`, `client/core/type_ahead_controls.py:50-61`
+- [P133-23](achados/P133.md) Copiar link fica habilitado e não faz nada quando só a cópia dos seguidos tem o link (provável) `client/ui/dialogs/channels.py:424`, `client/ui/dialogs/channels.py:435`, `client/ui/dialogs/channels.py:656-663`
+- [P133-24](achados/P133.md) Se a porta ou a sessão mudar com o painel Canais na tela, ele para de responder até ser reaberto (provável) `client/ui/dialogs/background_work.py:35-50`, `client/ui/dialogs/channels.py:309`, `client/ui/dialogs/channels.py:449-451`, `client/ui/dialogs/channels.py:510-512`, `client/main_window/wpp_server.py:9
+- [P133-25](achados/P133.md) A janela de pessoas do canal continua oferecendo ações de dono depois que o papel mudou em outro aparelho (confirmado) `client/ui/dialogs/channel_admins.py:111-114`, `client/ui/dialogs/channel_admins.py:125-134`, `client/ui/dialogs/channel_admins.py:164-196`, `client/ui/dialogs/channel_admins.py:293-304`
+- [P133-26](achados/P133.md) Falha ao ler os convites pendentes aparece como se não houvesse nenhum (confirmado) `client/ui/dialogs/channel_admins.py:39-50`, `client/ui/dialogs/channel_admins.py:182-186`
+- [P133-27](achados/P133.md) Convite ou mudança de papel pode sair junto com outra leitura, porque nada é conferido depois da pergunta (confirmado) `client/ui/dialogs/channel_admins.py:239-274`, `client/ui/dialogs/channel_admins.py:276-291`, `client/ui/dialogs/channel_admins.py:322-346`
+- [P133-28](achados/P133.md) Depois de deixar de ser administrador, a janela de pessoas fica aberta com uma lista que não pode mais ler (provável) `client/ui/dialogs/channel_admins.py:318-320`, `client/ui/dialogs/channel_admins.py:293-304`, `client/ui/dialogs/channel_admins.py:342-344`
+- [P133-30](achados/P133.md) Quem entra ou sai durante uma leitura pode não aparecer na lista de participantes até a próxima mudança (confirmado) `client/ui/dialogs/call_participants.py:17-25`, `client/ui/dialogs/call_participants.py:98-105`, `client/main_window/call_participants.py:124-126`
+- [P133-31](achados/P133.md) Quando a pessoa em foco atende, sai ou é chamada de novo, o foco pula para a primeira linha (confirmado) `client/ui/dialogs/call_participants.py:107-128`, `client/core/call_participants.py:107-116`
+- [P133-32](achados/P133.md) A mensagem de falha manda usar um botão Atualizar que não existe mais (confirmado) `client/ui/dialogs/call_participants.py:83`, `client/ui/dialogs/call_participants.py:170-176`, `translations/en-US/LC_MESSAGES/winzapp.po:4482`, `translations/pt-BR/LC_MESSAGES/winzapp.po:4528`
+- [P133-33](achados/P133.md) "Adicionar participantes" continua valendo depois que a chamada terminou (confirmado) `client/ui/dialogs/call_participants.py:156-161`, `client/ui/dialogs/call_participants.py:184-193`, `client/ui/dialogs/call_invite.py:139-149`
+- [P133-34](achados/P133.md) Com alguém marcado, o espaço de um nome digitado marca ou desmarca a pessoa em vez de continuar a busca (confirmado) `client/ui/dialogs/call_invite_marks.py:235-238`, `client/ui/conversation_panel/forwarding.py:407-410`, `client/core/combo_search.py:129-137`
+- [P133-37](achados/P133.md) Lista de conversas vazia ou carregando fica desabilitada, e o teclado não chega à mensagem (confirmado) `client/ui/dialogs/chat_picker.py:109-121`, `client/ui/dialogs/chat_picker.py:162-164`
+- [P133-38](achados/P133.md) Seguidor cujo nome tem "@" aparece como contato desconhecido na lista do canal (confirmado) `client/core/channels.py:155-162`, `client/ui/dialogs/channel_admins.py:136-144`
+- [P133-39](achados/P133.md) As estatísticas do canal dizem os países por sigla (confirmado) `client/core/channel_insights.py:130-133`, `client/ui/dialogs/channel_insights_dialog.py:56`
 - [P135-06](achados/P135.md) Um erro em tentativa já abandonada limpa o token e mostra erro por cima da tentativa atual (confirmado) `client/ui/dialogs/connect.py:1658-1663`, `client/ui/dialogs/connect.py:1563-1571`, `client/ui/dialogs/connect.py:1617-1619`
 - [P135-08](achados/P135.md) O número anterior guardado pela tentativa não é descartado quando o pareamento dá certo e volta por cima do número certo (confirmado) `client/ui/dialogs/connect.py:1638-1643`, `client/ui/dialogs/connect.py:774-786`
 - [P135-10](achados/P135.md) Depois do erro ao iniciar o QR, a janela diz que está gerando o código e 25 segundos depois avisa outra falha (confirmado) `client/ui/dialogs/connect.py:1108-1110`, `client/ui/dialogs/connect.py:934-962`
@@ -2281,7 +2305,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 343
+## Desempenho: 346
 
 ### .: 4
 
@@ -2618,12 +2642,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 9
+### client/ui/dialogs: 12
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
 - [P132-09](achados/P132.md) Cada instalação ou atualização copia 200 MB do catálogo antes de começar, sem progresso (confirmado) `client/ui/dialogs/api_setup.py:1007-1013`, `client/core/wa_version_setup.py:107-117`
 - [P132-11](achados/P132.md) O cancelamento espera o `taskkill` na thread da janela, sem limite (confirmado) `client/ui/dialogs/api_setup.py:1374-1392`, `client/ui/dialogs/api_setup.py:1465-1475`
+- [P133-29](achados/P133.md) As três leituras da janela de pessoas são feitas uma depois da outra (confirmado) `client/ui/dialogs/channel_admins.py:39-50`
+- [P133-35](achados/P133.md) Marcar todos reescreve as linhas uma a uma nas duas listas (provável) `client/ui/dialogs/call_invite_marks.py:97-118`, `client/ui/dialogs/call_invite_marks.py:178-192`
+- [P133-36](achados/P133.md) "Marcar todas" muda cada caixa separadamente, sem congelar a lista (confirmado) `client/ui/dialogs/chat_picker.py:214-235`, `client/ui/dialogs/chat_picker.py:154-184`
 - [P137-16](achados/P137.md) Fechar a janela não interrompe a leitura do histórico nem os pedidos seguintes (confirmado) `client/ui/dialogs/conversation_data_dialog.py:830-900`, `client/ui/dialogs/conversation_data_dialog.py:1489-1539`, `client/core/group_media_history.py:16-28`, `client/ui/dialogs/conversation_data_dia
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
