@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1305
+# Achados de gravidade média: 1309
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1125
+## Bugs: 1129
 
 ### .: 13
 
@@ -420,6 +420,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-02](achados/P057.md) A espera pelas conversas não percebe que o navegador morreu e, numa conta já pareada, nunca termina (provável) `client/core/wppconnect_pairing_completion_patch.py:154-184`, `client/core/wppconnect_pairing_completion_patch.py:204-206`, `client/core/wppconnect_pairing_completion_patch.py:313`, `client/core/wppco
 - [P057-06](achados/P057.md) Um arquivo de áudio enviado como documento é marcado como áudio na preparação (não confirmado) `client/core/wppconnect_sender_layer_patch.py:482-497`, `client/main_window/sending.py:1563-1575`, `client/api_patches/src/controller/messageController.ts:418-439`
 - [P057-08](achados/P057.md) Os arquivos remendados são regravados por cima, sem troca atômica e sem trava entre contas (provável) `client/core/wppconnect_wa_js_patch.py:100-109`, `client/ui/dialogs/api_setup.py:756-759`, `client/ui/dialogs/api_setup.py:803-805`, `client/ui/dialogs/api_setup.py:884-886`, `client/main_window/wpp_s
+
+### client/core/ai_media: 4
+
+- [P058-01](achados/P058.md) Com a Mistral, "ler recibo", "ler tabela" e a instrução própria em um PDF são descartados, e o texto bruto aparece como se fosse a análise (confirmado) `client/core/ai_media/providers.py:90-94`, `client/core/ai_media/modes.py:12`, `client/core/ai_media/modes.py:79-88`, `client/ui/dialogs/ai_media_modes.py:55-77`
+- [P058-02](achados/P058.md) O limite de tokens não deixa espaço para o raciocínio dos modelos online, e a resposta cortada vira "nenhuma resposta utilizável" (provável) `client/core/ai_media/config.py:149-164`, `client/core/ai_media/providers.py:95`, `client/core/ai_media/providers.py:114`, `client/core/ai_media/providers.py:122`, `client/core/ai_media/providers.py:1
+- [P058-03](achados/P058.md) A transcrição de um áudio longo pela OpenAI pode sair sem o final e ser mostrada como completa (provável) `client/core/ai_media/config.py:69-73`, `client/core/ai_media/providers.py:174-188`, `client/core/ai_media/providers.py:199-200`, `docs/reference/ai-media.md`
+- [P058-08](achados/P058.md) Uma mensagem longa em chinês, hindi, árabe ou russo gera um endereço grande demais para o Google Tradutor (provável) `client/core/ai_media/gtranslate.py:31-33`, `client/core/ai_media/gtranslate.py:82-104`, `client/core/text_translation/services.py:173-181`
 
 ### client/core/local_history_import: 7
 

@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2282
+# Achados de gravidade baixa: 2305
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1960
+## Bugs: 1983
 
 ### .: 40
 
@@ -801,6 +801,32 @@ Cada linha leva ao arquivo com o achado completo.
 - [P057-12](achados/P057.md) Se a thread de gravação não puder ser criada, a fila daquele arquivo não grava mais até fechar (confirmado) `client/core/write_behind.py:105-115`
 - [P057-13](achados/P057.md) Uma chave pendente para um cofre ilegível é tentada para sempre e avisada em toda abertura (confirmado) `client/core/write_behind.py:125-143`, `client/core/ai_credentials.py:277-309`, `client/main_window/global_settings_writer.py:66-79`
 - [P057-14](achados/P057.md) `field_max_width()` recebe o número de caracteres e não o usa (confirmado) `client/core/wrapped_text.py:51-55`, `client/ui/conversation_panel/composer.py:70-76`
+
+### client/core/ai_media: 23
+
+- [P058-04](achados/P058.md) Um erro da Mistral ou de alguns servidores locais nunca é reconhecido como "modelo não existe" (provável) `client/core/ai_media/errors.py:51-79`, `client/core/ai_media/errors.py:112-122`
+- [P058-05](achados/P058.md) Conta do Claude sem crédito aparece como problema no modelo, e a fila automática continua pedindo (provável) `client/core/ai_media/errors.py:51-79`, `client/core/ai_media/errors.py:90-94`, `client/core/ai_media/auto.py:36-37`
+- [P058-06](achados/P058.md) Os códigos HTTP 408 e 413 dizem para conferir o modelo, quando o pedido demorou ou era grande demais (confirmado) `client/core/ai_media/errors.py:82-97`
+- [P058-07](achados/P058.md) Uma resposta que o Gemini ou o Claude interrompeu por outro motivo é mostrada como completa (confirmado) `client/core/ai_media/providers.py:209-226`, `client/core/ai_media/streaming.py:201-206`, `client/core/ai_media/streaming.py:215-229`
+- [P058-09](achados/P058.md) A tradução em pedaços corta palavras e troca quebras de linha por espaços (confirmado) `client/core/ai_media/gtranslate.py:66-79`, `client/core/ai_media/gtranslate.py:153-155`
+- [P058-10](achados/P058.md) As mensagens de erro do Google Tradutor falam de mídia, arquivo e recusa de resposta (confirmado) `client/core/ai_media/gtranslate.py:95-104`, `client/core/ai_media/gtranslate.py:132-141`
+- [P058-11](achados/P058.md) A sessão de rede de cada tradução pelo Google nunca é fechada (confirmado) `client/core/ai_media/gtranslate.py:142-155`
+- [P058-12](achados/P058.md) Ao traduzir o próprio rascunho, o destino inicial é o idioma do programa, e quatro idiomas do WinZapp não estão na lista (confirmado) `client/core/ai_media/gtranslate.py:43-63`, `client/ui/dialogs/ai_writing_dialog.py:100-105`, `client/ui/dialogs/ai_writing_dialog.py:193-203`
+- [P058-13](achados/P058.md) Uma imagem PNG danificada é informada como resposta ruim do provedor, sem nada ter sido enviado (confirmado) `client/core/ai_media/image_input.py:24-52`, `client/core/ai_media/service.py:38-41`
+- [P058-14](achados/P058.md) Fotos no formato MPO, que são JPEG com imagem extra, são recusadas como formato não suportado (provável) `client/core/ai_media/image_input.py:27-30`
+- [P058-15](achados/P058.md) Duas imagens preparadas ao mesmo tempo podem deixar o filtro de avisos do Python alterado para sempre (confirmado) `client/core/ai_media/image_input.py:25-26`
+- [P058-16](achados/P058.md) Uma página com defeito faz perder o texto do PDF inteiro (confirmado) `client/core/ai_media/local_text.py:159-179`
+- [P058-17](achados/P058.md) Páginas de PDF com pouco texto são jogadas fora e anunciadas como páginas sem texto (confirmado) `client/core/ai_media/local_text.py:17-19`, `client/core/ai_media/local_text.py:169-173`, `client/ui/dialogs/ai_local_actions.py:180-183`
+- [P058-18](achados/P058.md) PDF com bytes antes do cabeçalho é recusado, embora os leitores o aceitem (confirmado) `client/core/ai_media/payload.py:64-67`
+- [P058-19](achados/P058.md) Um áudio sem tipo informado é recusado sem olhar o conteúdo (provável) `client/core/ai_media/payload.py:20-32`, `client/core/ai_media/payload.py:68-71`, `client/core/websocket_client.py:3121-3133`
+- [P058-20](achados/P058.md) Figurinhas animadas do tipo Lottie recebem a opção de descrever, que sempre falha (provável) `client/core/ai_media/config.py:511-530`, `client/core/ai_media/payload.py:57-59`, `client/core/ai_media/auto.py:78-114`
+- [P058-21](achados/P058.md) Um item inesperado em uma lista do app.json derruba a leitura das preferências de IA em todo o programa (confirmado) `client/core/ai_media/config.py:217-252`, `client/core/ai_media/config.py:331-349`
+- [P058-22](achados/P058.md) O limite de tokens próprio para vídeos nunca é usado (confirmado) `client/core/ai_media/config.py:150`, `client/core/ai_media/payload.py:60-63`, `client/core/ai_media/providers.py:95`
+- [P058-23](achados/P058.md) O raciocínio de um modelo local pode aparecer dentro da resposta (provável) `client/core/ai_media/providers.py:248-262`
+- [P058-24](achados/P058.md) O texto lido de imagens em chinês e japonês sai com um espaço entre os caracteres (não confirmado) `client/core/ai_media/local_text.py:105-107`
+- [P058-25](achados/P058.md) O registro de diagnóstico omite o motivo das falhas de endereço local e de leitura no computador (confirmado) `client/core/ai_media/diagnostics.py:13-18`, `client/core/ai_media/diagnostics.py:34-35`
+- [P058-26](achados/P058.md) A página de referência da IA nega recursos que já existem (confirmado) `docs/reference/ai-media.md:85`, `docs/reference/ai-media.md:264`, `docs/reference/ai-media.md:348`
+- [P058-27](achados/P058.md) Item reservado de segurança (confirmado) `client/core/ai_media/prompts.py`
 
 ### client/core/local_history_import: 19
 

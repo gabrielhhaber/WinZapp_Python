@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 138 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 139 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -833,7 +833,7 @@ Partes concluídas: 138 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/core/wrapped_text.py` linhas 1-153 de 153
 - `client/core/write_behind.py` linhas 1-193 de 193
 
-### P058 (client/core/ai_media): pendente
+### P058 (client/core/ai_media): [concluída, 27 achados](achados/P058.md)
 
 - `client/core/ai_media/__init__.py` linhas 1-1 de 1
 - `client/core/ai_media/auto.py` linhas 1-122 de 122
