@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 119 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 121 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1310,7 +1310,7 @@ Partes concluídas: 119 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/theme_colours.py` linhas 1-82 de 82
 - `client/ui/theme_win32.py` linhas 1-642 de 642
 
-### P111 (client/ui): pendente
+### P111 (client/ui): [concluída, 26 achados](achados/P111.md)
 
 - `client/ui/transcription_flow.py` linhas 1-1343 de 1343
 - `client/ui/voice_nr_model_offer.py` linhas 1-35 de 35
@@ -1990,7 +1990,7 @@ Partes concluídas: 119 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neteq_release.py` linhas 1-87 de 87
 - `neonize_bridge/offline_sync.py` linhas 1-69 de 69
 
-### P170 (neonize_bridge): pendente
+### P170 (neonize_bridge): [concluída, 23 achados](achados/P170.md)
 
 - `neonize_bridge/older_history.py` linhas 1-227 de 227
 - `neonize_bridge/omitted_history.py` linhas 1-369 de 369

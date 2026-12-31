@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 116
+# Achados de gravidade alta: 117
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 107
+## Bugs: 108
 
 ### .serena: 5
 
@@ -99,10 +99,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P106-03](achados/P106.md) Quando o envio de um status de voz falha, a gravação é perdida (confirmado) `client/status_tab/status_voice.py:430-454`, `client/status_tab/status_voice.py:484-500`, `client/status_tab/status_voice.py:501-567`, `client/status_tab/unsent_status.py:1-14`
 - [P106-04](achados/P106.md) Item reservado de segurança (provável) `client/status_tab/status_rules.py`
 
-### client/ui: 2
+### client/ui: 3
 
 - [P108-01](achados/P108.md) No macOS e no Linux, marcar com Espaço muda só o desenho em várias listas: a escolha não é guardada (confirmado) `client/ui/listbox_list_ctrl.py:441-447`, `client/core/checklist_control.py:110-129`, `client/ui/dialogs/checked_order_list.py:51-82`, `client/ui/dialogs/schedule_chats_dialog.py:90-118`, `client/ui/d
 - [P109-01](achados/P109.md) Passar de um status para outro no visualizador não diz qual status está na tela (provável) `client/ui/media_viewer.py:415-453`, `client/ui/media_viewer.py:534-565`, `client/status_tab/status_viewer.py:138-146`, `client/status_tab/status_viewer.py:220-333`
+- [P111-01](achados/P111.md) "Inserir na mensagem" escreve o texto na conversa que estiver aberta, não na conversa do áudio (confirmado) `client/ui/transcription_flow.py:1147-1148`, `client/ui/transcription_flow.py:1288-1307`, `client/ui/transcription_flow.py:616-626`, `client/main_window/chat_list.py:95-180`, `client/core/notification
 
 ### client/ui/conversation_panel: 25
 

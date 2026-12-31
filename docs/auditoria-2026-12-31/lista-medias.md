@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1140
+# Achados de gravidade média: 1157
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 979
+## Bugs: 996
 
 ### .serena: 8
 
@@ -712,7 +712,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P106-14](achados/P106.md) A linha do contato continua mostrando o status antigo, e as teclas agem sobre outro (confirmado) `client/status_tab/status_transcription.py:27-39`, `client/status_tab/status_viewer.py:138-146`, `client/status_tab/status_list.py:141-169`, `client/status_tab/status_list.py:288-307`
 - [P106-15](achados/P106.md) Enviar um status de voz pode não mandar nada e não dizer nada (confirmado) `client/status_tab/status_voice.py:411-423`, `client/status_tab/status_voice.py:433-447`
 
-### client/ui: 28
+### client/ui: 35
 
 - [P107-01](achados/P107.md) Quando a pessoa selecionada sai da sala de espera, a seleção pula em silêncio para a primeira e o botão Admitir deixa entrar outra (confirmado) `client/ui/call_waiting_room_dialog.py:49-67`, `client/ui/call_waiting_room_dialog.py:69-91`, `client/main_window/call_links.py:198-243`
 - [P107-02](achados/P107.md) A lista de conversas trancadas é apagada e refeita a cada atualização da conta, mesmo sem mudança nenhuma (confirmado) `client/ui/chat_lock.py:311-315`, `client/ui/chat_lock.py:346-387`, `client/main_window/chat_list.py:498-504`, `client/main_window/chat_list.py:851-900`
@@ -742,6 +742,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P110-05](achados/P110.md) Caixas de marcar e botões pintados não são redesenhados quando o programa muda o estado deles (provável) `client/ui/theme.py:684-694`, `client/ui/theme.py:473-480`, `client/ui/theme_win32.py:620`, `client/ui/theme_win32.py:631-634`
 - [P110-06](achados/P110.md) Na criação de grupo, a lista de contatos com caixas pode ficar com texto preto sobre fundo escuro depois de uma busca (não confirmado) `client/ui/theme.py:314-321`, `client/ui/dialogs/new_group.py:90-94`, `client/ui/dialogs/new_group.py:185`
 - [P110-13](achados/P110.md) Os ícones dos botões redondos crescem duas vezes com a escala da tela (não confirmado) `client/ui/theme.py:506`, `client/ui/theme.py:518`, `client/ui/theme.py:418-429`, `client/ui/whatsapp_layout.py:495`
+- [P111-02](achados/P111.md) Transcrição sem janela mostra no título e no nome do arquivo o nome da conversa errada (confirmado) `client/ui/transcription_flow.py:365-388`, `client/ui/transcription_flow.py:1019-1020`, `client/ui/transcription_flow.py:1097-1107`, `client/ui/conversation_panel/conversation_navigation.py:501`
+- [P111-03](achados/P111.md) No fim de uma transcrição sem janela, fechar o resultado ou uma pergunta tira o foco de onde a pessoa estava (confirmado) `client/ui/transcription_flow.py:548-553`, `client/ui/transcription_flow.py:1147-1150`, `client/ui/transcription_flow.py:1235-1237`, `client/ui/transcription_flow.py:1264-1286`
+- [P111-04](achados/P111.md) Mensagem antiga transcrita sem janela perde o texto e abre uma janela inesperada se a conversa foi reaberta no meio (confirmado) `client/ui/transcription_flow.py:889-899`, `client/ui/transcription_flow.py:628-637`, `client/main_window/transcription_store.py:83-86`, `client/ui/conversation_panel/conversation_navigation.py:277-31
+- [P111-05](achados/P111.md) Quando o motor ou o modelo escolhido é trocado na hora, o texto guardado nunca aparece e a transcrição recomeça toda vez (confirmado) `client/ui/transcription_flow.py:466-469`, `client/ui/transcription_flow.py:894-896`, `client/ui/transcription_flow.py:1322`, `client/ui/transcription_flow.py:1335`, `client/core/transcription/stored.
+- [P111-06](achados/P111.md) "Transcrever novamente" deixa o texto antigo na linha da mensagem (confirmado) `client/ui/transcription_flow.py:954-968`, `client/ui/transcription_flow.py:889-899`, `client/ui/transcription_flow.py:1087-1150`, `client/ui/conversation_panel/list_refresh.py:580-603`
+- [P111-07](achados/P111.md) Sair com a janela de progresso aberta não cancela a transcrição (provável) `client/ui/transcription_flow.py:510-515`, `client/ui/transcription_flow.py:684-721`, `client/ui/transcription_flow.py:534-538`, `client/main_window/auto_transcription.py:226-285`, `client/core/transc
+- [P111-08](achados/P111.md) "Inserir na mensagem" escreve num campo escondido e não diz nada quando a conversa não aceita texto (confirmado) `client/ui/transcription_flow.py:974-975`, `client/ui/transcription_flow.py:1147-1148`, `client/ui/transcription_flow.py:1297-1307`, `client/ui/conversation_panel/conversation_navigation.py:138-169`, 
 
 ### client/ui/conversation_panel: 184
 
@@ -991,7 +998,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
 - [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
 
-### neonize_bridge: 25
+### neonize_bridge: 35
 
 - [P166-03](achados/P166.md) O tempo das mensagens temporárias aceita informação velha por cima da nova (confirmado) `neonize_bridge/chat_timers.py:168-187`
 - [P166-04](achados/P166.md) Silenciar ou trancar no celular muda só uma das duas linhas da mesma conversa (provável) `neonize_bridge/chat_settings_events.py:12-34`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/server.py:1318-1335`, `client/main_window/chats_store.py:1311-1325`
@@ -1007,6 +1014,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-25](achados/P168.md) Uma queda no meio da troca de nomes separa o banco antigo do seu arquivo WAL (confirmado) `neonize_bridge/legacy_layout.py:26-46`, `neonize_bridge/pairing_repair.py:24-26`
 - [P168-26](achados/P168.md) Se a troca de nomes falha uma vez, a conta abre vazia e a troca nunca mais é tentada (provável) `neonize_bridge/legacy_layout.py:30-45`, `neonize_bridge/server.py:2458`, `neonize_bridge/server.py:2501-2505`
 - [P168-39](achados/P168.md) Pausa normal de um minuto entre blocos é anunciada como transferência parada (provável) `neonize_bridge/history_resume.py:39-43`, `neonize_bridge/history_resume.py:78-96`, `neonize_bridge/history_progress.py:19-23`, `client/main_window/history_transfer.py:68-74`
+- [P170-01](achados/P170.md) Quando o celular pede um código de pareamento novo e a ponte não consegue gerá-lo, a pessoa não é avisada (confirmado) `neonize_bridge/pairing.py:23-32`, `neonize_bridge/server.py:1597-1606`, `client/core/websocket_client.py:2244-2258`, `neonize_bridge/pairing_repair.py:75-80`
+- [P170-02](achados/P170.md) Uma segunda resposta do celular ao mesmo pedido marca como "sem mais mensagens" um ponto que nunca foi pedido (provável) `neonize_bridge/older_history.py:61-62`, `neonize_bridge/older_history.py:106-124`, `neonize_bridge/server.py:1771-1786`
+- [P170-03](achados/P170.md) Uma página do histórico só com avisos de grupo encerra o histórico da conversa (provável) `neonize_bridge/server.py:1768-1786`, `neonize_bridge/server.py:1837-1853`, `neonize_bridge/older_history.py:90-91`
+- [P170-04](achados/P170.md) Pedido de mensagens antigas que nem saiu do computador gasta a única tentativa da conversa (confirmado) `neonize_bridge/older_history.py:186-218`, `neonize_bridge/older_history.py:95-98`, `neonize_bridge/server.py:2646-2652`
+- [P170-05](achados/P170.md) Mensagem de lista de transmissão apagada volta para a conversa quando o contato a lê (confirmado) `neonize_bridge/own_broadcasts.py:85-98`, `neonize_bridge/own_broadcasts.py:102-120`, `neonize_bridge/server.py:1387-1394`
+- [P170-06](achados/P170.md) Contato que fica online por mais de cinco minutos deixa de aparecer como online (provável) `neonize_bridge/presence.py:33-39`, `neonize_bridge/presence.py:138-151`, `neonize_bridge/presence.py:185-192`, `client/core/contact_presence_query.py:78-79`, `client/main_window/contact_presence.py:1
+- [P170-09](achados/P170.md) Conversa apagada no celular só sai de um dos dois endereços e pode continuar na lista (provável) `neonize_bridge/server.py:1293-1317`, `neonize_bridge/server.py:1180-1186`, `neonize_bridge/phone_chat_clear.py:69-76`
+- [P170-10](achados/P170.md) Mensagens minhas vindas do histórico aparecem sempre como apenas "enviada" (confirmado) `neonize_bridge/server.py:1837-1853`, `neonize_bridge/own_broadcasts.py:129-143`, `neonize_bridge/store.py:970-994`
+- [P170-15](achados/P170.md) Foto de perfil em JPEG vai no tamanho original, embora a regra dos grupos reduza para 640 (não confirmado) `neonize_bridge/profile_privacy.py:113-126`, `neonize_bridge/profile_privacy.py:251-263`, `neonize_bridge/groups_extra.py:150-162`
+- [P170-18](achados/P170.md) O pacote publicado do neonize seria recusado pelo próprio instalador por conter os avisos de licença do NetEq (confirmado) `neonize_bridge/prepare.py:46`, `neonize_bridge/prepare.py:85-121`, `neonize_bridge/build_neteq.py:12-14`, `neonize_bridge/build_neonize.py:531-536`
 - [P174-01](achados/P174.md) Página anterior de mensagens pula ou repete as que têm o mesmo segundo da âncora (confirmado) `neonize_bridge/store.py:949-967`
 - [P174-02](achados/P174.md) Aviso de mensagem apagada ocupa o lugar de uma mensagem não lida, que fica sem confirmação de leitura (confirmado) `neonize_bridge/store.py:1063-1087`, `neonize_bridge/store.py:1222-1227`, `neonize_bridge/store.py:157`, `neonize_bridge/unread_rule.py:14-21`, `neonize_bridge/chat_listing.py:162-169`, `neonize_bridg
 - [P174-03](achados/P174.md) Bloco de histórico regrava por cima de mensagem já editada, apagada ou reproduzida (confirmado) `neonize_bridge/store.py:568-592`, `neonize_bridge/server.py:1748-1812`, `neonize_bridge/server.py:1823-1846`, `neonize_bridge/server.py:472-481`, `neonize_bridge/server.py:270-275`

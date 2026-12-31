@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1922
+# Achados de gravidade baixa: 1953
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1649
+## Bugs: 1672
 
 ### .serena: 8
 
@@ -1169,7 +1169,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P106-37](achados/P106.md) O som de envio toca antes de o microfone parar e pode entrar no fim da gravação (provável) `client/status_tab/status_voice.py:411-417`, `client/ui/conversation_panel/voice_recording.py:1750-1763`
 - [P106-38](achados/P106.md) A conferência de post recusado deixa passar resposta vazia (confirmado) `client/status_tab/status_rules.py:13-32`, `client/api_patches/src/controller/statusController.ts:175-192`
 
-### client/ui: 59
+### client/ui: 75
 
 - [P107-03](achados/P107.md) Enquanto o link de ligação é criado, o botão com o foco é desabilitado e o foco vai para outro controle (provável) `client/ui/call_link_dialog.py:90-108`, `client/ui/dialogs/call_participants.py:30-32`
 - [P107-04](achados/P107.md) O envio do link de ligação diz que falhou quando o resultado é desconhecido, e a pessoa pode mandar duas vezes (confirmado) `client/ui/call_link_dialog.py:31-36`, `client/ui/call_link_dialog.py:134-140`, `client/main_window/sending.py:359-376`, `client/main_window/sending.py:738-748`
@@ -1230,6 +1230,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P110-20](achados/P110.md) A fonte da barra de menus escura é lida uma vez e não acompanha o Windows (provável) `client/ui/theme_win32.py:420-429`
 - [P110-21](achados/P110.md) O anel de foco das caixas de marcar é desenhado depois do último `Flush` do contexto gráfico (não confirmado) `client/ui/theme.py:674-682`
 - [P110-23](achados/P110.md) `menu_hot` do tema claro não é usado e o teste dá a impressão de que a barra de menus clara é pintada (confirmado) `client/ui/theme_colours.py:20-22`, `client/ui/theme_colours.py:34`, `client/ui/theme.py:235-237`, `client/ui/theme_win32.py:490`, `tests/test_theme.py:50`
+- [P111-09](achados/P111.md) Uma falha em segundo plano pode abrir uma segunda janela de Configurações por cima da primeira (provável) `client/ui/transcription_flow.py:436-450`, `client/ui/transcription_flow.py:1222-1237`, `client/ui/dialogs/transcription_options.py:436-470`
+- [P111-10](achados/P111.md) Abrir as Configurações pela oferta da transcrição pula o preparo que as outras entradas fazem (confirmado) `client/ui/transcription_flow.py:444-450`, `client/main_window/shortcuts.py:202-246`
+- [P111-12](achados/P111.md) Sem conexão, cada transcrição da fila falha sozinha, com som e frase, uma depois da outra (confirmado) `client/ui/transcription_flow.py:624-626`, `client/ui/transcription_flow.py:792-797`, `client/core/transcription/waiting_runs.py:36-46`
+- [P111-13](achados/P111.md) Com várias transcrições na fila, os avisos não dizem de qual mensagem são (confirmado) `client/ui/transcription_flow.py:299-305`, `client/ui/transcription_flow.py:773-788`, `client/ui/transcription_flow.py:804-832`, `client/ui/transcription_flow.py:1163`
+- [P111-14](achados/P111.md) A fila para enquanto a janela de resultado ou a pergunta da transcrição anterior estiver aberta (confirmado) `client/ui/transcription_flow.py:616-626`
+- [P111-15](achados/P111.md) Refazer no processador abre a janela de progresso mesmo com a opção de não usá-la (confirmado) `client/ui/transcription_flow.py:532-538`, `client/ui/transcription_flow.py:616-621`
+- [P111-16](achados/P111.md) Uma mensagem de voz própria transcrita durante o envio deixa de ser reconhecida quando ganha o id definitivo (confirmado) `client/ui/transcription_flow.py:476`, `client/ui/transcription_flow.py:601-603`, `client/ui/transcription_flow.py:1176-1177`, `client/ui/transcription_flow.py:1280`, `client/core/transcription/stored
+- [P111-17](achados/P111.md) O fluxo usa a cópia da mensagem do momento do pedido, que uma sincronização pode ter trocado (provável) `client/ui/transcription_flow.py:475`, `client/ui/transcription_flow.py:672`, `client/ui/transcription_flow.py:961-968`, `client/ui/transcription_flow.py:1186-1216`, `client/main_window/transcription_
+- [P111-18](achados/P111.md) Ao sair do programa, a transcrição sem janela ainda fala "cancelada" ou pode abrir a janela de resultado (confirmado) `client/ui/transcription_flow.py:612-626`, `client/ui/transcription_flow.py:790-809`, `client/main_window/window_lifecycle.py:758-775`, `client/main_window/auto_transcription.py:270-285`
+- [P111-19](achados/P111.md) Com a janela de progresso, o texto pedido na linha pode ser lido duas vezes (provável) `client/ui/transcription_flow.py:1152-1163`, `client/ui/conversation_panel/message_list.py:1238-1249`, `client/ui/conversation_panel/message_rendering.py:70-86`
+- [P111-20](achados/P111.md) Uma transcrição na fila some sem aviso quando o cofre fecha (confirmado) `client/ui/transcription_flow.py:666-671`
+- [P111-21](achados/P111.md) A lista de textos do fluxo está incompleta, e o teste de traduções que a lê não protege as frases da fila (confirmado) `client/ui/transcription_flow.py:196-223`, `client/ui/transcription_flow.py:505`, `client/ui/transcription_flow.py:577-591`, `client/ui/transcription_flow.py:651`, `tests/test_transcription_flow.py:19
+- [P111-22](achados/P111.md) Transcrição sem janela que termina depois de desconectar a conta abre uma janela com o texto de uma conversa já apagada (provável) `client/ui/transcription_flow.py:616-626`, `client/ui/transcription_flow.py:889-899`, `client/main_window/transcription_store.py:83-86`
+- [P111-23](achados/P111.md) O layout no estilo do WhatsApp não arruma as telas de Contatos, Comunidades e Canais (confirmado) `client/ui/whatsapp_layout.py:367-385`, `client/main.py:1462-1488`, `client/ui/wa_views/__init__.py:29-52`
+- [P111-24](achados/P111.md) O contorno dos campos e a linha da coluna podem deixar restos na tela ao mudar de tamanho (não confirmado) `client/ui/whatsapp_layout.py:622-640`, `client/ui/whatsapp_layout.py:330-339`, `client/ui/whatsapp_layout.py:649-665`
+- [P111-26](achados/P111.md) A oferta do modelo de redução de ruído pergunta primeiro e só depois diz que não pode baixar (confirmado) `client/ui/voice_nr_model_offer.py:18-35`, `client/ui/dialogs/noise_model_section.py:39-62`
 
 ### client/ui/conversation_panel: 291
 
@@ -1537,7 +1553,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P135-16](achados/P135.md) Fechar pelo X ou por Alt+F4 roda os dois tratamentos de saída, um em cima do outro (provável) `client/ui/dialogs/connect.py:638-644`, `client/ui/dialogs/connect.py:2221-2258`, `client/ui/dialogs/connect.py:2281-2325`
 - [P135-21](achados/P135.md) No telefone, falha ao gerar o token é ignorada e o pareamento segue com um token inválido (confirmado) `client/ui/dialogs/connect.py:1501-1512`, `client/ui/dialogs/connect.py:993-1007`
 - [P135-22](achados/P135.md) Uma mensagem de erro que contenha "active" ou "already" é tratada como sucesso ao iniciar a sessão (confirmado) `client/ui/dialogs/connect.py:194-211`
-- [P135-24](achados/P135.md) A mesma limpeza não separa as sessões por motor de conexão (confirmado) `client/ui/dialogs/connect.py:240`, `client/session_store.py:139-150`, `client/main_window/session_tokens.py:604`
+- [P135-24](achados/P135.md) A mesma limpeza não separa as sessões por motor de conexão (confirmado) `client/ui/dialogs/connect.py:240`, `client/session_store.py:139-148`, `client/main_window/session_tokens.py:604`
 - [P135-28](achados/P135.md) Dígitos de outros alfabetos e sobrescritos passam como número (confirmado) `client/ui/dialogs/connect.py:1400-1402`, `client/ui/dialogs/connect.py:1857`, `client/ui/dialogs/connect.py:1320-1323`, `client/ui/dialogs/connect.py:1735`
 - [P135-29](achados/P135.md) Shift+Insert e as teclas de edição do teclado numérico são ignoradas no campo do número (provável) `client/ui/dialogs/connect.py:1801-1831`
 - [P135-30](achados/P135.md) Escape não cancela a janela do código de pareamento (provável) `client/ui/dialogs/connect.py:1907-1916`
@@ -1620,7 +1636,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-23](achados/P152.md) A pasta nova só é registrada depois que todos os modelos foram movidos, e nada do resto de Configurações foi salvo até lá (confirmado) `client/ui/dialogs/transcription_tab.py:1873-1876`, `client/ui/dialogs/settings_dialog.py:4982-5007`
 - [P152-24](achados/P152.md) Depois de trocar o idioma e aplicar, o botão OK das janelas de pastas, CUDA e whisper.cpp fica no idioma antigo (confirmado) `client/ui/dialogs/transcription_tab.py:1928`, `client/ui/dialogs/transcription_windows.py:115-119`, `client/ui/dialogs/settings_pages.py:86-89`
 
-### neonize_bridge: 66
+### neonize_bridge: 73
 
 - [P166-10](achados/P166.md) Uma mensagem de botão com JSON inesperado derruba as ações de pedido da conversa inteira (confirmado) `neonize_bridge/commerce_orders.py:103-109`, `neonize_bridge/commerce_orders.py:128-152`, `neonize_bridge/commerce_orders.py:200-206`, `neonize_bridge/commerce_orders.py:252-254`
 - [P166-11](achados/P166.md) Pedido com mais de 300 mensagens depois dele não pode mais ser confirmado (confirmado) `neonize_bridge/commerce_orders.py:128-135`, `neonize_bridge/commerce_orders.py:197-206`, `neonize_bridge/commerce_orders.py:240-251`
@@ -1659,6 +1675,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-41](achados/P168.md) Dois acessos ao mesmo tempo podem criar dois controles do histórico e perder a contagem (confirmado) `neonize_bridge/history_progress.py:71-75`, `neonize_bridge/history_resume.py:164-168`
 - [P168-42](achados/P168.md) Uma reconexão no instante errado deixa a conta sem quem retome o histórico (confirmado) `neonize_bridge/history_resume.py:215-229`, `neonize_bridge/server.py:865`
 - [P168-43](achados/P168.md) Falha de rede ao ler um grupo ou um convite responde que ele não existe (confirmado) `neonize_bridge/groups.py:247-251`, `neonize_bridge/groups.py:279-282`, `neonize_bridge/groups_extra.py:181-186`
+- [P170-07](achados/P170.md) "Digitando" guardado vence o aviso de saída que chegou depois (confirmado) `neonize_bridge/presence.py:112-117`, `neonize_bridge/presence.py:138-151`
+- [P170-08](achados/P170.md) Limpar a conversa no celular zera também as mensagens não lidas que chegaram depois da limpeza (confirmado) `neonize_bridge/phone_chat_clear.py:74-75`, `neonize_bridge/store.py:1288-1306`
+- [P170-16](achados/P170.md) O recado próprio continua antigo por até seis horas depois de trocado (provável) `neonize_bridge/profile_privacy.py:182-219`, `neonize_bridge/about_cache.py:16-19`, `neonize_bridge/contact_events.py:266`
+- [P170-17](achados/P170.md) A troca do período de histórico é perdida em silêncio se o QR demora mais de 30 segundos (confirmado) `neonize_bridge/pairing_history.py:70-87`, `neonize_bridge/server.py:2625-2636`
+- [P170-19](achados/P170.md) Instalação interrompida deixa a marca dizendo que o neonize está em dia (confirmado) `neonize_bridge/prepare.py:203-209`, `neonize_bridge/build_neonize.py:578-595`, `winzapp_tools/bridge_build.py:97-104`
+- [P170-20](achados/P170.md) Rodar o preparo de novo não conserta um ambiente virtual incompleto (confirmado) `neonize_bridge/prepare.py:18-20`, `neonize_bridge/prepare.py:182-187`
+- [P170-21](achados/P170.md) Eventos já a caminho podem entrar na fila guardada depois de ela ser esvaziada na desconexão da conta (provável) `neonize_bridge/pending_events.py:64-79`, `neonize_bridge/server.py:772-777`, `neonize_bridge/server.py:865-875`, `neonize_bridge/server.py:2433-2445`
 - [P174-07](achados/P174.md) Reação, voto, resposta a evento e fixação gravam a que chega por último, não a mais nova (provável) `neonize_bridge/store.py:701-722`, `neonize_bridge/store.py:739-749`, `neonize_bridge/store.py:785-791`, `neonize_bridge/server.py:317-331`, `neonize_bridge/server.py:603-615`
 - [P174-08](achados/P174.md) A mesma pessoa pode ter duas reações ou dois votos, um pelo número e outro pelo LID (não confirmado) `neonize_bridge/store.py:44-46`, `neonize_bridge/store.py:36-38`, `neonize_bridge/server.py:327-331`, `neonize_bridge/server.py:612-615`, `neonize_bridge/server.py:633-655`
 - [P174-11](achados/P174.md) Configuração de status sem modo definido é lida como 'compartilhar somente com' (não confirmado) `neonize_bridge/status_privacy.py:68-75`, `neonize_bridge/status_privacy.py:108-111`, `neonize_bridge/app_state_mirror.py:331-341`
@@ -1689,7 +1712,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 273
+## Desempenho: 281
 
 ### .serena: 1
 
@@ -1924,13 +1947,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P106-31](achados/P106.md) No modo clássico, percorrer a lista cria uma thread e um pedido HTTP por contato (confirmado) `client/status_tab/status_viewer.py:310-311`, `client/status_tab/status_viewer.py:368-376`, `client/status_tab/status_viewer.py:257-330`
 - [P106-35](achados/P106.md) A mídia de status é baixada em base64, com várias cópias em memória (confirmado) `client/status_tab/status_rules.py:40-42`, `client/main_window/media.py:548-565`
 
-### client/ui: 5
+### client/ui: 7
 
 - [P107-09](achados/P107.md) No modo caixa de lista, cada tecla que a lista não consome é tratada duas vezes (confirmado) `client/ui/accessible.py:626-650`, `client/ui/conversations.py:1188-1191`, `client/ui/conversation_panel/message_list.py:89-102`, `client/ui/conversation_panel/message_list.py:912-936`
 - [P107-10](achados/P107.md) As listas de arquivadas e de trancadas ainda usam o objeto de acessibilidade em Python que foi retirado da lista de mensagens por ser lento (confirmado) `client/ui/chat_lock.py:284-285`, `client/ui/conversation_panel/archived_panel.py:130-131`, `client/ui/accessible.py:492-524`, `client/ui/shortcut_annotation.py:22-25`, `client/ui/shortcut_annotation.
 - [P107-21](achados/P107.md) Cada quadro da ligação de vídeo é girado e reduzido com qualidade alta na thread da janela (provável) `client/ui/call_video_view.py:45-48`, `client/ui/call_video_view.py:59-73`
 - [P109-31](achados/P109.md) O painel Ligações continua consultando o servidor com a janela escondida na bandeja (confirmado) `client/ui/ongoing_calls.py:38-46`, `client/ui/ongoing_calls.py:57-86`, `client/main_window/window_lifecycle.py:425-461`
 - [P110-22](achados/P110.md) A árvore inteira da janela ativa é percorrida a cada segundo, e os irmãos do controle a cada mudança de foco (provável) `client/ui/theme.py:157-170`, `client/ui/theme.py:180-187`, `client/ui/theme.py:220-269`
+- [P111-11](achados/P111.md) A janela pode ficar parada até 10 segundos esperando o app.json ao transcrever ou abrir uma transcrição guardada (confirmado) `client/ui/transcription_flow.py:723-745`, `client/ui/transcription_flow.py:1041-1043`, `client/app_settings.py:370-397`, `client/coord_locks.py:295-301`
+- [P111-25](achados/P111.md) Cada painel mostrado ou escondido refaz o arranjo inteiro da janela, várias vezes por troca de tela (confirmado) `client/ui/whatsapp_layout.py:424-456`, `client/ui/whatsapp_layout.py:472-474`, `client/ui/conversation_panel/conversation_navigation.py:881-893`
 
 ### client/ui/conversation_panel: 36
 
@@ -1979,7 +2004,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 
-### neonize_bridge: 18
+### neonize_bridge: 24
 
 - [P166-15](achados/P166.md) Rotas de carrinho e de comentários leem disco e banco no laço de eventos da ponte (confirmado) `neonize_bridge/comment_routes.py:93`, `neonize_bridge/comment_routes.py:102-122`, `neonize_bridge/comment_routes.py:189-190`, `neonize_bridge/commerce_cart.py:182-215`, `neonize_bridge/commerce_cart.
 - [P166-16](achados/P166.md) Cada comentário recebido relê e ordena todos os comentários do grupo (confirmado) `neonize_bridge/comments.py:255-260`, `neonize_bridge/store.py:1055-1061`, `neonize_bridge/store.py:55`
@@ -1993,6 +2018,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P168-27](achados/P168.md) Rajada de falhas de leitura custa o quadrado do número de linhas de log (confirmado) `neonize_bridge/key_health.py:66-80`
 - [P168-31](achados/P168.md) Uma verificação de link que não respondeu faz o programa mandar o arquivo inteiro sem precisar (confirmado) `neonize_bridge/media_links.py:82-100`, `neonize_bridge/media_links.py:168-182`, `client/core/forward_copy.py:71-82`
 - [P168-33](achados/P168.md) A lista de pedidos de entrada consulta cada pessoa em fila e lê o banco no laço de eventos (confirmado) `neonize_bridge/groups.py:349-364`
+- [P170-11](achados/P170.md) A busca de chamadas em andamento consulta uma por vez e pode passar do prazo do cliente (confirmado) `neonize_bridge/ongoing_calls.py:226-251`, `neonize_bridge/ongoing_calls.py:274-276`, `neonize_bridge/ongoing_calls.py:30-34`
+- [P170-12](achados/P170.md) O histórico de lista de transmissão refaz a busca de cada destinatário a cada mensagem (provável) `neonize_bridge/own_broadcasts.py:132-143`, `neonize_bridge/chat_aliases.py:66-104`
+- [P170-13](achados/P170.md) Cada confirmação de lista de transmissão lê do banco as cópias de todos os contatos (confirmado) `neonize_bridge/own_broadcasts.py:85-98`, `neonize_bridge/store.py:664-669`
+- [P170-14](achados/P170.md) Blocos do histórico são serializados de novo e lidos mais de uma vez só para procurar campos ausentes (confirmado) `neonize_bridge/omitted_history.py:125-142`, `neonize_bridge/omitted_history.py:169-183`, `neonize_bridge/omitted_history.py:212-247`, `neonize_bridge/server.py:1639-1651`, `neonize_bridge/server.py:1
+- [P170-22](achados/P170.md) A leitura do próprio perfil faz três consultas em fila, e uma lenta faz perder as que deram certo (confirmado) `neonize_bridge/profile_privacy.py:146-165`, `client/main_window/whatsapp_profile.py:28-29`
+- [P170-23](achados/P170.md) A digitação em grupos é guardada mas nunca lida (confirmado) `neonize_bridge/presence.py:261-266`, `neonize_bridge/presence.py:103-105`, `neonize_bridge/presence.py:138-141`
 - [P174-15](achados/P174.md) O banco da ponte só cresce: status vencidos, recibos e publicações de canal nunca são removidos (confirmado) `neonize_bridge/store.py:47-49`, `neonize_bridge/store.py:58-62`, `neonize_bridge/store.py:68-71`, `neonize_bridge/store.py:874-890`, `neonize_bridge/store.py:1316-1334`, `neonize_bridge/server.py:341
 - [P174-17](achados/P174.md) Busca de publicação de canal por id varre a tabela inteira (confirmado) `neonize_bridge/store.py:861-871`, `neonize_bridge/store.py:918-937`, `neonize_bridge/store.py:58-62`, `neonize_bridge/server.py:556-570`
 - [P174-18](achados/P174.md) Cada página de mensagens agrupa todos os comentários do banco (confirmado) `neonize_bridge/store.py:970-994`, `neonize_bridge/store.py:1048-1053`
