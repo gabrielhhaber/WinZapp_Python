@@ -57,6 +57,7 @@ import logging
 import threading
 import time
 
+from core.transcription import gpu_gate as gpu_gate_module
 from core.transcription import audio_prep, backend as backend_module, device, errors, precision
 from core.transcription import machine_slot, residency as residency_module
 
@@ -99,7 +100,16 @@ class TranscriptionJob:
                  backend=None, backend_id=None, prepared=None,
                  on_phase=None, on_progress=None, on_finished=None,
                  probe=None, external_references=(),
-                 compute_type_preference=precision.AUTO, initial_prompt=""):
+                 compute_type_preference=precision.AUTO, initial_prompt="",
+                 gpu_gate=None, gate_model_id=None):
+        #: gpu_gate(model_id, backend, wait) -> gpu_gate.GO / WAIT / CPU, asked
+        #: when the run is about to use the card; wait(seconds) returns early
+        #: when the run is cancelled. None (by hand): never asked.
+        self._gpu_gate = gpu_gate
+        #: The model a free card would run, when a busy one made the automatic
+        #: choice another: the gate is asked about this one, wherever the run
+        #: would land.
+        self._gate_model_id = gate_model_id
         self._audio_path = audio_path
         # The user's vocabulary (vocabulary.py): handed to the backend, never logged.
         self._initial_prompt = initial_prompt or ""
@@ -289,6 +299,20 @@ class TranscriptionJob:
         self.device, self.device_reason = backend.resolve_device(
             self._device_preference, probe
         )
+        if self._gpu_gate is not None and (
+                self._gate_model_id or self.device == device.DEVICE_CUDA):
+            verdict = self._gpu_gate(self._gate_model_id or self._model_id, backend,
+                                     self._cancelled.wait)
+            self._check_cancel()
+            if verdict == gpu_gate_module.WAIT:
+                # No device: nothing was tried, so no re-run on the processor.
+                self.device = None
+                error = errors.TranscriptionError(errors.INSUFFICIENT_VRAM, "card busy")
+                error.card_busy = True
+                raise error
+            if verdict == gpu_gate_module.CPU and self.device == device.DEVICE_CUDA:
+                self.device = device.DEVICE_CPU
+                self.device_reason = device.REASON_CPU_REQUESTED
         # Through the backend too: faster-whisper honours the user's
         # precision, whisper.cpp's is the model file.
         self.precision = backend.resolve_compute_type(
@@ -329,7 +353,15 @@ class TranscriptionJob:
         # user asked to keep it loaded (core/transcription/residency.py): the
         # clock starts when this block ends, whatever way it ends.
         with residency_module.residency.using(backend):
+            on_card = self.device == device.DEVICE_CUDA
+            if self._gpu_gate is not None and on_card and gpu_gate_module.held_model(
+                    backend) not in (None, self._model_id):
+                # The gate counted on its memory; a backend may load the new
+                # model before it lets the old one go.
+                gpu_gate_module.release_held(backend)
             backend.load_model(request, should_cancel=self._should_cancel)
+            if on_card:
+                gpu_gate_module.loaded_on_card(self._model_id)
 
             self._check_cancel()
             self._enter(PHASE_TRANSCRIBING)

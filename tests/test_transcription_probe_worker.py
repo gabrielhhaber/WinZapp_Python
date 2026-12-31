@@ -90,6 +90,16 @@ def test_probes_in_a_row_share_one_child_until_it_is_old(monkeypatch):
     assert child.launches == 2
 
 
+@pytest.mark.parametrize("card, launches", [(_CARD, 3), (
+    device.HardwareProbe(total_ram_mb=16000, available_ram_mb=8000), 1)])
+def test_a_fresh_probe_measures_again_only_where_there_is_a_card(monkeypatch, card, launches):
+    monkeypatch.setattr(device, "measure_hardware", lambda: card)
+    child = _Child()
+    for _ in range(3):
+        assert probe_worker.probe(popen=child, clock=lambda: 0.0, fresh=True) == card
+    assert child.launches == launches
+
+
 def test_changed_cuda_libraries_drop_the_answer(monkeypatch):
     monkeypatch.setattr(device, "measure_hardware", lambda: _CARD)
     child = _Child()

@@ -323,7 +323,7 @@ class WhisperCppBackend(TranscriptionBackend):
         )
 
     def _keeps_loaded(self) -> bool:
-        return residency_module.residency.keep_loaded
+        return residency_module.residency.wants_loaded
 
     def _build_for(self, device):
         return (whisper_cpp_builds.BUILD_CUDA if device == DEVICE_CUDA

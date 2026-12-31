@@ -1498,6 +1498,14 @@ DEFAULT_SETTINGS = {
         # Settings > Local transcription: the local automatic
         # transcription takes messages however old (auto_queue).
         "auto_any_age": False,
+        # Its queue: kept across a restart, and the open conversation first.
+        "auto_resume_pending": False,
+        "auto_open_chat_first": False,
+        # A busy graphics card: "wait", "cpu" or "gpu" (gpu_gate).
+        "auto_gpu_busy": "wait",
+        # Over a batch: keep the model loaded, and say how the queue goes.
+        "auto_hold_model": False,
+        "auto_announce_queue": False,
         # Keep results with the message so they are not redone (on), and the
         # per-model overrides {model id: bool}. See stored.cache_enabled_for().
         "cache_enabled": True,

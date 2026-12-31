@@ -388,6 +388,12 @@ class ChatsStoreMixin:
                                      "discard_message_drafts", None)
             if callable(discard_drafts):
                 discard_drafts()
+            # The automatic transcriptions waiting, and the list of them kept
+            # for the next start: ids of the previous account's messages, which
+            # its worker would write back into the emptied table.
+            forget_auto = getattr(self, "_forget_auto_transcriptions", None)
+            if callable(forget_auto):
+                forget_auto()
             # Media whose CDN URL answered 403/410, keyed by message id. Same
             # family as everything above and the last member of it: the ids
             # belong to the previous account's messages, and the file outlives

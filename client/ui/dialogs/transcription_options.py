@@ -12,11 +12,13 @@ literal section and key on both the load and the save side).
 
 from types import SimpleNamespace
 
+import logging
+
 import wx
 
 from core import auto_transcription_mode as auto_mode
 from core.checklist_control import ChecklistCtrl, RowSwitch
-from core.transcription import residency, vocabulary
+from core.transcription import auto_queue, gpu_gate, residency, vocabulary
 from core.transcription import stored as stored_transcription
 from core.type_ahead_controls import TypeAheadChoice
 from ui.dialogs.settings_pages import dialog_owner
@@ -61,6 +63,11 @@ STATUS_ROWS = (
     ("enter", "transcription_status_enter_check"),
     ("cache", "transcription_status_cache_check"),
 )
+
+
+#: i18n keys of the busy graphics card choice, in gpu_gate.POLICIES order.
+GPU_BUSY_LABELS = ("transcription_gpu_busy_wait", "transcription_gpu_busy_cpu",
+                   "transcription_gpu_busy_gpu")
 
 
 def any_age_box_shown(auto_on) -> bool:
@@ -125,6 +132,34 @@ class TranscriptionOptionsMixin:
             page, label=i18n.t("transcription_auto_any_age_check")
         )
         sizer.Add(self._transcription_any_age_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        # About the queue of the local automatic transcription. Always shown:
+        # the statuses and the conversations turned on in their own data
+        # window use it with the choice above on "none" too.
+        self._transcription_resume_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_resume_check"))
+        sizer.Add(self._transcription_resume_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._transcription_open_first_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_open_first_check"))
+        sizer.Add(self._transcription_open_first_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._transcription_gpu_busy_label = wx.StaticText(
+            page, label=i18n.t("transcription_gpu_busy_label"))
+        sizer.Add(self._transcription_gpu_busy_label, 0, wx.LEFT | wx.TOP | wx.RIGHT, 8)
+        self._transcription_gpu_busy_choice = TypeAheadChoice(
+            page, choices=[i18n.t(key) for key in GPU_BUSY_LABELS])
+        self._transcription_gpu_busy_choice.SetSelection(0)
+        self._transcription_gpu_busy_choice.Bind(wx.EVT_CHOICE, self._on_gpu_busy_chosen)
+        sizer.Add(self._transcription_gpu_busy_choice, 0, wx.ALL, 8)
+        self._transcription_hold_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_hold_model_check"))
+        sizer.Add(self._transcription_hold_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        self._transcription_announce_check = wx.CheckBox(
+            page, label=i18n.t("transcription_auto_announce_check"))
+        sizer.Add(self._transcription_announce_check, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        # Only when pressed: old messages are never queued by themselves.
+        self._transcription_scan_button = wx.Button(
+            page, label=i18n.t("transcription_scan_button"))
+        self._transcription_scan_button.Bind(wx.EVT_BUTTON, self._on_scan_untranscribed)
+        sizer.Add(self._transcription_scan_button, 0, wx.ALL, 8)
         self._transcription_options_page = page
         # Only an AI page already built: one built later connects itself.
         ai_page = vars(self).get("_ai_page")
@@ -154,6 +189,55 @@ class TranscriptionOptionsMixin:
             wx.EVT_BUTTON, self._on_transcription_clear_status_cache
         )
         sizer.Add(self._transcription_status_clear_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+    def _on_gpu_busy_chosen(self, event) -> None:
+        self._mark_dirty()
+        event.Skip()
+
+    def _on_scan_untranscribed(self, event) -> None:
+        main = self.main_window
+        if self._transcription_auto_check.GetValue() != auto_queue.enabled(main.settings):
+            # What is searched is what was applied, not what is on screen.
+            self._scan_message("transcription_scan_apply_first")
+            return
+        waiting = main.untranscribed_waiting()
+        if waiting:
+            if self._scan_question("transcription_scan_remove", count=waiting):
+                removed = main.drop_untranscribed()
+                main.output(main.i18n.t("transcription_scan_removed").format(count=removed))
+            return
+        # The button is not disabled meanwhile: the focus is on it, and would be
+        # lost. Pressed again, it is told the answer of the search under way.
+        main.output(main.i18n.t("transcription_scan_searching"))
+        main.search_untranscribed(self._on_untranscribed_found)
+
+    def _on_untranscribed_found(self, found) -> None:
+        if not self:
+            # Settings was closed meanwhile. Said, not asked: a window coming up
+            # over a conversation would take the focus.
+            main = self.main_window
+            main.output(main.i18n.t("transcription_scan_dropped"))
+            return
+        if found is None:
+            self._scan_message("transcription_scan_failed")
+            return
+        logging.info("[transcription] %d old message(s) without a transcription", len(found))
+        if not found:
+            self._scan_message("transcription_scan_none")
+        elif self._scan_question("transcription_scan_confirm", count=len(found)):
+            added = self.main_window.queue_untranscribed(found)
+            self._scan_message("transcription_scan_queued", count=added)
+
+    def _scan_message(self, key, **values) -> None:
+        i18n = self.main_window.i18n
+        wx.MessageBox(i18n.t(key).format(**values), i18n.t("settings_title"),
+                      wx.OK | wx.ICON_INFORMATION, dialog_owner(self))
+
+    def _scan_question(self, key, **values) -> bool:
+        i18n = self.main_window.i18n
+        return wx.MessageBox(
+            i18n.t(key).format(**values), i18n.t("settings_title"),
+            wx.YES_NO | wx.ICON_QUESTION, dialog_owner(self)) == wx.YES
 
     def _ask_replace_automatic(self, key) -> bool:
         i18n = self.main_window.i18n
@@ -227,6 +311,7 @@ class TranscriptionOptionsMixin:
             page = vars(self).get("_transcription_options_page")
             if page is not None:
                 page.Layout()
+                page.FitInside()
 
     def _confirm_online_replaces_local(self) -> bool:
         """The online automatic transcription is being turned on: True when the
@@ -324,6 +409,20 @@ class TranscriptionOptionsMixin:
         self._transcription_any_age_check.SetValue(
             bool(section.get("auto_any_age", False))
         )
+        self._transcription_resume_check.SetValue(
+            bool(section.get("auto_resume_pending", False))
+        )
+        self._transcription_open_first_check.SetValue(
+            bool(section.get("auto_open_chat_first", False))
+        )
+        self._transcription_hold_check.SetValue(
+            bool(section.get("auto_hold_model", False))
+        )
+        self._transcription_announce_check.SetValue(
+            bool(section.get("auto_announce_queue", False))
+        )
+        self._transcription_gpu_busy_choice.SetSelection(
+            gpu_gate.POLICIES.index(gpu_gate.policy(self.main_window.settings)))
         self._refresh_auto_choice()
         self._transcription_no_dialog_check.SetValue(
             bool(section.get("run_without_dialog", False))
@@ -339,6 +438,12 @@ class TranscriptionOptionsMixin:
         section["keep_model_loaded"] = self._transcription_keep_loaded_check.GetValue()
         section["auto_transcribe_received"] = self._transcription_auto_check.GetValue()
         section["auto_any_age"] = self._transcription_any_age_check.GetValue()
+        section["auto_resume_pending"] = self._transcription_resume_check.GetValue()
+        section["auto_open_chat_first"] = self._transcription_open_first_check.GetValue()
+        section["auto_hold_model"] = self._transcription_hold_check.GetValue()
+        section["auto_announce_queue"] = self._transcription_announce_check.GetValue()
+        section["auto_gpu_busy"] = gpu_gate.POLICIES[
+            max(self._transcription_gpu_busy_choice.GetSelection(), 0)]
         section["run_without_dialog"] = self._transcription_no_dialog_check.GetValue()
         # Written only when there is something, or something to clear: a user
         # who never used it keeps a settings file without the key.
@@ -374,6 +479,19 @@ class TranscriptionOptionsMixin:
         self._transcription_any_age_check.SetLabel(
             i18n.t("transcription_auto_any_age_check")
         )
+        self._transcription_resume_check.SetLabel(
+            i18n.t("transcription_auto_resume_check"))
+        self._transcription_open_first_check.SetLabel(
+            i18n.t("transcription_auto_open_first_check"))
+        self._transcription_gpu_busy_label.SetLabel(i18n.t("transcription_gpu_busy_label"))
+        busy_selected = self._transcription_gpu_busy_choice.GetSelection()
+        for index, key in enumerate(GPU_BUSY_LABELS):
+            self._transcription_gpu_busy_choice.SetString(index, i18n.t(key))
+        self._transcription_gpu_busy_choice.SetSelection(busy_selected)
+        self._transcription_scan_button.SetLabel(i18n.t("transcription_scan_button"))
+        self._transcription_hold_check.SetLabel(i18n.t("transcription_auto_hold_model_check"))
+        self._transcription_announce_check.SetLabel(
+            i18n.t("transcription_auto_announce_check"))
         self._transcription_vocabulary_label.SetLabel(
             i18n.t("transcription_vocabulary_label")
         )

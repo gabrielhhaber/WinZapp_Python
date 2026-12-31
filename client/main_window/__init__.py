@@ -56,6 +56,7 @@ Where to look (and where new code goes):
     transcription_store saved voice-message transcriptions: store, delete
     transcription_background  model, CUDA and whisper.cpp downloads without a window
     auto_transcription  received voice messages transcribed on arrival into the line
+    auto_transcription_queue  its queue: resume, old audio on request, batches, busy card (base of the above)
     read_state          mark read/unread, local-read anchor
     away                away mode: no interaction for N minutes -> offline, nothing marked read
     chat_actions        block, mute, archive, delete, clear, typing, pin

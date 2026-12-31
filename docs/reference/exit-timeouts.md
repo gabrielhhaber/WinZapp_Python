@@ -37,7 +37,8 @@ Steps add up: a wait in step 4 and one in step 8 are both spent before step 10.
   flight, so a message that is already leaving is not cut. Ends at once with
   nothing in flight. On expiry: logged, the exit goes on.
 - Transcription runs (`auto_transcription._SHUTDOWN_JOIN_SECONDS`): 2 s for all
-  cancelled runs together, one shared deadline.
+  cancelled runs together and the list of the ones still owed
+  (`pending-transcriptions.md`), one shared deadline.
 - First flush (`EARLY_FLUSH_QUEUE_WAIT_SECONDS` 1 s per queue, session-end round
   wait 3 s, bridge writes 3 s). Ends at once when nothing is owed. A save meeting
   another program's lock waits SQLite's own busy timeout (5 s).

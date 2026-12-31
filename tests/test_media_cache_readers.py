@@ -56,6 +56,9 @@ def stale(request, tmp_path, monkeypatch):
 
 
 class _Main:
+    def is_media_cleaned(self, msg_id):
+        return False
+
     def __init__(self, cache):
         self.key = KEY
         self.cache = cache

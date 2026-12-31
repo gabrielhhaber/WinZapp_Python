@@ -74,6 +74,7 @@ from core.transcription import (
     errors,
     external_ggml,
     external_models,
+    gpu_gate,
     job as job_module,
     management,
     message_audio,
@@ -120,6 +121,11 @@ MEDIA_SEND_FAILED = "send_failed"
 _PROGRESS_SCALE = 1000
 
 
+def _fresh_probe():
+    # Named apart: the constructor has a parameter called gpu_gate.
+    return gpu_gate.fresh_probe()
+
+
 class MessageTranscription:
     """One message's transcription, from the settings to the result.
 
@@ -140,7 +146,9 @@ class MessageTranscription:
                  on_phase=None, on_progress=None, on_finished=None,
                  probe=None, list_installed=None, available_backends=None,
                  make_job=None, decrypt=None, clock=None, retry_of=None,
-                 external_references=()):
+                 external_references=(), gpu_gate=None):
+        self._gpu_gate = gpu_gate
+        self._gate_model_id = None
         self._msg = msg
         self._settings = settings
         self._key = key
@@ -154,7 +162,9 @@ class MessageTranscription:
         self._on_phase = on_phase
         self._on_progress = on_progress
         self._on_finished = on_finished
-        self._probe = probe or device.probe_hardware
+        # A gated run measures now: an answer up to a minute old may have been
+        # taken with this process's own model on the card, since let go.
+        self._probe = probe or (_fresh_probe if gpu_gate else device.probe_hardware)
         # The models the user pointed WinZapp at in folders of their own, as
         # read when the run was made. Their *state* is not: a disk can be
         # unplugged between the keypress and the load, so it is looked at on
@@ -370,18 +380,25 @@ class MessageTranscription:
         probe = self._probe()
         self.models_root = preferences.resolve_models_dir(self._stored_models_dir)
         installed = tuple(self._list_installed(self.models_root))
-        resolution = preferences.resolve(
-            self._settings, probe, installed,
-            ui_language=self._ui_language,
-            available_backends=self._available_backends(),
-            # Not known is "not measured" to resolve(): a custom choice stays
-            # what it is rather than being reported as retired.
-            custom_model_ids=(
-                external_models.custom_reference_backends(self._external_references)
-                if self._external_references_known else None
-            ),
-            whisper_cpp_cuda_installed=_whisper_cpp_cuda_installed(),
-        )
+        backends, cuda_build = self._available_backends(), _whisper_cpp_cuda_installed()
+
+        def _resolved(measured):
+            return preferences.resolve(
+                self._settings, measured, installed,
+                ui_language=self._ui_language,
+                available_backends=backends,
+                # Not known is "not measured" to resolve(): a custom choice stays
+                # what it is rather than being reported as retired.
+                custom_model_ids=(
+                    external_models.custom_reference_backends(self._external_references)
+                    if self._external_references_known else None
+                ),
+                whisper_cpp_cuda_installed=cuda_build,
+            )
+
+        resolution = _resolved(probe)
+        if self._gpu_gate is not None:
+            resolution = self._with_the_card_free(resolution, probe, _resolved, installed)
         self.resolution = resolution
         # Catalogue names and codes only, never the message's. Without this
         # line a run that stops at "no model is ready" left nothing in log.log
@@ -495,6 +512,31 @@ class MessageTranscription:
         self.media_status = MEDIA_FAILED
         raise errors.TranscriptionError(errors.MEDIA_NOT_DOWNLOADED, "media fetch: failed")
 
+    def _with_the_card_free(self, resolution, probe, resolved, installed):
+        """What a gated run goes by when a free card would run another model."""
+        idle = gpu_gate.idle_probe(probe)
+        wanted = resolved(idle) if idle is not None else None
+        if (wanted is None or wanted.model_id is None
+                or (wanted.model_id, wanted.device_preference)
+                == (resolution.model_id, resolution.device_preference)):
+            return resolution
+        if wanted.model_id not in installed:
+            # Nothing to wait for: a run needs a download first, or runs what
+            # is there.
+            return wanted if resolution.model_id is None else resolution
+        self._gate_model_id = wanted.model_id
+        # What fits beside the other program is not on this computer (or nothing
+        # fits): that is a busy card, for the gate to judge, and not a missing
+        # model, which paused the queue asking for a download.
+        if resolution.model_id not in installed:
+            return wanted
+        # The memory is taken by this very model, kept for the next message:
+        # that is the one to use, not a smaller one beside it.
+        if gpu_gate.held_model(
+                backend_module.resolve_backend(wanted.backend_id)) == wanted.model_id:
+            return wanted
+        return resolution
+
     def _run_job(self, audio_path, prepared, device_preference):
         """Run the TranscriptionJob to its end on its own thread, and wait for it."""
         resolution = self.resolution
@@ -510,6 +552,8 @@ class MessageTranscription:
         created = self._make_job(
             audio_path, self.ffmpeg, self.models_root, resolution.model_id,
             **({"initial_prompt": prompt} if prompt else {}),
+            **({"gpu_gate": self._gpu_gate, "gate_model_id": self._gate_model_id}
+               if self._gpu_gate else {}),
             language=resolution.language,
             device_preference=device_preference,
             backend_id=resolution.backend_id,
