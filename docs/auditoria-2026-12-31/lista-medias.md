@@ -1,8 +1,8 @@
-# Achados de gravidade média: 839
+# Achados de gravidade média: 852
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 722
+## Bugs: 733
 
 ### .serena: 8
 
@@ -92,7 +92,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P012-13](achados/P012.md) Erro de verificação pergunta "Deseja tentar novamente?" em uma caixa que só tem OK (confirmado) `client/updater.py:1943-1945`, `client/updater.py:2095`, `client/updater.py:2104`, `client/updater.py:2113`, `client/updater.py:2140-2145`, `translations/pt-BR/LC_MESSAGES/winzapp.po` (`update_error_m
 - [P012-14](achados/P012.md) A confirmação de reinstalar a WPPConnect abre com "Sim" como padrão (confirmado) `client/updater.py:2715-2724`, `client/updater.py:2682-2692`
 
-### client/api_patches: 103
+### client/api_patches: 107
 
 - [P013-02](achados/P013.md) A decifragem de mídia não confere a assinatura do arquivo, então conteúdo cortado ou errado é guardado como bom (confirmado) `client/api_patches/decrypt.js:98-119`, `client/api_patches/decrypt.js:121-143`, `client/api_patches/decrypt.js:159-199`, `client/api_patches/src/controller/sessionController.ts:722-731`
 - [P013-03](achados/P013.md) Quando o tamanho não é informado, o arquivo decifrado fica com 1 a 16 bytes a mais (provável) `client/api_patches/decrypt.js:114-118`, `client/api_patches/decrypt.js:121-143`, `client/api_patches/src/controller/sessionController.ts:844-853`, `client/api_patches/src/services/messageResolver.ts:
@@ -197,8 +197,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-08](achados/P023.md) "Evento criado" é dito mesmo quando nenhum evento novo apareceu na conversa (provável) `client/api_patches/src/util/eventsRuntime.ts:107-125`, `client/api_patches/src/controller/eventController.ts:102-104`, `client/core/events.py:326-331`, `client/ui/conversation_panel/event_messages.py
 - [P023-09](achados/P023.md) Encaminhar com o cartão do link conta como enviado sem conferir o resultado do envio (confirmado) `client/api_patches/src/util/forwardRuntime.ts:294-307`, `client/api_patches/src/controller/deviceController.ts:2164-2196`, `client/api_patches/src/controller/messageController.ts:65-106`
 - [P023-24](achados/P023.md) Item reservado de segurança (confirmado) `client/api_patches/src/util/createSessionUtil.ts`
+- [P025-01](achados/P025.md) O carregamento do módulo de mensagens agendadas nunca acontece, porque a função usa uma constante de fora dela (provável) `client/api_patches/src/util/scheduledRuntime.ts:37`, `client/api_patches/src/util/scheduledRuntime.ts:47`, `client/api_patches/src/controller/scheduleController.ts:60`, `client/api_patches/src/tests/
+- [P025-03](achados/P025.md) Cancelar um agendamento é dado como feito sem conferir se ele saiu (não confirmado) `client/api_patches/src/util/scheduledRuntime.ts:146-149`, `client/ui/conversation_panel/scheduled_messages.py:163-175`
+- [P025-10](achados/P025.md) Se a inicialização das chamadas nunca responde, todas as chamadas seguintes esperam por ela até a página recarregar (não confirmado) `client/api_patches/src/util/voipInitPolicy.ts:43-70`, `client/api_patches/src/util/callMediaBridge.ts:2251-2256`, `client/api_patches/src/controller/callController.ts:62`
+- [P025-25](achados/P025.md) Um arquivo de token cortado pode impedir a sessão de abrir em todas as tentativas (não confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:58-65`, `client/api_patches/src/util/createSessionUtil.ts:960-985`
 
-### client/core: 75
+### client/core: 82
 
 - [P026-01](achados/P026.md) Mesclar outra cópia da conta traz de volta a prévia da última mensagem que a pessoa apagou aqui (confirmado) `client/core/account_merge.py:286-300`, `client/core/account_merge.py:274`, `client/main_window/chat_list.py:1014-1056`
 - [P026-02](achados/P026.md) Mescla de contas copia de volta os arquivos de mídia que foram apagados ou limpos aqui (confirmado) `client/core/account_merge.py:196-215`, `client/core/account_merge.py:282`, `client/core/local_history_import/importer.py:788`
@@ -251,6 +255,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P050-08](achados/P050.md) Link com letra maiúscula não é reconhecido e texto comum como "awww..." é tido como link (confirmado) `client/core/utils.py:431`, `client/ui/conversation_panel/text_helpers.py:12`, `client/core/history_search.py:62`, `client/core/link_preview.py:30`
 - [P050-09](achados/P050.md) Resposta que cita contato, localização, enquete, mensagem de vídeo ou mensagem de empresa não diz o que foi citado (confirmado) `client/core/utils.py:1847-1876`, `client/ui/conversation_panel/message_rendering.py:1094-1133`, `client/ui/conversation_panel/message_rendering.py:180-183`, `client/ui/conversation_panel/text_sending
 - [P050-11](achados/P050.md) Conversa movimentada pode abrir sem a marca de não lidas, porque o limite conta linhas do banco e não mensagens (provável) `client/core/utils.py:2178-2204`, `client/ui/conversation_panel/conversation_navigation.py:286-300`, `client/core/unread_types.py:100-115`, `client/ui/conversation_panel/unread_separator.py:302-311`
+- [P052-01](achados/P052.md) Fechar o WinZapp durante a atualização do catálogo deixa pastas de até 160 MB que nada apaga (confirmado) `client/core/wa_version_refresh.py:644-671`, `client/core/wa_version_refresh.py:569-571`, `client/core/wa_version_refresh.py:868-872`, `client/core/wa_version_setup.py:105-108`
+- [P052-02](achados/P052.md) Uma verificação feita sem rede na abertura nunca é repetida, e quem inicia junto com o Windows pode ficar sempre com o catálogo velho (provável) `client/core/wa_version_refresh.py:850-873`, `client/core/wa_version_refresh.py:596-601`, `client/main.py:851-853`
+- [P052-06](achados/P052.md) Uma queda no meio da troca do catálogo vira reinstalação pela rede em vez da restauração local (confirmado) `client/core/wa_version_refresh.py:765-778`, `client/core/wa_version_refresh.py:368-377`, `client/core/wa_version_lifecycle.py:67-80`, `client/main_window/wpp_server.py:523-529`, `client/main.py:842-8
+- [P052-08](achados/P052.md) A reinstalação é recusada quando o catálogo antigo dependia de um pacote que a árvore nova não tem, mesmo com um catálogo novo bom (provável) `client/core/wa_version_setup.py:38-40`, `client/core/wa_version_setup.py:72`, `client/core/wa_version_setup.py:120-126`, `client/ui/dialogs/api_setup.py:1003-1017`
+- [P052-17](achados/P052.md) Uma parada de mais de 1,5 segundo encerra a gravação mista, apesar da fila de 2 segundos feita para tolerá-la (confirmado) `client/core/wasapi_process_capture.py:517-535`, `client/core/system_audio_capture.py:79-80`, `client/core/system_audio_capture.py:175-176`, `client/core/system_audio_capture.py:547-558`, `client/core
+- [P052-19](achados/P052.md) Fechar ou reiniciar o NVDA encerra a gravação mista inteira, inclusive o microfone (confirmado) `client/core/wasapi_process_capture.py:135-140`, `client/core/wasapi_process_capture.py:576-577`, `client/core/wasapi_capture.py:345-369`, `client/core/system_audio_capture.py:413-419`, `client/ui/con
+- [P052-20](achados/P052.md) No Windows 10 anterior à versão 2004 a gravação mista sempre falha com o NVDA aberto (provável) `client/core/wasapi_capture.py:345-369`, `client/ui/conversation_panel/system_audio_recording.py:234-238`, `client/core/call_desktop_audio.py:45-51`
 - [P053-02](achados/P053.md) Quando o celular desvincula o aparelho no Neonize, o programa também diz que a queda é temporária e que vai reconectar sozinho (confirmado) `client/core/websocket_client.py:608-670`, `neonize_bridge/session_lifecycle.py:156-169`, `neonize_bridge/server.py:882-888`
 - [P053-03](achados/P053.md) As duas proteções contra pareamento que falha logo depois de abrir nunca agem (confirmado) `client/core/websocket_client.py:592-607`, `client/core/websocket_client.py:642-655`, `client/core/websocket_client.py:672-703`, `client/core/websocket_client.py:1513-1519`, `client/core/websocket_cli
 - [P053-04](achados/P053.md) Cada evento do socket é tratado em um fio próprio, sem garantia de ordem (confirmado) `client/core/websocket_client.py:336-401`, `client/core/websocket_client.py:1534-1636`, `client/core/websocket_client.py:1671-1767`, `neonize_bridge/session_lifecycle.py:156-160`
@@ -747,7 +758,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-## Desempenho: 117
+## Desempenho: 119
 
 ### client: 8
 
@@ -774,7 +785,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P018-24](achados/P018.md) Toda figurinha recebida é baixada e gravada sem cifra em uma pasta que ninguém lê nem limpa (confirmado) `client/api_patches/src/controller/sessionController.ts:57-116`, `client/api_patches/src/util/createSessionUtil.ts:3091-3093`, `client/api_patches/src/util/functions.ts:437-446`
 - [P020-09](achados/P020.md) No servidor Linux, um `pacat` ou `parec` que sai logo faz o Node criar dois processos por quadro de microfone (confirmado) `client/api_patches/src/util/callMediaBridge.ts:132-168`, `client/api_patches/src/util/callMediaBridge.ts:2514`
 
-### client/core: 10
+### client/core: 12
 
 - [P026-05](achados/P026.md) A cópia de segurança da mescla nunca é apagada nem aparece em lugar nenhum (confirmado) `client/core/account_merge.py:52`, `client/core/account_merge.py:182-193`, `client/core/account_merge.py:247`, `client/core/local_history_import/importer.py:1535-1562`
 - [P026-07](achados/P026.md) Contagem e mescla rodam na thread principal, antes da janela, sem nenhum aviso (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:218-283`, `client/main_window/account_merge_ui.py:26-67`, `client/main_window/sync.py:443-445`
@@ -784,6 +795,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P036-01](achados/P036.md) A busca dentro de uma conversa grande relê a conversa inteira a cada página (confirmado) `client/core/history_search_store.py:18-31`, `client/core/database.py:99-100`, `client/ui/conversation_panel/message_search.py:192-201`
 - [P040-11](achados/P040.md) Marcar muitas conversas como lidas ocupa a fila de notificações e atrasa som e aviso (provável) `client/core/notification_manager.py:1776-1780`, `client/core/notification_manager.py:1340-1355`, `client/main_window/read_state.py:144-146`, `client/main_window/read_state.py:307-311`
 - [P049-01](achados/P049.md) Quando o guardião falha na hora, o programa ainda espera um minuto inteiro antes de avisar (confirmado) `client/core/update_install_guard.py:70-105`, `client/core/update_guard_launch.py:56-89`, `installer/update_guard.c:215-217`
+- [P052-03](achados/P052.md) Em conexão lenta o download do catálogo é refeito e jogado fora em toda abertura (confirmado) `client/core/wa_version_refresh.py:103`, `client/core/wa_version_refresh.py:633-636`, `client/core/wa_version_refresh.py:117-120`
+- [P052-18](achados/P052.md) Cada leitor de processo acorda até 500 vezes por segundo, mesmo pausado, e nunca usa o evento que criou (confirmado) `client/core/wasapi_process_capture.py:576-614`, `client/core/wasapi_process_capture.py:372-373`, `client/core/wasapi_process_capture.py:135-140`
 - [P053-06](achados/P053.md) O logout apaga o banco e milhares de arquivos de mídia no fio da janela (confirmado) `client/core/websocket_client.py:784-808`, `client/main_window/chats_store.py:423-497`, `client/main_window/window_chrome.py:1262-1268`
 - [P057-05](achados/P057.md) Um arquivo grande fica guardado em pedaços na página durante todo o envio, além da cópia montada (confirmado) `client/core/wppconnect_sender_layer_patch.py:246-291`
 

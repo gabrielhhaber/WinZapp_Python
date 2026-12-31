@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 1281
+# Achados de gravidade baixa: 1317
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1092
+## Bugs: 1121
 
 ### .serena: 8
 
@@ -119,7 +119,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P012-27](achados/P012.md) A verificação automática para até reiniciar se algo inesperado falhar depois da busca (não confirmado) `client/updater.py:1916-2076`, `client/updater.py:2519-2587`
 - [P012-28](achados/P012.md) Se a trava estiver ocupada ao devolver a reserva do aviso, ela fica presa neste processo (provável) `client/updater.py:1667-1679`, `client/updater.py:2417-2428`, `client/coord_locks.py:335-341`
 
-### client/api_patches: 119
+### client/api_patches: 138
 
 - [P013-08](achados/P013.md) O WPPConnect recusa a resposta aos botões e linhas de lista a partir da décima terceira posição (confirmado) `client/api_patches/src/controller/buttonReplyController.ts:152`, `client/core/business_buttons.py:31`, `client/core/business_buttons.py:229-232`, `neonize_bridge/chat_interactive.py:33`
 - [P013-09](achados/P013.md) No Windows, a reserva que instala o navegador perde o Node embutido do PATH (provável) `client/api_patches/start.js:240-263`, `client/core/npm_environment.py:110-117`
@@ -240,8 +240,27 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-25](achados/P023.md) `contactToArray()` falha com número dentro de lista e muda de endereço as formas que não conhece (confirmado) `client/api_patches/src/util/functions.ts:43-48`, `client/api_patches/src/util/functions.ts:84-104`
 - [P023-26](achados/P023.md) `callWebHook()` lê a configuração fora do `try` e pode falhar em um cliente sem `config` (provável) `client/api_patches/src/util/functions.ts:143-161`, `client/api_patches/src/util/createSessionUtil.ts:3270-3279`, `client/api_patches/src/controller/sessionController.ts:379`, `client/api_patches/src/
 - [P023-27](achados/P023.md) A tomada de volta da sessão em conflito não é conferida nem repetida (provável) `client/api_patches/src/util/createSessionUtil.ts:3012-3019`
+- [P025-02](achados/P025.md) Listar e cancelar mensagens agendadas nem tentam carregar o módulo de que precisam (provável) `client/api_patches/src/util/scheduledRuntime.ts:110-118`, `client/api_patches/src/util/scheduledRuntime.ts:134-143`
+- [P025-04](achados/P025.md) O agendamento de texto espera 400 ms à toa e nunca faz a segunda leitura (confirmado) `client/api_patches/src/util/scheduledRuntime.ts:100-107`
+- [P025-05](achados/P025.md) Falha ao buscar páginas mais antigas é devolvida como lista completa (provável) `client/api_patches/src/util/unanchoredMessagePaging.ts:51-61`, `client/main_window/conversation_sync.py:451-456`
+- [P025-06](achados/P025.md) Mensagens do mesmo segundo trocam de ordem quando vêm de páginas diferentes (confirmado) `client/api_patches/src/util/unanchoredMessagePaging.ts:67-82`
+- [P025-07](achados/P025.md) Uma mensagem sem nenhum horário vira âncora e interrompe a busca de mensagens antigas (provável) `client/api_patches/src/util/unanchoredMessagePaging.ts:13-16`, `client/api_patches/src/util/unanchoredMessagePaging.ts:44-49`, `client/api_patches/src/util/unanchoredMessagePaging.ts:78-83`
+- [P025-09](achados/P025.md) Pedir todas as mensagens com `count=-1` devolve lista vazia (confirmado) `client/api_patches/src/util/unanchoredMessagePaging.ts:43`, `client/api_patches/src/util/unanchoredMessagePaging.ts:79-83`, `client/api_patches/src/controller/deviceController.ts:2651`
+- [P025-11](achados/P025.md) A nova tentativa que o próprio WhatsApp permite não é usada quando a inicialização dá "more than once" (não confirmado) `client/api_patches/src/util/voipInitPolicy.ts:46-63`
+- [P025-12](achados/P025.md) Uma leitura parada do perfil impede de ver as outras partes (provável) `client/api_patches/src/util/profileRuntime.ts:20-43`, `client/main_window/whatsapp_profile.py:104-118`
+- [P025-13](achados/P025.md) Um recado em formato inesperado aparece como recado vazio (não confirmado) `client/api_patches/src/util/profileRuntime.ts:26-33`
+- [P025-17](achados/P025.md) Citar uma mensagem guardada com outra forma de endereço é recusado como "mensagem não encontrada" (não confirmado) `client/api_patches/src/util/quotedMessagePreflight.ts:3-21`, `client/main_window/sending.py:1005-1018`, `client/main_window/sending.py:1090-1102`, `client/api_patches/src/util/stickersRuntime.ts:142-
+- [P025-18](achados/P025.md) Qualquer falha ao ler a figurinha recebida é dita como "mensagem não encontrada" (confirmado) `client/api_patches/src/util/stickersRuntime.ts:142-147`, `client/api_patches/src/util/stickersRuntime.ts:281-282`, `client/core/sticker_picker.py:103-109`
+- [P025-19](achados/P025.md) Nome interno trocado pelo WhatsApp é lido como resposta vazia, e não como recurso indisponível (provável) `client/api_patches/src/util/stickersRuntime.ts:47-52`, `client/api_patches/src/util/stickersRuntime.ts:136-140`, `client/api_patches/src/util/stickersRuntime.ts:203-204`, `client/api_patches/src/util
+- [P025-20](achados/P025.md) Uma figurinha que não pode ser descrita impede de ver todas as outras (provável) `client/api_patches/src/util/stickersRuntime.ts:129-131`, `client/api_patches/src/util/stickersRuntime.ts:238-247`
+- [P025-21](achados/P025.md) Figurinha que só tem o endereço antigo é dada como perdida sem tentar esse endereço (provável) `client/api_patches/src/util/stickersRuntime.ts:307-321`, `client/api_patches/src/controller/stickersController.ts:42-50`
+- [P025-22](achados/P025.md) O retorno do envio da curtida de status não é olhado (não confirmado) `client/api_patches/src/util/statusReactionRuntime.ts:120-174`
+- [P025-23](achados/P025.md) Encerrar uma sessão que ainda está abrindo não avisa a abertura, que continua e pode mostrar o QR (provável) `client/api_patches/src/util/sessionUtil.ts:57-86`, `client/api_patches/src/util/createSessionUtil.ts:951-954`, `client/api_patches/src/util/createSessionUtil.ts:1148-1161`, `client/api_patches/src/ut
+- [P025-24](achados/P025.md) O encerramento da sessão procura o arquivo de token numa pasta que não é a usada para gravá-lo (confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:27-44`, `client/api_patches/src/controller/sessionController.ts:418-446`, `client/main_window/wpp_server.py:1232-1243`
+- [P025-26](achados/P025.md) Lista de opções do Chrome, lista de sessões e função de remoção que ninguém usa (confirmado) `client/api_patches/src/util/sessionUtil.ts:20-50`, `client/api_patches/src/util/sessionUtil.ts:53`, `client/api_patches/src/util/sessionUtil.ts:88-92`
+- [P025-27](achados/P025.md) O comentário e o registro do token atribuem a perda do pareamento ao arquivo errado (confirmado) `client/api_patches/src/util/tokenStore/fileTokenStory.ts:5-34`, `client/main_window/session_lifecycle.py:718-729`, `docs/traps/profile-recovery.md`
 
-### client/core: 174
+### client/core: 184
 
 - [P026-04](achados/P026.md) Uma falha passageira ao contar as mensagens que faltam faz a oferta de mescla sumir (confirmado) `client/core/account_merge.py:157-179`, `client/core/account_merge.py:417-421`
 - [P026-08](achados/P026.md) Se a cópia das mídias falhar, o aviso diz que nada mudou, mas as mensagens já foram gravadas (confirmado) `client/core/account_merge.py:276-283`, `client/core/account_merge.py:196-203`, `client/main_window/account_merge_ui.py:57-65`
@@ -366,6 +385,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P050-23](achados/P050.md) Duração infinita ou absurda levanta exceção em vez de ser ignorada (não confirmado) `client/core/utils.py:68-75`
 - [P050-24](achados/P050.md) `is_voice_message()` quebra quando `message` é texto em vez de objeto (não confirmado) `client/core/utils.py:344-349`, `client/core/utils.py:98-114`, `client/core/history_search.py:84-92`
 - [P050-25](achados/P050.md) `decrypt()` não tem nenhum uso (confirmado) `client/core/utils.py:1669-1672`
+- [P052-04](achados/P052.md) Um download cortado, ou um erro do disco, conta como resposta definitiva e bloqueia nova tentativa por 6 horas (confirmado) `client/core/wa_version_refresh.py:117-120`, `client/core/wa_version_refresh.py:479-492`, `client/core/wa_version_refresh.py:637-651`, `client/core/wa_version_dependencies.py:77-83`, `client/core/wa_v
+- [P052-05](achados/P052.md) O prazo "absoluto" de cada resposta não vale contra um servidor que manda aos poucos (confirmado) `client/core/wa_version_refresh.py:482-491`
+- [P052-07](achados/P052.md) A restauração depois de uma troca interrompida não funciona quando o catálogo está aninhado (confirmado) `client/core/wa_version_lifecycle.py:52-64`, `client/core/wa_version_refresh.py:717-722`, `client/core/wa_version_refresh.py:765-778`
+- [P052-09](achados/P052.md) Cancelar a instalação durante o download do catálogo não para o download e a tentativa seguinte falha (confirmado) `client/core/wa_version_setup.py:69-79`, `client/core/wa_version_refresh.py:634`, `client/ui/dialogs/api_setup.py:1007-1017`, `client/ui/dialogs/api_setup.py:1465-1475`
+- [P052-10](achados/P052.md) Uma marca de conta ilegível impede para sempre a troca do catálogo (confirmado) `client/core/wa_version_refresh.py:833-847`, `client/core/wa_version_refresh.py:741-743`, `client/core/wa_version_refresh.py:884`, `client/node_coord.py:130-150`
+- [P052-11](achados/P052.md) Com o pacote preparado perdido ou descartado, a verificação continua adiada por 6 horas (confirmado) `client/core/wa_version_refresh.py:562-568`, `client/core/wa_version_refresh.py:783-799`
+- [P052-12](achados/P052.md) O log da verificação do catálogo registra um resultado diferente do que aconteceu (confirmado) `client/core/wa_version_refresh.py:551-557`, `client/core/wa_version_refresh.py:575-578`, `client/core/wa_version_refresh.py:589-592`, `client/core/wa_version_refresh.py:755-759`
+- [P052-16](achados/P052.md) A conferência do pacote falha no Windows se o `main` do `package.json` começar com `./` (não confirmado) `client/core/wa_version_refresh.py:340`, `client/core/wa_version_refresh.py:346-348`
+- [P052-21](achados/P052.md) Um microfone sem nome legível impede achar o microfone configurado (confirmado) `client/core/wasapi_capture.py:289-302`, `client/core/wasapi_capture.py:312-323`
+- [P052-22](achados/P052.md) Um comando enviado no instante em que o leitor morre espera 5 segundos por uma resposta que não virá (confirmado) `client/core/wasapi_process_capture.py:645-665`, `client/core/wasapi_process_capture.py:636-643`
 - [P053-10](achados/P053.md) As notificações da conta removida continuam na Central de Ações quando o logout chega pelo socket (confirmado) `client/core/websocket_client.py:761-824`, `client/main_window/window_chrome.py:1234-1244`
 - [P053-11](achados/P053.md) O aviso de aparelho desconectado abre sem trazer a janela quando o programa está na bandeja (provável) `client/core/websocket_client.py:749-759`, `client/core/websocket_client.py:1495-1511`, `client/main_window/account_link.py:981-990`
 - [P053-12](achados/P053.md) O eco da própria reação pode escapar do filtro, porque os dois ecos são tratados ao mesmo tempo (provável) `client/core/websocket_client.py:421-455`, `client/core/websocket_client.py:2651-2653`
@@ -1117,7 +1146,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-## Desempenho: 189
+## Desempenho: 196
 
 ### .serena: 1
 
@@ -1142,7 +1171,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P012-30](achados/P012.md) Baixa e compara o histórico de mudanças inteiro a cada verificação, mesmo quando ninguém vai vê-lo (confirmado) `client/updater.py:2041-2071`, `client/updater.py:1971-1974`, `client/core/release_notes.py:36-46`
 - [P012-31](achados/P012.md) A pergunta da WPPConnect espera travas entre processos na thread da janela (confirmado) `client/updater.py:2606`, `client/updater.py:2613`, `client/updater.py:2664`, `client/updater.py:2676-2679`, `client/updater.py:2208`, `client/core/wa_version_refresh.py:836`, `client/node_coord.py:17
 
-### client/api_patches: 33
+### client/api_patches: 37
 
 - [P013-15](achados/P013.md) A busca do documento ao vivo nunca traz nada que possa ser usado e atrasa a abertura (provável) `client/api_patches/start.js:882-926`, `client/api_patches/start.js:1178-1201`
 - [P013-16](achados/P013.md) As opções do Chrome sobre cache foram tiradas de uma lista e continuam valendo pela outra (não confirmado) `client/api_patches/src/config.ts:132-138`, `client/api_patches/start.js:391-433`
@@ -1177,8 +1206,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P023-21](achados/P023.md) A cada 3 s a página consulta o motor de ligações, mesmo sem nenhuma ligação (confirmado) `client/api_patches/src/util/createSessionUtil.ts:2906-2943`
 - [P023-22](achados/P023.md) A limpeza do texto de diagnóstico da ligação cresce com o quadrado do tamanho e trava o Node (provável) `client/api_patches/src/util/createSessionUtil.ts:2083-2095`
 - [P023-28](achados/P023.md) Quando o módulo de encaminhar não carrega, cada tentativa baixa e executa os mesmos arquivos de novo (confirmado) `client/api_patches/src/util/forwardRuntime.ts:139-185`, `client/main_window/message_actions.py:423-447`
+- [P025-08](achados/P025.md) Para completar uma janela a que falta uma mensagem, a página inteira é pedida de novo (provável) `client/api_patches/src/util/unanchoredMessagePaging.ts:18-24`, `client/api_patches/src/util/unanchoredMessagePaging.ts:43-76`
+- [P025-14](achados/P025.md) A renovação do endereço da foto conta como troca de foto e apaga a cópia guardada (provável) `client/api_patches/src/util/profilePictureBridge.ts:13`, `client/core/remote_profile_picture.py:15-17`, `client/ui/wa_views/avatars.py:121-136`
+- [P025-15](achados/P025.md) Um aviso de foto de qualquer contato joga fora a foto que está sendo baixada para outro (fora da parte) (confirmado) `client/ui/wa_views/avatars.py:121-128`, `client/ui/wa_views/avatars.py:213-242`, `client/ui/wa_views/avatars.py:249-252`
+- [P025-16](achados/P025.md) O aviso de foto apaga arquivos e espera uma trava de disco na thread da janela (fora da parte) (confirmado) `client/core/remote_profile_picture.py:59`, `client/core/remote_profile_picture.py:15-17`, `client/ui/wa_views/avatars.py:129-134`
 
-### client/core: 18
+### client/core: 21
 
 - [P026-06](achados/P026.md) Cópia inteira do banco fica na pasta temporária se o programa morrer durante a mescla (confirmado) `client/core/account_merge.py:163`, `client/core/account_merge.py:233`, `client/core/transcription/temp_sweep.py:25-41`, `client/update_temp_sweep.py:44`
 - [P026-17](achados/P026.md) Registro de sessões de digitação não tem limite (confirmado) `client/core/activity_session.py:21-35`, `client/main_window/chat_events.py:601-610`
@@ -1196,6 +1229,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P036-24](achados/P036.md) Cada tecla global mantém uma thread que acorda cinco vezes por segundo (confirmado) `client/core/hotkey_sync.py:23-27`, `client/main_window/win32_helpers.py:105-115`
 - [P050-15](achados/P050.md) Uma conversa que desce na lista custa duas operações por linha ultrapassada, ou refaz a lista inteira (confirmado) `client/core/utils.py:2376-2396`, `client/main_window/chat_list.py:1836-1866`
 - [P050-16](achados/P050.md) A limpeza "única" de citações antigas roda em todo início, na thread principal, antes da janela (confirmado) `client/core/utils.py:1929-1945`, `client/main_window/sync.py:675-682`
+- [P052-13](achados/P052.md) Um conflito de trava de milissegundos na publicação joga fora os 43 MB já baixados e verificados (confirmado) `client/core/wa_version_refresh.py:659-671`, `client/core/wa_version_refresh.py:710-714`
+- [P052-14](achados/P052.md) A aplicação do catálogo pode esperar 30 segundos por outra trava antes de iniciar o Node (confirmado) `client/core/wa_version_refresh.py:741`, `client/core/wa_version_refresh.py:833-838`, `client/node_coord.py:176-180`, `client/main_window/wpp_server.py:1859-1861`
+- [P052-15](achados/P052.md) O download do catálogo ocupa o dobro do tamanho em memória (confirmado) `client/core/wa_version_refresh.py:476-492`, `client/core/wa_version_refresh.py:634-649`
 - [P054-20](achados/P054.md) `contacts.update` grava contatos que não mudaram, porque a marca de mudança vale para o lote todo (confirmado) `client/core/websocket_client.py:1935`, `client/core/websocket_client.py:2004-2011`
 - [P055-08](achados/P055.md) A janela de escolha de contatos do status refaz um conjunto inteiro a cada contato (confirmado) `client/core/whatsapp_privacy.py:319`, `client/ui/dialogs/status_audience_dialog.py:112-116`
 

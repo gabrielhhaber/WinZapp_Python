@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 81 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 83 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -257,7 +257,7 @@ Partes concluídas: 81 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/api_patches/src/util/privacyEventsBridge.ts` linhas 1-186 de 186
 - `client/api_patches/src/util/privacyRuntime.ts` linhas 1-228 de 228
 
-### P025 (client/api_patches): pendente
+### P025 (client/api_patches): [concluída, 27 achados](achados/P025.md)
 
 - `client/api_patches/src/util/profilePictureBridge.ts` linhas 1-53 de 53
 - `client/api_patches/src/util/profileRuntime.ts` linhas 1-44 de 44
@@ -787,7 +787,7 @@ Partes concluídas: 81 de 190. "Lido" quer dizer que o revisor da parte declarou
 - `client/core/wa_version_catalogue.py` linhas 1-77 de 77
 - `client/core/wa_version_dependencies.py` linhas 1-147 de 147
 
-### P052 (client/core): pendente
+### P052 (client/core): [concluída, 22 achados](achados/P052.md)
 
 - `client/core/wa_version_lifecycle.py` linhas 1-129 de 129
 - `client/core/wa_version_refresh.py` linhas 1-904 de 904
