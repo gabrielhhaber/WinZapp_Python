@@ -10,6 +10,9 @@ Tudo o que é preciso está nesta pasta, nesta branch.
 - `achados/<ID>.md`: o que cada revisor achou. Só vale como concluído se a última linha for `<!-- situação: concluída -->`.
 - `ferramentas/`: os scripts que geram as listas, a cobertura e o README.
 
+## Onde parou
+Em 31/12/2026, a pedido do Gustavo, a revisão parou depois de 124 das 190 partes P, para ele ver o limite de uso. Nenhum agente ficou no meio. Faltam, nesta ordem: 66 partes P, os 40 temas T, a verificação dos críticos e altos, o contexto para conferência das 44 primeiras partes (as que `agg.py` lista como "sem contexto") e os repetidos. Só continue quando ele disser.
+
 ## Passo a passo
 1. Entre na branch `audit/bugs-e-desempenho-2026-12-31`. O código nela é o do commit `8b35d4efc`; não junte a main, senão os números de linha mudam.
 2. Rode `python3 docs/auditoria-2026-12-31/ferramentas/agg.py`. Ele diz o que está pendente, o que ficou pela metade e o que está fora do formato.
