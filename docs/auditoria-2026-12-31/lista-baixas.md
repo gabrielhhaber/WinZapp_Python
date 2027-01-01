@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2977
+# Achados de gravidade baixa: 3156
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2594
+## Bugs: 2759
 
 ### .: 40
 
@@ -2318,6 +2318,177 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-39](achados/P155.md) A entrada em Aplicativos não tem tamanho nem ícone (confirmado) `installer/installer.c:496-511`
 - [P155-43](achados/P155.md) Item reservado de segurança (não confirmado) `installer/installer.c`
 
+### linux: 79
+
+- [P156-06](achados/P156.md) Em inglês dos Estados Unidos, as janelas de agendar usam relógio de 24 horas (confirmado) `linux/winzapp_linux/platform_linux.py:85-93`, `client/core/time_choices.py:14-36`
+- [P156-07](achados/P156.md) A hora do árabe do Egito começa com um espaço (confirmado) `linux/winzapp_linux/platform_linux.py:85-93`
+- [P156-08](achados/P156.md) O país sugerido vem do idioma dos menus, não da região do computador (confirmado) `linux/winzapp_linux/platform_linux.py:57-71`, `linux/winzapp_linux/platform_linux.py:96-103`, `client/countries.py:455-492`
+- [P156-09](achados/P156.md) Um idioma sem país em LANGUAGE esconde o país que está em LANG (confirmado) `linux/winzapp_linux/platform_linux.py:57-71`, `linux/winzapp_linux/platform_linux.py:96-103`
+- [P156-11](achados/P156.md) Uma queda durante a troca do servidor apaga as pastas que estavam sendo preservadas (confirmado) `linux/winzapp_linux/paths_linux.py:280-301`
+- [P156-12](achados/P156.md) Com o disco cheio, a cópia do servidor fica pela metade ocupando espaço e é repetida em toda abertura (confirmado) `linux/winzapp_linux/paths_linux.py:104-117`, `linux/winzapp_linux/paths_linux.py:279-285`, `linux/winzapp_linux/paths_linux.py:355-358`
+- [P156-14](achados/P156.md) Atualizar o pacote troca o catálogo de versões do WhatsApp por um mais antigo (provável) `linux/winzapp_linux/paths_linux.py:274-302`, `client/core/wa_version_refresh.py:96`
+- [P156-16](achados/P156.md) Uma conta que caiu continua contada como aberta enquanto existir a janela que a abriu (confirmado) `linux/winzapp_linux/coord_linux.py:14-63`, `linux/winzapp_linux/coord_linux.py:79-88`
+- [P156-18](achados/P156.md) A trava do perfil é apagada mesmo quando o navegador continua aberto (confirmado) `linux/winzapp_linux/profile_lock_linux.py:72-84`, `linux/winzapp_linux/profile_lock_linux.py:116-125`
+- [P156-19](achados/P156.md) Se o Node terminar antes da limpeza, os filhos dele ficam abertos (confirmado) `linux/winzapp_linux/server_linux.py:139-155`, `linux/winzapp_linux/server_linux.py:170-185`, `client/main_window/wpp_server.py:1655-1676`
+- [P156-20](achados/P156.md) O servidor é parado uma vez só por execução (confirmado) `linux/winzapp_linux/server_linux.py:170-185`, `client/main_window/updates.py:258`, `client/main_window/wpp_update_validation.py:96`
+- [P156-26](achados/P156.md) Os avisos de mudança de valor não chegam ao leitor de telas (confirmado) `linux/winzapp_linux/accessibility_linux.py:61-63`, `client/ui/conversation_panel/audio_playback.py:1247-1255`, `client/ui/conversation_panel/system_audio_recording.py:163-168`
+- [P156-27](achados/P156.md) Um atalho ou nome retirado continua sendo lido (confirmado) `linux/winzapp_linux/accessibility_linux.py:108-120`, `linux/winzapp_linux/accessibility_linux.py:160-166`, `linux/winzapp_linux/accessibility_linux.py:182-188`, `client/calls_panel.py:195`, `client/u
+- [P156-28](achados/P156.md) A barra de andamento fica com o nome da primeira etapa (confirmado) `linux/winzapp_linux/accessibility_linux.py:142-157`, `linux/winzapp_linux/accessibility_linux.py:171-179`
+- [P156-29](achados/P156.md) O campo de busca de emojis e os que só têm SetName() ficam sem nome (confirmado) `linux/winzapp_linux/accessibility_linux.py:142-157`, `linux/winzapp_linux/accessibility_linux.py:160-166`, `client/ui/dialogs/emoji_picker.py:2609-2617`
+- [P156-30](achados/P156.md) O nome dos controles é gravado só quando o foco já chegou neles (não confirmado) `linux/winzapp_linux/accessibility_linux.py:195-208`
+- [P156-31](achados/P156.md) O botão de gravar o áudio do computador volta a ficar ativo ao abrir uma conversa (confirmado) `linux/winzapp_linux/platform_linux.py:115-127`, `linux/winzapp_linux/platform_linux.py:148-156`, `client/ui/conversation_panel/conversation_navigation.py:209-216`
+- [P156-33](achados/P156.md) Se o gerenciador de arquivos demora a responder, a pasta é aberta duas vezes (confirmado) `linux/winzapp_linux/platform_linux.py:29-52`
+- [P156-34](achados/P156.md) Salvar como ignora a pasta de downloads configurada no sistema (confirmado) `linux/winzapp_linux/platform_linux.py:130-159`, `client/core/utils.py:1024-1036`
+- [P156-35](achados/P156.md) O aviso de reação ou de edição tem botões que não fazem nada (confirmado) `linux/winzapp_linux/notify_linux.py:207-213`, `linux/winzapp_linux/notify_linux.py:63-76`, `client/main_window/message_events.py:1940-1942`, `client/main_window/edit_alerts.py:162-163`, `client/core/
+- [P156-36](achados/P156.md) Acionar o aviso de uma conversa trancada não abre o programa (confirmado) `linux/winzapp_linux/notify_linux.py:207-213`
+- [P156-37](achados/P156.md) Quando a conversa muda de identificador, ficam dois avisos dela (confirmado) `linux/winzapp_linux/notify_linux.py:258-283`, `client/core/notification_manager.py:1692`
+- [P156-38](achados/P156.md) Depois que o serviço de avisos reinicia, o WinZapp pode fechar ou substituir o aviso de outro programa (confirmado) `linux/winzapp_linux/notify_linux.py:30-31`, `linux/winzapp_linux/notify_linux.py:79-103`, `linux/winzapp_linux/notify_linux.py:198-204`, `linux/winzapp_linux/notify_linux.py:263-281`
+- [P156-39](achados/P156.md) Um texto cortado no meio de um emoji faz o aviso sumir sem ser falado (confirmado) `linux/winzapp_linux/notify_linux.py:182-195`, `linux/winzapp_linux/notify_linux.py:262-299`
+- [P156-40](achados/P156.md) Um serviço de avisos lento mostra o aviso duas vezes, e um deles nunca é retirado (confirmado) `linux/winzapp_linux/notify_linux.py:133-158`, `linux/winzapp_linux/notify_linux.py:262-294`
+- [P156-41](achados/P156.md) Com o recurso de reserva, os avisos se acumulam e não saem quando a conversa é lida (confirmado) `linux/winzapp_linux/notify_linux.py:182-195`, `linux/winzapp_linux/notify_linux.py:290-294`
+- [P156-42](achados/P156.md) Avisos deixados por uma execução anterior não são retirados (confirmado) `linux/winzapp_linux/notify_linux.py:320-323`, `linux/winzapp_linux/notify_linux.py:30-31`
+- [P156-43](achados/P156.md) No KDE, ler a conversa talvez não tire o aviso que já foi para o histórico (não confirmado) `linux/winzapp_linux/notify_linux.py:49-56`
+- [P156-44](achados/P156.md) A entrega de um aviso no Linux não deixa a linha que o diagnóstico usa (confirmado) `linux/winzapp_linux/notify_linux.py:270-294`, `client/core/notification_manager.py:1704`
+- [P156-45](achados/P156.md) Um Não perturbe antigo do GNOME silencia o WinZapp em outra área de trabalho (confirmado) `linux/winzapp_linux/focus_linux.py:16-34`, `linux/winzapp_linux/focus_linux.py:58-65`
+- [P156-46](achados/P156.md) No Flatpak o Não perturbe do GNOME provavelmente não é visto (não confirmado) `linux/winzapp_linux/focus_linux.py:16-34`, `linux/flatpak/io.github.gabrielhhaber.WinZapp.yml:7-27`
+- [P156-49](achados/P156.md) O ícone da bandeja desligado em outra conta continua até fechar o programa (confirmado) `linux/winzapp_linux/lifecycle_linux.py:14-37`, `client/main_window/window_lifecycle.py:565-570`
+- [P156-53](achados/P156.md) O comando do início automático é escrito com as regras do shell e não com as do arquivo .desktop (confirmado) `linux/winzapp_linux/autostart_linux.py:46-74`
+- [P156-54](achados/P156.md) Configurações diz que o início automático está ligado quando o sistema o desligou (confirmado) `linux/winzapp_linux/autostart_linux.py:77-78`
+- [P156-56](achados/P156.md) Com duas câmeras iguais, só a primeira pode ser usada (confirmado) `linux/winzapp_linux/camera_linux.py:48-73`, `linux/winzapp_linux/camera_linux.py:92-102`
+- [P156-57](achados/P156.md) A câmera padrão é escolhida por ordem de texto, e a de número 10 vem antes da 2 (confirmado) `linux/winzapp_linux/camera_linux.py:50`, `linux/winzapp_linux/camera_linux.py:102`
+- [P156-58](achados/P156.md) Uma câmera que não manda imagem deixa a chamada 24 segundos sem resposta (confirmado) `linux/winzapp_linux/camera_linux.py:114-138`, `client/main_window/calls.py:914-930`
+- [P156-61](achados/P156.md) Uma recusa de formato do microfone é tratada como aparelho perdido (provável) `linux/winzapp_linux/audio_linux.py:15-19`, `linux/winzapp_linux/audio_linux.py:41-48`, `tests/test_audio_devices.py:260`
+- [P156-62](achados/P156.md) Depois de refazer a lista, a gravação usa o número antigo do aparelho (provável) `linux/winzapp_linux/audio_linux.py:38-50`
+- [P156-63](achados/P156.md) A montagem não confere se o complemento que toca mensagens de voz entrou no pacote (confirmado; verificado: corrigido) `linux/build_app.py:161-167`, `linux/build_app.py:219-226`, `linux/winzapp_linux/sound_linux.py:16-38`, `client/core/sound_system.py:462-478`
+- [P156-64](achados/P156.md) A captura do atalho global não aceita Insert, o teclado numérico nem pontuação, e não avisa (confirmado) `linux/winzapp_linux/hotkey_linux.py:21-38`, `linux/winzapp_linux/hotkey_linux.py:81-88`
+- [P156-66](achados/P156.md) As opções de atualização continuam em Configurações e não têm efeito (confirmado) `linux/winzapp_linux/menubar_linux.py:69-76`, `client/ui/dialogs/settings_dialog.py:635-660`
+- [P156-67](achados/P156.md) Uma extração interrompida do Node é aceita para sempre na montagem (confirmado) `linux/build_app.py:134-151`
+- [P156-68](achados/P156.md) A montagem não confere se o servidor foi mesmo compilado (confirmado) `linux/build_app.py:154-158`, `linux/build_app.py:233-262`
+- [P156-69](achados/P156.md) Um download da montagem pode esperar para sempre (confirmado) `linux/build_app.py:85-94`
+- [P156-70](achados/P156.md) O pacote do Linux sempre se apresenta como versão 3.1.0.0 (confirmado) `linux/build_app.py:170-230`, `client/version.py:1`
+- [P156-71](achados/P156.md) O arquivo tar não traz atalho de menu, ícone nem instruções (confirmado) `linux/build_app.py:265-271`, `linux/flatpak/io.github.gabrielhhaber.WinZapp.desktop:6`
+- [P156-72](achados/P156.md) O atalho do Flatpak não oferece o WinZapp para os links whatsapp: (confirmado) `linux/flatpak/io.github.gabrielhhaber.WinZapp.desktop:1-12`, `client/core/whatsapp_link_association.py:1-60`
+- [P156-73](achados/P156.md) O Flatpak não tem ícone (confirmado) `linux/flatpak/io.github.gabrielhhaber.WinZapp.desktop:7`, `linux/flatpak/io.github.gabrielhhaber.WinZapp.yml:32-51`
+- [P156-75](achados/P156.md) O roteiro do Flatpak define uma variável que ninguém lê (confirmado) `linux/flatpak/winzapp-flatpak.sh:7-8`, `client/api_patches/src/config.ts:133`
+- [P156-76](achados/P156.md) O guia de uso não vai no pacote (confirmado) `linux/build_app.py:207-216`
+- [P156-78](achados/P156.md) Item reservado de segurança (confirmado) `linux/winzapp_linux/notify_linux.py`
+- [P156-79](achados/P156.md) Item reservado de segurança (confirmado) `linux/build_app.py`
+- [P157-03](achados/P157.md) Um texto com metade de emoji ou com caractere nulo derruba a ação que ia falar (confirmado) `linux/winzapp_linux/speech_linux.py:128-137`
+- [P157-04](achados/P157.md) Um texto muito longo não é falado, sem nenhum aviso (confirmado) `linux/winzapp_linux/speech_linux.py:130-137`
+- [P157-08](achados/P157.md) A fala em que a conexão cai é perdida, mesmo quando a reconexão funcionaria (confirmado) `linux/winzapp_linux/speech_linux.py:69-87`
+- [P157-09](achados/P157.md) Falas simultâneas na primeira vez abrem conexões que nunca são fechadas (confirmado) `linux/winzapp_linux/speech_linux.py:51-67`, `linux/winzapp_linux/speech_linux.py:160-169`
+- [P157-13](achados/P157.md) Calar o leitor de telas ao gravar não cala o Orca (não confirmado) `linux/winzapp_linux/speech_linux.py:94-101`, `client/core/accessible_speech.py:149-166`, `client/ui/conversation_panel/voice_recording.py:180-190`
+- [P157-19](achados/P157.md) Com `hunspell` sem o dicionário do idioma, a correção fica desligada sem dizer nada (confirmado) `linux/winzapp_linux/spell_linux.py:49-54`, `linux/winzapp_linux/spell_linux.py:59-75`
+- [P157-20](achados/P157.md) Com `hunspell`, uma palavra errada com hífen não é marcada (provável) `linux/winzapp_linux/spell_linux.py:12`, `linux/winzapp_linux/spell_linux.py:75-78`
+- [P157-21](achados/P157.md) O corretor toca em "1º", "2ª", "4G" e em palavras com hífen que estão certas (confirmado) `linux/winzapp_linux/spell_linux.py:12`, `linux/winzapp_linux/spell_linux.py:81-95`
+- [P157-23](achados/P157.md) A troca de "Windows" por "Linux" cria textos falsos (confirmado) `linux/winzapp_linux/strings_linux.py:15-22`
+- [P157-24](achados/P157.md) Textos só de Windows continuam iguais no Linux (confirmado) `linux/winzapp_linux/strings_linux.py:11-12`, `linux/winzapp_linux/strings_linux.py:15-22`, `client/startup_exit_notice.py:45-46`, `client/ui/dialogs/settings_dialog.py:954`
+- [P157-25](achados/P157.md) A troca muda a letra do Alt e cria repetição em português de Portugal e em tcheco (confirmado) `linux/winzapp_linux/strings_linux.py:15-22`, `client/ui/dialogs/settings_dialog.py:973-976`, `client/ui/dialogs/settings_dialog.py:1499-1510`
+- [P157-28](achados/P157.md) Os pedidos de permissão do Mac aparecem sempre em inglês (confirmado) `macos/build_app.py:607-617`, `macos/winzapp_mac/sparkle_policy.py:72-80`
+- [P157-30](achados/P157.md) A última assinatura e o carimbo da Apple não são tentados de novo (confirmado) `macos/build_app.py:183-205`, `macos/build_app.py:707`, `macos/build_app.py:759`
+- [P157-31](achados/P157.md) Quando a aprovação da Apple demora demais, a montagem termina com o erro errado (confirmado) `macos/build_app.py:737-758`
+- [P157-32](achados/P157.md) Uma extração do Node interrompida deixa a montagem seguinte sem o npm (confirmado) `macos/build_app.py:303-321`, `macos/build_app.py:545-546`
+- [P157-33](achados/P157.md) A montagem não avisa direito quando faltam o Homebrew ou o PortAudio (confirmado) `macos/build_app.py:255-258`
+- [P157-34](achados/P157.md) Parte das dependências do Mac é instalada sem versão fixa (confirmado) `macos/build_app.py:89-94`, `macos/build_app.py:268-270`, `requirements.txt:17-19`
+- [P157-35](achados/P157.md) O carimbo do servidor não muda quando muda o código do servidor (confirmado) `macos/build_app.py:567-579`, `macos/winzapp_mac/paths_mac.py:267-270`
+- [P157-36](achados/P157.md) Restos de montagens anteriores entram no aplicativo (confirmado) `macos/build_app.py:427-430`, `macos/build_app.py:460-472`, `macos/build_app.py:520-523`
+- [P157-37](achados/P157.md) O arquivo de controle do ffmpeg vai dentro do aplicativo (confirmado) `macos/build_app.py:324-344`, `macos/build_app.py:465-472`, `macos/build_app.py:520-521`
+- [P157-38](achados/P157.md) Uma falha no meio de `--install` deixa o Mac sem o WinZapp (confirmado) `macos/build_app.py:780-800`
+- [P157-39](achados/P157.md) O nome do repositório de atualizações não é conferido na montagem (confirmado) `macos/build_app.py:620-621`, `macos/winzapp_mac/updater_mac.py:67-68`
+- [P157-40](achados/P157.md) O aplicativo não declara a versão mínima do macOS (não confirmado) `macos/build_app.py:607-617`, `macos/winzapp_mac/sparkle_policy.py:36`
+- [P157-43](achados/P157.md) O iniciador de desenvolvimento tem um caminho para programa empacotado que nunca é usado (confirmado) `macos/launcher.py:11-12`, `macos/launcher.py:26-27`
+- [P157-45](achados/P157.md) Um zip com `Info.plist` danificado derruba a conferência em vez de ser recusado (confirmado) `macos/release/appcast.py:99-110`
+- [P157-47](achados/P157.md) O estado do arquivo de atualizações é gravado antes de a assinatura dar certo (confirmado) `macos/release/appcast.py:313-321`
+
+### macos: 86
+
+- [P158-04](achados/P158.md) O plano põe na fila até 30 versões, embora a lista guarde só 5 alfas e 3 estáveis, e os pacotes podem não caber no disco (provável) `macos/release/mac-release-sparkle.patch:1287-1306`, `macos/release/mac-release-sparkle.patch:1372-1378`, `macos/release/mac-release-sparkle.patch:81-82`
+- [P158-05](achados/P158.md) Uma versão estável fora das 30 publicações mais recentes nunca é posta na lista (confirmado) `macos/release/mac-release-sparkle.patch:1290-1306`
+- [P158-06](achados/P158.md) Qualquer erro ao assinar é anunciado como "a versão não tem a chave do Sparkle" (confirmado) `macos/release/mac-release-sparkle.patch:1406-1414`, `macos/release/mac-release-sparkle.patch:1449-1458`, `macos/release/mac-release-sparkle.patch:274-282`
+- [P158-07](achados/P158.md) Nada confere se a chave privada usada para assinar combina com a chave pública dos aplicativos (confirmado) `macos/release/mac-release-sparkle.patch:274-282`, `macos/release/mac-release-sparkle.patch:310-319`, `macos/release/mac-release-sparkle.patch:342-346`, `macos/release/mac-release-sparkle.patch:1386-1
+- [P158-08](achados/P158.md) O histórico do ramo da lista diz que entraram versões que foram recusadas (confirmado) `macos/release/mac-release-sparkle.patch:1422-1432`
+- [P158-09](achados/P158.md) Acessível sem nome, ajuda ou atalho não apaga o que o VoiceOver já tinha, e um atalho retirado continua sendo lido (confirmado) `macos/winzapp_mac/accessibility_mac.py:143-162`, `macos/winzapp_mac/accessibility_mac.py:306-310`, `client/ui/shortcut_bindings.py:391-420`, `client/calls_panel.py:194-196`, `client/ui/dialogs/incomi
+- [P158-10](achados/P158.md) O texto de andamento antes de uma barra de progresso fica escondido do VoiceOver e a barra guarda para sempre o primeiro texto (provável) `macos/winzapp_mac/accessibility_mac.py:136-141`, `macos/winzapp_mac/accessibility_mac.py:226-246`, `macos/winzapp_mac/accessibility_mac.py:254-264`, `client/main_window/local_history_import_ui.py:75-
+- [P158-12](achados/P158.md) Nomes dados com SetName() não chegam ao VoiceOver (confirmado) `macos/winzapp_mac/accessibility_mac.py:110-133`, `client/ui/media_viewer.py:204`, `client/ui/media_viewer.py:221`, `client/ui/dialogs/emoji_picker.py:2609-2623`, `client/ui/conversation_panel/poll_in
+- [P158-14](achados/P158.md) A recuperação do microfone não faz nada se outro painel também estiver com o PortAudio aberto (confirmado) `macos/winzapp_mac/audio_mac.py:34-44`, `client/status_tab/status_voice.py:103-105`, `client/ui/conversation_panel/voice_recording.py:274-276`, `client/core/dictation_capture.py:63`
+- [P158-16](achados/P158.md) A posição do áudio é lida no Mac com uma regra própria, com plurais errados e partes em zero (confirmado) `macos/winzapp_mac/audio_slider_mac.py:1-12`, `macos/winzapp_mac/audio_slider_mac.py:36-40`, `client/core/spoken_duration.py:66-112`, `client/ui/conversation_panel/audio_playback.py:1238-1245`, `clien
+- [P158-17](achados/P158.md) A posição lida fica atrasada em áudios longos porque é calculada a partir da barra (confirmado) `macos/winzapp_mac/audio_slider_mac.py:15-16`, `macos/winzapp_mac/audio_slider_mac.py:38`, `client/ui/conversation_panel/audio_playback.py:898`
+- [P158-21](achados/P158.md) A caixa de início automático não percebe quando o item é desligado nos Ajustes do Sistema (não confirmado) `macos/winzapp_mac/autostart_mac.py:65-66`, `macos/winzapp_mac/autostart_mac.py:69-77`
+- [P158-23](achados/P158.md) As letras dos grupos de opções não funcionam no Mac (confirmado) `macos/winzapp_mac/button_keys_mac.py:37`, `macos/winzapp_mac/button_keys_mac.py:95-113`, `client/ui/radio_box_letters.py:48-77`, `client/ui/dialogs/settings_dialog.py:760-800`
+- [P158-25](achados/P158.md) Nas caixas de escolha, digitar o começo do nome não leva ao item (confirmado) `macos/winzapp_mac/combo_mac.py:86-101`, `client/core/type_ahead_controls.py:42-47`, `client/ui/dialogs/connect.py:598`, `client/ui/dialogs/settings_dialog.py:562`
+- [P158-27](achados/P158.md) A permissão da câmera não é explicada nem esperada, ao contrário da do microfone (não confirmado) `macos/winzapp_mac/camera_mac.py:58-81`, `macos/winzapp_mac/camera_mac.py:9-11`, `macos/winzapp_mac/mic_permission_mac.py:1-25`
+- [P158-28](achados/P158.md) Uma câmera com dois-pontos no nome, ou com nome que começa por número, pode não abrir ou abrir outra (não confirmado) `macos/winzapp_mac/camera_mac.py:51-55`, `macos/winzapp_mac/camera_mac.py:33-35`
+- [P158-29](achados/P158.md) Duas câmeras do mesmo modelo aparecem iguais e só a primeira pode ser usada (confirmado) `macos/winzapp_mac/camera_mac.py:23-36`, `macos/winzapp_mac/camera_mac.py:61-64`, `macos/winzapp_mac/camera_mac.py:51-55`
+- [P158-30](achados/P158.md) Um acerto do relógio do Mac pode fazer uma conta aberta parecer encerrada (não confirmado) `macos/winzapp_mac/coord_mac.py:107-117`, `client/update_coord.py:291`, `client/update_coord.py:401-408`, `macos/build_app.py:94`
+- [P159-12](achados/P159.md) Com o foco no campo de mensagem, Command-Control-A não arquiva a conversa (confirmado) `macos/winzapp_mac/keymap_mac.py:213`, `macos/winzapp_mac/keymap_mac.py:233-234`, `macos/winzapp_mac/keymap_mac.py:67`
+- [P159-14](achados/P159.md) Em tcheco a tecla da navegação principal é a de ocultar os outros programas (provável) `macos/winzapp_mac/keymap_mac.py:94-105`, `macos/winzapp_mac/keymap_mac.py:108-122`
+- [P159-15](achados/P159.md) Command-Shift-Z no campo de mensagem volta a fonte ao padrão em vez de refazer (provável) `macos/winzapp_mac/keymap_mac.py:45-88`, `client/main_window/shortcuts.py:98`
+- [P159-16](achados/P159.md) Botões com a letra G não podem ser acionados pelo teclado (confirmado) `macos/winzapp_mac/keymap_mac.py:71`, `macos/winzapp_mac/keymap_mac.py:140-156`, `macos/winzapp_mac/button_keys_mac.py:149-157`
+- [P159-17](achados/P159.md) No teclado numérico, Command e um número vão para o marcador e não para a seção (confirmado) `macos/winzapp_mac/keymap_mac.py:174-179`, `macos/winzapp_mac/keymap_mac.py:229-231`, `client/ui/shortcut_bindings.py:136-143`
+- [P159-19](achados/P159.md) A tecla Windows de um atalho importado é descartada e uma tecla comum é tomada de todo o sistema (confirmado) `macos/winzapp_mac/hotkey_mac.py:25`, `macos/winzapp_mac/hotkey_mac.py:75-100`, `client/core/settings_transfer.py:220-237`
+- [P159-22](achados/P159.md) A tecla global usa a posição da tecla no teclado americano (provável) `macos/winzapp_mac/hotkey_mac.py:32-37`, `macos/winzapp_mac/hotkey_mac.py:87-90`
+- [P159-25](achados/P159.md) Ao voltar, o título, a barra de status e a presença não são atualizados na hora (confirmado) `macos/winzapp_mac/lifecycle_mac.py:22-40`, `client/main_window/window_lifecycle.py:515-524`, `client/main_window/window_lifecycle.py:551-570`
+- [P159-26](achados/P159.md) Esconder a janela não fecha a janela de mídia da IA (confirmado) `macos/winzapp_mac/lifecycle_mac.py:43-58`, `client/main_window/window_lifecycle.py:413-418`, `client/main_window/window_lifecycle.py:450-455`, `client/ui/conversation_panel/ai_actions.py:229-233`
+- [P159-27](achados/P159.md) A opção "ao fechar a janela" aparece nas Configurações e não tem efeito (confirmado) `macos/winzapp_mac/lifecycle_mac.py:49-54`, `client/ui/dialogs/settings_dialog.py:665-674`
+- [P159-28](achados/P159.md) A altura mínima das listas não acompanha o tamanho da fonte (confirmado) `macos/winzapp_mac/layout_mac.py:40-59`, `macos/winzapp_mac/layout_mac.py:98-102`, `client/main_window/font_scale.py:60-85`
+- [P159-30](achados/P159.md) As linhas das listas nativas não recebem as cores do tema do WinZapp (não confirmado) `macos/winzapp_mac/native_rows.py:369-389`, `client/ui/theme.py:304-322`
+- [P159-32](achados/P159.md) A limpeza dos itens repetidos pula o menu Arquivo, que é onde eles estão (não confirmado) `macos/winzapp_mac/menubar_mac.py:191-212`
+- [P159-33](achados/P159.md) As ações e o menu Mensagens não dizem qual item está marcado (confirmado) `macos/winzapp_mac/native_rows.py:112-127`, `macos/winzapp_mac/menubar_mac.py:51-54`, `client/ui/conversation_panel/message_menu.py:229-240`
+- [P159-35](achados/P159.md) Os menus de contexto mostram a tecla antiga depois que a pessoa a troca (confirmado) `macos/winzapp_mac/keymap_mac.py:373-395`, `client/ui/shortcut_bindings.py:333-357`
+- [P159-36](achados/P159.md) Os botões da notificação ficam no idioma de quando o programa abriu (confirmado) `macos/winzapp_mac/notify_mac.py:76-109`
+- [P159-37](achados/P159.md) Depois que a conversa muda de identificador, a notificação nova não substitui a antiga (confirmado) `macos/winzapp_mac/notify_mac.py:162-172`, `client/core/notification_manager.py:1691-1697`
+- [P159-40](achados/P159.md) O aviso de atualização pronta pode ser apagado por outra conta que o lê no meio da gravação (confirmado) `macos/winzapp_mac/install_on_quit.py:23-33`, `macos/winzapp_mac/install_on_quit.py:62-78`
+- [P159-42](achados/P159.md) O aviso sobre a permissão do microfone não existe no ditado nem nas chamadas (confirmado) `macos/winzapp_mac/mic_permission_mac.py:78-85`, `client/core/dictation_capture.py:57-63`, `client/core/call_audio.py:1146`
+- [P159-43](achados/P159.md) O registro de caixas de mensagem não vê as que são feitas com `wx.MessageDialog` (confirmado) `macos/winzapp_mac/diagnostics_mac.py:1-12`, `macos/winzapp_mac/diagnostics_mac.py:59-60`, `client/ui/dialogs/confirm_dialog.py:8`
+- [P159-44](achados/P159.md) O que acontece na instalação do servidor nunca chega ao log (confirmado) `macos/winzapp_mac/paths_mac.py:271`, `macos/winzapp_mac/paths_mac.py:292`, `macos/winzapp_mac/paths_mac.py:327-330`, `client/main.py:1918-1922`
+- [P159-45](achados/P159.md) Abrir uma conta pode matar o servidor de outra conta que está em uso (provável) `macos/winzapp_mac/paths_mac.py:227-249`, `macos/winzapp_mac/paths_mac.py:267-276`, `macos/winzapp_mac/sparkle_mac.py:766-772`
+- [P159-46](achados/P159.md) Um arquivo de versão corrompido impede para sempre a atualização do servidor (confirmado) `macos/winzapp_mac/paths_mac.py:57-62`, `macos/winzapp_mac/paths_mac.py:267-270`
+- [P159-47](achados/P159.md) "Delete" sozinho aponta para a tecla errada no Mac (confirmado) `macos/winzapp_mac/keymap_mac.py:319-322`, `macos/winzapp_mac/keymap_mac.py:75`
+- [P160-02](achados/P160.md) A troca do método da página de sons apaga do mapa das Configurações todos os controles dessa página (confirmado) `macos/winzapp_mac/settings_rows_mac.py:48-51`, `macos/winzapp_mac/settings_rows_mac.py:67`, `client/ui/dialogs/settings_lazy.py:209-220`, `client/ui/dialogs/settings_lazy.py:283-296`
+- [P160-06](achados/P160.md) Os filhos do Node são procurados depois que ele já recebeu o pedido de encerrar, e podem sobrar (provável) `macos/winzapp_mac/server_mac.py:109-117`, `macos/winzapp_mac/server_mac.py:31-44`, `client/main_window/wpp_server.py:1669-1670`
+- [P160-09](achados/P160.md) Se o instalador do Sparkle falha com "Pronto para instalar" na tela, as outras contas ficam fechadas e bloqueadas (provável) `macos/winzapp_mac/sparkle_mac.py:957-972`, `macos/winzapp_mac/sparkle_mac.py:645-653`
+- [P160-10](achados/P160.md) Se a thread da conferência não puder ser criada, nenhuma atualização é oferecida até o programa ser reaberto (confirmado) `macos/winzapp_mac/sparkle_mac.py:466-475`, `macos/winzapp_mac/sparkle_mac.py:882-888`
+- [P160-11](achados/P160.md) Quem pede "Verificar atualizações" não ouve nada enquanto a versão é conferida no GitHub (provável) `macos/winzapp_mac/sparkle_mac.py:878-888`, `macos/winzapp_mac/sparkle_mac.py:466-475`, `macos/winzapp_mac/sparkle_mac.py:478-489`
+- [P160-12](achados/P160.md) Uma conta que demora para fechar não é reaberta quando a atualização é desistida (confirmado) `macos/winzapp_mac/sparkle_mac.py:616-621`, `macos/winzapp_mac/sparkle_mac.py:282-293`, `macos/winzapp_mac/update_accounts.py:88-92`
+- [P160-14](achados/P160.md) Quem tem um alfa não recebe a versão estável feita do mesmo commit, e pedir a verificação mostra um erro (confirmado) `macos/winzapp_mac/provenance.py:344-345`, `macos/winzapp_mac/sparkle_mac.py:878-881`, `macos/README.md:172-176`
+- [P160-15](achados/P160.md) As recusas que não são falha de rede aparecem em inglês (confirmado) `macos/winzapp_mac/provenance_messages.py:8-11`, `macos/winzapp_mac/provenance.py:193-218`, `macos/winzapp_mac/provenance.py:334-352`, `macos/winzapp_mac/sparkle_policy.py:209-219`, `macos/winzapp_mac
+- [P160-16](achados/P160.md) A espera do GitHub é falada em segundos, mesmo quando é de quase uma hora (confirmado) `macos/winzapp_mac/provenance_messages.py:25-26`
+- [P160-17](achados/P160.md) Uma resposta cortada no meio é aceita como inteira e vira erro de conteúdo, sem nova tentativa (confirmado) `macos/winzapp_mac/provenance.py:467-481`, `macos/winzapp_mac/provenance.py:508-514`, `macos/winzapp_mac/provenance.py:552-558`
+- [P160-18](achados/P160.md) O prazo total do pedido não vale enquanto os cabeçalhos estão chegando (confirmado) `macos/winzapp_mac/provenance.py:484-502`, `macos/README.md:159-162`
+- [P160-19](achados/P160.md) Com o relógio do Mac errado, a espera do limite do GitHub fica longa ou curta demais (confirmado) `macos/winzapp_mac/provenance.py:415-432`, `macos/winzapp_mac/provenance.py:492-495`, `macos/winzapp_mac/provenance.py:522-525`
+- [P160-21](achados/P160.md) O proxy do sistema é lido só quando o WinZapp abre (confirmado) `macos/winzapp_mac/provenance.py:405-407`
+- [P160-23](achados/P160.md) A montagem pode escolher a tag errada quando duas tags estão no mesmo commit (confirmado) `macos/winzapp_mac/provenance.py:287-294`
+- [P160-24](achados/P160.md) Liberar o perfil pode encerrar um programa que só cita a pasta dele (confirmado) `macos/winzapp_mac/profile_lock_mac.py:28-53`, `macos/winzapp_mac/profile_lock_mac.py:80-100`, `client/connection_state.py:213-218`
+- [P160-25](achados/P160.md) Sem conseguir ler a lista de processos, o WinZapp apaga as travas do perfil mesmo assim (confirmado) `macos/winzapp_mac/profile_lock_mac.py:73-101`, `macos/winzapp_mac/profile_lock_mac.py:141-150`
+- [P160-26](achados/P160.md) Se o aplicativo não reabre depois da troca de motor, nada fica registrado (confirmado) `macos/winzapp_mac/restart_mac.py:45-46`, `macos/winzapp_mac/restart_mac.py:92-94`
+- [P160-27](achados/P160.md) Reiniciar para trocar de motor não espera uma atualização que instala ao sair (provável) `macos/winzapp_mac/restart_mac.py:35-47`, `macos/winzapp_mac/restart_mac.py:106-121`, `macos/winzapp_mac/update_accounts.py:37-46`
+- [P160-28](achados/P160.md) Aberto direto da pasta de downloads, o WinZapp pode não conseguir reabrir (não confirmado) `macos/winzapp_mac/restart_mac.py:50-60`, `macos/winzapp_mac/restart_mac.py:75-79`
+- [P160-29](achados/P160.md) Depois de importar histórico, o Mac não reinicia sozinho, embora já saiba reiniciar (confirmado) `client/ui/dialogs/local_history_import_dialog.py:98-108`, `client/ui/dialogs/local_history_import_dialog.py:912-927`, `macos/winzapp_mac/restart_mac.py:124-126`
+- [P160-30](achados/P160.md) Datas e horas de algumas regiões mostram letras do formato do Mac (provável) `macos/winzapp_mac/platform_mac.py:34-42`, `client/core/locale_format.py:41-54`
+- [P160-31](achados/P160.md) Em Macs antigos, o botão de gravar com o áudio do computador volta a ficar ativo ao abrir uma conversa (confirmado) `macos/winzapp_mac/platform_mac.py:114-119`, `macos/winzapp_mac/platform_mac.py:151-162`, `client/ui/conversation_panel/conversation_navigation.py:215-216`
+- [P160-32](achados/P160.md) O plugin de Opus já registrado é tratado como falha, e o número dele nunca é guardado (provável) `macos/winzapp_mac/sound_mac.py:35-59`, `client/core/sound_system.py:464-473`, `client/core/bass_plugins.py:26-42`, `macos/build_app.py:272-276`
+- [P160-33](achados/P160.md) No Mac, a busca das Configurações acha ou não a mesma opção conforme a página já tenha sido aberta (confirmado) `macos/winzapp_mac/settings_dimmed_mac.py:118-136`, `client/ui/dialogs/settings_pages.py:210-214`, `client/ui/dialogs/settings_pages.py:550-571`, `client/ui/dialogs/settings_pages.py:669-700`
+- [P161-02](achados/P161.md) Se a segunda captura falha ao abrir, a primeira fica registrada no aparelho virtual até o programa fechar (confirmado) `macos/winzapp_mac/system_audio_mac.py:405-412`, `macos/winzapp_mac/system_audio_mac.py:189-198`, `client/core/system_audio_capture.py:478-488`
+- [P161-03](achados/P161.md) A primeira gravação pode falhar porque a taxa do aparelho virtual é conferida logo depois de pedida (não confirmado) `macos/winzapp_mac/system_audio_mac.py:304-313`, `macos/winzapp_mac/system_audio_mac.py:189-194`
+- [P161-04](achados/P161.md) O preparo que roda depois de uma gravação pode fechar a captura de som da gravação seguinte (confirmado) `macos/winzapp_mac/system_audio_mac.py:341-352`, `macos/winzapp_mac/system_audio_mac.py:373-378`, `macos/winzapp_mac/system_audio_mac.py:414-419`
+- [P161-06](achados/P161.md) Reiniciar o VoiceOver durante a gravação põe a fala dele no som do computador, fora do volume próprio (provável) `macos/winzapp_mac/system_audio_mac.py:230-246`, `macos/winzapp_mac/system_audio_mac.py:364-370`, `macos/winzapp_mac/system_audio_mac.py:405-412`
+- [P161-07](achados/P161.md) A recuperação do microfone não funciona na gravação com áudio do computador depois de uma mensagem de voz comum (provável) `macos/winzapp_mac/system_audio_mac.py:391-396`, `macos/winzapp_mac/audio_mac.py:34-58`, `client/ui/conversation_panel/voice_recording.py:274-276`
+- [P161-09](achados/P161.md) Sem VoiceOver, a voz do sistema corta cada aviso com o seguinte (confirmado) `macos/winzapp_mac/speech.py:101-111`
+- [P161-12](achados/P161.md) No Mac, cada emoji desloca a posição dos erros de ortografia e o som toca na palavra errada, ou não toca (confirmado) `macos/winzapp_mac/spell_mac.py:45-65`, `client/core/spell_checker.py:577-586`, `client/core/spell_checker.py:649-662`
+- [P161-13](achados/P161.md) A opção de ortografia "Seguir a configuração do macOS" não lê configuração nenhuma (confirmado) `macos/winzapp_mac/spell_mac.py:3-6`, `macos/winzapp_mac/spell_mac.py:68-72`, `client/core/spell_checker.py:47-73`, `client/core/spell_checker.py:154-169`, `translations/pt-BR/LC_MESSAGES/winzapp.po:1
+- [P161-15](achados/P161.md) Em árabe, textos do Mac continuam dizendo Windows (confirmado) `macos/winzapp_mac/strings_mac.py:17-18`, `macos/winzapp_mac/strings_mac.py:28-32`, `macos/tests/test_strings.py:30-37`
+- [P161-16](achados/P161.md) Trocar só a palavra Windows por macOS cria orientações que não valem no Mac (confirmado) `macos/winzapp_mac/strings_mac.py:1-12`, `macos/winzapp_mac/strings_mac.py:28-32`, `client/core/local_history_import/ui_helpers.py:35`, `client/core/connection_engine.py:38`, `client/ui/dialogs/transc
+- [P161-20](achados/P161.md) A pasta temporária de cada atualização do Mac nunca é apagada pelo WinZapp (confirmado) `macos/winzapp_mac/updater_mac.py:122-128`, `macos/winzapp_mac/updater_mac.py:208-209`, `macos/winzapp_mac/updater_mac.py:240-247`
+- [P161-21](achados/P161.md) Se a cópia da nova versão falha, um WinZapp.app.update pela metade fica ao lado do aplicativo (confirmado) `macos/winzapp_mac/updater_mac.py:229-232`, `macos/winzapp_mac/updater_mac.py:243-247`
+- [P161-22](achados/P161.md) As falhas de atualização no Mac mostram texto técnico em inglês, com comandos e caminhos (confirmado) `macos/winzapp_mac/updater_mac.py:195-204`, `macos/winzapp_mac/updater_mac.py:105-118`, `macos/winzapp_mac/updater_mac.py:243-244`, `macos/winzapp_mac/sparkle_policy.py:209-223`, `macos/winzapp_mac/pr
+- [P161-23](achados/P161.md) A janela da atualização do Mac fica muda enquanto verifica e instala (confirmado) `macos/winzapp_mac/updater_mac.py:161-163`, `macos/winzapp_mac/updater_mac.py:172`, `macos/winzapp_mac/updater_mac.py:189-193`, `macos/winzapp_mac/updater_mac.py:211-242`
+- [P161-26](achados/P161.md) Recusar a saída depois de baixar a atualização deixa a troca armada sem dizer, e o programa reabre quando a pessoa enfim sai (confirmado) `macos/winzapp_mac/updater_mac.py:229-242`, `macos/winzapp_mac/updater_mac.py:257-260`, `client/main_window/window_chrome.py:983-996`
+- [P161-28](achados/P161.md) No Mac com Sparkle, as opções de instalar ao sair e do que fazer quando o download termina não têm efeito (confirmado) `macos/winzapp_mac/sparkle_policy.py:171-175`, `macos/winzapp_mac/sparkle_mac.py:1100-1115`, `client/ui/dialogs/settings_dialog.py:660-686`, `client/ui/dialogs/settings_name_search.py:50-68`
+- [P161-29](achados/P161.md) O motivo de as atualizações estarem desligadas e a versão em uso não chegam ao log.log (confirmado) `macos/winzapp_mac/updater_mac.py:266-271`, `macos/winzapp_mac/version_mac.py:33-34`, `macos/winzapp_mac/__init__.py:18`, `client/main.py:1887-1923`, `macos/README.md:131-133`
+- [P161-30](achados/P161.md) No Mac, áudios que chegam enquanto o computador dorme não são transcritos sozinhos ao acordar (confirmado) `macos/winzapp_mac/wake_mac.py:21-32`, `client/main_window/account_link.py:92-97`, `client/core/transcription/auto_queue.py:18-26`, `client/core/transcription/auto_queue.py:258-271`, `client/core/ai_m
+- [P161-31](achados/P161.md) Abrir a conversa por uma notificação segura os avisos e ainda aponta o VoiceOver para o campo de mensagem (confirmado) `macos/winzapp_mac/vo_focus_mac.py:220-229`, `macos/winzapp_mac/vo_focus_mac.py:110-116`, `macos/winzapp_mac/vo_focus_mac.py:162-177`, `client/ui/conversation_panel/conversation_navigation.py:358-365`
+- [P161-32](achados/P161.md) O README do Mac descreve como ausentes ou diferentes coisas que o programa já faz (confirmado) `macos/README.md:95-100`, `macos/README.md:262-267`, `macos/winzapp_mac/platform_mac.py:8-11`, `macos/winzapp_mac/system_audio_mac.py:34`, `macos/winzapp_mac/sparkle_policy.py:109-112`, `client/langua
+
 ### native: 19
 
 - [P162-03](achados/P162.md) Mutação que o whatsmeow já deu como recebida pode nunca chegar ao espelho, e nada percebe (provável) `neonize_bridge/app_state_mirror.py:315-347`, `neonize_bridge/app_state_mirror.py:144-162`
@@ -2679,7 +2850,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P190-05](achados/P190.md) No Windows, a ferramenta quebra no meio do relatório quando a saída é redirecionada e há um caractere fora da página de código (confirmado) `winzapp_tools/god_split/verify_split.py:69-73`
 - [P190-06](achados/P190.md) Argumento errado dá um erro que esconde a causa, ou um resultado que parece bom (confirmado) `winzapp_tools/god_split/verify_split.py:18-21`, `winzapp_tools/god_split/verify_split.py:28`, `winzapp_tools/god_split/verify_split.py:51`
 
-## Desempenho: 383
+## Desempenho: 397
 
 ### .: 4
 
@@ -3064,6 +3235,26 @@ Cada linha leva ao arquivo com o achado completo.
 
 - [P155-19](achados/P155.md) O desinstalador trava a própria janela enquanto apaga os arquivos (confirmado) `installer/uninstaller.c:462-476`, `installer/uninstaller.c:204-255`
 - [P155-32](achados/P155.md) Criar as pastas de novo para cada arquivo custa uma chamada ao disco por nível (confirmado) `installer/zipextract.c:366-382`, `installer/zipextract.c:820-822`
+
+### linux: 4
+
+- [P156-13](achados/P156.md) A cópia do servidor na primeira abertura e depois de cada atualização acontece em silêncio, antes de qualquer janela (provável) `linux/build_app.py:259-261`, `linux/winzapp_linux/paths_linux.py:274-302`, `linux/winzapp_linux/paths_linux.py:355-358`
+- [P157-41](achados/P157.md) A soma do pacote é calculada com o arquivo inteiro na memória (confirmado) `macos/build_app.py:163`, `macos/build_app.py:315`, `macos/build_app.py:334`, `macos/build_app.py:360`
+- [P157-42](achados/P157.md) O Mac leva o corepack, que o Windows deixa de fora (confirmado) `macos/build_app.py:545-546`, `build.py:1130-1134`
+- [P157-46](achados/P157.md) Cada Mac baixa até 2,7 MB de notas a cada verificação (confirmado) `macos/release/appcast.py:156-167`, `macos/release/appcast.py:190-206`, `macos/winzapp_mac/sparkle_policy.py:35`
+
+### macos: 10
+
+- [P158-26](achados/P158.md) Uma câmera que abre e não dá imagem deixa a pessoa 24 segundos sem resposta (confirmado) `macos/winzapp_mac/camera_mac.py:66-81`, `client/core/call_video.py:142-156`
+- [P159-31](achados/P159.md) Cada vez que a barra de menus é refeita, a janela ganha mais dois tratadores que não saem (confirmado) `macos/winzapp_mac/menubar_mac.py:122-146`, `macos/winzapp_mac/menubar_mac.py:264-268`
+- [P159-34](achados/P159.md) Ler as ações de uma linha deixa tratadores presos nas janelas que não usam o decorador (confirmado) `macos/winzapp_mac/native_rows.py:152-157`, `macos/winzapp_mac/native_rows.py:181-185`, `client/core/menu_binds.py:43-50`
+- [P159-39](achados/P159.md) Os objetos de cada notificação podem nunca ser liberados (não confirmado) `macos/winzapp_mac/notify_mac.py:112-182`, `macos/winzapp_mac/notify_mac.py:185-198`
+- [P159-41](achados/P159.md) Cada início de gravação deixa uma pequena cadeia de texto do sistema na memória (confirmado) `macos/winzapp_mac/mic_permission_mac.py:29-43`
+- [P160-07](achados/P160.md) A procura pelo dono da porta acontece antes da parada e fora do tempo reservado para o encerramento do Mac (confirmado) `macos/winzapp_mac/server_mac.py:95-110`, `macos/winzapp_mac/server_mac.py:21-26`, `client/main_window/session_lifecycle.py:626`
+- [P160-08](achados/P160.md) A lista das outras contas é lida na thread da janela com espera de até 30 segundos, e a falha vira "nenhuma outra conta" (confirmado) `macos/winzapp_mac/sparkle_mac.py:207-219`, `macos/winzapp_mac/sparkle_mac.py:592-601`, `macos/winzapp_mac/sparkle_mac.py:293`, `macos/winzapp_mac/sparkle_mac.py:324-328`, `macos/winzapp_mac/sparkle_m
+- [P160-13](achados/P160.md) Com a janela de pareamento aberta por dias, as verificações adiadas se acumulam (confirmado) `macos/winzapp_mac/sparkle_mac.py:845-847`, `macos/winzapp_mac/sparkle_mac.py:100`
+- [P160-20](achados/P160.md) O progresso do download é avisado a cada pedaço, mesmo quando a porcentagem não mudou (confirmado) `macos/winzapp_mac/provenance.py:554-560`, `macos/winzapp_mac/updater_mac.py:189-193`
+- [P161-14](achados/P161.md) No Mac, cada palavra terminada faz uma consulta ao corretor para cada erro do texto inteiro, na thread da janela (provável) `macos/winzapp_mac/spell_mac.py:54-61`, `client/core/spell_checker.py:649-681`
 
 ### native: 2
 

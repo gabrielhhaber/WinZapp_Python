@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 190 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1749,7 +1749,7 @@ Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `installer/zipextract.c` linhas 1-903 de 903
 - `installer/zipextract.h` linhas 1-91 de 91
 
-### P156 (linux): pendente
+### P156 (linux): [concluída, 79 achados](achados/P156.md)
 
 - `linux/bridge_bundle.py` linhas 1-40 de 40
 - `linux/build_app.py` linhas 1-307 de 307
@@ -1782,7 +1782,7 @@ Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `linux/winzapp_linux/server_linux.py` linhas 1-187 de 187
 - `linux/winzapp_linux/sound_linux.py` linhas 1-92 de 92
 
-### P157 (linux): pendente
+### P157 (linux): [concluída, 47 achados](achados/P157.md)
 
 - `linux/winzapp_linux/speech_linux.py` linhas 1-188 de 188
 - `linux/winzapp_linux/spell_linux.py` linhas 1-108 de 108
@@ -1799,7 +1799,7 @@ Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `macos/pyi_hooks/hook-sound_lib.py` linhas 1-7 de 7
 - `macos/release/appcast.py` linhas 1-325 de 325
 
-### P158 (macos): pendente
+### P158 (macos): [concluída, 30 achados](achados/P158.md)
 
 - `macos/release/mac-release-sparkle.patch` linhas 1-1458 de 1458
 - `macos/winzapp_mac/__init__.py` linhas 1-52 de 52
@@ -1812,7 +1812,7 @@ Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `macos/winzapp_mac/combo_mac.py` linhas 1-105 de 105
 - `macos/winzapp_mac/coord_mac.py` linhas 1-123 de 123
 
-### P159 (macos): pendente
+### P159 (macos): [concluída, 47 achados](achados/P159.md)
 
 - `macos/winzapp_mac/diagnostics_mac.py` linhas 1-60 de 60
 - `macos/winzapp_mac/focus_mac.py` linhas 1-64 de 64
@@ -1830,7 +1830,7 @@ Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `macos/winzapp_mac/notify_mac.py` linhas 1-267 de 267
 - `macos/winzapp_mac/paths_mac.py` linhas 1-330 de 330
 
-### P160 (macos): pendente
+### P160 (macos): [concluída, 33 achados](achados/P160.md)
 
 - `macos/winzapp_mac/platform_mac.py` linhas 1-162 de 162
 - `macos/winzapp_mac/profile_lock_mac.py` linhas 1-157 de 157
@@ -1843,7 +1843,7 @@ Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `macos/winzapp_mac/sound_mac.py` linhas 1-78 de 78
 - `macos/winzapp_mac/sparkle_mac.py` linhas 1-1249 de 1249
 
-### P161 (macos): pendente
+### P161 (macos): [concluída, 32 achados](achados/P161.md)
 
 - `macos/winzapp_mac/sparkle_notes.py` linhas 1-76 de 76
 - `macos/winzapp_mac/sparkle_policy.py` linhas 1-246 de 246

@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 137
+# Achados de gravidade alta: 148
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 128
+## Bugs: 139
 
 ### .serena: 5
 
@@ -162,6 +162,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P155-05](achados/P155.md) Instalado em Arquivos de Programas, o WinZapp não consegue abrir (provável) `installer/installer.c:541-610`, `installer/installer.c:689-712`, `client/app_paths.py:122-134`, `client/main.py:1998-2004`
 - [P155-06](achados/P155.md) Com senha de outro administrador, tudo é instalado no perfil errado e a pessoa não consegue abrir (confirmado) `installer/installer.manifest:6`, `installer/installer.c:657-662`, `installer/installer.c:584-596`, `installer/uninstaller.c:263-273`, `installer/uninstaller.c:278-307`
 - [P155-09](achados/P155.md) Instalar por cima com o WinZapp, o Node ou a ponte abertos falha no meio, sem dizer o que fechar (confirmado) `installer/installer.c:541-576`, `installer/zipextract.c:842-881`
+
+### linux: 3
+
+- [P156-01](achados/P156.md) O programa empacotado procura textos, sons e novidades em uma pasta onde eles não estão (confirmado) `linux/build_app.py:181-227`, `linux/winzapp_linux/paths_linux.py:332-339`, `client/app_paths.py:65-91`, `client/core/translation_catalog.py:53-55`, `client/main.py:521`
+- [P156-02](achados/P156.md) O ffmpeg que já vem na instalação do servidor é jogado fora, e sem ffmpeg no sistema não há mensagem de voz (confirmado) `linux/runtime_prune.py:21`, `linux/runtime_prune.py:170-180`, `linux/winzapp_linux/sound_linux.py:79-92`, `client/main_window/sending.py:778-829`
+- [P156-10](achados/P156.md) Abrir outra conta depois de trocar o pacote derruba o servidor da conta que está aberta (confirmado) `linux/winzapp_linux/paths_linux.py:237-256`, `linux/winzapp_linux/paths_linux.py:259-302`, `linux/winzapp_linux/paths_linux.py:355-358`
+
+### macos: 8
+
+- [P158-01](achados/P158.md) Com as novidades de hoje, a primeira versão alfa posta na lista de atualizações do Sparkle impede todas as seguintes (provável) `macos/release/mac-release-sparkle.patch:1277-1281`, `macos/release/mac-release-sparkle.patch:181-192`, `macos/release/mac-release-sparkle.patch:215-231`, `macos/release/mac-release-sparkle.patch:338-
+- [P158-18](achados/P158.md) Desligar o início automático fecha o próprio WinZapp quando ele foi aberto pelo início automático, e a opção continua ligada (provável) `macos/winzapp_mac/autostart_mac.py:80-84`, `client/main_window/settings.py:369-372`, `client/main.py:1968-1980`
+- [P159-01](achados/P159.md) As ações do VoiceOver e os menus Conversas e Mensagens da barra não fazem nada nas listas principais (confirmado) `macos/winzapp_mac/native_rows.py:188-202`, `macos/winzapp_mac/native_rows.py:160-178`, `macos/winzapp_mac/menubar_mac.py:59-65`, `client/core/menu_binds.py:25-63`, `client/ui/conversation_panel/chat_
+- [P159-03](achados/P159.md) A resposta escrita na notificação de uma conta é enviada por outra conta se o macOS a entregar ao processo errado (provável) `macos/winzapp_mac/notify_mac.py:51-73`, `macos/winzapp_mac/notify_mac.py:166-168`
+- [P159-04](achados/P159.md) Trocar uma tecla global em Configurações, Atalhos do teclado grava a tecla errada no Mac (provável) `macos/winzapp_mac/hotkey_mac.py:251-260`, `client/ui/dialogs/shortcut_capture.py:118`, `client/ui/dialogs/shortcuts_tab.py:570-581`
+- [P159-05](achados/P159.md) A ajuda do F1 e a janela de atalhos mostram só as teclas do Windows (confirmado) `macos/winzapp_mac/keymap_mac.py:406-420`, `macos/winzapp_mac/keymap_mac.py:423-428`, `client/ui/shortcut_names.py:39-59`, `client/ui/dialogs/shortcuts_tab.py:180`, `client/ui/dialogs/shortcuts_tab.py
+- [P159-06](achados/P159.md) A árvore de atalhos das Configurações não tem substituto acessível (provável) `macos/winzapp_mac/listctrl.py:43-44`, `client/ui/dialogs/shortcuts_tab.py:269-277`
+- [P160-01](achados/P160.md) No Mac, a janela de Configurações não abre (confirmado) `macos/winzapp_mac/settings_rows_mac.py:53-56`, `macos/winzapp_mac/native_rows.py:353-358`, `client/ui/dialogs/settings_pages.py:301`, `client/ui/dialogs/settings_pages.py:439-450`, `client/ui/dialogs
 
 ### neonize_bridge: 8
 

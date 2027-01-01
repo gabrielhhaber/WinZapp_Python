@@ -11,8 +11,9 @@ Tudo o que é preciso está nesta pasta, nesta branch.
 - `ferramentas/`: os scripts que geram as listas, a cobertura e o README.
 
 ## Onde parou
-Em 01/01/2027, 184 das 190 partes P estão concluídas: 134 foram feitas na nuvem e 50 no computador do Gustavo. Das partes P, falta só isto:
-- **P156, P157, P158, P159, P160 e P161** (Linux e macOS) ficam para a nuvem, a pedido do Gustavo, para os revisores poderem confirmar no Linux o que precisarem. Não são feitas no computador dele.
+Em 01/01/2027, as 190 partes P estão concluídas: 140 foram feitas na nuvem e 50 no computador do Gustavo. As seis últimas, P156 a P161 (Linux e macOS), foram feitas em Linux na nuvem, e por isso os revisores puderam executar código:
+- Nelas, o campo `Como chegar` começa com `Reproduzido no Linux:`, `Confirmado só pela leitura:` ou `Não deu para confirmar aqui:`. Os módulos do Mac e o wxPython foram trocados por falsos, então o efeito final no macOS, no VoiceOver, no Orca, no GTK e no pacote montado ainda precisa ser visto no ambiente real.
+- Os achados de gravidade alta dessas seis partes e uma amostra dos médios já foram conferidos no código por quem não os escreveu. Só ganharam o campo `Verificação` os que mudaram (P156-63 e P157-27).
 
 Antes de abrir um agente, dê pull e confira com `agg.py` o que ainda está pendente, para não repetir trabalho.
 
