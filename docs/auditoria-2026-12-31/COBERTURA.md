@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 181 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 182 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2244,7 +2244,7 @@ Partes concluídas: 181 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/whatsmeow/0018-scheduled-messages-the-unschedule-protocol-message-i.patch` linhas 1-75 de 75
 - `neonize_bridge/neonize_patches/whatsmeow/0019-Request-the-offline-backlog-in-batches-of-200-as-Wha.patch` linhas 1-482 de 482
 
-### P188 (neonize_bridge/neonize_patches/whatsmeow): pendente
+### P188 (neonize_bridge/neonize_patches/whatsmeow): [concluída, 18 achados](achados/P188.md)
 
 - `neonize_bridge/neonize_patches/whatsmeow/0020-media-retry-ask-the-phone-to-keep-the-media-key.patch` linhas 1-83 de 83
 - `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch` linhas 1-287 de 287

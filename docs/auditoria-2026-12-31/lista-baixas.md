@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2939
+# Achados de gravidade baixa: 2954
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2558
+## Bugs: 2572
 
 ### .: 40
 
@@ -2637,7 +2637,24 @@ Cada linha leva ao arquivo com o achado completo.
 - [P187-17](achados/P187.md) O diagnóstico do reenvio de mídia começa com vírgula quando o primeiro campo é inválido (confirmado) `neonize_bridge/neonize_patches/neonize/0040-media-retry-say-which-fields-the-phone-s-answer-carr.patch:63`; árvore final do neonize: `goneonize/mediaretry_fields.go:28`
 - [P187-18](achados/P187.md) Item reservado de segurança (provável) `neonize_bridge/neonize_patches/whatsmeow/0009-send-the-sender-key-only-for-the-devices-that-do-not.patch`
 
-## Desempenho: 381
+### neonize_bridge/neonize_patches/whatsmeow: 14
+
+- [P188-03](achados/P188.md) Sem o @lid do contato, a consulta do código abre sessões repetidas com os próprios aparelhos (provável) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:59-79` (árvore final: `identitykeys.go:38-58`), `whatsmeow/send.go:1450-1470`, `whatsmeow/stor
+- [P188-04](achados/P188.md) Uma lista de aparelhos incompleta dá um código errado sem nenhum aviso (provável) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:81-98` (árvore final: `identitykeys.go:60-77`), `whatsmeow/user.go:509-517`, `whatsmeow/user.g
+- [P188-05](achados/P188.md) O prazo da consulta do código não vale enquanto ela espera a trava de envio (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:141-143` (árvore final: `identitykeys.go:130-132`), `neonize_bridge/security_code.py:128`, `cl
+- [P188-06](achados/P188.md) "Troquem uma mensagem e tente de novo" aparece também quando isso não resolve (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:95-97`, `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-ever
+- [P188-08](achados/P188.md) `setup-neonize` aceita qualquer versão do Go, e a compilação falha depois (confirmado) `winzapp_tools/neonize_setup.py:40-49`, `winzapp_tools/neonize_setup.py:73-76`, `neonize_bridge/build_neonize.py:458-473`, `neonize_bridge/build_neonize.py:514`
+- [P188-09](achados/P188.md) Um gcc de 32 bits no começo do PATH deixa o preparo sem saída (provável) `winzapp_tools/neonize_setup.py:36-49`, `winzapp_tools/neonize_setup.py:84-102`
+- [P188-10](achados/P188.md) A instalação do Visual C++ que pede reinício pode ser tratada como falha (não confirmado) `winzapp_tools/neonize_neteq_setup.py:17-31`, `winzapp_tools/neonize_neteq_setup.py:81-97`
+- [P188-11](achados/P188.md) `growth_candidates.py` não enxerga funções assíncronas e se engana com nomes locais e com a ordem dos métodos (confirmado) `winzapp_tools/growth_candidates.py:56-88`
+- [P188-13](achados/P188.md) A base de chamadas que bloqueiam já tem folga, e uma chamada nova pode passar sem ser notada (confirmado) `winzapp_tools/risky_patterns.py:65-93`, `docs/development/risky-patterns-baseline.json`, `tests/test_development_standards.py:64-75`
+- [P188-14](achados/P188.md) O p95 dos medidores sai menor do que é, e com três amostras é igual à mediana (confirmado) `winzapp_tools/bench_settings_save.py:99-104`, `winzapp_tools/bench_settings_save.py:226`, `winzapp_tools/bench_people_search.py:73-75`
+- [P188-15](achados/P188.md) `bench_archive_chats.py` deixa um banco temporário no disco a cada execução (confirmado) `winzapp_tools/bench_archive_chats.py:30-31`, `winzapp_tools/bench_archive_chats.py:59-88`
+- [P188-16](achados/P188.md) A junção dos catálogos perde o texto original que foi traduzido e deixa restos nos já revisados (confirmado) `winzapp_tools/catalog_merge.py:56-70`
+- [P188-17](achados/P188.md) A conferência dos catálogos não percebe letra de atalho a mais ou a menos que no inglês (confirmado) `winzapp_tools/gettext_catalogs.py:84-91`, `translations/pt-PT/LC_MESSAGES/winzapp.po` (`attachment_photos_videos`), `client/ui/conversation_panel/attachments.py:51`, `client/ui/conversation_panel/att
+- [P188-18](achados/P188.md) No macOS e no Linux, Ctrl+C em `uv run winzapp` mata o programa em um quarto de segundo (provável) `winzapp_tools/cli.py:40-47`, `winzapp_tools/build_env.py:92-96`
+
+## Desempenho: 382
 
 ### .: 4
 
@@ -3091,3 +3108,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P187-07](achados/P187.md) Entrega das mensagens perdidas pode voltar ao ritmo lento em lotes só de status (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0019-Request-the-offline-backlog-in-batches-of-200-as-Wha.patch:128`; árvore final do whatsmeow: `offline_batch.go:45-64`, `client.go:327-328`
 - [P187-12](achados/P187.md) Na sincronização completa, cada mutação é entregue à ponte com a trava do app state presa (provável) `neonize_bridge/neonize_patches/whatsmeow/0003-appstate-REMOVE-mutations-and-an-event-for-every-mut.patch:33-38`; árvore final do whatsmeow: `appstate.go:46-47`; árvore final do neonize: `goneonize/ma
 - [P187-14](achados/P187.md) Recibo agrupado sem identificação ainda vira um evento vazio por membro (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0015-A-grouped-receipt-without-a-participants-key-takes-t.patch:96-111`; árvore final do whatsmeow: `receipt.go:47-79`; `neonize_bridge/receipt_ids.py:17-19`
+
+### neonize_bridge/neonize_patches/whatsmeow: 1
+
+- [P188-12](achados/P188.md) `growth_candidates.py` percorre `node_modules` e as bibliotecas instaladas, e relê a árvore inteira a cada candidato (confirmado) `winzapp_tools/growth_candidates.py:91-99`, `winzapp_tools/growth_candidates.py:105-113`, `winzapp_tools/client_sources.py:13-24`

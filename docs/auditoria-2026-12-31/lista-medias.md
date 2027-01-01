@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1541
+# Achados de gravidade média: 1544
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1339
+## Bugs: 1342
 
 ### .: 13
 
@@ -1417,6 +1417,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P187-02](achados/P187.md) Quem reinstala o WhatsApp e escreve antes de nós deixa de receber a chave do grupo (provável) `neonize_bridge/neonize_patches/whatsmeow/0009-send-the-sender-key-only-for-the-devices-that-do-not.patch:177-230`; árvore final do whatsmeow: `send_senderkey.go:62-114`, `notification.go:42-51`, `mes
 - [P187-03](achados/P187.md) Os destinatários do status vêm de uma consulta ao servidor, mas o WinZapp muda essa opção só na sincronização entre aparelhos (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0010-send-a-status-goes-to-its-recipients-numbers-never-t.patch:19-60`; árvore final do whatsmeow: `broadcast.go:47-87`, `broadcast.go:97-147`; `neonize_bridg
 - [P187-04](achados/P187.md) Contato bloqueado no status pelo LID recebe o status quando o número dele não pode ser descoberto (provável) `neonize_bridge/neonize_patches/whatsmeow/0010-send-a-status-goes-to-its-recipients-numbers-never-t.patch:79-125`; árvore final do whatsmeow: `status_recipients.go:19-65`, `broadcast.go:53-86`
+
+### neonize_bridge/neonize_patches/whatsmeow: 3
+
+- [P188-01](achados/P188.md) Depois que o contato reinstala o WhatsApp, o código de segurança continua sendo calculado com a chave antiga (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:120-140` (árvore final: `identitykeys.go:109-129`), `whatsmeow/notification.go:43-51`, `whatsm
+- [P188-02](achados/P188.md) O código de segurança usa uma lista de aparelhos em cache que não é atualizada quando o contato liga ou desliga um aparelho (provável) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:77-84` (árvore final: `identitykeys.go:56-63`), `whatsmeow/user.go:487-492`, `whatsmeow/notifi
+- [P188-07](achados/P188.md) O instalador feito na máquina de desenvolvimento pode levar as bibliotecas antigas da ponte (confirmado) `winzapp_tools/bridge_build.py:97-104`, `winzapp_tools/bridge_build.py:112-120`, `neonize_bridge/neonize_upstream.py:192-236`, `neonize_bridge/prepare.py:181-190`
 
 ## Desempenho: 202
 
