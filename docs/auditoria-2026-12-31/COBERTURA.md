@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 177 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 178 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2166,7 +2166,7 @@ Partes concluídas: 177 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0079-End-a-waiting-room-without-a-connection-and-find-the.patch` linhas 1-846 de 846
 - `neonize_bridge/neonize_patches/meowcaller/0080-Bring-a-call-back-when-the-peer-speaks-on-the-relay-.patch` linhas 1-205 de 205
 
-### P184 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P184 (neonize_bridge/neonize_patches/meowcaller): [concluída, 6 achados](achados/P184.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0081-Try-three-relays-before-the-silence-ends-a-group-cal.patch` linhas 1-231 de 231
 - `neonize_bridge/neonize_patches/meowcaller/0082-Wait-for-a-slow-relay-when-the-channel-of-a-group-ca.patch` linhas 1-274 de 274

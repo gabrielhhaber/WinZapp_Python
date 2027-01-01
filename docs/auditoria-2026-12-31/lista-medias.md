@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1532
+# Achados de gravidade média: 1535
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1332
+## Bugs: 1335
 
 ### .: 13
 
@@ -1389,7 +1389,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-### neonize_bridge/neonize_patches/meowcaller: 16
+### neonize_bridge/neonize_patches/meowcaller: 19
 
 - [P176-01](achados/P176.md) Um PID guardado que se repete faz a atualização inteira da chamada em grupo ser recusada (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0012-Keep-a-group-device-s-PID-when-a-later-roster-omits-.patch:36-45`, `neonize_bridge/neonize_patches/meowcaller/0014-Hear-connected-group-devices-whose-jo
 - [P176-02](achados/P176.md) Atender no celular pode derrubar a própria ligação quando o relay já tinha nomeado outro aparelho (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:93`, `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-w
@@ -1407,6 +1407,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P181-01](achados/P181.md) Se o começo do vídeo se perde, nenhum quadro-chave é pedido e a imagem pode não aparecer (provável) `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and-keep-asking-for-.patch:121-142`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 - [P182-04](achados/P182.md) Ninguém avisa que a ligação perdeu o canal e está sendo religada (confirmado) `neonize_bridge/neonize_patches/meowcaller/0069-Open-a-one-to-one-call-s-media-again-when-its-relay-.patch:83-98`, `neonize_bridge/neonize_patches/meowcaller/0070-Hold-a-reconnected-one-to-one-call-on
 - [P182-05](achados/P182.md) Item reservado de segurança (provável) `neonize_bridge/neonize_patches/meowcaller/0061-Start-a-call-s-media-again-for-the-device-that-answe.patch`
+- [P184-01](achados/P184.md) A porcentagem de envio de arquivos nunca anda com o Neonize: fica em 0 até o arquivo inteiro subir (confirmado) `neonize_bridge/neonize_patches/neonize/0001-Lock-chat-app-state-event-and-media-transfers-with-p.patch:192-235`, `neonize_bridge/neonize_patches/neonize/0001-Lock-chat-app-state-event-and-media-trans
+- [P184-02](achados/P184.md) Pasta do WinZapp com "#" ou "%" no caminho faz o banco da sessão ir para outro arquivo, igual para todas as contas (provável) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:671-676`; árvore final: `goneonize/main.go:68` e `goneonize/main.go:694` do neonize; `neonize_br
+- [P184-03](achados/P184.md) A ligação pode ir para outra pessoa: a forma do número com ou sem o 9 é aceita sem conferir qual das duas respondeu (provável) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:374-385`, `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-s
 
 ## Desempenho: 200
 
