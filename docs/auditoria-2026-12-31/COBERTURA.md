@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 178 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 179 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2178,7 +2178,7 @@ Partes concluídas: 178 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/neonize/0005-MediaConn-the-media-upload-hosts-and-token.patch` linhas 1-96 de 96
 - `neonize_bridge/neonize_patches/neonize/0006-calls-video-and-group-calls-through-meowcaller.patch` linhas 1-462 de 462
 
-### P185 (neonize_bridge/neonize_patches/neonize): pendente
+### P185 (neonize_bridge/neonize_patches/neonize): [concluída, 7 achados](achados/P185.md)
 
 - `neonize_bridge/neonize_patches/neonize/0007-send-leave-the-biz-node-to-whatsmeow.patch` linhas 1-232 de 232
 - `neonize_bridge/neonize_patches/neonize/0008-get_linked_group_participants-read-the-answer-GetLin.patch` linhas 1-37 de 37

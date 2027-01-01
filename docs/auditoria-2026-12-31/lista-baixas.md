@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2909
+# Achados de gravidade baixa: 2914
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2534
+## Bugs: 2538
 
 ### .: 40
 
@@ -2610,7 +2610,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P184-05](achados/P184.md) Ligação individual que vira grupo enquanto religa soma os dois prazos e pode ficar muda por mais de um minuto (confirmado) `neonize_bridge/neonize_patches/meowcaller/0083-Wait-for-a-slow-relay-in-a-one-to-one-call-too.patch:17-41`, `neonize_bridge/neonize_patches/meowcaller/0082-Wait-for-a-slow-relay-when-the-channel-of-a
 - [P184-06](achados/P184.md) Desligar enquanto o atender ainda está em curso manda uma recusa em vez do fim da ligação (não confirmado) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:475-507`; árvore final: `goneonize/calls.go:510-541` do neonize, `engine.go:792-843` e `engine.g
 
-## Desempenho: 375
+### neonize_bridge/neonize_patches/neonize: 4
+
+- [P185-02](achados/P185.md) O pedido ao celular por uma mensagem não decifrada é feito uma vez só e se perde se a conexão cair (provável) `neonize_bridge/neonize_patches/neonize/0018-client-ask-the-phone-for-a-message-this-device-canno.patch:20-24`; árvore final do whatsmeow: `retry.go:425-473`, `retry.go:495-501`, `message.go:480-500`,
+- [P185-05](achados/P185.md) Falha geral do celular ao reenviar uma mídia faz o WinZapp lembrar a mídia como vencida (provável) `neonize_bridge/neonize_patches/neonize/0021-media-retry-ask-the-phone-to-upload-an-expired-media.patch:111-153`; `neonize_bridge/media_retry.py:366-375`, `neonize_bridge/media_retry.py:379-395`, `neo
+- [P185-06](achados/P185.md) Recusa do servidor à consulta de uma chamada em grupo é lida como chamada encerrada (provável) `neonize_bridge/neonize_patches/neonize/0009-calls-find-and-join-group-calls-already-going-on.patch:91-99`; árvore final do meowcaller: `engine_ongoing_group.go:84-99`, `signaling/group.go:371-379`; `
+- [P185-07](achados/P185.md) O contador "do microfone" no log das chamadas sobe mesmo sem microfone (confirmado) `neonize_bridge/neonize_patches/neonize/0010-Preserve-call-PCM-across-bounded-native-reads-and-pa.patch:54-69`; árvore final do neonize: `goneonize/calls.go:206-208`, `goneonize/calls.go:229-235`, `go
+
+## Desempenho: 376
 
 ### .: 4
 
@@ -3055,3 +3062,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P177-03](achados/P177.md) A chave do grupo só começa a ser enviada depois de cifrada para todos, na fila que recebe as mensagens (confirmado) `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-device-it-cannot-be-.patch:99-112`, `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-devi
 - [P179-08](achados/P179.md) Depois de uma conexão recusada, a busca espera mais seis segundos no relay que já se sabe mudo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-relay-when-one-bridg.patch:120-130`, `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-rel
 - [P181-02](achados/P181.md) Com perdas seguidas, a espera por pacotes de vídeo se soma e a imagem atrasa até mais de um segundo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and-keep-asking-for-.patch:403-427`, árvore final do meowcaller: `rtp/video_reorder.go:78-102`
+
+### neonize_bridge/neonize_patches/neonize: 1
+
+- [P185-04](achados/P185.md) O download da mídia reenviada continua tentando depois de o prazo acabar (confirmado) `neonize_bridge/neonize_patches/neonize/0022-media-retry-download-the-re-uploaded-media-by-its-HM.patch:236-252`; árvore final do neonize: `goneonize/mediaretry_download.go:101-118`, `goneonize/rawiq.

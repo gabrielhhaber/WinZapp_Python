@@ -1,4 +1,4 @@
-# Achados de gravidade média: 1535
+# Achados de gravidade média: 1537
 
 Cada linha leva ao arquivo com o achado completo.
 
@@ -1411,7 +1411,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P184-02](achados/P184.md) Pasta do WinZapp com "#" ou "%" no caminho faz o banco da sessão ir para outro arquivo, igual para todas as contas (provável) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:671-676`; árvore final: `goneonize/main.go:68` e `goneonize/main.go:694` do neonize; `neonize_br
 - [P184-03](achados/P184.md) A ligação pode ir para outra pessoa: a forma do número com ou sem o 9 é aceita sem conferir qual das duas respondeu (provável) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:374-385`, `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-s
 
-## Desempenho: 200
+## Desempenho: 202
 
 ### .: 2
 
@@ -1669,3 +1669,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P174-05](achados/P174.md) A cada abertura todos os avisos de mensagem apagada são reaplicados, um commit para cada, na thread do laço (confirmado) `neonize_bridge/store.py:687-699`, `neonize_bridge/store.py:645-662`, `neonize_bridge/server.py:270-275`, `neonize_bridge/server.py:2492-2508`, `neonize_bridge/server.py:2524-2526`
 - [P174-06](achados/P174.md) O envio de figurinha grava e lê o banco dentro do laço do aiohttp (confirmado) `neonize_bridge/stickers.py:413`, `neonize_bridge/stickers.py:436-437`, `neonize_bridge/stickers.py:461`, `neonize_bridge/server.py:2979-3014`, `neonize_bridge/server.py:3016-3034`
 - [P175-04](achados/P175.md) Download e upload "pelo disco" ainda carregam o arquivo inteiro na memória da ponte (confirmado) `neonize_bridge/transfers.py:186-187`, `neonize_bridge/transfers.py:90-96`, `neonize_bridge/video_message.py:20-23`, `neonize_bridge/server.py:2968-2971`
+
+### neonize_bridge/neonize_patches/neonize: 2
+
+- [P185-01](achados/P185.md) Uma rajada de mensagens não decifradas pode segurar os envios da pessoa na fila (provável) `neonize_bridge/neonize_patches/neonize/0018-client-ask-the-phone-for-a-message-this-device-canno.patch:20-24`; árvore final do whatsmeow: `retry.go:425-464`, `retry.go:495-501`, `send.go:391-393`, `s
+- [P185-03](achados/P185.md) Mídia reenviada pelo celular que não abre é baixada inteira de novo de cada servidor (confirmado) `neonize_bridge/neonize_patches/neonize/0022-media-retry-download-the-re-uploaded-media-by-its-HM.patch:232-258`; árvore final do neonize: `goneonize/mediaretry_download.go:91-126`, `goneonize/mediare
