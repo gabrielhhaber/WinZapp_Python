@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2733
+# Achados de gravidade baixa: 2753
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2374
+## Bugs: 2391
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 324
+### client/ui/dialogs: 341
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2187,6 +2187,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P148-23](achados/P148.md) Aplicar outro idioma com uma busca aberta deixa a lista de categorias no idioma antigo (confirmado) `client/ui/dialogs/settings_pages.py:359-365`, `client/ui/dialogs/settings_pages.py:452-464`, `client/ui/dialogs/settings_pages.py:583-607`
 - [P148-24](achados/P148.md) Item reservado de segurança (confirmado) `client/ui/dialogs/shortcuts_tab.py`
 - [P148-25](achados/P148.md) Ao fechar uma janela de opções aberta pela busca, o foco pode voltar a um lugar sem relação (não confirmado) `client/ui/dialogs/settings_pages.py:669-685`, `client/ui/dialogs/settings_pages.py:124-141`
+- [P149-02](achados/P149.md) Esc não fecha o gerenciador de armazenamento (provável) `client/ui/dialogs/storage_manager_views.py:73-75`, `client/ui/dialogs/storage_manager.py:42`, `client/ui/dialogs/storage_manager.py:219-223`
+- [P149-08](achados/P149.md) Um número inválido no filtro mostra uma mensagem genérica, que volta a cada medição (confirmado) `client/ui/dialogs/storage_manager.py:106-137`, `client/ui/dialogs/storage_manager.py:207-212`, `client/ui/dialogs/storage_manager_actions.py:99-101`, `client/ui/dialogs/storage_manager_actions.py:168
+- [P149-09](achados/P149.md) Mudar "Combinação das condições" não refaz a lista, embora as outras caixas refaçam (confirmado) `client/ui/dialogs/storage_manager_views.py:112-115`, `client/ui/dialogs/storage_manager.py:38-41`
+- [P149-11](achados/P149.md) Depois de um erro, a aba de resíduos continua mostrando os números antigos (confirmado) `client/ui/dialogs/storage_leftovers.py:121-125`, `client/ui/dialogs/storage_leftovers.py:147-151`
+- [P149-12](achados/P149.md) O número do item muda com a ordem e o filtro, e a pesquisa procura por um número que não será mostrado (confirmado) `client/ui/dialogs/storage_manager.py:129-134`, `client/ui/dialogs/storage_manager.py:152`, `client/ui/dialogs/storage_manager_actions.py:68`
+- [P149-13](achados/P149.md) Mudar de página ou de filtro deixa o foco no meio da lista nova (confirmado) `client/ui/dialogs/storage_manager.py:138-162`, `client/ui/dialogs/storage_manager.py:169-172`
+- [P149-14](achados/P149.md) Fechar a janela no meio de uma aplicação cancela o trabalho e nunca diz o que foi feito (confirmado) `client/ui/dialogs/storage_manager.py:219-223`, `client/ui/dialogs/storage_manager_actions.py:164-166`, `client/ui/dialogs/storage_manager_auxiliary.py:103-105`, `client/ui/dialogs/storage_leftovers.p
+- [P149-15](achados/P149.md) Remover os registros expirados termina com uma mensagem sobre arquivos retidos (confirmado) `client/ui/dialogs/storage_manager_auxiliary.py:134-136`, `client/ui/dialogs/storage_manager_auxiliary.py:46-49`
+- [P149-16](achados/P149.md) Proteger um arquivo não refaz o filtro de estado (confirmado) `client/ui/dialogs/storage_manager_actions.py:126-130`, `client/ui/dialogs/storage_manager.py:120-124`
+- [P149-18](achados/P149.md) A favorita some da lista antes de o WhatsApp responder e não volta se ele recusar (confirmado) `client/ui/dialogs/starred_messages.py:216-234`, `client/ui/conversation_panel/message_stars.py:36-58`, `client/ui/conversation_panel/message_stars.py:86-112`, `client/ui/dialogs/conversation_starred_
+- [P149-20](achados/P149.md) As favoritas ficam em "Carregando" para sempre se a conexão mudar durante a leitura (confirmado) `client/ui/dialogs/starred_messages.py:131-139`, `client/ui/dialogs/background_work.py:35-37`
+- [P149-21](achados/P149.md) O Delete do teclado numérico não tira a estrela (confirmado) `client/ui/dialogs/starred_row_actions.py:214`
+- [P149-22](achados/P149.md) O botão direito age na favorita selecionada, não na clicada (provável) `client/ui/dialogs/starred_row_actions.py:244-256`
+- [P149-23](achados/P149.md) Se as figurinhas favoritas não carregarem, adicionar e remover ficam desativados sem explicação (confirmado) `client/ui/dialogs/sticker_picker.py:109-133`, `client/ui/dialogs/sticker_picker.py:213-226`
+- [P149-24](achados/P149.md) A falha ao ler a loja de figurinhas é silenciosa e não é tentada de novo (confirmado) `client/ui/dialogs/sticker_picker.py:135-147`
+- [P149-25](achados/P149.md) Fechar a janela de figurinhas perde o aviso de que favoritar falhou (confirmado) `client/ui/dialogs/sticker_picker.py:90-100`, `client/ui/dialogs/sticker_picker.py:248-262`
+- [P149-26](achados/P149.md) Enter no campo de pesquisa dos contatos do status confirma e fecha a janela (confirmado) `client/ui/dialogs/status_audience_dialog.py:122-124`, `client/ui/dialogs/status_audience_dialog.py:145-147`, `client/ui/dialogs/status_audience_dialog.py:211-217`
 - [P152-12](achados/P152.md) Depois de cancelar, falhar ou responder Não, ninguém devolve o foco ao botão, que foi desligado no meio do caminho (não confirmado) `client/ui/dialogs/transcription_tab.py:1389-1395`, `client/ui/dialogs/transcription_tab.py:1425-1429`, `client/ui/dialogs/transcription_whisper_cpp.py:354-356`
 - [P152-13](achados/P152.md) Perguntas sobre as bibliotecas CUDA e o whisper.cpp ignoram as cópias que já vêm de outro lugar (confirmado) `client/ui/dialogs/transcription_tab.py:1282-1291`, `client/ui/dialogs/transcription_tab.py:1087-1099`, `client/ui/dialogs/transcription_tab.py:1318`, `client/ui/dialogs/transcription_whisper_cpp.py:3
 - [P152-14](achados/P152.md) Aplicar com um download em andamento esconde o botão Aplicar, embora a pasta nova continue pendente (confirmado) `client/ui/dialogs/transcription_tab.py:1839-1851`, `client/ui/dialogs/settings_dialog.py:5629-5645`
@@ -2444,7 +2461,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 359
+## Desempenho: 362
 
 ### .: 4
 
@@ -2781,7 +2798,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 25
+### client/ui/dialogs: 28
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2808,6 +2825,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
 - [P148-20](achados/P148.md) Mudar o atalho global monta a árvore duas vezes, a segunda com o foco nela (confirmado) `client/ui/dialogs/shortcuts_tab.py:298-315`, `client/ui/dialogs/shortcuts_tab.py:577-579`, `client/ui/dialogs/shortcuts_tab.py:663-670`, `client/ui/dialogs/shortcuts_tab.py:700-703`, `client/ui/dialo
+- [P149-05](achados/P149.md) As preferências compartilhadas são lidas do disco a cada montagem da lista (confirmado) `client/ui/dialogs/storage_manager.py:122`, `client/ui/dialogs/storage_manager.py:150`, `client/ui/dialogs/storage_manager_actions.py:70`, `client/core/storage_manager/service.py:79-91`, `client/main_
+- [P149-06](achados/P149.md) Pesquisar por nome testa a tranca da conversa uma vez por arquivo (confirmado) `client/ui/dialogs/storage_manager.py:129-134`, `client/core/storage_manager/service.py:51-52`
+- [P149-28](achados/P149.md) A lista de contatos do status é refeita linha por linha a cada pausa na pesquisa (provável) `client/ui/dialogs/status_audience_dialog.py:79-100`, `client/ui/dialogs/status_audience_dialog.py:160-179`
 
 ### installer: 2
 
