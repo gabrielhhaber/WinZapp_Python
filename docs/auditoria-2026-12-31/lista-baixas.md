@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2889
+# Achados de gravidade baixa: 2898
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2514
+## Bugs: 2523
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 49
+### neonize_bridge/neonize_patches/meowcaller: 58
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2589,6 +2589,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P181-10](achados/P181.md) As tentativas da primeira conexão seguem a lista antiga de relays mesmo que chegue uma nova (provável) `neonize_bridge/neonize_patches/meowcaller/0060-Dial-the-other-relays-when-a-call-s-first-one-cannot.patch:166-200`, árvore final do meowcaller: `engine_media_failed.go:26-56`
 - [P181-11](achados/P181.md) Relay sem número de token, ou com número inválido, é tratado de formas diferentes na ligação individual e na de grupo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0058-Read-the-token-of-a-cross-region-relay-from-xtoken_i.patch:30-42`, `neonize_bridge/neonize_patches/meowcaller/0058-Read-the-token-of-a-cross-region-rela
 - [P181-12](achados/P181.md) Ligação individual cujo convite não pôde ser enviado continua guardada no motor (confirmado) árvore final do meowcaller: `engine.go:531-557` (código fora dos patches desta parte), comparar com `engine_group_api.go:69-72`
+- [P182-01](achados/P182.md) A religação da ligação individual usa a lista antiga de relays, mesmo que já tenha chegado uma nova (provável) `neonize_bridge/neonize_patches/meowcaller/0069-Open-a-one-to-one-call-s-media-again-when-its-relay-.patch:83-98`, `neonize_bridge/neonize_patches/meowcaller/0070-Hold-a-reconnected-one-to-one-call-on
+- [P182-02](achados/P182.md) A volta ao relay em que a outra pessoa está é tentada uma vez só (provável) `neonize_bridge/neonize_patches/meowcaller/0070-Hold-a-reconnected-one-to-one-call-only-while-its-me.patch:655-695`, árvore final do meowcaller: `relay_failover.go:107-113`, `relay_failover.go:189-191
+- [P182-03](achados/P182.md) A religação pode deixar a ligação muda bem além dos 30 segundos prometidos (confirmado) `neonize_bridge/neonize_patches/meowcaller/0070-Hold-a-reconnected-one-to-one-call-only-while-its-me.patch:700-735`, árvore final do meowcaller: `relay_reconnect.go:127-148`, `engine_media_failed.go:2
+- [P182-06](achados/P182.md) O `<transport>` de quem liga não é repetido quando o envio falha (confirmado) `neonize_bridge/neonize_patches/meowcaller/0062-Tell-the-callee-which-relay-a-call-placed-here-uses.patch:221-241`, árvore final do meowcaller: `engine_caller_relay.go:66-87`, `engine.go:2092-2104`
+- [P182-07](achados/P182.md) O pedido de quadro-chave para a câmera não chega a ninguém (confirmado) `neonize_bridge/neonize_patches/meowcaller/0064-Keep-the-video-moving-when-the-peer-asks-for-a-keyfr.patch:90-137`, árvore final do meowcaller: `engine_media.go:934`, `engine_media.go:1975-1980`, `eng
+- [P182-08](achados/P182.md) Convite repetido da mesma ligação, ainda tocando, cria outra ligação no lugar da primeira (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0068-Close-what-the-review-of-the-whole-call-series-found.patch:35-47`, árvore final do meowcaller: `engine.go:588`, `engine.go:703`, `engine_invite_device.g
+- [P182-09](achados/P182.md) Atender no fim das tentativas de conexão feitas durante o toque encerra a ligação na hora (confirmado) `neonize_bridge/neonize_patches/meowcaller/0061-Start-a-call-s-media-again-for-the-device-that-answe.patch:218-292`, árvore final do meowcaller: `engine_media_failed.go:118-129`, `engine_media.go:114`
+- [P182-10](achados/P182.md) Erro do canal antigo no instante da troca faz refazer o canal novo, que está bom (provável) `neonize_bridge/neonize_patches/meowcaller/0069-Open-a-one-to-one-call-s-media-again-when-its-relay-.patch:35`, árvore final do meowcaller: `engine_media.go:646-650`, `relay_switch.go:100-119`, `relay
+- [P182-11](achados/P182.md) Ligação em grupo que vira vídeo enquanto toca é atendida sem vídeo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0065-Answer-a-video-group-call-with-video.patch:26-28`, árvore final do meowcaller: `engine.go:736`, `engine.go:800`, `engine.go:1520-1527`, `engine_group_co
 
 ## Desempenho: 375
 

@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 175 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 176 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2140,7 +2140,7 @@ Partes concluídas: 175 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0059-Close-what-the-review-of-the-last-six-call-fixes-fou.patch` linhas 1-542 de 542
 - `neonize_bridge/neonize_patches/meowcaller/0060-Dial-the-other-relays-when-a-call-s-first-one-cannot.patch` linhas 1-420 de 420
 
-### P182 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P182 (neonize_bridge/neonize_patches/meowcaller): [concluída, 11 achados](achados/P182.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0061-Start-a-call-s-media-again-for-the-device-that-answe.patch` linhas 1-377 de 377
 - `neonize_bridge/neonize_patches/meowcaller/0062-Tell-the-callee-which-relay-a-call-placed-here-uses.patch` linhas 1-442 de 442
