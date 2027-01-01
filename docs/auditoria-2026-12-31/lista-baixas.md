@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2837
+# Achados de gravidade baixa: 2848
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2465
+## Bugs: 2476
 
 ### .: 40
 
@@ -2537,6 +2537,20 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-18](achados/P175.md) Resumo de mensagens não decifradas sai na primeira falha e pode engolir o resto da rajada (confirmado) `neonize_bridge/undecryptable.py:38-52`, `neonize_bridge/server.py:1038-1051`, `neonize_bridge/server.py:1120-1126`
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
+
+### neonize_bridge/neonize_patches/meowcaller: 11
+
+- [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
+- [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
+- [P176-05](achados/P176.md) Três ou mais pacotes perdidos em seguida cortam a voz de repente, sem disfarce nem recuperação (confirmado) `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-fullband-Opus-audio.patch:688-692`, `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-v
+- [P176-06](achados/P176.md) Depois de um trecho em CELT, a voz volta misturada com um resto de som antigo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-voice-not-silence.patch:306-319`, `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-ful
+- [P176-07](achados/P176.md) Quadro de voz que não decodifica é inventado sem aparecer no registro nem na contagem (confirmado) `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-voice-not-silence.patch:152-153`, `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-
+- [P176-08](achados/P176.md) Boa parte dos quadros MLow corrompidos não é percebida como falha e toca assim mesmo (provável) `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-voice-not-silence.patch:14-17`, `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-vo
+- [P176-09](achados/P176.md) Com o NetEq ativo, o começo da voz depois de uma perda é misturado com um som que ele nunca recebeu (confirmado) `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-voice-not-silence.patch:306-315`, `neonize_bridge/neonize_patches/meowcaller/0042-Hand-each-group-participant-s-timed
+- [P176-10](achados/P176.md) Uma pausa curta do outro lado pode ser preenchida com voz repetida, como se fosse perda (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-fullband-Opus-audio.patch:687-692`, `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-v
+- [P176-11](achados/P176.md) Se o microfone não puder ser codificado, ninguém ouve a pessoa e o registro diz que está tudo certo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-fullband-Opus-audio.patch:207-209`, `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-full
+- [P176-12](achados/P176.md) Ao encerrar por silêncio do relay, a falha do aviso de fim é descartada, e o outro lado pode continuar na ligação (confirmado) `neonize_bridge/neonize_patches/meowcaller/0016-End-a-call-whose-relay-stays-silent-for-30-seconds.patch:56-60`
+- [P176-13](achados/P176.md) Ligação que nenhum aparelho conseguiu decifrar é anunciada como recusada pela pessoa (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:174-183`, `neonize_bridge/neonize_patches/meowcaller/0076-Tell-a-busy-end-from-a-decline.patc
 
 ## Desempenho: 372
 

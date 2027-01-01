@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 169 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 170 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2068,7 +2068,7 @@ Partes concluídas: 169 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch` linhas 1-857 de 857
 - `neonize_bridge/neonize_patches/meowcaller/0006-Apply-late-negotiated-codecs-at-serialized-packet-bo.patch` linhas 1-290 de 290
 
-### P176 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P176 (neonize_bridge/neonize_patches/meowcaller): [concluída, 13 achados](achados/P176.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-fullband-Opus-audio.patch` linhas 1-908 de 908
 - `neonize_bridge/neonize_patches/meowcaller/0008-Log-a-periodic-summary-of-the-audio-the-relay-delive.patch` linhas 1-172 de 172

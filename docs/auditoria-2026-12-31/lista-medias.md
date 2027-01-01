@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1516
+# Achados de gravidade média: 1518
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1316
+## Bugs: 1318
 
 ### .: 13
 
@@ -1388,6 +1388,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-03](achados/P175.md) Cópia descriptografada de mídia baixada fica para sempre na pasta temporária se a ponte for encerrada no meio (confirmado) `neonize_bridge/transfers.py:170`, `neonize_bridge/media_retry.py:288`, `neonize_bridge/server.py:3096`, `neonize_bridge/media_probe.py:109`, `client/core/transcription/temp_sweep.py:25-41`
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
+
+### neonize_bridge/neonize_patches/meowcaller: 2
+
+- [P176-01](achados/P176.md) Um PID guardado que se repete faz a atualização inteira da chamada em grupo ser recusada (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0012-Keep-a-group-device-s-PID-when-a-later-roster-omits-.patch:36-45`, `neonize_bridge/neonize_patches/meowcaller/0014-Hear-connected-group-devices-whose-jo
+- [P176-02](achados/P176.md) Atender no celular pode derrubar a própria ligação quando o relay já tinha nomeado outro aparelho (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:93`, `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-w
 
 ## Desempenho: 200
 
