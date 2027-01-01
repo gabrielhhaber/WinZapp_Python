@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2634
+# Achados de gravidade baixa: 2652
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2282
+## Bugs: 2298
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 232
+### client/ui/dialogs: 248
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2060,6 +2060,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P140-17](achados/P140.md) O número de quem vai é um na linha da conversa e outro na janela do evento (confirmado) `client/ui/dialogs/event_dialog.py:234-247`, `client/core/events.py:109-116`, `client/core/events.py:151-154`
 - [P140-18](achados/P140.md) A explicação do motor de conexão manda a pessoa manter uma ponte rodando na porta 6300, o que não é mais assim (confirmado) `client/ui/dialogs/engine_picker.py:21`, `client/ui/dialogs/engine_picker.py:33`, `translations/pt-BR/LC_MESSAGES/winzapp.po` (`connection_engine_hint`), `client/core/connection_engine.py:97-120`, `cl
 - [P140-19](achados/P140.md) A pergunta do primeiro uso mostra o botão Cancelar em inglês (provável) `client/ui/dialogs/engine_picker.py:55-59`, `client/ui/conversation_panel/contact_messages.py:140`, `client/ui/call_link_dialog.py:126`, `client/ui/dialogs/community_admin.py:34`, `client/ui/dialogs/o
+- [P141-06](achados/P141.md) A falha ao salvar o código QR abre uma caixa com o título "Erro do {app_name}" (confirmado) `client/ui/dialogs/group_invitation_dialog.py:179-180`
+- [P141-07](achados/P141.md) O estado do convite e a prévia do grupo são campos sem rótulo que o leitor de telas reconheça (provável) `client/ui/dialogs/group_invitation_dialog.py:47-50`, `client/ui/dialogs/group_join_dialog.py:79-84`
+- [P141-08](achados/P141.md) Entrar por link em um grupo cuja conversa foi apagada não traz a conversa de volta à lista (confirmado) `client/ui/dialogs/group_join_dialog.py:28-50`, `client/core/deleted_chats.py:22-60`, `client/main_window/chat_list.py:215-247`, `client/ui/dialogs/new_conversation.py:278-293`
+- [P141-09](achados/P141.md) Em conversa individual, o resultado da pesquisa lê o nome de perfil no lugar do nome salvo (confirmado) `client/ui/dialogs/history_search.py:66-79`, `client/ui/conversation_panel/message_rendering.py:1007-1044`
+- [P141-10](achados/P141.md) Pesquisar pelo nome salvo de quem escreveu em um grupo não encontra a mensagem que a linha mostra com esse nome (confirmado) `client/ui/dialogs/history_search.py:56-63`, `client/core/history_search.py:136-143`, `client/core/history_search.py:184-186`
+- [P141-11](achados/P141.md) O nome da conversa não conta na pesquisa para mensagens guardadas sob o outro endereço dela (provável) `client/ui/dialogs/history_search.py:42-53`, `client/ui/dialogs/history_search.py:59-62`
+- [P141-12](achados/P141.md) Uma pesquisa nova durante outra é ignorada sem aviso (confirmado) `client/ui/dialogs/history_search.py:182-184`, `client/ui/dialogs/history_search.py:176-178`
+- [P141-13](achados/P141.md) Enter não faz nada na escolha do idioma nem no campo do link de convite (provável) `client/ui/dialogs/language_dialog.py:154-162`, `client/ui/dialogs/group_join_dialog.py:75-91`
+- [P141-14](achados/P141.md) Se o Windows recusar excluir a cópia ou gravar o pedido de desfazer, nada é dito (confirmado) `client/ui/dialogs/local_history_import_backups_dialog.py:176-185`, `client/ui/dialogs/local_history_import_backups_dialog.py:208-217`, `client/core/local_history_import/importer.py:1601-1628`
+- [P141-15](achados/P141.md) O aviso da importação é falado e logo depois lido de novo na caixa de mensagem (confirmado) `client/ui/dialogs/local_history_import_backups_dialog.py:188-193`, `client/ui/dialogs/local_history_import_chats_dialog.py:392-395`
+- [P141-16](achados/P141.md) "Tudo selecionado" e "Tudo desmarcado" são falados mesmo quando não é verdade (confirmado) `client/ui/dialogs/local_history_import_chats_dialog.py:625-648`, `client/ui/dialogs/local_history_import_chats_dialog.py:650-672`, `client/ui/dialogs/local_history_import_chats_dialog.py:581-607`
+- [P141-17](achados/P141.md) Depois de responder a uma solicitação de entrada, a seleção volta para a primeira pessoa (confirmado) `client/ui/dialogs/group_membership_requests.py:151-165`, `client/ui/dialogs/group_membership_requests.py:177-181`
+- [P141-18](achados/P141.md) No Neonize, usar o link de um grupo do qual já se participa termina em "A entrada não foi confirmada" (confirmado) `client/core/group_join.py:22-30`, `client/core/group_join.py:58-64`, `client/ui/dialogs/group_join_dialog.py:163-168`, `client/ui/dialogs/group_join_dialog.py:200-210`, `neonize_bridge/groups.py:288-
+- [P141-19](achados/P141.md) Se a conexão muda durante a leitura, o convite e a entrada por link param sem falar (confirmado) `client/ui/dialogs/group_invitation_dialog.py:124-130`, `client/ui/dialogs/group_join_dialog.py:180-184`, `client/ui/dialogs/group_join_dialog.py:135-137`
+- [P141-20](achados/P141.md) Salvar o código QR não confirma, e a falha ao copiar o link fala em "mensagem" (confirmado) `client/ui/dialogs/group_invitation_dialog.py:162-182`
+- [P141-21](achados/P141.md) Um erro no tratador deixa o aviso de ligação na tela sem nenhum botão funcionando (não confirmado) `client/ui/dialogs/incoming_call.py:263-275`
 - [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
 - [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
 - [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`
@@ -2352,7 +2368,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 352
+## Desempenho: 354
 
 ### .: 4
 
@@ -2689,7 +2705,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 18
+### client/ui/dialogs: 20
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2706,6 +2722,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-33](achados/P137.md) Cada menu de contexto deixa ligações novas presas na janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1885`, `client/ui/dialogs/conversation_data_dialog.py:2079-2115`, `client/ui/dialogs/member_tags_tab.py:49-54`
 - [P138-02](achados/P138.md) Cada menção a alguém desconhecido em uma favorita abre uma thread de consulta (confirmado) `client/ui/dialogs/starred_messages.py:42-46`, `client/ui/dialogs/conversation_starred_tab.py:129`, `client/ui/conversation_panel/message_rendering.py:368-387`, `client/ui/conversation_panel/message_r
 - [P138-08](achados/P138.md) A janela de avisos de edição confere o arquivo no disco a cada tecla digitada no caminho (confirmado) `client/ui/dialogs/conversation_edit_alerts.py:155-166`, `client/ui/dialogs/conversation_edit_alerts.py:185-187`, `client/core/alert_tones.py:79-94`, `client/ui/dialogs/conversation_data_dialog.py:599
+- [P141-22](achados/P141.md) Marcar ou limpar todas as conversas do backup reescreve a lista linha por linha (confirmado) `client/ui/dialogs/local_history_import_chats_dialog.py:273-275`, `client/ui/dialogs/local_history_import_chats_dialog.py:564-570`, `client/ui/dialogs/local_history_import_chats_dialog.py:592-597`, `c
+- [P141-23](achados/P141.md) Cada pesquisa de mensagens resolve o nome de todas as conversas na thread da janela (confirmado) `client/ui/dialogs/history_search.py:42-53`, `client/ui/dialogs/history_search.py:208`, `client/main_window/chats_store.py:615-640`, `client/main_window/identity.py:919-951`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`

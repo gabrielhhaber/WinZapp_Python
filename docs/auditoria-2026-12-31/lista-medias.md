@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1446
+# Achados de gravidade média: 1452
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1252
+## Bugs: 1258
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 112
+### client/ui/dialogs: 118
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1152,6 +1152,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P140-04](achados/P140.md) A busca de emojis não funciona em tcheco, italiano, romeno e árabe, nem com os exemplos da própria dica (confirmado) `client/ui/dialogs/emoji_picker.py:2120-2127`, `client/ui/dialogs/emoji_picker.py:33-36`, `client/ui/dialogs/emoji_picker.py:2622`
 - [P140-12](achados/P140.md) No Neonize não dá para editar um evento que tem ligação sem perder a ligação (confirmado) `client/ui/dialogs/event_dialog.py:86-87`, `client/ui/dialogs/event_dialog.py:157-165`, `neonize_bridge/events.py:357-358`, `neonize_bridge/events.py:267-268`
 - [P140-13](achados/P140.md) No Neonize a janela oferece evento com ligação, que é sempre recusado depois de fechar, e o texto se perde (confirmado) `client/ui/dialogs/event_dialog.py:82-88`, `client/ui/dialogs/event_dialog.py:157-169`, `client/ui/conversation_panel/event_messages.py:36-45`, `neonize_bridge/events.py:333-334`
+- [P141-01](achados/P141.md) A pesquisa em todas as conversas fica presa em "Pesquisando..." se a conexão da conta mudar durante a busca (confirmado) `client/ui/dialogs/history_search.py:256-260`, `client/ui/dialogs/history_search.py:278-282`, `client/ui/dialogs/history_search.py:182-184`, `client/ui/dialogs/history_search.py:302-306`, `client/ui/d
+- [P141-02](achados/P141.md) Recusar, Silenciar e Atender sem vídeo ficam empilhados no canto do aviso de ligação, fora do arranjo dos botões (provável) `client/ui/dialogs/incoming_call.py:93-122`
+- [P141-03](achados/P141.md) Um espaço ou Enter digitado em outro programa atende a ligação que acabou de chegar (confirmado) `client/ui/dialogs/incoming_call.py:22-28`, `client/ui/dialogs/incoming_call.py:134-138`, `client/ui/dialogs/incoming_call.py:241-261`, `client/main_window/calls.py:137-166`
+- [P141-04](achados/P141.md) Depois de excluir uma cópia de segurança, a seleção vai calada para a mais nova, e a confirmação não diz qual será excluída (confirmado) `client/ui/dialogs/local_history_import_backups_dialog.py:94-123`, `client/ui/dialogs/local_history_import_backups_dialog.py:147-151`, `client/ui/dialogs/local_history_import_backups_dialog.py:161-191
+- [P141-05](achados/P141.md) Aprovar, entrar, atualizar ou parar desativa o próprio botão que tem o foco (provável) `client/ui/dialogs/group_membership_requests.py:106-115`, `client/ui/dialogs/group_membership_requests.py:167-175`, `client/ui/dialogs/group_join_dialog.py:118-122`, `client/ui/dialogs/group_join_dial
+- [P141-24](achados/P141.md) Item reservado de segurança (confirmado) `client/ui/dialogs/history_search.py`
 - [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
 - [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
 - [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`
