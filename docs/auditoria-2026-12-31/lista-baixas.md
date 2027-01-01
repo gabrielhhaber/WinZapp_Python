@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2816
+# Achados de gravidade baixa: 2837
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2450
+## Bugs: 2465
 
 ### .: 40
 
@@ -2277,6 +2277,24 @@ Cada linha leva ao arquivo com o achado completo.
 - [P153-19](achados/P153.md) Restaurar os padrões em Botões visíveis não diz nada (confirmado) `client/ui/dialogs/visible_buttons_dialog.py:75-80`, `client/ui/dialogs/visible_buttons_dialog.py:34-36`
 - [P153-20](achados/P153.md) Nome e recado não têm limite de tamanho, e o excesso só aparece como recusa ou corte (não confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:71-79`, `client/core/whatsapp_profile.py:77-93`
 
+### client/ui/wa_views: 15
+
+- [P154-08](achados/P154.md) Nada acorda a busca de fotos quando a conexão volta (confirmado) `client/ui/wa_views/avatars.py:188-205`, `client/ui/wa_views/avatars.py:225-227`
+- [P154-09](achados/P154.md) A barra de rolagem dos balões é só um desenho (confirmado) `client/ui/wa_views/messages.py:370-371`, `client/ui/wa_views/messages.py:423-427`
+- [P154-10](achados/P154.md) A roda horizontal rola na vertical e os passos pequenos se perdem (provável) `client/ui/wa_views/messages.py:301-302`, `client/ui/wa_views/messages.py:310-312`
+- [P154-11](achados/P154.md) Com "rolar janelas inativas" desligado, a roda pode ir para a lista coberta (não confirmado) `client/ui/wa_views/messages.py:130`
+- [P154-15](achados/P154.md) Painel que foi escondido continua com as fotos pedidas (confirmado) `client/ui/wa_views/avatars.py:88-96`, `client/ui/wa_views/rows.py:184-190`
+- [P154-16](achados/P154.md) A lista de arquivadas lê "digitando" mas não desenha (confirmado) `client/ui/wa_views/row_data.py:89`, `client/ui/wa_views/row_data.py:105-109`, `client/ui/wa_views/__init__.py:33-34`, `client/main_window/chat_events.py:347-460`
+- [P154-17](achados/P154.md) A hora desenhada na linha do status não acompanha o status aberto (confirmado) `client/ui/wa_views/row_data.py:181-185`, `client/status_tab/status_list.py:138-164`
+- [P154-18](achados/P154.md) A linha "carregando" dos status é desenhada como se fosse "Meu status" (confirmado) `client/ui/wa_views/row_data.py:175-189`, `client/status_tab/status_list.py:19-23`, `client/status_tab/status_list.py:79-85`
+- [P154-19](achados/P154.md) O cabeçalho da conversa não acompanha a troca de escala da tela (provável) `client/ui/wa_views/chat_header.py:38-56`, `client/ui/wa_views/rows.py:55`, `client/ui/wa_views/messages.py:138`
+- [P154-20](achados/P154.md) Texto medido com a tela principal e pintado na janela (não confirmado) `client/ui/wa_views/messages.py:206-209`, `client/ui/wa_views/messages.py:219-227`, `client/ui/wa_views/rows.py:81-84`, `client/ui/wa_views/chat_header.py:50-54`
+- [P154-21](achados/P154.md) Mudar o tamanho da letra pode deixar o cabeçalho com a altura antiga (não confirmado) `client/ui/wa_views/chat_header.py:46-56`, `client/ui/whatsapp_layout.py:147-153`, `client/ui/whatsapp_layout.py:504-505`
+- [P154-22](achados/P154.md) Texto em árabe ou hebraico é desenhado com direção base da esquerda para a direita (não confirmado) `client/ui/wa_views/drawing.py:87-96`, `client/ui/wa_views/messages.py:474-478`
+- [P154-23](achados/P154.md) Depois de focar uma última mensagem mais alta que a lista, as novas não são acompanhadas (confirmado) `client/ui/wa_views/messages.py:280-288`, `client/ui/wa_views/bubble_layout.py:274-306`
+- [P154-24](achados/P154.md) Textos e nomes continuam guardados depois de a conversa ser fechada ou trancada (confirmado) `client/ui/wa_views/bubble_layout.py:26-36`, `client/ui/wa_views/row_data.py:116-135`
+- [P154-26](achados/P154.md) Bandeiras da Inglaterra, da Escócia e de Gales podem ser cortadas ao meio (confirmado) `client/ui/wa_views/bubble_layout.py:14-18`, `client/ui/wa_views/bubble_layout.py:43-59`
+
 ### installer: 20
 
 - [P155-13](achados/P155.md) Esc não faz nada nas janelas do instalador e do desinstalador (confirmado) `installer/installer.c:672-720`, `installer/uninstaller.c:462-481`, `installer/resource.h:8`, `installer/installer.rc:27`, `installer/uninstaller.rc:14`
@@ -2520,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 366
+## Desempenho: 372
 
 ### .: 4
 
@@ -2891,6 +2909,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P150-11](achados/P150.md) Remover várias proteções regrava o arquivo inteiro uma vez por item, e a parada no meio não é dita (confirmado) `client/ui/dialogs/storage_protections.py:58-67`, `client/ui/dialogs/storage_protections.py:114-119`, `client/core/storage_manager/service.py:116-126`, `client/core/storage_manager/store.py:63-119`
 - [P151-10](achados/P151.md) Uma pasta reutilizada em rede fora do ar pode travar a janela ao apertar Procurar ou Aplicar (provável) `client/ui/dialogs/transcription_reuse.py:161-165`, `client/ui/dialogs/transcription_reuse.py:144-151`, `client/core/transcription/device.py:760-762`
 - [P153-18](achados/P153.md) Cada seta na lista de provedores ou de modelos refaz listas inteiras e consulta o disco na thread da janela (provável) `client/ui/dialogs/translation_settings.py:166-185`, `client/ui/dialogs/translation_settings.py:193-207`, `client/ui/dialogs/translation_local_models.py:62-79`
+
+### client/ui/wa_views: 6
+
+- [P154-04](achados/P154.md) Cada atualização refaz a leitura de todos os balões visíveis, e duas vezes quando acompanha o fim (confirmado) `client/ui/wa_views/messages.py:268-279`, `client/ui/wa_views/messages.py:301-306`, `client/ui/conversation_panel/message_rendering.py:1161-1262`, `client/ui/conversation_panel/message_rendering.py:14
+- [P154-06](achados/P154.md) O trilho de ícones conta as arquivadas em todas as conversas a cada pintura (confirmado) `client/ui/wa_views/rows.py:348-356`, `client/ui/wa_views/row_data.py:227-236`, `client/main_window/chat_actions.py:366-386`, `client/core/unread_badge.py:72-103`
+- [P154-12](achados/P154.md) O limite de balões guardados não vale enquanto se rola com a roda (confirmado) `client/ui/wa_views/messages.py:29`, `client/ui/wa_views/messages.py:266-267`, `client/ui/wa_views/messages.py:301-306`
+- [P154-13](achados/P154.md) As linhas de ligações e de status são recalculadas a cada pintura, e duas vezes (confirmado) `client/ui/wa_views/rows.py:181-194`, `client/ui/wa_views/row_data.py:143-195`, `client/calls_panel.py:72-95`
+- [P154-14](achados/P154.md) Cada foto que chega repinta todas as listas e o cabeçalho (confirmado) `client/ui/wa_views/avatars.py:157-162`, `client/ui/wa_views/rows.py:172`, `client/ui/wa_views/chat_header.py:41-43`
+- [P154-25](achados/P154.md) As fotos são decodificadas e recortadas durante a pintura, com a trava na mão (confirmado) `client/ui/wa_views/avatars.py:98-119`, `client/ui/wa_views/avatars.py:368-377`
 
 ### installer: 2
 

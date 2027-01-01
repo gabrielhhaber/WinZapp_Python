@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1511
+# Achados de gravidade média: 1516
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1313
+## Bugs: 1316
 
 ### .: 13
 
@@ -1243,6 +1243,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P153-03](achados/P153.md) Na primeira configuração, o idioma de destino começa vazio, e o OK culpa o modelo (confirmado) `client/ui/dialogs/translation_settings.py:81-85`, `client/ui/dialogs/translation_settings.py:248-257`, `client/core/message_translation.py:109-131`, `client/core/message_translation.py:395-401`
 - [P153-04](achados/P153.md) Passar pela categoria de privacidade ou de perfil do WhatsApp dispara a leitura, e o resultado é falado ou abre uma caixa quando a pessoa já está em outra página (confirmado) `client/ui/dialogs/settings_dialog.py:2605-2609`, `client/ui/dialogs/settings_pages.py:491-514`, `client/ui/dialogs/whatsapp_privacy_panel.py:126-183`, `client/ui/dialogs/whatsapp_profile_panel.py:138
 
+### client/ui/wa_views: 3
+
+- [P154-01](achados/P154.md) Foto vencida nunca é renovada se a primeira tentativa foi sem conexão ou falhou (confirmado) `client/ui/wa_views/avatars.py:172-181`, `client/ui/wa_views/avatars.py:209-247`
+- [P154-02](achados/P154.md) O sinal "&" some dos nomes e textos desenhados (provável) `client/ui/wa_views/drawing.py:87-94`, `client/ui/theme.py:558`
+- [P154-03](achados/P154.md) Balão que entra na tela pelo teclado é pintado com o conteúdo antigo (confirmado) `client/ui/wa_views/messages.py:229-242`, `client/ui/wa_views/messages.py:268-288`, `client/ui/wa_views/messages.py:407-418`
+
 ### installer: 14
 
 - [P155-02](achados/P155.md) Procurar não cria uma pasta própria e o programa é espalhado na pasta escolhida (confirmado) `installer/installer.c:674-686`, `installer/installer.c:689-712`
@@ -1383,7 +1389,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 198
+## Desempenho: 200
 
 ### .: 2
 
@@ -1607,6 +1613,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P149-04](achados/P149.md) Marcar um arquivo com Espaço refaz a página inteira da lista (confirmado) `client/ui/dialogs/storage_manager.py:178-186`, `client/ui/dialogs/storage_manager.py:141-167`, `client/ui/dialogs/storage_manager.py:188-197`
 - [P149-19](achados/P149.md) As favoritas de todas as conversas são montadas de uma vez na thread da janela (confirmado) `client/ui/dialogs/starred_messages.py:34-60`, `client/ui/dialogs/starred_messages.py:137-151`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
+
+### client/ui/wa_views: 2
+
+- [P154-05](achados/P154.md) Repintar os balões abre uma thread por pessoa sem nome visível (confirmado) `client/ui/wa_views/message_content.py:59-74`, `client/ui/wa_views/messages.py:268-279`, `client/ui/wa_views/messages.py:301-306`, `client/ui/conversation_panel/message_rendering.py:1482-1487`
+- [P154-07](achados/P154.md) Fotos que já estão no disco esperam as que vêm da rede (confirmado) `client/ui/wa_views/avatars.py:166-205`, `client/ui/wa_views/avatars.py:209-242`
 
 ### installer: 1
 
