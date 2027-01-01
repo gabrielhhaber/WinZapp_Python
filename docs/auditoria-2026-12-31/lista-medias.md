@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1544
+# Achados de gravidade média: 1545
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1342
+## Bugs: 1343
 
 ### .: 13
 
@@ -1423,6 +1423,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P188-01](achados/P188.md) Depois que o contato reinstala o WhatsApp, o código de segurança continua sendo calculado com a chave antiga (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:120-140` (árvore final: `identitykeys.go:109-129`), `whatsmeow/notification.go:43-51`, `whatsm
 - [P188-02](achados/P188.md) O código de segurança usa uma lista de aparelhos em cache que não é atualizada quando o contato liga ou desliga um aparelho (provável) `neonize_bridge/neonize_patches/whatsmeow/0021-security-code-the-identity-keys-of-every-device-of-t.patch:77-84` (árvore final: `identitykeys.go:56-63`), `whatsmeow/user.go:487-492`, `whatsmeow/notifi
 - [P188-07](achados/P188.md) O instalador feito na máquina de desenvolvimento pode levar as bibliotecas antigas da ponte (confirmado) `winzapp_tools/bridge_build.py:97-104`, `winzapp_tools/bridge_build.py:112-120`, `neonize_bridge/neonize_upstream.py:192-236`, `neonize_bridge/prepare.py:181-190`
+
+### winzapp_tools: 1
+
+- [P189-01](achados/P189.md) A busca das Configurações não acha as pausas extras nas linhas de mensagem antes de a página Acessibilidade ser aberta (confirmado) `winzapp_tools/settings_search_names.py:47-59`, `client/ui/dialogs/message_reading_options.py:18-21`, `client/ui/dialogs/message_reading_options.py:49-52`, `tests/test_settings_search_names.py:70-79`
 
 ## Desempenho: 202
 

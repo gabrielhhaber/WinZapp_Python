@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2954
+# Achados de gravidade baixa: 2971
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2572
+## Bugs: 2588
 
 ### .: 40
 
@@ -2654,7 +2654,26 @@ Cada linha leva ao arquivo com o achado completo.
 - [P188-17](achados/P188.md) A conferência dos catálogos não percebe letra de atalho a mais ou a menos que no inglês (confirmado) `winzapp_tools/gettext_catalogs.py:84-91`, `translations/pt-PT/LC_MESSAGES/winzapp.po` (`attachment_photos_videos`), `client/ui/conversation_panel/attachments.py:51`, `client/ui/conversation_panel/att
 - [P188-18](achados/P188.md) No macOS e no Linux, Ctrl+C em `uv run winzapp` mata o programa em um quarto de segundo (provável) `winzapp_tools/cli.py:40-47`, `winzapp_tools/build_env.py:92-96`
 
-## Desempenho: 382
+### winzapp_tools: 16
+
+- [P189-02](achados/P189.md) As chaves pedidas por `self._i18n.t(...)` não são conferidas por nenhuma verificação (confirmado) `winzapp_tools/translation_sources.py:132-136`, `tests/test_i18n_keys_exist.py:40`
+- [P189-03](achados/P189.md) Erros de leitura dos catálogos não dizem em que arquivo, nem em que chave, está o problema (confirmado) `winzapp_tools/translation_sources.py:64-78`, `winzapp_tools/translation_sources.py:81-99`, `winzapp_tools/translations.py:43-45`
+- [P189-04](achados/P189.md) O `worker-ui` não vê as chamadas de wx feitas no próprio objeto nem em variáveis locais (confirmado) `winzapp_tools/thread_inventory.py:420-424`
+- [P189-05](achados/P189.md) O `ui-paths` deixa de fora várias formas de espera que diz procurar (confirmado) `winzapp_tools/thread_inventory.py:57-61`, `winzapp_tools/thread_inventory.py:152-162`, `winzapp_tools/thread_inventory.py:286-300`, `winzapp_tools/thread_inventory.py:385-402`
+- [P189-06](achados/P189.md) O inventário não segue chamadas entre funções internas da mesma função (confirmado) `winzapp_tools/thread_inventory.py:446-458`
+- [P189-07](achados/P189.md) `sites --csv` termina em erro quando nenhum local combina com o tipo pedido (confirmado) `winzapp_tools/thread_inventory.py:676-681`
+- [P189-09](achados/P189.md) `temp_file_sites.py` lista duas vezes o que está em função interna e deixa a externa esconder a interna (confirmado) `winzapp_tools/temp_file_sites.py:29-45`
+- [P189-10](achados/P189.md) O veredito do `soak_resources.py` compara aumentos sem levar em conta quantas repetições houve entre as medidas (confirmado) `winzapp_tools/soak_resources.py:217-228`, `winzapp_tools/soak_resources.py:200-207`
+- [P189-11](achados/P189.md) Um erro em um cenário do `soak_resources.py` perde os resultados anteriores e deixa a pasta temporária (confirmado) `winzapp_tools/soak_resources.py:188-214`, `winzapp_tools/soak_resources.py:242-252`, `winzapp_tools/soak_resources.py:172-176`
+- [P189-12](achados/P189.md) `sim_own_sent_ids.py` descreve e mede um código que não existe mais (confirmado) `winzapp_tools/sim_own_sent_ids.py:1-24`, `client/core/own_sent_ids.py:1-45`
+- [P189-13](achados/P189.md) `split_god_class.py` sobrescreve módulos existentes e depois quebra com as classes no formato atual (confirmado) `winzapp_tools/god_split/split_god_class.py:302-354`, `winzapp_tools/god_split/split_god_class.py:371-376`, `client/main.py:275`, `client/ui/conversations.py:169`, `client/status_panel.py:58`
+- [P189-14](achados/P189.md) `split_god_class.py` corta nas linhas erradas se o arquivo tiver um separador de linha Unicode (confirmado) `winzapp_tools/god_split/split_god_class.py:50-57`
+- [P189-15](achados/P189.md) `split_god_class.py` não avisa de todo nome que ficou para trás e termina com sucesso mesmo quando avisa (confirmado) `winzapp_tools/god_split/split_god_class.py:91-114`, `winzapp_tools/god_split/split_god_class.py:293-299`, `winzapp_tools/god_split/split_god_class.py:401-404`
+- [P189-16](achados/P189.md) `verify_imports.py` termina com sucesso mesmo com nomes que não existem (confirmado) `winzapp_tools/god_split/verify_imports.py:59-65`, `winzapp_tools/god_split/verify_imports.py:79-81`
+- [P189-17](achados/P189.md) `verify_instance_access.py` chama de regressão o que foi acrescentado e não percebe uma referência de git errada (confirmado) `winzapp_tools/god_split/verify_instance_access.py:50-59`, `winzapp_tools/god_split/verify_instance_access.py:140-158`
+- [P189-18](achados/P189.md) `verify_instance_access.py` não lê os acessos em que a janela vem depois de outro objeto (confirmado) `winzapp_tools/god_split/verify_instance_access.py:31-47`, `winzapp_tools/god_split/verify_instance_access.py:116-122`
+
+## Desempenho: 383
 
 ### .: 4
 
@@ -3112,3 +3131,7 @@ Cada linha leva ao arquivo com o achado completo.
 ### neonize_bridge/neonize_patches/whatsmeow: 1
 
 - [P188-12](achados/P188.md) `growth_candidates.py` percorre `node_modules` e as bibliotecas instaladas, e relê a árvore inteira a cada candidato (confirmado) `winzapp_tools/growth_candidates.py:91-99`, `winzapp_tools/growth_candidates.py:105-113`, `winzapp_tools/client_sources.py:13-24`
+
+### winzapp_tools: 1
+
+- [P189-08](achados/P189.md) Quatro ferramentas entram em `node_modules` e no ambiente Python da máquina (confirmado) `winzapp_tools/thread_inventory.py:37-38`, `winzapp_tools/thread_inventory.py:116-122`, `winzapp_tools/temp_file_sites.py:22-24`, `winzapp_tools/god_split/verify_imports.py:30-31`, `winzapp_tools/god_

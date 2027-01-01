@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 182 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 183 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2269,7 +2269,7 @@ Partes concluídas: 182 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `winzapp_tools/neonize_setup.py` linhas 1-103 de 103
 - `winzapp_tools/risky_patterns.py` linhas 1-93 de 93
 
-### P189 (winzapp_tools): pendente
+### P189 (winzapp_tools): [concluída, 18 achados](achados/P189.md)
 
 - `winzapp_tools/settings_search_names.py` linhas 1-139 de 139
 - `winzapp_tools/sim_own_sent_ids.py` linhas 1-30 de 30
