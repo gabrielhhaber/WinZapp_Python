@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 179 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 180 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2197,7 +2197,7 @@ Partes concluídas: 179 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/neonize/0021-media-retry-ask-the-phone-to-upload-an-expired-media.patch` linhas 1-207 de 207
 - `neonize_bridge/neonize_patches/neonize/0022-media-retry-download-the-re-uploaded-media-by-its-HM.patch` linhas 1-309 de 309
 
-### P186 (neonize_bridge/neonize_patches/neonize): pendente
+### P186 (neonize_bridge/neonize_patches/neonize): [concluída, 11 achados](achados/P186.md)
 
 - `neonize_bridge/neonize_patches/neonize/0023-privacy-set_privacy_setting-reads-its-answer-as-SetP.patch` linhas 1-72 de 72
 - `neonize_bridge/neonize_patches/neonize/0024-media-retry-WhatsApp-Web-s-mms-type-the-other-key-in.patch` linhas 1-265 de 265
