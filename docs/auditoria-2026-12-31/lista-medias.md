@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1477
+# Achados de gravidade média: 1485
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1282
+## Bugs: 1290
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 142
+### client/ui/dialogs: 150
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1182,6 +1182,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P143-28](achados/P143.md) Nas janelas de pedido, o botão usado é desabilitado com o foco nele (provável) `client/ui/dialogs/order_dialog.py:85-106`, `client/ui/dialogs/order_dialog.py:143-148`, `client/ui/dialogs/order_dialog.py:161-167`, `client/ui/dialogs/order_create_dialog.py:117-121`, `client/ui/dia
 - [P143-33](achados/P143.md) Na janela de mensagens fixadas, o botão direito age sobre a linha escolhida, não sobre a linha clicada (provável) `client/ui/dialogs/pinned_messages_dialog.py:51-54`, `client/ui/dialogs/pinned_messages_dialog.py:283-312`
 - [P143-35](achados/P143.md) Item reservado de segurança (confirmado) `client/ui/dialogs/new_group.py`
+- [P144-01](achados/P144.md) Desmarcar uma opção na janela da enquete não vale: em até três segundos ela volta a ficar marcada (confirmado) `client/ui/dialogs/poll_dialog.py:78`, `client/ui/dialogs/poll_dialog.py:155-156`, `client/ui/dialogs/poll_dialog.py:169-180`
+- [P144-02](achados/P144.md) Voto trocado em outro aparelho deixa duas opções marcadas em uma enquete de resposta única (confirmado) `client/ui/dialogs/poll_dialog.py:155-156`, `client/ui/dialogs/poll_dialog.py:191-205`, `client/api_patches/src/util/pollRuntime.ts:166-169`, `neonize_bridge/server.py:674-705`
+- [P144-03](achados/P144.md) Fechar a janela da enquete antes da resposta esconde que o voto falhou (confirmado) `client/ui/dialogs/poll_dialog.py:198-203`, `client/ui/conversation_panel/poll_messages.py:173-184`, `client/main_window/poll_sending.py:102-116`
+- [P144-04](achados/P144.md) Votar desativa o botão que está com o foco, e o foco vai para outro lugar (provável) `client/ui/dialogs/poll_dialog.py:191-205`
+- [P144-17](achados/P144.md) No compositor rápido, Shift+Enter envia a mensagem em vez de pular linha (provável) `client/ui/dialogs/quick_composer.py:61-64`, `client/ui/dialogs/quick_composer.py:89`, `client/ui/dialogs/quick_composer.py:143-152`, `client/ui/conversation_panel/composer.py:571-612`
+- [P144-18](achados/P144.md) No compositor rápido, escolher Todos antes de os participantes chegarem envia "@todos" sem mencionar ninguém (confirmado) `client/ui/dialogs/quick_composer.py:172-222`, `client/ui/dialogs/quick_composer.py:257-261`, `client/main_window/virtual_buffer_compose.py:165-178`, `client/core/mention_suggestions.py:37-54`
+- [P144-23](achados/P144.md) Abrir "Enviar para mais conversas" pode tirar do agendamento a própria conversa aberta, sem avisar (confirmado) `client/ui/dialogs/schedule_chats_dialog.py:33-36`, `client/ui/dialogs/schedule_chats_dialog.py:109-115`, `client/ui/dialogs/schedule_dialog.py:143-155`, `client/ui/conversation_panel/scheduled_messag
+- [P144-28](achados/P144.md) Editar uma mensagem agendada para daqui a menos de dez minutos muda o horário dela sem avisar (confirmado) `client/ui/dialogs/schedule_dialog.py:48-54`, `client/ui/dialogs/schedule_dialog.py:96`, `client/ui/conversation_panel/scheduled_messages.py:148-175`
 - [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
 - [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
 - [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`

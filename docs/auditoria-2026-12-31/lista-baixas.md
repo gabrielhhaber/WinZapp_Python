@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2695
+# Achados de gravidade baixa: 2715
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2339
+## Bugs: 2357
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 289
+### client/ui/dialogs: 307
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2117,6 +2117,24 @@ Cada linha leva ao arquivo com o achado completo.
 - [P143-31](achados/P143.md) Atualizar o pedido leva a lista de itens de volta à primeira linha (confirmado) `client/ui/dialogs/order_dialog.py:124-134`, `client/ui/dialogs/order_dialog.py:156-157`
 - [P143-32](achados/P143.md) O botão de confirmar o pedido aparece sem aviso, e "já confirmado" só fica escrito (confirmado) `client/ui/dialogs/order_update_dialog.py:99-119`
 - [P143-34](achados/P143.md) Ctrl+Shift+Espaço nas mensagens fixadas diz "selecionado", e não que todas foram selecionadas (confirmado) `client/ui/dialogs/pinned_messages_dialog.py:246-274`, `client/ui/conversation_panel/message_list.py:1031-1060`
+- [P144-05](achados/P144.md) Apertar Votar sem nenhuma opção marcada diz "Voto enviado" (confirmado) `client/ui/dialogs/poll_dialog.py:191-205`, `client/api_patches/src/util/pollRuntime.ts:166-171`, `neonize_bridge/server.py:674-705`
+- [P144-06](achados/P144.md) Enquete que limita a duas ou três respostas é tratada como livre, e o voto a mais é recusado sem explicação (confirmado) `client/ui/dialogs/poll_dialog.py:47-48`, `client/ui/dialogs/poll_dialog.py:61-63`, `client/core/polls.py:161-170`, `client/api_patches/src/util/pollRuntime.ts:166-169`, `neonize_bridge/server.py:674-
+- [P144-07](achados/P144.md) Enter em uma enquete própria que ainda não foi enviada oferece um voto que sempre falha (confirmado) `client/ui/conversation_panel/message_list.py:351-352`, `client/ui/conversation_panel/poll_messages.py:71-80`, `client/ui/dialogs/poll_dialog.py:91-98`, `client/ui/conversation_panel/poll_inline.py:24
+- [P144-08](achados/P144.md) A janela da enquete para de atualizar se uma sincronização trocar o registro com ela aberta (provável) `client/ui/dialogs/poll_dialog.py:10-12`, `client/ui/dialogs/poll_dialog.py:130-138`, `client/ui/conversation_panel/poll_messages.py:118-130`, `client/ui/conversation_panel/poll_messages.py:156-171`, 
+- [P144-09](achados/P144.md) O campo da pergunta da enquete e o resumo "Enviando para" ficam sem rótulo, porque o texto é criado depois do campo (provável) `client/ui/dialogs/poll_dialog.py:53-63`, `client/ui/dialogs/schedule_dialog.py:69-76`
+- [P144-10](achados/P144.md) As barras de porcentagem da enquete não têm nome para o leitor de telas (provável) `client/ui/dialogs/poll_dialog.py:81-85`, `client/ui/dialogs/poll_dialog.py:150-154`
+- [P144-11](achados/P144.md) Com a janela da enquete aberta, as barras podem fazer o NVDA apitar a cada voto (não confirmado) `client/ui/dialogs/poll_dialog.py:118-120`, `client/ui/dialogs/poll_dialog.py:150`
+- [P144-12](achados/P144.md) Ver votos abre com uma lista vazia e não diz que está carregando (confirmado) `client/ui/dialogs/poll_voters_dialog.py:36-48`, `client/main_window/poll_sending.py:84-100`
+- [P144-13](achados/P144.md) Em Ver votos, quem marcou muitas opções longas tem a linha cortada pelo leitor de telas (provável) `client/ui/dialogs/poll_voters_dialog.py:69-76`, `client/core/polls.py:303`, `client/ui/conversations.py:251`
+- [P144-14](achados/P144.md) Falha de conexão ao abrir a foto de perfil é dita como foto indisponível (confirmado) `client/ui/dialogs/profile_picture_dialog.py:64-93`, `client/core/profile_picture.py:94-112`
+- [P144-15](achados/P144.md) A foto de perfil que chega tarde abre por cima de outra janela que a pessoa já abriu (confirmado) `client/ui/dialogs/profile_picture_dialog.py:78-100`
+- [P144-16](achados/P144.md) Na lista rápida de aparelhos de som, Enter no botão Cancelar escolhe o aparelho (confirmado) `client/ui/dialogs/quick_audio_device_dialog.py:47-63`
+- [P144-19](achados/P144.md) No compositor rápido, a chegada dos participantes não atualiza a lista, e antes dela se ouve "Sem sugestões" (confirmado) `client/ui/dialogs/quick_composer.py:172-203`, `client/main_window/virtual_buffer_compose.py:165-178`
+- [P144-20](achados/P144.md) No compositor rápido, Esc fecha as sugestões só até a letra seguinte, e um segundo Esc descarta o texto (confirmado) `client/ui/dialogs/quick_composer.py:128-141`, `client/ui/dialogs/quick_composer.py:166-203`
+- [P144-22](achados/P144.md) Na janela de reações, quem não tem nome nem número conhecido aparece como um código interno (confirmado) `client/ui/dialogs/reactions_dialog.py:47-54`, `client/ui/conversation_panel/message_rendering.py:1494-1496`
+- [P144-24](achados/P144.md) A pesquisa de conversas do agendamento exige o acento certo e não acha por número (confirmado) `client/ui/dialogs/schedule_chats_dialog.py:79-82`
+- [P144-25](achados/P144.md) Enter na pesquisa de conversas do agendamento fecha a janela sem marcar a conversa encontrada (confirmado) `client/ui/dialogs/schedule_chats_dialog.py:63`, `client/ui/dialogs/schedule_chats_dialog.py:84-88`, `client/ui/dialogs/schedule_chats_dialog.py:109-115`
+- [P144-26](achados/P144.md) A pesquisa de conversas do agendamento não diz quantas sobraram nem que não sobrou nenhuma (confirmado) `client/ui/dialogs/schedule_chats_dialog.py:71-88`
 - [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
 - [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
 - [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`
@@ -2409,7 +2427,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 356
+## Desempenho: 358
 
 ### .: 4
 
@@ -2746,7 +2764,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 22
+### client/ui/dialogs: 24
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2767,6 +2785,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P141-23](achados/P141.md) Cada pesquisa de mensagens resolve o nome de todas as conversas na thread da janela (confirmado) `client/ui/dialogs/history_search.py:42-53`, `client/ui/dialogs/history_search.py:208`, `client/main_window/chats_store.py:615-640`, `client/main_window/identity.py:919-951`
 - [P142-29](achados/P142.md) Fechar a importação apaga na thread da janela as cópias decifradas do banco (confirmado) `client/ui/dialogs/local_history_import_dialog.py:345-355`
 - [P142-32](achados/P142.md) Remover o componente de áudio pode congelar o WinZapp enquanto outra conta o baixa (confirmado) `client/ui/dialogs/neteq_component_dialog.py:144-151`, `client/core/call_neteq_component.py:142-147`, `client/core/transcription/model_store.py:607-637`
+- [P144-21](achados/P144.md) A janela de reações cria uma thread por pessoa sem número conhecido e varre as mensagens a cada nome (confirmado) `client/ui/dialogs/reactions_dialog.py:47-54`, `client/ui/conversation_panel/message_rendering.py:88-103`, `client/ui/conversation_panel/message_rendering.py:1484-1493`, `client/main_window/identity.p
+- [P144-27](achados/P144.md) Cada marcação na lista de conversas do agendamento relê a caixa de todas as linhas (confirmado) `client/ui/dialogs/schedule_chats_dialog.py:90-108`, `client/core/checklist_control.py:118-122`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
