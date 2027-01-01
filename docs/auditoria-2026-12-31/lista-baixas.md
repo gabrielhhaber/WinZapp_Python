@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2848
+# Achados de gravidade baixa: 2856
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2476
+## Bugs: 2483
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 11
+### neonize_bridge/neonize_patches/meowcaller: 18
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2551,8 +2551,15 @@ Cada linha leva ao arquivo com o achado completo.
 - [P176-11](achados/P176.md) Se o microfone não puder ser codificado, ninguém ouve a pessoa e o registro diz que está tudo certo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-fullband-Opus-audio.patch:207-209`, `neonize_bridge/neonize_patches/meowcaller/0007-Add-opt-in-PCM48-and-negotiated-full
 - [P176-12](achados/P176.md) Ao encerrar por silêncio do relay, a falha do aviso de fim é descartada, e o outro lado pode continuar na ligação (confirmado) `neonize_bridge/neonize_patches/meowcaller/0016-End-a-call-whose-relay-stays-silent-for-30-seconds.patch:56-60`
 - [P176-13](achados/P176.md) Ligação que nenhum aparelho conseguiu decifrar é anunciada como recusada pela pessoa (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:174-183`, `neonize_bridge/neonize_patches/meowcaller/0076-Tell-a-busy-end-from-a-decline.patc
+- [P177-06](achados/P177.md) A mudança de relay pode terminar numa alocação que já foi substituída (confirmado) `neonize_bridge/neonize_patches/meowcaller/0018-Move-a-group-call-s-media-to-a-relay-of-the-new-allo.patch:115-150`; árvore final: `engine_media.go:546-589`, `engine_group_relay.go:79-87`
+- [P177-07](achados/P177.md) Atualizações do grupo fora de ordem podem perder o relay e os PIDs (confirmado) `neonize_bridge/neonize_patches/meowcaller/0020-Keep-the-relay-and-the-PIDs-a-partial-group-update-l.patch:26-40`; árvore final: `engine_group_control.go:177-216`, `group_update_carry.go`
+- [P177-08](achados/P177.md) Pedido de troca de chave que chega num convite ou numa resposta não é atendido (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-device-it-cannot-be-.patch:39-45`, `neonize_bridge/neonize_patches/meowcaller/0022-Log-every-change-of-a-group-call-s-PI
+- [P177-09](achados/P177.md) O registro do convite de grupo sempre diz que não há relay (confirmado) `neonize_bridge/neonize_patches/meowcaller/0018-Move-a-group-call-s-media-to-a-relay-of-the-new-allo.patch:46-51`, `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one
+- [P177-10](achados/P177.md) Novo convite para uma chamada que este aparelho ainda julga ativa é engolido sem tocar (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one-call-names-the.patch:42-55`, `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one
+- [P177-11](achados/P177.md) Pacote de vários quadros deixou de ser reconhecido quando vem com o tipo 121 (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0019-Decode-PT-121-mlow-red-audio-by-its-SplitRed-main-fr.patch:39-51`, `neonize_bridge/neonize_patches/meowcaller/0019-Decode-PT-121-mlow-red-audio-by-its-S
+- [P177-12](achados/P177.md) O aparelho que atendeu pode entrar no convite com outro tipo de endereço (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one-call-names-the.patch:130-149`; árvore final: `engine_group_api.go:187-196`
 
-## Desempenho: 372
+## Desempenho: 373
 
 ### .: 4
 
@@ -2991,3 +2998,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P174-19](achados/P174.md) Leitores e gravadores dividem uma única conexão, e o modo WAL não dá a leitura paralela que o comentário promete (confirmado) `neonize_bridge/store.py:208-219`, `neonize_bridge/store.py:568-592`, `neonize_bridge/store.py:469-500`
 - [P175-10](achados/P175.md) Fila da câmera guarda até 3 segundos de quadros velhos e o atraso não se recupera (provável) `neonize_bridge/video_codec.py:38`, `neonize_bridge/video_codec.py:141-155`
 - [P175-16](achados/P175.md) Cada aviso de grupo faz duas gravações completas em disco (confirmado) `neonize_bridge/system_messages.py:221-225`, `neonize_bridge/group_events.py:148-149`, `neonize_bridge/store.py:218-219`
+
+### neonize_bridge/neonize_patches/meowcaller: 1
+
+- [P177-03](achados/P177.md) A chave do grupo só começa a ser enviada depois de cifrada para todos, na fila que recebe as mensagens (confirmado) `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-device-it-cannot-be-.patch:99-112`, `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-devi

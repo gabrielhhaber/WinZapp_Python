@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 170 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 171 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2081,7 +2081,7 @@ Partes concluídas: 170 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0015-Conceal-lost-MLow-packets-with-the-voice-not-silence.patch` linhas 1-613 de 613
 - `neonize_bridge/neonize_patches/meowcaller/0016-End-a-call-whose-relay-stays-silent-for-30-seconds.patch` linhas 1-162 de 162
 
-### P177 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P177 (neonize_bridge/neonize_patches/meowcaller): [concluída, 12 achados](achados/P177.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-device-it-cannot-be-.patch` linhas 1-303 de 303
 - `neonize_bridge/neonize_patches/meowcaller/0018-Move-a-group-call-s-media-to-a-relay-of-the-new-allo.patch` linhas 1-571 de 571
