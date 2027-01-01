@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1452
+# Achados de gravidade média: 1461
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1258
+## Bugs: 1266
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 118
+### client/ui/dialogs: 126
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1158,6 +1158,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P141-04](achados/P141.md) Depois de excluir uma cópia de segurança, a seleção vai calada para a mais nova, e a confirmação não diz qual será excluída (confirmado) `client/ui/dialogs/local_history_import_backups_dialog.py:94-123`, `client/ui/dialogs/local_history_import_backups_dialog.py:147-151`, `client/ui/dialogs/local_history_import_backups_dialog.py:161-191
 - [P141-05](achados/P141.md) Aprovar, entrar, atualizar ou parar desativa o próprio botão que tem o foco (provável) `client/ui/dialogs/group_membership_requests.py:106-115`, `client/ui/dialogs/group_membership_requests.py:167-175`, `client/ui/dialogs/group_join_dialog.py:118-122`, `client/ui/dialogs/group_join_dial
 - [P141-24](achados/P141.md) Item reservado de segurança (confirmado) `client/ui/dialogs/history_search.py`
+- [P142-01](achados/P142.md) A limpeza de mídia termina em silêncio quando nada é encontrado ou quando a exclusão falha (confirmado) `client/ui/dialogs/media_cleanup_dialog.py:100-102`, `client/ui/dialogs/media_cleanup_dialog.py:156-161`, `client/ui/dialogs/media_cleanup_dialog.py:177-191`, `client/ui/dialogs/media_cleanup_dialog.p
+- [P142-07](achados/P142.md) Nova conversa mostra como desconhecido um contato salvo quando a pessoa digita o número inteiro (confirmado) `client/ui/dialogs/new_conversation.py:190`, `client/ui/dialogs/new_conversation.py:219`, `client/ui/dialogs/new_conversation.py:226-236`
+- [P142-08](achados/P142.md) Número digitado sem o código do país vira número de outro país, sem aviso (confirmado) `client/ui/dialogs/new_conversation.py:226-236`, `client/ui/dialogs/new_contact.py:189`, `client/ui/dialogs/new_contact.py:201-212`
+- [P142-10](achados/P142.md) A busca de Nova conversa exige os acentos exatos (confirmado) `client/ui/dialogs/new_conversation.py:170`, `client/ui/dialogs/new_conversation.py:190`, `client/ui/dialogs/new_conversation.py:219`
+- [P142-11](achados/P142.md) Duas pessoas com o mesmo nome aparecem como linhas iguais em Nova conversa (confirmado) `client/ui/dialogs/new_conversation.py:241-242`
+- [P142-17](achados/P142.md) Importar um backup do iPhone com senha é aceito sem a senha, e a falha só aparece depois de reiniciar (confirmado) `client/ui/dialogs/local_history_import_dialog.py:614-615`, `client/ui/dialogs/local_history_import_dialog.py:943-973`, `client/core/local_history_import/ui_helpers.py:351-353`
+- [P142-18](achados/P142.md) Iniciar uma importação pelas Configurações descarta em silêncio as outras mudanças ainda não aplicadas (provável) `client/ui/dialogs/local_history_import_dialog.py:911-927`, `client/ui/dialogs/advanced_tab.py:283-295`
+- [P142-30](achados/P142.md) Depois de salvar uma ordem de leitura, o perfil de leitura para de funcionar e não há como voltar (confirmado) `client/ui/dialogs/message_reading_options.py:59-71`, `client/ui/dialogs/message_reading_options.py:88-93`, `client/ui/dialogs/message_reading_options.py:106-117`, `client/ui/conversation_panel/row_or
 - [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
 - [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
 - [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`
@@ -1328,7 +1336,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 194
+## Desempenho: 195
 
 ### .: 2
 
@@ -1536,7 +1544,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P125-22](achados/P125.md) "Continuar de onde parou" pode fazer a abertura ler até cinco mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/reading_position.py:64-68`, `client/core/reading_position.py:37-39`, `client/core/reading_position.py:137-152`, `client/ui/conversation_panel/conversation_navigation.py:2
 - [P128-15](achados/P128.md) Iniciar o PortAudio na primeira gravação trava a janela (confirmado) `client/ui/conversation_panel/voice_recording.py:274-287`, `client/core/portaudio_session.py:18-43`
 
-### client/ui/dialogs: 10
+### client/ui/dialogs: 11
 
 - [P130-21](achados/P130.md) O texto de um PDF inteiro, sem limite de tamanho, é entregue ao leitor de telas em uma única fala (provável) `client/ui/dialogs/ai_local_actions.py:72-87`, `client/core/ai_media/local_text.py:155-175`, `client/core/accessible_speech.py:105-126`
 - [P134-11](achados/P134.md) Percorrer as comunidades com as setas dispara uma thread e um pedido por linha, e cada resposta refaz as duas listas (confirmado) `client/ui/dialogs/communities.py:318-335`, `client/ui/dialogs/communities.py:343-365`, `client/ui/dialogs/communities.py:298-316`, `client/ui/dialogs/background_work.py:52-68`
@@ -1547,6 +1555,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-18](achados/P137.md) A lista de participantes é montada e repintada por inteiro na thread da janela (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1200-1235`, `client/ui/dialogs/conversation_data_dialog.py:1121-1149`, `client/ui/dialogs/conversation_data_dialog.py:1062-1082`
 - [P138-01](achados/P138.md) Todas as favoritas da conversa são montadas de uma vez na thread da janela, mesmo que ninguém abra a aba (provável) `client/ui/dialogs/conversation_starred_tab.py:92-95`, `client/ui/dialogs/conversation_starred_tab.py:114-133`, `client/ui/dialogs/starred_messages.py:34-60`, `client/ui/conversation_panel/message_ren
 - [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
+- [P142-12](achados/P142.md) A busca de Nova conversa refaz a lista inteira na thread da janela a cada pesquisa (confirmado) `client/ui/dialogs/new_conversation.py:38`, `client/ui/dialogs/new_conversation.py:165-253`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
 ### installer: 1

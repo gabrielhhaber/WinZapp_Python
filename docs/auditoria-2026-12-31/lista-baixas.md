@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2652
+# Achados de gravidade baixa: 2677
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2298
+## Bugs: 2321
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 248
+### client/ui/dialogs: 271
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2076,6 +2076,29 @@ Cada linha leva ao arquivo com o achado completo.
 - [P141-19](achados/P141.md) Se a conexão muda durante a leitura, o convite e a entrada por link param sem falar (confirmado) `client/ui/dialogs/group_invitation_dialog.py:124-130`, `client/ui/dialogs/group_join_dialog.py:180-184`, `client/ui/dialogs/group_join_dialog.py:135-137`
 - [P141-20](achados/P141.md) Salvar o código QR não confirma, e a falha ao copiar o link fala em "mensagem" (confirmado) `client/ui/dialogs/group_invitation_dialog.py:162-182`
 - [P141-21](achados/P141.md) Um erro no tratador deixa o aviso de ligação na tela sem nenhum botão funcionando (não confirmado) `client/ui/dialogs/incoming_call.py:263-275`
+- [P142-02](achados/P142.md) Esc não fecha a janela de limpeza de mídia (provável) `client/ui/dialogs/media_cleanup_dialog.py:86-88`
+- [P142-03](achados/P142.md) A busca da limpeza de mídia pode ficar travada, e conversa que não pôde ser lida some do resultado sem aviso (confirmado) `client/ui/dialogs/media_cleanup_dialog.py:164-176`
+- [P142-04](achados/P142.md) Fechar a janela durante a exclusão interrompe a limpeza no meio sem perguntar nem dizer o que foi apagado (confirmado) `client/ui/dialogs/media_cleanup_dialog.py:87`, `client/ui/dialogs/media_cleanup_dialog.py:235-237`, `client/ui/dialogs/media_cleanup_dialog.py:253-255`
+- [P142-05](achados/P142.md) A confirmação da limpeza diz que a mídia nunca mais poderá ser baixada, nem manualmente, mas o botão Baixar permite (confirmado) `client/ui/dialogs/media_cleanup_dialog.py:206-210`, `client/ui/conversation_panel/media_files.py:1089-1099`, `client/main_window/media.py:406-408`
+- [P142-06](achados/P142.md) Novo contato com o nome vazio mostra um aviso que diz apenas "&Nome" (confirmado) `client/ui/dialogs/new_contact.py:191-199`
+- [P142-09](achados/P142.md) Número escrito com algarismos árabes gera um endereço que não existe (confirmado) `client/ui/dialogs/new_conversation.py:228-230`, `client/core/phone_contacts.py` (função `digits_of`)
+- [P142-13](achados/P142.md) Abrir um número digitado fecha a janela e fica mudo até a consulta terminar, e depois puxa o foco (confirmado) `client/ui/dialogs/new_conversation.py:266-276`, `client/ui/dialogs/new_conversation.py:278-296`
+- [P142-14](achados/P142.md) Nova conversa leva o foco ao campo de mensagem mesmo quando a configuração manda ir para a lista (provável) `client/ui/dialogs/new_conversation.py:295-296`, `client/ui/dialogs/new_conversation.py:354-355`
+- [P142-15](achados/P142.md) Ctrl+N dentro de uma conversa arquivada faz a nova conversa voltar para as arquivadas (provável) `client/ui/dialogs/new_conversation.py:295`, `client/ui/dialogs/new_conversation.py:354`, `client/core/conversation_view.py:108-121`
+- [P142-16](achados/P142.md) Nova conversa não diz quantos resultados há nem que não achou nada (confirmado) `client/ui/dialogs/new_conversation.py:244-253`
+- [P142-19](achados/P142.md) O reinício da importação não pergunta sobre gravação em andamento nem sobre mensagens não enviadas (provável) `client/ui/dialogs/local_history_import_dialog.py:916`, `client/ui/dialogs/local_history_import_dialog.py:927`, `client/main_window/close_action.py:131-160`
+- [P142-20](achados/P142.md) A busca de backups do iPhone pode preencher o campo de caminho depois que a pessoa já escolheu Android ou texto (confirmado) `client/ui/dialogs/local_history_import_dialog.py:406-418`
+- [P142-21](achados/P142.md) A lista de backups encontrados mostra o primeiro como escolhido mesmo quando o caminho é outro (provável) `client/ui/dialogs/local_history_import_dialog.py:416-418`, `client/ui/dialogs/local_history_import_dialog.py:695-709`
+- [P142-22](achados/P142.md) Se o pedido de importação não puder ser gravado, nada acontece e nada é dito (confirmado) `client/ui/dialogs/local_history_import_dialog.py:972-973`
+- [P142-23](achados/P142.md) A mesma mensagem é falada e depois lida de novo na caixa de aviso (confirmado) `client/ui/dialogs/local_history_import_dialog.py:907-909`, `client/ui/dialogs/local_history_import_dialog.py:676-683`, `client/ui/dialogs/new_contact.py:273-275`, `client/ui/dialogs/media_cleanup_dia
+- [P142-24](achados/P142.md) Mudar um filtro durante a prévia cancela a prévia sem avisar (confirmado) `client/ui/dialogs/local_history_import_dialog.py:449-472`, `client/ui/dialogs/local_history_import_dialog.py:596-598`
+- [P142-25](achados/P142.md) Mudar a senha, a pasta de mídia, o próprio nome ou a conversa de destino deixa na tela o resumo antigo (confirmado) `client/ui/dialogs/local_history_import_dialog.py:169`, `client/ui/dialogs/local_history_import_dialog.py:257`, `client/ui/dialogs/local_history_import_dialog.py:282`, `client/ui/dialogs/local_history
+- [P142-26](achados/P142.md) Quando a prévia falha por senha, chave ou caminho, o foco não vai para o campo a corrigir (confirmado) `client/ui/dialogs/local_history_import_dialog.py:886-909`, `client/ui/dialogs/local_history_import_dialog.py:600-623`
+- [P142-27](achados/P142.md) A janela de importação não tem rolagem e pode passar da altura da tela (provável) `client/ui/dialogs/local_history_import_dialog.py:140-342`
+- [P142-28](achados/P142.md) Cada tecla no campo de caminho do iPhone refaz o tamanho da janela (confirmado) `client/ui/dialogs/local_history_import_dialog.py:445-447`, `client/ui/dialogs/local_history_import_dialog.py:703-709`
+- [P142-31](achados/P142.md) A janela do componente de áudio aberta durante um download em segundo plano não mostra o andamento nem se atualiza (confirmado) `client/ui/dialogs/neteq_component_dialog.py:66-76`, `client/ui/dialogs/neteq_component_dialog.py:115-133`, `client/ui/dialogs/noise_model_section.py:92`
+- [P142-33](achados/P142.md) Enter nos campos de Novo contato não salva (provável) `client/ui/dialogs/new_contact.py:131-137`
+- [P142-34](achados/P142.md) Letras de atalho repetidas na importação do Android e em Novo contato, que o teste automático não vê (confirmado) `client/ui/dialogs/local_history_import_dialog.py:434-438`, `client/ui/dialogs/new_contact.py:96-99`, `tests/window_mnemonics.py:16-21`
 - [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
 - [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
 - [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`
@@ -2368,7 +2391,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 354
+## Desempenho: 356
 
 ### .: 4
 
@@ -2705,7 +2728,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 20
+### client/ui/dialogs: 22
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2724,6 +2747,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P138-08](achados/P138.md) A janela de avisos de edição confere o arquivo no disco a cada tecla digitada no caminho (confirmado) `client/ui/dialogs/conversation_edit_alerts.py:155-166`, `client/ui/dialogs/conversation_edit_alerts.py:185-187`, `client/core/alert_tones.py:79-94`, `client/ui/dialogs/conversation_data_dialog.py:599
 - [P141-22](achados/P141.md) Marcar ou limpar todas as conversas do backup reescreve a lista linha por linha (confirmado) `client/ui/dialogs/local_history_import_chats_dialog.py:273-275`, `client/ui/dialogs/local_history_import_chats_dialog.py:564-570`, `client/ui/dialogs/local_history_import_chats_dialog.py:592-597`, `c
 - [P141-23](achados/P141.md) Cada pesquisa de mensagens resolve o nome de todas as conversas na thread da janela (confirmado) `client/ui/dialogs/history_search.py:42-53`, `client/ui/dialogs/history_search.py:208`, `client/main_window/chats_store.py:615-640`, `client/main_window/identity.py:919-951`
+- [P142-29](achados/P142.md) Fechar a importação apaga na thread da janela as cópias decifradas do banco (confirmado) `client/ui/dialogs/local_history_import_dialog.py:345-355`
+- [P142-32](achados/P142.md) Remover o componente de áudio pode congelar o WinZapp enquanto outra conta o baixa (confirmado) `client/ui/dialogs/neteq_component_dialog.py:144-151`, `client/core/call_neteq_component.py:142-147`, `client/core/transcription/model_store.py:607-637`
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
