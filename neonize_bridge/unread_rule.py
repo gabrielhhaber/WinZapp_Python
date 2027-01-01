@@ -19,7 +19,9 @@ def counted(w) -> bool:
     return isinstance(w, dict) and not w.get("fromMe") and w.get("type") not in NOT_COUNTED
 
 
-def raises_date(w) -> bool:
-    """False for a 'delete for everyone' notice: it is not activity, and a
+def arrive(db, chat, w) -> None:
+    """Raises the chat's date and unread count for the arriving message *w*. A
+    'delete for everyone' notice does neither: it is not activity, and a
     deletion never moves a chat up WhatsApp's list."""
-    return not (isinstance(w, dict) and w.get("type") == "revoked")
+    if w.get("type") != "revoked":
+        db.on_arrival(chat, w["t"], not counted(w))

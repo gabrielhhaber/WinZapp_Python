@@ -502,12 +502,13 @@ class Store:
             # It was one query per chat, from Python: a real account had 6,760
             # dateless chats (almost all without a message) and list-chats
             # spent 1.1 s here, holding the store's lock, which stalled the
-            # bridge's loop and everything behind it, sends included. Calls
-            # and revocations still count as activity; notices do not.
+            # bridge's loop and everything behind it, sends included. Calls and
+            # deleted messages still count as activity; group and deletion
+            # notices do not.
             newest = {chat: int(ts) for chat, ts in self._conn.execute(
                 "SELECT m.chat, MAX(m.ts) FROM msgs m "
                 "WHERE m.chat IN (SELECT jid FROM chats WHERE IFNULL(ts, 0) <= 0) "
-                "AND IFNULL(json_extract(m.data, '$.type'), '') <> 'gp2' "
+                f"AND NOT {_not_activity('m')} "
                 "GROUP BY m.chat") if ts}
             dated = []
             for row in rows:
@@ -1166,7 +1167,8 @@ class Store:
         """The oldest stored message of the chat (its keys `chats`) that the
         phone also has, as {chat, id, fromMe, ts}, or None: the anchor of an
         older-history request. A notice the bridge made up (SYSTEM_TYPES) is
-        not a message the phone knows."""
+        not a message the phone knows, and a deletion notice is not the message:
+        it ties with its original's time."""
         chats = [c for c in (chats or ()) if c]
         if not chats:
             return None
@@ -1177,6 +1179,7 @@ class Store:
                 f"SELECT chat, id, ts, json_extract(data, '$.fromMe') AS mine FROM msgs "
                 f"WHERE chat IN ({marks}) AND ts > 0 "
                 f"AND IFNULL(json_extract(data, '$.type'), '') NOT IN ({types}) "
+                f"AND NOT {_not_activity('msgs')} "
                 "ORDER BY ts ASC, rowid ASC LIMIT 1", (*chats, *SYSTEM_TYPES)).fetchone()
         if r is None:
             return None

@@ -283,6 +283,26 @@ def test_a_date_lifted_by_a_deletion_goes_back_when_the_store_opens(tmp_path):
     assert [m["t"] for m in db.messages("c")] == [100, 100]
 
 
+def test_a_deletion_notice_of_an_unknown_message_dates_nothing(tmp_path):
+    a = Store(str(tmp_path / "x.db"))
+    a.message("c", {"id": {"id": "R"}, "t": 100, "type": "chat", "body": "oi"})
+    a.message("c", {"id": {"id": "N"}, "t": 500, "type": "revoked", "body": "",
+                    "protocolMessageKey": {"id": "GONE"}})
+    a.chat("c", name="x")                       # a chat with no date
+    assert [c["ts"] for c in a.chats()] == [100]
+    assert a.oldest_real(["c"])["id"] == "R"
+
+
+def test_a_deletion_notice_is_never_the_history_anchor(tmp_path):
+    a = Store(str(tmp_path / "x.db"))
+    original = {"id": {"id": "OLD"}, "t": 100, "type": "chat", "body": "oi"}
+    a.message("c", original)
+    a.revocation("c", {"id": {"id": "N"}, "t": 500, "type": "revoked",
+                       "protocolMessageKey": {"id": "OLD"}})
+    a.message("c", original)                    # the history stores it again
+    assert a.oldest_real(["c"])["id"] == "OLD"
+
+
 def test_chats_in_batch_writes_like_chat(tmp_path):
     db = Store(str(tmp_path / "b.db"))
     db.chat("1@s.whatsapp.net", unread=5, archived=1)
