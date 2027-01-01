@@ -17,3 +17,11 @@ NOT_COUNTED = frozenset({"revoked", "protocol", "gp2", "notification", "e2e_noti
 def counted(w) -> bool:
     """True when the arriving message *w* (WhatsApp Web shape) is unread."""
     return isinstance(w, dict) and not w.get("fromMe") and w.get("type") not in NOT_COUNTED
+
+
+def arrive(db, chat, w) -> None:
+    """Raises the chat's date and unread count for the arriving message *w*. A
+    'delete for everyone' notice does neither: it is not activity, and a
+    deletion never moves a chat up WhatsApp's list."""
+    if w.get("type") != "revoked":
+        db.on_arrival(chat, w["t"], not counted(w))

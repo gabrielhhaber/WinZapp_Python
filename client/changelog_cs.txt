@@ -4,6 +4,7 @@ Toto vydání přináší opravy oproti verzi 3.0.0.0.
 
 NOVINKY
 
+- Chaty (Neonize): když někdo smazal zprávu pro všechny, chat mohl vyskočit na začátek seznamu, i když v něm žádná nová zpráva nebyla. Nyní zůstává na svém místě.
 - Oznámení: po aktivaci oznámení WinZapp otevře chat a přesune fokus přesně na zprávu, ke které oznámení patří, ne na oddělovač nepřečtených ani na jinou zprávu; zpráva starší než načtená stránka se na pozadí přečte z databáze.
 - Chaty: pokud se nepodaří uložit údaje chatu (počet nepřečtených, název, stav archivace, poslední zpráva), například protože je databáze na okamžik zamčená, WinZapp jej nyní ponechá čekající a zkusí to znovu několikrát a ještě jednou při ukončení, místo aby na něj zapomněl.
 - Ukončení: pokud se nahrává hlasová zpráva (i pozastavená), WinZapp se nyní před ukončením zeptá: "Nahrává se hlasová zpráva. Zahodit nahrávku a ukončit aplikaci?". Výchozí je Zrušit a nahrávání pokračuje; "Zahodit a ukončit" nahrávání zastaví a smaže, nikdy ho neodešle. Při ukončení relace systémem Windows se otázka nezobrazí. Otázka se zobrazí i tehdy, když nahrává jiný otevřený účet, a uvede jeho název. Obě otázky mají políčko "Už nezobrazovat" a každou lze znovu zapnout v Nastavení > Rozhraní, v seznamu Potvrzení. Když políčko zaškrtnete a zvolíte "Zahodit a ukončit", nahrávka se od té chvíle zahodí bez dotazu. Stejné otázky se zobrazí i před instalací aktualizace, která také zavře všechny účty; když akci zrušíte, aktualizaci lze nainstalovat později.

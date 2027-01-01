@@ -185,22 +185,30 @@ def receipts_ack(receipts):
     return max([1] + [STAGE_ACK.get(stage, 1) for _, stage, _ in receipts])
 
 
+def _not_activity(alias):
+    """SQL: the row is a group notice (`gp2`) or a 'delete for everyone' notice
+    (`revoked` naming its target; the deleted original does not name one)."""
+    return (f"(IFNULL(json_extract({alias}.data, '$.type'), '') = 'gp2' OR "
+            f"(IFNULL(json_extract({alias}.data, '$.type'), '') = 'revoked' AND "
+            f"json_extract({alias}.data, '$.protocolMessageKey') IS NOT NULL))")
+
+
 def lower_dates_raised_by_notices(conn):
     """A chat whose date came from a group notice (`gp2`: someone joined, left,
-    was promoted...) goes back to the date of its newest real message, which
-    is where the client sorts it; with no real message stored, to 0, and the
-    client sorts it by the messages it holds itself (it never lowers a chat
-    below those, chats_store). Only when the notice is the newest thing
-    stored: a date from elsewhere (a history sync) is left alone. Returns how
-    many chats moved."""
-    cursor = conn.execute("""
+    was promoted...) or from a 'delete for everyone' notice goes back to the
+    date of its newest real message, which is where the client sorts it; with no
+    real message stored, to 0, and the client sorts it by the messages it holds
+    itself (it never lowers a chat below those, chats_store). Only when the
+    notice is the newest thing stored: a date from elsewhere (a history sync) is
+    left alone. Returns how many chats moved."""
+    cursor = conn.execute(f"""
         UPDATE chats SET ts = IFNULL((
             SELECT MAX(m.ts) FROM msgs m
-            WHERE m.chat = chats.jid AND IFNULL(json_extract(m.data, '$.type'), '') <> 'gp2'), 0)
+            WHERE m.chat = chats.jid AND NOT {_not_activity("m")}), 0)
         WHERE EXISTS (SELECT 1 FROM msgs g WHERE g.chat = chats.jid AND g.ts = chats.ts
-                      AND json_extract(g.data, '$.type') = 'gp2')
+                      AND {_not_activity("g")})
           AND NOT EXISTS (SELECT 1 FROM msgs r WHERE r.chat = chats.jid AND r.ts >= chats.ts
-                          AND IFNULL(json_extract(r.data, '$.type'), '') <> 'gp2')""")
+                          AND NOT {_not_activity("r")})""")
     conn.commit()
     return cursor.rowcount
 
@@ -383,11 +391,25 @@ class Store:
         that is only decrypted later is known to be deleted."""
         target = wpp["protocolMessageKey"]["id"]
         with self.batch():      # the count and the deletion commit together
+            self._date_as_original(chat, wpp)
             self._uncount_unread(chat, target)  # while it still has its own type
             found = self.change_message(target, type="revoked", body="")
             if not found and chat != "status@broadcast" and not self.chat_exists(chat):
                 return False
             self.message(chat, wpp)
+        return True
+
+    def _date_as_original(self, chat, notice):
+        """The notice takes the time of the message it deletes, as WhatsApp Web's
+        deleted message keeps its own: with the time of the deletion the app
+        listed the chat as just active. A status keeps its own time. Changes
+        `notice` in place; True when it did."""
+        if chat == "status@broadcast":
+            return False
+        original = self.wpp_message(notice["protocolMessageKey"]["id"], chat)
+        if not original or not original.get("t") or original["t"] == notice.get("t"):
+            return False
+        notice["t"] = original["t"]
         return True
 
     def _uncount_unread(self, chat, msg_id):
@@ -480,12 +502,13 @@ class Store:
             # It was one query per chat, from Python: a real account had 6,760
             # dateless chats (almost all without a message) and list-chats
             # spent 1.1 s here, holding the store's lock, which stalled the
-            # bridge's loop and everything behind it, sends included. Calls
-            # and revocations still count as activity; notices do not.
+            # bridge's loop and everything behind it, sends included. Calls and
+            # deleted messages still count as activity; group and deletion
+            # notices do not.
             newest = {chat: int(ts) for chat, ts in self._conn.execute(
                 "SELECT m.chat, MAX(m.ts) FROM msgs m "
                 "WHERE m.chat IN (SELECT jid FROM chats WHERE IFNULL(ts, 0) <= 0) "
-                "AND IFNULL(json_extract(m.data, '$.type'), '') <> 'gp2' "
+                f"AND NOT {_not_activity('m')} "
                 "GROUP BY m.chat") if ts}
             dated = []
             for row in rows:
@@ -687,15 +710,24 @@ class Store:
     def apply_revocations(self):
         """Marks as deleted, in place, the original message of each stored 'delete
         for everyone' notice (until now only the notice was stored, and the
-        message came back when the app reloaded the chat)."""
+        message came back when the app reloaded the chat), and gives a notice
+        stored with the time of the deletion the time of its original."""
         with self._lock:
-            targets = [json.loads(r["data"]).get("protocolMessageKey", {}).get("id")
-                       for r in self._conn.execute(
-                           "SELECT data FROM msgs WHERE json_extract(data,'$.type')='revoked'")]
+            notices = [(r["chat"], json.loads(r["data"])) for r in self._conn.execute(
+                "SELECT chat, data FROM msgs WHERE json_extract(data,'$.type')='revoked'")]
         done = 0
-        for target in [a for a in targets if a]:
-            if self.change_message(target, type="revoked", body=""):
-                done += 1
+        with self.batch():
+            for chat, notice in notices:
+                target = (notice.get("protocolMessageKey") or {}).get("id")
+                if not target:
+                    continue
+                if self.change_message(target, type="revoked", body=""):
+                    done += 1
+                if self._date_as_original(chat, notice):
+                    self._conn.execute(
+                        "UPDATE msgs SET ts=?, data=? WHERE chat=? AND id=?",
+                        (notice["t"], json.dumps(notice), chat, notice["id"]["id"]))
+                    self._commit()
         return done
 
     def react(self, msg_id, who, emoji, ts=0):
@@ -1135,7 +1167,8 @@ class Store:
         """The oldest stored message of the chat (its keys `chats`) that the
         phone also has, as {chat, id, fromMe, ts}, or None: the anchor of an
         older-history request. A notice the bridge made up (SYSTEM_TYPES) is
-        not a message the phone knows."""
+        not a message the phone knows, and a deletion notice is not the message:
+        it ties with its original's time."""
         chats = [c for c in (chats or ()) if c]
         if not chats:
             return None
@@ -1146,6 +1179,7 @@ class Store:
                 f"SELECT chat, id, ts, json_extract(data, '$.fromMe') AS mine FROM msgs "
                 f"WHERE chat IN ({marks}) AND ts > 0 "
                 f"AND IFNULL(json_extract(data, '$.type'), '') NOT IN ({types}) "
+                f"AND NOT {_not_activity('msgs')} "
                 "ORDER BY ts ASC, rowid ASC LIMIT 1", (*chats, *SYSTEM_TYPES)).fetchone()
         if r is None:
             return None

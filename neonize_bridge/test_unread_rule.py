@@ -15,3 +15,16 @@ import unread_rule
 ])
 def test_what_counts(w, expected):
     assert unread_rule.counted(w) is expected
+
+
+def test_a_deletion_does_not_raise_the_chat_date():
+    calls = []
+
+    class Db:
+        def on_arrival(self, *args):
+            calls.append(args)
+
+    unread_rule.arrive(Db(), "c", {"type": "revoked", "t": 9})
+    assert calls == []
+    unread_rule.arrive(Db(), "c", {"type": "chat", "t": 9, "fromMe": False})
+    assert calls == [("c", 9, False)]
