@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2677
+# Achados de gravidade baixa: 2695
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2321
+## Bugs: 2339
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 271
+### client/ui/dialogs: 289
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2099,6 +2099,24 @@ Cada linha leva ao arquivo com o achado completo.
 - [P142-31](achados/P142.md) A janela do componente de áudio aberta durante um download em segundo plano não mostra o andamento nem se atualiza (confirmado) `client/ui/dialogs/neteq_component_dialog.py:66-76`, `client/ui/dialogs/neteq_component_dialog.py:115-133`, `client/ui/dialogs/noise_model_section.py:92`
 - [P142-33](achados/P142.md) Enter nos campos de Novo contato não salva (provável) `client/ui/dialogs/new_contact.py:131-137`
 - [P142-34](achados/P142.md) Letras de atalho repetidas na importação do Android e em Novo contato, que o teste automático não vê (confirmado) `client/ui/dialogs/local_history_import_dialog.py:434-438`, `client/ui/dialogs/new_contact.py:96-99`, `tests/window_mnemonics.py:16-21`
+- [P143-07](achados/P143.md) A pesquisa de Novo grupo exige os acentos exatos e não procura pelo número (confirmado) `client/ui/dialogs/new_group.py:160-179`
+- [P143-11](achados/P143.md) Os avisos de campo vazio em Novo grupo mostram só o rótulo do campo (confirmado) `client/ui/dialogs/new_group.py:198-206`, `client/ui/dialogs/new_group.py:239-250`
+- [P143-12](achados/P143.md) Enter nos campos de Novo grupo e do item do pedido não confirma a janela (não confirmado) `client/ui/dialogs/new_group.py:121-135`, `client/ui/dialogs/order_create_dialog.py:39-46`
+- [P143-13](achados/P143.md) O nome do grupo não tem limite de tamanho, e a recusa vira "não confirmada" (não confirmado) `client/ui/dialogs/new_group.py:53-54`, `client/main_window/groups.py:687-696`, `client/ui/dialogs/community_create.py:25`
+- [P143-14](achados/P143.md) Novo grupo percorre as conversas sem cópia e pode não abrir durante a sincronização (provável) `client/ui/dialogs/new_group.py:64-67`, `client/main_window/conversation_sync.py:1000`
+- [P143-15](achados/P143.md) Remover ou mover opção da enquete não faz nada, em silêncio, quando nenhuma linha está escolhida (confirmado) `client/ui/dialogs/new_poll_dialog.py:144-148`, `client/ui/dialogs/new_poll_dialog.py:150-153`, `client/ui/dialogs/new_poll_dialog.py:163-174`
+- [P143-16](achados/P143.md) Adicionar uma opção à enquete com Enter não dá nenhuma resposta falada (confirmado) `client/ui/dialogs/new_poll_dialog.py:133-148`
+- [P143-19](achados/P143.md) O download do Node não diz nada do andamento, e a barra nunca mostra quanto falta (confirmado) `client/ui/dialogs/node_download.py:94-120`, `client/ui/dialogs/node_download.py:160-172`
+- [P143-20](achados/P143.md) O Node já instalado pode ser dado como erro porque a cópia antiga não pôde ser apagada (confirmado) `client/ui/dialogs/node_download.py:263-275`, `client/main_window/wpp_server.py:477-483`
+- [P143-22](achados/P143.md) Cancelar o download do Node deixa o zip e a pasta provisória no disco, e nenhuma limpeza os reconhece (provável) `client/ui/dialogs/node_download.py:234`, `client/ui/dialogs/node_download.py:276-278`, `client/ui/dialogs/node_download.py:286`, `client/ui/dialogs/node_download.py:315-319`, `client/main_window/wpp_
+- [P143-24](achados/P143.md) Depois de baixar o modelo na própria janela, o botão de remover continua desabilitado (confirmado) `client/ui/dialogs/noise_model_section.py:144-161`, `client/ui/dialogs/noise_reducer_dialog.py:105-108`, `client/ui/dialogs/noise_reducer_dialog.py:133-137`
+- [P143-25](achados/P143.md) A janela do redutor de ruído mostra OK e Cancel em inglês (confirmado) `client/ui/dialogs/noise_reducer_dialog.py:68-70`, `client/ui/dialogs/quick_audio_device_dialog.py:37`, `client/ui/dialogs/translation_settings.py:114`, `client/main_window/call_desktop_audio.py:80`
+- [P143-26](achados/P143.md) Um número acima do limite é trocado enquanto se digita, sem nenhum aviso falado (provável) `client/ui/dialogs/numeric_fields.py:78-87`, `client/ui/dialogs/numeric_fields.py:95-101`
+- [P143-29](achados/P143.md) Depois de uma falha, Novo pedido não deixa reaproveitar os itens digitados (confirmado) `client/ui/dialogs/order_create_dialog.py:117-121`, `client/ui/dialogs/order_create_dialog.py:166`, `client/ui/dialogs/order_create_dialog.py:180-189`
+- [P143-30](achados/P143.md) Novo pedido não confere de novo a conexão depois da confirmação (confirmado) `client/ui/dialogs/order_create_dialog.py:158-178`, `client/ui/dialogs/order_update_dialog.py:127-130`
+- [P143-31](achados/P143.md) Atualizar o pedido leva a lista de itens de volta à primeira linha (confirmado) `client/ui/dialogs/order_dialog.py:124-134`, `client/ui/dialogs/order_dialog.py:156-157`
+- [P143-32](achados/P143.md) O botão de confirmar o pedido aparece sem aviso, e "já confirmado" só fica escrito (confirmado) `client/ui/dialogs/order_update_dialog.py:99-119`
+- [P143-34](achados/P143.md) Ctrl+Shift+Espaço nas mensagens fixadas diz "selecionado", e não que todas foram selecionadas (confirmado) `client/ui/dialogs/pinned_messages_dialog.py:246-274`, `client/ui/conversation_panel/message_list.py:1031-1060`
 - [P145-03](achados/P145.md) Marcar ou desmarcar tipos de mídia não faz aparecer o botão Aplicar (confirmado) `client/ui/dialogs/settings_dialog.py:1403-1435`, `client/ui/dialogs/settings_dialog.py:1945-1978`, `client/ui/dialogs/settings_dialog.py:4316-4342`, `client/ui/dialogs/settings_dialog.py:4366-4375`, 
 - [P145-07](achados/P145.md) Depois de trocar o idioma e aplicar, o botão do formato de cópia pode ficar no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:920-921`, `client/ui/dialogs/settings_dialog.py:5399-5424`, `client/ui/dialogs/copy_format_options.py:14-20`
 - [P145-08](achados/P145.md) Depois de trocar o idioma e aplicar, a busca das Configurações mostra o nome das janelas internas no idioma antigo (confirmado) `client/ui/dialogs/settings_dialog.py:482-503`, `client/ui/dialogs/settings_dialog.py:5163-5180`, `client/ui/dialogs/settings_pages.py:318-323`, `client/ui/dialogs/settings_pages.py:530-565`

@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1461
+# Achados de gravidade média: 1477
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1266
+## Bugs: 1282
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 126
+### client/ui/dialogs: 142
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1166,6 +1166,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P142-17](achados/P142.md) Importar um backup do iPhone com senha é aceito sem a senha, e a falha só aparece depois de reiniciar (confirmado) `client/ui/dialogs/local_history_import_dialog.py:614-615`, `client/ui/dialogs/local_history_import_dialog.py:943-973`, `client/core/local_history_import/ui_helpers.py:351-353`
 - [P142-18](achados/P142.md) Iniciar uma importação pelas Configurações descarta em silêncio as outras mudanças ainda não aplicadas (provável) `client/ui/dialogs/local_history_import_dialog.py:911-927`, `client/ui/dialogs/advanced_tab.py:283-295`
 - [P142-30](achados/P142.md) Depois de salvar uma ordem de leitura, o perfil de leitura para de funcionar e não há como voltar (confirmado) `client/ui/dialogs/message_reading_options.py:59-71`, `client/ui/dialogs/message_reading_options.py:88-93`, `client/ui/dialogs/message_reading_options.py:106-117`, `client/ui/conversation_panel/row_or
+- [P143-02](achados/P143.md) Novo grupo ignora em silêncio um número curto e junta dois números separados por ponto e vírgula ou espaço (confirmado) `client/ui/dialogs/new_group.py:224-229`
+- [P143-03](achados/P143.md) A lista de participantes de Novo grupo fica sem nome, e o atalho dela leva ao campo de pesquisa (provável) `client/ui/dialogs/new_group.py:56-60`, `client/ui/dialogs/new_group.py:75-94`, `client/ui/dialogs/labelled_control.py:1-14`
+- [P143-04](achados/P143.md) Na lista de Novo grupo não dá para saber quem já está marcado, nem há resumo antes de criar (provável) `client/ui/dialogs/new_group.py:88-97`, `client/ui/dialogs/new_group.py:140-154`, `client/ui/dialogs/new_group.py:188-191`, `client/core/checklist_control.py:1-4`
+- [P143-05](achados/P143.md) Ao marcar um participante, o WinZapp fala "selecionado" em português em todos os idiomas (confirmado) `client/ui/dialogs/new_group.py:151-154`
+- [P143-06](achados/P143.md) A lista de Novo grupo mostra endereços crus, pessoas repetidas e canais, em ordem aleatória, e deixa de fora contatos salvos (confirmado) `client/ui/dialogs/new_group.py:62-73`, `client/ui/dialogs/new_group.py:102-108`, `client/ui/dialogs/contact_list_picker.py:1-88`, `client/ui/dialogs/new_conversation.py:184-236`
+- [P143-08](achados/P143.md) Cancelar Novo grupo durante a criação deixa o grupo criado sem nenhum aviso (confirmado) `client/ui/dialogs/new_group.py:252-281`, `client/ui/dialogs/new_conversation.py:333-337`, `client/ui/modal_utils.py:1-35`
+- [P143-09](achados/P143.md) Depois de criar o grupo, a janela Nova conversa continua aberta por cima da conversa do grupo (confirmado) `client/ui/dialogs/new_conversation.py:333-337`, `client/ui/dialogs/new_group.py:267-271`, `client/ui/dialogs/new_conversation.py:339-355`
+- [P143-10](achados/P143.md) O grupo recém-criado pode abrir como "Grupo sem nome" e desligado da lista de conversas (provável) `client/ui/dialogs/new_group.py:268-271`, `client/main_window/chats_store.py:615-640`, `client/main_window/message_events.py:943-985`, `client/main_window/message_events.py:1001-1005`, `client/main_wi
+- [P143-17](achados/P143.md) Um erro no download do Node abre a janela de erro a partir da thread do download (confirmado) `client/ui/dialogs/node_download.py:133-137`, `client/ui/dialogs/node_download.py:143-146`, `client/ui/dialogs/node_download.py:173-176`, `client/ui/dialogs/node_download.py:185-217`, `client/ui/dialo
+- [P143-18](achados/P143.md) Algumas falhas matam a thread do download do Node e deixam a janela girando para sempre (confirmado) `client/ui/dialogs/node_download.py:282-286`, `client/ui/dialogs/node_download.py:206-210`, `client/ui/dialogs/node_download.py:148`
+- [P143-21](achados/P143.md) Trocar o Node com outra conta aberta falha e fecha o programa (provável) `client/ui/dialogs/node_download.py:263-275`, `client/main_window/wpp_server.py:452-490`
+- [P143-23](achados/P143.md) Passar pelos processadores com as setas troca "Enquanto grava" por "Ao enviar" em silêncio (confirmado) `client/ui/dialogs/noise_reducer_options.py:65-66`, `client/ui/dialogs/noise_reducer_dialog.py:48`, `client/ui/dialogs/noise_reducer_dialog.py:121-122`, `client/core/voice_nr_options.py:91-93`
+- [P143-27](achados/P143.md) Uma resposta perdida ao atualizar o pedido é dita como "não foi possível enviar", e a pessoa manda de novo (confirmado) `client/ui/dialogs/order_dialog.py:169-197`, `client/core/commerce.py:219-239`, `client/core/commerce.py:305-361`
+- [P143-28](achados/P143.md) Nas janelas de pedido, o botão usado é desabilitado com o foco nele (provável) `client/ui/dialogs/order_dialog.py:85-106`, `client/ui/dialogs/order_dialog.py:143-148`, `client/ui/dialogs/order_dialog.py:161-167`, `client/ui/dialogs/order_create_dialog.py:117-121`, `client/ui/dia
+- [P143-33](achados/P143.md) Na janela de mensagens fixadas, o botão direito age sobre a linha escolhida, não sobre a linha clicada (provável) `client/ui/dialogs/pinned_messages_dialog.py:51-54`, `client/ui/dialogs/pinned_messages_dialog.py:283-312`
+- [P143-35](achados/P143.md) Item reservado de segurança (confirmado) `client/ui/dialogs/new_group.py`
 - [P145-01](achados/P145.md) A página Geral não tem rolagem, e as últimas opções podem ficar espremidas ou fora da tela (provável) `client/ui/dialogs/settings_dialog.py:417-427`, `client/ui/dialogs/settings_dialog.py:553-743`, `client/ui/dialogs/settings_lazy.py:445-459`
 - [P145-02](achados/P145.md) A caixa "mostrar quantidade de itens" aparece fora do lugar, porque o código reorganiza a página errada (confirmado) `client/ui/dialogs/settings_dialog.py:1789-1821`, `client/ui/dialogs/settings_dialog.py:5595-5606`
 - [P145-04](achados/P145.md) O atalho global aceita Alt+F4 e outras combinações reservadas, que deixam de funcionar no Windows inteiro (confirmado) `client/ui/dialogs/settings_dialog.py:181-215`, `client/ui/dialogs/shortcut_capture.py:9-40`, `client/ui/dialogs/shortcuts_tab.py:593-616`, `client/ui/dialogs/shortcuts_tab.py:803-824`

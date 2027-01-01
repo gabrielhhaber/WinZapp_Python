@@ -1,8 +1,8 @@
-# Achados de gravidade alta: 135
+# Achados de gravidade alta: 136
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 126
+## Bugs: 127
 
 ### .serena: 5
 
@@ -143,7 +143,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-01](achados/P128.md) Microfone ligado depois da primeira gravação não é usado, e tirar o microfone padrão pode impedir gravar até reiniciar (provável) `client/ui/conversation_panel/voice_recording.py:274-276`, `client/ui/conversation_panel/voice_recording.py:400-425`, `client/core/portaudio_session.py:40-43`, `client/status_tab/status_voice.py:103-1
 - [P129-01](achados/P129.md) Falha ao gravar o WAV temporário deixa a mensagem de voz "enviando" para sempre, sem aviso (confirmado) `client/ui/conversation_panel/voice_recording.py:2567-2591`, `client/ui/conversation_panel/voice_recording.py:2712-2719`, `client/core/ordered_dispatch.py:62-66`
 
-### client/ui/dialogs: 7
+### client/ui/dialogs: 8
 
 - [P130-01](achados/P130.md) Pesquisar depressa e apertar Enter pode pôr no grupo o primeiro contato da lista, e não o pesquisado (confirmado) `client/ui/dialogs/add_member_dialog.py:79-81`, `client/ui/dialogs/add_member_dialog.py:118-120`, `client/ui/dialogs/add_member_dialog.py:221-231`, `client/ui/dialogs/contact_list_picker.py:136-137`, 
 - [P135-02](achados/P135.md) O próprio número escrito em outro formato é lido como número diferente e provoca a limpeza (confirmado) `client/ui/dialogs/connect.py:1343-1347`, `client/main_window/identity_rules.py:64`, `client/main_window/contacts.py:580`
@@ -152,6 +152,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P137-01](achados/P137.md) Aba Mídia de uma conversa que não está aberta responde, reage e favorita na conversa que está aberta (confirmado) `client/ui/dialogs/conversation_data_dialog.py:1802-1814`, `client/ui/dialogs/conversation_data_dialog.py:1851-1862`, `client/ui/conversation_panel/message_menu.py:801-814`, `client/ui/conversation_pa
 - [P137-02](achados/P137.md) Ao abrir os dados de um contato, o foco é levado para a Visão geral mesmo se a pessoa já está em outra aba (confirmado) `client/ui/dialogs/conversation_data_dialog.py:989-990`, `client/ui/dialogs/conversation_data_dialog.py:217-220`, `client/ui/dialogs/conversation_data_dialog.py:1962`, `client/ui/dialogs/conversation_
 - [P142-35](achados/P142.md) Item reservado de segurança (confirmado) `client/ui/dialogs/new_conversation.py`
+- [P143-01](achados/P143.md) O número extra digitado em Novo grupo sai sem código do país e pode pôr um desconhecido de outro país no grupo (confirmado) `client/ui/dialogs/new_group.py:225-229`, `client/main_window/groups.py:674-681`, `client/ui/dialogs/add_member_dialog.py:30-62`, `client/core/number_lookup.py:60-91`
 
 ### installer: 5
 
