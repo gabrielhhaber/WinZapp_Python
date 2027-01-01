@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 172 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 173 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2110,7 +2110,7 @@ Partes concluídas: 172 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0038-perf-audio-defer-playout-buffering-to-downstream-sin.patch` linhas 1-365 de 365
 - `neonize_bridge/neonize_patches/meowcaller/0039-Log-the-transaction-and-fate-of-every-group-key-epoc.patch` linhas 1-70 de 70
 
-### P179 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P179 (neonize_bridge/neonize_patches/meowcaller): [concluída, 9 achados](achados/P179.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0040-feat-audio-delegate-timed-PCM-playout.patch` linhas 1-113 de 113
 - `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the-next-PT-121-pack.patch` linhas 1-581 de 581

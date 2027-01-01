@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2866
+# Achados de gravidade baixa: 2873
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2493
+## Bugs: 2499
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 28
+### neonize_bridge/neonize_patches/meowcaller: 34
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2568,8 +2568,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P178-11](achados/P178.md) Os ids dos estados de vídeo só são esquecidos quando há erro, e ao chegar a 64 todos são apagados de uma vez (confirmado) `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-state-stanza-stops-.patch:113-129`, `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-st
 - [P178-12](achados/P178.md) O registro continua dizendo que a chave do grupo foi instalada quando ela foi ignorada (confirmado) `neonize_bridge/neonize_patches/meowcaller/0039-Log-the-transaction-and-fate-of-every-group-key-epoc.patch:6-17`, `neonize_bridge/neonize_patches/meowcaller/0039-Log-the-transaction-and-fate-of-every-
 - [P178-13](achados/P178.md) Numa ligação em Opus, o começo da fala de quem manda MLow nos tipos 121 ou 122 é apagado (provável) `neonize_bridge/neonize_patches/meowcaller/0037-Decode-PT-122-plain-MLow-on-its-own-payload-type-as-.patch:13-18`, `neonize_bridge/neonize_patches/meowcaller/0037-Decode-PT-122-plain-MLow-on-its-own-p
+- [P179-03](achados/P179.md) Quando alguém entra na ligação, o som pode picotar ou o começo da fala se perder por até um segundo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0042-Hand-each-group-participant-s-timed-PCM-to-a-sink-th.patch:123-134`, `neonize_bridge/neonize_patches/meowcaller/0042-Hand-each-group-participant-s-timed
+- [P179-04](achados/P179.md) Em grupo, o aceite de vídeo da ligação individual ainda é enviado e obedecido, e pode anunciar a nossa câmera como ligada (provável) `neonize_bridge/neonize_patches/meowcaller/0045-Switch-a-group-call-to-video-the-way-WhatsApp-Web-do.patch:24-26`, `neonize_bridge/neonize_patches/meowcaller/0045-Switch-a-group-call-to-video-the-way-
+- [P179-05](achados/P179.md) Uma perda antes da prova pode fazer a redundância ser ligada à distância errada até o fim da ligação (confirmado) `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the-next-PT-121-pack.patch:262-313`; árvore final: `audio_red_recovery.go:66-118`
+- [P179-06](achados/P179.md) A posição provada vale para sempre, e um remetente que mude a redundância passa a ter quadros velhos no lugar dos perdidos (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the-next-PT-121-pack.patch:251-258`, `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the
+- [P179-07](achados/P179.md) Cópia vazia ou que não decodifica conta como recuperada, e a falha fica sem recuperação e sem disfarce (confirmado) `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the-next-PT-121-pack.patch:119-150`; árvore final: `audio_receive_runtime.go:86-121`, `audio_codec.go:147-167`
+- [P179-09](achados/P179.md) O pedido de vídeo refeito quando a ligação vira grupo pode religar o que a pessoa acabou de desligar, e a falha dele não é avisada (confirmado) `neonize_bridge/neonize_patches/meowcaller/0046-End-a-group-call-whose-media-fails-and-beat-only-onc.patch:182-208`; árvore final: `engine_group_control.go:224-258`, `engine.go:309-395`
 
-## Desempenho: 373
+## Desempenho: 374
 
 ### .: 4
 
@@ -3009,6 +3015,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-10](achados/P175.md) Fila da câmera guarda até 3 segundos de quadros velhos e o atraso não se recupera (provável) `neonize_bridge/video_codec.py:38`, `neonize_bridge/video_codec.py:141-155`
 - [P175-16](achados/P175.md) Cada aviso de grupo faz duas gravações completas em disco (confirmado) `neonize_bridge/system_messages.py:221-225`, `neonize_bridge/group_events.py:148-149`, `neonize_bridge/store.py:218-219`
 
-### neonize_bridge/neonize_patches/meowcaller: 1
+### neonize_bridge/neonize_patches/meowcaller: 2
 
 - [P177-03](achados/P177.md) A chave do grupo só começa a ser enviada depois de cifrada para todos, na fila que recebe as mensagens (confirmado) `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-device-it-cannot-be-.patch:99-112`, `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-devi
+- [P179-08](achados/P179.md) Depois de uma conexão recusada, a busca espera mais seis segundos no relay que já se sabe mudo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-relay-when-one-bridg.patch:120-130`, `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-rel
