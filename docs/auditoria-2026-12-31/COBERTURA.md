@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 176 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 177 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2153,7 +2153,7 @@ Partes concluídas: 176 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0069-Open-a-one-to-one-call-s-media-again-when-its-relay-.patch` linhas 1-266 de 266
 - `neonize_bridge/neonize_patches/meowcaller/0070-Hold-a-reconnected-one-to-one-call-only-while-its-me.patch` linhas 1-853 de 853
 
-### P183 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P183 (neonize_bridge/neonize_patches/meowcaller): [concluída, 8 achados](achados/P183.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0071-Tell-a-congested-call-channel-from-one-that-is-only-.patch` linhas 1-303 de 303
 - `neonize_bridge/neonize_patches/meowcaller/0072-Tell-the-caller-when-a-call-that-ran-here-ends-and-l.patch` linhas 1-127 de 127

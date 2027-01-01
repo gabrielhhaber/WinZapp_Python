@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2898
+# Achados de gravidade baixa: 2906
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2523
+## Bugs: 2531
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 58
+### neonize_bridge/neonize_patches/meowcaller: 66
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2598,6 +2598,14 @@ Cada linha leva ao arquivo com o achado completo.
 - [P182-09](achados/P182.md) Atender no fim das tentativas de conexão feitas durante o toque encerra a ligação na hora (confirmado) `neonize_bridge/neonize_patches/meowcaller/0061-Start-a-call-s-media-again-for-the-device-that-answe.patch:218-292`, árvore final do meowcaller: `engine_media_failed.go:118-129`, `engine_media.go:114`
 - [P182-10](achados/P182.md) Erro do canal antigo no instante da troca faz refazer o canal novo, que está bom (provável) `neonize_bridge/neonize_patches/meowcaller/0069-Open-a-one-to-one-call-s-media-again-when-its-relay-.patch:35`, árvore final do meowcaller: `engine_media.go:646-650`, `relay_switch.go:100-119`, `relay
 - [P182-11](achados/P182.md) Ligação em grupo que vira vídeo enquanto toca é atendida sem vídeo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0065-Answer-a-video-group-call-with-video.patch:26-28`, árvore final do meowcaller: `engine.go:736`, `engine.go:800`, `engine.go:1520-1527`, `engine_group_co
+- [P183-01](achados/P183.md) Celular ocupado vira "recusou a ligação" quando o último aparelho responde que não decifrou o convite (confirmado) `neonize_bridge/neonize_patches/meowcaller/0076-Tell-a-busy-end-from-a-decline.patch:32-36`; árvore final: `engine.go:1234-1235`, `engine.go:1257-1262`, `engine_dismiss.go:53-66`; `neonize_bridge/call
+- [P183-02](achados/P183.md) Espera por um link de ligação que cai por falta de conexão é anunciada só como "Ligação encerrada" (confirmado) `neonize_bridge/neonize_patches/meowcaller/0079-End-a-waiting-room-without-a-connection-and-find-the.patch:149-152`; `neonize_bridge/call_end.py:18-19`, `client/core/call_end_words.py:34-39`
+- [P183-03](achados/P183.md) Som que começa a chegar no instante da troca de relay prende a ligação no relay errado, muda até o fim (confirmado) `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-roster-the-other-s.patch:151-160`, `neonize_bridge/neonize_patches/meowcaller/0080-Bring-a-call-back-when-the-peer-spe
+- [P183-04](achados/P183.md) A outra pessoa que começa a falar num relay do meio da lista, logo depois de ele ser deixado, não é mais encontrada (provável) `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-roster-the-other-s.patch:313-320`, `neonize_bridge/neonize_patches/meowcaller/0080-Bring-a-call-back-when-the-peer-spe
+- [P183-05](achados/P183.md) Ter recebido som não prova que a ligação recusada corre aqui, e desligar pode derrubá-la no celular (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0072-Tell-the-caller-when-a-call-that-ran-here-ends-and-l.patch:26-28`; árvore final: `engine.go:926-946`, `engine_media.go:1530-1541`
+- [P183-06](achados/P183.md) Quem entra depois na ligação não é avisado de que o microfone daqui está mudo (provável) `neonize_bridge/neonize_patches/meowcaller/0077-Tell-the-other-side-when-the-microphone-is-muted.patch:41-71`; árvore final: `engine_mute.go:14-42`, `engine_group_control.go` (`applyGroupUpdate`); `cl
+- [P183-07](achados/P183.md) Depois de religar em outro relay, a busca do som do grupo termina no relay de emergência, não no que tinha o som (confirmado) `neonize_bridge/neonize_patches/meowcaller/0080-Bring-a-call-back-when-the-peer-speaks-on-the-relay-.patch:132-139`, `neonize_bridge/neonize_patches/meowcaller/0080-Bring-a-call-back-when-the-peer-spe
+- [P183-08](achados/P183.md) Ligação de grupo num relay que conecta mas nunca responde cai em 30 segundos sem tentar os outros (provável) `neonize_bridge/neonize_patches/meowcaller/0073-Open-a-call-s-media-again-when-its-channel-goes-sile.patch:171-176`, `neonize_bridge/neonize_patches/meowcaller/0073-Open-a-call-s-media-again-when-its-
 
 ## Desempenho: 375
 
