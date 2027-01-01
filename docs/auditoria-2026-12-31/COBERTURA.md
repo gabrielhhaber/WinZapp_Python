@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 165 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 166 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1673,7 +1673,7 @@ Partes concluídas: 165 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/dialogs/storage_manager_auxiliary.py` linhas 1-193 de 193
 - `client/ui/dialogs/storage_manager_views.py` linhas 1-175 de 175
 
-### P150 (client/ui/dialogs): pendente
+### P150 (client/ui/dialogs): [concluída, 34 achados](achados/P150.md)
 
 - `client/ui/dialogs/storage_matching.py` linhas 1-37 de 37
 - `client/ui/dialogs/storage_options.py` linhas 1-209 de 209

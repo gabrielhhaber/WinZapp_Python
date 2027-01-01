@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2753
+# Achados de gravidade baixa: 2783
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2391
+## Bugs: 2419
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 341
+### client/ui/dialogs: 369
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2204,6 +2204,34 @@ Cada linha leva ao arquivo com o achado completo.
 - [P149-24](achados/P149.md) A falha ao ler a loja de figurinhas é silenciosa e não é tentada de novo (confirmado) `client/ui/dialogs/sticker_picker.py:135-147`
 - [P149-25](achados/P149.md) Fechar a janela de figurinhas perde o aviso de que favoritar falhou (confirmado) `client/ui/dialogs/sticker_picker.py:90-100`, `client/ui/dialogs/sticker_picker.py:248-262`
 - [P149-26](achados/P149.md) Enter no campo de pesquisa dos contatos do status confirma e fecha a janela (confirmado) `client/ui/dialogs/status_audience_dialog.py:122-124`, `client/ui/dialogs/status_audience_dialog.py:145-147`, `client/ui/dialogs/status_audience_dialog.py:211-217`
+- [P150-05](achados/P150.md) Pausar ou retomar o agendamento diz "Preferências salvas" com o formulário ainda por salvar (confirmado) `client/ui/dialogs/storage_options.py:141-144`, `client/ui/dialogs/storage_manager_actions.py:85-102`
+- [P150-06](achados/P150.md) Depois de adicionar uma regra a seleção fica na antiga, e Remover apaga sem perguntar nem falar (confirmado) `client/ui/dialogs/storage_rules.py:130-148`, `client/ui/dialogs/storage_rules.py:150-176`
+- [P150-07](achados/P150.md) Importar um modelo apaga a escolha de conversas e a pausa em andamento (confirmado) `client/core/storage_manager/forms.py:23-46`, `client/ui/dialogs/storage_options.py:193-207`
+- [P150-08](achados/P150.md) Abrir "Escolher históricos" e dar OK tira da escolha as conversas trancadas ou ocultas (confirmado) `client/ui/dialogs/storage_matching.py:20-24`, `client/ui/dialogs/storage_matching.py:31-32`, `client/ui/dialogs/chat_picker.py:146-148`
+- [P150-09](achados/P150.md) A escolha de históricos aceita nenhuma conversa marcada e não avisa quando não tem efeito (confirmado) `client/ui/dialogs/storage_matching.py:31-32`, `client/ui/dialogs/storage_options.py:146-160`
+- [P150-12](achados/P150.md) Em Proteções, "Item local N" mistura duas numerações e pode dar o mesmo nome a itens diferentes (confirmado) `client/ui/dialogs/storage_protections.py:87-98`
+- [P150-13](achados/P150.md) Editar, Remover regra e Remover proteção ficam mudos sem nada selecionado (confirmado) `client/ui/dialogs/storage_protections.py:107-111`, `client/ui/dialogs/storage_rules.py:167-176`
+- [P150-14](achados/P150.md) "Redefinir apenas os campos da meta" muda os campos sem falar e sem dizer que falta salvar (confirmado) `client/ui/dialogs/storage_options.py:79-87`, `client/ui/dialogs/storage_options.py:162-167`
+- [P150-15](achados/P150.md) Exportar não confirma, chama falha de gravação de erro nos campos e escreve direto sobre o arquivo antigo (confirmado) `client/ui/dialogs/storage_options.py:181-191`
+- [P150-16](achados/P150.md) No editor de regra, um número inválido mostra a mensagem geral e não leva ao campo errado (confirmado) `client/ui/dialogs/storage_rules.py:91-109`
+- [P150-17](achados/P150.md) Cada seta em "Ação da regra" remonta a própria lista em que a pessoa está (não confirmado) `client/ui/dialogs/storage_rules.py:62-63`, `client/ui/dialogs/storage_rules.py:76-81`
+- [P150-18](achados/P150.md) O que se importa ou muda durante um salvamento some quando ele termina (confirmado) `client/ui/dialogs/storage_options.py:193-207`, `client/ui/dialogs/storage_manager_actions.py:76-102`
+- [P150-19](achados/P150.md) Redefinir preferências pede a confirmação e só depois diz que está ocupado (confirmado) `client/ui/dialogs/storage_options.py:175-179`, `client/ui/dialogs/storage_manager_auxiliary.py:169-171`
+- [P150-20](achados/P150.md) No resumo, usar "local" ou "nenhuma" uma vez esquece o provedor e o modelo on-line escolhidos (confirmado) `client/ui/dialogs/summary_voice_choice.py:59-66`, `client/ui/dialogs/summary_voice_choice.py:85-94`, `client/core/ai_media/summary_voice_choice.py`
+- [P150-21](achados/P150.md) No resumo, sem provedor utilizável a opção on-line some sem explicação e sobram duas caixas vazias (confirmado) `client/ui/dialogs/summary_voice_choice.py:23`, `client/ui/dialogs/summary_voice_choice.py:37-45`
+- [P150-22](achados/P150.md) No resumo, Enter na escolha cancela, e o texto com a quantidade não é lido ao abrir (não confirmado) `client/ui/dialogs/summary_voice_choice.py:26-29`, `client/ui/dialogs/summary_voice_choice.py:47`, `client/ui/dialogs/summary_voice_choice.py:56-57`
+- [P150-23](achados/P150.md) Desmarcar "Avisar antes de gravar o áudio do computador" nas Configurações não tem efeito e é desfeito (confirmado) `client/ui/dialogs/system_audio_warning.py:18-31`, `client/ui/dialogs/confirmations_checklist.py:25`, `client/ui/conversation_panel/system_audio_recording.py:43-48`
+- [P150-24](achados/P150.md) "Adicionar pasta" fica muda com os botões desligados enquanto a pasta é examinada (confirmado) `client/ui/dialogs/transcription_external.py:346-359`
+- [P150-25](achados/P150.md) Uma busca que falhou é anunciada como "nenhum modelo novo encontrado" (confirmado) `client/ui/dialogs/transcription_external.py:249-258`, `client/ui/dialogs/transcription_external.py:383-394`
+- [P150-26](achados/P150.md) O resultado de Adicionar ou Procurar abre uma janela mesmo depois de fechada a janela de pastas (provável) `client/ui/dialogs/transcription_external.py:210-232`, `client/ui/dialogs/transcription_external.py:264-268`, `client/ui/dialogs/transcription_external.py:361-369`, `client/ui/dialogs/transcription_ex
+- [P150-27](achados/P150.md) Esquecer a pasta do modelo de catálogo em uso não avisa que ele ficou indisponível (confirmado) `client/ui/dialogs/transcription_external.py:476-479`, `client/ui/dialogs/transcription_external.py:499-511`
+- [P150-28](achados/P150.md) O resultado das ações de pastas fica escrito só em outra página (confirmado) `client/ui/dialogs/transcription_external.py:64-75`, `client/ui/dialogs/transcription_external.py:614-620`, `client/ui/dialogs/transcription_windows.py`, `client/ui/dialogs/transcription_result_field.
+- [P150-29](achados/P150.md) As opções "deste modelo" não dizem qual modelo, e em Automático ficam desligadas sem explicação (confirmado) `client/ui/dialogs/transcription_cache.py:42-55`, `client/ui/dialogs/transcription_cache.py:101-109`, `client/ui/dialogs/transcription_cache.py:127-142`, `client/ui/dialogs/transcription_tab.py:371-37
+- [P150-30](achados/P150.md) Apagar transcrições salvas não fala ao começar, e apertar de novo não responde (confirmado) `client/ui/dialogs/transcription_cache.py:144-193`, `client/ui/dialogs/transcription_options.py:366-388`
+- [P150-31](achados/P150.md) Ligar a transcrição on-line numa conta deixa outra conta com local e on-line ligadas e sem poder salvar (confirmado) `client/ui/dialogs/transcription_options.py:327-364`, `client/core/auto_transcription_mode.py`, `client/ui/dialogs/ai_settings_page.py:775-806`
+- [P150-32](achados/P150.md) Passar pela opção "on-line" com as setas já abre a pergunta de consentimento (confirmado) `client/ui/dialogs/transcription_options.py:249-287`
+- [P150-33](achados/P150.md) "Colocar na fila" diz que não achou áudios quando o motivo é o cache do modelo desligado (confirmado) `client/ui/dialogs/transcription_options.py:221-226`, `client/main_window/auto_transcription_queue.py:49-57`, `client/main_window/auto_transcription_queue.py:140-165`
+- [P150-34](achados/P150.md) Ctrl+Espaço num modelo que não pode ser marcado não responde nada (confirmado) `client/ui/dialogs/transcription_model_marks.py:150-154`, `client/ui/dialogs/transcription_model_marks.py:195-209`
 - [P152-12](achados/P152.md) Depois de cancelar, falhar ou responder Não, ninguém devolve o foco ao botão, que foi desligado no meio do caminho (não confirmado) `client/ui/dialogs/transcription_tab.py:1389-1395`, `client/ui/dialogs/transcription_tab.py:1425-1429`, `client/ui/dialogs/transcription_whisper_cpp.py:354-356`
 - [P152-13](achados/P152.md) Perguntas sobre as bibliotecas CUDA e o whisper.cpp ignoram as cópias que já vêm de outro lugar (confirmado) `client/ui/dialogs/transcription_tab.py:1282-1291`, `client/ui/dialogs/transcription_tab.py:1087-1099`, `client/ui/dialogs/transcription_tab.py:1318`, `client/ui/dialogs/transcription_whisper_cpp.py:3
 - [P152-14](achados/P152.md) Aplicar com um download em andamento esconde o botão Aplicar, embora a pasta nova continue pendente (confirmado) `client/ui/dialogs/transcription_tab.py:1839-1851`, `client/ui/dialogs/settings_dialog.py:5629-5645`
@@ -2461,7 +2489,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 362
+## Desempenho: 364
 
 ### .: 4
 
@@ -2798,7 +2826,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 28
+### client/ui/dialogs: 30
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2828,6 +2856,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P149-05](achados/P149.md) As preferências compartilhadas são lidas do disco a cada montagem da lista (confirmado) `client/ui/dialogs/storage_manager.py:122`, `client/ui/dialogs/storage_manager.py:150`, `client/ui/dialogs/storage_manager_actions.py:70`, `client/core/storage_manager/service.py:79-91`, `client/main_
 - [P149-06](achados/P149.md) Pesquisar por nome testa a tranca da conversa uma vez por arquivo (confirmado) `client/ui/dialogs/storage_manager.py:129-134`, `client/core/storage_manager/service.py:51-52`
 - [P149-28](achados/P149.md) A lista de contatos do status é refeita linha por linha a cada pausa na pesquisa (provável) `client/ui/dialogs/status_audience_dialog.py:79-100`, `client/ui/dialogs/status_audience_dialog.py:160-179`
+- [P150-10](achados/P150.md) A janela de escolher históricos monta a lista duas vezes e testa a tranca de cada conversa na tela (confirmado) `client/ui/dialogs/storage_matching.py:20-24`, `client/ui/dialogs/chat_picker.py:129-184`, `client/main_window/storage_management.py:36-70`
+- [P150-11](achados/P150.md) Remover várias proteções regrava o arquivo inteiro uma vez por item, e a parada no meio não é dita (confirmado) `client/ui/dialogs/storage_protections.py:58-67`, `client/ui/dialogs/storage_protections.py:114-119`, `client/core/storage_manager/service.py:116-126`, `client/core/storage_manager/store.py:63-119`
 
 ### installer: 2
 

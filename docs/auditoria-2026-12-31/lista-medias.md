@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1500
+# Achados de gravidade média: 1503
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1302
+## Bugs: 1305
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 162
+### client/ui/dialogs: 165
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1221,6 +1221,9 @@ Cada linha leva ao arquivo com o achado completo.
 - [P149-10](achados/P149.md) Botões do gerenciador se desativam com o foco neles (provável) `client/ui/dialogs/storage_manager_actions.py:15-16`, `client/ui/dialogs/storage_manager_actions.py:160`, `client/ui/dialogs/storage_manager.py:91-94`, `client/ui/dialogs/storage_manager.py:202-205`, 
 - [P149-17](achados/P149.md) Tirar a estrela pelo menu de contexto deixa a mensagem na lista de favoritas (confirmado) `client/ui/dialogs/starred_row_actions.py:278-280`, `client/ui/dialogs/starred_row_actions.py:337-349`, `client/ui/dialogs/starred_row_actions.py:191-195`, `client/ui/conversation_panel/message_menu.p
 - [P149-27](achados/P149.md) Com a lista do status ilegível, a escolha abre vazia e o OK substitui a lista verdadeira (confirmado) `client/ui/dialogs/whatsapp_privacy_panel.py:225`, `client/core/whatsapp_privacy.py:273-284`, `client/ui/dialogs/status_audience_dialog.py:107-116`
+- [P150-02](achados/P150.md) Nas abas Regras, Opções e Proteções e em duas janelas, campos ficam sem nome ou com o nome de outro (provável) `client/ui/dialogs/storage_protections.py:17-26`, `client/ui/dialogs/storage_rules.py:117`, `client/ui/dialogs/storage_options.py:59-66`, `client/ui/dialogs/storage_matching.py:18`, `client/ui/dialogs
+- [P150-03](achados/P150.md) A aba Proteções abre vazia mesmo quando há proteções salvas (confirmado) `client/ui/dialogs/storage_protections.py:13`, `client/ui/dialogs/storage_protections.py:69-105`, `client/ui/dialogs/storage_manager_views.py:52-53`
+- [P150-04](achados/P150.md) Fechar o gerenciador descarta regras e opções não salvas sem perguntar (confirmado) `client/ui/dialogs/storage_manager.py:219-223`, `client/ui/dialogs/storage_rules.py:150-176`, `client/ui/dialogs/storage_options.py:146-167`, `client/ui/dialogs/storage_options.py:193-207`
 - [P152-01](achados/P152.md) Com o componente em "Automático", a aba mostra os modelos do faster-whisper mesmo quando a transcrição usa o whisper.cpp (confirmado) `client/ui/dialogs/transcription_whisper_cpp.py:111-121`, `client/ui/dialogs/transcription_tab.py:772-782`, `client/ui/dialogs/transcription_precision.py:113-117`, `client/core/transcription/preferenc
 - [P152-02](achados/P152.md) OK em uma janela de Configurações aberta antes desfaz a pasta dos modelos escolhida em outra conta e move os arquivos de volta (confirmado) `client/ui/dialogs/transcription_tab.py:1838-1876`, `client/ui/dialogs/transcription_tab.py:1221-1230`, `client/ui/dialogs/transcription_tab.py:1624`
 - [P152-03](achados/P152.md) Perguntas, avisos e progresso abertos das janelas de CUDA, whisper.cpp e pastas usam a janela desabilitada como dona, e o foco se perde ao fechar (provável) `client/ui/dialogs/transcription_tab.py:1304-1306`, `client/ui/dialogs/transcription_tab.py:1319-1322`, `client/ui/dialogs/transcription_tab.py:1378-1395`, `client/ui/dialogs/transcription_tab.py:2010
