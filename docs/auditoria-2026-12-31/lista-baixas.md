@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2856
+# Achados de gravidade baixa: 2866
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2483
+## Bugs: 2493
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 18
+### neonize_bridge/neonize_patches/meowcaller: 28
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2558,6 +2558,16 @@ Cada linha leva ao arquivo com o achado completo.
 - [P177-10](achados/P177.md) Novo convite para uma chamada que este aparelho ainda julga ativa é engolido sem tocar (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one-call-names-the.patch:42-55`, `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one
 - [P177-11](achados/P177.md) Pacote de vários quadros deixou de ser reconhecido quando vem com o tipo 121 (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0019-Decode-PT-121-mlow-red-audio-by-its-SplitRed-main-fr.patch:39-51`, `neonize_bridge/neonize_patches/meowcaller/0019-Decode-PT-121-mlow-red-audio-by-its-S
 - [P177-12](achados/P177.md) O aparelho que atendeu pode entrar no convite com outro tipo de endereço (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one-call-names-the.patch:130-149`; árvore final: `engine_group_api.go:187-196`
+- [P178-04](achados/P178.md) Recusa do aceite do vídeo da outra pessoa desliga a nossa câmera e não deixa aceitar de novo (provável) `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-state-stanza-stops-.patch:55-58`, `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-stat
+- [P178-05](achados/P178.md) Entrar por link numa ligação que já está tocando aqui falha depois de o servidor ter aceitado (provável) `neonize_bridge/neonize_patches/meowcaller/0030-api-call-link-join-join-a-call-link-as-WhatsApp-Web-.patch:439-441`; árvore final: `engine_group_api.go:385-403`, `engine.go:717-738`; `neonize_bridge/c
+- [P178-06](achados/P178.md) Entrada por link que falha depois da resposta do servidor não avisa que saiu (confirmado) `neonize_bridge/neonize_patches/meowcaller/0030-api-call-link-join-join-a-call-link-as-WhatsApp-Web-.patch:436-441`; árvore final: `engine_group_api.go:390-403`; `neonize/goneonize/calls_links.go:57-6
+- [P178-07](achados/P178.md) Quem já estava na sala de espera quando o organizador entra não aparece para ele (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0030-api-call-link-join-join-a-call-link-as-WhatsApp-Web-.patch:442-447`, `neonize_bridge/neonize_patches/meowcaller/0030-api-call-link-join-join-a-call-link
+- [P178-08](achados/P178.md) A recusa do servidor ao entrar por link vira um erro de formato, sem o código (confirmado) `neonize_bridge/neonize_patches/meowcaller/0030-api-call-link-join-join-a-call-link-as-WhatsApp-Web-.patch:596-601`; árvore final: `signaling/call_link.go:249-283`, `signaling/call_link.go:375-397`, `
+- [P178-09](achados/P178.md) Chamar de novo quem já está na lista é dado como feito mesmo que o servidor não o faça tocar (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0029-engine-an-invite-to-a-call-is-sent-only-once-the-ser.patch:117-122`, `neonize_bridge/neonize_patches/meowcaller/0029-engine-an-invite-to-a-call-is-sent-
+- [P178-10](achados/P178.md) Aparelho que só aparece numa segunda atualização da mesma transação fica sem a chave do grupo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0031-api-call-link-join-keep-the-group-update-that-follow.patch:121-122`, `neonize_bridge/neonize_patches/meowcaller/0031-api-call-link-join-keep-the-group-u
+- [P178-11](achados/P178.md) Os ids dos estados de vídeo só são esquecidos quando há erro, e ao chegar a 64 todos são apagados de uma vez (confirmado) `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-state-stanza-stops-.patch:113-129`, `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-st
+- [P178-12](achados/P178.md) O registro continua dizendo que a chave do grupo foi instalada quando ela foi ignorada (confirmado) `neonize_bridge/neonize_patches/meowcaller/0039-Log-the-transaction-and-fate-of-every-group-key-epoc.patch:6-17`, `neonize_bridge/neonize_patches/meowcaller/0039-Log-the-transaction-and-fate-of-every-
+- [P178-13](achados/P178.md) Numa ligação em Opus, o começo da fala de quem manda MLow nos tipos 121 ou 122 é apagado (provável) `neonize_bridge/neonize_patches/meowcaller/0037-Decode-PT-122-plain-MLow-on-its-own-payload-type-as-.patch:13-18`, `neonize_bridge/neonize_patches/meowcaller/0037-Decode-PT-122-plain-MLow-on-its-own-p
 
 ## Desempenho: 373
 

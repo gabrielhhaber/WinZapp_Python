@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 171 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 172 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2096,7 +2096,7 @@ Partes concluídas: 171 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0027-engine-adding-someone-to-a-one-to-one-call-names-the.patch` linhas 1-291 de 291
 - `neonize_bridge/neonize_patches/meowcaller/0028-engine-adding-someone-to-a-call-that-is-already-a-gr.patch` linhas 1-533 de 533
 
-### P178 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P178 (neonize_bridge/neonize_patches/meowcaller): [concluída, 13 achados](achados/P178.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0029-engine-an-invite-to-a-call-is-sent-only-once-the-ser.patch` linhas 1-255 de 255
 - `neonize_bridge/neonize_patches/meowcaller/0030-api-call-link-join-join-a-call-link-as-WhatsApp-Web-.patch` linhas 1-734 de 734
