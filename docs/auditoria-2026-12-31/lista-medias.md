@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1527
+# Achados de gravidade média: 1529
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1327
+## Bugs: 1329
 
 ### .: 13
 
@@ -1389,7 +1389,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-### neonize_bridge/neonize_patches/meowcaller: 11
+### neonize_bridge/neonize_patches/meowcaller: 13
 
 - [P176-01](achados/P176.md) Um PID guardado que se repete faz a atualização inteira da chamada em grupo ser recusada (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0012-Keep-a-group-device-s-PID-when-a-later-roster-omits-.patch:36-45`, `neonize_bridge/neonize_patches/meowcaller/0014-Hear-connected-group-devices-whose-jo
 - [P176-02](achados/P176.md) Atender no celular pode derrubar a própria ligação quando o relay já tinha nomeado outro aparelho (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:93`, `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-w
@@ -1402,6 +1402,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P178-03](achados/P178.md) Quando o servidor recusa o vídeo, a câmera para de transmitir e ninguém fica sabendo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0032-engine-a-server-error-to-a-video-state-stanza-stops-.patch:146-169`; árvore final: `engine_video_refused.go:67-85`, `engine.go:297-309`, `engine_media.g
 - [P179-01](achados/P179.md) Uma ligação de grupo acaba se o primeiro relay não puder ser alcançado, sem tentar os outros da lista (confirmado) `neonize_bridge/neonize_patches/meowcaller/0046-End-a-group-call-whose-media-fails-and-beat-only-onc.patch:96-120`, `neonize_bridge/neonize_patches/meowcaller/0046-End-a-group-call-whose-media-fails-a
 - [P179-02](achados/P179.md) Atualização do grupo que chega enquanto o relay está sendo aberto pode encerrar a ligação recém-atendida (provável) `neonize_bridge/neonize_patches/meowcaller/0046-End-a-group-call-whose-media-fails-and-beat-only-onc.patch:383-388`; árvore final: `engine_media.go:974-1007`, `engine_media.go:328-335`, `engine_group_
+- [P180-01](achados/P180.md) Quem volta de Opus para MLow mandando CELT fica mudo, ou vira ruído alto, enquanto continuar assim (provável) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:546-553`, `neonize_bridge/neonize_patches/meowcaller/0050-Change-each-sender-s-codec-when-its
+- [P180-02](achados/P180.md) A busca do som do grupo pode sair do relay que voltou a entregar e dar a mídia por achada no seguinte, que está mudo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0049-Keep-the-search-for-a-group-call-s-media-from-leavin.patch:711-760`, `neonize_bridge/neonize_patches/meowcaller/0051-Keep-the-microphone-going-when-the-
 
 ## Desempenho: 200
 

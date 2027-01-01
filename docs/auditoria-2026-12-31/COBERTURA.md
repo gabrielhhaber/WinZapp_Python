@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 173 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 174 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2121,7 +2121,7 @@ Partes concluídas: 173 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/meowcaller/0046-End-a-group-call-whose-media-fails-and-beat-only-onc.patch` linhas 1-482 de 482
 - `neonize_bridge/neonize_patches/meowcaller/0047-Look-for-a-group-call-s-media-on-the-other-relays-wh.patch` linhas 1-382 de 382
 
-### P180 (neonize_bridge/neonize_patches/meowcaller): pendente
+### P180 (neonize_bridge/neonize_patches/meowcaller): [concluída, 7 achados](achados/P180.md)
 
 - `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch` linhas 1-897 de 897
 - `neonize_bridge/neonize_patches/meowcaller/0049-Keep-the-search-for-a-group-call-s-media-from-leavin.patch` linhas 1-1014 de 1014

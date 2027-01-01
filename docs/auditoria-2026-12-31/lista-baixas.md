@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2873
+# Achados de gravidade baixa: 2878
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2499
+## Bugs: 2504
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 34
+### neonize_bridge/neonize_patches/meowcaller: 39
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2574,6 +2574,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P179-06](achados/P179.md) A posição provada vale para sempre, e um remetente que mude a redundância passa a ter quadros velhos no lugar dos perdidos (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the-next-PT-121-pack.patch:251-258`, `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the
 - [P179-07](achados/P179.md) Cópia vazia ou que não decodifica conta como recuperada, e a falha fica sem recuperação e sem disfarce (confirmado) `neonize_bridge/neonize_patches/meowcaller/0041-Recover-a-lost-MLow-packet-from-the-next-PT-121-pack.patch:119-150`; árvore final: `audio_receive_runtime.go:86-121`, `audio_codec.go:147-167`
 - [P179-09](achados/P179.md) O pedido de vídeo refeito quando a ligação vira grupo pode religar o que a pessoa acabou de desligar, e a falha dele não é avisada (confirmado) `neonize_bridge/neonize_patches/meowcaller/0046-End-a-group-call-whose-media-fails-and-beat-only-onc.patch:182-208`; árvore final: `engine_group_control.go:224-258`, `engine.go:309-395`
+- [P180-03](achados/P180.md) A busca do som do grupo não começa quando os outros participantes estão sem PID (provável) `neonize_bridge/neonize_patches/meowcaller/0049-Keep-the-search-for-a-group-call-s-media-from-leavin.patch:723-724`; árvore final: `relay_search.go:114-115`, `engine_group_relay.go:209-224`, `relay_fa
+- [P180-04](achados/P180.md) O primeiro pacote MLow de quem ainda não foi ouvido, numa ligação em Opus, é tocado como ruído alto (provável) `neonize_bridge/neonize_patches/meowcaller/0050-Change-each-sender-s-codec-when-its-own-packets-do-w.patch:306-311`, `neonize_bridge/neonize_patches/meowcaller/0050-Change-each-sender-s-codec-when-its
+- [P180-05](achados/P180.md) Na ligação individual, configurações que não citam o codec ainda fazem a ligação voltar para MLow (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:637-646`, `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-chang
+- [P180-06](achados/P180.md) Mudança de codec que chega com o mesmo número de transação é ignorada, e o nosso microfone continua no codec antigo (provável) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:689-695`; árvore final: `engine_group_control.go:177-180`, `engine_group_control.go:210-218`,
+- [P180-07](achados/P180.md) A linha do registro que indica codec trocado sem aviso também aparece nas trocas anunciadas (confirmado) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:613-622`, `neonize_bridge/neonize_patches/meowcaller/0050-Change-each-sender-s-codec-when-its
 
 ## Desempenho: 374
 
