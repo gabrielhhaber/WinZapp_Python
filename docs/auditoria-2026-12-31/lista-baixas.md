@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2783
+# Achados de gravidade baixa: 2800
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2419
+## Bugs: 2435
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 369
+### client/ui/dialogs: 385
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2232,6 +2232,22 @@ Cada linha leva ao arquivo com o achado completo.
 - [P150-32](achados/P150.md) Passar pela opção "on-line" com as setas já abre a pergunta de consentimento (confirmado) `client/ui/dialogs/transcription_options.py:249-287`
 - [P150-33](achados/P150.md) "Colocar na fila" diz que não achou áudios quando o motivo é o cache do modelo desligado (confirmado) `client/ui/dialogs/transcription_options.py:221-226`, `client/main_window/auto_transcription_queue.py:49-57`, `client/main_window/auto_transcription_queue.py:140-165`
 - [P150-34](achados/P150.md) Ctrl+Espaço num modelo que não pode ser marcado não responde nada (confirmado) `client/ui/dialogs/transcription_model_marks.py:150-154`, `client/ui/dialogs/transcription_model_marks.py:195-209`
+- [P151-05](achados/P151.md) Escolher uma pasta para reutilizar não diz que a conferência começou, e apertar Procurar de novo não responde (confirmado) `client/ui/dialogs/transcription_reuse.py:157-158`, `client/ui/dialogs/transcription_reuse.py:169-182`, `client/ui/dialogs/transcription_reuse.py:101-103`
+- [P151-06](achados/P151.md) Esquecer a pasta durante uma conferência é desfeito quando ela termina (confirmado) `client/ui/dialogs/transcription_reuse.py:184-202`, `client/ui/dialogs/transcription_reuse.py:207-215`, `client/ui/dialogs/transcription_reuse.py:100`
+- [P151-07](achados/P151.md) Depois de aplicar a pasta das bibliotecas CUDA, a aba continua dizendo que elas faltam (confirmado) `client/ui/dialogs/transcription_reuse.py:144-152`, `client/ui/dialogs/transcription_tab.py:955-969`, `client/ui/dialogs/transcription_tab.py:1496-1513`, `client/ui/dialogs/transcription_precision.py:
+- [P151-08](achados/P151.md) Uma falha de leitura ao abrir as configurações faz o OK apagar a pasta reutilizada que estava guardada (confirmado) `client/ui/dialogs/transcription_reuse.py:116-139`, `client/app_settings.py:214-235`, `client/app_settings.py:384-397`
+- [P151-09](achados/P151.md) Se a pasta reutilizada não puder ser gravada, o OK fecha como se tivesse dado certo (confirmado) `client/ui/dialogs/transcription_reuse.py:134-143`
+- [P151-11](achados/P151.md) Passar pelas precisões com as setas tira da lista a escolha guardada que a placa atual não aceita (confirmado) `client/ui/dialogs/transcription_precision.py:79-98`, `client/ui/dialogs/transcription_precision.py:105-112`, `client/ui/dialogs/transcription_precision.py:169-174`, `client/core/transcription/precisi
+- [P151-12](achados/P151.md) Com um modelo só marcado, a pergunta diz "Baixar 1 modelos em sequência" (confirmado) `client/ui/dialogs/transcription_queue.py:30-36`, `client/ui/dialogs/transcription_queue.py:76-92`
+- [P151-13](achados/P151.md) Na fila com janela de progresso, o resultado de cada modelo é coberto pela janela do seguinte (provável) `client/ui/dialogs/transcription_queue.py:128-136`, `client/ui/dialogs/transcription_tab.py:1470-1494`
+- [P151-14](achados/P151.md) Cancelar a fila em segundo plano não diz que o restante não foi baixado (confirmado) `client/main_window/transcription_background.py:77-93`, `client/main_window/transcription_background.py:119-147`, `client/ui/dialogs/transcription_queue.py:130-134`
+- [P151-15](achados/P151.md) Depois de Cancelar, a janela de progresso fica sem nenhum controle que responda (provável) `client/ui/dialogs/transcription_progress.py:266-271`, `client/ui/dialogs/transcription_progress.py:128-134`
+- [P151-16](achados/P151.md) A linha com o modelo e o dispositivo pode aparecer cortada na janela de progresso (provável) `client/ui/dialogs/transcription_progress.py:136-143`, `client/ui/dialogs/transcription_progress.py:174-177`, `client/ui/transcription_flow.py:229-256`
+- [P151-17](achados/P151.md) Salvar a transcrição por cima de um arquivo apaga o antigo antes de o novo estar escrito (confirmado) `client/ui/dialogs/transcription_result.py:111-120`, `client/ui/dialogs/transcription_result.py:264-288`
+- [P151-18](achados/P151.md) Um nome digitado com ponto pode ser salvo sem a extensão .txt (não confirmado) `client/ui/dialogs/transcription_result.py:101-108`, `client/ui/dialogs/transcription_result.py:258`
+- [P151-19](achados/P151.md) Quando o programa acrescenta o .txt, um arquivo existente pode ser substituído sem pergunta (não confirmado) `client/ui/dialogs/transcription_result.py:248-259`, `client/ui/dialogs/transcription_result.py:101-108`
+- [P151-20](achados/P151.md) Depois de "Ouvir daqui" não há como pausar o áudio sem fechar a janela (confirmado) `client/ui/dialogs/transcription_segments.py:53-66`, `client/ui/dialogs/transcription_segments.py:80-92`, `client/ui/conversation_panel/audio_seek.py:56-102`
+- [P151-21](achados/P151.md) Ao mover um áudio já carregado, a fala "Reproduzindo a partir de" cobre o começo do trecho pedido (confirmado) `client/ui/dialogs/transcription_segments.py:85-92`
 - [P152-12](achados/P152.md) Depois de cancelar, falhar ou responder Não, ninguém devolve o foco ao botão, que foi desligado no meio do caminho (não confirmado) `client/ui/dialogs/transcription_tab.py:1389-1395`, `client/ui/dialogs/transcription_tab.py:1425-1429`, `client/ui/dialogs/transcription_whisper_cpp.py:354-356`
 - [P152-13](achados/P152.md) Perguntas sobre as bibliotecas CUDA e o whisper.cpp ignoram as cópias que já vêm de outro lugar (confirmado) `client/ui/dialogs/transcription_tab.py:1282-1291`, `client/ui/dialogs/transcription_tab.py:1087-1099`, `client/ui/dialogs/transcription_tab.py:1318`, `client/ui/dialogs/transcription_whisper_cpp.py:3
 - [P152-14](achados/P152.md) Aplicar com um download em andamento esconde o botão Aplicar, embora a pasta nova continue pendente (confirmado) `client/ui/dialogs/transcription_tab.py:1839-1851`, `client/ui/dialogs/settings_dialog.py:5629-5645`
@@ -2489,7 +2505,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 364
+## Desempenho: 365
 
 ### .: 4
 
@@ -2826,7 +2842,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 30
+### client/ui/dialogs: 31
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2858,6 +2874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P149-28](achados/P149.md) A lista de contatos do status é refeita linha por linha a cada pausa na pesquisa (provável) `client/ui/dialogs/status_audience_dialog.py:79-100`, `client/ui/dialogs/status_audience_dialog.py:160-179`
 - [P150-10](achados/P150.md) A janela de escolher históricos monta a lista duas vezes e testa a tranca de cada conversa na tela (confirmado) `client/ui/dialogs/storage_matching.py:20-24`, `client/ui/dialogs/chat_picker.py:129-184`, `client/main_window/storage_management.py:36-70`
 - [P150-11](achados/P150.md) Remover várias proteções regrava o arquivo inteiro uma vez por item, e a parada no meio não é dita (confirmado) `client/ui/dialogs/storage_protections.py:58-67`, `client/ui/dialogs/storage_protections.py:114-119`, `client/core/storage_manager/service.py:116-126`, `client/core/storage_manager/store.py:63-119`
+- [P151-10](achados/P151.md) Uma pasta reutilizada em rede fora do ar pode travar a janela ao apertar Procurar ou Aplicar (provável) `client/ui/dialogs/transcription_reuse.py:161-165`, `client/ui/dialogs/transcription_reuse.py:144-151`, `client/core/transcription/device.py:760-762`
 
 ### installer: 2
 
