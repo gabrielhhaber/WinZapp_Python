@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1537
+# Achados de gravidade média: 1541
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1335
+## Bugs: 1339
 
 ### .: 13
 
@@ -1410,6 +1410,13 @@ Cada linha leva ao arquivo com o achado completo.
 - [P184-01](achados/P184.md) A porcentagem de envio de arquivos nunca anda com o Neonize: fica em 0 até o arquivo inteiro subir (confirmado) `neonize_bridge/neonize_patches/neonize/0001-Lock-chat-app-state-event-and-media-transfers-with-p.patch:192-235`, `neonize_bridge/neonize_patches/neonize/0001-Lock-chat-app-state-event-and-media-trans
 - [P184-02](achados/P184.md) Pasta do WinZapp com "#" ou "%" no caminho faz o banco da sessão ir para outro arquivo, igual para todas as contas (provável) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:671-676`; árvore final: `goneonize/main.go:68` e `goneonize/main.go:694` do neonize; `neonize_br
 - [P184-03](achados/P184.md) A ligação pode ir para outra pessoa: a forma do número com ou sem o 9 é aceita sem conferir qual das duas respondeu (provável) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:374-385`, `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-s
+
+### neonize_bridge/neonize_patches/neonize: 4
+
+- [P187-01](achados/P187.md) Agendar mensagem ou mudar etiqueta de membro lê o mapa de contas sem trava e pode derrubar a ponte de todas as contas (confirmado) `neonize_bridge/neonize_patches/neonize/0039-send_raw_message-a-message-with-extra-stanza-nodes-S.patch:63`; árvore final do neonize: `goneonize/rawmessage.go:41`, `goneonize/main.go:4130-4159`; `neon
+- [P187-02](achados/P187.md) Quem reinstala o WhatsApp e escreve antes de nós deixa de receber a chave do grupo (provável) `neonize_bridge/neonize_patches/whatsmeow/0009-send-the-sender-key-only-for-the-devices-that-do-not.patch:177-230`; árvore final do whatsmeow: `send_senderkey.go:62-114`, `notification.go:42-51`, `mes
+- [P187-03](achados/P187.md) Os destinatários do status vêm de uma consulta ao servidor, mas o WinZapp muda essa opção só na sincronização entre aparelhos (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0010-send-a-status-goes-to-its-recipients-numbers-never-t.patch:19-60`; árvore final do whatsmeow: `broadcast.go:47-87`, `broadcast.go:97-147`; `neonize_bridg
+- [P187-04](achados/P187.md) Contato bloqueado no status pelo LID recebe o status quando o número dele não pode ser descoberto (provável) `neonize_bridge/neonize_patches/whatsmeow/0010-send-a-status-goes-to-its-recipients-numbers-never-t.patch:79-125`; árvore final do whatsmeow: `status_recipients.go:19-65`, `broadcast.go:53-86`
 
 ## Desempenho: 202
 

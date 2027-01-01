@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 180 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 181 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2216,7 +2216,7 @@ Partes concluídas: 180 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `neonize_bridge/neonize_patches/neonize/0037-feat-audio-preserve-native-playout-timestamps.patch` linhas 1-346 de 346
 - `neonize_bridge/neonize_patches/neonize/0038-feat-audio-serve-each-group-call-sender-s-timed-PCM-.patch` linhas 1-488 de 488
 
-### P187 (neonize_bridge/neonize_patches/neonize): pendente
+### P187 (neonize_bridge/neonize_patches/neonize): [concluída, 18 achados](achados/P187.md)
 
 - `neonize_bridge/neonize_patches/neonize/0039-send_raw_message-a-message-with-extra-stanza-nodes-S.patch` linhas 1-148 de 148
 - `neonize_bridge/neonize_patches/neonize/0040-media-retry-say-which-fields-the-phone-s-answer-carr.patch` linhas 1-105 de 105

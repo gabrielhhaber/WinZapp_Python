@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2925
+# Achados de gravidade baixa: 2939
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2548
+## Bugs: 2558
 
 ### .: 40
 
@@ -2610,7 +2610,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P184-05](achados/P184.md) Ligação individual que vira grupo enquanto religa soma os dois prazos e pode ficar muda por mais de um minuto (confirmado) `neonize_bridge/neonize_patches/meowcaller/0083-Wait-for-a-slow-relay-in-a-one-to-one-call-too.patch:17-41`, `neonize_bridge/neonize_patches/meowcaller/0082-Wait-for-a-slow-relay-when-the-channel-of-a
 - [P184-06](achados/P184.md) Desligar enquanto o atender ainda está em curso manda uma recusa em vez do fim da ligação (não confirmado) `neonize_bridge/neonize_patches/neonize/0002-WhatsApp-voice-calls-through-meowcaller-session-data.patch:475-507`; árvore final: `goneonize/calls.go:510-541` do neonize, `engine.go:792-843` e `engine.g
 
-### neonize_bridge/neonize_patches/neonize: 14
+### neonize_bridge/neonize_patches/neonize: 24
 
 - [P185-02](achados/P185.md) O pedido ao celular por uma mensagem não decifrada é feito uma vez só e se perde se a conexão cair (provável) `neonize_bridge/neonize_patches/neonize/0018-client-ask-the-phone-for-a-message-this-device-canno.patch:20-24`; árvore final do whatsmeow: `retry.go:425-473`, `retry.go:495-501`, `message.go:480-500`,
 - [P185-05](achados/P185.md) Falha geral do celular ao reenviar uma mídia faz o WinZapp lembrar a mídia como vencida (provável) `neonize_bridge/neonize_patches/neonize/0021-media-retry-ask-the-phone-to-upload-an-expired-media.patch:111-153`; `neonize_bridge/media_retry.py:366-375`, `neonize_bridge/media_retry.py:379-395`, `neo
@@ -2626,8 +2626,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P186-08](achados/P186.md) O som descartado na fila do transporte nativo não é contado, e o log o mostra como recebido (confirmado) `neonize_bridge/neonize_patches/neonize/0038-feat-audio-serve-each-group-call-sender-s-timed-PCM-.patch:170-192`, `neonize_bridge/neonize_patches/neonize/0038-feat-audio-serve-each-group-call-sender-s
 - [P186-09](achados/P186.md) No fim do transporte nativo, um quadro de uma só pessoa do grupo pode entrar na fila do som já misturado (confirmado) `neonize_bridge/neonize_patches/neonize/0038-feat-audio-serve-each-group-call-sender-s-timed-PCM-.patch:241-254`; árvore final do neonize: `goneonize/calls_audio_timed.go:108-119`
 - [P186-10](achados/P186.md) O motivo de o transporte nativo de som não abrir se perde no caminho (confirmado) `neonize_bridge/neonize_patches/neonize/0036-feat-audio-add-native-loopback-transport.patch:344-356`, `neonize_bridge/neonize_patches/neonize/0037-feat-audio-preserve-native-playout-timestamps.patch:1
+- [P187-06](achados/P187.md) A memória de quem já tem a chave do grupo nunca esquece quem saiu e não tem limite (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0009-send-the-sender-key-only-for-the-devices-that-do-not.patch:124-175`; árvore final do whatsmeow: `send_senderkey.go:17-60`
+- [P187-08](achados/P187.md) Se um pedido de lote falha, ninguém pede de novo até a próxima conexão (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0019-Request-the-offline-backlog-in-batches-of-200-as-Wha.patch:234-291`; árvore final do whatsmeow: `offline_batch.go:164-220`
+- [P187-09](achados/P187.md) O reenvio pedido pelo outro aparelho perde os nós extras de mensagem agendada e de etiqueta de membro (provável) `neonize_bridge/neonize_patches/neonize/0039-send_raw_message-a-message-with-extra-stanza-nodes-S.patch:62-110`; árvore final do whatsmeow: `retry.go:386-390`
+- [P187-10](achados/P187.md) O reenvio não segue as regras novas de tipo e de nome de fluxo do primeiro envio (provável) `neonize_bridge/neonize_patches/whatsmeow/0007-send-a-list-goes-as-type-text-to-a-person-as-WhatsAp.patch:24-43`, `neonize_bridge/neonize_patches/whatsmeow/0006-send-lists-as-product-lists-native-flow
+- [P187-11](achados/P187.md) A cópia de recuperação do app state é gravada fora da trava que o remendo estendeu ao envio (provável) `neonize_bridge/neonize_patches/whatsmeow/0008-appstate-send-under-appStateSyncLock-as-fetch-does.patch:20-51`; árvore final do whatsmeow: `appstate.go:110-161`, `appstate/recovery.go:51-108`
+- [P187-13](achados/P187.md) Pares de LID e número deduzidos de conversas antigas substituem os já guardados (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0017-Store-LID-mappings-and-privacy-tokens-from-omitted-h.patch:109-205`; árvore final do whatsmeow: `omitted_history.go:45-145`, `store/sqlstore/lidmap.go:21
+- [P187-15](achados/P187.md) Metade do remendo das mensagens agendadas ficou sem uso e os comentários descrevem um caminho que não existe mais (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0018-scheduled-messages-the-unschedule-protocol-message-i.patch:25-57`; árvore final do whatsmeow: `notification.go:444-445`, `notification.go:482-500`, `noti
+- [P187-16](achados/P187.md) As regras de tipo de enquete e de botões estão repetidas em listas que já divergem (provável) `neonize_bridge/neonize_patches/whatsmeow/0012-newsletter-a-poll-goes-as-type-poll-with-its-meta-as.patch:81-92`, `neonize_bridge/neonize_patches/whatsmeow/0016-send-a-poll-in-any-wrapper-goes-as-type
+- [P187-17](achados/P187.md) O diagnóstico do reenvio de mídia começa com vírgula quando o primeiro campo é inválido (confirmado) `neonize_bridge/neonize_patches/neonize/0040-media-retry-say-which-fields-the-phone-s-answer-carr.patch:63`; árvore final do neonize: `goneonize/mediaretry_fields.go:28`
+- [P187-18](achados/P187.md) Item reservado de segurança (provável) `neonize_bridge/neonize_patches/whatsmeow/0009-send-the-sender-key-only-for-the-devices-that-do-not.patch`
 
-## Desempenho: 377
+## Desempenho: 381
 
 ### .: 4
 
@@ -3073,7 +3083,11 @@ Cada linha leva ao arquivo com o achado completo.
 - [P179-08](achados/P179.md) Depois de uma conexão recusada, a busca espera mais seis segundos no relay que já se sabe mudo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-relay-when-one-bridg.patch:120-130`, `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-rel
 - [P181-02](achados/P181.md) Com perdas seguidas, a espera por pacotes de vídeo se soma e a imagem atrasa até mais de um segundo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and-keep-asking-for-.patch:403-427`, árvore final do meowcaller: `rtp/video_reorder.go:78-102`
 
-### neonize_bridge/neonize_patches/neonize: 2
+### neonize_bridge/neonize_patches/neonize: 6
 
 - [P185-04](achados/P185.md) O download da mídia reenviada continua tentando depois de o prazo acabar (confirmado) `neonize_bridge/neonize_patches/neonize/0022-media-retry-download-the-re-uploaded-media-by-its-HM.patch:236-252`; árvore final do neonize: `goneonize/mediaretry_download.go:101-118`, `goneonize/rawiq.
 - [P186-11](achados/P186.md) Uma pausa curta do WinZapp numa chamada em grupo pode derrubar o transporte nativo até o fim da chamada (não confirmado) `neonize_bridge/neonize_patches/neonize/0038-feat-audio-serve-each-group-call-sender-s-timed-PCM-.patch:315-320`, `neonize_bridge/neonize_patches/neonize/0036-feat-audio-add-native-loopback-transport.
+- [P187-05](achados/P187.md) Cada mensagem de grupo lê e monta a sessão de todos os aparelhos só para saber se ela existe (provável) `neonize_bridge/neonize_patches/whatsmeow/0009-send-the-sender-key-only-for-the-devices-that-do-not.patch:190-226`; árvore final do whatsmeow: `send_senderkey.go:80-113`
+- [P187-07](achados/P187.md) Entrega das mensagens perdidas pode voltar ao ritmo lento em lotes só de status (não confirmado) `neonize_bridge/neonize_patches/whatsmeow/0019-Request-the-offline-backlog-in-batches-of-200-as-Wha.patch:128`; árvore final do whatsmeow: `offline_batch.go:45-64`, `client.go:327-328`
+- [P187-12](achados/P187.md) Na sincronização completa, cada mutação é entregue à ponte com a trava do app state presa (provável) `neonize_bridge/neonize_patches/whatsmeow/0003-appstate-REMOVE-mutations-and-an-event-for-every-mut.patch:33-38`; árvore final do whatsmeow: `appstate.go:46-47`; árvore final do neonize: `goneonize/ma
+- [P187-14](achados/P187.md) Recibo agrupado sem identificação ainda vira um evento vazio por membro (confirmado) `neonize_bridge/neonize_patches/whatsmeow/0015-A-grouped-receipt-without-a-participants-key-takes-t.patch:96-111`; árvore final do whatsmeow: `receipt.go:47-79`; `neonize_bridge/receipt_ids.py:17-19`
