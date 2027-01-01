@@ -11,9 +11,10 @@ Tudo o que é preciso está nesta pasta, nesta branch.
 - `ferramentas/`: os scripts que geram as listas, a cobertura e o README.
 
 ## Onde parou
-Em 31/12/2026 a revisão parou na nuvem depois de 134 das 190 partes P, e continua no computador do Gustavo, um agente por vez, com commit e push a cada parte. Das 56 que faltavam:
-- **Ficam para a nuvem, a pedido do Gustavo: P156, P157, P158, P159, P160 e P161** (Linux e macOS), para os revisores poderem confirmar no Linux o que precisarem. Não são feitas no computador dele.
-- As outras 50 são feitas no computador dele, na ordem que `agg.py` mostra. Antes de abrir um agente na nuvem, dê pull e confira o que ainda está pendente, para não repetir trabalho.
+Em 01/01/2027, 184 das 190 partes P estão concluídas: 134 foram feitas na nuvem e 50 no computador do Gustavo. Das partes P, falta só isto:
+- **P156, P157, P158, P159, P160 e P161** (Linux e macOS) ficam para a nuvem, a pedido do Gustavo, para os revisores poderem confirmar no Linux o que precisarem. Não são feitas no computador dele.
+
+Antes de abrir um agente, dê pull e confira com `agg.py` o que ainda está pendente, para não repetir trabalho.
 
 Depois das partes P, faltam, nesta ordem: os 40 temas T, a verificação dos críticos e altos, o contexto para conferência das 44 primeiras partes (as que `agg.py` lista como "sem contexto") e os repetidos. Só comece essas etapas quando ele disser.
 
