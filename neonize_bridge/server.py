@@ -1102,8 +1102,9 @@ class Session(chat_aliases.ChatAlias, chat_timers.ChatTimers, advanced_privacy.A
                                     e.Message, jid_text)
             if held:        # no chat row and no event: nothing shows a list
                 return
-            # a deletion raises the date but is never unread (unread_rule.py)
-            self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
+            # a deletion is not activity: no new date, never unread (unread_rule.py)
+            if unread_rule.raises_date(w):
+                self.db.on_arrival(chat, w["t"], not unread_rule.counted(w))
             try:
                 chat_archive.on_arrival(self, chat, w)
             except Exception:

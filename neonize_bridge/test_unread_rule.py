@@ -15,3 +15,8 @@ import unread_rule
 ])
 def test_what_counts(w, expected):
     assert unread_rule.counted(w) is expected
+
+
+def test_a_deletion_does_not_raise_the_chat_date():
+    assert not unread_rule.raises_date({"type": "revoked"})
+    assert unread_rule.raises_date({"type": "chat"})

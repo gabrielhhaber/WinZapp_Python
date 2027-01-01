@@ -258,6 +258,31 @@ def test_a_date_lifted_by_a_group_notice_goes_back_to_the_real_message(tmp_path)
                      "history@g.us": 900}
 
 
+def test_a_deletion_notice_takes_the_time_of_its_original(tmp_path):
+    a = Store(str(tmp_path / "x.db"))
+    a.message("c", {"id": {"id": "OLD"}, "t": 100, "type": "chat", "body": "oi"})
+    notice = {"id": {"id": "N"}, "t": 500, "type": "revoked", "body": "",
+              "protocolMessageKey": {"id": "OLD"}}
+    assert a.revocation("c", notice)
+    assert notice["t"] == 100                   # what the app is told too
+    assert [m["t"] for m in a.messages("c")] == [100, 100]
+    assert [m["id"]["id"] for m in a.messages("c")] == ["OLD", "N"]
+
+
+def test_a_date_lifted_by_a_deletion_goes_back_when_the_store_opens(tmp_path):
+    path = str(tmp_path / "b.db")
+    db = Store(path)
+    db.message("c", {"id": {"id": "OLD"}, "t": 100, "type": "revoked", "body": ""})
+    db.message("c", {"id": {"id": "N"}, "t": 500, "type": "revoked", "body": "",
+                     "protocolMessageKey": {"id": "OLD"}})
+    db.chat("c", ts=500)                        # what the old bridge wrote
+    db.close()
+    db = Store(path)
+    assert [c["ts"] for c in db.chats()] == [100]
+    db.apply_revocations()
+    assert [m["t"] for m in db.messages("c")] == [100, 100]
+
+
 def test_chats_in_batch_writes_like_chat(tmp_path):
     db = Store(str(tmp_path / "b.db"))
     db.chat("1@s.whatsapp.net", unread=5, archived=1)

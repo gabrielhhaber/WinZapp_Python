@@ -4,6 +4,7 @@
   "commit": "4b8a5c6a",
   "data": "14/10/2026",
   "itens": {
+    "c49685649730": "Conversas (Neonize): quando alguém apagava uma mensagem para todos, a conversa p",
     "a02afac11066": "Notificações: ao ativar uma notificação, o WinZapp abre a conversa e coloca o fo",
     "90e9c24cf56c": "Conversas: se o salvamento dos dados de uma conversa (contagem de não lidas, nom",
     "18c2256299ca": "Sair: se uma mensagem de voz estiver sendo gravada (mesmo em pausa), o WinZapp a",
