@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 183 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 184 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -2286,7 +2286,7 @@ Partes concluídas: 183 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `winzapp_tools/god_split/verify_imports.py` linhas 1-81 de 81
 - `winzapp_tools/god_split/verify_instance_access.py` linhas 1-162 de 162
 
-### P190 (winzapp_tools): pendente
+### P190 (winzapp_tools): [concluída, 6 achados](achados/P190.md)
 
 - `winzapp_tools/god_split/verify_split.py` linhas 1-73 de 73
 

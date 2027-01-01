@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2971
+# Achados de gravidade baixa: 2977
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2588
+## Bugs: 2594
 
 ### .: 40
 
@@ -2654,7 +2654,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P188-17](achados/P188.md) A conferência dos catálogos não percebe letra de atalho a mais ou a menos que no inglês (confirmado) `winzapp_tools/gettext_catalogs.py:84-91`, `translations/pt-PT/LC_MESSAGES/winzapp.po` (`attachment_photos_videos`), `client/ui/conversation_panel/attachments.py:51`, `client/ui/conversation_panel/att
 - [P188-18](achados/P188.md) No macOS e no Linux, Ctrl+C em `uv run winzapp` mata o programa em um quarto de segundo (provável) `winzapp_tools/cli.py:40-47`, `winzapp_tools/build_env.py:92-96`
 
-### winzapp_tools: 16
+### winzapp_tools: 22
 
 - [P189-02](achados/P189.md) As chaves pedidas por `self._i18n.t(...)` não são conferidas por nenhuma verificação (confirmado) `winzapp_tools/translation_sources.py:132-136`, `tests/test_i18n_keys_exist.py:40`
 - [P189-03](achados/P189.md) Erros de leitura dos catálogos não dizem em que arquivo, nem em que chave, está o problema (confirmado) `winzapp_tools/translation_sources.py:64-78`, `winzapp_tools/translation_sources.py:81-99`, `winzapp_tools/translations.py:43-45`
@@ -2672,6 +2672,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P189-16](achados/P189.md) `verify_imports.py` termina com sucesso mesmo com nomes que não existem (confirmado) `winzapp_tools/god_split/verify_imports.py:59-65`, `winzapp_tools/god_split/verify_imports.py:79-81`
 - [P189-17](achados/P189.md) `verify_instance_access.py` chama de regressão o que foi acrescentado e não percebe uma referência de git errada (confirmado) `winzapp_tools/god_split/verify_instance_access.py:50-59`, `winzapp_tools/god_split/verify_instance_access.py:140-158`
 - [P189-18](achados/P189.md) `verify_instance_access.py` não lê os acessos em que a janela vem depois de outro objeto (confirmado) `winzapp_tools/god_split/verify_instance_access.py:31-47`, `winzapp_tools/god_split/verify_instance_access.py:116-122`
+- [P190-01](achados/P190.md) O comando documentado não compara nenhum método que já está em um mixin (confirmado) `winzapp_tools/god_split/verify_split.py:20-21`, `winzapp_tools/god_split/verify_split.py:49-56`, `winzapp_tools/god_split/verify_split.py:59-73`, `.claude/skills/extract-from-god-file/SKILL.md:38-48`
+- [P190-02](achados/P190.md) Vários tipos de código são pulados em silêncio, e o resumo diz que tudo é idêntico (confirmado) `winzapp_tools/god_split/verify_split.py:24-46`, `client/main.py:10-44`, `client/main.py:269`, `client/main.py:1949`, `client/main_window/groups.py`
+- [P190-03](achados/P190.md) Nomes repetidos em módulos diferentes são comparados com a cópia errada (confirmado) `winzapp_tools/god_split/verify_split.py:50-56`, `winzapp_tools/god_split/verify_split.py:59-67`
+- [P190-04](achados/P190.md) A conferência termina com sucesso mesmo com nós mudados ou perdidos (confirmado) `winzapp_tools/god_split/verify_split.py:58-73`
+- [P190-05](achados/P190.md) No Windows, a ferramenta quebra no meio do relatório quando a saída é redirecionada e há um caractere fora da página de código (confirmado) `winzapp_tools/god_split/verify_split.py:69-73`
+- [P190-06](achados/P190.md) Argumento errado dá um erro que esconde a causa, ou um resultado que parece bom (confirmado) `winzapp_tools/god_split/verify_split.py:18-21`, `winzapp_tools/god_split/verify_split.py:28`, `winzapp_tools/god_split/verify_split.py:51`
 
 ## Desempenho: 383
 
