@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2878
+# Achados de gravidade baixa: 2889
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2504
+## Bugs: 2514
 
 ### .: 40
 
@@ -2538,7 +2538,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-### neonize_bridge/neonize_patches/meowcaller: 39
+### neonize_bridge/neonize_patches/meowcaller: 49
 
 - [P176-03](achados/P176.md) O segundo aceite, que diria qual aparelho atendeu, é ignorado, e os outros continuam tocando (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:139-149`, `neonize_bridge/neonize_patches/meowcaller/0078-Keep-the-relay-the-device-and-the-r
 - [P176-04](achados/P176.md) Se o aviso para parar de tocar não sai, o outro aparelho da pessoa continua tocando (confirmado) `neonize_bridge/neonize_patches/meowcaller/0009-engine-stop-the-callee-s-other-devices-when-one-answ.patch:156-171`
@@ -2579,8 +2579,18 @@ Cada linha leva ao arquivo com o achado completo.
 - [P180-05](achados/P180.md) Na ligação individual, configurações que não citam o codec ainda fazem a ligação voltar para MLow (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:637-646`, `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-chang
 - [P180-06](achados/P180.md) Mudança de codec que chega com o mesmo número de transação é ignorada, e o nosso microfone continua no codec antigo (provável) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:689-695`; árvore final: `engine_group_control.go:177-180`, `engine_group_control.go:210-218`,
 - [P180-07](achados/P180.md) A linha do registro que indica codec trocado sem aviso também aparece nas trocas anunciadas (confirmado) `neonize_bridge/neonize_patches/meowcaller/0048-Follow-the-codec-a-group-call-changes-to-and-hear-CE.patch:613-622`, `neonize_bridge/neonize_patches/meowcaller/0050-Change-each-sender-s-codec-when-its
+- [P181-03](achados/P181.md) Vídeo que recomeça com uma numeração pouco abaixo da anterior fica parado até alcançá-la (provável) `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and-keep-asking-for-.patch:373-383`, árvore final do meowcaller: `rtp/video_reorder.go:48-58`
+- [P181-04](achados/P181.md) Um quadro-chave incompleto é aceito como recuperação e encerra os pedidos (provável) `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and-keep-asking-for-.patch:121-142`, árvore final do meowcaller: `rtp/h264.go` (`Push`, teste com `AUHasIDR`)
+- [P181-05](achados/P181.md) Em ligação de grupo feita daqui, quem está ocupado não conta, e a chamada toca até o limite de 60 segundos (confirmado) `neonize_bridge/neonize_patches/meowcaller/0059-Close-what-the-review-of-the-last-six-call-fixes-fou.patch:212-217`, `neonize_bridge/neonize_patches/meowcaller/0059-Close-what-the-review-of-the-last-s
+- [P181-06](achados/P181.md) Quando todos recusam a ligação de grupo, ela termina aqui sem que o servidor seja avisado (provável) `neonize_bridge/neonize_patches/meowcaller/0059-Close-what-the-review-of-the-last-six-call-fixes-fou.patch:212-217`, árvore final do meowcaller: `engine.go:1252-1262`, `engine_dismiss.go:24-51`, `neon
+- [P181-07](achados/P181.md) Uma recusa atrasada do convite de um participante encerra a ligação inteira (provável) `neonize_bridge/neonize_patches/meowcaller/0056-Keep-a-one-to-one-call-when-the-server-refuses-a-sta.patch:27-43`, árvore final do meowcaller: `engine.go:1319-1360`, `engine_group_invite.go:81-105`
+- [P181-08](achados/P181.md) Se a conexão com o servidor cai ao atender, o aceite é abandonado depois de cinco tentativas (provável) `neonize_bridge/neonize_patches/meowcaller/0059-Close-what-the-review-of-the-last-six-call-fixes-fou.patch:137-186`, árvore final do meowcaller: `engine.go:845-903`
+- [P181-09](achados/P181.md) O relay próprio nunca é informado se chegar depois dos tempos mandados por quem ligou (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0053-Answer-the-caller-s-relay-timings-with-the-relay-our.patch:184-187`, árvore final do meowcaller: `engine.go:966-989`, `engine.go:2037-2063`
+- [P181-10](achados/P181.md) As tentativas da primeira conexão seguem a lista antiga de relays mesmo que chegue uma nova (provável) `neonize_bridge/neonize_patches/meowcaller/0060-Dial-the-other-relays-when-a-call-s-first-one-cannot.patch:166-200`, árvore final do meowcaller: `engine_media_failed.go:26-56`
+- [P181-11](achados/P181.md) Relay sem número de token, ou com número inválido, é tratado de formas diferentes na ligação individual e na de grupo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0058-Read-the-token-of-a-cross-region-relay-from-xtoken_i.patch:30-42`, `neonize_bridge/neonize_patches/meowcaller/0058-Read-the-token-of-a-cross-region-rela
+- [P181-12](achados/P181.md) Ligação individual cujo convite não pôde ser enviado continua guardada no motor (confirmado) árvore final do meowcaller: `engine.go:531-557` (código fora dos patches desta parte), comparar com `engine_group_api.go:69-72`
 
-## Desempenho: 374
+## Desempenho: 375
 
 ### .: 4
 
@@ -3020,7 +3030,8 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-10](achados/P175.md) Fila da câmera guarda até 3 segundos de quadros velhos e o atraso não se recupera (provável) `neonize_bridge/video_codec.py:38`, `neonize_bridge/video_codec.py:141-155`
 - [P175-16](achados/P175.md) Cada aviso de grupo faz duas gravações completas em disco (confirmado) `neonize_bridge/system_messages.py:221-225`, `neonize_bridge/group_events.py:148-149`, `neonize_bridge/store.py:218-219`
 
-### neonize_bridge/neonize_patches/meowcaller: 2
+### neonize_bridge/neonize_patches/meowcaller: 3
 
 - [P177-03](achados/P177.md) A chave do grupo só começa a ser enviada depois de cifrada para todos, na fila que recebe as mensagens (confirmado) `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-device-it-cannot-be-.patch:99-112`, `neonize_bridge/neonize_patches/meowcaller/0017-Send-the-group-key-epoch-past-a-devi
 - [P179-08](achados/P179.md) Depois de uma conexão recusada, a busca espera mais seis segundos no relay que já se sabe mudo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-relay-when-one-bridg.patch:120-130`, `neonize_bridge/neonize_patches/meowcaller/0043-Move-a-call-s-media-to-the-next-rel
+- [P181-02](achados/P181.md) Com perdas seguidas, a espera por pacotes de vídeo se soma e a imagem atrasa até mais de um segundo (confirmado) `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and-keep-asking-for-.patch:403-427`, árvore final do meowcaller: `rtp/video_reorder.go:78-102`
