@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2715
+# Achados de gravidade baixa: 2733
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2357
+## Bugs: 2374
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 307
+### client/ui/dialogs: 324
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2170,6 +2170,23 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-16](achados/P147.md) O aviso de reinício aparece de novo ao voltar à opção que está em uso (confirmado) `client/ui/dialogs/settings_dialog.py:4399-4404`, `client/ui/dialogs/settings_dialog.py:5693-5702`, `client/core/connection_engine.py:172-174`
 - [P147-17](achados/P147.md) Na primeira configuração do servidor personalizado, mudar uma opção que repinta a lista faz o OK falhar (confirmado) `client/ui/dialogs/settings_dialog.py:5055-5060`, `client/ui/dialogs/settings_dialog.py:5071-5090`, `client/main_window/settings.py:114-130`, `client/main.py:783`, `client/main.py:1453`, `client/main_
 - [P147-19](achados/P147.md) Boa parte da validação nunca pode recusar nada (confirmado) `client/ui/dialogs/settings_dialog.py:4057-4103`, `client/ui/dialogs/settings_dialog.py:4127-4199`, `client/ui/dialogs/settings_dialog.py:5632-5635`, `client/ui/dialogs/numeric_fields.py:67-71`
+- [P148-08](achados/P148.md) A dica da janela Alterar diz que Escape é capturado, mas Escape cancela a janela (confirmado) `client/ui/dialogs/shortcut_capture.py:33-37`, `client/ui/dialogs/shortcut_capture.py:65`, `translations/pt-BR/LC_MESSAGES/winzapp.po`
+- [P148-09](achados/P148.md) Enter ou seta para baixo na busca põe o foco em uma lista de resultados escondida (confirmado) `client/ui/dialogs/settings_pages.py:491-503`, `client/ui/dialogs/settings_pages.py:642-656`
+- [P148-10](achados/P148.md) Um erro de validação durante a busca mostra a página por trás dos resultados (confirmado) `client/ui/dialogs/settings_pages.py:370-390`, `client/ui/dialogs/settings_pages.py:637-640`, `client/ui/dialogs/settings_dialog.py:5122-5138`
+- [P148-11](achados/P148.md) A busca oferece opção que está escondida no momento e leva ao começo da página sem avisar (confirmado) `client/ui/dialogs/settings_pages.py:550-571`, `client/ui/dialogs/settings_pages.py:684-694`, `client/ui/dialogs/settings_name_search.py:50-66`
+- [P148-12](achados/P148.md) Espaço ativa o resultado no meio da digitação do nome (confirmado) `client/ui/dialogs/settings_pages.py:658-662`, `client/core/combo_search.py:130-145`
+- [P148-13](achados/P148.md) Busca sem resultado não diz nada ao apertar Enter ou seta para baixo (confirmado) `client/ui/dialogs/settings_pages.py:642-656`, `client/ui/dialogs/shortcuts_tab.py:531-540`, `client/ui/dialogs/shortcuts_tab.py:473-478`
+- [P148-14](achados/P148.md) Alterar, Remover e Restaurar não fazem nem dizem nada com uma categoria selecionada (confirmado) `client/ui/dialogs/shortcuts_tab.py:429-436`, `client/ui/dialogs/shortcuts_tab.py:558-561`, `client/ui/dialogs/shortcuts_tab.py:659-662`, `client/ui/dialogs/shortcuts_tab.py:672-675`
+- [P148-15](achados/P148.md) Desmarcar "todos os atalhos iguais" não vale para as teclas do buffer virtual enquanto não se aplica (confirmado) `client/ui/dialogs/shortcuts_tab.py:622-629`, `client/ui/dialogs/shortcuts_tab.py:654-657`, `client/ui/dialogs/shortcuts_tab.py:711-713`, `client/ui/dialogs/shortcuts_tab.py:728-740`
+- [P148-16](achados/P148.md) Desmarcar e marcar de novo a caixa geral deixa cópias que voltam depois como teclas antigas (confirmado) `client/ui/dialogs/shortcuts_tab.py:385-394`, `client/core/shared_shortcuts.py:160-173`
+- [P148-17](achados/P148.md) Um conflito entre teclas compartilhadas passa sem aviso quando esta conta tem a outra tecla separada (confirmado) `client/ui/dialogs/shortcuts_tab.py:602-607`, `client/ui/dialogs/shortcuts_tab.py:359-383`
+- [P148-18](achados/P148.md) Mudar o idioma não confere mais se as letras novas batem com os atalhos da pessoa (confirmado) `client/ui/dialogs/shortcuts_tab.py:803-823`, `client/ui/dialogs/settings_dialog.py:4431-4437`, `client/ui/dialogs/settings_lazy.py:78-84`
+- [P148-19](achados/P148.md) O aviso de conflito ao salvar mistura dois idiomas (confirmado) `client/ui/dialogs/shortcuts_tab.py:609-615`
+- [P148-21](achados/P148.md) Dicas longas perdem a quebra de linha quando o texto é trocado (provável) `client/ui/dialogs/shortcut_capture.py:65-67`, `client/ui/dialogs/shortcut_capture.py:113`, `client/ui/dialogs/shortcut_capture.py:121`, `client/ui/dialogs/shortcuts_tab.py:232-233`, `client/ui/dialog
+- [P148-22](achados/P148.md) A lista de atalhos escrita à mão na janela F1 nunca é mostrada (confirmado) `client/ui/dialogs/shortcuts_dialog.py:68-70`, `client/ui/dialogs/shortcuts_dialog.py:71-270`, `tests/test_shortcuts_dialog_text.py`
+- [P148-23](achados/P148.md) Aplicar outro idioma com uma busca aberta deixa a lista de categorias no idioma antigo (confirmado) `client/ui/dialogs/settings_pages.py:359-365`, `client/ui/dialogs/settings_pages.py:452-464`, `client/ui/dialogs/settings_pages.py:583-607`
+- [P148-24](achados/P148.md) Item reservado de segurança (confirmado) `client/ui/dialogs/shortcuts_tab.py`
+- [P148-25](achados/P148.md) Ao fechar uma janela de opções aberta pela busca, o foco pode voltar a um lugar sem relação (não confirmado) `client/ui/dialogs/settings_pages.py:669-685`, `client/ui/dialogs/settings_pages.py:124-141`
 - [P152-12](achados/P152.md) Depois de cancelar, falhar ou responder Não, ninguém devolve o foco ao botão, que foi desligado no meio do caminho (não confirmado) `client/ui/dialogs/transcription_tab.py:1389-1395`, `client/ui/dialogs/transcription_tab.py:1425-1429`, `client/ui/dialogs/transcription_whisper_cpp.py:354-356`
 - [P152-13](achados/P152.md) Perguntas sobre as bibliotecas CUDA e o whisper.cpp ignoram as cópias que já vêm de outro lugar (confirmado) `client/ui/dialogs/transcription_tab.py:1282-1291`, `client/ui/dialogs/transcription_tab.py:1087-1099`, `client/ui/dialogs/transcription_tab.py:1318`, `client/ui/dialogs/transcription_whisper_cpp.py:3
 - [P152-14](achados/P152.md) Aplicar com um download em andamento esconde o botão Aplicar, embora a pasta nova continue pendente (confirmado) `client/ui/dialogs/transcription_tab.py:1839-1851`, `client/ui/dialogs/settings_dialog.py:5629-5645`
@@ -2427,7 +2444,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 358
+## Desempenho: 359
 
 ### .: 4
 
@@ -2764,7 +2781,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 24
+### client/ui/dialogs: 25
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2790,6 +2807,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P146-23](achados/P146.md) O caminho do toque personalizado é conferido no disco dentro da thread da janela (confirmado) `client/ui/dialogs/settings_dialog.py:3753-3765`, `client/ui/dialogs/settings_dialog.py:3774-3797`, `client/ui/dialogs/settings_dialog.py:3799-3809`, `client/core/alert_tones.py:85-94`
 - [P147-18](achados/P147.md) Todo OK ou Aplicar refaz sons, rótulos e listas na thread da janela, mesmo sem mudança nesses pontos (confirmado) `client/ui/dialogs/settings_dialog.py:5017`, `client/ui/dialogs/settings_dialog.py:5636-5638`, `client/ui/dialogs/settings_dialog.py:5163-5591`, `client/ui/dialogs/settings_dialog.py:3290-3327`, `clie
 - [P147-20](achados/P147.md) O preparo antecipado das Configurações importa todos os módulos na thread da janela (não confirmado) `client/ui/dialogs/settings_lazy.py:174-197`, `client/ui/dialogs/settings_dialog.py:1-107`
+- [P148-20](achados/P148.md) Mudar o atalho global monta a árvore duas vezes, a segunda com o foco nela (confirmado) `client/ui/dialogs/shortcuts_tab.py:298-315`, `client/ui/dialogs/shortcuts_tab.py:577-579`, `client/ui/dialogs/shortcuts_tab.py:663-670`, `client/ui/dialogs/shortcuts_tab.py:700-703`, `client/ui/dialo
 
 ### installer: 2
 

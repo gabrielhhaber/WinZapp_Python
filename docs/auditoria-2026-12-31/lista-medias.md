@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1485
+# Achados de gravidade média: 1492
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1290
+## Bugs: 1296
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 150
+### client/ui/dialogs: 156
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1209,6 +1209,12 @@ Cada linha leva ao arquivo com o achado completo.
 - [P147-04](achados/P147.md) Ter um aparelho, pasta ou arquivo salvo que não está presente impede salvar qualquer outra mudança (confirmado) `client/ui/dialogs/settings_dialog.py:4037-4055`, `client/ui/dialogs/settings_dialog.py:4209-4253`, `client/ui/dialogs/settings_dialog.py:4270-4294`, `client/ui/dialogs/settings_dialog.py:4298-4301`, 
 - [P147-05](achados/P147.md) Abrir a página Áudio e dar OK desfaz a troca rápida de aparelhos (confirmado) `client/ui/dialogs/settings_dialog.py:4270-4285`, `client/ui/dialogs/settings_dialog.py:4767-4775`, `client/ui/dialogs/settings_lazy.py:119-126`, `client/main_window/quick_audio_devices.py:62-74`
 - [P147-06](achados/P147.md) Depois de Aplicar, o que se muda nos sons vale na hora e Cancelar não desfaz (confirmado) `client/ui/dialogs/settings_dialog.py:4935`, `client/ui/dialogs/settings_dialog.py:3718-3749`, `client/ui/dialogs/settings_dialog.py:3110-3111`, `client/core/sound_system.py:1274-1278`
+- [P148-01](achados/P148.md) Na árvore de atalhos, a seta para cima joga o foco na busca quando a lista está rolada (provável) `client/ui/dialogs/shortcuts_tab.py:542-549`, `tests/test_shortcuts_tab_tree.py:67-68`
+- [P148-02](achados/P148.md) Apertar Ctrl para calar o leitor de telas desativa o OK da janela Alterar atalho (provável) `client/ui/dialogs/shortcut_capture.py:9-12`, `client/ui/dialogs/shortcut_capture.py:103-122`
+- [P148-03](achados/P148.md) A captura aceita Backspace, setas, Home, End e Espaço sem modificador, e a tecla para de editar texto (confirmado) `client/ui/dialogs/shortcut_capture.py:13-22`, `client/main_window/shortcuts.py:100`, `client/core/keyboard_shortcuts.py:118-136`, `docs/reference/keyboard-shortcuts.md`
+- [P148-04](achados/P148.md) Escolher na busca uma opção desativada não leva o foco a ela nem explica (provável) `client/ui/dialogs/settings_pages.py:210-239`, `client/ui/dialogs/settings_pages.py:669-685`, `client/ui/dialogs/settings_pages.py:707-712`, `client/ui/dialogs/settings_pages.py:117-130`
+- [P148-05](achados/P148.md) A busca das Configurações não acha os grupos de opções pelo nome (confirmado) `client/ui/dialogs/settings_pages.py:150-155`, `client/ui/dialogs/settings_pages.py:200-241`, `client/ui/dialogs/settings_search_names.py:93-252`, `client/ui/dialogs/settings_dialog.py:700`, `client/u
+- [P148-06](achados/P148.md) Enter no campo Buscar atalhos fecha a janela de atalhos (confirmado) `client/ui/dialogs/shortcuts_tab.py:246-250`, `client/ui/dialogs/shortcuts_tab.py:531-540`, `client/ui/dialogs/settings_pages.py:87-89`
 - [P152-01](achados/P152.md) Com o componente em "Automático", a aba mostra os modelos do faster-whisper mesmo quando a transcrição usa o whisper.cpp (confirmado) `client/ui/dialogs/transcription_whisper_cpp.py:111-121`, `client/ui/dialogs/transcription_tab.py:772-782`, `client/ui/dialogs/transcription_precision.py:113-117`, `client/core/transcription/preferenc
 - [P152-02](achados/P152.md) OK em uma janela de Configurações aberta antes desfaz a pasta dos modelos escolhida em outra conta e move os arquivos de volta (confirmado) `client/ui/dialogs/transcription_tab.py:1838-1876`, `client/ui/dialogs/transcription_tab.py:1221-1230`, `client/ui/dialogs/transcription_tab.py:1624`
 - [P152-03](achados/P152.md) Perguntas, avisos e progresso abertos das janelas de CUDA, whisper.cpp e pastas usam a janela desabilitada como dona, e o foco se perde ao fechar (provável) `client/ui/dialogs/transcription_tab.py:1304-1306`, `client/ui/dialogs/transcription_tab.py:1319-1322`, `client/ui/dialogs/transcription_tab.py:1378-1395`, `client/ui/dialogs/transcription_tab.py:2010
@@ -1360,7 +1366,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-07](achados/P175.md) Vídeo da outra pessoa fica esticado depois que ela muda a proporção da imagem (provável) `neonize_bridge/video_codec.py:112-120`
 - [P175-19](achados/P175.md) Voz de quem recomeça a numeração dos pacotes pode ficar muda por muito tempo (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:360-366`, `neonize_bridge/neonize_patches/meowcaller/0052-Put-video-packets-back-in-order-and
 
-## Desempenho: 195
+## Desempenho: 196
 
 ### .: 2
 
@@ -1568,7 +1574,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P125-22](achados/P125.md) "Continuar de onde parou" pode fazer a abertura ler até cinco mil mensagens na thread da janela (confirmado) `client/ui/conversation_panel/reading_position.py:64-68`, `client/core/reading_position.py:37-39`, `client/core/reading_position.py:137-152`, `client/ui/conversation_panel/conversation_navigation.py:2
 - [P128-15](achados/P128.md) Iniciar o PortAudio na primeira gravação trava a janela (confirmado) `client/ui/conversation_panel/voice_recording.py:274-287`, `client/core/portaudio_session.py:18-43`
 
-### client/ui/dialogs: 11
+### client/ui/dialogs: 12
 
 - [P130-21](achados/P130.md) O texto de um PDF inteiro, sem limite de tamanho, é entregue ao leitor de telas em uma única fala (provável) `client/ui/dialogs/ai_local_actions.py:72-87`, `client/core/ai_media/local_text.py:155-175`, `client/core/accessible_speech.py:105-126`
 - [P134-11](achados/P134.md) Percorrer as comunidades com as setas dispara uma thread e um pedido por linha, e cada resposta refaz as duas listas (confirmado) `client/ui/dialogs/communities.py:318-335`, `client/ui/dialogs/communities.py:343-365`, `client/ui/dialogs/communities.py:298-316`, `client/ui/dialogs/background_work.py:52-68`
@@ -1580,6 +1586,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P138-01](achados/P138.md) Todas as favoritas da conversa são montadas de uma vez na thread da janela, mesmo que ninguém abra a aba (provável) `client/ui/dialogs/conversation_starred_tab.py:92-95`, `client/ui/dialogs/conversation_starred_tab.py:114-133`, `client/ui/dialogs/starred_messages.py:34-60`, `client/ui/conversation_panel/message_ren
 - [P140-01](achados/P140.md) A memória da busca de emojis enche depois de umas cinco palavras e cada letra passa a prender a janela por 0,2 s ou mais (confirmado) `client/ui/dialogs/emoji_picker.py:2322-2341`, `client/ui/dialogs/emoji_picker.py:2506-2571`, `client/ui/dialogs/emoji_picker.py:2774-2776`
 - [P142-12](achados/P142.md) A busca de Nova conversa refaz a lista inteira na thread da janela a cada pesquisa (confirmado) `client/ui/dialogs/new_conversation.py:38`, `client/ui/dialogs/new_conversation.py:165-253`
+- [P148-07](achados/P148.md) Cada letra digitada em Buscar atalhos remonta a árvore inteira na thread da janela (confirmado) `client/ui/dialogs/shortcuts_tab.py:456-462`, `client/ui/dialogs/shortcuts_tab.py:396-439`, `client/ui/dialogs/shortcuts_tab.py:109-126`, `client/ui/dialogs/shortcuts_tab.py:294-296`
 - [P152-07](achados/P152.md) Abrir a aba faz mais de mil consultas ao disco na thread da janela, na pasta dos modelos, que pode estar em rede ou em disco dormindo (confirmado) `client/ui/dialogs/transcription_tab.py:545`, `client/ui/dialogs/transcription_tab.py:1654`, `client/ui/dialogs/transcription_tab.py:1708-1731`, `client/ui/dialogs/transcription_tab.py:733-739`, `clie
 
 ### installer: 1
