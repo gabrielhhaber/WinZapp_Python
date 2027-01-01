@@ -1,6 +1,6 @@
 # Cobertura
 
-Partes concluídas: 167 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
+Partes concluídas: 168 de 190. "Lido" quer dizer que o revisor da parte declarou ter lido todas as linhas; as notas de leitura estão no começo de cada arquivo em `achados/`.
 
 ## Código dividido em partes
 
@@ -1704,7 +1704,7 @@ Partes concluídas: 167 de 190. "Lido" quer dizer que o revisor da parte declaro
 - `client/ui/dialogs/transcription_tab.py` linhas 1-2061 de 2061
 - `client/ui/dialogs/transcription_whisper_cpp.py` linhas 1-362 de 362
 
-### P153 (client/ui/dialogs): pendente
+### P153 (client/ui/dialogs): [concluída, 20 achados](achados/P153.md)
 
 - `client/ui/dialogs/transcription_windows.py` linhas 1-119 de 119
 - `client/ui/dialogs/translation_local_models.py` linhas 1-121 de 121

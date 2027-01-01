@@ -1,8 +1,8 @@
-# Achados de gravidade média: 1507
+# Achados de gravidade média: 1511
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 1309
+## Bugs: 1313
 
 ### .: 13
 
@@ -1067,7 +1067,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-19](achados/P129.md) Depois que o primeiro provedor estoura o tempo, a tentativa com outro provedor falha sempre (confirmado) `client/ui/conversation_panel/voice_translation.py:196-215`, `client/ui/conversation_panel/translation_actions.py:198`, `client/ui/conversation_panel/translation_actions.py:246-263`, `client/core/tran
 - [P129-20](achados/P129.md) Aceitar outro provedor com as vagas de IA ocupadas trava a tradução manual até reiniciar (confirmado) `client/ui/conversation_panel/translation_actions.py:256-263`, `client/ui/conversation_panel/voice_translation.py:199-212`, `client/core/ai_media/service.py:29-32`
 
-### client/ui/dialogs: 169
+### client/ui/dialogs: 173
 
 - [P130-02](achados/P130.md) Depois de pesquisar um contato, o Enter fecha a janela sem adicionar ninguém e sem dizer nada (confirmado) `client/ui/dialogs/add_member_dialog.py:221-229`, `client/ui/dialogs/contact_list_picker.py:163-191`, `client/ui/dialogs/contact_list_picker.py:234-240`
 - [P130-03](achados/P130.md) O primeiro contato já vem selecionado e entra junto quando se marcam outros com Ctrl+Espaço (confirmado) `client/ui/dialogs/add_member_dialog.py:80`, `client/ui/dialogs/contact_list_picker.py:193-204`, `client/ui/dialogs/contact_list_picker.py:219-230`
@@ -1238,6 +1238,10 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-09](achados/P152.md) Passar pelas opções do componente com as setas apaga em silêncio o modelo escolhido e as marcas de download (confirmado) `client/ui/dialogs/transcription_whisper_cpp.py:123-134`, `client/ui/dialogs/transcription_tab.py:790-805`, `client/ui/dialogs/transcription_tab.py:893-904`, `client/ui/dialogs/transcription_model_mar
 - [P152-10](achados/P152.md) Aplicar acorda a fila de transcrição automática antes de gravar o componente, o idioma e a pasta dos modelos (provável) `client/ui/dialogs/transcription_tab.py:1808-1876`, `client/ui/dialogs/transcription_options.py:458-467`, `client/main_window/auto_transcription_queue.py:280-300`
 - [P152-11](achados/P152.md) Depois de apertar Baixar ou Instalar, a aba fica muda e com os botões desligados enquanto mede a placa (confirmado) `client/ui/dialogs/transcription_tab.py:1232-1257`, `client/ui/dialogs/transcription_whisper_cpp.py:275-285`, `client/ui/dialogs/transcription_queue.py:81-92`, `client/core/transcription/probe_worker.
+- [P153-01](achados/P153.md) Passar com as setas pela lista de provedores de tradução troca o modelo salvo pelo padrão, sem avisar (confirmado) `client/ui/dialogs/translation_settings.py:193-207`, `client/ui/dialogs/translation_settings.py:77-79`, `client/ui/dialogs/translation_settings.py:248-273`
+- [P153-02](achados/P153.md) Mudar qualquer opção enquanto o teste da tradução corre descarta o resultado, e o estado fica em "Traduzindo…" para sempre (confirmado) `client/ui/dialogs/translation_settings.py:303-312`, `client/ui/dialogs/translation_settings.py:286-301`
+- [P153-03](achados/P153.md) Na primeira configuração, o idioma de destino começa vazio, e o OK culpa o modelo (confirmado) `client/ui/dialogs/translation_settings.py:81-85`, `client/ui/dialogs/translation_settings.py:248-257`, `client/core/message_translation.py:109-131`, `client/core/message_translation.py:395-401`
+- [P153-04](achados/P153.md) Passar pela categoria de privacidade ou de perfil do WhatsApp dispara a leitura, e o resultado é falado ou abre uma caixa quando a pessoa já está em outra página (confirmado) `client/ui/dialogs/settings_dialog.py:2605-2609`, `client/ui/dialogs/settings_pages.py:491-514`, `client/ui/dialogs/whatsapp_privacy_panel.py:126-183`, `client/ui/dialogs/whatsapp_profile_panel.py:138
 
 ### installer: 14
 

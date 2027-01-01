@@ -1,8 +1,8 @@
-# Achados de gravidade baixa: 2800
+# Achados de gravidade baixa: 2816
 
 Cada linha leva ao arquivo com o achado completo.
 
-## Bugs: 2435
+## Bugs: 2450
 
 ### .: 40
 
@@ -1874,7 +1874,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P129-22](achados/P129.md) Voz longa demais para traduzir é recusada com um texto que culpa o provedor e o modelo (confirmado) `client/ui/conversation_panel/voice_translation.py:184-219`, `client/ui/conversation_panel/voice_translation.py:349-392`, `client/core/message_translation.py:400-401`, `client/core/message_translation
 - [P129-23](achados/P129.md) Sair da conversa não cancela a tradução de voz em andamento, e outras traduções ficam bloqueadas (confirmado) `client/ui/conversation_panel/voice_translation.py:221-289`, `client/core/ai_media/service.py:229-268`, `client/ui/conversation_panel/conversation_navigation.py:398-411`
 
-### client/ui/dialogs: 385
+### client/ui/dialogs: 400
 
 - [P130-06](achados/P130.md) Enter no campo de telefone manda o pedido de novo enquanto o primeiro ainda está em andamento (confirmado) `client/ui/dialogs/add_member_dialog.py:149-152`, `client/ui/dialogs/add_member_dialog.py:194-219`, `client/ui/dialogs/add_member_dialog.py:233-246`
 - [P130-08](achados/P130.md) Algarismos que não são de 0 a 9 passam na conferência do número e vão no endereço enviado (confirmado) `client/ui/dialogs/add_member_dialog.py:43-60`
@@ -2261,6 +2261,21 @@ Cada linha leva ao arquivo com o achado completo.
 - [P152-22](achados/P152.md) Aplicar enquanto a medição de uma instalação roda abre duas ações uma dentro da outra (provável) `client/ui/dialogs/transcription_tab.py:1378-1395`, `client/ui/dialogs/transcription_tab.py:1259-1291`, `client/ui/dialogs/transcription_tab.py:1852-1876`, `client/ui/dialogs/transcription_whisper_cpp
 - [P152-23](achados/P152.md) A pasta nova só é registrada depois que todos os modelos foram movidos, e nada do resto de Configurações foi salvo até lá (confirmado) `client/ui/dialogs/transcription_tab.py:1873-1876`, `client/ui/dialogs/settings_dialog.py:4982-5007`
 - [P152-24](achados/P152.md) Depois de trocar o idioma e aplicar, o botão OK das janelas de pastas, CUDA e whisper.cpp fica no idioma antigo (confirmado) `client/ui/dialogs/transcription_tab.py:1928`, `client/ui/dialogs/transcription_windows.py:115-119`, `client/ui/dialogs/settings_pages.py:86-89`
+- [P153-05](achados/P153.md) Uma leitura que falha não pode ser repetida sem fechar as Configurações (confirmado) `client/ui/dialogs/whatsapp_privacy_panel.py:103-115`, `client/ui/dialogs/whatsapp_privacy_panel.py:140-153`, `client/ui/dialogs/whatsapp_profile_panel.py:107-112`, `client/ui/dialogs/whatsapp_profile
+- [P153-06](achados/P153.md) Fechar as Configurações enquanto a privacidade ou o perfil é enviado esconde o resultado, inclusive o erro (confirmado) `client/ui/dialogs/whatsapp_privacy_panel.py:259-296`, `client/ui/dialogs/whatsapp_profile_panel.py:200-217`, `client/main_window/shortcuts.py:237-238`
+- [P153-07](achados/P153.md) O botão que envia é desligado com o foco nele, e o foco não volta (provável) `client/ui/dialogs/whatsapp_privacy_panel.py:259`, `client/ui/dialogs/whatsapp_privacy_panel.py:301`, `client/ui/dialogs/whatsapp_profile_panel.py:200`, `client/ui/dialogs/whatsapp_profile_panel.py:22
+- [P153-08](achados/P153.md) O que a pessoa muda durante um envio é descartado quando ele termina (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:228-231`, `client/ui/dialogs/whatsapp_privacy_panel.py:309-319`
+- [P153-09](achados/P153.md) Salvar o perfil antes de a primeira leitura terminar deixa a referência velha e apaga a mensagem (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:138-158`, `client/ui/dialogs/whatsapp_profile_panel.py:184-231`
+- [P153-10](achados/P153.md) Uma foto escolhida por engano não pode ser retirada, e vai junto com a próxima mudança de nome (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:162-180`, `client/ui/dialogs/whatsapp_profile_panel.py:184-198`
+- [P153-11](achados/P153.md) O nome do arquivo da foto com "&" aparece sem ele e cria uma letra de atalho falsa (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:176-180`
+- [P153-12](achados/P153.md) O nome e o recado são preenchidos em silêncio depois que a página já foi lida como vazia (confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:97-98`, `client/ui/dialogs/whatsapp_profile_panel.py:149-158`
+- [P153-13](achados/P153.md) O endereço digitado para um provedor de tradução continua no campo quando se escolhe outro (confirmado) `client/ui/dialogs/translation_settings.py:193-200`, `client/ui/dialogs/translation_settings.py:209-215`
+- [P153-14](achados/P153.md) Não dá para desligar a tradução automática se o modelo foi removido ou a chave não existe mais (confirmado) `client/ui/dialogs/translation_settings.py:248-262`, `client/ui/dialogs/translation_local_models.py:90-97`
+- [P153-15](achados/P153.md) Sem chave digitada, a janela fala em armazenamento danificado e sugere redefinir todas as chaves (confirmado) `client/ui/dialogs/translation_settings.py:234-236`, `client/ui/dialogs/translation_settings.py:290-300`, `client/core/message_translation.py:402-403`, `client/core/message_translation.py:444-445`, `c
+- [P153-16](achados/P153.md) Testar tradução e Buscar modelos começam sem nenhuma fala (confirmado) `client/ui/dialogs/translation_settings.py:286-301`, `client/ui/dialogs/ai_local_provider_dialog.py:288-302`
+- [P153-17](achados/P153.md) As listas da janela de tradução não têm a busca por várias letras, e o teste que cobra isso não as vê (confirmado) `client/ui/dialogs/translation_settings.py:71-103`, `client/ui/dialogs/translation_settings.py:123-130`, `client/ui/dialogs/translation_local_models.py:34-42`, `tests/test_type_ahead_controls.py:210-2
+- [P153-19](achados/P153.md) Restaurar os padrões em Botões visíveis não diz nada (confirmado) `client/ui/dialogs/visible_buttons_dialog.py:75-80`, `client/ui/dialogs/visible_buttons_dialog.py:34-36`
+- [P153-20](achados/P153.md) Nome e recado não têm limite de tamanho, e o excesso só aparece como recusa ou corte (não confirmado) `client/ui/dialogs/whatsapp_profile_panel.py:71-79`, `client/core/whatsapp_profile.py:77-93`
 
 ### installer: 20
 
@@ -2505,7 +2520,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P175-20](achados/P175.md) Áudio de quem está há mais de três horas na chamada não é aberto por quem entra depois (não confirmado) `neonize_bridge/neonize_patches/meowcaller/0003-session-resynchronize-the-SRTP-receive-ROC-when-audi.patch:40-52`
 - [P175-21](achados/P175.md) Pacote que chega depois de uma perda espera pelo próximo, mesmo quando a pessoa para de falar (provável) `neonize_bridge/neonize_patches/meowcaller/0005-Use-negotiated-audio-codecs-and-authenticate-ordered.patch:387-390`
 
-## Desempenho: 365
+## Desempenho: 366
 
 ### .: 4
 
@@ -2842,7 +2857,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P128-17](achados/P128.md) A prévia da gravação pausada junta e grava o áudio inteiro na thread da janela (confirmado) `client/ui/conversation_panel/voice_recording.py:942-964`
 - [P129-14](achados/P129.md) O áudio cru e as cópias dele ficam na memória durante toda a preparação (confirmado) `client/ui/conversation_panel/voice_recording.py:1771`, `client/ui/conversation_panel/voice_recording.py:2293-2321`, `client/ui/conversation_panel/voice_recording.py:2356-2407`, `client/ui/conversatio
 
-### client/ui/dialogs: 31
+### client/ui/dialogs: 32
 
 - [P130-25](achados/P130.md) Depois de uma falha ou de um cancelamento, a mídia é lida e preparada de novo (confirmado) `client/ui/dialogs/ai_result_dialog.py:530-534`, `client/ui/dialogs/ai_result_dialog.py:576-580`, `client/ui/dialogs/ai_result_dialog.py:594`, `client/ui/dialogs/ai_local_actions.py:145-153`
 - [P130-31](achados/P130.md) Cada letra digitada no campo do modelo refaz a lista de modelos inteira (confirmado) `client/ui/dialogs/ai_provider_models.py:22-31`, `client/ui/dialogs/ai_provider_models.py:123-126`, `client/ui/dialogs/ai_local_provider_dialog.py:276-278`
@@ -2875,6 +2890,7 @@ Cada linha leva ao arquivo com o achado completo.
 - [P150-10](achados/P150.md) A janela de escolher históricos monta a lista duas vezes e testa a tranca de cada conversa na tela (confirmado) `client/ui/dialogs/storage_matching.py:20-24`, `client/ui/dialogs/chat_picker.py:129-184`, `client/main_window/storage_management.py:36-70`
 - [P150-11](achados/P150.md) Remover várias proteções regrava o arquivo inteiro uma vez por item, e a parada no meio não é dita (confirmado) `client/ui/dialogs/storage_protections.py:58-67`, `client/ui/dialogs/storage_protections.py:114-119`, `client/core/storage_manager/service.py:116-126`, `client/core/storage_manager/store.py:63-119`
 - [P151-10](achados/P151.md) Uma pasta reutilizada em rede fora do ar pode travar a janela ao apertar Procurar ou Aplicar (provável) `client/ui/dialogs/transcription_reuse.py:161-165`, `client/ui/dialogs/transcription_reuse.py:144-151`, `client/core/transcription/device.py:760-762`
+- [P153-18](achados/P153.md) Cada seta na lista de provedores ou de modelos refaz listas inteiras e consulta o disco na thread da janela (provável) `client/ui/dialogs/translation_settings.py:166-185`, `client/ui/dialogs/translation_settings.py:193-207`, `client/ui/dialogs/translation_local_models.py:62-79`
 
 ### installer: 2
 
